@@ -1320,9 +1320,16 @@ mod tests {
             let directory = Arc::clone(&directory);
             tokio::spawn(async move { directory.resolve("x").await })
         };
-        // B has reached the shared read once the cache counts it as a waiter;
-        // there is no signal for that, so give it a moment to join.
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        // B has reached the shared read once the cache counts a second caller
+        // (A is the first). Wait for that, however long a loaded machine
+        // takes, rather than for a fixed time.
+        timeout(BOUND, async {
+            while directory.rows.sharing_callers_for_test() < 2 {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("B joined A's read");
         release.send(()).unwrap();
         timeout(BOUND, leader)
             .await

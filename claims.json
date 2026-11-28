@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "231c6db5911b90ab66e5e21c489cb220244f8152b1acd6989cdc59eb7e7f75f0"
   },
-  "next_evidence_seq": 4780,
+  "next_evidence_seq": 4781,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "749efe9c728f3f82bfe8a781307be37acf82f2d717780a594385b55dd7203392"
+    "mac": "6834203c1b6388a6aed41ddb944ef2ce1cf4053d5d78bbc322eda6c2cd592428"
   },
   "claims": [
     {
@@ -240242,7 +240242,7 @@
     },
     {
       "id": "CLM-2742",
-      "statement": "All writes on the Stores page share one pending key, so every control is disabled while one write runs and none starts twice.",
+      "statement": "All writes on the Stores page share one pending key: while one runs, the write buttons, the pin selects and the Add form's fields and select are disabled, and none starts twice. Refresh only reads and stays usable.",
       "kind": "functional",
       "level": "component",
       "integrity_level": 2,
@@ -240305,6 +240305,24 @@
             "by": "server",
             "mac": "3b5603786152ed686959f4846dd033757544682139a2863b8ccf712cde578576"
           }
+        },
+        {
+          "id": "EVD-4780",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs the_add_form_cannot_change_while_its_request_is_held; src/http/ui/js/pages/stores.js (store-add-fields fieldset, pin select guard)",
+          "summary": "The Add fields sit in a fieldset guarded by the write key and the pin select is guarded too. The held-POST journey asserts the fieldset is disabled and every input, select and button in the form matches :disabled while the request is held, then the form is cleared and enabled after it settles. The journey failed with the guard key changed (reverted check).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "commit": "b0cd36469be93fee92f85ac1ba0e96009c716c40"
+            }
+          },
+          "recorded_at": "2026-11-28T21:06:43.641087945Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c28ccb13469109c51421c9dd5e6b8e2cf709ce4a16dda2567fcf32cff84e3ca"
+          }
         }
       ],
       "verdicts": [
@@ -240321,13 +240339,28 @@
             "by": "server",
             "mac": "49590ef2c9022fac8568b47f8377189d3acf3e5ddfe3e8d33179a636f967cb9b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "One key guards the write buttons, the pin selects and the Add fieldset; the held-POST journey asserts the whole Add form is disabled during the write; set-default journey asserts a single request.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4767",
+            "EVD-4768",
+            "EVD-4780"
+          ],
+          "recorded_at": "2026-11-28T21:06:51.792353231Z",
+          "seal": {
+            "by": "server",
+            "mac": "f54fb9655100e3161efc58c0139c2637492d1b2287a8c1d68101c004441f04fa"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:11.378571527Z",
+      "updated_at": "2026-11-28T21:06:51.792353231Z",
       "seal": {
         "by": "server",
-        "mac": "88831c79ac57a99e31652ac69c71ba1e55453d9626a8673f520d17985a0c8bec"
+        "mac": "074baaa5af3be04aab228f8fa0b11ab8b59fe1bfd7b652101ebd2ba0eb6f2b03"
       }
     },
     {

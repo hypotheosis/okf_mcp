@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2726,
+  "next_claim_seq": 2748,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "af8189a302aa104ff908bdae94a37002a2edd1231446330863f5441e88c0a167"
+    "mac": "231c6db5911b90ab66e5e21c489cb220244f8152b1acd6989cdc59eb7e7f75f0"
   },
-  "next_evidence_seq": 4744,
+  "next_evidence_seq": 4780,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a779ba48926881dabce35cd1c61bb48a5839121346fe3b7468d27fafcbd283a7"
+    "mac": "749efe9c728f3f82bfe8a781307be37acf82f2d717780a594385b55dd7203392"
   },
   "claims": [
     {
@@ -142187,6 +142187,28 @@
             "by": "server",
             "mac": "fe366383bbcac845d18292b453633cd6bc5038159c994560337683c8e8d3adca"
           }
+        },
+        {
+          "id": "EVD-4779",
+          "kind": "inspection",
+          "locator": "src/http/ui/index.html:59-67; tests/ui_e2e/nav.rs:75-78",
+          "summary": "Group order is unchanged; the new Stores link is an item inside Administer, which the claim lists without items, and the nav test's expected labels were updated.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/index.html",
+              "lines": {
+                "start": 59,
+                "end": 67
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:35:49.516307605Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e9ae6c29d7d7e1832c3f7adede9fa74fbe0fa76021ea21cdab0d0fcbc165501"
+          }
         }
       ],
       "verdicts": [
@@ -142203,13 +142225,26 @@
             "by": "server",
             "mac": "b2f11cf70847ab0c691ccbbc432c7302c1fcb2c8105aceafc59cdd37649ad1d5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head; adding a link inside Administer does not change the group order the claim states.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4779"
+          ],
+          "recorded_at": "2026-11-28T20:35:57.449226984Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a6e14868eef087da4c5c9f298a000c05994a3720103796d5179125497f05d5e"
+          }
         }
       ],
       "created_at": "2026-11-25T22:16:52.093619619Z",
-      "updated_at": "2026-11-25T22:19:34.361187112Z",
+      "updated_at": "2026-11-28T20:35:57.449226984Z",
       "seal": {
         "by": "server",
-        "mac": "bed86f9651e5083f0d0e444d2a82f7dc841f2c67ba18d1b2f1bb5cfe3dd531bf"
+        "mac": "1504d59cf233498e840457c3b4f73a61f9c20f3200f61c2d72794a6045d88101"
       }
     },
     {
@@ -218281,6 +218316,28 @@
             "by": "server",
             "mac": "2b8ca3dc81d589144306cc0cb9ff1b99bc2b236a830d6438b45210ae9fd1a3b6"
           }
+        },
+        {
+          "id": "EVD-4777",
+          "kind": "inspection",
+          "locator": "src/store/stores.rs:279-286",
+          "summary": "At head the summaries query still reads teams WHERE t.store = s.name (now through array_agg, with pinned_teams its length); the same teams.store column and index are used. The claim's word 'counts' is now literal only through the array length; its substance (the per-store teams lookup uses the store index) holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 279,
+                "end": 286
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:35:49.187675948Z",
+          "seal": {
+            "by": "server",
+            "mac": "e103b1ab8de421552c1f6a06680292dae4e33065aea6f26c368a8d9be533d07c"
+          }
         }
       ],
       "verdicts": [
@@ -218309,13 +218366,26 @@
             "by": "server",
             "mac": "43e80e3174d14e9e6abdb40c4417f0709cccd42be3a89a07f24a13cfa84bbba2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after the diff touched the query; the teams.store lookup still exists, now as array_agg.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4777"
+          ],
+          "recorded_at": "2026-11-28T20:35:57.123910749Z",
+          "seal": {
+            "by": "server",
+            "mac": "2274bcf974af6749c940ab02384ea1ccb85d52515eb962900f00b39059a3b1ab"
+          }
         }
       ],
       "created_at": "2026-11-28T06:07:25.358154679Z",
-      "updated_at": "2026-11-28T09:36:24.013696867Z",
+      "updated_at": "2026-11-28T20:35:57.123910749Z",
       "seal": {
         "by": "server",
-        "mac": "8502f4d1541d87a1630b8b88dcbaf6d25debd56f116de98e84409c2ea5c185f7"
+        "mac": "865fff4f358a06a7f589defdaf05916bbfae8a497becbd3498a2befa55a1d6d6"
       }
     },
     {
@@ -225720,6 +225790,28 @@
             "by": "server",
             "mac": "d0c5783ff2212b50ff44aa2767f3c43443190b8b2fcc9ecf3dac9856991689f8"
           }
+        },
+        {
+          "id": "EVD-4778",
+          "kind": "inspection",
+          "locator": "src/store/stores.rs:279-286; src/http/api/stores.rs:150-153",
+          "summary": "The catalogs subquery (provisioned_at IS NOT NULL AND deleted_at IS NULL) and the StoreView catalogs field are unchanged at head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 279,
+                "end": 286
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:35:49.356005101Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f70192ef343ac78ec18f4fd35b42b199127836c5e32019101a31994bef25b0a"
+          }
         }
       ],
       "verdicts": [
@@ -225764,13 +225856,26 @@
             "by": "server",
             "mac": "3d6def7d1960bd13795bceb8f490dc7cd200e96d19cde04a0125bd0902fffb8f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head; catalogs semantics unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4778"
+          ],
+          "recorded_at": "2026-11-28T20:35:57.294925882Z",
+          "seal": {
+            "by": "server",
+            "mac": "17c9c4e2ef3eb2fedfab5dedd04ccd785061e30ee60ed558ba83157a34f85fdb"
+          }
         }
       ],
       "created_at": "2026-11-28T09:34:18.617178110Z",
-      "updated_at": "2026-11-28T11:03:29.087935618Z",
+      "updated_at": "2026-11-28T20:35:57.294925882Z",
       "seal": {
         "by": "server",
-        "mac": "a9d1f8669c03d7bcf17e045f4a72479ece5a8c3ff98624b32704004962d6c2a2"
+        "mac": "2c3925badfc71ccbfa8395e50d60816f85b92af7cbb1861402511c01bc1f4e81"
       }
     },
     {
@@ -238897,6 +239002,1710 @@
       "seal": {
         "by": "server",
         "mac": "83c49799ca518e47c0e0438d3e70d4f15173d49d74cba337051f53afac752a72"
+      }
+    },
+    {
+      "id": "CLM-2726",
+      "statement": "Issue #1031 is delivered: the admin UI has a Stores page to list, add, set the default and pin teams, built on the existing store routes.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1031",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4776",
+          "kind": "analysis",
+          "locator": "children of CLM-2726",
+          "summary": "Children cover list, add, default, pin, access, no-password, refused check, e2e journeys and docs, all supported except the no-credential-in-any-page check, which covers only the Stores list state.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-28T20:35:16.355215690Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ebc34347e295e7f7149a5ca0651570c85672350c093292fd73d6baea2a9235f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Every requirement but one is supported; the check that no credential value appears 'in any page' covers only the Stores list state, so the parent cannot be fully supported. Fix: extend the credential scan to the refused-add and add-success states of the Stores journeys (or narrow the PR's claim to the list view), then re-audit this claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4776"
+          ],
+          "recorded_at": "2026-11-28T20:35:57.612617980Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d2320b8952fd0e688532584ef58d60b5e6d3a9298a4359b603646fa67091348"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:57.612617980Z",
+      "seal": {
+        "by": "server",
+        "mac": "473beb0148afaedf1e13376634c281cf2818a5808702d1e78e8433c35ef701e5"
+      }
+    },
+    {
+      "id": "CLM-2727",
+      "statement": "The Stores list shows each store's name, location (account database, or host, port and database), credential kind and reference, created time, default marker, pinned team count and catalog count.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1031: 'It lists every store: name, location ..., credential kind and reference only, created time, whether it is the default, pinned team count, and catalog count.'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4744",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:111-136",
+          "summary": "Table columns: name with default pill, location (host:port/database or 'Account database'), credential kind pill and credential_ref, Added (ago(created_at)), Catalogs, Pinned teams (count plus list). All come from GET /stores rows.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/stores.js",
+              "lines": {
+                "start": 111,
+                "end": 136
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:25.568178652Z",
+          "seal": {
+            "by": "server",
+            "mac": "585c3787cac817ad77ed78cf84fe3e3ce7f931233c415f370c480eb02e12b1e3"
+          }
+        },
+        {
+          "id": "EVD-4745",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:101-132 (the_list_shows_each_store_and_never_a_credential)",
+          "summary": "Asserts default flag on main, location text contains ':{port}/' for acme, credential cell has 'env' and the reference var, catalogs '0', teams '0 teams'. Asserts read only; not run by me. Created-time cell is not asserted by the test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 101,
+                "end": 132
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:25.737783729Z",
+          "seal": {
+            "by": "server",
+            "mac": "adfc6f1c8f518663cfa5f74e251c83b4b4ae0860b9091b6ce63df5e6183c2a6c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All listed fields are rendered from the API row; the e2e test reads them back. Created time is rendered as a relative age rather than a timestamp, which still shows the time.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4744",
+            "EVD-4745"
+          ],
+          "recorded_at": "2026-11-28T20:35:08.939356790Z",
+          "seal": {
+            "by": "server",
+            "mac": "513217f78a0e12df286ddcc320056ecc7a898471ad682617aefe082872cda37e"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:08.939356790Z",
+      "seal": {
+        "by": "server",
+        "mac": "c6b436a0c7ac1317cd061d1e5ede2ccd336bfdb19c20dfffbd3fa6057748d36b"
+      }
+    },
+    {
+      "id": "CLM-2728",
+      "statement": "The Stores page never shows or holds a credential value (password); only the credential kind and reference are shown.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1031: 'credential kind and reference only (never a password)'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4746",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:119-123,142,160-161",
+          "summary": "The page renders only credential_kind and credential_ref; the Add form asks for the reference only and has no password field. API view carries only reference (docs/operations.md:4471 says never the credential).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/stores.js",
+              "lines": {
+                "start": 119,
+                "end": 123
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:25.890999194Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5a75eeac33b498e977300552c429dc8c7f87dc3e327328e8bfddd1b81e6e14d"
+          }
+        },
+        {
+          "id": "EVD-4747",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:83-89,124-128",
+          "summary": "EVERYTHING_SHOWN gathers page text, every attribute value and every input value (minus location cells); the test asserts it does not contain the harness store password. Location cells are excluded because a db name may contain password letters.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 83,
+                "end": 128
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:26.112983380Z",
+          "seal": {
+            "by": "server",
+            "mac": "fdf33eaee1d2a54f7ad7b6dfc3a255d891ba97ba805eb5531043f73578efb3a9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The page code only draws kind and reference, and the e2e scan of text, attributes and field values finds no store password.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4746",
+            "EVD-4747"
+          ],
+          "recorded_at": "2026-11-28T20:35:09.104313955Z",
+          "seal": {
+            "by": "server",
+            "mac": "da749780b12cb78d05bb5152586844e172f71fded910e2104d2ef7ad04a1d671"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:09.104313955Z",
+      "seal": {
+        "by": "server",
+        "mac": "6ba9718258e049949ae3eaf900134e70452573126cd537aadad81e8cf236f183"
+      }
+    },
+    {
+      "id": "CLM-2729",
+      "statement": "The Add-store form has name, host, port (default 5432), database, credential kind (env, secrets-manager, iam) and credential reference fields, and posts them to POST /api/v1/stores.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1031: 'Add-store form: name, host, port (default 5432), database, credential kind (env, secrets-manager, iam), credential reference'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4748",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:140-187",
+          "summary": "Form fields name, host, port (value 5432, min 1 max 65535), database, credential_kind select over keys of REFERENCE (env, secrets-manager, iam), credential_ref; submit builds the body and calls api.post('/stores', body).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/stores.js",
+              "lines": {
+                "start": 140,
+                "end": 187
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:26.345002621Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2848c7999871bf7ed9580084a730795e2e0a45bc67ebb7586b08f2012c61064"
+          }
+        },
+        {
+          "id": "EVD-4749",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:135-209 (an_admin_adds_a_store_and_a_refused_check_echoes_nothing)",
+          "summary": "Fills name, host, port, database, selects kind env, fills reference, submits; asserts the store beta appears with its credential reference and the form is cleared; DB shows beta as non-default Host/Env. The default port 5432 and the other two kinds are not exercised by a test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 135,
+                "end": 209
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:26.498959681Z",
+          "seal": {
+            "by": "server",
+            "mac": "a30d0c743b1591c9f09eaecc57c03b34b01a60dfe6a00e7b00c127a1cd3f0ac6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Fields, default 5432 and the three kinds are in the code; the add journey posts and sees the store appear.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4748",
+            "EVD-4749"
+          ],
+          "recorded_at": "2026-11-28T20:35:09.265343041Z",
+          "seal": {
+            "by": "server",
+            "mac": "542226a9e86ab2fee7f7731c59daccb2e3604d9ef113199fdedbae2099b20347"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:09.265343041Z",
+      "seal": {
+        "by": "server",
+        "mac": "3439778c378dc46eadf7a22b8a8ac8d3c81b17c8a933dac8447f0e403bc92517"
+      }
+    },
+    {
+      "id": "CLM-2730",
+      "statement": "The Add form shows the server's connection-check refusal, and a refused check does not echo host, port, database or credential.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1031: 'it shows the server's connection-check result, and a refused check must not echo host, port or credential'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js",
+        "src/store/stores.rs",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4750",
+          "kind": "inspection",
+          "locator": "src/store/stores.rs:446-455; src/http/ui/js/pages/stores.js:174-186",
+          "summary": "Server maps StoreUnavailable to a fixed Refused reason ('the store cannot be reached with these settings; check the host, port ...'), no values. The page sets addRefusal = error.message and draws it in #store-add-error.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 446,
+                "end": 455
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:48.356027842Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce3b22c0eed7a89b88f9037cc7f50b5d2784957617605f622f8addb2bfd3bbd3"
+          }
+        },
+        {
+          "id": "EVD-4751",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:144-173",
+          "summary": "Submits host 127.0.0.1, port 1, database no_such_database_xyz, ref NO_SUCH_VARIABLE_FOR_THE_TEST; waits for 'cannot be reached' in #store-add-error; asserts neither #store-add-error nor #toasts contains any of host, database, ref; asserts no store 'lost' listed. The port value '1' is not asserted absent (too short to be meaningful); API test src/http/api/stores.rs:538-575 asserts the port is absent from the 409 body.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 144,
+                "end": 173
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:48.516348477Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2d3f320fcd3783a2c58d3a93ceaa0f7e29fe0b9893dc4613ff9ff998df7df5d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The server's refusal text is fixed and value-free, the page shows it unchanged, and the journey asserts host, database and reference are absent from the error and toasts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4750",
+            "EVD-4751"
+          ],
+          "recorded_at": "2026-11-28T20:35:09.429374652Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc178fb861c68b57146b1462c7d42f67c0aa1cd5b57b1e90df301f59b83efa95"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:09.429374652Z",
+      "seal": {
+        "by": "server",
+        "mac": "eac9c1b27c50297d49fa2f759edd44c06ccf7e94b04a4e7129214ca18a00bebf"
+      }
+    },
+    {
+      "id": "CLM-2731",
+      "statement": "The page's Set default control sends PUT /api/v1/settings/default_store with the store name and the list then shows the new default.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1031: 'Set the default store.'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4753",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:131-135",
+          "summary": "Set default button calls api.put('/settings/default_store', {value: row.name}), enabled only for managers and non-default rows; then act() reloads the list.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/stores.js",
+              "lines": {
+                "start": 131,
+                "end": 135
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:48.856976137Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e374cd9ca2a99fa7f49fc3dc724c1948e158bf5c7820213bb597036aa4af65d"
+          }
+        },
+        {
+          "id": "EVD-4754",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:211-239",
+          "summary": "Clicks Set default on acme (held request, double click, redraw); asserts one PUT sent, flag moves from main to acme, main's button disabled, toast text, and DB summary shows acme default and main not.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 211,
+                "end": 239
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:49.016953091Z",
+          "seal": {
+            "by": "server",
+            "mac": "7da58fe8af315f91119b051a4524684e1736ca0d5c3ccd49952af611e2c6d705"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code calls the PUT route and the journey asserts the flag moves and the DB default changes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4753",
+            "EVD-4754"
+          ],
+          "recorded_at": "2026-11-28T20:35:09.787401749Z",
+          "seal": {
+            "by": "server",
+            "mac": "637535f0f15c27394f67156299859bae8838690c44ad99fcb658cf1f5eb67a70"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:09.787401749Z",
+      "seal": {
+        "by": "server",
+        "mac": "ba02585fa58b32e339391a7d0b110c36f5490a9b85716568c06694773024df75"
+      }
+    },
+    {
+      "id": "CLM-2732",
+      "statement": "The page's Pin and Unpin controls send PUT and DELETE /api/v1/teams/{team}/store and the list then reflects the pin.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1031: 'Pin and unpin a team.'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4755",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:83-109",
+          "summary": "Pin: api.put(`/teams/${team}/store`, {store}); Unpin: api.del(`/teams/${team}/store`); both via act(), which re-reads the list. Route methods match src/http/api/stores.rs:264.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/stores.js",
+              "lines": {
+                "start": 83,
+                "end": 109
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:49.188567148Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1b48a36b493d4123559386a6048644f1296434dad65ffa6d8c418e1cc4a827d"
+          }
+        },
+        {
+          "id": "EVD-4756",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:241-263",
+          "summary": "Selects family, Pin enables, clicks; asserts '1 team', Unpin button present, toast 'to acme'; clicks Unpin; asserts 'No team pinned' and '0 teams'; DB pinned_team_names empty afterwards.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 241,
+                "end": 263
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:49.350358061Z",
+          "seal": {
+            "by": "server",
+            "mac": "3accd1dc7d55a2ec6936de6c782c8e8898ef4720c76a8d23a9f129360e41d2cd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code uses PUT and DELETE on the team store route; the journey pins then unpins and asserts list and DB.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4755",
+            "EVD-4756"
+          ],
+          "recorded_at": "2026-11-28T20:35:09.958351394Z",
+          "seal": {
+            "by": "server",
+            "mac": "893b0c1ec90377ddeaa24a17c57efbc72fc4bcecdf352e4ca23daf1f1da59798"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:09.958351394Z",
+      "seal": {
+        "by": "server",
+        "mac": "2eaad6ce1f09833408b49cfceb05c98b197bc102afb57717977f847928ac1012"
+      }
+    },
+    {
+      "id": "CLM-2733",
+      "statement": "Any admin can view the Stores page, while the add, set-default, pin and unpin controls are disabled unless the admin reaches every catalog.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1031: 'any admin can view; changes need an admin that reaches every catalog; controls hidden or disabled otherwise.'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4757",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:44-50,85,95,108,135,142,148,195; src/http/ui/js/core/shell.js:106-108",
+          "summary": "Only a non-admin is refused the page; manager = canAdministerPeople() (admin and whoami.all_catalogs) gates Set default, pin select and button, Unpin, every Add input and the submit (all disabled when not manager); a note explains. API: list needs require_admin (api/stores.rs:276), writes need require_every_catalog.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/stores.js",
+              "lines": {
+                "start": 44,
+                "end": 50
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:49.518733851Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0d27e871966ac01969fcdef0fc37fd2f58129997fbf9189dbe0f1bd49451d41"
+          }
+        },
+        {
+          "id": "EVD-4758",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:286-306",
+          "summary": "Admin key scoped to main: asserts #stores-readonly note, list visible with default flag, Set default, Pin, pin select, Add submit and name input all disabled. Unpin is not exercised here (no pinned team in this journey).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 286,
+                "end": 306
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:49.677965040Z",
+          "seal": {
+            "by": "server",
+            "mac": "71c2b5edc3f393790d4d23e8c7f2a3b7b5d7e30c04151847656e65c42ed21baa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every write control is gated on the every-catalog check and the scoped-admin journey asserts them disabled with the list visible; unpin is gated in code but not in that journey.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4757",
+            "EVD-4758"
+          ],
+          "recorded_at": "2026-11-28T20:35:10.120263444Z",
+          "seal": {
+            "by": "server",
+            "mac": "c241a20a10123c51e425459d3d258ca8ad4dc472bc711852060b767c8bb96c65"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:10.120263444Z",
+      "seal": {
+        "by": "server",
+        "mac": "bc643c0258b27241c3e4028b1eea6d17c487bced35cb9ed8de5a9bd4bb839a21"
+      }
+    },
+    {
+      "id": "CLM-2734",
+      "statement": "The Add form states that the password never goes in the UI.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1031: 'The form must make clear the password never goes in the UI.'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4759",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:160-161",
+          "summary": "Paragraph #store-add-note: 'Never type the password here. The reference names where the server finds it ...'. The list test also asserts this text is on the page (tests/ui_e2e/stores.rs:128).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/stores.js",
+              "lines": {
+                "start": 160,
+                "end": 161
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:49.841301662Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc3858dad40070f7d0941d09bb19e5c86f05a8df79172b27a87a3786c6cebf01"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The form carries the explicit note, and a test asserts it on the page.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4759"
+          ],
+          "recorded_at": "2026-11-28T20:35:10.287174089Z",
+          "seal": {
+            "by": "server",
+            "mac": "82072545d43e1fc945f35437684a635b9ec8cd532c31664e7feb9b875a87988b"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:10.287174089Z",
+      "seal": {
+        "by": "server",
+        "mac": "e329ca5fbf812a167d916faf7b7f1a84b9d12fb2249a5ca98e92a5fcca953ff8"
+      }
+    },
+    {
+      "id": "CLM-2735",
+      "statement": "UI e2e journeys exist and assert behavior for: list, add success, add refused check, set default, pin and unpin, and a lesser admin seeing the list without controls.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1031: 'UI e2e journeys (list, add success, add refused check, set default, pin and unpin, a lesser admin sees the list without controls)'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4760",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:101,135,211,241,265,286; tests/ui_e2e/main.rs:41",
+          "summary": "Six #[tokio::test] journeys: list, add success plus refused check, set default, pin and unpin, refused pin, lesser admin without controls; module registered in main.rs. Each asserts page text and DB state (read, not run).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 101,
+                "end": 306
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:17.867305849Z",
+          "seal": {
+            "by": "server",
+            "mac": "897465bcf6e29088df4e18e24392f970c1ac7d160e7f6cd502ee02def96aa9ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All six required journeys exist with assertions on page and DB state (not run by me).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4760"
+          ],
+          "recorded_at": "2026-11-28T20:35:10.450960769Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3729e9bc835797cd093e81e15f833b5edbf8fbecba472fcde7ddf201097ebcc"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:10.450960769Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1d88f57a3b80485a9eeb1b1450a4540b0bcf4312de1bea247ee86868cbaf300"
+      }
+    },
+    {
+      "id": "CLM-2736",
+      "statement": "A UI check asserts that no credential value appears in any page (text, field values and attributes).",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1031: 'a UI check that no credential value appears in any page'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4761",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:83-89,124-128",
+          "summary": "The check scans text, attributes and input values of the Stores page, but once, in the list state of one test. It is not run after the refused-add, add-success, pin or lesser-admin states, nor on any other page; location cells are excluded from the scan.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 83,
+                "end": 128
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:18.020978729Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cf2b92b24744243f1dc5d76b0064f8bc66b79114bcfe26e1af7509884dcdc21"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The scan runs on one page state (the list) of the Stores page only; the issue says 'any page'. Whether other states or pages are clean is not decided by it. Fix: run EVERYTHING_SHOWN again in the refused-add and add-success journeys (and the scoped-admin one) in tests/ui_e2e/stores.rs, or state in the PR that the check covers the Stores list view only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4761"
+          ],
+          "recorded_at": "2026-11-28T20:35:10.600256748Z",
+          "seal": {
+            "by": "server",
+            "mac": "7147d6c453812c9585e30fa014cbdce017fad63bee229f55ab8011b7fafc5eab"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:10.600256748Z",
+      "seal": {
+        "by": "server",
+        "mac": "5ec4f673ace66646d59e6e7623bc1849ebc3fea37b46d40f31a1928d48ff1629"
+      }
+    },
+    {
+      "id": "CLM-2737",
+      "statement": "docs/operations.md has an admin UI section describing the Stores page.",
+      "kind": "documentation",
+      "level": "software",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1031: 'docs admin UI section updated'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4762",
+          "kind": "inspection",
+          "locator": "docs/operations.md:508-533",
+          "summary": "New 'The Stores page' section describes list contents, Add (fields, server connection check, refusal naming no host/port/database/credential), Set default, Pin/Unpin, access rule and no-password statement. It sits under Catalog stores, not under the Web console section (docs/operations.md:4135), which lists no admin pages by name; parity rows at 2519-2523 map each command to a console control.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 508,
+                "end": 533
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:18.175887526Z",
+          "seal": {
+            "by": "server",
+            "mac": "55e1ca34313bcd0069f94ef7faa17c32ebb494d1cf98e371df8b564e114a2d1e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A full Stores page section exists plus parity rows. It sits in Catalog stores rather than the Web console section; acceptable.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4762"
+          ],
+          "recorded_at": "2026-11-28T20:35:10.751608526Z",
+          "seal": {
+            "by": "server",
+            "mac": "265d7f8fa56596b15a173253928624a1ce15ba0dd926cadef454c96c4f2d39a1"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:10.751608526Z",
+      "seal": {
+        "by": "server",
+        "mac": "2de92c096711ad78cd1669e41b7aac5568a5b5ab47ac556648ba1e342c869d63"
+      }
+    },
+    {
+      "id": "CLM-2738",
+      "statement": "GET /api/v1/stores now also returns pinned_team_names for each store, sorted.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: 'GET /api/v1/stores now also returns pinned_team_names for each store (sorted).'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs",
+        "src/store/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4763",
+          "kind": "inspection",
+          "locator": "src/store/stores.rs:279-300; src/http/api/stores.rs:150-186",
+          "summary": "SQL selects array_agg(t.name ORDER BY t.name) as pinned_team_names, coalesced to empty; StoreView gains pinned_team_names and From copies it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 279,
+                "end": 300
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:18.328797042Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc880f8b551a7b980583882a48850b0984369e361a2bd5d70bb3b52064c168e9"
+          }
+        },
+        {
+          "id": "EVD-4764",
+          "kind": "test",
+          "locator": "src/store/stores.rs:1433-1437; src/http/api/stores.rs:534",
+          "summary": "Unit test asserts the pinned store lists [TEST_TEAM] and the other is empty; API test asserts main's pinned_team_names is []. Sort order across two or more teams is not tested; it rests on ORDER BY.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 1433,
+                "end": 1437
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:18.481370117Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d3731f3630cc1d5a1de0c7850428c29da09f1fb01994b679f7759bad9530eb5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The SQL orders names, the view exposes the field, and tests assert it, though no test has two pinned teams to show order.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4763",
+            "EVD-4764"
+          ],
+          "recorded_at": "2026-11-28T20:35:10.901007345Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee984463f84a5823dd3f1474c2a93300a685f035f49f4583242a04487af54c1c"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:10.901007345Z",
+      "seal": {
+        "by": "server",
+        "mac": "44e90c863c50c0ce29de448a3eb04ff894724514bedfeff8698c642e415278cf"
+      }
+    },
+    {
+      "id": "CLM-2739",
+      "statement": "pinned_teams is now the length of the pinned_team_names list, computed with one subquery instead of a separate count subquery.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR draft: '`pinned_teams` is now the length of that list (one subquery instead of a count subquery).'",
+      "derived_from": [
+        "CLM-2738"
+      ],
+      "artifacts": [
+        "src/store/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4765",
+          "kind": "inspection",
+          "locator": "src/store/stores.rs:279-299",
+          "summary": "The count(*) subquery on teams is replaced by the array_agg subquery; pinned_teams = i64::try_from(pinned_team_names.len()). The remaining count subquery is for catalogs only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 279,
+                "end": 299
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:18.635130357Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f84678199279e134fee9d8c3c0c5c47dcd454b596cbce0841607d88bd9ee4f5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff shows the count subquery removed and the length derived from the aggregated list.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4765"
+          ],
+          "recorded_at": "2026-11-28T20:35:11.062060532Z",
+          "seal": {
+            "by": "server",
+            "mac": "801000a224d69323f2c3f6fc90970dd94270fc12a26a3a4eedb96df4cec5bdb1"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:11.062060532Z",
+      "seal": {
+        "by": "server",
+        "mac": "7b2171e487f28225e510cf60d6edaf50add39b1344ce58df23d0222e8acc1249"
+      }
+    },
+    {
+      "id": "CLM-2740",
+      "statement": "The change adds no new route; the store routes are unchanged.",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: 'No new route.'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4766",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src/http/api/stores.rs; src/http/api/stores.rs:260-265",
+          "summary": "The api/stores.rs diff touches only the StoreView struct, its From impl and a test; the route table (stores, settings/default_store, teams/{team}/store) has no hunk.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 260,
+                "end": 265
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:18.791023519Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d6935dd2cdecea54e6b4ec73761a4b7cf356eee37eaa40b031e8215002ae877"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No hunk touches the route table.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4766"
+          ],
+          "recorded_at": "2026-11-28T20:35:11.221784081Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f886aaeabff29db151ca5ebcea17f7006a904cd709a1b6d44f6b0df33a4fa19"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:11.221784081Z",
+      "seal": {
+        "by": "server",
+        "mac": "0a13706adf7b31616f85bcde09d95e2191c192ab83dae2631603a8aceb1d37d0"
+      }
+    },
+    {
+      "id": "CLM-2741",
+      "statement": "A refused connection check is drawn as the server's message with nothing added by the page.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR draft: 'A refused connection check shows the server's message, which names no host, port, database or credential; the page adds nothing of its own to it.'",
+      "derived_from": [
+        "CLM-2730"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4752",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:181-184",
+          "summary": "catch sets addRefusal = error.message and fill(addError, refusalNote(addRefusal, ...)), which sets the text unchanged; no prefix or suffix added.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/stores.js",
+              "lines": {
+                "start": 181,
+                "end": 184
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:33:48.682952837Z",
+          "seal": {
+            "by": "server",
+            "mac": "02abd11391a9d7a2d27f37d53044a81fe44b9591d9481cc0d8cd755d17233484"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The catch block draws error.message with no additions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4752"
+          ],
+          "recorded_at": "2026-11-28T20:35:09.598320696Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7f1f8b01085979d7188c6807b8b85cf7f3efb771dfbf82487747112d9b1f7c5"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:09.598320696Z",
+      "seal": {
+        "by": "server",
+        "mac": "bea65102309cce6c288623de7dd84ce3e8d797006cf1eaeeaed1a60b05267493"
+      }
+    },
+    {
+      "id": "CLM-2742",
+      "statement": "All writes on the Stores page share one pending key, so every control is disabled while one write runs and none starts twice.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: 'All writes on the page share one pending key (core/pending.js), so every control is disabled while one runs and none starts twice.'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js",
+        "src/http/ui/js/core/pending.js"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4767",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:35,68-76,87-95,104-108,131-135,148,174; src/http/ui/js/core/pending.js:31-62",
+          "summary": "Every write (act, Add submit) runs in once(WRITE); pin, unpin, set-default and submit buttons are guard()ed with WRITE; once returns without running when the key is pending and sync() disables every guarded control. The Pin select and Add text inputs are not guarded (not disabled during a write), but they do not start writes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/pending.js",
+              "lines": {
+                "start": 31,
+                "end": 62
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:18.951513882Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4af68b2e4dff113474e87eb8e623dbf0a6b335dea21b6d53a75c6ce57f13cb8"
+          }
+        },
+        {
+          "id": "EVD-4768",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:221-230",
+          "summary": "Set-default journey holds the request, double clicks, redraws and double clicks again and asserts held_matches() == 1, so one write was sent. It covers Set default only, not pin or add.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 221,
+                "end": 230
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:19.118056495Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b5603786152ed686959f4846dd033757544682139a2863b8ccf712cde578576"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One key guards every write control and once() refuses a second start; the set-default journey asserts a single request. Pin and add are covered by code reading only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4767",
+            "EVD-4768"
+          ],
+          "recorded_at": "2026-11-28T20:35:11.378571527Z",
+          "seal": {
+            "by": "server",
+            "mac": "49590ef2c9022fac8568b47f8377189d3acf3e5ddfe3e8d33179a636f967cb9b"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:11.378571527Z",
+      "seal": {
+        "by": "server",
+        "mac": "88831c79ac57a99e31652ac69c71ba1e55453d9626a8673f520d17985a0c8bec"
+      }
+    },
+    {
+      "id": "CLM-2743",
+      "statement": "docs/operations.md gains five parity rows for stores list, add, set-default, pin and unpin, checked by tests/admin_parity.rs, and the GET /api/v1/stores reference lists pinned_team_names.",
+      "kind": "documentation",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: 'five parity rows for `stores list|add|set-default|pin|unpin` (checked by `tests/admin_parity.rs`), and the `GET /api/v1/stores` reference.'",
+      "derived_from": [
+        "CLM-2737"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "tests/admin_parity.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4769",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2519-2523,4471; tests/admin_parity.rs:71-75,232-236",
+          "summary": "Five rows present; five matching COVERED entries; test every_parity_row_names_a_documented_route_and_a_console_control iterates COVERED; the GET /api/v1/stores reference lists pinned_team_names. Note stores is not in SCANNED_GROUPS (documented in the test).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2519,
+                "end": 2523
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:19.273632215Z",
+          "seal": {
+            "by": "server",
+            "mac": "263dc0eab19b4fe326fd6dca933ca4158d338c4bfd74cd00728ee2fe01abce19"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Five rows, five COVERED entries and the reference text are all present, and the parity test iterates COVERED.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4769"
+          ],
+          "recorded_at": "2026-11-28T20:35:11.537400822Z",
+          "seal": {
+            "by": "server",
+            "mac": "1458d140c43443d3262072ee2fa640437f0e2e1ebd5fd34b648c081963b39bd1"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:11.537400822Z",
+      "seal": {
+        "by": "server",
+        "mac": "ca8adb44f016d324e572f2e44fc61e6396e1caa8b70e54c8674406bac22ea118"
+      }
+    },
+    {
+      "id": "CLM-2744",
+      "statement": "The changelog file changelog/20261128T195300Z-issue-1031-admin-stores-page.md exists.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: 'Changelog: `changelog/20261128T195300Z-issue-1031-admin-stores-page.md`.'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "changelog/20261128T195300Z-issue-1031-admin-stores-page.md"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4770",
+          "kind": "inspection",
+          "locator": "changelog/20261128T195300Z-issue-1031-admin-stores-page.md",
+          "summary": "File exists with 24 lines (in the diff stat) describing the page, API field, tests and docs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261128T195300Z-issue-1031-admin-stores-page.md",
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:19.425443326Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8c37930d5b6bcecda59122ba0284f8d4c08411f0fed237a11a44afdf9e7bf44"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File exists at the stated path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4770"
+          ],
+          "recorded_at": "2026-11-28T20:35:11.705371572Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d0b5e36faf5b9ebb7fc0d83cba7aacf324d783cbd11720e1daef1e1dfcd51bb"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:11.705371572Z",
+      "seal": {
+        "by": "server",
+        "mac": "928f4f6e00f0dedc38891f03248fa36f8d211420cac658fe78babb390d5bc273"
+      }
+    },
+    {
+      "id": "CLM-2745",
+      "statement": "The sidebar has a Stores link to #/stores in the Administer group.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: '`src/http/ui/js/pages/stores.js` and a sidebar link'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/index.html",
+        "tests/ui_e2e/nav.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4771",
+          "kind": "inspection",
+          "locator": "src/http/ui/index.html:64; tests/ui_e2e/nav.rs:78",
+          "summary": "Link a[data-nav=stores] href=#/stores sits after Teams in the admin nav group; nav test expected labels list now includes 'Stores' between Teams and Settings.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/index.html",
+              "lines": {
+                "start": 61,
+                "end": 65
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:19.581389347Z",
+          "seal": {
+            "by": "server",
+            "mac": "df4fd29cbaa317d5eb728643c38ba1ee39fe0f1dcb279b04f59cecfb1dbcdd2b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Link present in the Administer group and the nav test lists it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4771"
+          ],
+          "recorded_at": "2026-11-28T20:35:11.862406959Z",
+          "seal": {
+            "by": "server",
+            "mac": "0cf511d07b465b835c4f1efc1a66df861b4a7b8860fbe729581a5c0e9dcac40d"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:11.862406959Z",
+      "seal": {
+        "by": "server",
+        "mac": "33ba1033c17378e47f0ccd1fa01495b8781d138bddac319248ef158682b10308"
+      }
+    },
+    {
+      "id": "CLM-2746",
+      "statement": "No server setting gates separate stores, though the `stores add` help text says separate stores are refused until enabled.",
+      "kind": "documentation",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR draft: 'no such setting exists (the `stores add` help text saying separate stores are refused until enabled is out of date)'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/cli.rs",
+        "src/store/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4772",
+          "kind": "analysis",
+          "locator": "git grep -niE 'stores?_enabled|enable_?stores?|allow_(separate_)?stores?|multi_?store|stores?_gate' -- src",
+          "summary": "Zero hits in src for any setting or config key that would gate separate stores.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "stores?_enabled|enable_?stores?|allow_(separate_)?stores?|multi_?store|stores?_gate",
+              "case_insensitive": true,
+              "scope": [
+                "src"
+              ],
+              "hits": 0,
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:32.749919010Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b2ae65c587595d677f4aa699e56c9e1bcd436f0f962e2c8c882d0ad4170123d"
+          }
+        },
+        {
+          "id": "EVD-4773",
+          "kind": "inspection",
+          "locator": "src/store/stores.rs:347-372; src/cli.rs:548",
+          "summary": "stores::add (the one path behind the CLI and POST /stores) checks conflicts, claims the store and inserts, with no read of any enabling setting. The CLI help at cli.rs:547-548 still says 'Separate stores are refused until they are enabled'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 347,
+                "end": 372
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:32.913611988Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f6566c1baf0658c08f980920a60fc613634447b7d1bcc9a476d40786fcb3e9e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search for a gating key plus the add path reading none; the stale help line exists at src/cli.rs:548.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4772",
+            "EVD-4773"
+          ],
+          "recorded_at": "2026-11-28T20:35:12.019431025Z",
+          "seal": {
+            "by": "server",
+            "mac": "23c9aa40e9777efa633c8987b7918815eae72436c35d3cfe59888e62e319b03e"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:12.019431025Z",
+      "seal": {
+        "by": "server",
+        "mac": "c4c113bb2466b7b4f988219093093f294f81c5c1a247860609ea0a09da483f90"
+      }
+    },
+    {
+      "id": "CLM-2747",
+      "statement": "Pinning is available only on the Stores page, not on the team's own page, and GET /api/v1/stores is not paged.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: 'only the Stores page has it' and '`GET /api/v1/stores` is not paged'",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/teams.js",
+        "src/http/api/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1031"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4774",
+          "kind": "analysis",
+          "locator": "git grep -niE 'pin|/store' -- src/http/ui/js/pages/teams.js",
+          "summary": "No pin or store call in the team page.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "pin|/store\\b|stores",
+              "case_insensitive": true,
+              "scope": [
+                "src/http/ui/js/pages/teams.js"
+              ],
+              "hits": 1,
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:33.075712910Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d9c826cb4290853b85efb8370cbd31c1ac5a76a7c4827c5735ea6f4151a2497"
+          }
+        },
+        {
+          "id": "EVD-4775",
+          "kind": "inspection",
+          "locator": "src/http/api/stores.rs:266-281",
+          "summary": "list_stores takes no query parameters and returns every summary; no limit or cursor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 266,
+                "end": 281
+              },
+              "commit": "7b5126ed5b214eed080f8a520a65c574db544300"
+            }
+          },
+          "recorded_at": "2026-11-28T20:34:33.235559840Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc053ddc73576e0f746a5f1953c54d1f85e272e98d32fbd99e1dd3d86b3a01c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "teams.js has no pin call (its one hit is the core/store.js import); list_stores takes no paging inputs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4774",
+            "EVD-4775"
+          ],
+          "recorded_at": "2026-11-28T20:35:12.210590618Z",
+          "seal": {
+            "by": "server",
+            "mac": "71d9906fff44d47086791bd813d019bb7f54d68c61a92ae0e2b2ab1accdd01b9"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T20:33:05.236069635Z",
+      "updated_at": "2026-11-28T20:35:12.210590618Z",
+      "seal": {
+        "by": "server",
+        "mac": "5a4d9bbb398e90c5ebfbeef047f385e92d55ea91580dd251f442cb4dd0cc3ac5"
       }
     }
   ]

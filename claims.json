@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2768,
+  "next_claim_seq": 2779,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "2a3d9a2d7f106e56b71dbe1a64eee98d7a2b63af50c22883e2e53fca61a9a58a"
+    "mac": "dd8fec3074047c2118ba4c3dd85b615c69ba9b268b731492fcf2924e5a28f8cb"
   },
-  "next_evidence_seq": 4816,
+  "next_evidence_seq": 4828,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4f2aef718137b9e6cd4badfbb7760c4042977f1ce7bda0404dba53b7d96a78c4"
+    "mac": "403d9c7579a9ccbce880d7828b6fae8acc68bafd2148bf64241b64c5b2126694"
   },
   "claims": [
     {
@@ -130265,7 +130265,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1037: the 200 ms join delay it names was replaced by a signal-based wait.",
+        "retired_at": "2026-11-28T22:35:13.584440593Z"
       },
       "evidence": [
         {
@@ -130289,6 +130291,28 @@
             "by": "server",
             "mac": "7aec3f4c2718ba5e0f3691c2fb868b59c6ce9301b8a446240cf9ba6ac9958c0d"
           }
+        },
+        {
+          "id": "EVD-4827",
+          "kind": "inspection",
+          "locator": "git grep -E 'tokio::time::sleep|thread::sleep' -- src/cache/directory.rs at d9652418",
+          "summary": "Search now yields 1 hit (the 300 ms TTL wait at directory.rs:1238); the 200 ms join delay no longer exists, so the claim no longer describes the file.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "tokio::time::sleep|thread::sleep",
+              "scope": [
+                "src/cache/directory.rs"
+              ],
+              "hits": 1,
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:34:07.251095138Z",
+          "seal": {
+            "by": "server",
+            "mac": "d670d90bbdbd17e90e3e43d5ba13e67246e332072cbc81b503756682f8734338"
+          }
         }
       ],
       "verdicts": [
@@ -130304,13 +130328,26 @@
             "by": "server",
             "mac": "ef9ec786aa5171bb60c9843a03bd3b6cae4fd14a3a89378322296f81ebdb08c6"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "At head directory.rs has no 200 ms join delay; the search count dropped from 2 to 1. Superseded by #1037, not a defect in the change. Fix: retire CLM-1324 as superseded by the #1037 change (author's call).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4827"
+          ],
+          "recorded_at": "2026-11-28T22:34:14.658841433Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6391dce57cee8b449c343ae365509d6992d74c9ff30374d9d3fec0ec05fd6e3"
+          }
         }
       ],
       "created_at": "2026-11-25T02:42:07.974210452Z",
-      "updated_at": "2026-11-25T02:46:18.689064242Z",
+      "updated_at": "2026-11-28T22:35:13.584440593Z",
       "seal": {
         "by": "server",
-        "mac": "5f57eae7186d9cf55965ffedad294b68ec8f2c673327a339b6c0b43113d8cb66"
+        "mac": "7e1ded1c3b111645d9f177a23eae30b9a54a3fbb126c8dbb7ab22e187895a24c"
       }
     },
     {
@@ -130514,7 +130551,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1037: the 200 ms join delay was replaced by a signal-based wait.",
+        "retired_at": "2026-11-28T22:35:13.804606784Z"
       },
       "evidence": [
         {
@@ -130538,6 +130577,28 @@
             "by": "server",
             "mac": "07a68f249ce56f328b9fdc4fc9b081d90c09a7c4ba19ad58c869700de8d75c89"
           }
+        },
+        {
+          "id": "EVD-4826",
+          "kind": "inspection",
+          "locator": "src/cache/directory.rs:1320-1332 at d9652418",
+          "summary": "At head the 200 ms sleep was replaced by a bounded counter poll, so the test's join delay is no longer left unchanged; the claim's second half is superseded by this PR (the load-sensitivity half remains true).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/cache/directory.rs",
+              "lines": {
+                "start": 1320,
+                "end": 1332
+              },
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:34:06.938384980Z",
+          "seal": {
+            "by": "server",
+            "mac": "f34c838ea4829b2eb3245532ea3aae0411290d6c10025dfc0ff838de280dd1e9"
+          }
         }
       ],
       "verdicts": [
@@ -130553,13 +130614,26 @@
             "by": "server",
             "mac": "674fb1f864166ff1565103187deb2b0f68f818d17533f6dce9dcc3329aed4956"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "This PR replaces the 200 ms delay, so \"was left unchanged\" no longer holds at head. It was a record of the earlier PR (#921) deliberately leaving it, now superseded by #1037. Fix: retire CLM-1327 as superseded by the #1037 change (author's call), or leave it as a history record.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4826"
+          ],
+          "recorded_at": "2026-11-28T22:34:14.429463989Z",
+          "seal": {
+            "by": "server",
+            "mac": "71721e0f95beb8d01f80b4e67f00c73733bfbecf5af62df04813713754992811"
+          }
         }
       ],
       "created_at": "2026-11-25T02:59:06.526953201Z",
-      "updated_at": "2026-11-25T02:59:16.165682271Z",
+      "updated_at": "2026-11-28T22:35:13.804606784Z",
       "seal": {
         "by": "server",
-        "mac": "9d072ca40c68b3fc5a1477943dd214b7e9a4f339d31fbd6faa6dd85c53314f6b"
+        "mac": "2005bda2e324d1d8f9b61d8de7ddd76454e37e4ef2b4e7749b296b05935e3572"
       }
     },
     {
@@ -242409,6 +242483,688 @@
       "seal": {
         "by": "server",
         "mac": "3c7ac027525264371115b715214717fe0159c0aba2de90d5defa0993edb6848a"
+      }
+    },
+    {
+      "id": "CLM-2768",
+      "statement": "Issue #1037 is resolved: the test a_reader_that_joins_an_overtaken_read_does_not_remember_its_absence no longer waits a fixed 200 ms for the follower to join, with production behaviour unchanged, the assertion kept, the test not ignored, and sibling tests checked.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1037",
+      "derived_from": [],
+      "artifacts": [
+        "src/cache/directory.rs",
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4824",
+          "kind": "analysis",
+          "locator": "children of CLM-2768",
+          "summary": "Children show: sleep replaced by a bounded counter poll that proves B reached single-flight; counter is cfg(test)-only so production unchanged; assertion kept and test not ignored; siblings in src/cache/ checked and none waits for a join. Tests were not run (machine busy), so flake removal is by reasoning, with a disclosed residual window.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T22:33:28.670718496Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd8a42b7ccbf04c7fab73a566cbd4841a9ff10c4a55ec9bd3b19847e93b2f0d7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All supported children cover the issue's requirements. The test was not executed in this audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4824"
+          ],
+          "recorded_at": "2026-11-28T22:33:33.072946732Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc020422d0d552ed612cb70467228e1b738324d8e6ec6fd04cf0775bae3a8353"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:32:38.089143880Z",
+      "updated_at": "2026-11-28T22:33:33.072946732Z",
+      "seal": {
+        "by": "server",
+        "mac": "b03a8f042de3fa0b4b6d61e6abe2da75d097c9fad56cb72fc45744f4769282a8"
+      }
+    },
+    {
+      "id": "CLM-2769",
+      "statement": "The fixed 200 ms sleep in a_reader_that_joins_an_overtaken_read_does_not_remember_its_absence is replaced by a bounded poll on a counter of callers that reached the cache's single-flight point, and the leader is released only when that counter is at least 2.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"It now polls (bounded by 30 s) a test-only counter of callers that reached the cache's single-flight point, and releases the leader only when that counter is 2.\"",
+      "derived_from": [
+        "CLM-2768"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4816",
+          "kind": "inspection",
+          "locator": "src/cache/directory.rs:1320-1332",
+          "summary": "The 200 ms sleep is gone; a timeout(BOUND) loop yields until sharing_callers_for_test() >= 2, then release.send(()) runs. git diff origin/main..HEAD shows the sleep removed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/directory.rs",
+              "lines": {
+                "start": 1320,
+                "end": 1334
+              },
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:33:08.170984032Z",
+          "seal": {
+            "by": "server",
+            "mac": "b757ed35ab00955b8144bb51a81c45d5d827e47a4d02b69407f53d02db09e5ab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff shows the sleep removed and a bounded yield-poll on the counter before release.send. Note the poll waits for count >= 2, the PR text says \"is 2\"; equivalent here.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4816"
+          ],
+          "recorded_at": "2026-11-28T22:33:26.443410445Z",
+          "seal": {
+            "by": "server",
+            "mac": "88bc29ef863b9445f61d10022bf66eb32bf87add4c5b4a5628e3501f4788d97d"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:32:38.089143880Z",
+      "updated_at": "2026-11-28T22:33:26.443410445Z",
+      "seal": {
+        "by": "server",
+        "mac": "f4140f4d0de34c312b17d3735818a92637f95ebe7800fa4711e7d57c7180060e"
+      }
+    },
+    {
+      "id": "CLM-2770",
+      "statement": "The poll in the test is bounded by timeout(BOUND) where BOUND is 30 seconds.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"polls (bounded by 30 s)\"",
+      "derived_from": [
+        "CLM-2768"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4817",
+          "kind": "inspection",
+          "locator": "src/cache/directory.rs:951 and :1325-1331",
+          "summary": "const BOUND: Duration = Duration::from_secs(30) in the tests module; the poll is wrapped in timeout(BOUND, ...).expect(\"B joined A's read\").",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/directory.rs",
+              "lines": {
+                "start": 1325,
+                "end": 1331
+              },
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:33:08.369775217Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d345fc073545b51a6387edc882b0182971e6c315e79aba5c34aac6a0a680e58"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "BOUND is 30 s and wraps the poll.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4817"
+          ],
+          "recorded_at": "2026-11-28T22:33:26.758775290Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e972cd7c125f191a788e9e7a0d78f91e061da840d5026d362d3617af209099c"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:32:38.089143880Z",
+      "updated_at": "2026-11-28T22:33:26.758775290Z",
+      "seal": {
+        "by": "server",
+        "mac": "3749dae9f9c598f61231d216c8c641f9b5b77a246cec28df26fbd3625cfd7446"
+      }
+    },
+    {
+      "id": "CLM-2771",
+      "statement": "bounded.rs gains a #[cfg(test)] field sharing_callers, incremented at the top of load_present_once, and a #[cfg(test)] accessor sharing_callers_for_test; release builds contain neither.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "inspection",
+      "source": "PR body: \"a `#[cfg(test)]` field `sharing_callers`, incremented at the top of `load_present_once`, and `#[cfg(test)]` accessor `sharing_callers_for_test`. Release builds contain neither.\"",
+      "derived_from": [
+        "CLM-2768"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Integrity level 3 needs analysis not inspection (rigor gap); replaced by an analysis claim with the same statement.",
+        "retired_at": "2026-11-28T22:33:49.590458440Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4818",
+          "kind": "inspection",
+          "locator": "src/cache/bounded.rs:321-322,369-370,915-918,975-977",
+          "summary": "Field declaration, its initializer, accessor and the fetch_add at the top of load_present_once (right after the parked Mutex, before try_get_with) each carry #[cfg(test)]. git diff shows no ungated addition to bounded.rs, so release builds have neither. Not compiled (no cargo allowed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/bounded.rs",
+              "lines": {
+                "start": 969,
+                "end": 979
+              },
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:33:08.536468918Z",
+          "seal": {
+            "by": "server",
+            "mac": "b597d054b03dc55220715f66510faddabf34c4e27dd6d9977ec5262d20f08fa0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every added line in bounded.rs is under #[cfg(test)]; the increment is the first statement after the parked mutex in load_present_once. Verified by reading the diff, not by compiling a release build.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4818"
+          ],
+          "recorded_at": "2026-11-28T22:33:26.999120270Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3fde956d8fab1fe67f085d4f885e57930e4e11bd4be0c14cdb0608b032ba138"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:32:38.089143880Z",
+      "updated_at": "2026-11-28T22:33:49.590458440Z",
+      "seal": {
+        "by": "server",
+        "mac": "ea443b5b3e73d08f2528af4f44cbbe21db0a1af66afe3fd4a5bfbc2d7e69195c"
+      }
+    },
+    {
+      "id": "CLM-2772",
+      "statement": "The assertion `B shared the old answer` is unchanged in the test and the test is not #[ignore]d.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"the assertion `B shared the old answer` is unchanged and the test is not ignored.\"",
+      "derived_from": [
+        "CLM-2768"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4819",
+          "kind": "inspection",
+          "locator": "src/cache/directory.rs:1340",
+          "summary": "assert!(answered.unwrap().is_none(), \"B shared the old answer\") is outside the diff hunks (unchanged); the test at line 1282-1283 carries only #[tokio::test(flavor = \\\"multi_thread\\\")], no #[ignore] (search of directory.rs for #[ignore] gives 0 hits).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/directory.rs",
+              "lines": {
+                "start": 1336,
+                "end": 1346
+              },
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:33:08.701099170Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fc21bc782e0fd176c02e906ee75b262677f2bb2fd9c8c3064aaed2ef3cd3913"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The assertion line is not in any diff hunk; no #[ignore] on the test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4819"
+          ],
+          "recorded_at": "2026-11-28T22:33:27.239807862Z",
+          "seal": {
+            "by": "server",
+            "mac": "12e75e71992ee1bf6c91d79047e93931d027775e9cf098ada4d565278ca8fa03"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:32:38.089143880Z",
+      "updated_at": "2026-11-28T22:33:27.239807862Z",
+      "seal": {
+        "by": "server",
+        "mac": "383aef45964b1f9a0d75dc339b2b0c0b4fb19d6e867bdb0001e18695704ae80a"
+      }
+    },
+    {
+      "id": "CLM-2773",
+      "statement": "The PR adds a changelog entry.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"changelog entry.\"",
+      "derived_from": [
+        "CLM-2768"
+      ],
+      "artifacts": [
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4820",
+          "kind": "inspection",
+          "locator": "changelog/20261128T224500Z-issue-1037-overtaken-read-join-signal.md",
+          "summary": "New 22-line dated changelog file added in the commit range, describing the counter, the test change and the residual window.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261128T224500Z-issue-1037-overtaken-read-join-signal.md",
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:33:08.863223571Z",
+          "seal": {
+            "by": "server",
+            "mac": "b658d8c69e69ad7e4be03f2dfe265d7b8f747763f3b96f712a22839ef8cc9498"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog file exists in the commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4820"
+          ],
+          "recorded_at": "2026-11-28T22:33:27.512357607Z",
+          "seal": {
+            "by": "server",
+            "mac": "7086ce51e588865ffee5f1b04d6bf4dea6e8e290e33aaade41c266a306c1ea62"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:32:38.089143880Z",
+      "updated_at": "2026-11-28T22:33:27.512357607Z",
+      "seal": {
+        "by": "server",
+        "mac": "d38ba02a305c208e47e2897c104ed8801495470a5fab14d7df309bca0520f8d8"
+      }
+    },
+    {
+      "id": "CLM-2774",
+      "statement": "No other sleep in src/cache/ waits for a task to join: the remaining sleeps wait for TTL or idle expiry on moka's real clock, or hold a loader open inside one join!.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Other sleeps in src/cache/ (bounded.rs, credentials_tests.rs, the other directory.rs test) wait for TTL/idle expiry on moka's real clock or hold a loader open inside one `join!`; none waits for a task to join, so none was changed.\"",
+      "derived_from": [
+        "CLM-2768"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs",
+        "src/cache/credentials_tests.rs",
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4821",
+          "kind": "inspection",
+          "locator": "grep -rn 'sleep(' src/cache/ at head",
+          "summary": "Remaining sleeps: bounded.rs:1113,1131,1795 are MS_50 inside loaders of tests that run two callers in one tokio::join! (1136-1139, 1800-1803); bounded.rs:1655 (100 ms TTL, 300 ms), :1680 (800 ms idle, 150 ms steps) and credentials_tests.rs:531, directory.rs:1238 (100 ms TTL, 300 ms) wait for moka expiry. No other file under src/cache/ has sleep(. None awaits a spawned task joining.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "sleep\\(",
+              "scope": [
+                "src/cache"
+              ],
+              "hits": 7,
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:33:09.036268728Z",
+          "seal": {
+            "by": "server",
+            "mac": "19ddc1f9e3abc60fa397658fc3864406a351726ddd5a7e1e7e4ce6e26be7a97f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 7 sleeps in src/cache/ classified from reading each site; none waits for a spawned task to join.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4821"
+          ],
+          "recorded_at": "2026-11-28T22:33:27.773366514Z",
+          "seal": {
+            "by": "server",
+            "mac": "9643c1955b25979565eb20b24936451df7b09064a1a7ab6755f066d3dd115928"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:32:38.089143880Z",
+      "updated_at": "2026-11-28T22:33:27.773366514Z",
+      "seal": {
+        "by": "server",
+        "mac": "656d5608afb78a80f1f7874d4910b20c484099b9dea8de59fb24ca8a259ae86b"
+      }
+    },
+    {
+      "id": "CLM-2775",
+      "statement": "The counter is incremented just before the cache's own join (try_get_with), so a follower preempted between the increment and the join could still arrive after the leader is released.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"The counter moves just before the cache's own join, so a follower preempted in those few instructions could still arrive after the release.\"",
+      "derived_from": [
+        "CLM-2768"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4822",
+          "kind": "analysis",
+          "locator": "src/cache/bounded.rs:975-984",
+          "summary": "fetch_add precedes the `own_error` mutex creation and `self.cache.try_get_with(...)`, so a gap exists between counting and joining moka's single flight, as described.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/bounded.rs",
+              "lines": {
+                "start": 973,
+                "end": 984
+              },
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:33:09.288786920Z",
+          "seal": {
+            "by": "server",
+            "mac": "d423d9d9f021323b977b210f04e9fd4a50d2c74d54809732f6d8a05dc65766b0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Residual window exists exactly as described; the PR discloses it rather than hiding it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4822"
+          ],
+          "recorded_at": "2026-11-28T22:33:28.031446299Z",
+          "seal": {
+            "by": "server",
+            "mac": "1fbd77ebc819f200e9cf10d31116a3b6be2dd66c37a143d501912d6f8788fde6"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:32:38.089143880Z",
+      "updated_at": "2026-11-28T22:33:28.031446299Z",
+      "seal": {
+        "by": "server",
+        "mac": "a9a524313764dfd21116c5bc35f0c37e9eddd675fc1d6981d6941e45e8ea33e1"
+      }
+    },
+    {
+      "id": "CLM-2776",
+      "statement": "The follower B in the test reaches the incremented counter: its resolve call goes through rows.get_or_load -> get_or_load_present/load_present_once on the same Bounded as the leader A, so the counter reaches 2 only when B has arrived.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1037: replace the fixed sleep with a real signal that the follower joined the in-flight load",
+      "derived_from": [
+        "CLM-2768"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs",
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Statement named the wrong call chain (get_or_load goes through load_once, not get_or_load_present); replaced.",
+        "retired_at": "2026-11-28T22:32:48.320112555Z"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-11-28T22:32:38.089143880Z",
+      "updated_at": "2026-11-28T22:32:48.320112555Z",
+      "seal": {
+        "by": "server",
+        "mac": "c399fe8ecf7f7f41bdff537fb3bf2634adec88a40efebb47b84070a94ae1285b"
+      }
+    },
+    {
+      "id": "CLM-2777",
+      "statement": "In the test, both the leader A and the follower B go through Bounded::get_or_load -> load_once -> load_present_once on the same directory.rows cache, so the counter reaches 2 only once B has reached the single-flight point.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1037: replace the fixed sleep with a real signal that the follower joined the in-flight load",
+      "derived_from": [
+        "CLM-2768"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs",
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4823",
+          "kind": "analysis",
+          "locator": "src/cache/directory.rs:467-470; src/cache/bounded.rs:529,952-960,967-977; test at directory.rs:1289-1305",
+          "summary": "A calls directory.rows.get_or_load directly; B calls resolve -> resolve_by -> self.rows.get_or_load (after an absent.peek miss). get_or_load ends at load_once (bounded.rs:529) -> load_present_once, which increments the counter. Same Bounded instance; A counted once so a reading of 2 means B arrived. Nothing else in the test calls rows before the poll (apply only invalidates).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/directory.rs",
+              "lines": {
+                "start": 460,
+                "end": 475
+              },
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:33:09.451740994Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ad5d664e2198b2b5a20cbd3f2faecd7a082e9f70c0afcebd1a7eecdff585723"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both callers share the same cache and path; counter 2 implies B arrived.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4823"
+          ],
+          "recorded_at": "2026-11-28T22:33:28.327742544Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1858b1ccf35dc3b0b13e0fda29df6c50afe6b12005479ef1dbd697f8a0df7cb"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:32:48.477517697Z",
+      "updated_at": "2026-11-28T22:33:28.327742544Z",
+      "seal": {
+        "by": "server",
+        "mac": "4bdf607700a506f609a64c75aa99bc679c6b7097875d19a393c66f7dd562a910"
+      }
+    },
+    {
+      "id": "CLM-2778",
+      "statement": "bounded.rs gains a #[cfg(test)] field sharing_callers, incremented at the top of load_present_once, and a #[cfg(test)] accessor sharing_callers_for_test; release builds contain neither.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"a `#[cfg(test)]` field `sharing_callers`, incremented at the top of `load_present_once`, and `#[cfg(test)]` accessor `sharing_callers_for_test`. Release builds contain neither.\"",
+      "derived_from": [
+        "CLM-2768"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1037"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4825",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- src/cache/bounded.rs (4 hunks); src/cache/bounded.rs:321-322,369-370,915-918,975-977",
+          "summary": "All four added hunks (field, initializer, accessor, fetch_add) are each immediately preceded by #[cfg(test)]; the diff has no other bounded.rs change. The fetch_add is the first statement after `let parked` in load_present_once. Compiled out of non-test builds by cfg. Not compiled here (cargo barred).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/bounded.rs",
+              "lines": {
+                "start": 969,
+                "end": 979
+              },
+              "commit": "d96524184e350b92bf369e16fea2bac497406302"
+            }
+          },
+          "recorded_at": "2026-11-28T22:34:06.678098977Z",
+          "seal": {
+            "by": "server",
+            "mac": "635451684bb223ee255e5c23c9401fbe05b0bd181a6d704a46b0772e38a64219"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All added lines in bounded.rs are cfg(test)-gated; no non-test hunk exists, so production is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4825"
+          ],
+          "recorded_at": "2026-11-28T22:34:14.196771443Z",
+          "seal": {
+            "by": "server",
+            "mac": "61d17a4942b8ade48fb144cd78e723cb89afe53df314cb432353a7342efe2f93"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:33:54.737488972Z",
+      "updated_at": "2026-11-28T22:34:14.196771443Z",
+      "seal": {
+        "by": "server",
+        "mac": "2223293a1e8c1ec62f3c646127708fffe2b7e82eb213520514919090124e5697"
       }
     }
   ]

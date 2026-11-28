@@ -317,6 +317,9 @@ pub struct Bounded<K, V> {
     stale_before: AtomicU64,
     probe: Option<Arc<Probe<K, V>>>,
     oversize_warned: Mutex<Option<Instant>>,
+    /// Test only: how many callers have reached the single-flight point.
+    #[cfg(test)]
+    sharing_callers: AtomicU64,
 }
 
 impl<K, V> fmt::Debug for Bounded<K, V> {
@@ -363,6 +366,8 @@ where
             stale_before: AtomicU64::new(0),
             probe: None,
             oversize_warned: Mutex::new(None),
+            #[cfg(test)]
+            sharing_callers: AtomicU64::new(0),
         };
         cache.cache = cache.build_cache();
         cache
@@ -904,6 +909,14 @@ where
         locked(&self.inflight).len()
     }
 
+    /// How many callers have reached the single-flight point (the leader
+    /// and every caller that joins it), so a test can tell that a follower
+    /// has joined a load it holds open.
+    #[cfg(test)]
+    pub fn sharing_callers_for_test(&self) -> u64 {
+        self.sharing_callers.load(Ordering::SeqCst)
+    }
+
     /// Runs moka's deferred bookkeeping so counts and listeners settle.
     #[cfg(test)]
     pub async fn settle(&self) {
@@ -960,6 +973,8 @@ where
         // until moka has inserted the value and the check below has run: an
         // invalidation landing in between is seen by that check.
         let parked: Mutex<Option<Flight<'_, K>>> = Mutex::new(None);
+        #[cfg(test)]
+        self.sharing_callers.fetch_add(1, Ordering::SeqCst);
         let own_error: Mutex<Option<OkfError>> = Mutex::new(None);
         let loaded = self
             .cache

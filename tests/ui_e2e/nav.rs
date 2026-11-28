@@ -75,6 +75,7 @@ async fn an_admin_key_sees_search_then_catalogs_records_administer_and_account()
                 "API keys",
                 "Users",
                 "Teams",
+                "Stores",
                 "Settings",
                 "Your account",
                 "Catalogs",

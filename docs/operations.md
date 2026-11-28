@@ -505,6 +505,32 @@ are. `stores list` shows each store, which one is the default, its credential
 kind and reference, and how many teams are pinned to it. There is no command
 or route to remove a store.
 
+### The Stores page
+
+The console's **Stores** page (Administer → Stores, `/ui/#/stores`) does what
+`okf-mcp stores` does, with no shell access to the server. Any admin can open
+it; only an admin that reaches every catalog can change anything, and for any
+other admin its controls are disabled, with a note saying why (the server's
+checks decide in every case).
+
+- **The list** shows each store's name, whether it is the default, its
+  location (the account database, or host, port and database), its credential
+  kind and reference, when it was added, how many catalogs it holds, and the
+  teams pinned to it.
+- **Add a store** takes a name, host, port (5432 unless changed), database,
+  credential kind and credential reference. The server checks the connection
+  before it adds the store, as `POST /api/v1/stores` does, and shows its
+  answer. A refused check shows the server's message, which names no host,
+  port, database or credential.
+- **Set default** makes a store the default for new catalogs.
+- **Pin** and **Unpin** attach a team to a store, or remove its pin, from the
+  store's row. Pinning a team that is pinned elsewhere moves its pin.
+
+No password is ever typed into, sent to or shown by the page. The credential
+reference names where the server finds the password (a variable name, a
+secret's ARN or an IAM user); the form says so. A change to the default or to
+a pin affects catalogs created afterwards only, as above.
+
 ### Which store a catalog is on
 
 A catalog's store is fixed when it is created, so it is read-only anywhere it
@@ -2445,7 +2471,9 @@ do; the command line needs only the database, as every subcommand does.
 Every admin command for users, teams, assignment, sign-in, settings, mail,
 the audit log and unlocks has a REST route and a console control.
 `tests/admin_parity.rs` fails when a `user`, `team`, `settings`, `mail`,
-`audit` or `unlock` subcommand, or one of the other commands below, has no
+`audit` or `unlock` subcommand, or one of the other commands below (the
+`stores` commands among them, except `stores migrate`, which has no route:
+it migrates the databases from the host that runs it), has no
 row here or its row names a route the API reference does not document. A
 row may name a subcommand's flag (`user list --email`);
 the test checks the flag exists.
@@ -2488,6 +2516,11 @@ the test checks the flag exists.
 | `okf-mcp mail queue` | `GET /api/v1/mail/queue` | Settings → Mail queue |
 | `okf-mcp mail retry` | `POST /api/v1/mail/queue/{id}/retry` | Settings → Mail queue → Retry |
 | `okf-mcp mail delete` | `DELETE /api/v1/mail/queue/{id}` | Settings → Mail queue → Delete |
+| `okf-mcp stores list` | `GET /api/v1/stores` | Stores |
+| `okf-mcp stores add` | `POST /api/v1/stores` | Stores → Add a store |
+| `okf-mcp stores set-default` | `PUT /api/v1/settings/default_store` | Stores → a store's Set default |
+| `okf-mcp stores pin` | `PUT /api/v1/teams/{team}/store` | Stores → a store's Pin |
+| `okf-mcp stores unpin` | `DELETE /api/v1/teams/{team}/store` | Stores → a pinned team's Unpin |
 | `okf-mcp unlock create` | `POST /api/v1/unlocks` | Unlock (on a locked catalog), or Unlocks → Unlock a catalog |
 | `okf-mcp unlock list` | `GET /api/v1/unlocks` | Unlocks |
 | `okf-mcp unlock end` | `DELETE /api/v1/unlocks/{id}` | Unlocks → End |
@@ -4435,7 +4468,7 @@ default store) and never changes.
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/stores` | admin | `{stores}` in name order: `name`, `location` (`account-database` or `host`), `host`, `port`, `database`, `credential_kind`, `credential_ref` (a variable name, secret ARN or IAM identity, never the credential; all `null` for `main`), `created_at`, `is_default`, `pinned_teams` (a count), `catalogs` (how many catalogs it holds, a count) |
+| `GET /api/v1/stores` | admin | `{stores}` in name order: `name`, `location` (`account-database` or `host`), `host`, `port`, `database`, `credential_kind`, `credential_ref` (a variable name, secret ARN or IAM identity, never the credential; all `null` for `main`), `created_at`, `is_default`, `pinned_teams` (a count), `pinned_team_names` (those teams' names, sorted), `catalogs` (how many catalogs it holds, a count) |
 | `POST /api/v1/stores` | admin, every catalog | Body `{name, host, port, database, credential_kind, credential_ref}` (`credential_kind` is `env`, `secrets-manager` or `iam`). Opens a connection to the new store first and answers 201 with the store only if that works. 409 when it cannot be reached (the reply names no host, port or credential; the cause is in the server log), when a name or a host, port and database is already used (refused before the store's database is touched), or when the store's schema cannot be migrated (a retry is safe: a database left claimed by an add that failed is re-claimed by the next add); 422 for a malformed body |
 | `PUT /api/v1/settings/default_store` | admin, every catalog | Body `{value}`, a store's name. Answers `{key, value}`. 404 for an unknown store |
 | `PUT /api/v1/teams/{team}/store` | admin, every catalog | Body `{store}`. Pins the team: catalogs it owns are created there from now on. Answers `{team, store, changed}`. 404 for an unknown team or store |

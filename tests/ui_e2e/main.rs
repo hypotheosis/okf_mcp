@@ -38,6 +38,7 @@ mod self_service;
 mod settings;
 mod signin;
 mod smoke;
+mod stores;
 mod teams;
 mod unlocks;
 mod users;

@@ -14,8 +14,9 @@
 //
 // Every value shown comes from the server's latest answer: each write is
 // followed by a fresh read. All writes share one pending key
-// (core/pending.js), so while one runs every control of the page stays
-// disabled, even across a redraw, and none starts twice. A refusal's reason
+// (core/pending.js), so while one runs every write control and every field
+// of the Add form stays disabled, even across a redraw, and none starts
+// twice (Refresh only reads, and stays usable). A refusal's reason
 // stays beside what it refused until the next success of that kind. When
 // the read after a write fails, the table is drawn again from the last
 // answers and marked as possibly out of date, so the reason still shows and
@@ -82,8 +83,9 @@ export async function render(main) {
 
     const pinControl = row => {
         const free = teamRows.map(team => team.name).filter(name => !row.pinned_team_names.includes(name));
-        const select = picker({ 'aria-label': `Pin a team to ${row.name}`, disabled: !manager,
-                                dataset: { test: `store-pin-select-${row.name}` } }, free, null, labelOfTeam);
+        const select = guard(picker({ 'aria-label': `Pin a team to ${row.name}`,
+                                      dataset: { test: `store-pin-select-${row.name}` } }, free, null, labelOfTeam),
+                             WRITE, manager);
         const pin = guard(h('button', {
             type: 'button', class: 'secondary', dataset: { test: `store-pin-${row.name}` },
             onclick: () => {
@@ -146,7 +148,10 @@ export async function render(main) {
     kind.addEventListener('change', () => { referenceHint.textContent = REFERENCE[kind.value]; });
     const addError = h('div', { id: 'store-add-error-slot' });
     const submit = guard(h('button', { type: 'submit' }, 'Add store'), WRITE, manager);
-    const form = h('form', { id: 'store-add-form' },
+    // The fields sit in a fieldset guarded by the write's key, so while a
+    // write runs (a slow connection check) nothing can be typed that the
+    // form reset on success would then throw away.
+    const fields = guard(h('fieldset', { id: 'store-add-fields' },
         h('div', { class: 'grid' },
             field('Name', input('name', { placeholder: 'acme', pattern: '[a-z0-9\\-]+', maxlength: '63' }),
                 'Lowercase letters, digits and hyphens.'),
@@ -159,7 +164,8 @@ export async function render(main) {
         referenceHint,
         h('p', { class: 'muted small', id: 'store-add-note' },
             'Never type the password here. The reference names where the server finds it; the server connects to check it before it adds the store.'),
-        submit, addError);
+        submit), WRITE, true);
+    const form = h('form', { id: 'store-add-form' }, fields, addError);
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const data = new FormData(form);

@@ -304,3 +304,47 @@ async fn an_admin_who_does_not_reach_every_catalog_sees_the_list_without_control
     })
     .await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_add_form_cannot_change_while_its_request_is_held() {
+    let server = server().await;
+    let database = server.db.extra_store_database("gamma").await;
+    let (host, port) = server_address(&server);
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/stores");
+        ui.wait_visible("[data-test=store-name-main]");
+        ui.fill("#store-add-form input[name=name]", "gamma");
+        ui.fill("#store-add-form input[name=host]", &host);
+        ui.fill("#store-add-form input[name=port]", &port.to_string());
+        ui.fill("#store-add-form input[name=database]", &database);
+        ui.fill(
+            "#store-add-form input[name=credential_ref]",
+            STORE_PASSWORD_VAR,
+        );
+        ui.hold_next("POST", "/api/v1/stores");
+        ui.click("#store-add-form button[type=submit]");
+        // While the check is held, every field and the kind select are
+        // disabled (a disabled fieldset disables its controls), so nothing
+        // can be typed for the reset on success to discard.
+        ui.wait_visible("#store-add-fields[disabled]");
+        assert_eq!(
+            ui.eval(
+                "() => [...document.querySelectorAll('#store-add-form input, \
+                    #store-add-form select, #store-add-form button')] \
+                    .every(el => el.matches(':disabled'))",
+                json!(null)
+            ),
+            json!(true),
+            "a control of the Add form is enabled during the write"
+        );
+        assert_eq!(ui.held_matches(), 1);
+        ui.release_held();
+        ui.wait_visible("[data-test=store-name-gamma]");
+        ui.wait_visible("#store-add-fields:not([disabled])");
+        assert_eq!(ui.input_state("#store-add-form input[name=name]").1, "");
+    })
+    .await;
+    assert!(!summary(&server, "gamma").await.is_default);
+}

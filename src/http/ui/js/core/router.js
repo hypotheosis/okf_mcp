@@ -11,6 +11,11 @@ import { h } from './dom.js';
 
 let pages = new Set();
 let started = false;
+// The hash the last route() call was for. A hashchange event is queued when
+// the address changes, so it can arrive after a route() that already read the
+// new hash (the boot's, started while a navigation was in flight): routing
+// that hash again would render the page twice, and send its requests twice.
+let routed = null;
 const DEFAULTS = ['browse', 'keys'];
 
 // '#/<page>/<segments...>[?<params>]': the segments are decoded, and the
@@ -62,6 +67,7 @@ export async function route() {
         page = 'recent';
         rest = [];
     }
+    routed = location.hash;
     if (!page) page = DEFAULTS.find(name => pages.has(name)) ?? '';
     document.querySelectorAll('.nav-link').forEach(link => link.classList.toggle('active', link.dataset.nav === page));
     if (!pages.has(page)) {
@@ -83,7 +89,7 @@ export async function start() {
         if (link.dataset.nav && !pages.has(link.dataset.nav)) link.hidden = true;
     });
     if (!started) {
-        addEventListener('hashchange', route);
+        addEventListener('hashchange', () => { if (location.hash !== routed) route(); });
         started = true;
     }
     await route();

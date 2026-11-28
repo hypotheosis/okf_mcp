@@ -2159,9 +2159,14 @@ pub struct AuditRecord {
 }
 
 /// The `details` keys a team owner never sees, per action: an unlock's
-/// free-text reason (spec Part 6). Add any free-text detail a new action
-/// records here.
-pub const OWNER_REDACTED: &[(&str, &[&str])] = &[("catalog.unlocked", &["reason"])];
+/// free-text reason (spec Part 6), and where a catalog was placed and
+/// whether an operator chose that (issue #1032): a store is operator detail,
+/// which the catalog routes tell an admin only. Add any free-text or
+/// operator detail a new action records here.
+pub const OWNER_REDACTED: &[(&str, &[&str])] = &[
+    ("catalog.unlocked", &["reason"]),
+    ("catalog.created", &["store", "explicit", "overrode_pin"]),
+];
 
 /// The filters and the viewer, as [`list`] hands them to each source.
 struct ViewScope<'a> {

@@ -1144,3 +1144,58 @@ async fn a_provisioner_creates_with_an_email_and_cleans_up_only_an_email_less_us
     let (gone, _) = send(&test, "GET", "/api/v1/users/bob", p, None).await;
     assert_eq!(gone.as_u16(), 404, "a refused create made nothing");
 }
+
+/// Issue #1032: a provisioner creates catalogs by placement, but may not
+/// choose the store: refused with 403, and nothing is written.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_provisioner_creates_a_catalog_by_placement_but_may_not_choose_the_store() {
+    let test = app().await;
+    test.catalog_on_new_store("store-b", "remote-b", &[("note.md", "# B\n")])
+        .await;
+    let key = provisioner(&test).await;
+    let owner = crate::db::TEST_TEAM;
+    let created_entries = || async {
+        crate::store::audit::testing::entries(test.app.accounts().executor(), "catalog.created")
+            .await
+            .len()
+    };
+    let before = created_entries().await;
+
+    let (chosen, chosen_body) = send(
+        &test,
+        "POST",
+        "/api/v1/catalogs",
+        Some(&key),
+        Some(json!({"name": "picked", "owner": owner, "store": "store-b"})),
+    )
+    .await;
+    let (unknown, _) = send(
+        &test,
+        "POST",
+        "/api/v1/catalogs",
+        Some(&key),
+        Some(json!({"name": "picked", "owner": owner, "store": "nowhere"})),
+    )
+    .await;
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM catalogs WHERE name = 'picked'")
+        .fetch_one(test.app.accounts().executor())
+        .await
+        .unwrap();
+
+    assert_eq!(chosen.as_u16(), 403, "{chosen_body}");
+    // Refused for the key's kind, before the store is looked up.
+    assert_eq!(unknown.as_u16(), 403);
+    assert_eq!(rows, 0);
+    assert_eq!(created_entries().await, before);
+    let (placed, placed_body) = send(
+        &test,
+        "POST",
+        "/api/v1/catalogs",
+        Some(&key),
+        Some(json!({"name": "placed", "owner": owner})),
+    )
+    .await;
+    assert_eq!(placed.as_u16(), 201, "{placed_body}");
+    // A provisioner is never told the store.
+    assert!(placed_body.get("store").is_none() || placed_body["store"].is_null());
+}

@@ -28,6 +28,9 @@ import { named } from '../core/labels.js';
 // one the write started on (which is gone).
 let mounted = null;
 
+// The key of the create-catalog write, for `guard` and `once`.
+const WRITE_CREATE = 'catalog:create';
+
 // Where a store is, as text: `account database`, or `host:port/database`.
 // The server gives an admin exactly the fields `GET /stores` shows.
 function storeLocation(place) {
@@ -236,22 +239,58 @@ export async function render(main) {
         const ticket = drawerTicket(main);
         let teams;
         try { teams = teamChoices(await rowsOf('teams')); } catch { return; }
+        // The stores, for the picker. A failed read leaves only "Default":
+        // the catalog can still be created, and placement chooses.
+        let stores = [];
+        let storesFailed = false;
+        try { stores = (await api.get('/stores')).stores; } catch { storesFailed = true; }
         if (!ticket.current()) return;
-        const form = h('form', { id: 'catalog-create-form' },
+        const owner = picker({ name: 'owner', required: true }, teams.names, null, teams.labelOf);
+        // "Default" names what placement would choose for the owner chosen:
+        // the team's pin, else the default store.
+        const placed = team => stores.find(s => s.pinned_team_names.includes(team))?.name
+            ?? stores.find(s => s.is_default)?.name;
+        const chosen = h('select', { name: 'store', id: 'catalog-create-store' },
+            h('option', { value: '' }, 'Default'),
+            stores.map(s => h('option', { value: s.name }, s.name)));
+        const syncDefault = () => {
+            const name = placed(owner.value);
+            chosen.options[0].textContent = name ? `Default (${name})` : 'Default';
+        };
+        syncDefault();
+        owner.addEventListener('change', syncDefault);
+        // The whole form sits in a fieldset guarded by the write's key, so
+        // while the create runs nothing can be typed or sent twice.
+        const submit = guard(h('button', { type: 'submit' }, 'Create catalog'), WRITE_CREATE);
+        const fields = guard(h('fieldset', { id: 'catalog-create-fields' },
             h('label', {}, 'Name',
                 h('input', { name: 'name', required: true, pattern: '[a-z0-9-]+', autocomplete: 'off',
                              placeholder: 'lowercase letters, digits and -' })),
             h('label', {}, 'Description', h('textarea', { name: 'description', rows: '3' })),
-            h('label', {}, 'Owner team', picker({ name: 'owner', required: true }, teams.names, null, teams.labelOf)),
-            h('button', { type: 'submit' }, 'Create catalog'));
+            h('label', {}, 'Owner team', owner),
+            h('label', {}, 'Store', chosen,
+                h('small', { class: 'muted' }, storesFailed
+                    ? 'The stores could not be listed; the catalog goes on the default store.'
+                    : 'Where the catalog\'s data lives. A catalog never moves.')),
+            submit), WRITE_CREATE, true);
+        const form = h('form', { id: 'catalog-create-form' }, fields);
         form.addEventListener('submit', async event => {
             event.preventDefault();
             const data = new FormData(form);
             const name = String(data.get('name') ?? '').trim();
-            try {
-                await api.post('/catalogs', { name, description: String(data.get('description') ?? ''),
-                                              owner: String(data.get('owner') ?? '') });
-            } catch { return; /* toasted: invalid or taken name, or unknown owner */ }
+            const body = { name, description: String(data.get('description') ?? ''),
+                           owner: String(data.get('owner') ?? '') };
+            // Left out when "Default" is chosen, so the server places it.
+            if (data.get('store')) body.store = String(data.get('store'));
+            // Disabled until the POST settles; the reload that follows is a
+            // read, and a second create may start while it runs.
+            const created = await once(WRITE_CREATE, async () => {
+                try {
+                    await api.post('/catalogs', body);
+                    return true;
+                } catch { return false; /* toasted: invalid or taken name, unknown owner or store */ }
+            });
+            if (!created) return;
             toast(`Created catalog ${name}.`, 'ok');
             await settled(ticket);
         });

@@ -233,6 +233,45 @@ async fn an_owner_session_sees_its_team_with_operators_redacted_and_a_member_see
     assert_eq!(admin_body["entries"], json!([]));
 }
 
+/// Issue #1032: where a catalog was placed, and whether an operator chose
+/// the store, is for admins: the owner's view of `catalog.created` has none
+/// of it, the admin's has all.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_owner_never_sees_where_a_catalog_was_placed() {
+    let test = app().await;
+    let root = every_catalog_admin(&test).await;
+    family(&test, &root).await;
+    let (status, answer) = send(
+        &test,
+        "POST",
+        "/api/v1/catalogs",
+        Some(&root),
+        Some(json!({"name": "work", "owner": "family"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{answer}");
+    let mut owner = Browser::session_for(&test, TEST_USER).await;
+
+    let mine = owner
+        .send(
+            &test,
+            "GET",
+            "/api/v1/audit?team=family&action=catalog.created",
+            Payload::Empty,
+        )
+        .await;
+    let admin = entries(&test, &root, "action=catalog.created").await;
+
+    let (status, body) = mine.parts();
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["entries"].as_array().map(Vec::len), Some(1), "{body}");
+    assert_eq!(body["entries"][0]["details"], json!({}));
+    assert_eq!(
+        admin[0]["details"],
+        json!({"store": "main", "explicit": false})
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_provisioner_reads_only_its_own_entries() {
     let test = app().await;

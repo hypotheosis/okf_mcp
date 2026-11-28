@@ -505,6 +505,28 @@ are. `stores list` shows each store, which one is the default, its credential
 kind and reference, and how many teams are pinned to it. There is no command
 or route to remove a store.
 
+**Choosing the store for one catalog.** `okf-mcp catalog create NAME --owner
+TEAM --store STORE` and `POST /api/v1/catalogs` with a `store` put one catalog
+on that store without changing the default or a pin (issue #1032). The rules:
+
+- An explicit store wins over the owner team's pin. The `catalog.created` audit
+  entry records the `store`, that it was chosen (`explicit`), and whether it
+  overrode a pin (`overrode_pin`: the team is pinned to a different store).
+  Without a `store`, placement is as above and the entry records the store it
+  chose, with `explicit` false.
+- Only an admin that reaches every catalog may choose, the rule for changing
+  stores. Any other caller who names a `store` gets 403 and nothing is written.
+  A provisioner key may create catalogs but never choose their store: it gets
+  403 for a body with `store`, so placement stays the operator's decision.
+- A `store` that is not registered is 404 (as `PUT /settings/default_store`
+  answers) and nothing is written; a malformed name is 422.
+- The store is written to the catalog's registry row in the same transaction
+  that registers it, before its files exist, so the recovery task finishes a
+  half-created catalog on the store that was chosen.
+- The console's New catalog form has a Store picker for an admin that reaches
+  every catalog, and `Default (STORE)` is chosen at first: the owner team's pin,
+  else the current default.
+
 ### The Stores page
 
 The console's **Stores** page (Administer → Stores, `/ui/#/stores`) does what
@@ -2110,7 +2132,7 @@ replica that took the request.
 | `okf-mcp team delete NAME` | Deletes a shared team that owns no catalog; its memberships go with it |
 | `okf-mcp team suspend NAME [--notice TEXT]` | Suspends the team: its catalogs refuse every non-admin credential except export (see [Suspending a team](#suspending-a-team)). Prints `suspended team NAME`. Repeating it replaces the notice (none when `--notice` is left out) and keeps the first suspension time |
 | `okf-mcp team unsuspend NAME` | Lifts the suspension. Prints `lifted the suspension of team NAME`; no change when the team is active |
-| `okf-mcp catalog create NAME --owner TEAM [--display-name TEXT] [--description TEXT]` | `--owner` is required |
+| `okf-mcp catalog create NAME --owner TEAM [--display-name TEXT] [--description TEXT] [--store STORE]` | `--owner` is required. `--store` puts the catalog on that store instead of the owner team's pin or the default store (see [Placement](#placement)); an unknown store is refused and nothing is written |
 | `okf-mcp catalog update NAME [--display-name TEXT] [--description TEXT]` | At least one flag is required; prints one `updated catalog NAME <field>: "old" -> "new"` line per flag given |
 | `okf-mcp catalog repair-indexes [NAME...] [--missing-only] [--dry-run] [--actor ACTOR]` | Adds the root `index.md`, `log.md`, folder indexes and listings the named catalogs are missing, rewrites old raw (unencoded) concept and folder listings, and publishes them at once. `--missing-only` keeps only catalogs without a root `index.md` (every such catalog when none is named); `--dry-run` writes nothing. Prints, per catalog, its summary, the files written and a note per created file and `TODO` placeholder, then `repaired N of M catalog(s)`. It visits every store and repairs each catalog on the store that holds it. A failing catalog or store does not stop the others; the command then exits non-zero naming it. Revisions record `ACTOR` (default `okf-mcp/repair-indexes`) and the message `repair indexes` |
 | `okf-mcp catalog set-owner NAME --team TEAM` | Moves a catalog to another team, or gives a legacy catalog its first owner. Prints `catalog C: owner OLD -> NEW` (`(none)` for a legacy catalog) |
@@ -2494,6 +2516,7 @@ the test checks the flag exists.
 | `okf-mcp team delete` | `DELETE /api/v1/teams/{name}` | Teams → team → Delete team |
 | `okf-mcp team suspend` | `PUT /api/v1/teams/{name}/suspension` | Teams → team → Suspension → Suspend |
 | `okf-mcp team unsuspend` | `PUT /api/v1/teams/{name}/suspension` | Teams → team → Suspension → Lift suspension |
+| `okf-mcp catalog create --store` | `POST /api/v1/catalogs` | Catalogs → New catalog → Store |
 | `okf-mcp catalog set-owner` | `PUT /api/v1/catalogs/{catalog}/owner` | Catalogs → catalog → Change owner (Assign when unassigned); Users → What is unassigned |
 | `okf-mcp key create --provisioner` | `POST /api/v1/keys` | API keys > New key > Provisioner |
 | `okf-mcp key assign` | `PUT /api/v1/keys/{id}/user` | API keys → key or grant → Assign / Change user; Users → What is unassigned |
@@ -2635,7 +2658,7 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | `team.display_name_changed` | A shared team's display name changes, by an admin, a provisioner or an owner of the team. A personal team is refused (its label follows its user); the same text again, and a refused change, record nothing | `length` (in characters; never the text) |
 | `team.unsuspended` | A suspension is lifted (`team unsuspend`, the same `PUT`). Lifting an active team's suspension records nothing | none |
 | **Catalogs** | | |
-| `catalog.created` | A catalog is created (`catalog create`, `POST /api/v1/catalogs`) | none |
+| `catalog.created` | A catalog is created (`catalog create`, `POST /api/v1/catalogs`) | `store` (where it was placed), `explicit` (an admin chose the store), and, when explicit, `overrode_pin` (the owner team is pinned to a different store); all three are removed for owners, who are never told a catalog's store |
 | `catalog.owner_changed` | A catalog gets another owner team (`catalog set-owner`, `PUT /api/v1/catalogs/{catalog}/owner`); the entry belongs to both teams. Giving it to the team that owns it records nothing | `from` (the old team's audit id, `null` for a catalog that had no owner), `to` |
 | `catalog.description_changed` | A catalog's description changes (`catalog update`, `PATCH /api/v1/catalogs/{catalog}`). The same text again records nothing | `length` (in characters; never the text) |
 | `catalog.display_name_changed` | A catalog's display name changes, by an admin on the catalog or an owner of its team. The same text again, and a refused change, record nothing | `length` (in characters; never the text) |
@@ -4730,7 +4753,7 @@ curl -s -H "Authorization: Bearer $OKF_MCP_KEY" \
 | Method and path | Key | Does |
 |---|---|---|
 | `GET /api/v1/catalogs?after=&limit=` | any | One page of the catalogs the key reaches, by name (see [Catalog listings are paginated](#catalog-listings-are-paginated)), as `{catalogs, next}`, each catalog with `name`, `display_name`, `label` (the display name, else the description, else "Untitled catalog"), `description`, `owner_team` (`null` when unassigned), `owner_team_label`, `files`, `concepts`, `generation` (of the loaded snapshot, what `expect_generation` compares against), `last_change` (`null` when empty), `suspended` (`{team, notice}` while its owner team is suspended, otherwise `null`: a suspended catalog is listed, never hidden; see [Suspending a team](#suspending-a-team)), `maintenance` (`on` or `off`) and, for an admin credential only, `store` (`{name, location, host, port, database}` as `GET /api/v1/stores` gives them; see [Which store a catalog is on](#which-store-a-catalog-is-on)). When a store cannot be reached, `unavailable` lists the ids of this page's catalogs left out because of it ([When a store cannot be reached](#when-a-store-cannot-be-reached)); it is absent otherwise; an admin also gets `unavailable_stores`, a map from each of those ids to its store's name |
-| `POST /api/v1/catalogs` | admin, every catalog | `{name, display_name, description, owner}` (`display_name` and `description` optional, `display_name` checked as for users; `owner` required, a team's name). 201 with the new catalog's summary; 403 for a key granted named catalogs, since it would not reach the new one; 404 for an unknown owner; 409 for an invalid or taken name; 422 without `owner` or for a refused `display_name` |
+| `POST /api/v1/catalogs` | admin, every catalog | `{name, display_name, description, owner, store}` (`display_name`, `description` and `store` optional, `display_name` checked as for users; `owner` required, a team's name; `store` names the store to put it on instead of the owner team's pin or the default, see [Placement](#placement)). 201 with the new catalog's summary; 403 for a key granted named catalogs, since it would not reach the new one, and for a provisioner that names a `store`; 404 for an unknown owner or an unknown `store`; 409 for an invalid or taken name; 422 without `owner`, for a malformed `store` or for a refused `display_name` |
 | `PATCH /api/v1/catalogs/{catalog}` | admin on the catalog; an owner of its owner team signed in to the console; a provisioner | `{display_name?, description?}`, at least one (`deny_unknown_fields`). Answers `{name, previous, description, previous_display_name, display_name, label}`. 422 for a refused `display_name`. The CLI is `catalog update` |
 | `GET /api/v1/labels?after=&limit=` | any credential; not a provisioner | `{users, teams, catalogs, next}`, each of the first three a map from id to label. `catalogs` is one page of the catalogs the caller reaches (paginated as `GET /api/v1/catalogs`; labels shared within a page are told apart). Every caller, an admin that reaches every catalog included, gets its own user, its teams and the owner teams of the catalogs on its page. The console reads it to show labels where an answer names something by id (see [Display names and labels](#display-names-and-labels)) |
 | `GET /api/v1/labels/named?users=&teams=` | any credential; not a provisioner | `{users, teams}`, maps from id to label for the comma-separated ids named, at most 100 of each (more, or an unknown parameter, is 400). An admin key or session (which may list every user and team with their labels, `GET /api/v1/users` and `/teams`) gets every one that exists; anyone else only its own user and its own teams. An id that does not exist, or that the caller may not see, is absent. The console reads the labels of the users and teams a view shows with it |
@@ -4806,7 +4829,7 @@ because their store is down, a notice names each such store and its catalogs.
 An
 admin opens a row to change its description or delete it (typing its name to
 confirm, with a force box for unpublished changes); an admin key that reaches
-every catalog also gets New catalog (with a required owner team) and the
+every catalog also gets New catalog (with a required owner team and a Store picker, `Default (STORE)` unless one is chosen) and the
 drawer's Change owner (Assign for an unassigned catalog). The Import & export
 page sits in the main navigation, outside Administer, for anyone signed in.
 Its picker lists the catalogs the credential reaches; it exports the picked

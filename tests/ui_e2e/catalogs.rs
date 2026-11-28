@@ -1545,3 +1545,158 @@ async fn an_admin_sees_which_store_each_catalog_is_on() {
     })
     .await;
 }
+
+/// Registers store `acme` (a database of its own) and pins a new team,
+/// `team-a`, to it, so the owner `team-a` places on `acme` and every other
+/// owner on `main`.
+async fn acme_with_a_pinned_team(server: &TestServer) {
+    let actor = AuditActor::cli();
+    let database = server.db.extra_store_database("acme").await;
+    let options = server.db.pool.connect_options();
+    let acme = okf_mcp::stores::StoreName::parse("acme").expect("a store name");
+    let row = okf_mcp::store::stores::StoreRow {
+        name: acme.clone(),
+        location: okf_mcp::store::stores::StoreLocation::Host {
+            host: options.get_host().to_string(),
+            port: options.get_port(),
+            database,
+            credential_kind: okf_mcp::store::stores::CredentialKind::Env,
+            credential_ref: crate::support::pg::STORE_PASSWORD_VAR.to_string(),
+        },
+    };
+    okf_mcp::store::stores::add(
+        &server.db.pool,
+        server.app.stores(),
+        row,
+        &actor,
+        Utc::now(),
+    )
+    .await
+    .expect("add the store");
+    let team = NewTeam {
+        name: "team-a",
+        display_name: &okf_mcp::labels::DisplayName::default(),
+        owner: OWNER,
+    };
+    teams::create(&server.db.pool, &team, &actor, Utc::now())
+        .await
+        .expect("create the team");
+    teams::set_store(&server.db.pool, "team-a", Some(&acme), &actor, Utc::now())
+        .await
+        .expect("pin the team");
+}
+
+/// The store and the `catalog.created` details of catalog `name`.
+async fn placement_of(server: &TestServer, name: &str) -> (String, serde_json::Value) {
+    let store: String = sqlx::query_scalar("SELECT store FROM catalogs WHERE name = $1")
+        .bind(name)
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("the catalog's row");
+    let details: serde_json::Value = sqlx::query_scalar(
+        "SELECT details FROM audit_entries WHERE action = 'catalog.created' \
+         AND target_name = $1",
+    )
+    .bind(name)
+    .fetch_one(&server.db.pool)
+    .await
+    .expect("the catalog.created entry");
+    (store, details)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_admin_creates_a_catalog_on_a_chosen_store_and_a_scoped_admin_sees_no_form() {
+    let server = server().await;
+    acme_with_a_pinned_team(&server).await;
+    let root = server.key("console-root", Access::Admin, &[], None).await;
+    let scoped = server
+        .key("console-scoped", Access::Admin, &["main"], Some("main"))
+        .await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/catalogs");
+        ui.click("#catalog-create");
+        ui.wait_visible("#catalog-create-store");
+        // "Default" names what placement would choose for the owner picked.
+        ui.select("#catalog-create-form select[name=owner]", OWNER);
+        ui.wait_text("#catalog-create-store option", "Default (main)");
+        ui.select("#catalog-create-form select[name=owner]", "team-a");
+        ui.wait_text("#catalog-create-store option", "Default (acme)");
+        // Every store is offered.
+        assert_eq!(
+            ui.eval(
+                "() => [...document.querySelectorAll('#catalog-create-store option')] \
+                 .map(option => option.value)",
+                json!(null),
+            ),
+            json!(["", "acme", "main"])
+        );
+        // Left on Default, the pin places it.
+        ui.fill("#catalog-create-form input[name=name]", "by-pin");
+        ui.click("#catalog-create-form button[type=submit]");
+        ui.wait_visible("[data-catalog=by-pin]");
+        ui.wait_text("[data-test=catalog-store-by-pin]", "acme");
+
+        // A store chosen outright wins over the pin.
+        ui.click("#catalog-create");
+        ui.wait_visible("#catalog-create-store");
+        ui.fill("#catalog-create-form input[name=name]", "chosen");
+        ui.select("#catalog-create-form select[name=owner]", "team-a");
+        ui.select("#catalog-create-store", "main");
+        ui.click("#catalog-create-form button[type=submit]");
+        ui.wait_visible("[data-catalog=chosen]");
+        ui.wait_text("[data-test=catalog-store-chosen]", "main");
+        ui.click("#signout");
+
+        // An admin that does not reach every catalog gets no form at all.
+        ui.login(&scoped);
+        ui.open("/catalogs");
+        ui.wait_visible("[data-catalog=main]");
+        assert!(!ui.present("#catalog-create"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let (by_pin, details) = placement_of(&server, "by-pin").await;
+    assert_eq!(by_pin, "acme");
+    assert_eq!(details, json!({"store": "acme", "explicit": false}));
+    let (chosen, details) = placement_of(&server, "chosen").await;
+    assert_eq!(chosen, "main");
+    assert_eq!(
+        details,
+        json!({"store": "main", "explicit": true, "overrode_pin": true})
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_create_in_flight_disables_the_whole_form_and_is_sent_once() {
+    let server = server().await;
+    acme_with_a_pinned_team(&server).await;
+    let root = server.key("console-root", Access::Admin, &[], None).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/catalogs");
+        ui.click("#catalog-create");
+        ui.wait_visible("#catalog-create-store");
+        ui.fill("#catalog-create-form input[name=name]", "once");
+        ui.select("#catalog-create-form select[name=owner]", "team-a");
+        ui.select("#catalog-create-store", "acme");
+        ui.hold_next("POST", "/catalogs");
+        assert!(
+            ui.click_twice("#catalog-create-form button[type=submit]"),
+            "Create catalog is not disabled while it runs"
+        );
+        // The fields are disabled with the button until the write settles.
+        ui.wait_visible("#catalog-create-fields:disabled");
+        assert_eq!(ui.held_matches(), 1, "a second create was sent");
+        ui.release_held();
+        ui.wait_visible("[data-catalog=once]");
+        ui.wait_text("[data-test=catalog-store-once]", "acme");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert_eq!(placement_of(&server, "once").await.0, "acme");
+}

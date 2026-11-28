@@ -163,7 +163,7 @@ pub(crate) async fn create(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<Catalog, OkfError> {
-    let (catalog, store) = register(pool, new, actor, now).await?;
+    let (catalog, store) = register(pool, new, None, actor, now).await?;
     // This test-only form opens `main` alone. Stop, leaving the half-created
     // row for the recovery task, rather than write a catalog's files to the
     // wrong store.
@@ -203,8 +203,36 @@ pub async fn create_in(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<Catalog, OkfError> {
+    create_in_on(stores, new, None, actor, now).await
+}
+
+/// [`create_in`] on a store the caller chose (issue #1032): `requested` wins
+/// over the owner team's pin and the default store. `None` is placement, as
+/// `create_in`.
+///
+/// # Arguments
+/// * `stores` - the registry of stores.
+/// * `new` - the catalog to create.
+/// * `requested` - the store to put it on, or `None` for placement.
+/// * `actor` - who, for the audit log.
+/// * `now` - the creation time (server clock).
+///
+/// # Returns
+/// The new row.
+///
+/// # Errors
+/// As [`create_in`]; also [`OkfError::UnknownName`] for a `requested` store
+/// with no row (nothing is written).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.create_in_on"))]
+pub async fn create_in_on(
+    stores: &Stores,
+    new: &NewCatalog<'_>,
+    requested: Option<&StoreName>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Catalog, OkfError> {
     let accounts = stores.accounts();
-    let (catalog, store) = register(accounts.executor(), new, actor, now).await?;
+    let (catalog, store) = register(accounts.executor(), new, requested, actor, now).await?;
     let db = stores.get(&store).await?;
     finish_create(&db, catalog, actor, now).await
 }
@@ -233,6 +261,10 @@ async fn finish_create(
 /// # Arguments
 /// * `pool` - the account database.
 /// * `new` - the catalog to create.
+/// * `requested` - the store the caller chose, which wins over the owner
+///   team's pin and the default store, or `None` for placement. It is
+///   written to the row in this transaction, so `recover` finishes the
+///   catalog on it.
 /// * `actor` - who, for the audit log.
 /// * `now` - the creation time (`created_at`).
 ///
@@ -240,11 +272,13 @@ async fn finish_create(
 /// The new row and the store it was placed on.
 ///
 /// # Errors
-/// As `create`, less the abort of step 2.
+/// As `create`, less the abort of step 2; also [`OkfError::UnknownName`]
+/// for a `requested` store with no row.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.register"))]
 pub(crate) async fn register(
     pool: &PgPool,
     new: &NewCatalog<'_>,
+    requested: Option<&StoreName>,
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<(Catalog, StoreName), OkfError> {
@@ -275,7 +309,30 @@ pub(crate) async fn register(
     let team_id = teams::id_of(&mut tx, owner_team).await?;
     // Where the catalog lives is decided once, here, and recorded on its
     // row: a later change of the default or of a pin moves no catalog.
-    let store = placement::choose(&mut tx, owner_team).await?;
+    let (store, details) = match requested {
+        None => {
+            let placed = placement::choose(&mut tx, owner_team).await?;
+            let details = serde_json::json!({"store": placed.as_str(), "explicit": false});
+            (placed, details)
+        }
+        Some(chosen) => {
+            // The team row is locked above and the store row now, the order
+            // `teams::set_store` takes them in.
+            crate::store::stores::lock_store(&mut tx, chosen).await?;
+            // An explicit store wins over a pin; the entry says when it did.
+            let overrode_pin = placement::pinned(&mut tx, owner_team)
+                .await?
+                .is_some_and(|pin| pin != *chosen);
+            (
+                chosen.clone(),
+                serde_json::json!({
+                    "store": chosen.as_str(),
+                    "explicit": true,
+                    "overrode_pin": overrode_pin,
+                }),
+            )
+        }
+    };
     // `RETURNING` cannot run the owner subquery of `select_catalogs!` on the
     // new row, but the owner's name is the one just resolved: hand it back
     // as `$5`. `provisioned_at` is written as NULL (not left to its column
@@ -314,7 +371,7 @@ pub(crate) async fn register(
             action: Action::CatalogCreated,
             catalog_id: catalog.id,
             catalog: name,
-            details: serde_json::json!({}),
+            details,
         },
         now,
     )
@@ -3401,7 +3458,10 @@ pub(crate) mod tests {
         assert_eq!(created[0].person, None);
         // A personal team shows as its person.
         assert_eq!(created[0].teams, [crate::db::TEST_USER]);
-        assert_eq!(created[0].details, json!({}));
+        assert_eq!(
+            created[0].details,
+            json!({"store": "main", "explicit": false})
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]

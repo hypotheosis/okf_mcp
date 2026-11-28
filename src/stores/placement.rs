@@ -31,15 +31,37 @@ pub const DEFAULT_STORE_KEY: &str = "default_store";
 /// a valid store name.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "placement.choose"))]
 pub async fn choose(conn: &mut PgConnection, owner_team: &str) -> Result<StoreName, OkfError> {
-    let pinned: Option<String> = sqlx::query_scalar("SELECT store FROM teams WHERE name = $1")
-        .bind(owner_team)
-        .fetch_optional(&mut *conn)
-        .await?
-        .flatten();
-    match pinned {
-        Some(name) => decode_column(StoreName::parse(&name).ok(), "teams.store"),
+    match pinned(conn, owner_team).await? {
+        Some(store) => Ok(store),
         None => default_store(conn).await,
     }
+}
+
+/// The store `owner_team` is pinned to, if it is.
+///
+/// # Arguments
+/// * `conn` - the account database.
+/// * `owner_team` - the team's name.
+///
+/// # Returns
+/// The pinned store, or `None` for an unpinned or unknown team.
+///
+/// # Errors
+/// [`OkfError::Database`], or a `ColumnDecode` for a stored name that is not
+/// a valid store name.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "placement.pinned"))]
+pub async fn pinned(
+    conn: &mut PgConnection,
+    owner_team: &str,
+) -> Result<Option<StoreName>, OkfError> {
+    let pinned: Option<String> = sqlx::query_scalar("SELECT store FROM teams WHERE name = $1")
+        .bind(owner_team)
+        .fetch_optional(conn)
+        .await?
+        .flatten();
+    pinned
+        .map(|name| decode_column(StoreName::parse(&name).ok(), "teams.store"))
+        .transpose()
 }
 
 /// The default store: the `default_store` setting, or `main` if the row is
@@ -112,7 +134,7 @@ mod tests {
         };
         // Step 1 only: where the row lands is what these tests read, and a
         // host store has no data side to create until Task 20.
-        catalogs::register(pool, &new, &AuditActor::cli(), Utc::now())
+        catalogs::register(pool, &new, None, &AuditActor::cli(), Utc::now())
             .await
             .unwrap();
         sqlx::query_scalar("SELECT store FROM catalogs WHERE name = $1")

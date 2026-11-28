@@ -7,12 +7,15 @@
 //! fails, and a late table read never draws over a newer one.
 
 use chrono::Utc;
+use okf_mcp::labels::DisplayName;
 use okf_mcp::store::audit::AuditActor;
+use okf_mcp::store::catalogs::NewCatalog;
 use okf_mcp::store::keys::{self, Access, Grants, NewKey};
 use okf_mcp::store::settings::{self, SettingKey};
 use okf_mcp::store::users::{self, AdminChange, NewUser};
 
 use crate::support::server::TestServer;
+use crate::support::stores::create_catalog;
 use crate::ui_e2e::catalogs::switcher;
 use crate::ui_e2e::harness::{drive, Ui};
 use crate::ui_e2e::self_service::{console_base, login_server};
@@ -449,6 +452,133 @@ async fn the_readers_picker_lists_only_the_catalogs_an_admin_may_read() {
         ui.open_reader("/c");
         ui.wait_visible("#screen-home");
         assert!(!ui.present("#no-catalogs"));
+    })
+    .await;
+}
+
+/// A [`locked_server`] where `staff`'s own team owns `alpha` and `bravo`,
+/// so `staff` may read both without an unlock, while `main` and `other`
+/// (the fixture owner's) stay locked to it.
+async fn staff_with_two_readable_catalogs() -> TestServer {
+    let server = locked_server().await;
+    crate::support::server::applied(&server.app, async {
+        for name in ["alpha", "bravo"] {
+            let new = NewCatalog {
+                name,
+                display_name: &DisplayName::default(),
+                description: "",
+                owner_team: "staff",
+            };
+            create_catalog(&server.db.pool, &new, &AuditActor::cli(), Utc::now())
+                .await
+                .expect("create a catalog of staff's team");
+        }
+    })
+    .await;
+    server
+}
+
+/// `staff`'s every-catalog admin key, whose default catalog is `default`.
+async fn staff_key(server: &TestServer, default: &str) -> String {
+    let new = NewKey {
+        name: "staff-root",
+        access: Access::Admin,
+        maintenance_report: false,
+        grants: Grants::All,
+        default_catalog: Some(default),
+        actor: "staff-root",
+        user: "staff",
+        self_issued: false,
+        expires_at: None,
+        levels: &[],
+    };
+    crate::support::server::applied(&server.app, async {
+        keys::create(&server.db.pool, &new, &AuditActor::cli(), Utc::now())
+            .await
+            .expect("create staff's admin key")
+    })
+    .await
+}
+
+/// With `main` unlocked and selected, ends the unlock on the Unlocks page,
+/// and checks the console moved to `expected`: the switcher holds it, and
+/// Browse (which opens the selected catalog) reads it with no lock notice.
+///
+/// # Arguments
+/// * `ui` - a page signed in as `staff`, on a page with the shell.
+/// * `expected` - the catalog the selection must move to.
+fn unlock_select_and_end(ui: &Ui, expected: &str) {
+    ui.open("/unlocks");
+    ui.click("#unlocks-new");
+    ui.select("#unlock-form select[name=catalog]", "main");
+    fill_unlock(ui, "ticket 1052");
+    ui.click("#unlock-form button[type=submit]");
+    ui.wait_text("#toasts", "Unlocked main");
+    ui.wait_text("#unlocks-table", "ticket 1052");
+    // The identity is read again: the switcher now offers `main` too.
+    ui.poll_eval(
+        "() => [...document.querySelectorAll('#catalog-select option')] \
+         .some(option => option.value === 'main')",
+    );
+    ui.select("#catalog-select", "main");
+    ui.poll_eval("() => document.querySelector('#catalog-select').value === 'main'");
+    ui.click("[data-test=unlock-end-main]");
+    ui.click("#confirm-ok");
+    ui.wait_text("#toasts", "Ended the unlock of");
+    // `main` leaves the switcher, and the selection moves to a catalog
+    // staff may read.
+    ui.poll_eval(
+        "() => [...document.querySelectorAll('#catalog-select option')] \
+         .every(option => option.value !== 'main')",
+    );
+    ui.poll_eval(&format!(
+        "() => document.querySelector('#catalog-select').value === '{expected}'"
+    ));
+    assert_eq!(switcher(ui), ["alpha", "bravo"]);
+    // The page reads the replacement: no lock notice, and its tree drawn.
+    ui.open("/browse");
+    ui.poll_eval(
+        "() => !document.querySelector('#browse-locked') \
+         && !!document.querySelector('.browse-tree') \
+         && !document.querySelector('.browse-tree').textContent.includes('Loading')",
+    );
+    assert!(
+        !ui.present("#browse-locked"),
+        "the console kept a locked catalog"
+    );
+    assert_eq!(
+        ui.text("#toasts").matches("needs an unlock").count(),
+        0,
+        "a read failed with UnlockRequired"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ending_an_unlock_moves_a_selected_catalog_to_the_default_when_it_is_readable() {
+    // Issue #1052: the branch of `refreshIdentity` that replaces a selected
+    // catalog that stopped being readable, default-catalog arm. The default
+    // is `bravo`, not the first readable one, so only the default explains it.
+    let server = staff_with_two_readable_catalogs().await;
+    let key = staff_key(&server, "bravo").await;
+    drive(console_base(&server), move |ui| {
+        ui.login(&key);
+        ui.wait_text("#whoami", "staff");
+        unlock_select_and_end(ui, "bravo");
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ending_an_unlock_moves_a_selected_catalog_to_the_first_readable_when_the_default_is_locked(
+) {
+    // Issue #1052, first-readable arm: the default (`main`) is the unlocked
+    // catalog that just ended, so the selection falls to `alpha`.
+    let server = staff_with_two_readable_catalogs().await;
+    let key = staff_key(&server, "main").await;
+    drive(console_base(&server), move |ui| {
+        ui.login(&key);
+        ui.wait_text("#whoami", "staff");
+        unlock_select_and_end(ui, "alpha");
     })
     .await;
 }

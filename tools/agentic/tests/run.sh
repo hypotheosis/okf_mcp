@@ -911,8 +911,22 @@ watch_abandoning() {
     [ "$started" -ge 2 ] || die "no later pass started $1 again (the watchdog froze)"
     [ "$(grep -c "warning: $1 call " <<<"$out")" -ge 2 ] || die "fewer than two warnings about $1"
     want_no_out WATCHDOG
-    [ -z "$(ls -A "$fx/tmp")" ] || die "a temp file was left behind"
+    want_empty_tmp
     [ "$gone" = 1 ] || die "a stub grandchild is still running"
+}
+
+# want_empty_tmp: fails, naming each leftover file in $fx/tmp and its age in
+# seconds, unless the test's TMPDIR is empty (#1042).
+want_empty_tmp() {
+    local leftover name now
+    [ -n "$(ls -A "$fx/tmp")" ] || return 0
+    now=$(date +%s)
+    leftover=""
+    for name in "$fx/tmp"/* "$fx/tmp"/.[!.]*; do
+        [ -e "$name" ] || continue
+        leftover+=" ${name##*/} ($((now - $(stat -c %Y "$name"))) s old)"
+    done
+    die "a temp file was left behind:$leftover"
 }
 
 test_watchdog_abandons_a_ps_scan_it_cannot_stop() {
@@ -1030,6 +1044,39 @@ test_watchdog_leaves_no_temp_file_when_termed_during_mktemp() {
         exec "$tools/watchdog.sh" >"$fx/watchdog.out" 2>&1) &
     term_during_mktemp "$!"
     [ -z "$(ls -A "$fx/tmp")" ] || die "a temp file was left behind: $(ls -A "$fx/tmp")"
+}
+
+test_watchdog_leaves_no_temp_file_when_termed_inside_an_abandoned_call() {
+    # #1042: the watchdog is stopped while a call is in flight, the temp file
+    # made and the child (a ps that ignores TERM, with a detached grandchild)
+    # running. The marker the stub writes is the signal, so the stop lands
+    # inside the capture window every time, not by timing luck. The capture's
+    # exit (lib.sh agentic_cap_finish) must remove the file.
+    local tick wd
+    new_fixtures; printf '%s\n' "693000.50 1.00" >"$fx/uptime"
+    abandoning_stub ps '*'
+    # Mark the start of the call, inside the stub's abandoning branch.
+    sed -i "s|^        trap '' TERM\$|        trap '' TERM; : >\"$fx/ps-started\"|" "$fx/bin/ps"
+    (cd "$work/wt" && PATH="$fx/bin:$PATH" TMPDIR="$fx/tmp" AGENTIC_UPTIME_FILE="$fx/uptime" \
+        AGENTIC_CALL_TIMEOUT=30 agentic_kill_after=1 exec "$tools/watchdog.sh" \
+        >"$fx/watchdog.out" 2>&1) &
+    wd=$!
+    for ((tick = 0; tick < 100; tick++)); do
+        [ -e "$fx/ps-started" ] && break
+        sleep 0.1
+    done
+    [ -e "$fx/ps-started" ] || { kill -KILL "$wd"; die "the stub ps never started"; }
+    [ -n "$(ls -A "$fx/tmp")" ] || { kill -KILL "$wd"; die "no temp file existed inside the call"; }
+    kill -TERM "$wd"
+    for ((tick = 0; tick < 100; tick++)); do
+        kill -0 "$wd" 2>/dev/null || break
+        sleep 0.1
+    done
+    kill -0 "$wd" 2>/dev/null && { kill -KILL "$wd"; die "TERM did not stop the watchdog"; }
+    wait "$wd" 2>/dev/null
+    reap_grandchildren
+    want_empty_tmp
+    [ "$gone" = 1 ] || die "a stub grandchild is still running"
 }
 
 test_run_captured_leaves_no_temp_file_when_termed_during_mktemp() {

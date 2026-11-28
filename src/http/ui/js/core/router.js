@@ -15,6 +15,9 @@ let started = false;
 // the address changes, so it can arrive after a route() that already read the
 // new hash (the boot's, started while a navigation was in flight): routing
 // that hash again would render the page twice, and send its requests twice.
+// The event's own `newURL` is compared, not `location.hash`: when the address
+// changed twice before the first event ran (away and back), `location.hash`
+// is the final hash for both, and the first event must still route it.
 let routed = null;
 const DEFAULTS = ['browse', 'keys'];
 
@@ -89,7 +92,7 @@ export async function start() {
         if (link.dataset.nav && !pages.has(link.dataset.nav)) link.hidden = true;
     });
     if (!started) {
-        addEventListener('hashchange', () => { if (location.hash !== routed) route(); });
+        addEventListener('hashchange', event => { if (new URL(event.newURL).hash !== routed) route(); });
         started = true;
     }
     await route();

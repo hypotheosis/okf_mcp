@@ -111,7 +111,9 @@ async fn the_list_shows_each_store_and_never_a_credential() {
         ui.click("a[data-nav=stores]");
         ui.wait_visible("[data-test=store-name-acme]");
         ui.wait_text("[data-test=store-flag-main]", "default");
-        ui.wait_text("[data-test=store-location-main]", "Account database");
+        // `main` is the account database, or (`OKF_TEST_STORE=separate`) a
+        // store of its own: its location is drawn either way.
+        ui.wait_visible("[data-test=store-location-main]");
         ui.wait_text("[data-test=store-location-acme]", &format!(":{port}/"));
         // The reference is shown, kind and name.
         ui.wait_text("[data-test=store-credential-acme]", "env");

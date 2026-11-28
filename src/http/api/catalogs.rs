@@ -31,6 +31,7 @@ use crate::store::audit::AuditActor;
 use crate::store::catalogs::{self as catalog_rows, CatalogRow, MaintenanceChange, Switch};
 use crate::store::ceiling::{self, MemberAccess};
 use crate::store::keys::Access;
+use crate::stores::StoreName;
 use crate::telemetry::subscriber::split_event;
 
 /// This area's routes.
@@ -216,6 +217,10 @@ struct NewCatalog {
     description: String,
     /// The team that owns it. Required: a body without it is a 422.
     owner: String,
+    /// The store to put it on, instead of the owner team's pin or the
+    /// default store. Only an admin that reaches every catalog may name one.
+    #[serde(default)]
+    store: Option<StoreName>,
 }
 
 /// `PATCH /catalogs/{catalog}`'s body: the fields to change, at least one.
@@ -383,9 +388,16 @@ async fn list_catalogs(
 /// # Returns
 /// 201 with the new catalog's summary.
 ///
+/// The catalog goes on the owner team's pinned store, else the default
+/// store, unless the body names a `store`: an explicit store wins over the
+/// pin, and the `catalog.created` audit entry records the store, that it
+/// was chosen, and whether it overrode a pin (issue #1032).
+///
 /// # Errors
-/// 403 for any other key; 404 ([`OkfError::UnknownName`]) for an unknown
-/// owner; 409 ([`OkfError::Refused`]) for an invalid or taken name; 422 for a
+/// 403 for any other key, and for a provisioner key that names a `store`
+/// (placement stays an operator decision; nothing is written); 404
+/// ([`OkfError::UnknownName`]) for an unknown owner or an unknown `store`
+/// (as `PUT /settings/default_store` answers; nothing is written); 409 ([`OkfError::Refused`]) for an invalid or taken name; 422 for a
 /// body without `owner`, or a refused `display_name` ([`OkfError::LimitExceeded`]);
 /// 500 for a database failure.
 #[tracing::instrument(level = "debug", skip_all)]
@@ -397,10 +409,16 @@ async fn create_catalog(
     Json(new): Json<NewCatalog>,
 ) -> Result<(StatusCode, Json<CatalogSummary>), AppError> {
     crate::http::api::require_manager(&principal)?;
+    if new.store.is_some() && principal.provisioner {
+        return Err(OkfError::Forbidden {
+            reason: "a provisioner key cannot choose a catalog's store".to_string(),
+        }
+        .into());
+    }
     // Validated before the store sees it: a refused name is a 422 that
     // writes nothing.
     let display_name = DisplayName::parse(&new.display_name)?;
-    let row = catalog_rows::create_in(
+    let row = catalog_rows::create_in_on(
         app.stores(),
         &catalog_rows::NewCatalog {
             name: &new.name,
@@ -408,6 +426,7 @@ async fn create_catalog(
             description: &new.description,
             owner_team: &new.owner,
         },
+        new.store.as_ref(),
         &actor,
         app.clock().now(),
     )
@@ -1794,6 +1813,198 @@ mod tests {
                 .contains("every catalog"),
             "{refused}"
         );
+    }
+
+    /// Registers `store-b` and `store-c` (each on a database of its own) and
+    /// returns the key of an admin that reaches every catalog.
+    async fn two_stores(test: &TestApp) -> String {
+        test.catalog_on_new_store("store-b", "remote-b", &[("note.md", "# B\n")])
+            .await;
+        test.catalog_on_new_store("store-c", "remote-c", &[("note.md", "# C\n")])
+            .await;
+        every_catalog_admin(test).await
+    }
+
+    /// The `catalog.created` entries as (catalog, details), by catalog.
+    async fn created_entries(
+        test: &TestApp,
+    ) -> std::collections::BTreeMap<String, serde_json::Value> {
+        crate::store::audit::testing::entries(test.app.accounts().executor(), "catalog.created")
+            .await
+            .into_iter()
+            .map(|entry| (entry.target.expect("a target"), entry.details))
+            .collect()
+    }
+
+    async fn stored_on(test: &TestApp, name: &str) -> Option<String> {
+        sqlx::query_scalar("SELECT store FROM catalogs WHERE name = $1")
+            .bind(name)
+            .fetch_optional(test.app.accounts().executor())
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn creating_without_a_store_follows_the_pin_then_the_default() {
+        // Arrange: two stores; the team pinned to `store-b`, the default `store-c`.
+        let test = app().await;
+        let root = two_stores(&test).await;
+        let actor = AuditActor::cli();
+        let pool = test.app.accounts().executor();
+        let (b, c) = (
+            crate::stores::StoreName::parse("store-b").unwrap(),
+            crate::stores::StoreName::parse("store-c").unwrap(),
+        );
+        crate::store::stores::set_default(pool, &c, &actor, Utc::now())
+            .await
+            .unwrap();
+        crate::store::teams::set_store(pool, TEST_TEAM, Some(&b), &actor, Utc::now())
+            .await
+            .unwrap();
+        let create = |name: &'static str| {
+            send(
+                &test,
+                "POST",
+                "/api/v1/catalogs",
+                Some(&root),
+                Some(json!({ "name": name, "owner": TEST_TEAM })),
+            )
+        };
+
+        // Act: pinned, then unpinned.
+        let (pinned, pinned_body) = create("by-pin").await;
+        crate::store::teams::set_store(pool, TEST_TEAM, None, &actor, Utc::now())
+            .await
+            .unwrap();
+        let (default, default_body) = create("by-default").await;
+
+        // Assert: placement as before, recorded as not explicit.
+        assert_eq!(pinned, StatusCode::CREATED, "{pinned_body}");
+        assert_eq!(default, StatusCode::CREATED, "{default_body}");
+        assert_eq!(stored_on(&test, "by-pin").await.as_deref(), Some("store-b"));
+        assert_eq!(
+            stored_on(&test, "by-default").await.as_deref(),
+            Some("store-c")
+        );
+        let entries = created_entries(&test).await;
+        assert_eq!(
+            entries["by-pin"],
+            json!({"store": "store-b", "explicit": false})
+        );
+        assert_eq!(
+            entries["by-default"],
+            json!({"store": "store-c", "explicit": false})
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_explicit_store_wins_over_the_pin_and_the_audit_entry_says_so() {
+        // Arrange: the team is pinned to `store-b`.
+        let test = app().await;
+        let root = two_stores(&test).await;
+        let pool = test.app.accounts().executor();
+        let b = crate::stores::StoreName::parse("store-b").unwrap();
+        crate::store::teams::set_store(pool, TEST_TEAM, Some(&b), &AuditActor::cli(), Utc::now())
+            .await
+            .unwrap();
+
+        // Act: one on the other store, one on the pinned store named outright.
+        let (over, over_body) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "over", "owner": TEST_TEAM, "store": "store-c" })),
+        )
+        .await;
+        let (same, same_body) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "same", "owner": TEST_TEAM, "store": "store-b" })),
+        )
+        .await;
+
+        // Assert: honoured, shown to the admin, and recorded.
+        assert_eq!(over, StatusCode::CREATED, "{over_body}");
+        assert_eq!(over_body["store"]["name"], "store-c");
+        assert_eq!(same, StatusCode::CREATED, "{same_body}");
+        assert_eq!(stored_on(&test, "over").await.as_deref(), Some("store-c"));
+        assert_eq!(stored_on(&test, "same").await.as_deref(), Some("store-b"));
+        let entries = created_entries(&test).await;
+        assert_eq!(
+            entries["over"],
+            json!({"store": "store-c", "explicit": true, "overrode_pin": true})
+        );
+        assert_eq!(
+            entries["same"],
+            json!({"store": "store-b", "explicit": true, "overrode_pin": false})
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_store_that_does_not_exist_or_is_malformed_writes_nothing() {
+        let test = app().await;
+        let root = two_stores(&test).await;
+        let before = created_entries(&test).await.len();
+
+        let (unknown, unknown_body) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "lost", "owner": TEST_TEAM, "store": "nowhere" })),
+        )
+        .await;
+        let (malformed, _) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "lost", "owner": TEST_TEAM, "store": "Not Valid" })),
+        )
+        .await;
+
+        // An unknown store is a 404, as `PUT /settings/default_store` answers.
+        assert_eq!(unknown, StatusCode::NOT_FOUND, "{unknown_body}");
+        assert_eq!(malformed, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(stored_on(&test, "lost").await, None);
+        assert_eq!(created_entries(&test).await.len(), before);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_lesser_admin_cannot_choose_a_store_and_nothing_is_written() {
+        let test = app().await;
+        let root = two_stores(&test).await;
+        let keys = keys(&test).await;
+        let before = created_entries(&test).await.len();
+
+        // An admin key that reaches one catalog, and keys below admin.
+        for key in [&keys.admin, &keys.write, &keys.read] {
+            let (status, body) = send(
+                &test,
+                "POST",
+                "/api/v1/catalogs",
+                Some(key),
+                Some(json!({ "name": "mine", "owner": TEST_TEAM, "store": "store-b" })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+        }
+
+        assert_eq!(stored_on(&test, "mine").await, None);
+        assert_eq!(created_entries(&test).await.len(), before);
+        // The every-catalog admin still can.
+        let (status, _) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "mine", "owner": TEST_TEAM, "store": "store-b" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
     }
 
     #[tokio::test(flavor = "multi_thread")]

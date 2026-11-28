@@ -37,7 +37,7 @@ fn new_catalog(name: &str) -> NewCatalog<'_> {
 
 /// Step 1 only: the registry row exists, unprovisioned, with no store side.
 async fn half_made(pool: &PgPool, name: &str) -> (Catalog, Pending) {
-    let (catalog, store) = register(pool, &new_catalog(name), &AuditActor::cli(), now())
+    let (catalog, store) = register(pool, &new_catalog(name), None, &AuditActor::cli(), now())
         .await
         .unwrap();
     let pending = Pending {
@@ -212,16 +212,22 @@ async fn pending_lists_only_old_unprovisioned_rows_oldest_first() {
         ("second", now() - chrono::TimeDelta::minutes(2)),
         ("first", early),
     ] {
-        register(&db.pool, &new_catalog(name), &AuditActor::cli(), at)
+        register(&db.pool, &new_catalog(name), None, &AuditActor::cli(), at)
             .await
             .unwrap();
     }
     create(&db.pool, &new_catalog("whole"), &AuditActor::cli(), early)
         .await
         .unwrap();
-    register(&db.pool, &new_catalog("young"), &AuditActor::cli(), now())
-        .await
-        .unwrap();
+    register(
+        &db.pool,
+        &new_catalog("young"),
+        None,
+        &AuditActor::cli(),
+        now(),
+    )
+    .await
+    .unwrap();
 
     let found = pending(&db.pool, now() - chrono::TimeDelta::minutes(1), None, &[])
         .await
@@ -238,7 +244,7 @@ async fn pending_pages_after_a_cursor_and_leaves_out_skipped_stores() {
     let mut rows = Vec::new();
     for (name, minutes) in [("a", 4), ("b", 3), ("c", 2)] {
         let at = now() - chrono::TimeDelta::minutes(minutes);
-        let (catalog, _) = register(&db.pool, &new_catalog(name), &AuditActor::cli(), at)
+        let (catalog, _) = register(&db.pool, &new_catalog(name), None, &AuditActor::cli(), at)
             .await
             .unwrap();
         rows.push(catalog.id);
@@ -402,4 +408,149 @@ async fn find_half(pool: &PgPool, id: i64) -> Catalog {
     .fetch_one(pool)
     .await
     .unwrap()
+}
+
+/// Issue #1032: a catalog created on an explicit store has that store on its
+/// registry row from step 1, so recovery of a create that stopped after its
+/// store side finishes it on the chosen store, not on the placement's.
+#[tokio::test(flavor = "multi_thread")]
+async fn recovery_of_a_half_created_catalog_uses_the_chosen_store() {
+    // Arrange: `store-b` is registered; the team has no pin and the default
+    // is `main`, so placement alone would choose `main`.
+    let db = test_db().await;
+    crate::invalidate::store_feed_tests::add_store(&db, "store-b").await;
+    let store_b = StoreName::parse("store-b").unwrap();
+    let stores = Stores::new(
+        db.pool.clone(),
+        crate::stores::PoolSettings::from_config(&crate::config::Config::default()),
+    );
+    let (catalog, chosen) = register(
+        &db.pool,
+        &new_catalog("chosen"),
+        Some(&store_b),
+        &AuditActor::cli(),
+        now(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(chosen, store_b);
+    // The create stopped after its store side committed (step 2) and before
+    // `provisioned_at` was set (step 3).
+    let on_b = stores.get(&store_b).await.unwrap();
+    provision_store_side(&on_b, &catalog, "cli", now(), std::future::ready(()))
+        .await
+        .unwrap();
+
+    // Act: the recovery task reads the pending row and opens the store the
+    // row names.
+    let pending = pending_rows(&db.pool).await;
+    assert_eq!(pending.len(), 1, "{pending:?}");
+    assert_eq!(pending[0].store, "store-b");
+    let opened = stores
+        .get(&StoreName::parse(&pending[0].store).unwrap())
+        .await
+        .unwrap();
+    let outcome = recover(&opened, &pending[0], now(), WAIT).await.unwrap();
+
+    // Assert: finished on `store-b`; the row still says so, and `main` holds
+    // none of the catalog's files.
+    assert_eq!(outcome, Recovery::Finished);
+    assert_eq!(find(&db.pool, "chosen").await.unwrap().store, "store-b");
+    let on_b_files: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM catalog.documents WHERE catalog_id = $1")
+            .bind(catalog.id)
+            .fetch_one(on_b.executor())
+            .await
+            .unwrap();
+    assert_eq!(on_b_files, 2);
+    assert_eq!(document_count(&db.pool, catalog.id).await, 0);
+}
+
+/// Issue #1032: an explicit store that has no row is refused before anything
+/// is written, and `register` records the store, whether it was chosen and
+/// whether it overrode a pin.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unknown_explicit_store_writes_nothing_and_a_known_one_is_audited() {
+    // Arrange: two stores, the team pinned to the first.
+    let db = test_db().await;
+    crate::invalidate::store_feed_tests::add_store(&db, "store-b").await;
+    crate::invalidate::store_feed_tests::add_store(&db, "store-c").await;
+    let (b, c) = (
+        StoreName::parse("store-b").unwrap(),
+        StoreName::parse("store-c").unwrap(),
+    );
+    teams::set_store(&db.pool, TEST_TEAM, Some(&b), &AuditActor::cli(), now())
+        .await
+        .unwrap();
+    let nowhere = StoreName::parse("nowhere").unwrap();
+
+    // Act
+    let unknown = register(
+        &db.pool,
+        &new_catalog("lost"),
+        Some(&nowhere),
+        &AuditActor::cli(),
+        now(),
+    )
+    .await;
+    register(
+        &db.pool,
+        &new_catalog("placed"),
+        None,
+        &AuditActor::cli(),
+        now(),
+    )
+    .await
+    .unwrap();
+    register(
+        &db.pool,
+        &new_catalog("same"),
+        Some(&b),
+        &AuditActor::cli(),
+        now(),
+    )
+    .await
+    .unwrap();
+    register(
+        &db.pool,
+        &new_catalog("other"),
+        Some(&c),
+        &AuditActor::cli(),
+        now(),
+    )
+    .await
+    .unwrap();
+
+    // Assert
+    assert!(matches!(
+        unknown,
+        Err(OkfError::UnknownName { noun: "store", .. })
+    ));
+    let details: std::collections::BTreeMap<_, _> = entries(&db.pool, "catalog.created")
+        .await
+        .into_iter()
+        .map(|entry| (entry.target.unwrap(), entry.details))
+        .collect();
+    assert_eq!(
+        details.len(),
+        3,
+        "the refused create wrote no entry: {details:?}"
+    );
+    assert_eq!(
+        details["placed"],
+        json!({"store": "store-b", "explicit": false})
+    );
+    assert_eq!(
+        details["same"],
+        json!({"store": "store-b", "explicit": true, "overrode_pin": false})
+    );
+    assert_eq!(
+        details["other"],
+        json!({"store": "store-c", "explicit": true, "overrode_pin": true})
+    );
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM catalogs WHERE name = 'lost'")
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+    assert_eq!(rows, 0);
 }

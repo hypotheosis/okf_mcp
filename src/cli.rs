@@ -185,6 +185,10 @@ pub enum CatalogCommand {
         /// team).
         #[arg(long)]
         owner: String,
+        /// The store to put it on, instead of the owner team's pin or the
+        /// default store (see `okf-mcp stores list`).
+        #[arg(long, value_parser = parse_store_name)]
+        store: Option<StoreName>,
     },
     /// Change an existing catalog's display name and/or description. A
     /// running server shows the new text at once (its change feed).
@@ -1396,6 +1400,7 @@ async fn run_catalog(
             display_name,
             description,
             owner,
+            store,
         } => {
             let display_name = DisplayName::parse(&display_name)?;
             let new = catalogs::NewCatalog {
@@ -1404,8 +1409,14 @@ async fn run_catalog(
                 description: &description,
                 owner_team: &owner,
             };
-            let catalog =
-                catalogs::create_in(stores, &new, &AuditActor::cli(), clock.now()).await?;
+            let catalog = catalogs::create_in_on(
+                stores,
+                &new,
+                store.as_ref(),
+                &AuditActor::cli(),
+                clock.now(),
+            )
+            .await?;
             println!("created catalog {}", catalog.name);
         }
         CatalogCommand::Update {
@@ -2151,6 +2162,69 @@ mod tests {
         );
     }
 
+    /// Issue #1032: `catalog create --store` parses (a bad name is refused
+    /// by clap), puts the catalog on the named store over the owner team's
+    /// pin, and refuses a store that is not registered, writing nothing.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn catalog_create_store_flag_chooses_the_store() {
+        // Arrange: `store-b` registered; the owner team pinned to the default.
+        let parsed = Cli::try_parse_from([
+            "okf-mcp", "catalog", "create", "pg", "--owner", "family", "--store", "store-b",
+        ])
+        .unwrap();
+        assert!(matches!(
+            parsed.command,
+            Some(Command::Catalog(CatalogCommand::Create { store: Some(ref store), .. }))
+                if store.as_str() == "store-b"
+        ));
+        assert!(Cli::try_parse_from([
+            "okf-mcp",
+            "catalog",
+            "create",
+            "pg",
+            "--owner",
+            "family",
+            "--store",
+            "Not Valid",
+        ])
+        .is_err());
+        let db = crate::db::test_db().await;
+        crate::invalidate::store_feed_tests::add_store(&db, "store-b").await;
+        let clock = fixed_now();
+        let create = |name: &str, store: &str| {
+            run(
+                cli(
+                    Some(db.url.clone()),
+                    Command::Catalog(CatalogCommand::Create {
+                        name: name.to_string(),
+                        display_name: String::new(),
+                        description: String::new(),
+                        owner: crate::db::TEST_TEAM.to_string(),
+                        store: Some(StoreName::parse(store).unwrap()),
+                    }),
+                ),
+                Arc::clone(&clock),
+            )
+        };
+        let pool = &db.pool;
+        let stored_on = |name: &'static str| async move {
+            sqlx::query_scalar::<_, String>("SELECT store FROM catalogs WHERE name = $1")
+                .bind(name)
+                .fetch_optional(pool)
+                .await
+                .unwrap()
+        };
+
+        // Act
+        create("on-b", "store-b").await.unwrap();
+        let unknown = create("nowhere", "no-such-store").await;
+
+        // Assert
+        assert_eq!(stored_on("on-b").await.as_deref(), Some("store-b"));
+        assert!(unknown.is_err());
+        assert_eq!(stored_on("nowhere").await, None);
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn catalog_create_and_update_store_the_display_name() {
         // Arrange
@@ -2178,6 +2252,7 @@ mod tests {
             display_name: " Work ".to_string(),
             description: "D".to_string(),
             owner: crate::db::TEST_TEAM.to_string(),
+            store: None,
         })
         .await
         .unwrap();
@@ -2220,6 +2295,7 @@ mod tests {
             display_name: String::new(),
             description: String::new(),
             owner: crate::db::TEST_TEAM.to_string(),
+            store: None,
         };
 
         run(
@@ -3414,6 +3490,7 @@ mod tests {
             display_name: String::new(),
             description: String::new(),
             owner: crate::db::TEST_TEAM.to_string(),
+            store: None,
         };
         run(
             cli(Some(db.url.clone()), Command::Catalog(create)),
@@ -3455,6 +3532,7 @@ mod tests {
             display_name: String::new(),
             description: String::new(),
             owner: crate::db::TEST_TEAM.to_string(),
+            store: None,
         };
         run(
             cli(Some(db.url.clone()), Command::Catalog(create)),
@@ -3544,6 +3622,7 @@ mod tests {
             display_name: String::new(),
             description: String::new(),
             owner: crate::db::TEST_TEAM.to_string(),
+            store: None,
         };
         run(
             cli(Some(db.url.clone()), Command::Catalog(create)),

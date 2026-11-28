@@ -55,6 +55,7 @@ const COVERED: &[&str] = &[
     "team delete",
     "team suspend",
     "team unsuspend",
+    "catalog create --store",
     "catalog set-owner",
     "catalog set-member-access",
     "catalog set-maintenance",

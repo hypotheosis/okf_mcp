@@ -89,6 +89,13 @@ a second store.
    account database and change at runtime through the admin API or CLI,
    with an audit entry. Changing the default affects new catalogs only;
    each catalog's store is recorded on its registry row at creation.
+   An admin that reaches every catalog may instead choose the store for one
+   catalog when creating it (issue #1032, decided 2026-11-28): an explicit
+   store wins over the team's pin, and the `catalog.created` audit entry
+   records the store, that it was chosen and whether it overrode a pin. A
+   provisioner key may not choose (403), so placement stays an operator
+   decision. The chosen store is written to the registry row in the same
+   transaction, so crash recovery finishes the catalog on it.
 7. **Account database and stores are distinct types.** `AccountDb` and
    `CatalogDb` wrap the pool. Store-layer entry points take the one they
    need, so a route, tool, CLI command or job that picks the wrong database
@@ -313,6 +320,9 @@ upgrade.
   schema, and the reverse.
 - **Placement.** A team pin wins over the default; changing the default
   changes new catalogs only.
+  An explicit store at creation wins over the pin and is audited; an unknown
+  store, a lesser admin and a provisioner write nothing; recovery of a
+  half-created catalog uses the chosen store.
 - **Crash recovery.** Stopping between a create's steps, or a delete's,
   leaves state the job finishes or tidies, and a half-created catalog is
   never visible.

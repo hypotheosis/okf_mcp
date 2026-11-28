@@ -9,11 +9,11 @@ while the console boots (the journeys' `ui.login` returns once the shell is
 visible, then `ui.open` changes the hash) can order as: hash set, the boot's
 `start()` calls `route()` and reads the new hash, then the queued `hashchange`
 event arrives and routes it again. The page rendered twice and sent its
-requests twice. The new journey reproduces that order by force; the two original journeys were not seen failing this way. It is a real double render, not a counting artefact, so the
+requests twice. The new journey reproduces that order by force; the two original journeys were not seen failing this way. The double render is real (not a counting artefact), so the
 journeys' exact counts stay.
 
 Fix: `route()` records the hash it routes, and the `hashchange` listener skips
-an event whose own `newURL` hash is the one last routed. (The event's hash, not `location.hash`: after an away-and-back navigation made before the first event ran, `location.hash` is the final hash for both events, and the first must still route it. A first version compared `location.hash`, and the `recent` and `maintenance` Load older journeys, which open `/browse` then `/recent` at once to pick up a changed page size, timed out in the full gates.) `go()` still re-routes a repeated
+an event whose own `newURL` hash is the one last routed. (The event's hash, not `location.hash`: after an away-and-back navigation made before the first event ran, `location.hash` is the final hash for both events, and the first must still route it. A first version compared `location.hash`, and the `recent` Load older journey, which opens `/browse` then `/recent` at once to pick up a changed page size, timed out in the full test-ui gate, and a `maintenance` Load older journey (which opens `/findings` then `/runs`) timed out once in the full test gate; the log does not show that the listener caused the second.) `go()` still re-routes a repeated
 hash on purpose (it calls `route()` directly).
 
 Test: `a_hash_already_routed_is_not_routed_again_by_its_hashchange` sets the

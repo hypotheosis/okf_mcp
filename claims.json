@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2779,
+  "next_claim_seq": 2798,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "dd8fec3074047c2118ba4c3dd85b615c69ba9b268b731492fcf2924e5a28f8cb"
+    "mac": "4434ec83a07500873611381b42d4c793d8479dc5416d845993355542d0adbe54"
   },
-  "next_evidence_seq": 4828,
+  "next_evidence_seq": 4852,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "403d9c7579a9ccbce880d7828b6fae8acc68bafd2148bf64241b64c5b2126694"
+    "mac": "196705967fb3441ad64c540c39df5a58452ce094cff677feff30524367d430d9"
   },
   "claims": [
     {
@@ -243165,6 +243165,1333 @@
       "seal": {
         "by": "server",
         "mac": "2223293a1e8c1ec62f3c646127708fffe2b7e82eb213520514919090124e5697"
+      }
+    },
+    {
+      "id": "CLM-2779",
+      "statement": "Issue #1042 is resolved: the flaky temp-file leftover in the watchdog 'abandons' tests is covered by a deterministic stop-inside-a-capture test, an unrelaxed leftover assertion that names the leftover file and its age, and coverage of the sibling tests sharing watch_abandoning.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1042",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4847",
+          "kind": "analysis",
+          "locator": "children of CLM-2779",
+          "summary": "The three issue requirements (CLM-2780, CLM-2781, CLM-2782, CLM-2783) are supported, but the description claims CLM-2787 is refuted and CLM-2792 and CLM-2793 are not decided, so the roll-up for the PR as described is incomplete.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-28T22:48:22.757561284Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb9a540477e045e5860b55aa0570fce2228a68ef0d3604957d91e9cf79a25b68"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "EVD-4847: all four issue requirements are supported, but the PR-description children are not all settled (one refuted, two undecided). Fix: correct the 'only the mktemp window was tested' sentence in the PR body, reword the repeat-run count, and quote a fresh full-suite result on the final head; then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4847"
+          ],
+          "recorded_at": "2026-11-28T22:48:30.834039469Z",
+          "seal": {
+            "by": "server",
+            "mac": "9023800a4c332f5c3ce38e431fdaae8696ca5d8314bf799a54e636edaac93434"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:30.834039469Z",
+      "seal": {
+        "by": "server",
+        "mac": "e5e48033942a8e50dd2279716e00abac5a18b1f9ff447d13c0cad6d26645f3b7"
+      }
+    },
+    {
+      "id": "CLM-2780",
+      "statement": "A test stops the watchdog (sends TERM) while a bounded_capture call is in flight, with its temp file made and its child running, and the stop is triggered by a marker the child writes rather than by timing.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1042 requirement: a deterministic test that stops the watchdog inside a capture",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4828",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:1049-1080; tools/agentic/tests/run.sh termed_inside_an_abandoned",
+          "summary": "The test waits (up to 10 s) for $fx/ps-started, which the stub ps writes right after `trap '' TERM` inside the call; asserts $fx/tmp is non-empty at that point; only then sends TERM to the watchdog. Ran at head 8b10ba73: '1 passed, 0 failed' (1227 ms).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1049,
+                "end": 1080
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:12.511998113Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c2c1775c1df40adc514029e04e2dbd7aa5944d6234267156c5b5b7197596fff"
+          }
+        },
+        {
+          "id": "EVD-4845",
+          "kind": "analysis",
+          "locator": "children of CLM-2780",
+          "summary": "The test's steps match the draft and a mutation of the cleanup makes it fail, so it detects the leak it targets.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T22:48:22.457044802Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea7ce969be482c7bfeb8138779dd71d4b5c4c5ff0546042b02d4a3a91f9517b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4828: the test gates TERM on a marker the stub ps writes inside the call and on a non-empty temp dir, so the stop lands inside the capture every run; it passes at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4828"
+          ],
+          "recorded_at": "2026-11-28T22:48:11.913070236Z",
+          "seal": {
+            "by": "server",
+            "mac": "9421e74e009f35cb77addbd7bd63349db67852eb78c2d0f97022671f02c9ac77"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Roll-up per EVD-4845; children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4845"
+          ],
+          "recorded_at": "2026-11-28T22:48:30.532184099Z",
+          "seal": {
+            "by": "server",
+            "mac": "267a3a1750bb6fb8ff8c54ec18262dee31fea50267fafdd60a5ae99d60c6f00f"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:30.532184099Z",
+      "seal": {
+        "by": "server",
+        "mac": "cd36163032b581cce997f83f51311deb7f099c07ac0ca04fde39682f0bf3df7e"
+      }
+    },
+    {
+      "id": "CLM-2781",
+      "statement": "The leftover-temp-file assertion is kept, not relaxed: watch_abandoning and the new test still fail when $fx/tmp holds any file after the watchdog is stopped.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1042: 'Then assert as before. Don't relax the leftover check.'",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4830",
+          "kind": "inspection",
+          "locator": "tools/agentic/tests/run.sh:903-930 (git diff origin/main..HEAD)",
+          "summary": "The diff replaces `[ -z \"$(ls -A \"$fx/tmp\")\" ] || die ...` in watch_abandoning with want_empty_tmp, which returns 0 only when `ls -A $fx/tmp` is empty and otherwise dies. The new test calls it too. Same strictness (hidden files included). The mutation run (rm -f removed) shows it fails on leftovers.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 903,
+                "end": 930
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:12.847652984Z",
+          "seal": {
+            "by": "server",
+            "mac": "db0dab5db9b2ea8e08cc60bf8976484fdda23d4ccdf31109bbc4db08aaecd406"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4830: the old `ls -A` emptiness check is kept (inside want_empty_tmp); the mutation run shows it fails on leftovers.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4830"
+          ],
+          "recorded_at": "2026-11-28T22:48:12.212428224Z",
+          "seal": {
+            "by": "server",
+            "mac": "702a7c828a4826861b12982c9381c64aff5f1f98640104036c0fce07c6439f06"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:12.212428224Z",
+      "seal": {
+        "by": "server",
+        "mac": "1943b4bd1880abd37be56e62fd952fe38ab2b2979734855729c287e206096e03"
+      }
+    },
+    {
+      "id": "CLM-2782",
+      "statement": "When a temp file is left behind, the test failure message names each leftover file and its age.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1042: 'on a failure, list the leftover file's name and age'",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4831",
+          "kind": "demonstration",
+          "locator": "scratch copy of tools/agentic with lib.sh:350 `rm -f` line replaced by `:`; run.sh termed_inside_an_abandoned",
+          "summary": "Failure printed: 'a temp file was left behind: watchdog-call.2WhDiG (1 s old) watchdog-call.D3X4bD (1 s old) watchdog-call.gM3srn (1 s old)'. Names each file and its age in seconds. Code: want_empty_tmp at run.sh:920-930 loops over files and uses stat -c %Y.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 918,
+                "end": 930
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:13.016013342Z",
+          "seal": {
+            "by": "server",
+            "mac": "8df638268d0885f687d77cf12a9585fef1a4cd0be0561c051a184366e3a0cd1f"
+          }
+        },
+        {
+          "id": "EVD-4846",
+          "kind": "analysis",
+          "locator": "children of CLM-2782",
+          "summary": "The helper that produces the file/age message is the one used by both watch_abandoning and the new test.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T22:48:22.606493935Z",
+          "seal": {
+            "by": "server",
+            "mac": "8455500ee534f7add5a52c6df00dcf3a7147e95e6850b47642bf2da3e5016491"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4831: a real failure printed each leftover file name with its age in seconds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4831"
+          ],
+          "recorded_at": "2026-11-28T22:48:12.362087689Z",
+          "seal": {
+            "by": "server",
+            "mac": "29325ac9ac4b3cc27b76572d96314d0450d1d0dfad9307bf1d60757b472865a6"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Roll-up per EVD-4846; child supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4846"
+          ],
+          "recorded_at": "2026-11-28T22:48:30.682306221Z",
+          "seal": {
+            "by": "server",
+            "mac": "de9df7ae92a70c03fae9e37785465d75cd3873a4bcbc37e7187f327359d4ac0f"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:30.682306221Z",
+      "seal": {
+        "by": "server",
+        "mac": "024dcfdc255fb290e56a7414372c4a65ae3b8701d9816eda9ac50f37e9ed538c"
+      }
+    },
+    {
+      "id": "CLM-2783",
+      "statement": "Every sibling test that goes through watch_abandoning (the ps scan, ps re-read, cmdline read, git worktree list, git reflog and find tests) gets the new leftover diagnostic, and the stop-inside-a-capture race those tests could hit is covered by a deterministic test of the capture code they share.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1042: 'The sibling tests that share watch_abandoning ... may be exposed the same way.'",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4833",
+          "kind": "inspection",
+          "locator": "tools/agentic/tests/run.sh:941,955,975,982,992,1003 (six watch_abandoning callers); :914; :1049-1080",
+          "summary": "All six watch_abandoning callers (ps scan, ps re-read, cmdline tr, git worktree list, git reflog, find) get want_empty_tmp via the shared helper. The new test drives the same bounded_capture/agentic_cap_finish path (watchdog.sh:143-148) they use, with a stop forced inside the call. The siblings themselves still stop on timing (watch_until_warnings), so only the shared code, not each sibling, is deterministically covered; no sibling-specific stop test exists.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "watch_abandoning (ps|tr|git|find)$",
+              "scope": [
+                "tools/agentic/tests/run.sh"
+              ],
+              "hits": 6,
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:40.915808285Z",
+          "seal": {
+            "by": "server",
+            "mac": "621d4481ccbe741f95c44a32cc276b69e8f552304d93e3b6fa34f4b254872002"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4833: all six siblings share want_empty_tmp and the bounded_capture exit that the new test exercises with a forced in-call stop. Caveat: the siblings' own stop is still timing-based, and no per-sibling deterministic test exists (reading chosen: shared code is what the issue's sibling concern needs).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4833"
+          ],
+          "recorded_at": "2026-11-28T22:48:12.664571607Z",
+          "seal": {
+            "by": "server",
+            "mac": "32a8a42aa10090b397b4d9489744375deecca667ab2c0f250c3a1d983c9a1306"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:12.664571607Z",
+      "seal": {
+        "by": "server",
+        "mac": "9490f1267be48586d485e5a5654d50793c48b3ae309d930352e8198e9ecd2d28"
+      }
+    },
+    {
+      "id": "CLM-2784",
+      "statement": "The race #1042 describes is already closed on main by #1193 (PR #1218).",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR draft: 'The race #1042 describes is already closed on main by #1193 (PR #1218).'",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [
+        "tools/agentic/lib.sh",
+        "tools/agentic/watchdog.sh"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4836",
+          "kind": "inspection",
+          "locator": "git log origin/main (052ae1ab Merge PR #1218 fix-issue-1193-mktemp-trap-window); new test run at head",
+          "summary": "PR #1218 is merged on origin/main and contains the single exit (agentic_cap_finish) that the lib.sh code at head shows. The new test, which stops the watchdog inside a capture, passes at head with watchdog.sh/lib.sh unchanged from main, and fails (3 leftovers) only when the removal is deleted. So the stop-inside-capture leak does not occur on main.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lib.sh",
+              "lines": {
+                "start": 345,
+                "end": 354
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:41.415654366Z",
+          "seal": {
+            "by": "server",
+            "mac": "20ca867494de83323b2f391cc7b0effe7203bf0118e835e4955866a29be466b3"
+          }
+        },
+        {
+          "id": "EVD-4844",
+          "kind": "analysis",
+          "locator": "children of CLM-2784",
+          "summary": "The capture has one exit that records signals and removes every registered temp file, and registration is atomic with creation; together they close the stop-inside-capture window.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T22:48:22.304385148Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1f20ea3983cfb99ac2664cd5344f03e7104d13a397bcd3ca1063b0497e0363b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4836: PR #1218 is on main with the single exit; the new test passes against unchanged main code, so the stop-inside-capture leak is closed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4836"
+          ],
+          "recorded_at": "2026-11-28T22:48:13.114524832Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa23c1914e6f230082eca58f93180ab719740d0a122479d95551da23ddb7d641"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Roll-up per EVD-4844; children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4844"
+          ],
+          "recorded_at": "2026-11-28T22:48:30.381532405Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ed984caccfd1454f7ee89bcf54590a8265bfaedc891c034cdf190713115a2f0"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:30.381532405Z",
+      "seal": {
+        "by": "server",
+        "mac": "19923ef427598859de53ef7bb68f8e08be723b73b588f73c3abf686c4f169e9d"
+      }
+    },
+    {
+      "id": "CLM-2785",
+      "statement": "bounded_capture (tools/agentic/watchdog.sh) runs between agentic_cap_begin and agentic_cap_finish, and INT and TERM are only recorded in between (the lib.sh 'Signals' invariant).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR draft: '`bounded_capture` ... runs between `agentic_cap_begin` and `agentic_cap_finish`; INT and TERM are only recorded in between'",
+      "derived_from": [
+        "CLM-2784"
+      ],
+      "artifacts": [
+        "tools/agentic/watchdog.sh",
+        "tools/agentic/lib.sh"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4834",
+          "kind": "inspection",
+          "locator": "tools/agentic/watchdog.sh:143-148; tools/agentic/lib.sh:10-30,309-315",
+          "summary": "bounded_capture calls agentic_cap_begin, runs bounded_capture_steps, then agentic_cap_finish. lib.sh header 'Signals (#1193)' states that while the helper owns the signals a signal is only recorded; agentic_cap_begin calls agentic_signals_begin.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/watchdog.sh",
+              "lines": {
+                "start": 143,
+                "end": 148
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:41.068984999Z",
+          "seal": {
+            "by": "server",
+            "mac": "df75abdf9288ee72e0d3b0665ab7697b21c1e2657354567306c3298347b08e0d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4834 shows the begin/steps/finish structure and the signals invariant.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4834"
+          ],
+          "recorded_at": "2026-11-28T22:48:12.814521512Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a8cd4c7771f82730b3f2c50382e64dcf89e476f68a2b8029aed6b9026cbc255"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:12.814521512Z",
+      "seal": {
+        "by": "server",
+        "mac": "213115144e4384547c171faafeb1750f5ab127e8a0a4a26fdddb4cab92bf7ff2"
+      }
+    },
+    {
+      "id": "CLM-2786",
+      "statement": "agentic_cap_mktemp registers the temp file in the statement that creates it, and agentic_cap_finish removes every registered file on every path.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR draft: '`agentic_cap_mktemp` registers the temp file in the statement that creates it; `agentic_cap_finish` removes every registered file on every path.'",
+      "derived_from": [
+        "CLM-2784"
+      ],
+      "artifacts": [
+        "tools/agentic/lib.sh"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4835",
+          "kind": "inspection",
+          "locator": "tools/agentic/lib.sh:336-354",
+          "summary": "agentic_cap_mktemp does `agentic_cap_files+=(\"$(mktemp \"$2\")\")` as one statement (registration with creation); agentic_cap_finish runs `rm -f -- \"${agentic_cap_files[@]}\"` whenever the array is non-empty, and is the only exit of bounded_capture. The scratch mutation (rm line removed) makes the new test leak three files, so the removal is what keeps it clean. 'Every path' for a SIGKILL of the watchdog is not covered, but the draft means signal/return paths.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lib.sh",
+              "lines": {
+                "start": 336,
+                "end": 354
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:41.257096910Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b0f2d6e01eb1232545a7868c613716ca4393eefc2e39961be4c91dd45873855"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4835: registration is one statement with mktemp; the single exit removes all registered files; the mutation shows the removal is what cleans up.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4835"
+          ],
+          "recorded_at": "2026-11-28T22:48:12.964017835Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7bb908146736c15327bdd5f530a1b9e6ebf4a301aa2a6049985e7149c160ccf"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:12.964017835Z",
+      "seal": {
+        "by": "server",
+        "mac": "c0c32fc147836b8904e4c51b552c5ae088440dd3e3bcef122a42db19cc7f07ea"
+      }
+    },
+    {
+      "id": "CLM-2787",
+      "statement": "Before this PR only the mktemp window was tested (test_watchdog_leaves_no_temp_file_when_termed_during_mktemp).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: 'Before this PR only the mktemp window was tested (`test_watchdog_leaves_no_temp_file_when_termed_during_mktemp`).'",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Draft PR wording was wrong (earlier tests did cover bounded_capture steps); replaced by a corrected claim.",
+        "retired_at": "2026-11-28T22:49:58.943163240Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4837",
+          "kind": "inspection",
+          "locator": "tools/agentic/tests/run.sh:1256-1276 (test_a_term_at_each_capture_step_launches_and_leaks_nothing), :1371-1392 (sweep of bounded_capture_steps), :1332-1342, :1250 (term_during_budget); all present on origin/main",
+          "summary": "On main, other tests already stop bounded_capture at other points and assert no temp file is left: test_a_term_at_each_capture_step... sends TERM while the command runs and while a TERM-ignoring leftover is stopped ('leaves no temp file'); the signal sweep sends TERM before every statement of bounded_capture_steps and dies if $fx/tmp is non-empty (run.sh:1360 'TERM before $point left ...'); test_bounded_capture_aborts_when_termed_during_the_budget. The draft says only the mktemp window was tested; that is false. What was untested is the full watchdog.sh stopped inside a call, not bounded_capture itself.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1256,
+                "end": 1276
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:41.576042741Z",
+          "seal": {
+            "by": "server",
+            "mac": "069e85c8ce699fdb581fea242776f3f457e70e8ccbc2f9ae524c581c6ae8e0fd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "EVD-4837: main already had tests that stop bounded_capture while its command runs and while a leftover is stopped, a sweep that sends TERM before each bounded_capture_steps statement and asserts no temp file, and a budget test. Only the whole-watchdog stop inside a call was untested. Fix: change the PR body to say the mktemp window and the isolated bounded_capture steps were tested before, and that this adds the first test that stops the whole watchdog.sh process inside an in-flight call.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4837"
+          ],
+          "recorded_at": "2026-11-28T22:48:13.265257890Z",
+          "seal": {
+            "by": "server",
+            "mac": "e797febb1db2cec7c1c37d0a74f23a7d750758c834012a4075c4183dbf83d719"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:49:58.943163240Z",
+      "seal": {
+        "by": "server",
+        "mac": "c175d728a60c7aa7f33912394acdfe82f70d0ef3d392cc1f53fe86ba486f7dbe"
+      }
+    },
+    {
+      "id": "CLM-2788",
+      "statement": "The new test test_watchdog_leaves_no_temp_file_when_termed_inside_an_abandoned_call uses a stub ps that ignores TERM and leaves a detached grandchild, writes a marker once started, waits for the marker, checks a temp file exists, then sends TERM to the watchdog, and asserts $fx/tmp is empty and the grandchild is gone.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: 'a stub `ps` that ignores TERM and leaves a detached grandchild writes a marker once started; the test waits for the marker, checks a temp file exists, then sends TERM to the watchdog. It asserts `$fx/tmp` is empty and the grandchild is gone.'",
+      "derived_from": [
+        "CLM-2780"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4829",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:1049-1080 and :875-896 (abandoning_stub)",
+          "summary": "abandoning_stub ps '*' makes ps ignore TERM and start a setsid grandchild recorded in $fx/grandchildren; sed injects `: >$fx/ps-started` after the trap; test checks marker, non-empty $fx/tmp, then kill -TERM, then want_empty_tmp and `gone = 1` (reap_grandchildren). Each step in the draft matches the code; test passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1049,
+                "end": 1080
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:12.685192181Z",
+          "seal": {
+            "by": "server",
+            "mac": "2dba932e80c48a192082baa6cc146202d5025290397b1d7e445a0c8fa2810fce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4829: every step the draft lists is in the test code, and it passes at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4829"
+          ],
+          "recorded_at": "2026-11-28T22:48:12.063655123Z",
+          "seal": {
+            "by": "server",
+            "mac": "43356f6bfede9dfffb609dfa72c4b3682a217a015dadc669ca5fdeec9082afed"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:12.063655123Z",
+      "seal": {
+        "by": "server",
+        "mac": "8693aa341b976d9d2e403ca8bccbc2f9181fff5342fb41830d78387a3f0f7125"
+      }
+    },
+    {
+      "id": "CLM-2789",
+      "statement": "The new helper want_empty_tmp, on failure, names each leftover file and its age, and is used by watch_abandoning and by the new test.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: 'New helper `want_empty_tmp`: on failure names each leftover file and its age; used by `watch_abandoning` and the new test.'",
+      "derived_from": [
+        "CLM-2782"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4832",
+          "kind": "inspection",
+          "locator": "tools/agentic/tests/run.sh:914 and :1078 (callers of want_empty_tmp); :920-930",
+          "summary": "want_empty_tmp is called from watch_abandoning (914) and the new test (1078) and nowhere else; on failure its die message lists each leftover file with age (demonstrated in the scratch mutation run). Note: it also lists dotfiles via .[!.]*.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "want_empty_tmp",
+              "scope": [
+                "tools/agentic"
+              ],
+              "hits": 4,
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:13.213799534Z",
+          "seal": {
+            "by": "server",
+            "mac": "f55dcea3d329272cdc3fa7874f587decb2ca255dda7455f76c5bf8106e14cae5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4832 plus the demonstrated failure text (EVD-4831): the helper is called from watch_abandoning and the new test only, and names files and ages.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4832"
+          ],
+          "recorded_at": "2026-11-28T22:48:12.514260621Z",
+          "seal": {
+            "by": "server",
+            "mac": "e38a49b17adf66d3ea90e3ebdcfc9df609d4f0f34aa63228d6667bceca3195ce"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:12.514260621Z",
+      "seal": {
+        "by": "server",
+        "mac": "c5c711fbc9eae5918df3c83654f7ec905c72648e636a6f2a14f5364d9d2ccf87"
+      }
+    },
+    {
+      "id": "CLM-2790",
+      "statement": "The PR adds a changelog entry for the change under changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: '- Changelog entry.'",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [
+        "changelog/20261128T233000Z-issue-1042-watchdog-stop-inside-call-test.md"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4838",
+          "kind": "inspection",
+          "locator": "changelog/20261128T233000Z-issue-1042-watchdog-stop-inside-call-test.md:1-14",
+          "summary": "A dated, timestamped changelog file is added by the commit and describes the test and want_empty_tmp.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261128T233000Z-issue-1042-watchdog-stop-inside-call-test.md",
+              "lines": {
+                "start": 1,
+                "end": 14
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:41.731852156Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7e1caffbc936d765dcc3a7d6265437bcf60c9fe95ca396bc82817e85f1fefef"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4838: the changelog file exists in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4838"
+          ],
+          "recorded_at": "2026-11-28T22:48:13.414960824Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa26158b8efa8082d14882d290cd019776f8de3d0b2f1b5e2af732e708517df8"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:13.414960824Z",
+      "seal": {
+        "by": "server",
+        "mac": "4b5075a76052491a51486353170265281279eb236cc24d2379defa78e8384da5"
+      }
+    },
+    {
+      "id": "CLM-2791",
+      "statement": "Mutation check: with the `rm -f` line removed from agentic_cap_finish, the new test fails and names three leftover watchdog-call.* files.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: 'with the `rm -f` line removed from `agentic_cap_finish`, the new test fails and names three leftover `watchdog-call.*` files; restored afterwards.'",
+      "derived_from": [
+        "CLM-2780"
+      ],
+      "artifacts": [
+        "tools/agentic/lib.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4839",
+          "kind": "demonstration",
+          "locator": "scratch copy of tools/agentic (outside the repo) with the rm line at lib.sh:350 replaced by `:`; tools/agentic/tests/run.sh termed_inside_an_abandoned",
+          "summary": "Reproduced: '0 passed, 1 failed'; message 'a temp file was left behind: watchdog-call.2WhDiG (1 s old) watchdog-call.D3X4bD (1 s old) watchdog-call.gM3srn (1 s old)': three watchdog-call.* files. Unmutated copy passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lib.sh",
+              "lines": {
+                "start": 349,
+                "end": 354
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:41.888113283Z",
+          "seal": {
+            "by": "server",
+            "mac": "02e63ca93e69203974c1a6a8c621e923bd816e3c07169f63890f124c3bdafe1e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4839: reproduced independently in a scratch copy; same failure with three watchdog-call.* files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4839"
+          ],
+          "recorded_at": "2026-11-28T22:48:13.566086213Z",
+          "seal": {
+            "by": "server",
+            "mac": "368f1b66100dba87e9ad7a736403941902064e2a8bcc23d39b709ab1ca9d2473"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:13.566086213Z",
+      "seal": {
+        "by": "server",
+        "mac": "efb101830dc5d84ba82783018d7cd366895e05b9158e3f59e423ab248ca92012"
+      }
+    },
+    {
+      "id": "CLM-2792",
+      "statement": "5 repeat runs of the 6 `abandons` tests plus the new test (11 tests) all passed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: '5 repeat runs of the 6 `abandons` tests plus the new test (11 tests): all passed.'",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Draft PR wording miscounted the tests; replaced by a corrected claim.",
+        "retired_at": "2026-11-28T22:49:59.092865494Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4840",
+          "kind": "analysis",
+          "locator": "grep -oE '^test_[a-z0-9_]*abandons[a-z0-9_]*\\(\\)' tools/agentic/tests/run.sh (10 hits) + 1 new test",
+          "summary": "Not repeatable within the audit limits (no repeat loops). The wording is also inconsistent: 6 abandons watchdog tests plus the new test is 7; the filter 'abandons' matches 10 tests (6 watchdog, 3 run_bounded, 1 gate), and with the new one that makes 11. The 'abandons' filter does not run the other new-test-adjacent tests. A single run of the new test passed.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-28T22:47:42.037297830Z",
+          "seal": {
+            "by": "server",
+            "mac": "7133d03735328372a42eacc0ba3e949e6faa2a7f60ebd597d92a82d572954508"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "EVD-4840: repeat runs were not repeatable here (no loops allowed), and the count wording is inconsistent (6 + 1 is 7, not 11; the 'abandons' filter matches 10 tests plus the new one). Fix: reword the PR body to 'the tests matching `abandons` (10) plus the new test (11 tests), 5 repeat runs, all passed' and keep the run log for the reviewer.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4840"
+          ],
+          "recorded_at": "2026-11-28T22:48:13.716386689Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ecaf8704720ab2c7bf8beeeb2f4f1bfbf3dcb8105441c495a0590631c86e691"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:49:59.092865494Z",
+      "seal": {
+        "by": "server",
+        "mac": "ab1f4a4c97436038e649ca83be7cfd6e241d3bef465fca6082960bd1225488c9"
+      }
+    },
+    {
+      "id": "CLM-2793",
+      "statement": "`tools/agentic/tests/run.sh` run in the foreground gives 171 passed, 0 failed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: '`tools/agentic/tests/run.sh` (foreground): 171 passed, 0 failed.'",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4841",
+          "kind": "log",
+          "locator": "target/i1042-run.log (author's log, last line '171 passed, 0 failed (jobs: 4)'; 171 'ok' lines)",
+          "summary": "The only evidence is the author's own log; the full suite was not run by the auditor (out of scope). Consistency check: 175 test_ definitions at head, 4 of them (test_zz_*) are fixture tests not run in a normal run, 171 'ok' lines in the log match the rest. Not an independent run.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-28T22:47:42.187745513Z",
+          "seal": {
+            "by": "server",
+            "mac": "12ce3538b5be45d2f9bc65c56b528142fc61c6a6292c67a615b3442a1e5a45bd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "EVD-4841: only the author's own log supports it, and the full suite was out of this audit's scope. Fix: rerun tools/agentic/tests/run.sh in the foreground on the final head and quote its last line, or have a reviewer do so.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4841"
+          ],
+          "recorded_at": "2026-11-28T22:48:13.866952416Z",
+          "seal": {
+            "by": "server",
+            "mac": "490ce95e0cb9bcd666501e9daa06bcca2df6215d1532ea37532856636098d58a"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:13.866952416Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e6830a2166757e0dbf8820eb6c59e755cb47c3036a8fa1030bfb06cecb098ff"
+      }
+    },
+    {
+      "id": "CLM-2794",
+      "statement": "No signal path changed: the PR changes no non-test file under tools/agentic (watchdog.sh and lib.sh are untouched), and signal-sweep.sh is driven by run.sh, which passes it arguments.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: 'signal-sweep: run through run.sh (its driver takes arguments); no signal path changed.'",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/signal-sweep.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4842",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD; tools/agentic/tests/run.sh:1342-1352",
+          "summary": "The diff touches only tools/agentic/tests/run.sh and one changelog file; watchdog.sh, lib.sh, signal-sweep.sh are unchanged. run.sh's sweep() calls `bash $tools/tests/signal-sweep.sh` with arguments (signal-sweep.sh:28 does `set -u; sweep_tools=$1 ...`, so a bare run fails with '$1: unbound variable', as the author's target/i1042-sweep.log shows).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1342,
+                "end": 1352
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:47:42.343131336Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce626bb8b60bfb4431ef615abccc8f2fe4f261103405d2ae1da8aaad13a03d15"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4842: the diff touches no lib.sh, watchdog.sh or signal-sweep.sh, and run.sh drives signal-sweep.sh with arguments.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4842"
+          ],
+          "recorded_at": "2026-11-28T22:48:14.019707320Z",
+          "seal": {
+            "by": "server",
+            "mac": "57d960800266e3fd0f523b301ec36f436bde2e690f7e027cc3c4f198a7219de0"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:14.019707320Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d4a7fce7a95dbab2a437a97f4bd638a0dd74346690f8165e294663a6d269164"
+      }
+    },
+    {
+      "id": "CLM-2795",
+      "statement": "No Rust file changed in the PR, so fmt and lint do not apply.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: 'fmt/lint not run: no Rust file changed.'",
+      "derived_from": [
+        "CLM-2779"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1042",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4843",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "Changed files: tools/agentic/tests/run.sh and changelog/20261128T233000Z-issue-1042-watchdog-stop-inside-call-test.md. No .rs, Cargo.toml or Cargo.lock.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T22:47:42.492358864Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0c5f37428496176a89bcf8a7b074918ffa294f64192c680510c9ff11b48bbdc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-4843: no Rust file in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4843"
+          ],
+          "recorded_at": "2026-11-28T22:48:14.171218240Z",
+          "seal": {
+            "by": "server",
+            "mac": "5eade72f60e2ed7678b4f673dd0934e389573fa70affe5884958ee71642859e7"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:46:54.410022788Z",
+      "updated_at": "2026-11-28T22:48:14.171218240Z",
+      "seal": {
+        "by": "server",
+        "mac": "7867e91d79ebd0ac1d228c52375121978c097e1eeba1c110f925fa64af0aef7d"
+      }
+    },
+    {
+      "id": "CLM-2796",
+      "statement": "Before this PR, main tested bounded_capture's mktemp window and its individual steps (test_watchdog_leaves_no_temp_file_when_termed_during_mktemp, test_bounded_capture_aborts_when_termed_during_the_budget, test_a_term_at_each_capture_step_launches_and_leaks_nothing); none stopped the whole watchdog process while a ps call was in flight, which the new test does.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "PR body draft, corrected after audit of CLM-2787",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4848",
+          "kind": "inspection",
+          "locator": "tools/agentic/tests/run.sh:1250-1276 and 1038 (tests on origin/main); git grep on origin/main",
+          "summary": "The three named tests exist on origin/main (EVD-4837 of the auditor reviewed them); the new test at run.sh:1049 is the one that sends TERM to the watchdog.sh process once a stub ps call has started.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1049,
+                "end": 1080
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:50:04.618797706Z",
+          "seal": {
+            "by": "server",
+            "mac": "968acdcf8debf4faab236f7344a958cd88f6a227fcda9f31b49f4404d65a19f7"
+          }
+        },
+        {
+          "id": "EVD-4850",
+          "kind": "inspection",
+          "locator": "git grep on origin/main tools/agentic/tests/run.sh lines 1024, 1203, 1209; HEAD run.sh:1049-1080",
+          "summary": "All three named tests exist on origin/main. The first stops the watchdog only during mktemp (slow_mktemp_stub). The other two call bounded_capture/agentic_run_captured through term_at helpers, not watchdog.sh. None kills a watchdog.sh process with a ps call running. The new test at HEAD run.sh:1049 starts watchdog.sh with a TERM-ignoring ps stub, waits for the ps-started marker, then sends TERM to the watchdog pid. Note: the author's evidence cites main lines 1250-1276 and 1038, but the real main lines are 1024/1203/1209; the claim text cites no lines.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1049,
+                "end": 1080
+              },
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:51:06.426514144Z",
+          "seal": {
+            "by": "server",
+            "mac": "73a71e89a111b092419e137d7b376fd3a346d966a60a8420f44385df64e7b09a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The three named tests exist on main and none stops the whole watchdog.sh process with a ps call in flight; the new test does.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4850"
+          ],
+          "recorded_at": "2026-11-28T22:51:10.386376164Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c792d09a8bd96a6d2cf7ca83a7a0fb66c88091e8688dee1aa310832dfc4405f"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:49:59.245933249Z",
+      "updated_at": "2026-11-28T22:51:10.386376164Z",
+      "seal": {
+        "by": "server",
+        "mac": "bf7895a558925aa900f937bb02f277c99b462195eec9be2c3c5fe21dc63c5345"
+      }
+    },
+    {
+      "id": "CLM-2797",
+      "statement": "The tests matching the filter `abandons` number 10; with the new test, 5 repeat runs of those 11 tests all passed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR body draft, corrected after audit of CLM-2792",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4849",
+          "kind": "log",
+          "locator": "tools/agentic/tests/run.sh abandons (10 passed, 0 failed); 5 runs of 'abandons termed_inside' (11 passed, 0 failed each)",
+          "summary": "The `abandons` filter runs 10 tests, all ok (counted by the author just now); five earlier runs of the filter plus the new test's name each reported 11 passed, 0 failed. The author's own runs, not re-run by the auditor.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T22:50:04.770855438Z",
+          "seal": {
+            "by": "server",
+            "mac": "2393b0f7466836999056216cded04cda2fedb252fe92fe639e114bc7dedc3cf0"
+          }
+        },
+        {
+          "id": "EVD-4851",
+          "kind": "analysis",
+          "locator": "grep -c -E '^test_[a-z0-9_]*abandons' tools/agentic/tests/run.sh; run.sh:2894-2901 selection loop",
+          "summary": "Selection is a substring match on test function names (case *\"$filter\"*). Exactly 10 functions contain \"abandons\" at HEAD (and 10 on origin/main); the new test's name has \"abandoned\", not \"abandons\", so it is not in that count. The count of 10 is confirmed. I did not re-run the tests (running the suite was denied by the permission classifier), so the 5 passing repeat runs are unverified by me.",
+          "stance": "neutral",
+          "anchor": {
+            "search": {
+              "pattern": "^test_[a-z0-9_]*abandons",
+              "scope": [
+                "tools/agentic/tests/run.sh"
+              ],
+              "hits": 10,
+              "commit": "8b10ba7345394356c86d93fe8df6ae41eb003e7b"
+            }
+          },
+          "recorded_at": "2026-11-28T22:51:06.589642800Z",
+          "seal": {
+            "by": "server",
+            "mac": "5140f9518eeb60a0c64039936cf8fd7571dbc7e461d2a58994c5f4e0601c3c09"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The count of 10 is confirmed, but the 5 passing repeat runs of the 11 tests are only the author's report; I could not re-run them. Fix: run `tools/agentic/tests/run.sh abandons termed_inside_an_abandoned_call` at head several times and record the pass counts, or split the claim into the count and the run results.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-28T22:51:10.547278942Z",
+          "seal": {
+            "by": "server",
+            "mac": "2183ab6a902a35454ebd0f8f73607ac29d26715bd35312981c986398f9c485b1"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:49:59.245933249Z",
+      "updated_at": "2026-11-28T22:51:10.547278942Z",
+      "seal": {
+        "by": "server",
+        "mac": "0bcdc891672ed03e33928d079569003fbab628975aaf6dc8c14b582d656ef3fd"
       }
     }
   ]

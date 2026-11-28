@@ -245,6 +245,8 @@ pub struct StoreSummary {
     pub is_default: bool,
     /// How many teams are pinned to it.
     pub pinned_teams: i64,
+    /// The names of the teams pinned to it, sorted.
+    pub pinned_team_names: Vec<String>,
     /// How many catalogs it holds: the provisioned, undeleted ones, as the
     /// catalog listings count them.
     pub catalogs: i64,
@@ -256,7 +258,7 @@ struct SummaryColumns {
     #[sqlx(flatten)]
     row: StoreRowColumns,
     created_at: DateTime<Utc>,
-    pinned_teams: i64,
+    pinned_team_names: Vec<String>,
     catalogs: i64,
 }
 
@@ -277,7 +279,8 @@ pub async fn summaries(executor: &PgPool) -> Result<Vec<StoreSummary>, OkfError>
     let columns = sqlx::query_as::<_, SummaryColumns>(
         "SELECT s.name, s.location_kind, s.host, s.port, s.database, s.credential_kind, \
                 s.credential_ref, s.created_at, \
-                (SELECT count(*) FROM teams t WHERE t.store = s.name) AS pinned_teams, \
+                COALESCE((SELECT array_agg(t.name ORDER BY t.name) FROM teams t \
+                          WHERE t.store = s.name), '{}') AS pinned_team_names, \
                 (SELECT count(*) FROM catalogs c WHERE c.store = s.name \
                    AND c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL) AS catalogs \
          FROM stores s ORDER BY s.name",
@@ -292,7 +295,8 @@ pub async fn summaries(executor: &PgPool) -> Result<Vec<StoreSummary>, OkfError>
                 is_default: row.name == default,
                 row,
                 created_at: columns.created_at,
-                pinned_teams: columns.pinned_teams,
+                pinned_teams: i64::try_from(columns.pinned_team_names.len()).unwrap_or(i64::MAX),
+                pinned_team_names: columns.pinned_team_names,
                 catalogs: columns.catalogs,
             })
         })
@@ -534,6 +538,7 @@ async fn insert_in(
         row,
         created_at: now,
         pinned_teams: 0,
+        pinned_team_names: Vec::new(),
         catalogs: 0,
     })
 }
@@ -1425,6 +1430,11 @@ mod tests {
                 ("shared-1".to_string(), true, 1)
             ]
         );
+        assert_eq!(
+            listed[1].pinned_team_names,
+            [crate::db::TEST_TEAM.to_string()]
+        );
+        assert!(listed[0].pinned_team_names.is_empty());
     }
 
     #[test]

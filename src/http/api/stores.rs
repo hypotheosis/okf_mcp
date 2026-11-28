@@ -147,6 +147,8 @@ pub(crate) struct StoreView {
     pub is_default: bool,
     /// How many teams are pinned to it.
     pub pinned_teams: i64,
+    /// The names of those teams, sorted: what the console lists to unpin.
+    pub pinned_team_names: Vec<String>,
     /// How many catalogs it holds.
     pub catalogs: i64,
 }
@@ -162,6 +164,7 @@ impl From<StoreSummary> for StoreView {
             created_at,
             is_default,
             pinned_teams,
+            pinned_team_names,
             catalogs,
         } = summary;
         let (credential_kind, credential_ref) = match row.location {
@@ -179,6 +182,7 @@ impl From<StoreSummary> for StoreView {
             created_at: format_timestamp(created_at),
             is_default,
             pinned_teams,
+            pinned_team_names,
             catalogs,
         }
     }
@@ -527,6 +531,7 @@ mod tests {
         assert_eq!(body["stores"][0]["name"], "main");
         assert_eq!(body["stores"][0]["location"], "account-database");
         assert_eq!(body["stores"][0]["is_default"], true);
+        assert_eq!(body["stores"][0]["pinned_team_names"], json!([]));
     }
 
     #[tokio::test(flavor = "multi_thread")]

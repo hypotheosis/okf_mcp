@@ -349,6 +349,40 @@ async fn search_within_the_cap_names_no_catalogs_and_shows_no_chooser() {
     .await;
 }
 
+/// Issue #1047: the address changes while the console is booting, so the
+/// boot's own `route()` already reads the new hash and the queued `hashchange`
+/// event arrives after it. The page must render once, so it sends one search.
+/// The test makes that order certain: it sets the hash, routes it by hand (as
+/// the boot does) and lets the event arrive while that render is in flight.
+/// Searches are counted as they are sent, so a second one still waiting for
+/// its answer counts too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_hash_already_routed_is_not_routed_again_by_its_hashchange() {
+    let (server, key) = needle_server(3).await;
+    drive(server.base.clone(), move |ui| {
+        ui.login(&key);
+        ui.wait_visible("#main .view");
+        let counted = ui.eval(
+            "async () => { \
+               const router = await import('/ui/js/core/router.js'); \
+               let sent = 0; \
+               const real = window.fetch; \
+               window.fetch = (url, opts) => { \
+                 if (String(url).includes('/api/v1/search')) sent += 1; \
+                 return real(url, opts); }; \
+               const event = new Promise(done => addEventListener('hashchange', done, { once: true })); \
+               location.hash = '#/search/needle'; \
+               await router.route(); \
+               await event; \
+               window.fetch = real; \
+               return sent; }",
+            json!(null),
+        );
+        assert_eq!(counted, json!(1), "one render sends one search");
+    })
+    .await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn search_past_the_cap_asks_for_a_choice_and_limits_it() {
     let (server, key) = needle_server(2).await;
@@ -634,11 +668,7 @@ async fn the_suspended_view_names_the_catalog_and_its_team_by_label() {
         ui.login(&key);
         ui.open("/browse/main");
         ui.wait_text("#browse-suspended", "Work notes is unavailable");
-        let shown = ui.text("#browse-suspended");
-        assert!(
-            shown.contains("Its team Tess's team is suspended."),
-            "{shown}"
-        );
+        ui.wait_text("#browse-suspended", "Its team Tess's team is suspended.");
         // URLs keep slugs.
         ui.wait_visible("#browse-suspended a[href='#/transfer/main']");
     })

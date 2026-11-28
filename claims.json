@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2798,
+  "next_claim_seq": 2816,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4434ec83a07500873611381b42d4c793d8479dc5416d845993355542d0adbe54"
+    "mac": "dcefe8c413ada5295192871f524cd6cfd9eb83c65a5288e2480ca14763b8ce03"
   },
-  "next_evidence_seq": 4852,
+  "next_evidence_seq": 4875,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "196705967fb3441ad64c540c39df5a58452ce094cff677feff30524367d430d9"
+    "mac": "676ca1be041c19e128471077d6abeff681d748bf2422a1ef60318f32b5592f08"
   },
   "claims": [
     {
@@ -244492,6 +244492,1263 @@
       "seal": {
         "by": "server",
         "mac": "0bcdc891672ed03e33928d079569003fbab628975aaf6dc8c14b582d656ef3fd"
+      }
+    },
+    {
+      "id": "CLM-2798",
+      "statement": "Issue #1047 is resolved for the two browse journeys that saw an extra /api/v1/search request: the double request is fixed in the console or only completed responses are counted.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1047",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/core/router.js",
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-11-28T23:07:50.945452956Z",
+      "updated_at": "2026-11-28T23:07:50.945452956Z",
+      "seal": {
+        "by": "server",
+        "mac": "428ace9efeaf978360607bb5203f0cb44f298b81d6d76a6d41a2cce7c30cb692"
+      }
+    },
+    {
+      "id": "CLM-2799",
+      "statement": "core/router.js route() records the hash it routes (routed = location.hash), and the hashchange listener skips an event whose hash equals the last routed hash.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Summary: \"`route()` now records the hash it routes, and the `hashchange` listener skips an event whose hash is the one last routed.\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/router.js"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4852",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/router.js:70,92",
+          "summary": "route() sets routed = location.hash synchronously (after the health rewrite, before any await); the hashchange listener is () => { if (location.hash !== routed) route(); }.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/router.js",
+              "lines": {
+                "start": 61,
+                "end": 95
+              },
+              "commit": "66a7b5fdaf3e1ca29231fd7b957b22d7f9dffecd"
+            }
+          },
+          "recorded_at": "2026-11-28T23:08:09.704322407Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bc37f5fcaf0e423717d266810b1df140d803d7dd69813be34fe97a8cae6d0b8"
+          }
+        },
+        {
+          "id": "EVD-4861",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/router.js:73,95 @118117f9",
+          "summary": "route() still sets routed = location.hash (line 73); the listener is now event => { if (new URL(event.newURL).hash !== routed) route(); } (line 95). Statement holds with 'event's own hash'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/router.js",
+              "lines": {
+                "start": 64,
+                "end": 98
+              },
+              "commit": "118117f94555037eda3932de799963c3022aa2a5"
+            }
+          },
+          "recorded_at": "2026-11-28T23:36:23.495629847Z",
+          "seal": {
+            "by": "server",
+            "mac": "95c3c5316fcbf45f956ec86bf5dc16238b0a7833c3abe287f6dc93ab69b3dad4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code at lines 70 and 92 does exactly this.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4852"
+          ],
+          "recorded_at": "2026-11-28T23:08:28.801855448Z",
+          "seal": {
+            "by": "server",
+            "mac": "217c9b5a906d38bcad65c5d8a45ea0bda3052b91a7926e330b3264fb4e35b541"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 118117f9: route() records the hash, listener compares the event's newURL hash.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4861"
+          ],
+          "recorded_at": "2026-11-28T23:36:44.627007073Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4542c0830c6a55265d8b3663250692fd1b8e380748cb9710a7a305925a45f51"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:07:50.945452956Z",
+      "updated_at": "2026-11-28T23:36:44.627007073Z",
+      "seal": {
+        "by": "server",
+        "mac": "9bd2951b83d4bed63220e5e4ac4fa65874456ca955bf7ce191d835eba344b32e"
+      }
+    },
+    {
+      "id": "CLM-2800",
+      "statement": "go() in core/router.js still re-routes a repeated hash, by calling route() directly when location.hash equals the target.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Summary: \"`go()` still re-routes a repeated hash on purpose.\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/router.js"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4853",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/router.js:48-51",
+          "summary": "go(hash): if location.hash === hash it calls route() directly, else sets location.hash; the direct call bypasses the hashchange listener, so a repeat is still routed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/router.js",
+              "lines": {
+                "start": 48,
+                "end": 51
+              },
+              "commit": "66a7b5fdaf3e1ca29231fd7b957b22d7f9dffecd"
+            }
+          },
+          "recorded_at": "2026-11-28T23:08:09.904796611Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b17623e80cf81ca8775afe9d75faffe6e42353ffc3ef0d14d6197951ec87a33"
+          }
+        },
+        {
+          "id": "EVD-4862",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/router.js:51-54 @118117f9",
+          "summary": "go() unchanged (moved to 51-54): calls route() directly on a repeated hash.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/router.js",
+              "lines": {
+                "start": 51,
+                "end": 54
+              },
+              "commit": "118117f94555037eda3932de799963c3022aa2a5"
+            }
+          },
+          "recorded_at": "2026-11-28T23:36:23.663010439Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1379ee6e0d14e06be0e960d916ee559808473dc74f5afafd58881fd4046ef38"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "go() calls route() directly on a repeat, bypassing the listener.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4853"
+          ],
+          "recorded_at": "2026-11-28T23:08:28.977398151Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3a195aac481244d6fc10ad1545548fce8dd3b1fa800aae9ad816dd5c2ce92b6"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "go() unchanged at 118117f9.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4862"
+          ],
+          "recorded_at": "2026-11-28T23:36:44.794795888Z",
+          "seal": {
+            "by": "server",
+            "mac": "d77a84c43d5fd8a99763423e07ac825b9c234b0e559c5022fa72b8daa8aacdfa"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:07:50.945452956Z",
+      "updated_at": "2026-11-28T23:36:44.794795888Z",
+      "seal": {
+        "by": "server",
+        "mac": "06d861d5806607f01e3bd6db376d25c9ba89a76aa6ad3a15cbf9fe2773eb7a5e"
+      }
+    },
+    {
+      "id": "CLM-2801",
+      "statement": "tests/ui_e2e/browse.rs has a journey a_hash_already_routed_is_not_routed_again_by_its_hashchange that sets the hash, calls route() by hand, waits for the hashchange event, counts /api/v1/search requests as fetch sends them, and asserts exactly 1.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Changes: \"new journey `a_hash_already_routed_is_not_routed_again_by_its_hashchange` (sets the hash, routes it by hand, lets the event arrive during the render, counts searches as they are sent...)\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4854",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/browse.rs:352-384",
+          "summary": "Journey wraps window.fetch to count /api/v1/search, awaits a once hashchange promise, sets location.hash, awaits router.route(), awaits the event, and asserts the count equals json!(1).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/browse.rs",
+              "lines": {
+                "start": 352,
+                "end": 384
+              },
+              "commit": "66a7b5fdaf3e1ca29231fd7b957b22d7f9dffecd"
+            }
+          },
+          "recorded_at": "2026-11-28T23:08:10.112977193Z",
+          "seal": {
+            "by": "server",
+            "mac": "abf5a4ae2dc1adb1f949a82c3c317b0021c94afefb9dd4e906ff9f9c091d6198"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test body matches the description and asserts 1.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4854"
+          ],
+          "recorded_at": "2026-11-28T23:08:29.153303637Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d5b9a5b38dd8eb77daf1b7da9db0057e361514155deb2c7248cfcf87115afc3"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:07:50.945452956Z",
+      "updated_at": "2026-11-28T23:08:29.153303637Z",
+      "seal": {
+        "by": "server",
+        "mac": "aecdd5c60cfb0260b10fd778b49e893ff09eb0dcf8a73ed64d32cfdc4565a48a"
+      }
+    },
+    {
+      "id": "CLM-2802",
+      "statement": "The new journey sends 2 searches without the router.js fix and 1 with it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Changes: \"counts searches as they are sent: 2 before the fix, 1 after\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs",
+        "src/http/ui/js/core/router.js"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4855",
+          "kind": "log",
+          "locator": "target/i1047-logs/new.log (written by new.sh at 17:5x, before browse.rs was last edited at 18:01)",
+          "summary": "The log is of an EARLIER form of the test (asserts {mounts, searches} == {1,1}, message 'one render, one search'), not the committed one (asserts count == 1). With the fix that form failed with mounts 0 searches 1; reverted it failed with searches 2. So 2-without-fix was seen only for a different assertion, and no run of the committed test appears in the logs I may read. I did not run tests.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-28T23:08:10.314171039Z",
+          "seal": {
+            "by": "server",
+            "mac": "97a934b93d9913aa4a45810efeef19eca45c8ffa6c3efca4c7ae9320f1241e17"
+          }
+        },
+        {
+          "id": "EVD-4863",
+          "kind": "log",
+          "locator": "target/i1047-logs/new2.log (18:27, after commit 118117f9 at 18:26)",
+          "summary": "'with fix': a_hash_already_routed_is_not_routed_again_by_its_hashchange ... ok (1 passed). 'reverted' (origin/main router.js): FAILED, 'one render sends one search', left: Number(2) right: Number(1). The assertion message matches the committed test at browse.rs:381. Single run each; I did not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T23:36:23.874088917Z",
+          "seal": {
+            "by": "server",
+            "mac": "644eb3921be93fdc4ee65a5cd2d2771412a41ef8cdd559a30e90ef36988a9669"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The only logged runs (new.log) are of an earlier form of the test, and the fixed run of that form failed on its mounts count. No run of the committed test (count == 1) with and without the fix is available to me, and I may not run tests. Fix: after the gates finish, run the committed journey once with origin/main's router.js (expect failure with 2) and once with the fix (expect pass), and cite those runs in the PR Validation section.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4855"
+          ],
+          "recorded_at": "2026-11-28T23:08:29.332141662Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d9c2634dc6a11ce1be403965a08f739c148f51153cb01df8bbafd677be16928"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "new2.log shows the committed journey passing with the fix and failing with 2 vs 1 on origin/main's router.js.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4863"
+          ],
+          "recorded_at": "2026-11-28T23:36:44.962839664Z",
+          "seal": {
+            "by": "server",
+            "mac": "df965bcef8c205dab06151555cf70e380faa10653a5acf09ebf35566cfecde5b"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:07:50.945452956Z",
+      "updated_at": "2026-11-28T23:36:44.962839664Z",
+      "seal": {
+        "by": "server",
+        "mac": "8e04dd33245a1489303c16a09c6e4be4d08117a3bef394536adc434ecaaa12bc"
+      }
+    },
+    {
+      "id": "CLM-2803",
+      "statement": "The two original journeys an_empty_choice_is_kept_and_searches_nothing and search_within_the_cap_names_no_catalogs_and_shows_no_chooser are unchanged: the diff touches neither and their exact counts stay.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Changes: \"The two original journeys keep their exact counts.\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4856",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- tests/ui_e2e/browse.rs",
+          "summary": "Diff hunks are the new journey (@@ -349) and the suspended-view edit (@@ -634); no hunk touches an_empty_choice_is_kept_and_searches_nothing (line 421) or search_within_the_cap_... so their assertions are untouched.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "async fn (an_empty_choice_is_kept_and_searches_nothing|search_within_the_cap_names_no_catalogs_and_shows_no_chooser)",
+              "scope": [
+                "tests/ui_e2e/browse.rs"
+              ],
+              "hits": 2,
+              "commit": "66a7b5fdaf3e1ca29231fd7b957b22d7f9dffecd"
+            }
+          },
+          "recorded_at": "2026-11-28T23:08:10.567275392Z",
+          "seal": {
+            "by": "server",
+            "mac": "da1bfef70cbbcb036c7a421554dc69ac3d65a16bb44bae72e73b748e89dd6733"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff hunks do not touch either function; both still exist.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4856"
+          ],
+          "recorded_at": "2026-11-28T23:08:29.517411179Z",
+          "seal": {
+            "by": "server",
+            "mac": "00e131e44846ac3ea332045091a595450223a857703133fcdaf8df070cc77a0b"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:07:50.945452956Z",
+      "updated_at": "2026-11-28T23:08:29.517411179Z",
+      "seal": {
+        "by": "server",
+        "mac": "2e58e9274fb4360ef5d2d6bbb5e48bcd9afcec586bdfa3fda36e8b175b30fc6e"
+      }
+    },
+    {
+      "id": "CLM-2804",
+      "statement": "The extra /api/v1/search request in the two browse journeys was caused by a real double render: the boot's route() read the new hash, then the queued hashchange routed it again.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body Summary: \"The extra `/api/v1/search` request in the browse journeys was a real double render in the console ... A navigation made while the console boots ... can reach the boot's `route()` first and then arrive again as a queued `hashchange`\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/router.js"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4857",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/main.js:49, src/http/ui/js/core/router.js:86-96, tests/ui_e2e/harness.rs:229-235",
+          "summary": "The mechanism is possible by code reading: boot awaits start() -> route(); login() returns when #app is visible, then open() navigates the hash. But no log or run shows the two named journeys actually failing from this ordering under load; the only reproduction (new.log) is a synthetic test that forces the order. Stated as fact in the PR, it is a hypothesis.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-28T23:08:10.817568775Z",
+          "seal": {
+            "by": "server",
+            "mac": "833e1c96e8a2d229abf3e27a39746d06fa1c5cd5b658b16bb31ddeb92480fc19"
+          }
+        },
+        {
+          "id": "EVD-4864",
+          "kind": "analysis",
+          "locator": "PR body Summary (118117f9 draft); changelog para 1; target/i1047-logs/new2.log",
+          "summary": "The text now says 'most likely' and that it was reproduced by forcing the order and not observed in the two journeys. That is what the evidence shows: new2.log reproduces 2 searches only in the forced-order test. The rewritten statement is a hedged hypothesis and the PR says so. The changelog still adds 'It is a real double render, not a counting artefact', stated flatly right after the hedge.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T23:36:24.037909260Z",
+          "seal": {
+            "by": "server",
+            "mac": "675ed58e99c1882abd65b018bb2e02e8e09742cfe4866657981c585552291836"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The mechanism is plausible and the synthetic test forces it, but nothing shows the two named journeys failed through it. Fix: reword the PR and changelog to say this is the likely cause (a double render the new journey reproduces), or show it by counting renders in one of the two original journeys under load.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4857"
+          ],
+          "recorded_at": "2026-11-28T23:08:29.703235230Z",
+          "seal": {
+            "by": "server",
+            "mac": "22ddaabbaac2960163e49b4f20716cba96249f2879ebef59e6ad395c8ca47e13"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "As reworded (\"most likely\", reproduced only by forcing the order, not observed in the two journeys), the statement claims no more than the evidence shows. The earlier not_enough_info was about the unhedged text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4864"
+          ],
+          "recorded_at": "2026-11-28T23:36:45.136894232Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc5bccb396979155434a593233a1a3202a6cd0a7309e390de49c3a0a4f609412"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:07:50.945452956Z",
+      "updated_at": "2026-11-28T23:36:45.136894232Z",
+      "seal": {
+        "by": "server",
+        "mac": "20184d0652a68bd9fd7f3c4dea3332423e4aa9aa0db72e08cfa1dacd40ed2e41"
+      }
+    },
+    {
+      "id": "CLM-2805",
+      "statement": "The suspended-view journey awaits its team line with wait_text (\"Its team Tess's team is suspended.\") instead of one read of the text.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes: \"The suspended-view journey awaits its team line with `wait_text` instead of one read.\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4858",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/browse.rs:668-672",
+          "summary": "The text()+assert!(contains) pair is replaced by ui.wait_text(\"#browse-suspended\", \"Its team Tess's team is suspended.\").",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/browse.rs",
+              "lines": {
+                "start": 667,
+                "end": 673
+              },
+              "commit": "66a7b5fdaf3e1ca29231fd7b957b22d7f9dffecd"
+            }
+          },
+          "recorded_at": "2026-11-28T23:08:11.099893190Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ad475e09451d2a1ca92f76fdb00f5e401cff3bc5f62eefb5ca242d8f4e225e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff shows the replacement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4858"
+          ],
+          "recorded_at": "2026-11-28T23:08:29.925205548Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9e06cf63305a16d50a6b2a4cefeed812e99d8fe36f96807d24a62f5125945fc"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:07:50.945452956Z",
+      "updated_at": "2026-11-28T23:08:29.925205548Z",
+      "seal": {
+        "by": "server",
+        "mac": "0d806c54e263e509b568329eb1e24ca8ed475c36ac49886da500ff782bb5f8ae"
+      }
+    },
+    {
+      "id": "CLM-2806",
+      "statement": "browse::the_suspended_view_names_the_catalog_and_its_team_by_label did not fail in six runs (three per OKF_TEST_STORE mode).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Summary: \"it did not fail in six runs alone (three per `OKF_TEST_STORE` mode)\"; changelog: \"six runs alone, three per store mode, all passed\"",
+      "derived_from": [],
+      "artifacts": [
+        "changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md",
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR text was rewritten at 118117f9: it no longer says the journey never failed; replaced by claims on the one failure in six runs.",
+        "retired_at": "2026-11-28T23:36:00.795583890Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4859",
+          "kind": "log",
+          "locator": "target/i1047-logs/susp.log, run '== same 1' (lines 1-25)",
+          "summary": "Of the six runs in susp.log, 'same 1' FAILED (panic at tests/ui_e2e/browse.rs:638, the original assert!(shown.contains(...)) line on origin/main, ~4.3s); the other five passed. So the journey did fail once in six runs (on the pre-change test text), contradicting 'did not fail in six runs ... all passed'.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-28T23:08:11.335335526Z",
+          "seal": {
+            "by": "server",
+            "mac": "75e0757bdf0c678c5cf319edb6780fe92d5c73d38d69eb4f3ba625c83665d8e0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "susp.log, the log of those six runs, records run 'same 1' as FAILED at browse.rs:638 (the original assert), with five passes. Fix: change the PR body and changelog to 'failed once in six runs alone (the first, store mode same; the other five passed)', and note that the wait_text change targets that failure, which has not been shown fixed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4859"
+          ],
+          "recorded_at": "2026-11-28T23:08:30.156325756Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a258250fbe645edfcec2b45afcdee35d66fa9915a47ceb92b6b5a2691b94452"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:07:50.945452956Z",
+      "updated_at": "2026-11-28T23:36:00.795583890Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a8ba77aa63bdededb27e07e69cadb083c3a458e3d639776a7a0c06ba22af5a6"
+      }
+    },
+    {
+      "id": "CLM-2807",
+      "statement": "The file changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md exists and its description of cause, fix, test and the unfixed suspended-view failure matches the PR body.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes: \"`changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md`.\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4860",
+          "kind": "inspection",
+          "locator": "changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md:1-27",
+          "summary": "File exists at that path; its cause, fix, test (2 before, 1 after) and unfixed-suspended-view paragraphs mirror the PR body. It repeats the 'six runs ... all passed' statement (see the six-runs claim).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md",
+              "lines": {
+                "start": 1,
+                "end": 27
+              },
+              "commit": "66a7b5fdaf3e1ca29231fd7b957b22d7f9dffecd"
+            }
+          },
+          "recorded_at": "2026-11-28T23:08:11.639524434Z",
+          "seal": {
+            "by": "server",
+            "mac": "71263b748532005ab17aacb54988a5c446d5189a8ed7c02570ddd0cd13e0bf74"
+          }
+        },
+        {
+          "id": "EVD-4865",
+          "kind": "inspection",
+          "locator": "changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md:15-17 @118117f9",
+          "summary": "The rewritten changelog matches the PR body on cause (most likely), fix (newURL hash), test (2 before, 1 after) and the suspended-view cause. One inaccuracy: it says the recent AND maintenance journeys 'open /browse then /recent'; recent.rs:258-259 does, but maintenance.rs:418-419 opens /findings then /runs.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md",
+              "lines": {
+                "start": 15,
+                "end": 17
+              },
+              "commit": "118117f94555037eda3932de799963c3022aa2a5"
+            }
+          },
+          "recorded_at": "2026-11-28T23:36:24.207758676Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b8f345dd17994d72f25667a9484e5bdd05349b21ce75c94db58a8d0758a10bb"
+          }
+        },
+        {
+          "id": "EVD-4874",
+          "kind": "inspection",
+          "locator": "changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md:10-17 @08d104fe",
+          "summary": "The route pairs are now correct per journey (recent: /browse then /recent; maintenance: /findings then /runs, 'timed out once in the full test gate; the log does not show that the listener caused the second'). 'The double render is real (not a counting artefact)' follows 'The new journey reproduces that order by force; the two original journeys were not seen failing this way'. This matches the PR body's hedged cause.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md",
+              "lines": {
+                "start": 1,
+                "end": 30
+              },
+              "commit": "08d104fe03acb61241993a46b6763a553bdb7de1"
+            }
+          },
+          "recorded_at": "2026-11-28T23:47:55.134971193Z",
+          "seal": {
+            "by": "server",
+            "mac": "d066d8bf96f531c2d2ff53d185fa9c7de1da3e6b99a1dd38c261befd0df25990"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File exists and matches the PR body (the six-runs statement it shares is judged in its own claim).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4860"
+          ],
+          "recorded_at": "2026-11-28T23:08:30.374050836Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7a7c2b00c04a6c0177ea32c2d7668cf6ec9c42c998bd6b758bb423222eb1269"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The changelog says the recent and maintenance journeys both open /browse then /recent. maintenance.rs opens /findings then /runs. Fix: in the changelog sentence, say the recent journey opens /browse then /recent and the maintenance journey opens /findings then /runs, both back to back; also drop the flat 'It is a real double render, not a counting artefact' sentence or attach 'most likely' to it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4865"
+          ],
+          "recorded_at": "2026-11-28T23:36:45.301280439Z",
+          "seal": {
+            "by": "server",
+            "mac": "622c3ab3fd03ebd4acbc5d093197e36bef7fffc6841aef25283f81473b03af16"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 08d104fe: the route pairs are fixed and the flat sentence now follows the hedge and says the original journeys were not seen failing; consistent with the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4874"
+          ],
+          "recorded_at": "2026-11-28T23:48:01.259617646Z",
+          "seal": {
+            "by": "server",
+            "mac": "e609e567979ec864a74ddb3624e12fe9ff276a081ba8551b906fb908c91118a6"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:07:50.945452956Z",
+      "updated_at": "2026-11-28T23:48:01.259617646Z",
+      "seal": {
+        "by": "server",
+        "mac": "53d6de62dac438fdad39ca7cff604621cdd35cb8f41bb2cd8f91123ac9e3acdd"
+      }
+    },
+    {
+      "id": "CLM-2808",
+      "statement": "Run alone, browse::the_suspended_view_names_the_catalog_and_its_team_by_label failed once in six runs (OKF_TEST_STORE=same, first run); the other five passed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Summary: \"Run alone it failed once in six runs (`OKF_TEST_STORE=same`; the other five passed)\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4866",
+          "kind": "log",
+          "locator": "target/i1047-logs/susp.sh, susp.log: '== same 1' FAILED; same 2, same 3, separate 1-3 ok",
+          "summary": "susp.sh runs the journey alone for modes same and separate, three each. The log shows 'same 1' FAILED and the other five '1 passed'.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T23:36:24.375488361Z",
+          "seal": {
+            "by": "server",
+            "mac": "22e71f87a9303f8d0215d9e7b8d94102e0556310b64248bc603850d3893305dd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "susp.log shows exactly one failure (same 1) and five passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4866"
+          ],
+          "recorded_at": "2026-11-28T23:36:45.468224609Z",
+          "seal": {
+            "by": "server",
+            "mac": "38d222563ac303ca23ea5077e23a11321d5a4d23d5ed97493fbbd25a65079fc3"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:36:00.948052328Z",
+      "updated_at": "2026-11-28T23:36:45.468224609Z",
+      "seal": {
+        "by": "server",
+        "mac": "9726495d34b19505587fe10a6c7c070ef97e1335091a8307746e4a4d0e0e086a"
+      }
+    },
+    {
+      "id": "CLM-2809",
+      "statement": "The suspended-view journey's failure was at the one-shot read assertion (browse.rs:638) with an empty {shown} panic message.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Summary: \"at the one-shot read of `#browse-suspended`, with an empty `{shown}`\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4867",
+          "kind": "log",
+          "locator": "target/i1047-logs/susp.log lines 8-17",
+          "summary": "'panicked at tests/ui_e2e/browse.rs:638:9:' followed by an empty message line, and JoinError::Panic(Id(36), \"\"). Line 638 col 9 is the assert!(shown.contains(...), \"{shown}\") on origin/main, so {shown} was empty.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T23:36:24.547211546Z",
+          "seal": {
+            "by": "server",
+            "mac": "55e5ffd823f47afe4a8e1df7109fcb7c33b3baa5af2c13106684081887bae536"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The panic is at browse.rs:638:9 (the one-shot assert) with an empty message.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4867"
+          ],
+          "recorded_at": "2026-11-28T23:36:45.637346141Z",
+          "seal": {
+            "by": "server",
+            "mac": "28280e790ae47878be668c048aa9b87d91965b9c49c9f94f60d9300023f3fff6"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:36:00.948052328Z",
+      "updated_at": "2026-11-28T23:36:45.637346141Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ec9e6a2d457b88c6957f3c103e776a8b7ec13daf33e98ceafa131ee0eaef1f0"
+      }
+    },
+    {
+      "id": "CLM-2810",
+      "statement": "The suspended-view failure came from this order: the boot renders the default Browse page, the journey's ui.open replaces that view, wait_text matches the first view, and the next read hits the second view where #browse-suspended is absent.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Summary: \"The boot renders the default Browse page, then the journey's `ui.open` replaces that view; `wait_text` can match the first view and the next read hits the second, where the element is absent.\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4868",
+          "kind": "analysis",
+          "locator": "susp.log:8-17; tests/ui_e2e/browse.rs:666-672; src/http/ui/js/core/router.js",
+          "summary": "An empty read is consistent with the described order (wait_text passed, so the first view showed the notice; then text() returned ''). But the log does not show two views, and nothing forces or instruments the order; other causes of an empty read (the notice absent for another reason) are not excluded. The PR says it is inferred.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-28T23:36:24.712615878Z",
+          "seal": {
+            "by": "server",
+            "mac": "4fc64876ebcdc6979de73741d9d7047e5b47ca32b8a726f85e9eb23134e6fbd9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The empty read fits the described order but nothing shows two views or forces the order; the PR itself calls it inferred. Fix: add a test that opens the browse route while the boot's default render is in flight and asserts the suspended notice is read from the final view, or record a failing run that logs the view count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4868"
+          ],
+          "recorded_at": "2026-11-28T23:36:45.799836037Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f6a564c96162501e481a28e8ea860384d73832010e203f8a24658c7e73a412e"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:36:00.948052328Z",
+      "updated_at": "2026-11-28T23:36:45.799836037Z",
+      "seal": {
+        "by": "server",
+        "mac": "c48bd2782395ac896365c8fefa8caa3574a316e216066123f92fd8a953d2faf1"
+      }
+    },
+    {
+      "id": "CLM-2811",
+      "statement": "With the first version of the fix (hashchange listener comparing location.hash), the recent journey load_older_pages_through_ties_and_refresh_shows_a_new_change timed out in the full gates.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "changelog: \"A first version compared `location.hash`, and the `recent` and `maintenance` Load older journeys ... timed out in the full gates.\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4869",
+          "kind": "log",
+          "locator": "target/i1047-logs/gate-test-ui.log:270-272,330-372 (18:25, before 118117f9 at 18:26)",
+          "summary": "test-ui gate: load_older_pages_through_ties_and_refresh_shows_a_new_change running over 60 s, FAILED 'timed out waiting for #recent-older'; 344 passed, 1 failed. Log time lies between the first commit (18:01) and the second (18:26), so it ran the location.hash version.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T23:36:24.933860421Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e88b97528de2beb0cc2e458b21263949ce68c220bbd3ee6c4ee732d6705a5f1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "gate-test-ui.log shows the recent journey timing out waiting for #recent-older, in the window when the first version was in the tree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4869"
+          ],
+          "recorded_at": "2026-11-28T23:36:45.967186009Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b5f7181bc8a458815500244dab571ef05d239b82a4f719a423246d93431ac0b"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:36:00.948052328Z",
+      "updated_at": "2026-11-28T23:36:45.967186009Z",
+      "seal": {
+        "by": "server",
+        "mac": "41b6025f17b89ee2c5f8a51097a9b373cde168f064d65e6337c50aae2ca5b289"
+      }
+    },
+    {
+      "id": "CLM-2812",
+      "statement": "With the first version of the fix, the maintenance journey a_failed_load_older_keeps_the_rows_and_the_cursor_for_a_retry timed out in the full gates.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "changelog: \"the `recent` and `maintenance` Load older journeys ... timed out in the full gates.\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4870",
+          "kind": "log",
+          "locator": "target/i1047-logs/gate-test.log:7943-7970 (18:11)",
+          "summary": "test gate: maintenance::a_failed_load_older_keeps_the_rows_and_the_cursor_for_a_retry SLOW over 60 s, TRY 1 FAIL 'timed out waiting for #runs-older', TRY 2 PASS; summary '1 flaky'. Log time (18:11) is within the first-version window. It passed on retry, and the log does not show the cause was the listener.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T23:36:25.116248785Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f68bcbb2d12160f248027635be3f9b87529416e54f57faa180f1c001619e1b8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "gate-test.log shows the maintenance journey's first try timing out waiting for #runs-older (it passed on retry).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4870"
+          ],
+          "recorded_at": "2026-11-28T23:36:46.127235632Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1732fae51f27a90dbd58dfcf4bf2dd74e17c7dbf2d792412ea80e0178126525"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:36:00.948052328Z",
+      "updated_at": "2026-11-28T23:36:46.127235632Z",
+      "seal": {
+        "by": "server",
+        "mac": "27616de0b262bb8fb40235a9d81b0a0823a4300891031c5f913f6ce2fa07db4f"
+      }
+    },
+    {
+      "id": "CLM-2813",
+      "statement": "The recent and maintenance Load older journeys open /browse then /recent at once to pick up a changed page size.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog: \"the `recent` and `maintenance` Load older journeys, which open `/browse` then `/recent` at once to pick up a changed page size\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/recent.rs",
+        "tests/ui_e2e/maintenance.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Changelog reworded at 08d104fe; replaced by a corrected claim about each journey's routes.",
+        "retired_at": "2026-11-28T23:47:46.566426600Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4871",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/recent.rs:258-259; tests/ui_e2e/maintenance.rs:418-419",
+          "summary": "recent.rs opens /browse then /recent back to back. maintenance.rs (the a_failed_load_older journey) opens /findings then /runs back to back (also 470-471). So maintenance does not open /browse then /recent.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/maintenance.rs",
+              "lines": {
+                "start": 417,
+                "end": 420
+              },
+              "commit": "118117f94555037eda3932de799963c3022aa2a5"
+            }
+          },
+          "recorded_at": "2026-11-28T23:36:25.340727525Z",
+          "seal": {
+            "by": "server",
+            "mac": "f75a90846a5226e86c2425933e7afab357942c2f878b6f535db14806a83f79c2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Only the recent journey opens /browse then /recent; the maintenance journey opens /findings then /runs. Fix: reword the changelog sentence to name each journey's own pair of routes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4871"
+          ],
+          "recorded_at": "2026-11-28T23:36:46.295984162Z",
+          "seal": {
+            "by": "server",
+            "mac": "2764ab4c660627f179f8f9fd4e55e6da05f6a513ec8ec6cadf5289516ed65088"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:36:00.948052328Z",
+      "updated_at": "2026-11-28T23:47:46.566426600Z",
+      "seal": {
+        "by": "server",
+        "mac": "40a2f72939bd9aabbfb3a8518250cbb01e539c4b49d8460af1be911252ffbfbf"
+      }
+    },
+    {
+      "id": "CLM-2814",
+      "statement": "The recent Load older journey opens /browse then /recent back to back; the maintenance Load older journey opens /findings then /runs back to back.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog (08d104fe): \"the `recent` Load older journey, which opens `/browse` then `/recent` at once ... a `maintenance` Load older journey (which opens `/findings` then `/runs`)\"",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/recent.rs",
+        "tests/ui_e2e/maintenance.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4872",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/recent.rs:258-259; tests/ui_e2e/maintenance.rs:418-419",
+          "summary": "recent.rs opens /browse then /recent; maintenance.rs a_failed_load_older journey opens /findings then /runs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/maintenance.rs",
+              "lines": {
+                "start": 417,
+                "end": 420
+              },
+              "commit": "08d104fe03acb61241993a46b6763a553bdb7de1"
+            }
+          },
+          "recorded_at": "2026-11-28T23:47:54.824478716Z",
+          "seal": {
+            "by": "server",
+            "mac": "d20178bcbb9431c0257bca277a2944b7b82b55f9efa983517bb31adc0e679813"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code matches per journey.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4872"
+          ],
+          "recorded_at": "2026-11-28T23:48:01.421431255Z",
+          "seal": {
+            "by": "server",
+            "mac": "26c9a2b5280ceab4e96230edc1c8d8ce0c808ce0487d7a227eebc10ed8d26df8"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:47:46.719326665Z",
+      "updated_at": "2026-11-28T23:48:01.421431255Z",
+      "seal": {
+        "by": "server",
+        "mac": "1aac1db5600a0de59622ec089d598b23375be07d775b199906b4121881531a3d"
+      }
+    },
+    {
+      "id": "CLM-2815",
+      "statement": "At the final router/test code (118117f9, docs-only change after), the full test gate passed (3885 passed in both runs logged) and the test-ui gate passed (345 passed, 0 failed), including the recent and maintenance Load older journeys.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Author request: gate results for the final head; PR Validation section placeholder",
+      "derived_from": [
+        "CLM-2798"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/router.js",
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1047"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4873",
+          "kind": "log",
+          "locator": "target/i1047-logs/g2-test.log:4017,7946; g2-test-ui.log:164,256,354; gates2.log (all gates exit 0)",
+          "summary": "g2-test.log has two nextest summaries, each '3885 tests run: 3885 passed, 20 skipped' (no FAIL/flaky). g2-test-ui.log: 'test result: ok. 345 passed; 0 failed; 1 ignored', with maintenance::a_failed_load_older... and recent::load_older_pages... both ok. gates2.log: fmt, lint, dylint, build-release, test, mcpjam, test-ui all exit 0. Logs written 18:27-18:47 against 118117f9; the only later commit 08d104fe (18:47:33) changes only the changelog (git diff --stat 118117f9..HEAD). I did not verify which store mode each summary was; gates2.sh does not show it.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T23:47:54.977909972Z",
+          "seal": {
+            "by": "server",
+            "mac": "95a3be59152e62181e8245f8c9122c922e66f3442bab77164eac3450e12bb4f4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The g2 logs show full test (two 3885-passed summaries) and test-ui (345 passed, 0 failed) with the two journeys ok, against 118117f9; the later commit is docs-only. Store mode of each summary was not verified.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4873"
+          ],
+          "recorded_at": "2026-11-28T23:48:01.581391308Z",
+          "seal": {
+            "by": "server",
+            "mac": "24d4b4daecfe0c0160874d594eed2217a05429756c4a4cae70d2bc241db6cea8"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T23:47:46.719326665Z",
+      "updated_at": "2026-11-28T23:48:01.581391308Z",
+      "seal": {
+        "by": "server",
+        "mac": "62068c8c7df59e0e29ca0d2183480b3c96320e45386f31e3d44c689afa71c1e0"
       }
     }
   ]

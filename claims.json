@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2748,
+  "next_claim_seq": 2768,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "231c6db5911b90ab66e5e21c489cb220244f8152b1acd6989cdc59eb7e7f75f0"
+    "mac": "2a3d9a2d7f106e56b71dbe1a64eee98d7a2b63af50c22883e2e53fca61a9a58a"
   },
-  "next_evidence_seq": 4781,
+  "next_evidence_seq": 4816,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6834203c1b6388a6aed41ddb944ef2ce1cf4053d5d78bbc322eda6c2cd592428"
+    "mac": "4f2aef718137b9e6cd4badfbb7760c4042977f1ce7bda0404dba53b7d96a78c4"
   },
   "claims": [
     {
@@ -16235,6 +16235,28 @@
             "by": "server",
             "mac": "1dc49494596162440e85001628f208624317fa0af77a0799a9f8511c6bb52d31"
           }
+        },
+        {
+          "id": "EVD-4810",
+          "kind": "inspection",
+          "locator": "src/cli.rs:179-193 at e8324f97 (re-audit after #1032 added --store)",
+          "summary": "CatalogCommand::Create still has `#[arg(long)] owner: String` (required, non-Option); the added `store: Option<StoreName>` is optional and does not change that. Key create's --user part is in code this diff did not touch.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 179,
+                "end": 193
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:17:09.785849634Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd1d3240482223ab06511317723b69252ed10c907e5725bf68c6af5408862187"
+          }
         }
       ],
       "verdicts": [
@@ -16250,13 +16272,26 @@
             "by": "server",
             "mac": "f1d65f1976c23f706ae6a34b472e4f905a1d60f888cf5eaad8b7cd1ecc045b06"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited after the diff changed the cited lines: --owner is still a required String on catalog create (EVD-4810); the user/key half is in untouched code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4810"
+          ],
+          "recorded_at": "2026-11-28T22:17:55.567442830Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ea97c2e34605c941a7483f20da530eb8e5761b08a86736fc11e22fe7d38368e"
+          }
         }
       ],
       "created_at": "2026-11-21T19:07:06.412184286Z",
-      "updated_at": "2026-11-21T19:09:35.585890390Z",
+      "updated_at": "2026-11-28T22:17:55.567442830Z",
       "seal": {
         "by": "server",
-        "mac": "950dea43fcc1362714d1092ae28cce01dd22b8121a782539c709e25e8efed45f"
+        "mac": "ce2a79ce826286f42b49f2a5cc69269d23fdaa23dc943fdcf2e5b913cf7bbd2e"
       }
     },
     {
@@ -96206,6 +96241,50 @@
             "by": "server",
             "mac": "0a55f891217e87fb2b1cb5da9b7f092ee755f92dee66582ca20684f183923a5c"
           }
+        },
+        {
+          "id": "EVD-4811",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:268-380 at e8324f97",
+          "summary": "register still opens one account tx, picks the store (placement::choose when requested is None, otherwise the requested store), INSERTs with provisioned_at NULL, records catalog.created and commits before any store-side write. With no requested store the store comes from placement::choose as the statement says; with a requested store it does not (new behaviour of #1032, covered by CLM-2750 and CLM-2754).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 268,
+                "end": 380
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:17:09.948915451Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbcd7cf0a3ab51259e5f70e776b8fd082652ded58ddcf173a9d686c1dff660c6"
+          }
+        },
+        {
+          "id": "EVD-4812",
+          "kind": "test",
+          "locator": "target/i1032-logs/test.log:2527-2535,6587-6600 PASS store::catalogs::provision_tests::* (pending_lists_only_old_unprovisioned_rows_oldest_first etc.)",
+          "summary": "The half_made and pending_* provision tests, updated to pass `None` to register, still pass in both store modes (3884/3884).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs_provision_tests.rs",
+              "lines": {
+                "start": 38,
+                "end": 50
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:17:10.107243080Z",
+          "seal": {
+            "by": "server",
+            "mac": "48917f1e4abf1a790722ae12354ed55fdb0665715d8f7f6f2aa7c47ad4a15f3f"
+          }
         }
       ],
       "verdicts": [
@@ -96250,13 +96329,27 @@
             "by": "server",
             "mac": "9aa7f8ae440ac191d9f8a123ed661107a597ceeb2d7f01a8d1ed80a9c1299d4d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at e8324f97: the one-transaction, NULL provisioned_at, audit-then-commit-before-store-side shape holds, and placement::choose supplies the store when none is requested. The statement does not mention the new requested-store path, which is covered by new claims; the claim could be reworded to say 'unless a store is requested'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4811",
+            "EVD-4812"
+          ],
+          "recorded_at": "2026-11-28T22:17:55.732523515Z",
+          "seal": {
+            "by": "server",
+            "mac": "41d3b95fad2140d797da784441abb4f5b5c63073db89e9c24fb3a0eac39f75d5"
+          }
         }
       ],
       "created_at": "2026-11-23T19:51:12.581558775Z",
-      "updated_at": "2026-11-26T13:10:24.350739203Z",
+      "updated_at": "2026-11-28T22:17:55.732523515Z",
       "seal": {
         "by": "server",
-        "mac": "be1f07c10837eb99b07e7b159c5c340c974c761662288c547a4c55173a570536"
+        "mac": "6fc9eb0732d42342a52cb7c509ec701a7cbd04abebe0341b57acdb2bc10f98d8"
       }
     },
     {
@@ -97381,6 +97474,29 @@
             "by": "server",
             "mac": "8261b0670fad73718ccc55e19a040df9a68cb7abc94ced130552d108d37df9ec"
           }
+        },
+        {
+          "id": "EVD-4813",
+          "kind": "test",
+          "locator": "target/i1032-logs/test.log PASS (twice each) store::catalogs::provision_tests::{a_half_created_catalog_is_not_visible, provisioning_job_finishes_a_catalog_whose_store_side_exists, provisioning_job_removes_a_catalog_whose_store_side_never_happened, a_create_stalled_past_the_interval_is_not_removed_while_it_holds_the_lock, a_create_that_waited_behind_recovery_writes_nothing}",
+          "summary": "All five named tests pass in both modes (grep counts: 4/2/2/2/2 PASS lines; the first name also matches a second test with that substring). `git grep -n 'sleep(' src/store/catalogs_provision_tests.rs` has no call (only a doc comment saying 'no sleep', line 69); the diff to the file adds no sleep.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "sleep\\(",
+              "case_insensitive": true,
+              "scope": [
+                "src/store/catalogs_provision_tests.rs"
+              ],
+              "hits": 0,
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:17:10.304805070Z",
+          "seal": {
+            "by": "server",
+            "mac": "59c00bad386a36d705b8b46d307c69d212023f52d785eaed9179225ef737b845"
+          }
         }
       ],
       "verdicts": [
@@ -97424,13 +97540,26 @@
             "by": "server",
             "mac": "5440d21f6b7687ec3a0bf45f2f8734ff56203fb52c4db26c61f04c5e79ed2fcd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at e8324f97: all five named tests still exist and pass in both modes, and the file still has no sleep call (zero-hit search anchor).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4813"
+          ],
+          "recorded_at": "2026-11-28T22:17:55.892186038Z",
+          "seal": {
+            "by": "server",
+            "mac": "350bab345715474e72729c60499fac4875be898cb5a574c23c2dbb5ddfb29594"
+          }
         }
       ],
       "created_at": "2026-11-23T19:51:12.581558775Z",
-      "updated_at": "2026-11-26T13:13:12.859001119Z",
+      "updated_at": "2026-11-28T22:17:55.892186038Z",
       "seal": {
         "by": "server",
-        "mac": "80c19a0ebdbd58d22650748d0e048722eb0a0d83fb627bfb53fd6b1992627e72"
+        "mac": "d5cd0d863716b7d9172d7c816342b646a0b025d56599544705636deeef890fe4"
       }
     },
     {
@@ -122310,6 +122439,28 @@
             "by": "server",
             "mac": "4dc392f01e53a9a4df4487486f7c226b2a6ca757a878f3d1010d17daaf13e2c7"
           }
+        },
+        {
+          "id": "EVD-4814",
+          "kind": "inspection",
+          "locator": "src/stores/placement.rs:31-65 at e8324f97; docs/operations.md:497-527",
+          "summary": "choose is now `match pinned(..) { Some(s) => Ok(s), None => default_store(..) }`: pin, else default, the same behaviour. Existing placement tests still pass (test.log). The doc statement at 481-486 describes placement without an explicit store; the new subsection (508+) adds the explicit-store exception, so the statement stays true for placement.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/placement.rs",
+              "lines": {
+                "start": 25,
+                "end": 66
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:17:10.463268679Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca500eab3d87d4ef33f70c8f91a66ff7c71428444b8eef50d3f8b42146caf623"
+          }
         }
       ],
       "verdicts": [
@@ -122339,13 +122490,26 @@
             "by": "server",
             "mac": "01dac8ed4da4d66bf59721f696995ecbb4e8c2e57c0c0cbc060df24b83548ee2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: placement::choose behaves as before after the split (pin, else default), and the docs paragraph that carries the claim still reads true; the explicit-store exception is stated in the next paragraph.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4814"
+          ],
+          "recorded_at": "2026-11-28T22:17:56.055715196Z",
+          "seal": {
+            "by": "server",
+            "mac": "0872f67f94a44072d0633548b710f7fff58411354b72b9ad586fb7a83963ad80"
+          }
         }
       ],
       "created_at": "2026-11-24T16:23:19.118447111Z",
-      "updated_at": "2026-11-26T13:03:44.011394311Z",
+      "updated_at": "2026-11-28T22:17:56.055715196Z",
       "seal": {
         "by": "server",
-        "mac": "acb27872ae3815e02024e75881bc0ebdbc451129f4cc510cb76a2c7ce6b0aa91"
+        "mac": "337dd7e33a721c6ada19ea3e018d8966f74b6b8142bfb87b5d7a0e1f93740ca9"
       }
     },
     {
@@ -240739,6 +240903,1512 @@
       "seal": {
         "by": "server",
         "mac": "5a4d9bbb398e90c5ebfbeef047f385e92d55ea91580dd251f442cb4dd0cc3ac5"
+      }
+    },
+    {
+      "id": "CLM-2748",
+      "statement": "A catalog can be created on a store the caller chooses, through the API, the CLI and the admin console, and placement is unchanged when none is chosen.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "GitHub issue #1032: Choose the store when creating a catalog (defaults to placement)",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/catalogs.rs",
+        "src/store/catalogs.rs",
+        "src/cli.rs",
+        "src/http/ui/js/pages/catalogs.js"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4815",
+          "kind": "analysis",
+          "locator": "children of CLM-2748",
+          "summary": "The children cover each issue and decision requirement: API choice and placement fallback, pin override with audit, unknown store, provisioner and lesser-admin refusals, same-transaction row for recovery, CLI, console picker and disabled form, docs and parity, plus the owner redaction and structure statements from the PR body. All are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T22:17:59.840874179Z",
+          "seal": {
+            "by": "server",
+            "mac": "132da19099b618509e47241ba8b0ee794a7464bdf1506e919d4fd18a6a35ba44"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported, and together they cover the API, CLI and console surfaces and the unchanged placement default.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4815"
+          ],
+          "recorded_at": "2026-11-28T22:18:03.635770510Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a6812ff9b92bf5b6daa3ca8f85f774f2e925f757f8411e34eb4407eebdf0ee5"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:18:03.635770510Z",
+      "seal": {
+        "by": "server",
+        "mac": "8829a4639b45e6d46951a2b3a7534ea369e77d75b56611ac9771fc8a01905cdd"
+      }
+    },
+    {
+      "id": "CLM-2749",
+      "statement": "POST /api/v1/catalogs with an optional `store` puts the catalog on that store, and a body without `store` places it on the owner team's pin, else the default store.",
+      "kind": "interface",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1032 Scope, API: 'When absent, placement works as today (team pin, else the default). When present, the catalog goes on that store.'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs",
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4781",
+          "kind": "inspection",
+          "locator": "src/http/api/catalogs.rs:217-222,421-432; src/store/catalogs.rs:312-320",
+          "summary": "NewCatalog has `store: Option<StoreName>` (serde default); create_catalog passes new.store.as_ref() to create_in_on; register with requested None calls placement::choose (pin, else default).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 405,
+                "end": 435
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:48.650565810Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef394b27da8e25d031b93c04d30173fe05374e14faecff1d264c3273daa63987"
+          }
+        },
+        {
+          "id": "EVD-4782",
+          "kind": "test",
+          "locator": "target/i1032-logs/test.log:606,4533 PASS http::api::catalogs::tests::creating_without_a_store_follows_the_pin_then_the_default; :607,4528 an_explicit_store_wins_over_the_pin_and_the_audit_entry_says_so",
+          "summary": "Read the assertions: with a pin on store-b and default store-c, a no-store POST lands on store-b; after unpinning, on store-c; an explicit store-c / store-b body is honoured (stored_on and response store.name). Both tests pass in both store modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 1848,
+                "end": 1945
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:48.808358877Z",
+          "seal": {
+            "by": "server",
+            "mac": "3829360336a733ca3f0bcbf38571d17d1933199df79eed27160a561e53042638"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code threads the optional store through to register, and the two API tests assert pin, then default, then explicit store outcomes against the registry row.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4781",
+            "EVD-4782"
+          ],
+          "recorded_at": "2026-11-28T22:17:52.511900965Z",
+          "seal": {
+            "by": "server",
+            "mac": "74951a409128197dd2adc3dbd842afb9419a1aebdf7fcc9db7b334732c5b7723"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:52.511900965Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa32b2819de39ab6aaa21210b084629ab62f3743a60458c40ad699ae85195658"
+      }
+    },
+    {
+      "id": "CLM-2750",
+      "statement": "An explicit `store` wins over the owner team's pin, and the `catalog.created` audit entry records the store, `explicit: true`, and `overrode_pin` (true only when the team is pinned to a different store); a placed catalog records the store and `explicit: false`.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Accepted decision 1 on issue #1032; issue Scope, Audit: 'catalog.created records the store and whether it was chosen explicitly'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/store/catalogs.rs",
+        "src/http/api/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4783",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:312-340,374",
+          "summary": "register's match: None records {store, explicit:false}; Some records {store, explicit:true, overrode_pin: pinned(...).is_some_and(pin != chosen)} and the chosen store is the one inserted; details passed to record_catalog for catalog.created.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 309,
+                "end": 376
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:48.970828943Z",
+          "seal": {
+            "by": "server",
+            "mac": "f28dde34a3a765eea5744a9fc1f8c0bf578a5de5b20b65817b1ae90c0c346039"
+          }
+        },
+        {
+          "id": "EVD-4784",
+          "kind": "test",
+          "locator": "target/i1032-logs/test.log:607,4528 PASS http::api::catalogs::tests::an_explicit_store_wins_over_the_pin_and_the_audit_entry_says_so; :2657,6593 provision_tests::an_unknown_explicit_store_writes_nothing_and_a_known_one_is_audited",
+          "summary": "Assertions read: pinned-b team + explicit store-c gives details {store:store-c, explicit:true, overrode_pin:true}; explicit store-b gives overrode_pin:false; placed catalogs give {store, explicit:false}. Passed in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 1901,
+                "end": 1945
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:49.143028348Z",
+          "seal": {
+            "by": "server",
+            "mac": "55ca7886c55e02d61fb888da925b71acc58dcbd198e8d3c85e3130028bb38f0d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "register's match builds exactly the three details shapes, and the API and store-layer tests assert each shape (override true/false, placed false) against the audit entries.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4783",
+            "EVD-4784"
+          ],
+          "recorded_at": "2026-11-28T22:17:52.711325733Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1a590213b80d75b96c9d3fe60b10347462c671183c70952d021ff682ae64476"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:52.711325733Z",
+      "seal": {
+        "by": "server",
+        "mac": "c1e53f1bbd234b19e9341f99556b5cd81bb78f94c4bf180c4c1b8bd5ad7950eb"
+      }
+    },
+    {
+      "id": "CLM-2751",
+      "statement": "An unknown `store` on POST /api/v1/catalogs is refused with 404 and nothing is written (no catalog row, no catalog.created entry); a malformed store name is 422 with nothing written.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1032: 'An unknown store is a 404/422 that writes nothing'; PR description: 'An unknown store is 404 ..., a malformed name is 422, and neither writes anything.'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs",
+        "src/store/catalogs.rs",
+        "src/store/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4785",
+          "kind": "test",
+          "locator": "target/i1032-logs/test.log:599,4524 PASS http::api::catalogs::tests::a_store_that_does_not_exist_or_is_malformed_writes_nothing",
+          "summary": "Asserts store 'nowhere' gives 404, 'Not Valid' gives 422, no catalogs row named 'lost' and the count of catalog.created entries unchanged. Unknown store maps to OkfError::UnknownName in lock_store, inside the register transaction (rolled back on early return). Passed in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 1947,
+                "end": 1975
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:49.315975577Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff8914c3f60d4e03414606264d01add4d7cb24c4df5274b151002e6266119a6b"
+          }
+        },
+        {
+          "id": "EVD-4786",
+          "kind": "inspection",
+          "locator": "src/store/stores.rs:641-654 (lock_store)",
+          "summary": "lock_store runs SELECT 1 FROM stores WHERE name=$1 FOR SHARE and returns OkfError::UnknownName{noun:\"store\"} when no row, which is the same refusal PUT /settings/default_store uses.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 641,
+                "end": 654
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:49.475556901Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d24b213ecb725acb5d048ea14f9c05d99b54b14e28982c947a6be57becdb49a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test asserts 404 and 422 with no row and no audit entry, and lock_store inside the transaction produces the 404 before any insert.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4785",
+            "EVD-4786"
+          ],
+          "recorded_at": "2026-11-28T22:17:52.862948575Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f9c88e418ffccead6cf1e05c4a8aa08fc920e6872e3190925afce120c132cd9"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:52.862948575Z",
+      "seal": {
+        "by": "server",
+        "mac": "2cadc29e7a174062acc98800c63bc0c3095a9c06f073e5d3a638949975452b99"
+      }
+    },
+    {
+      "id": "CLM-2752",
+      "statement": "A provisioner key that passes `store` to POST /api/v1/catalogs gets 403 and nothing is written, even for an unknown store, while the same key still creates a catalog by placement when it passes no `store`.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Accepted decision 2 on issue #1032: provisioner keys may not pass `store`: 403, nothing written",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs",
+        "src/http/api/provisioner_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4787",
+          "kind": "inspection",
+          "locator": "src/http/api/catalogs.rs:412-417",
+          "summary": "After require_manager and before DisplayName::parse or any store call, `new.store.is_some() && principal.provisioner` returns OkfError::Forbidden, so nothing is written.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 410,
+                "end": 420
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:49.636777951Z",
+          "seal": {
+            "by": "server",
+            "mac": "68cd30ba25398257b24ec27ee9d09942963bfa0293e3bd263797d340fa74b63a"
+          }
+        },
+        {
+          "id": "EVD-4788",
+          "kind": "test",
+          "locator": "target/i1032-logs/test.log:791,4717 PASS http::api::provisioner_tests::a_provisioner_creates_a_catalog_by_placement_but_may_not_choose_the_store",
+          "summary": "Asserts a provisioner POST with store store-b is 403 and with store nowhere is also 403, zero rows named picked, catalog.created count unchanged, then a POST without store is 201. Passed in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/provisioner_tests.rs",
+              "lines": {
+                "start": 1147,
+                "end": 1201
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:49.808984777Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f36b657d1456a053523d7518a51e8aeda2d711429167d55ce17d5e1b77a77fb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The handler refuses a provisioner that names a store before touching storage, and the provisioner test asserts 403 for a real and an unknown store, nothing written, and that a store-less create still gives 201.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4787",
+            "EVD-4788"
+          ],
+          "recorded_at": "2026-11-28T22:17:53.017329108Z",
+          "seal": {
+            "by": "server",
+            "mac": "6555897ba67a67829cf4d61beae8363c1d8bda434457526c58c2339a5ac65fda"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:53.017329108Z",
+      "seal": {
+        "by": "server",
+        "mac": "10a30694f75c1e9d351f267d5c2b9e75cb3957a03083d5566caab93f6caba8cd"
+      }
+    },
+    {
+      "id": "CLM-2753",
+      "statement": "An admin key that does not reach every catalog, and keys below admin, that pass `store` to POST /api/v1/catalogs are refused with 403 and nothing is written, while an admin reaching every catalog may choose.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1032: 'an admin that reaches every catalog (the same rule as changing stores)'; Validation: 'a lesser admin ... [is] refused'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs",
+        "src/http/api/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4789",
+          "kind": "inspection",
+          "locator": "src/http/api/catalogs.rs:411; src/http/api/mod.rs:227,438-443",
+          "summary": "create_catalog starts with require_manager: a provisioner passes, anyone else needs require_every_catalog (admin reaching every catalog). So a lesser admin or a key below admin is refused 403 before any store handling. The explicit-store gate is therefore the route's existing gate, not a new store-specific check.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/mod.rs",
+              "lines": {
+                "start": 426,
+                "end": 443
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:49.963109248Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5a0019e575ebcd7b405b7500c56629c8d70a50c1f6d9c1b4a972a0ac07dc0b3"
+          }
+        },
+        {
+          "id": "EVD-4790",
+          "kind": "test",
+          "locator": "target/i1032-logs/test.log:601,4522 PASS http::api::catalogs::tests::a_lesser_admin_cannot_choose_a_store_and_nothing_is_written",
+          "summary": "Loops over keys.admin (one catalog), keys.write and keys.read: each POST with store store-b is 403; no row 'mine' and no new catalog.created entry; the every-catalog admin then gets 201. Passed in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 1977,
+                "end": 2012
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:50.136794990Z",
+          "seal": {
+            "by": "server",
+            "mac": "85e8bbe11c400f513e154e79d5308891f5d5c641fec6baf9ed4e22783f9ca193"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "require_manager admits only a provisioner or an every-catalog admin, so lesser callers get 403 before storage; the test covers a one-catalog admin, write and read keys, asserts nothing written, and shows the every-catalog admin succeeds. Note the 403 is the route's existing gate, so a lesser admin is refused regardless of whether it names a store.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4789",
+            "EVD-4790"
+          ],
+          "recorded_at": "2026-11-28T22:17:53.170172134Z",
+          "seal": {
+            "by": "server",
+            "mac": "96ab168bcb90bee41007915563acca136e6b82ace6150a599f5252c60313ece2"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:53.170172134Z",
+      "seal": {
+        "by": "server",
+        "mac": "cd81bf09495b49b3f731e7cace19e76f4eaf2688958671c0fd0bcec8173b0a05"
+      }
+    },
+    {
+      "id": "CLM-2754",
+      "statement": "catalogs::register writes the explicit store to the registry row in the same transaction as the insert and the audit entry, and a test shows catalogs::recover finishes a half-created catalog on the chosen store, not on the store placement would choose.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1032 Notes: recovery 'uses the store recorded on the registry row ... as long as the explicit store is written to that row in the same transaction'; PR description: 'writes it to the registry row in the same transaction'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/store/catalogs.rs",
+        "src/store/catalogs_provision_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4791",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:300-376",
+          "summary": "Inside the single tx opened by pool.begin: the chosen store is selected, then the catalogs INSERT uses it as the row's store, then record_catalog(CatalogCreated, details) runs, all before commit; recover reads the row's store.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 300,
+                "end": 376
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:50.311582246Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc5b74f007ee03da902d201726b6cd490d5af47234762731bd8ca06b238ebc62"
+          }
+        },
+        {
+          "id": "EVD-4792",
+          "kind": "test",
+          "locator": "target/i1032-logs/test.log:2662,6600 PASS store::catalogs::provision_tests::recovery_of_a_half_created_catalog_uses_the_chosen_store",
+          "summary": "Registers on store-b (no pin, default main), provisions store-b's side only, reads the pending row (store == store-b), runs recover on the store that row names and asserts Recovery::Finished, row store still store-b, 2 documents on store-b and 0 on main. Passed in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs_provision_tests.rs",
+              "lines": {
+                "start": 414,
+                "end": 470
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:15:50.478623231Z",
+          "seal": {
+            "by": "server",
+            "mac": "c610d9886f19dac535aae91e693a34a14ba0b8d2687949ab047f9e931425bd6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The store is chosen, inserted and audited inside one transaction, and the recovery test registers on a non-placement store, recovers via the row's store, and asserts files on store-b and none on main.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4791",
+            "EVD-4792"
+          ],
+          "recorded_at": "2026-11-28T22:17:53.335187148Z",
+          "seal": {
+            "by": "server",
+            "mac": "58bc265020f212501ddde0f6549a384d862d324e04fbd5b3ef61b611abaea8b0"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:53.335187148Z",
+      "seal": {
+        "by": "server",
+        "mac": "f03866ff4a2ec2cc0d31eac1ad6c066a84066b7ad0551b920212a527e978cfe0"
+      }
+    },
+    {
+      "id": "CLM-2755",
+      "statement": "`okf-mcp catalog create --store <name>` puts the catalog on the named store over the owner team's pin, a malformed store name is rejected at argument parsing, and an unregistered store is refused with nothing written.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1032 Scope, CLI: 'okf-mcp catalog create ... --store <name>'; Validation: 'CLI test for --store'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4793",
+          "kind": "test",
+          "locator": "target/i1032-logs/test.log:432,4367 PASS cli::tests::catalog_create_store_flag_chooses_the_store",
+          "summary": "Asserts --store store-b parses to Some(store-b), --store 'Not Valid' fails clap parsing, run(catalog create --store store-b) leaves the row on store-b (owner team unpinned, default main), and an unregistered store returns Err with no row. The pin-override case is not exercised in this test (comment says 'pinned to the default' but no pin is set); override is covered at the API and store layers.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 2165,
+                "end": 2226
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:19.568254184Z",
+          "seal": {
+            "by": "server",
+            "mac": "0883b69c9e668f75e0e6ddabe553d1e15472ba8865e5ea5d6b2ef484541083e8"
+          }
+        },
+        {
+          "id": "EVD-4794",
+          "kind": "inspection",
+          "locator": "src/cli.rs:188-192,1400-1420",
+          "summary": "CatalogCommand::Create has `--store` with value_parser parse_store_name; run_catalog passes store.as_ref() to catalogs::create_in_on, the same registration path as the API (so the same explicit-wins-over-pin logic).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 1398,
+                "end": 1422
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:19.735535649Z",
+          "seal": {
+            "by": "server",
+            "mac": "a927eaf07b9c1aa3df6d5b736d9701106c2088e397802ddd5054bcfd07eb8889"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The flag exists with name validation and routes through create_in_on; the CLI test covers parse, malformed rejection, chosen store, and unknown store refused with nothing written. The test does not itself pin the team, so 'over the pin' rests on the shared register path covered by the API and store tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4793",
+            "EVD-4794"
+          ],
+          "recorded_at": "2026-11-28T22:17:53.493166135Z",
+          "seal": {
+            "by": "server",
+            "mac": "09c8da3949fd85905dcc755c8d9148ad63dfd20c8e1edab3d8b6e8eaabbbd53b"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:53.493166135Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ed3f315039569a5912e400934c17c0538cf1f21da21ee98e1aadff50c0cebae"
+      }
+    },
+    {
+      "id": "CLM-2756",
+      "statement": "The console's New catalog form has a Store picker, shown only to an admin that reaches every catalog, whose first option reads `Default (<owner's pin, else the default store>)`, follows the owner picked, and which lists every store; leaving it on Default sends no `store`.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1032 Scope, Admin UI: 'store picker defaulting to \"Default (<current default or the team's pin>)\", listing the stores'; PR description: 'the Store picker (admin reaching every catalog only), Default (<pin or default>) first and following the owner picked'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/catalogs.js",
+        "tests/ui_e2e/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4795",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/catalogs.js:46,238-296,437",
+          "summary": "The New catalog button (hence the form) is rendered only when creator = admin && whoami.all_catalogs; the Store select has `Default` option 0 relabelled `Default (<name>)` from the owner's pin else the is_default store on each owner change, then one option per store from GET /stores; `store` is added to the body only when a non-empty value is chosen.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/catalogs.js",
+              "lines": {
+                "start": 238,
+                "end": 296
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:19.905004314Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a1705c09f3ebc706f795cad36f982e7fc2801af0519602343a6f7eabdc70144"
+          }
+        },
+        {
+          "id": "EVD-4796",
+          "kind": "test",
+          "locator": "target/i1032-logs/test-ui.log:88 ok ui_e2e::catalogs::an_admin_creates_a_catalog_on_a_chosen_store_and_a_scoped_admin_sees_no_form",
+          "summary": "Journey asserts option text 'Default (main)' for the default owner and 'Default (acme)' after picking the pinned team, option values [\"\", \"acme\", \"main\"], Default placement lands on acme with explicit:false in the audit entry, and a scoped admin has no #catalog-create button.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/catalogs.rs",
+              "lines": {
+                "start": 1607,
+                "end": 1670
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:20.078272204Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c595e0d60db54749f8b32f731676f417608b8582ced289325a7478e5a5ea8d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The picker lives in the form that only an every-catalog admin can open, labels Default from pin else default and follows the owner, lists all stores, and omits store on Default; the e2e journey asserts the labels, option list, placement result and the absence of the form for a scoped admin.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4795",
+            "EVD-4796"
+          ],
+          "recorded_at": "2026-11-28T22:17:53.643483001Z",
+          "seal": {
+            "by": "server",
+            "mac": "1dca03343ac3660b2e0113987211447cc4735f322f60ef2ab2f07f7e2f7fe744"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:53.643483001Z",
+      "seal": {
+        "by": "server",
+        "mac": "a81ae537f7f14c9575553237de6e40403d625da9506d8f438ff18fb0c9d9f788"
+      }
+    },
+    {
+      "id": "CLM-2757",
+      "statement": "While the create-catalog POST is in flight, the form's fields (the fieldset) and its submit button are disabled together until the request settles, and a second click sends no second create.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Accepted surface requirement on issue #1032: any control that starts a write is disabled with the form's fields until the write settles; PR description: 'the form's fields and button are disabled together until the POST settles'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/catalogs.js",
+        "tests/ui_e2e/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4797",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/catalogs.js:263-296; src/http/ui/js/core/pending.js:23-36,53-60",
+          "summary": "Fieldset holding every field and the submit button is guard()ed on the create write key, and the button is guarded too; submit runs the POST inside once(WRITE_CREATE), which sets the key pending (disabling both) until the write settles and returns undefined to a second concurrent call.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/catalogs.js",
+              "lines": {
+                "start": 263,
+                "end": 296
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:20.248260400Z",
+          "seal": {
+            "by": "server",
+            "mac": "36f3c1dadddfa94303fe26c66b6f0a9912a3c0a27ff059219b315cd71f0f7085"
+          }
+        },
+        {
+          "id": "EVD-4798",
+          "kind": "test",
+          "locator": "target/i1032-logs/test-ui.log:78 ok ui_e2e::catalogs::a_create_in_flight_disables_the_whole_form_and_is_sent_once",
+          "summary": "Holds the POST, asserts click_twice finds the button disabled, waits for `#catalog-create-fields:disabled`, asserts exactly one held POST, releases and sees the catalog on acme.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/catalogs.rs",
+              "lines": {
+                "start": 1672,
+                "end": 1702
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:20.417343813Z",
+          "seal": {
+            "by": "server",
+            "mac": "f69dd9f75dc16ad1a3c5c5937166fa57b4b06beb664b8e5772454467239d2469"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Fieldset and button are guarded on the write key and the POST runs under once; the e2e test holds the POST and asserts the fieldset is disabled, the button disabled on a second click, and one request only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4797",
+            "EVD-4798"
+          ],
+          "recorded_at": "2026-11-28T22:17:53.805770395Z",
+          "seal": {
+            "by": "server",
+            "mac": "fdc5d32694ff365a0ec9103593ea827629ccbd4c970af7633188f8257de608ea"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:53.805770395Z",
+      "seal": {
+        "by": "server",
+        "mac": "ea41681e15144315023bf0587cd4bc42331eb6bc2a0e9189037047d59b28903f"
+      }
+    },
+    {
+      "id": "CLM-2758",
+      "statement": "The catalog stores design doc (Decision 6 and its Testing section) and docs/operations.md (Placement, CLI table, parity table, audit actions, API reference, console text) describe choosing the store at creation, and the plan's Task 10 carries a dated correction note.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1032 Notes: 'update the design doc and docs/operations.md in the same PR'; PR description: 'Docs: docs/operations.md (Placement, CLI table, parity row, audit actions, API reference, console), the catalog stores design (Decision 6, Testing), a dated correction note on plan Task 10.'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "docs/superpowers/specs/2026-11-23-okf-catalog-stores-design.md",
+        "docs/superpowers/plans/2026-11-23-okf-mcp-catalog-stores.md"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4799",
+          "kind": "inspection",
+          "locator": "docs/operations.md:508-527,2135,2661,4756,4832; docs/superpowers/specs/2026-11-23-okf-catalog-stores-design.md:87-97,320-326; docs/superpowers/plans/2026-11-23-okf-mcp-catalog-stores.md:369",
+          "summary": "Read the diff: operations.md has a Choosing-the-store subsection (rules match the code: explicit wins, 403 for non-every-catalog admin and provisioner, 404 unknown, 422 malformed, same-transaction row), CLI table, audit-action row, API row, console text; design doc Decision 6 and Testing/Placement bullet updated; plan has a dated 'Corrected (issue #1032, 2026-11-28)' note ahead of Task 10b. Minor: the audit-actions row says all three keys are removed for owners, matching OWNER_REDACTED.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 508,
+                "end": 527
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:20.587799671Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0bc860991c340de764f421e68e11cc355ec190d0b421efc5f5f3e5ebb198f4e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff updates every named doc location and the text matches the implemented behaviour (explicit wins, 403/404/422, same-transaction row, redaction).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4799"
+          ],
+          "recorded_at": "2026-11-28T22:17:53.963931982Z",
+          "seal": {
+            "by": "server",
+            "mac": "facf3cb79836227d3e110d46951cace6142b68e6c29ed5e66a1c433f5d88dcce"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:53.963931982Z",
+      "seal": {
+        "by": "server",
+        "mac": "91d518ce085ca3cad63eee3d5f54458cf8102bc1241ac5c04b71b5460ce0c829"
+      }
+    },
+    {
+      "id": "CLM-2759",
+      "statement": "tests/admin_parity.rs lists a covered row `catalog create --store`, and docs/operations.md's parity table has a matching row mapping it to POST /api/v1/catalogs and Catalogs -> New catalog -> Store.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1032 surfaces: parity rows in tests/admin_parity.rs; PR description: 'Parity row and tests/admin_parity.rs entry for catalog create --store'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "tests/admin_parity.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4800",
+          "kind": "inspection",
+          "locator": "tests/admin_parity.rs:58; docs/operations.md:2519; test.log:3454,7382 PASS admin_parity::every_parity_row_names_a_documented_route_and_a_console_control",
+          "summary": "COVERED has \"catalog create --store\"; the parity table has `okf-mcp catalog create --store` | POST /api/v1/catalogs | Catalogs -> New catalog -> Store; all four admin_parity tests pass in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/admin_parity.rs",
+              "lines": {
+                "start": 55,
+                "end": 62
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:20.752647617Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d6b090e48ef217decf4b368c10500b92e36dd4b4804461786267c6b54697f58"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both the COVERED entry and the documented parity row exist and the admin_parity tests that cross-check them pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4800"
+          ],
+          "recorded_at": "2026-11-28T22:17:54.124287698Z",
+          "seal": {
+            "by": "server",
+            "mac": "7fde10e47552219c744f5e0de6a6b78ce8b5fab4ccbdb2e15a86ec7b91b6ed66"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:54.124287698Z",
+      "seal": {
+        "by": "server",
+        "mac": "089ebdd67cbdd428f3e00edbacd8dab5a827af11bff2d2a4af9e9a54b09a4490"
+      }
+    },
+    {
+      "id": "CLM-2760",
+      "statement": "A team owner's view of `catalog.created` audit entries omits `store`, `explicit` and `overrode_pin` (OWNER_REDACTED), while an admin's view has them.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: 'Owners no longer see store, explicit or overrode_pin in catalog.created (OWNER_REDACTED)'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/store/audit.rs",
+        "src/http/api/audit/tests.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4801",
+          "kind": "test",
+          "locator": "target/i1032-logs/test.log:562,4488 PASS http::api::audit::tests::an_owner_never_sees_where_a_catalog_was_placed",
+          "summary": "Owner session GET /audit?action=catalog.created returns one entry whose details == {}; the admin's view has {store: main, explicit: false}. OWNER_REDACTED lists store, explicit, overrode_pin for catalog.created (src/store/audit.rs:2166-2169).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/audit/tests.rs",
+              "lines": {
+                "start": 236,
+                "end": 276
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:20.910654464Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1670ba1efffa0ee1a31cabbe5596efe6d79cb01880f7f601690880943fa3095"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "OWNER_REDACTED names the three keys and the audit test shows the owner's details are {} while the admin's carry store and explicit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4801"
+          ],
+          "recorded_at": "2026-11-28T22:17:54.277390085Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a497fab53f867404173a01d52263171a1cdb6deaf8d7878f675e53ebc49a0f1"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:54.277390085Z",
+      "seal": {
+        "by": "server",
+        "mac": "3612bd7871e36b4e3d84047dd6aac60593621eb8d29ba53a0439e8ad9dae5669"
+      }
+    },
+    {
+      "id": "CLM-2761",
+      "statement": "In register the explicit store's row is locked FOR SHARE after the owner team row is locked, the same order teams::set_store takes them in.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR description: 'The store row is locked FOR SHARE after the team row, the order teams::set_store uses.'",
+      "derived_from": [
+        "CLM-2754"
+      ],
+      "artifacts": [
+        "src/store/catalogs.rs",
+        "src/store/teams.rs",
+        "src/store/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4802",
+          "kind": "analysis",
+          "locator": "src/store/catalogs.rs:282-322 vs src/store/teams.rs:774-795",
+          "summary": "register: audit::lock_people(team) then teams::id_of, then lock_store(chosen) (FOR SHARE) in the Some arm. set_store: audit::lock_people, then `SELECT ... FROM teams ... FOR NO KEY UPDATE`, then stores::lock_store. Both lock the team row before the store row. Caveat: register's team-row lock is taken through lock_people (as in set_store) rather than a FOR UPDATE select; same function, same order.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 296,
+                "end": 322
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:21.073309461Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa78ec4b6ad8b442e0d7066d1a66465348f0299f6d34105c1d08452102833191"
+          }
+        },
+        {
+          "id": "EVD-4804",
+          "kind": "analysis",
+          "locator": "src/store/teams.rs:1258-1268 (id_of); src/store/catalogs.rs:309-322; src/store/teams.rs:785-796",
+          "summary": "Corrects the previous item's caveat: register's team-row lock is teams::id_of (SELECT id FROM teams ... FOR KEY SHARE) at catalogs.rs line ~309, taken before lock_store(chosen) (SELECT 1 FROM stores ... FOR SHARE) in the Some arm. set_store takes the team row FOR NO KEY UPDATE, then lock_store. Both lock team, then store, so the order matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/teams.rs",
+              "lines": {
+                "start": 1258,
+                "end": 1268
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:54.935757224Z",
+          "seal": {
+            "by": "server",
+            "mac": "93f359f1f709453dbf423fc4fe2dd9210c5396913fa27c2cda472f56f73c79d2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "register takes the team row (id_of, FOR KEY SHARE) then lock_store FOR SHARE; set_store takes the team row then lock_store; same order. EVD-4802 mischaracterises the team lock as lock_people; EVD-4804 corrects it and is the one relied on.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4804"
+          ],
+          "recorded_at": "2026-11-28T22:17:54.431346706Z",
+          "seal": {
+            "by": "server",
+            "mac": "117ba490e1f8599e53f3ebc0384fe215979dfcacbf7d0b0d678934a52939980e"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:54.431346706Z",
+      "seal": {
+        "by": "server",
+        "mac": "5d1fb7216ddd1e5dd638a242a3ce9f7be8c7cc1367d8f39ff4ceb9cf467e0bfb"
+      }
+    },
+    {
+      "id": "CLM-2762",
+      "statement": "placement::pinned exists as the pin lookup split out of placement::choose (which still returns the pin, else the default), and catalogs::create_in_on is create_in with a requested store.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR description: 'catalogs::create_in_on (create_in plus a requested store); placement::pinned split out of placement::choose.'",
+      "derived_from": [
+        "CLM-2748"
+      ],
+      "artifacts": [
+        "src/stores/placement.rs",
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4803",
+          "kind": "inspection",
+          "locator": "src/stores/placement.rs:31-65; src/store/catalogs.rs:196-240",
+          "summary": "choose now matches pinned(...) {Some(store) => Ok(store), None => default_store}; pinned selects teams.store and decodes it, returning Option; create_in delegates to create_in_on(stores, new, None, ...) which passes requested to register.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/placement.rs",
+              "lines": {
+                "start": 31,
+                "end": 66
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:21.238917169Z",
+          "seal": {
+            "by": "server",
+            "mac": "487aafcacc971771a70c3f79566b1fd2cad9f344b800de098dddd9ba6479690d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "pinned is a separate function and choose delegates to it, and create_in delegates to create_in_on with None, as described.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4803"
+          ],
+          "recorded_at": "2026-11-28T22:17:54.583105909Z",
+          "seal": {
+            "by": "server",
+            "mac": "1444cbf491b936481198e773d8974492bc7d42b1f9d6d814476a3f0501933abb"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:54.583105909Z",
+      "seal": {
+        "by": "server",
+        "mac": "9232d569d876002e361a1fa99e3a47eeb64c9a83b7b6df731b57e36eb945b856"
+      }
+    },
+    {
+      "id": "CLM-2763",
+      "statement": "The `test` gate ran 3884 tests in each of its two store modes (same and separate), with 3884 passed, 20 skipped and no FLAKY line.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR description: 'test: 3884 tests run in each of its two store modes, 3884 passed, 20 skipped, no FLAKY line.'",
+      "derived_from": [],
+      "artifacts": [
+        "target/i1032-logs/test.log"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4805",
+          "kind": "log",
+          "locator": "target/i1032-logs/test.log:125 (command: OKF_TEST_STORE in same separate), :4016 and :7944 (Summary), :7983 (exit 0)",
+          "summary": "The command loops mode in same separate; each nextest run prints 'Summary ... 3884 tests run: 3884 passed, 20 skipped' (lines 4016 and 7944); grep -c FLAKY test.log gives 0. Caveat: the log (16:56) predates the commit (17:12:29) and src/store/catalogs.rs has mtime 17:12:57, after the commit, though its content equals HEAD (git diff HEAD clean for it); I did not rerun the gate.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T22:16:55.089667436Z",
+          "seal": {
+            "by": "server",
+            "mac": "e00cd5809219535d32dc5560c217af61d385df7bb864095aea8395d4edfb51d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both nextest runs (same, separate) print 3884 run, 3884 passed, 20 skipped, with no FLAKY line. Counts verified from the log, not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4805"
+          ],
+          "recorded_at": "2026-11-28T22:17:54.767601718Z",
+          "seal": {
+            "by": "server",
+            "mac": "deaed8e21525bbc8e77c06e1d0c28df5be21ad176ea5a4e93e05e95389b9c6c4"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:54.767601718Z",
+      "seal": {
+        "by": "server",
+        "mac": "6adfaf1b9c1941f8d7a6c28558e96a40503b40a9af75a7ae8e1d06d6845858af"
+      }
+    },
+    {
+      "id": "CLM-2764",
+      "statement": "The `test-ui` gate ran 344 passed with 1 ignored and no FLAKY line, including the two new journeys.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR description: 'test-ui: 344 passed, 1 ignored, no FLAKY line, including the two new journeys.'",
+      "derived_from": [],
+      "artifacts": [
+        "target/i1032-logs/test-ui.log"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4806",
+          "kind": "log",
+          "locator": "target/i1032-logs/test-ui.log:353 (test result), :78 and :88 (the two new journeys), :355 (exit 0)",
+          "summary": "'test result: ok. 344 passed; 0 failed; 1 ignored'; both a_create_in_flight_disables_the_whole_form_and_is_sent_once and an_admin_creates_a_catalog_on_a_chosen_store_and_a_scoped_admin_sees_no_form are listed ok; grep -c FLAKY gives 0. Not rerun; same mtime caveat as the test gate.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T22:16:55.245037023Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bac6356c8aaf93c05d18332e1b193bca36d5b214482570642a3780a55323db7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The log reports 344 passed, 1 ignored, both new journeys ok, no FLAKY line. Counts verified from the log, not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4806"
+          ],
+          "recorded_at": "2026-11-28T22:17:54.931695379Z",
+          "seal": {
+            "by": "server",
+            "mac": "75e425afce24c973d17e87df2bfbe21f7ffd3304822bf0c6d45cf6fe68e23f99"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:54.931695379Z",
+      "seal": {
+        "by": "server",
+        "mac": "f80e77d76249b040f2f2b872070e6aa785369da31ace80f361ef921aeb9497a6"
+      }
+    },
+    {
+      "id": "CLM-2765",
+      "statement": "The fmt, lint, dylint, build-release and mcpjam gates each exited 0.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR description: 'fmt, lint (clippy -D warnings and cargo doc), dylint, build-release, mcpjam: exit 0.'",
+      "derived_from": [],
+      "artifacts": [
+        "target/i1032-logs/summary.log"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4807",
+          "kind": "log",
+          "locator": "target/i1032-logs/summary.log (fmt=0 lint=0 test=0 test-ui=0 mcpjam=0 build-release=0); fmt.log:2, lint.log:10, dylint.log:503, dylint2.log:8, mcpjam.log:77, build-release.log:456",
+          "summary": "Each gate.sh footer reads (exit 0). summary.log has no dylint row, but dylint.log and the later dylint2.log (17:12) both end exit 0. lint.log shows cargo check and cargo doc finishing. Not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-11-28T22:16:55.402384848Z",
+          "seal": {
+            "by": "server",
+            "mac": "7108bfdcdcad0fbacab39a6f7c7828113bb14ac006b03e0a4aec3d4921ddbe62"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every gate log ends with exit 0 (dylint in its own two logs; summary.log omits dylint). Not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4807"
+          ],
+          "recorded_at": "2026-11-28T22:17:55.097375686Z",
+          "seal": {
+            "by": "server",
+            "mac": "34d08a4e1b5bd0417734ba4e23b22ca9e1c13dca908ec0437f41450e1ea921b6"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:55.097375686Z",
+      "seal": {
+        "by": "server",
+        "mac": "62417810e10e7641d51b14533e7b9b5c6f4a2d210447edbb9ba4a4a5e60ee797"
+      }
+    },
+    {
+      "id": "CLM-2766",
+      "statement": "Reverting the placement of an explicit store in register fails exactly the three tests that cover it: the recovery test, the audit-entry test and the API test.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR description: 'Reverting the placement of an explicit store in register fails the three tests that cover it (the recovery test, the audit-entry test and the API test).'",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4808",
+          "kind": "analysis",
+          "locator": "target/i1032-logs/ (grep for a revert run); src/store/catalogs.rs mtime 17:12:57",
+          "summary": "No log in target/i1032-logs records a run with the placement reverted, and I did not run tests or modify code. By reading, the recovery test, the audit-entry test and the API test do depend on the explicit store reaching the row (so three or more tests plausibly fail), but 'exactly three' cannot be decided without the revert run; several other tests (unknown-store, CLI, UI e2e, store-b assertions in the API test) also assert the chosen store.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-28T22:16:55.554328473Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbce12aaea84b35d09647bc76532756bf4c308a852d77b436195ca6c48c3f04c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "No log or other artifact records the revert experiment, and this audit may not run tests, so neither the count nor the names of the failing tests can be confirmed. Fix: save the gate log of the reverted run (for example target/i1032-logs/revert.log) and cite it, or drop the sentence from the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4808"
+          ],
+          "recorded_at": "2026-11-28T22:17:55.244641240Z",
+          "seal": {
+            "by": "server",
+            "mac": "23ceabe70822ac56120958adea09ccbfb49cb58ceb1cbe2bdef3625a22d878be"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:55.244641240Z",
+      "seal": {
+        "by": "server",
+        "mac": "abbf7f74027a9e01f8edb612b4d2af50210b1116045026aff811f6e5adaa009a"
+      }
+    },
+    {
+      "id": "CLM-2767",
+      "statement": "The PR adds a changelog entry for issue #1032 under changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR description: 'Changelog entry.'",
+      "derived_from": [],
+      "artifacts": [
+        "changelog/20261128T214100Z-issue-1032-choose-store-when-creating-a-catalog.md"
+      ],
+      "tags": [
+        "from-issue:1032"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4809",
+          "kind": "inspection",
+          "locator": "changelog/20261128T214100Z-issue-1032-choose-store-when-creating-a-catalog.md:1-28",
+          "summary": "New dated changelog file, with Added, Changed and Notes sections describing the change.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261128T214100Z-issue-1032-choose-store-when-creating-a-catalog.md",
+              "lines": {
+                "start": 1,
+                "end": 28
+              },
+              "commit": "e8324f9770844ab8f046f5c7f97ca4757a0c5d04"
+            }
+          },
+          "recorded_at": "2026-11-28T22:16:55.716235285Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b337eecb8024a281c97d61bb0574032af8aaa4669e0ef808a21868af73ce64e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The changelog file is added by the commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4809"
+          ],
+          "recorded_at": "2026-11-28T22:17:55.408160379Z",
+          "seal": {
+            "by": "server",
+            "mac": "667f1c8a8ee65e89504d98109f9aa95d74fb862eef1ceef53bbd2f95facf7b33"
+          }
+        }
+      ],
+      "created_at": "2026-11-28T22:15:12.010477527Z",
+      "updated_at": "2026-11-28T22:17:55.408160379Z",
+      "seal": {
+        "by": "server",
+        "mac": "3c7ac027525264371115b715214717fe0159c0aba2de90d5defa0993edb6848a"
       }
     }
   ]

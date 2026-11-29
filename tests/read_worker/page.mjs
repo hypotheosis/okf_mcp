@@ -8,3 +8,8 @@ register('./esm-hooks.mjs', import.meta.url);
 export function page(name, query = '') {
     return import(`${new URL(`../../src/http/read/js/${name}`, import.meta.url).href}${query}`);
 }
+
+/** The console helper `name` (for example 'paged.js') from src/http/ui/js/core/. */
+export function consoleModule(name, query = '') {
+    return import(`${new URL(`../../src/http/ui/js/core/${name}`, import.meta.url).href}${query}`);
+}

@@ -28,6 +28,13 @@
   row by a filter and touches a page of buffers), HTTP tests (walks through additions, a deleted last row and a renamed one,
   limit default and cap, bad cursors and `list`, scoped admin on every page),
   an upgrade test (migrations 0047 and 0048 over a 12,800-character OAuth actor and name) and ui_e2e journeys for each page.
+- `tests/read_worker/paged.test.mjs` (`just test-worker`): `core/paged.js` in Node
+  with a fake DOM and a hand-answered `read`: a failed continuation keeps the
+  rows, their cursor and a stale note and retries from the same cursor; a
+  continuation overtaken by a newer first page, or answering after the page
+  was left, draws nothing and leaves the cursor alone; a second click while
+  one is pending sends nothing. `esm-hooks.mjs` now loads the console's
+  `src/http/ui/js/core/` modules too (`consoleModule` in `page.mjs`).
 
 ## Changed
 - `GET /keys`, `/me/keys`, `/me/grants` and `/users/{name}` answer a page

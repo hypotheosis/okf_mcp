@@ -16,11 +16,12 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 
 use crate::error::OkfError;
-use crate::store::keys::{MAX_ACTOR_CHARS, MAX_NAME_LEN};
+use crate::store::keys::PAGE_PREFIX_CHARS;
 
-/// The longest id a cursor carries, in bytes: a key's or code's id is a UUID
-/// (36 bytes); the ids older servers gave were key names, which were as short.
-const MAX_ID_LEN: usize = MAX_NAME_LEN;
+/// The longest id a cursor carries, in bytes: ids are the primary key, so
+/// Postgres's B-tree limit (about 2.7 KB for an index entry) bounds them; a
+/// UUID is 36 bytes, and the ids older servers gave were key names.
+const MAX_ID_LEN: usize = 2704;
 
 /// The most JSON bytes one actor character takes, escaped (`\u00XX`). Names
 /// and ids are ASCII, one byte a character, and need no escape.
@@ -31,14 +32,16 @@ const MAX_JSON_BYTES_PER_ACTOR_CHAR: usize = 6;
 const JSON_FRAME_LEN: usize = 64;
 
 /// The longest cursor accepted, in bytes, derived from what a cursor can hold:
-/// the name, actor and id limits of a key (the largest cursor), the actor
-/// spelt as the longest JSON escape, as unpadded base64url. A cursor this
-/// server gives for any row within those limits is therefore one it accepts
-/// (issue #1081); a longer one is no cursor this server gave.
-pub(crate) const MAX_CURSOR_LEN: usize =
-    (MAX_NAME_LEN + MAX_JSON_BYTES_PER_ACTOR_CHAR * MAX_ACTOR_CHARS + MAX_ID_LEN + JSON_FRAME_LEN)
-        .div_ceil(3)
-        * 4;
+/// the name and actor prefixes ([`PAGE_PREFIX_CHARS`] characters each, the
+/// actor spelt as the longest JSON escape) and an id, as unpadded base64url.
+/// Every row an index can hold has a cursor within it (issue #1081); a longer
+/// one is no cursor this server gave.
+pub(crate) const MAX_CURSOR_LEN: usize = (PAGE_PREFIX_CHARS
+    + MAX_JSON_BYTES_PER_ACTOR_CHAR * PAGE_PREFIX_CHARS
+    + MAX_ID_LEN
+    + JSON_FRAME_LEN)
+    .div_ceil(3)
+    * 4;
 
 /// The refusal for a cursor this server did not give: a 400 naming `after`,
 /// the same one the catalog listings answer.

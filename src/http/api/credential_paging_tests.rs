@@ -129,13 +129,20 @@ async fn pages_of_keys_walk_the_whole_listing_in_order_through_additions_and_rem
     }
 
     // Between pages a key is added before the cursor and one after, and the
-    // last row of the first page is revoked: nothing before the cursor
-    // repeats and nothing after it is missed.
+    // last row of the first page is deleted: nothing before the cursor
+    // repeats and nothing after it is missed, though the row the cursor names
+    // is gone.
     let (_, first) = send(&test, "GET", "/api/v1/keys?limit=4", Some(&root), None).await;
     let shown = names(&first, "keys");
+    let last_id = first["keys"][3]["id"].as_str().expect("an id").to_string();
     let next = first["next"].as_str().expect("a next").to_string();
     make_key(&test, "a-early", &["main"]).await;
     make_key(&test, "zz-late", &["main"]).await;
+    sqlx::query("DELETE FROM api_keys WHERE id = $1")
+        .bind(&last_id)
+        .execute(test.app.accounts().executor())
+        .await
+        .expect("delete the last row of the first page");
     let (_, second) = send(
         &test,
         "GET",
@@ -153,12 +160,47 @@ async fn pages_of_keys_walk_the_whole_listing_in_order_through_additions_and_rem
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_cursor_ending_at_the_longest_name_and_actor_is_followed_to_the_next_page() {
-    // Arrange: a key with the longest valid name (also its actor), then a
-    // later one.
+async fn a_page_continues_after_a_row_renamed_since_and_shows_it_once_by_its_new_place() {
+    // Arrange: nine keys and a first page of four.
     let test = app().await;
     let root = every_catalog_admin(&test).await;
-    let longest = "a".repeat(crate::store::keys::MAX_NAME_LEN);
+    for index in 0..9 {
+        make_key(&test, &format!("k{index}"), &["main"]).await;
+    }
+    let (_, all) = send(&test, "GET", "/api/v1/keys", Some(&root), None).await;
+    let whole = names(&all, "keys");
+    let (_, first) = send(&test, "GET", "/api/v1/keys?limit=4", Some(&root), None).await;
+    let last_id = first["keys"][3]["id"].as_str().expect("an id").to_string();
+    let next = first["next"].as_str().expect("a next").to_string();
+
+    // Act: the last row shown is renamed to sort after everything, then the
+    // rest is read from the cursor.
+    key_rows::rename_by_id(test.app.accounts().executor(), &last_id, "zz-renamed")
+        .await
+        .expect("rename a key");
+    let (_, second) = send(
+        &test,
+        "GET",
+        &format!("/api/v1/keys?limit=100&after={next}"),
+        Some(&root),
+        None,
+    )
+    .await;
+
+    // Assert: the cursor held a position, so nothing after it is missed and
+    // the renamed key is shown once more, where its new name sorts.
+    let mut expected: Vec<String> = whole[4..].to_vec();
+    expected.push("zz-renamed".to_string());
+    expected.sort();
+    assert_eq!(names(&second, "keys"), expected);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cursor_ending_at_a_name_and_actor_far_past_the_prefix_is_followed() {
+    // Arrange: a key with a very long name (also its actor), then a later one.
+    let test = app().await;
+    let root = every_catalog_admin(&test).await;
+    let longest = "a".repeat(2_000);
     make_key(&test, &longest, &["main"]).await;
     make_key(&test, "z", &["main"]).await;
 

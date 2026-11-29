@@ -276,14 +276,14 @@ fn record_of(name: &str, actor: &str, id: &str) -> KeyRecord {
 }
 
 #[test]
-fn every_cursor_over_the_valid_name_and_actor_sizes_is_accepted() {
-    // Arrange: every name length, with the actor spelt as the longest JSON
-    // escape (a control character, six bytes) and as the longest UTF-8
-    // (four bytes), at every length, and a longest id.
-    let id = "i".repeat(MAX_NAME_LEN);
-    for name_len in 1..=MAX_NAME_LEN {
+fn every_cursor_over_any_name_and_actor_size_is_accepted() {
+    // Arrange: names and actors around and far past the prefix, the actor
+    // spelt as the longest JSON escape (a control character, six bytes), the
+    // longest UTF-8 (four bytes) and ASCII, and the longest id an index takes.
+    let id = "i".repeat(2704);
+    for name_len in [1, 127, 128, 129, 5_000] {
         let name = "n".repeat(name_len);
-        for actor_len in 0..=MAX_ACTOR_CHARS {
+        for actor_len in (0..=300).chain([5_000]) {
             for unit in ['\u{1}', '\u{1F600}', 'a'] {
                 let actor: String = std::iter::repeat_n(unit, actor_len).collect();
                 let cursor = KeyCursor::of(&record_of(&name, &actor, &id));
@@ -300,83 +300,75 @@ fn every_cursor_over_the_valid_name_and_actor_sizes_is_accepted() {
 }
 
 #[test]
-fn names_and_actors_past_the_limits_are_refused_at_creation() {
-    assert!(is_valid_name(&"n".repeat(MAX_NAME_LEN)));
-    assert!(!is_valid_name(&"n".repeat(MAX_NAME_LEN + 1)));
-    assert!(check_actor(&"\u{1F600}".repeat(MAX_ACTOR_CHARS)).is_ok());
-    assert!(check_actor(&"a".repeat(MAX_ACTOR_CHARS + 1)).is_err());
-}
-
-#[test]
-fn an_oauth_grant_name_is_cut_to_the_name_limit_keeping_its_suffix() {
-    let suffix = "1a2b3c4d";
-    let host = "h".repeat(1500);
-    for lead in [
-        "laptop".to_string(),
-        "l".repeat(MAX_NAME_LEN),
-        "l".repeat(MAX_NAME_LEN - 5),
+fn a_cursor_holding_more_than_the_prefix_is_refused_and_the_sql_spells_the_prefix() {
+    let long = "n".repeat(PAGE_PREFIX_CHARS + 1);
+    let encode = |name: &str, actor: &str| {
+        URL_SAFE_NO_PAD.encode(serde_json::to_vec(&(name, actor, 0_i64, "id")).unwrap())
+    };
+    assert!(KeyCursor::parse(Some(&encode(&long, "a"))).is_err());
+    assert!(KeyCursor::parse(Some(&encode("a", &long))).is_err());
+    assert!(KeyCursor::parse(Some(&encode(&long[1..], "a"))).is_ok());
+    for sql in [
+        FILTERED_SQL,
+        FILTERED_BY_USER_ID_SQL,
+        FILTERED_BY_USER_NAME_SQL,
     ] {
-        let name = bounded_grant_name(&lead, &host, suffix);
-        assert!(name.len() <= MAX_NAME_LEN, "{lead:.8}: {}", name.len());
-        assert!(is_valid_name(&name));
-        assert!(name.ends_with(&format!("-{suffix}")));
+        for column in ["i.name", "i.actor", "k.name", "k.actor"] {
+            assert!(
+                sql.contains(&format!("left({column}, {PAGE_PREFIX_CHARS})")),
+                "{column} in {sql}"
+            );
+        }
     }
-    assert_eq!(
-        bounded_grant_name("laptop", "client.example.com", suffix),
-        "laptop.client.example.com-1a2b3c4d"
-    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_page_ending_at_the_longest_name_and_actor_continues_from_its_cursor() {
-    // Arrange: a key with the longest valid name and actor, then a later one.
+async fn pages_walk_through_names_and_actors_far_longer_than_the_prefix() {
+    // Arrange: keys an older server could have stored, with names and actors
+    // of thousands of characters, two of them sharing their first 128, and
+    // an ordinary one after them.
     let db = with_catalogs().await;
     seed_user(&db.pool, "alice", None).await;
-    let long_name = "a".repeat(MAX_NAME_LEN);
-    let long_actor = "\u{1}".repeat(MAX_ACTOR_CHARS);
-    for (name, actor, n) in [(long_name.as_str(), long_actor.as_str(), 1), ("b", "x", 2)] {
+    let long_name = "a".repeat(3_000);
+    let long_actor = "\u{1}".repeat(3_000);
+    for (name, actor, n, hour) in [
+        (long_name.clone(), long_actor.clone(), 1, 1),
+        (format!("{long_name}bbbbb"), format!("{long_actor}x"), 2, 2),
+        ("b".to_string(), "x".to_string(), 3, 3),
+    ] {
         sqlx::query(
             "INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at, \
                                   revoked_at, user_id) \
-             VALUES ($1, decode(md5($3::text) || md5($1), 'hex'), 'read', true, $2, now(), now(), \
+             VALUES ($1, decode(md5($3::text) || md5($1), 'hex'), 'read', true, $2, \
+                     timestamptz '2026-01-01 00:00:00+00' + $4 * interval '1 hour', now(), \
                      (SELECT id FROM users WHERE name = 'alice'))",
         )
         .bind(name)
         .bind(actor)
         .bind(n)
+        .bind(hour)
         .execute(&db.pool)
         .await
         .expect("insert a key");
     }
-    let page = |after: Option<KeyCursor>| {
-        let pool = db.pool.clone();
-        async move {
-            list_filtered(
-                &pool,
-                &KeyFilter {
-                    page: Some(KeyPage {
-                        after: after.as_ref(),
-                        limit: 1,
-                    }),
-                    ..Default::default()
-                },
-            )
-            .await
-            .expect("a page")
-        }
-    };
 
-    // Act: the first page ends at the long key; follow the text it emits.
-    let first = page(None).await;
-    let emitted = KeyCursor::of(&first[0]).encode();
-    let followed = KeyCursor::parse(Some(&emitted)).expect("the emitted cursor is accepted");
-    let second = page(followed).await;
+    // Act: a page of one at a time, whole and for the user.
+    let all = walk(&db.pool, KeyFilter::default(), 1).await;
+    let alices = walk(
+        &db.pool,
+        KeyFilter {
+            user_name: Some("alice"),
+            ..Default::default()
+        },
+        2,
+    )
+    .await;
 
-    // Assert
-    assert_eq!(first[0].name, long_name);
-    assert_eq!(first[0].actor, long_actor);
-    assert_eq!(second.len(), 1);
-    assert_eq!(second[0].name, "b");
+    // Assert: every key once, the two long ones in creation order (they tie
+    // on the prefix), then the ordinary one.
+    let names: Vec<usize> = all.iter().map(|record| record.name.len()).collect();
+    assert_eq!(names, [3_000, 3_005, 1]);
+    assert_eq!(alices, all);
 }
 
 /// The statement as `list_filtered` binds it, explained with `ANALYZE`, on a

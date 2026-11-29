@@ -25,9 +25,9 @@
 - Tests: store walks (ties, every limit, kind and reach filters, cursor
   parsing), query-plan tests (each page seeks the index and reads a page of rows,
   also with a generic plan, and a page deep inside a group of ties removes no
-  row by a filter and touches a page of buffers), HTTP tests (walks through additions and removals,
+  row by a filter and touches a page of buffers), HTTP tests (walks through additions, a deleted last row and a renamed one,
   limit default and cap, bad cursors and `list`, scoped admin on every page),
-  and ui_e2e journeys for each page.
+  an upgrade test (migrations 0047 and 0048 over a 12,800-character OAuth actor and name) and ui_e2e journeys for each page.
 
 ## Changed
 - `GET /keys`, `/me/keys`, `/me/grants` and `/users/{name}` answer a page
@@ -35,15 +35,14 @@
   `next`, `keys_next` and `codes_next` are added.
 - My keys says "At least N of M keys in use" while more keys follow, and
   merges the `ceiling` of every page it has loaded.
-- A key's name is at most 128 characters and its actor at most 128, enforced
-  when a key is created or renamed (`keys::MAX_NAME_LEN`, `MAX_ACTOR_CHARS`).
-  The key cursor carries both, so its size limit (`cursor::MAX_CURSOR_LEN`) is
-  derived from them: a `next` the server gives is one it accepts. Rows an
-  OAuth grant names and actors (which hold the client's host) are cut to the
-  same limits (`keys::bounded_grant_name`), and a sign-in code's actor is
-  checked as a key's. Rows an
-  older server stored with longer values are not covered (no schema
-  constraint, so existing rows are never rejected).
+- The key pages order by the first 128 characters of a key's name and actor
+  (`keys::PAGE_PREFIX_CHARS`; `left(name, 128)`, `left(actor, 128)`), and the
+  indexes 0047 and 0048 hold those: the columns are unbounded text, and a
+  whole-text index entry would fail the migration on an older row that is
+  too big for a B-tree entry. The cursor carries the cut text, so its size
+  limit (`cursor::MAX_CURSOR_LEN`) is derived and a `next` the server gives
+  is one it accepts. Normal names and actors sort as before; only two keys
+  sharing their first 128 characters now come by creation time and id.
 - `directory::parse_cursor` takes its error from `store::cursor::bad_cursor`.
 
 ## Notes

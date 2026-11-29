@@ -4846,14 +4846,17 @@ same creation time. It reads the page's `limit` rows, plus one more to learn
 whether another page follows; a scoped admin's page may read further, past
 the rows it may not manage (see "Reach applies on every page").
 
-- **A key's name is at most 128 characters and its actor at most 128**
-  (a longer one is refused when the key or sign-in code is created or the key
-  renamed, 422; an OAuth grant's name, which holds its client's host, is cut
-  to fit, and its actor too). The
-  cursor carries both, so its size is bounded by these limits (a few
-  kilobytes at most, unpadded base64url) and a `next` this server gives is
-  always one it accepts. A key an older server stored with a longer name or
-  actor cannot be continued from: its `next` is refused as a bad `after`.
+- **Long names and actors.** The key columns `name` and `actor` are
+  unbounded text, and an older server stored what it was given. The key
+  pages order by the first 128 characters of each (`left(name, 128)`,
+  `left(actor, 128)`, then creation time and id), and the indexes (0047 and
+  0048) hold those, so a row of any size can be indexed and the upgrade does
+  not fail on one. A cursor carries the cut text, so its size is bounded (a
+  few kilobytes at most, unpadded base64url) and a `next` this server gives
+  is always accepted. Every name and actor of 128 characters or fewer, which
+  is every one in normal use, sorts as before; the order differs only for two
+  keys sharing their first 128 characters, which come by creation time and
+  id.
 - **Order is unchanged.** Keys come by name, actor, creation time and id;
   codes newest first, then id. The cursor holds the whole position of the
   last row shown, so a page continues after it even when that row was

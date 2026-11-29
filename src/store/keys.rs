@@ -272,16 +272,16 @@ struct KeyRow {
     last_activity: Option<DateTime<Utc>>,
 }
 
-/// The longest key or sign-in code name, in bytes (names are ASCII). With
-/// [`MAX_ACTOR_CHARS`] it bounds the keyset cursor of the credential listings
-/// (`store::cursor`), so a cursor this server gives is always one it accepts
-/// (issue #1081). Creation and renaming enforce both; the schema does not, so
-/// a row an older server stored may be longer (its listing cursor is then
-/// refused).
-pub const MAX_NAME_LEN: usize = 128;
-
-/// The longest key actor, in characters; see [`MAX_NAME_LEN`].
-pub const MAX_ACTOR_CHARS: usize = 128;
+/// How many characters of a key's name and of its actor the listing's order
+/// and cursor use (issue #1081): the keyset pages order by `left(name, 128)`
+/// and `left(actor, 128)`, and the indexes `api_keys_page` and
+/// `api_keys_user_page` hold those, so no row is too big for an index entry
+/// (the columns are unbounded text, and an older server stored what it was
+/// given), and a cursor's size is bounded. For any name and actor of 128
+/// characters or fewer, which is every one in use, it is the whole text.
+/// Postgres's `left` counts characters, as `chars` does. The SQL below spells
+/// the number out; a test keeps the two equal.
+pub const PAGE_PREFIX_CHARS: usize = 128;
 
 /// Is `name` valid under the schema's `api_keys_name_check` constraint? Sign-in
 /// codes use the same rule for their names (`store::oauth::codes`).
@@ -290,71 +290,13 @@ pub const MAX_ACTOR_CHARS: usize = 128;
 /// * `name` - a key or sign-in code name.
 ///
 /// # Returns
-/// `true` for a non-empty name of letters, digits, `.`, `_` and `-`, at most
-/// [`MAX_NAME_LEN`] bytes.
+/// `true` for a non-empty name of letters, digits, `.`, `_` and `-`.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) fn is_valid_name(name: &str) -> bool {
     !name.is_empty()
-        && name.len() <= MAX_NAME_LEN
         && name
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
-}
-
-/// An OAuth grant's name, `<lead>.<host>-<suffix>`, cut to [`MAX_NAME_LEN`]
-/// bytes: the host (which a client's URL may make as long as it likes) is cut
-/// first, so the random suffix that tells two grants apart stays; a lead too
-/// long to leave room is cut as well. Every part is in the key name charset
-/// (ASCII), so a cut never lands inside a character.
-///
-/// # Arguments
-/// * `lead` - the user's or sign-in code's name.
-/// * `host` - the client's host, as [`client_host`](crate::store::oauth::codes::client_host) maps it.
-/// * `suffix` - the random suffix.
-///
-/// # Returns
-/// A name of at most [`MAX_NAME_LEN`] bytes.
-#[cfg_attr(
-    dylint_lib = "hyp_tracing",
-    allow(
-        uninstrumented_fn,
-        reason = "trivial conversion: pure arithmetic or formatting on its arguments, no I/O"
-    )
-)]
-pub(crate) fn bounded_grant_name(lead: &str, host: &str, suffix: &str) -> String {
-    let lead = lead
-        .get(..MAX_NAME_LEN.saturating_sub(suffix.len() + 2))
-        .unwrap_or(lead);
-    let room = MAX_NAME_LEN.saturating_sub(lead.len() + suffix.len() + 2);
-    let host = host.get(..room).unwrap_or(host);
-    format!("{lead}.{host}-{suffix}")
-}
-
-/// Refuses an actor longer than [`MAX_ACTOR_CHARS`], as a 422 naming the
-/// limit.
-///
-/// # Arguments
-/// * `actor` - the actor a new key records its writes as.
-///
-/// # Returns
-/// `Ok(())` for an actor within the limit.
-///
-/// # Errors
-/// [`OkfError::Refused`] for a longer one.
-#[cfg_attr(
-    dylint_lib = "hyp_tracing",
-    allow(
-        uninstrumented_fn,
-        reason = "trivial accessor or conversion: validates a value, no I/O"
-    )
-)]
-pub(crate) fn check_actor(actor: &str) -> Result<(), OkfError> {
-    if actor.chars().count() > MAX_ACTOR_CHARS {
-        return Err(OkfError::Refused {
-            reason: format!("a key's actor is at most {MAX_ACTOR_CHARS} characters"),
-        });
-    }
-    Ok(())
 }
 
 /// Refuses a self-issued key that breaks Decision 3's rules, as a 422
@@ -499,12 +441,11 @@ pub async fn create_provisioner(
     if !is_valid_name(new.name) {
         return Err(OkfError::Refused {
             reason: format!(
-                "key name {:?} must be up to {MAX_NAME_LEN} letters, digits, '.', '_' and '-'",
+                "key name {:?} must be letters, digits, '.', '_' and '-'",
                 new.name
             ),
         });
     }
-    check_actor(new.actor)?;
     let mut tx = pool.begin().await?;
     let user_id = audit::lock_people(
         &mut tx,
@@ -683,12 +624,11 @@ async fn insert_key(
     if !is_valid_name(new.name) {
         return Err(OkfError::Refused {
             reason: format!(
-                "key name {:?} must be up to {MAX_NAME_LEN} letters, digits, '.', '_' and '-'",
+                "key name {:?} must be letters, digits, '.', '_' and '-'",
                 new.name
             ),
         });
     }
-    check_actor(new.actor)?;
     check_self_issued(new)?;
     let levels = catalog_levels(new)?;
     if new.expires_at.is_some_and(|expires_at| expires_at <= now) {
@@ -829,9 +769,7 @@ pub async fn create_self_issued(
 pub async fn rename_by_id(pool: &PgPool, id: &str, name: &str) -> Result<(), OkfError> {
     if !is_valid_name(name) {
         return Err(OkfError::Refused {
-            reason: format!(
-                "key name {name:?} must be up to {MAX_NAME_LEN} letters, digits, '.', '_' and '-'"
-            ),
+            reason: format!("key name {name:?} must be letters, digits, '.', '_' and '-'"),
         });
     }
     let renamed = sqlx::query(
@@ -1106,9 +1044,28 @@ pub async fn list(pool: &PgPool) -> Result<Vec<KeyRecord>, OkfError> {
     rows.into_iter().map(KeyRecord::try_from).collect()
 }
 
+/// The first [`PAGE_PREFIX_CHARS`] characters of `text`: what a key's name and
+/// actor count for in a page's order and cursor.
+///
+/// # Arguments
+/// * `text` - a key's name or actor.
+///
+/// # Returns
+/// The prefix (all of `text` when it is not longer).
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: maps a value, no I/O"
+    )
+)]
+fn prefix(text: &str) -> String {
+    text.chars().take(PAGE_PREFIX_CHARS).collect()
+}
+
 /// Where a keyset page of keys or grants starts: after the row it names, in
-/// [`list`]'s order (name, actor, creation time, id; the id is unique, so the
-/// position is too). Its text ([`KeyCursor::encode`]) is the listing's `next`,
+/// the order of [`list`] (name, actor, creation time, id; the id is unique, so
+/// the position is too), with the name and actor cut to [`PAGE_PREFIX_CHARS`]. Its text ([`KeyCursor::encode`]) is the listing's `next`,
 /// spelled as the catalog listings spell theirs (issue #1081).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct KeyCursor(String, String, i64, String);
@@ -1130,8 +1087,8 @@ impl KeyCursor {
     )]
     pub fn of(record: &KeyRecord) -> Self {
         Self(
-            record.name.clone(),
-            record.actor.clone(),
+            prefix(&record.name),
+            prefix(&record.actor),
             record.created_at.timestamp_micros(),
             record.id.clone(),
         )
@@ -1169,6 +1126,12 @@ impl KeyCursor {
             return Ok(None);
         };
         cursor::bindable(&[&position.0, &position.1, &position.3])?;
+        // No cursor of this server's holds more of a name or actor than that.
+        if position.0.chars().count() > PAGE_PREFIX_CHARS
+            || position.1.chars().count() > PAGE_PREFIX_CHARS
+        {
+            return Err(cursor::bad_cursor());
+        }
         cursor::time_of(position.2)?;
         Ok(Some(position))
     }
@@ -1221,6 +1184,12 @@ pub struct KeyFilter<'a> {
 // `<> ALL` over the reached names finds a granted catalog outside them; an
 // empty array rejects nothing, so a key with no catalogs passes, as
 // `Iterator::all` over none does in `manages`.
+//
+// The order and the position use `left(name, 128)` and `left(actor, 128)`,
+// [`PAGE_PREFIX_CHARS`] characters, as the indexes do: see there. The order
+// of the unpaged [`list`] is by the whole text; the two differ only for a
+// name or actor over 128 characters, and then only among rows sharing their
+// first 128 characters.
 macro_rules! filtered {
     ($user:literal) => {
         concat!(
@@ -1234,14 +1203,14 @@ macro_rules! filtered {
                          AND NOT EXISTS (SELECT 1 FROM key_catalogs x \
                              JOIN catalogs xc ON xc.id = x.catalog_id \
                              WHERE x.key_id = i.id AND xc.name <> ALL($3)))) \
-                     AND (i.name, i.actor, i.created_at, i.id) \
+                     AND (left(i.name, 128), left(i.actor, 128), i.created_at, i.id) \
                          > ($4::text, $5::text, $6::timestamptz, $7::text) \
-                     ORDER BY i.name, i.actor, i.created_at, i.id LIMIT $8::bigint) p \
-                     ON p.id = k.id"
+                     ORDER BY left(i.name, 128), left(i.actor, 128), i.created_at, i.id \
+                     LIMIT $8::bigint) p ON p.id = k.id"
                 ),
                 ""
             ),
-            " ORDER BY k.name, k.actor, k.created_at, k.id"
+            " ORDER BY left(k.name, 128), left(k.actor, 128), k.created_at, k.id"
         )
     };
 }

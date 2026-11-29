@@ -1024,6 +1024,72 @@ mod tests {
         })
     }
 
+    /// #1081 review: `api_keys.name` and `actor` are unbounded text, and an
+    /// older server stored what it was given. The paging indexes (0047,
+    /// 0048) must build over such rows, not fail the upgrade, and the
+    /// listing must page past them.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn migrations_0047_and_0048_build_over_names_and_actors_too_long_for_an_index_entry() {
+        use crate::store::keys::{list_filtered, KeyFilter, KeyPage};
+
+        // Arrange: the schema as of 0046, with an OAuth grant whose actor is
+        // 12,800 incompressible characters (a whole-text index entry cannot
+        // hold it: "index row size exceeds btree maximum"), and a revoked key
+        // whose name is as long, and an ordinary key.
+        let db = pg_support::TestDb::start().await;
+        MIGRATOR.run_to(46, &db.pool).await.unwrap();
+        sqlx::raw_sql(
+            "INSERT INTO oauth_clients (client_id, kind, redirect_uris, metadata, created_at) \
+                 VALUES ('legacy-client', 'dcr', ARRAY['https://example.com/cb'], '{}', now());
+             INSERT INTO api_keys (name, kind, client_id, access, all_catalogs, actor, created_at) \
+                 SELECT 'legacy-grant', 'oauth', 'legacy-client', 'read', true, \
+                        string_agg(md5(random()::text || n::text), ''), \
+                        timestamptz '2026-01-01 00:00:00+00' \
+                 FROM generate_series(1, 400) AS n;
+             INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at, \
+                                   revoked_at) \
+                 SELECT string_agg(md5(random()::text || n::text), ''), \
+                        decode(md5('long-name') || md5('name'), 'hex'), 'read', true, 'a', \
+                        timestamptz '2026-01-02 00:00:00+00', now() \
+                 FROM generate_series(1, 400) AS n;
+             INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at) \
+                 VALUES ('ordinary', decode(md5('o') || md5('p'), 'hex'), 'read', true, 'a', \
+                         timestamptz '2026-01-03 00:00:00+00');",
+        )
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+        // Act: the rest of the migrations, then a walk of one row a page.
+        MIGRATOR
+            .run(&db.pool)
+            .await
+            .expect("the migrations build the indexes");
+        let mut seen = Vec::new();
+        let mut after = None;
+        for _ in 0..10 {
+            let page = list_filtered(
+                &db.pool,
+                &KeyFilter {
+                    page: Some(KeyPage {
+                        after: after.as_ref(),
+                        limit: 1,
+                    }),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+            let Some(last) = page.last() else { break };
+            after = Some(crate::store::keys::KeyCursor::of(last));
+            seen.push((last.name.len(), last.actor.len()));
+        }
+
+        // Assert: every row, once; the cursors of the long rows were followed.
+        seen.sort_unstable();
+        assert_eq!(seen, [(8, 1), (12, 12_800), (12_800, 1)]);
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn migration_0019_normalises_legacy_display_names_and_adds_the_checks() {
         // Arrange: a database at 0018 (what a v0.21 server left), holding the

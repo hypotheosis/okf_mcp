@@ -292,6 +292,7 @@ actions! {
     KeyRevoked => "key.revoked",
     KeyCatalogGranted => "key.catalog_granted",
     KeyCatalogUngranted => "key.catalog_ungranted",
+    KeyCatalogsChanged => "key.catalogs_changed",
     KeyUserAssigned => "key.user_assigned",
     KeyReportFlagChanged => "key.report_flag_changed",
     OauthCodeCreated => "oauth.code_created",

@@ -307,6 +307,67 @@ async fn a_revoked_grant_stops_its_tokens_at_the_next_poll() {
     assert_eq!(client.refresh(&tokens.refresh()).await.status, 400);
 }
 
+/// A user's edit of their grant's catalogs (issue #267) reaches the tokens
+/// the grant already holds: the same access token, on its next request,
+/// sees the narrower reach, with no new sign-in. A widening of a grant from
+/// an admin's code is refused and changes nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_edit_of_a_grants_catalogs_reaches_its_live_token_on_the_next_request() {
+    use okf_mcp::store::audit::AuditActor;
+    use okf_mcp::store::oauth::grant_edit::set_own_catalogs;
+    use std::collections::BTreeMap;
+
+    let server = server().await;
+    let (_client, tokens) = signed_in(&server, Access::Write, &["main", "other"]).await;
+    let access = tokens.access();
+    let grant_id = grant_of(&server, &access).await;
+    let owner: String = sqlx::query_scalar("SELECT user_id FROM api_keys WHERE id = $1")
+        .bind(&grant_id)
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("the grant's owner");
+    assert_eq!(catalogs_of(&server, &access).await, ["main", "other"]);
+    let edit = |wanted: &[(&str, Access)]| {
+        let wanted: BTreeMap<String, Access> = wanted
+            .iter()
+            .map(|(catalog, level)| (catalog.to_string(), *level))
+            .collect();
+        let (pool, owner, grant_id) = (&server.db.pool, &owner, &grant_id);
+        async move {
+            set_own_catalogs(
+                pool,
+                grant_id,
+                owner,
+                &wanted,
+                &AuditActor::cli(),
+                Utc::now(),
+            )
+            .await
+        }
+    };
+
+    let narrowed =
+        crate::support::server::applied(&server.app, edit(&[("main", Access::Read)])).await;
+    assert!(narrowed.expect("narrow the grant"));
+    assert_eq!(
+        catalogs_of(&server, &access).await,
+        ["main"],
+        "the same token sees the edit on its next request"
+    );
+
+    // Adding the catalog back is a widening of an admin-minted grant.
+    let widened = crate::support::server::applied(
+        &server.app,
+        edit(&[("main", Access::Read), ("other", Access::Read)]),
+    )
+    .await;
+    assert!(
+        matches!(widened, Err(okf_mcp::error::OkfError::Refused { .. })),
+        "{widened:?}"
+    );
+    assert_eq!(catalogs_of(&server, &access).await, ["main"]);
+}
+
 /// A publish through a self-issued OAuth grant records the grant owner's
 /// user on the revision (issue #1055; the bug #986 fixed was every Claude Code
 /// edit going out unattributed).

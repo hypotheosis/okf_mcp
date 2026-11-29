@@ -781,6 +781,44 @@ async fn a_member_revokes_an_oauth_grant() {
     assert!(record.revoked_at.is_some());
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_member_edits_an_oauth_grants_catalog_level_and_the_store_has_it() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.wait_text("[data-test=my-grant-example-client]", "Example Client");
+        ui.click("[data-test=my-grant-example-client]");
+        // The editor lists the ceiling, with the grant's catalogs ticked.
+        ui.wait_visible("[data-test=my-grant-catalog-main]");
+        ui.wait_checked("#my-grant-form input[value=main]");
+        ui.select("#my-grant-form select[name=level-main]", "write");
+        ui.click("#my-grant-save");
+        ui.wait_text("#toasts", "Saved. The client sees it on its next request.");
+        // The list behind the drawer shows the level the server stored.
+        ui.wait_text(
+            "#my-grants-table tr:has([data-test=my-grant-example-client]) td:nth-child(2)",
+            "write",
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let level: String = sqlx::query_scalar(
+        "SELECT COALESCE(g.access, k.access) FROM api_keys k \
+         JOIN key_catalogs g ON g.key_id = k.id JOIN catalogs c ON c.id = g.catalog_id \
+         WHERE k.id = $1 AND c.name = 'main'",
+    )
+    .bind(&grant)
+    .fetch_one(&server.db.pool)
+    .await
+    .expect("the grant's level on main");
+    assert_eq!(level, "write");
+}
+
 /// Gives `count` catalogs (`c00001`...) to alice's personal team by SQL,
 /// each at the default `member_access` (write): a ceiling larger than one
 /// page of the console's pickers (issue #736).

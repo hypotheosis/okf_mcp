@@ -902,7 +902,8 @@ mod tests {
         assert_eq!(created["key"]["catalogs"], json!(["main"]));
         assert!(created["key"].get("sha256").is_none());
 
-        // The poll after the change means the key works on the next request.
+        // The change's own messages were applied before the answer went out, so
+        // the key works on the next request.
         let (status, me) = send(&test, "GET", "/api/v1/whoami", Some(&secret), None).await;
         assert_eq!(status.as_u16(), 200);
         assert_eq!(me["name"], "fresh");

@@ -439,8 +439,8 @@ pub async fn peek(
     .ok_or_else(gone)
 }
 
-/// Deletes tokens that expired before `before`, used or not (`App::poll`'s
-/// hourly prune keeps a week for diagnosis).
+/// Deletes tokens that expired before `before`, used or not (housekeeping's
+/// `prune_oauth` keeps 7 days for diagnosis).
 ///
 /// # Arguments
 /// * `pool` - the database.

@@ -3,7 +3,7 @@
 //! (catalogs, access, default catalog, actor). Only a code's SHA-256 is
 //! stored; the code itself is returned once, by [`create`]. [`redeem`] turns a
 //! live code into an OAuth grant, an `api_keys` row with `kind = 'oauth'`, in
-//! one transaction. [`prune`] (run by the poll loop) deletes old unredeemed
+//! one transaction. [`prune`] (run by housekeeping's `prune_oauth`) deletes old unredeemed
 //! codes.
 
 use std::time::Duration;
@@ -850,7 +850,7 @@ pub(crate) fn client_host(client: &ClientRecord) -> String {
 ///
 /// # Arguments
 /// * `pool` - the database.
-/// * `expired_before` - the cut-off (the poll loop passes a week ago).
+/// * `expired_before` - the cut-off (housekeeping's `prune_oauth` passes 7 days ago).
 ///
 /// # Returns
 /// How many were deleted.

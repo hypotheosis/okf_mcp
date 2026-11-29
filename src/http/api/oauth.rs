@@ -11,7 +11,7 @@
 //! - only `POST /oauth/codes` answers a code, once; nothing answers its hash.
 //!
 //! Codes are read from the database on every use, never cached, so these
-//! handlers do not poll (M10 Task 4, Decision 4).
+//! handlers have no cache to refresh (M10 Task 4, Decision 4).
 
 use std::sync::Arc;
 
@@ -331,7 +331,7 @@ async fn revoke_code(
 /// `PUT /oauth/codes/{id}/user`: makes the code (in any state) belong to
 /// `user`. A grant it already became keeps its own user; reassign that
 /// through `PUT /keys/{id}/user`. Codes are not cached, and this bumps no
-/// generation, so there is nothing to poll.
+/// generation, so there is no change message to apply.
 ///
 /// # Errors
 /// 403 below admin; 404 for a code the caller does not manage, or an

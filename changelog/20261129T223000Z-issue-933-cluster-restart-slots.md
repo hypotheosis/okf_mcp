@@ -21,5 +21,7 @@ would have failed confusingly.
 
 ## Checks
 
-Mutation: `CLUSTER RESET HARD` before the assertion makes the cluster restart
-test fail with the new message; see the PR for the evidence.
+Mutation: `CONFIG SET cluster-require-full-coverage no` and `CLUSTER DELSLOTSRANGE
+0 99` before the wait make the cluster restart test fail with the new message
+(`cluster_slots_assigned:16284`). Deleting every slot leaves `cluster_state:fail`,
+so the existing 30 s wait times out first instead.

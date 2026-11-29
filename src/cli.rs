@@ -917,7 +917,7 @@ async fn serve(
     let metrics_listen = config.telemetry.prometheus.as_ref().map(|prom| prom.listen);
     let app = App::load(pool, config, clock)
         .await
-        .context("load the catalogs")?;
+        .context("load the settings")?;
     let listener = TcpListener::bind(listen)
         .await
         .with_context(|| format!("listen on {listen}"))?;

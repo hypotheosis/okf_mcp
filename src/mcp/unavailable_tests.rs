@@ -14,7 +14,9 @@ use crate::mcp::changesets::{list_changesets, open_changeset, ListParams, OpenPa
 use crate::mcp::documents::{get_concept, read_document, GetConceptParams, ReadDocumentParams};
 use crate::mcp::history::{history, HistoryParams};
 use crate::mcp::search::{run, SearchParams};
-use crate::mcp::testing::{app_with, context, open, principal, principal_as, writer, TestApp};
+use crate::mcp::testing::{
+    app_with, context, mixed_page, open, principal, principal_as, writer, TestApp, MIXED_PAGE,
+};
 use crate::store::keys::Access;
 
 /// Longest any call in these tests may take.
@@ -963,4 +965,27 @@ async fn a_cached_first_row_does_not_let_the_cold_rows_stall_together() {
             .all(|result| matches!(result, Err(OkfError::StoreUnavailable { .. }))),
         "{results:?}"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn listed_states_skips_an_unbuildable_catalog_and_fails_each_error_row_in_place() {
+    // Arrange
+    let test = mixed_page().await;
+    let mut rows = Vec::new();
+    for name in MIXED_PAGE {
+        rows.push(test.app.catalog_row(name).await.unwrap().unwrap());
+    }
+    let page: Vec<_> = rows.iter().collect();
+    let ctx = context(&test, principal(&[], None), None);
+
+    // Act
+    let states = bounded(ctx.listed_states(&page)).await;
+
+    // Assert: one result per row, in page order.
+    let [main, broken, busy, tail, torn] = <[_; 5]>::try_from(states).expect("five results");
+    assert_eq!(main.unwrap().unwrap().name(), "main");
+    assert!(matches!(broken, Ok(None)), "{broken:?}");
+    assert!(matches!(busy, Err(OkfError::Busy { .. })), "{busy:?}");
+    assert_eq!(tail.unwrap().unwrap().name(), "tail");
+    assert!(matches!(torn, Err(OkfError::Database { .. })), "{torn:?}");
 }

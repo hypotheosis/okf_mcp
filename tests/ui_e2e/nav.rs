@@ -164,9 +164,10 @@ async fn a_non_admin_account_session_sees_catalogs_and_your_account_but_no_admin
             "Account",
             "Catalogs",
         ]);
-        // The identity loads before the groups are drawn, and a boot race
-        // can draw them once more: wait for the whole sidebar to read as
-        // expected, then assert it so a failure shows the difference.
+        // The groups are drawn only once the identity has loaded (see
+        // `refreshIdentity` in shell.js; the login boot race, #1237, is
+        // related): wait for the whole sidebar to read as expected, then
+        // assert it so a failure shows the difference.
         ui.poll_eval(&format!(
             "() => JSON.stringify(({SIDEBAR})()) === {}",
             json!(expected.to_string())

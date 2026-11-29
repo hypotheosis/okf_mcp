@@ -711,6 +711,22 @@ async fn a_commit_on_a_store_that_went_away_is_unavailable_not_a_database_error(
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_rollback_on_a_store_that_went_away_is_unavailable_not_a_database_error() {
+    let (test, proxy) = app_with_a_loaded_store_behind_a_proxy().await;
+    let db = test.app.stores().get(&the_proxied_store()).await.unwrap();
+    let mut tx = db.begin().await.unwrap();
+    sqlx::query("SELECT 1").execute(&mut tx).await.unwrap();
+    proxy.stop().await;
+
+    let rolled_back = bounded(tx.rollback()).await;
+
+    assert!(
+        matches!(rolled_back, Err(OkfError::StoreUnavailable { .. })),
+        "{rolled_back:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_statement_on_an_acquired_connection_to_a_store_that_went_away_is_unavailable() {
     let (test, proxy) = app_with_a_loaded_store_behind_a_proxy().await;
     let db = test.app.stores().get(&the_proxied_store()).await.unwrap();

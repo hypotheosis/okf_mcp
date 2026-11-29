@@ -491,8 +491,7 @@ impl Attempt<'_> {
         sqlx::query("DELETE FROM catalog_state WHERE id = $1")
             .bind(catalog_id)
             .execute(&mut store)
-            .await
-            .map_err(|error| self.db.classify(error))?;
+            .await?;
         store.commit().await?;
         let mut tx = account_tx(self.db.accounts(), self.wait).await?;
         // The keys whose default this catalog is, which the delete clears
@@ -531,8 +530,7 @@ impl Attempt<'_> {
             .bind(key_id)
             .bind(KEY_CLEAR_BATCH)
             .fetch_all(&mut tx)
-            .await
-            .map_err(|error| self.db.classify(error))?;
+            .await?;
             tx.commit().await?;
             if open.is_empty() {
                 break;
@@ -549,8 +547,7 @@ impl Attempt<'_> {
                     .bind(key_id)
                     .bind(KEY_CLEAR_BATCH)
                     .execute(&mut tx)
-                    .await
-                    .map_err(|error| self.db.classify(error))?
+                    .await?
                     .rows_affected();
                 tx.commit().await?;
                 if cleared == 0 {

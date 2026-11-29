@@ -19,6 +19,18 @@
 //!   first one's console edits, so a revision older than the user now
 //!   holding the name keeps a null.
 //!
+//! The steady state: once a store is filled, a daily run reads the partial
+//! index `revisions_changeset_unset` (catalog migration 0006) for the
+//! changesets that still have a revision with no user, and nothing else of
+//! `revisions`. Revisions that stay null for good (a key no user owns, a
+//! name that matches no user, an edit made before the user who now holds
+//! the name existed, an import) keep their entries, so their changesets'
+//! key ids are resolved again against the account database each day, 200
+//! at a time. That is one small read of `api_keys` and `users` per round and
+//! no write; remembering which ids are permanently unresolvable would need a
+//! marker per changeset and is not built. A deleted key is not asked about
+//! at all once its store cleanup has cleared `changesets.key_id`.
+//!
 //! A key id that resolves to nothing (the key or its user was deleted, the
 //! name is unknown) is left alone: the revision keeps a null `user_id`, and
 //! nothing is guessed. A revision with no changeset (an import) also stays
@@ -68,6 +80,31 @@ pub struct Report {
     pub batches: u64,
 }
 
+/// The statement behind [`next_keys`]: `$1` the last key id of the previous
+/// round, `$2` the limit. `EXISTS` probes the partial index
+/// `revisions_changeset_unset` (catalog migration 0006), which holds only
+/// the revisions with no user, so a changeset whose revisions are all
+/// filled is answered from an empty index range and no revision is read.
+pub(crate) const NEXT_KEYS_SQL: &str = "SELECT c.key_id FROM catalog.changesets c \
+      WHERE c.key_id > $1 \
+        AND EXISTS (SELECT 1 FROM catalog.revisions r \
+                     WHERE r.changeset_id = c.id AND r.user_id IS NULL) \
+      GROUP BY c.key_id ORDER BY c.key_id LIMIT $2";
+
+/// The statement behind [`set_batch`]: `$1` the key id, `$2` the user, `$3`
+/// the batch size, `$4` the earliest revision time (or null). The inner
+/// select reads the same partial index. The primary key picks the rows, and
+/// `user_id IS NULL` is checked again by the outer statement, so a publish
+/// that set a person since is never overwritten.
+pub(crate) const SET_BATCH_SQL: &str = "UPDATE catalog.revisions r SET user_id = $2 \
+      WHERE r.user_id IS NULL \
+        AND (r.catalog_id, r.path, r.revision) IN ( \
+            SELECT v.catalog_id, v.path, v.revision \
+              FROM catalog.revisions v \
+              JOIN catalog.changesets c ON c.id = v.changeset_id \
+             WHERE c.key_id = $1 AND v.user_id IS NULL \
+               AND ($4::timestamptz IS NULL OR v.created_at >= $4) LIMIT $3)";
+
 /// The next (up to `limit`) key ids after `after`, in order, whose
 /// changesets have a revision with no user.
 ///
@@ -91,19 +128,11 @@ async fn next_keys(
 ) -> Result<Vec<String>, OkfError> {
     backstop(limits, async {
         let mut tx = store_tx(db, limits.wait).await?;
-        // `EXISTS` probes `revisions_changeset_id` per changeset, so a store
-        // with few unset revisions is not scanned whole.
-        let keys = sqlx::query_scalar(
-            "SELECT c.key_id FROM catalog.changesets c \
-              WHERE c.key_id > $1 \
-                AND EXISTS (SELECT 1 FROM catalog.revisions r \
-                             WHERE r.changeset_id = c.id AND r.user_id IS NULL) \
-              GROUP BY c.key_id ORDER BY c.key_id LIMIT $2",
-        )
-        .bind(after)
-        .bind(limit)
-        .fetch_all(&mut *tx)
-        .await?;
+        let keys = sqlx::query_scalar(NEXT_KEYS_SQL)
+            .bind(after)
+            .bind(limit)
+            .fetch_all(&mut *tx)
+            .await?;
         tx.commit().await.map_err(|error| db.classify(error))?;
         Ok(keys)
     })
@@ -128,26 +157,14 @@ async fn set_batch(
 ) -> Result<u64, OkfError> {
     backstop(limits, async {
         let mut tx = store_tx(db, limits.wait).await?;
-        // The primary key picks the rows; `user_id IS NULL` is checked again
-        // by the outer statement, so a publish that set a person since is
-        // never overwritten.
-        let done = sqlx::query(
-            "UPDATE catalog.revisions r SET user_id = $2 \
-              WHERE r.user_id IS NULL \
-                AND (r.catalog_id, r.path, r.revision) IN ( \
-                    SELECT v.catalog_id, v.path, v.revision \
-                      FROM catalog.revisions v \
-                      JOIN catalog.changesets c ON c.id = v.changeset_id \
-                     WHERE c.key_id = $1 AND v.user_id IS NULL \
-                       AND ($4::timestamptz IS NULL OR v.created_at >= $4) LIMIT $3)",
-        )
-        .bind(key_id)
-        .bind(&owner.user_id)
-        .bind(rows)
-        .bind(owner.not_before)
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
+        let done = sqlx::query(SET_BATCH_SQL)
+            .bind(key_id)
+            .bind(&owner.user_id)
+            .bind(rows)
+            .bind(owner.not_before)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected();
         tx.commit().await.map_err(|error| db.classify(error))?;
         Ok(done)
     })
@@ -162,6 +179,12 @@ struct Owner {
     /// `None` for a key (a key row is deleted with its user, so it cannot be
     /// reused); for a console session, the user's `created_at`: an earlier
     /// revision was made under the name by someone who no longer exists.
+    ///
+    /// This guard is enough only because a user's name never changes. If
+    /// renaming users is ever added, a name no longer says who held it when
+    /// a revision was made (a user renamed away and another given the old
+    /// name would pass the check), so this guard must be revisited, for
+    /// example by recording the user's id in the session's changeset.
     not_before: Option<DateTime<Utc>>,
 }
 

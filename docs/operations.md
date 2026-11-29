@@ -2289,8 +2289,22 @@ blocks no read or publish). The account database is never read inside a
 store transaction. A store that cannot be reached fails only its own job
 (logged as `a housekeeping job failed`, retried twice with a backoff); the
 other stores' jobs are unaffected, and the next daily slot tries it again.
-Once every store has run it with nothing left to resolve, a daily run costs
-one indexed read per changeset and sets nothing.
+Steady state: catalog migration 0006 builds the partial index
+`revisions_changeset_unset` (`CREATE INDEX CONCURRENTLY`, as 0005 does, so
+publishes continue while it builds; a build that failed part-way is dropped
+and built again by the next start). It holds only the revisions that have no
+user and a changeset, so once a store is filled a daily run reads that index
+range and no revision rows, whatever the store's size. A test shows with
+`EXPLAIN` that both of the job's statements read it. The revisions that stay
+null for good keep their index entries: a key no user owns, a session name
+that matches no user, a session edit made before the user now holding the
+name existed, and a revision published since by a key with no user. Their
+changesets' key ids are looked up again against the account database every
+day (one read of `api_keys` and `users` per 200 ids, no write); the job does
+not remember which ids are unresolvable, since that would need a marker per
+changeset. A deleted key is not looked up at all once its store cleanup has
+cleared the key id on the store's changesets ([Store cleanup](#store-cleanup)).
+A publish that records no user adds one entry to the index.
 
 ### Store cleanup
 
@@ -2629,13 +2643,14 @@ misattributes an old revision.
 - **Existing revisions.** Catalog migration 0004 fills `user_id` from the
   changeset's key (`changesets.key_id` to `api_keys.user_id`) where that
   resolves, on the account database's own store (`main`) only: another store's
-  database has no `api_keys` table, so its older revisions stay null. A
-  console session's older revisions stay null too (their changeset names
-  `session:<user>`, no key). The migration is two files, so the table lock
+  database has no `api_keys` table, and a console session's changeset names
+  `session:<user>`, no key. The `backfill_revision_users` job fills those
+  ([Backfilling revision users](#backfilling-revision-users)). The migration is two files, so the table lock
   is short: 0003 adds the nullable column (a brief ACCESS EXCLUSIVE lock, no
   rewrite), 0004 backfills with one UPDATE that takes only row locks (reads
   and publishes continue; it makes dead rows for autovacuum), and 0005 builds
-  the partial index `revisions_catalog_user_recent` with `CREATE INDEX
+  the partial index `revisions_catalog_user_recent` (0006 builds the one
+  the backfill job reads) with `CREATE INDEX
   CONCURRENTLY`, so publishes continue while it builds. A build that failed
   part-way is dropped and built again by the next start.
 - **Where it shows.** `history` and `recent_changes` (MCP) and `GET

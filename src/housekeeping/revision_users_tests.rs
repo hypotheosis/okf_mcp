@@ -358,3 +358,54 @@ async fn an_unreachable_store_is_skipped_and_its_job_fails_alone() {
         [("rev-a".to_string(), some(&alice))]
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_backfill_statements_read_the_partial_index_of_unset_revisions() {
+    // Arrange: a store with revisions of both kinds, and sequential scans
+    // off so that a tiny table plans as a large one would.
+    let db = test_db().await;
+    let app = app(&db).await;
+    let (other, catalog) = second_store(&db, &app).await;
+    revisions(&other, catalog, Some("k-1"), &["rev-1"], None).await;
+    revisions(&other, catalog, Some("k-1"), &["rev-2"], Some("someone")).await;
+    let plan_of = |sql: &'static str, binds: u8| {
+        let other = other.clone();
+        async move {
+            let mut tx = other.begin().await.unwrap();
+            sqlx::query("SET LOCAL enable_seqscan = off")
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            let explain = sqlx::AssertSqlSafe(format!("EXPLAIN {sql}"));
+            let query = sqlx::query_scalar::<_, String>(explain);
+            let rows: Vec<String> = if binds == 2 {
+                query
+                    .bind("")
+                    .bind(10_i64)
+                    .fetch_all(&mut *tx)
+                    .await
+                    .unwrap()
+            } else {
+                query
+                    .bind("k-1")
+                    .bind("u")
+                    .bind(10_i64)
+                    .bind(None::<DateTime<Utc>>)
+                    .fetch_all(&mut *tx)
+                    .await
+                    .unwrap()
+            };
+            tx.rollback().await.unwrap();
+            rows.join("\n")
+        }
+    };
+
+    // Act
+    let probe = plan_of(revision_users::NEXT_KEYS_SQL, 2).await;
+    let update = plan_of(revision_users::SET_BATCH_SQL, 4).await;
+
+    // Assert: both read `revisions_changeset_unset`, not the changeset index
+    // of every revision.
+    assert!(probe.contains("revisions_changeset_unset"), "{probe}");
+    assert!(update.contains("revisions_changeset_unset"), "{update}");
+}

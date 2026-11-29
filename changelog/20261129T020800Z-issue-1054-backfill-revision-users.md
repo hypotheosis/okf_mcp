@@ -15,6 +15,14 @@
   a rerun, bounded batches, and an unreachable store.
 - docs/operations.md: "Backfilling revision users".
 
+- Catalog migration `0006_revisions_unset_user_index.sql`: the partial index
+  `revisions_changeset_unset` (changeset id, where `user_id IS NULL`),
+  built `CONCURRENTLY` like 0005, registered in `CATALOG_CONCURRENT_INDEXES`
+  so a failed build is dropped and rebuilt. Without it, the job's `user_id
+  IS NULL` check was a heap filter and a fully filled changeset cost a read
+  of every one of its revisions each day. A test shows with `EXPLAIN` that
+  both of the job's statements read it.
+
 ## Changed
 - `Task::ALL` has an eighth task; `okf_housekeeping_runs_total` gets a
   `task="backfill_revision_users"` series.
@@ -28,3 +36,13 @@
   edits are never given to a later user of the same name (they stay null).
 - Main-store revisions already filled by migration 0004 are skipped
   (`user_id` is set); its session revisions are filled here.
+- Steady state (round 1 of the review): revisions that stay null for good
+  (a key no user owns, an unknown session name, a session edit made before
+  the user now holding the name existed, a later publish by a userless key)
+  keep their index entries, and their key ids are looked up again against
+  the account database daily, 200 per read, with no write. Remembering the
+  unresolvable ids would need a marker per changeset, so it is not built. A
+  deleted key's changesets drop out once the store cleanup clears their
+  key id.
+- The `created_at` guard is enough only because a user's name never changes;
+  a comment in `revision_users.rs` says to revisit it if renames are added.

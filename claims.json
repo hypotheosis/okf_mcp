@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2887,
+  "next_claim_seq": 2906,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "fe5dabc9c50e00900c177a4f0906e2916e485f036d9db2059758111a5a241c0d"
+    "mac": "0276f5c4fcc559868eab72b16b9cd4b7c630ba47fc00191943a8e669dfeab07c"
   },
-  "next_evidence_seq": 5003,
+  "next_evidence_seq": 5034,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "12bfb9eaedcd41f520a2e23b4352400b813cbcca9c0083ae22a9c67fd8a0ce35"
+    "mac": "bd1463e35eb34207c87a647d85a39de1ea190b78d2455adfb31e8dd3697aebbe"
   },
   "claims": [
     {
@@ -142552,6 +142552,28 @@
             "by": "server",
             "mac": "5e9ae6c29d7d7e1832c3f7adede9fa74fbe0fa76021ea21cdab0d0fcbc165501"
           }
+        },
+        {
+          "id": "EVD-5023",
+          "kind": "inspection",
+          "locator": "src/http/ui/index.html:34-87 and tests/ui_e2e/nav.rs:45-111 at e2a6702c; git diff origin/main..HEAD -- src (empty)",
+          "summary": "This PR changes nothing in index.html; nav.rs only gains an import line and a new test, shifting the anchored lines. Group order in index.html is unchanged (search, Catalogs, Records, Administer, Your account) and the admin-key journey is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/index.html",
+              "lines": {
+                "start": 34,
+                "end": 87
+              },
+              "commit": "e2a6702cfd987b344928135b190b894643b1c07e"
+            }
+          },
+          "recorded_at": "2026-11-29T04:37:17.606700846Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c62c514c9609bec2b332602a34a66277c03454c7d7c40fa24e219ec05faa941"
+          }
         }
       ],
       "verdicts": [
@@ -142581,13 +142603,26 @@
             "by": "server",
             "mac": "6a6e14868eef087da4c5c9f298a000c05994a3720103796d5179125497f05d5e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: markup order and admin journey unchanged by this PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5023"
+          ],
+          "recorded_at": "2026-11-29T04:37:22.259527354Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d81ec66150d86e5218b9d6e7cf9a123c30b736a71d2942035cb05394898faf1"
+          }
         }
       ],
       "created_at": "2026-11-25T22:16:52.093619619Z",
-      "updated_at": "2026-11-28T20:35:57.449226984Z",
+      "updated_at": "2026-11-29T04:37:22.259527354Z",
       "seal": {
         "by": "server",
-        "mac": "1504d59cf233498e840457c3b4f73a61f9c20f3200f61c2d72794a6045d88101"
+        "mac": "95fccbd4811ca29731c93178fda4bfddef9f8fc17811501a31daaf69103e1d2d"
       }
     },
     {
@@ -143880,6 +143915,28 @@
             "by": "server",
             "mac": "f3cc58e5743ef944a0ffe40c661976aa3ea4066b25e502eab4ccbf48e7cc7660"
           }
+        },
+        {
+          "id": "EVD-5024",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/nav.rs:141-177",
+          "summary": "The new journey adds the non-admin session's whole sidebar, a role-dependent visibility case that the earlier evidence listed as not asserted. The existing coverage is untouched, so the claim still holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/nav.rs",
+              "lines": {
+                "start": 141,
+                "end": 177
+              },
+              "commit": "e2a6702cfd987b344928135b190b894643b1c07e"
+            }
+          },
+          "recorded_at": "2026-11-29T04:37:17.793204586Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe5354da939f382e7eee6eaada79256b09ca27b73412b096267918035fc04a80"
+          }
         }
       ],
       "verdicts": [
@@ -143895,13 +143952,26 @@
             "by": "server",
             "mac": "57da3f872f36f6a3330955902ffd1951b6bdd28b22419983f1b7d4a840b485b4"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: coverage only grows with the new journey.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5024"
+          ],
+          "recorded_at": "2026-11-29T04:37:22.411677022Z",
+          "seal": {
+            "by": "server",
+            "mac": "6507ef9cf58bc4e79756c649909621ec7c91783773eba2001f5b87cea05ad1b1"
+          }
         }
       ],
       "created_at": "2026-11-25T22:16:52.093619619Z",
-      "updated_at": "2026-11-25T22:19:35.617180516Z",
+      "updated_at": "2026-11-29T04:37:22.411677022Z",
       "seal": {
         "by": "server",
-        "mac": "529cca9a7ef7f7d91e06bf93c0ea268cc841c146a05b394093b17d1208fa1b6f"
+        "mac": "61ad4676526c00b8f72b757846f2a7adfbe71d951cbaec7525dc7b35230d4653"
       }
     },
     {
@@ -144428,6 +144498,18 @@
             "by": "server",
             "mac": "bfcc18fe3008d94c7a1817f2fac9f485d0a81eae46f2e399b6e18f1381a142b8"
           }
+        },
+        {
+          "id": "EVD-5025",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/nav.rs:1-20; git diff origin/main..HEAD -- tests/ui_e2e/nav.rs",
+          "summary": "The claim describes the #989 PR's test list. This PR only adds one import line (line 12) and one new test; the claim was true of its own PR and nothing here contradicts it. The anchor reads changed because of the line shift.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T04:37:17.961039869Z",
+          "seal": {
+            "by": "server",
+            "mac": "43bf74f68c2c9d8c40c7ac04289470c54ff0d42153f5f8c2042f275e784ee8c9"
+          }
         }
       ],
       "verdicts": [
@@ -144443,13 +144525,26 @@
             "by": "server",
             "mac": "227af99d46313efd4495b535467fbbcef2d5f998cfae3c660e4981b2440de676"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 29f9f0f9: the claim describes the #989 PR's own test list, which this PR does not alter (it adds one import and one new test); EVD-2225 still holds for that PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-2225"
+          ],
+          "recorded_at": "2026-11-29T04:59:57.030708215Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cc8b5da20e1004976a5cfcde9067b7577469252bf808f9e9d1960433f4c1be1"
+          }
         }
       ],
       "created_at": "2026-11-25T22:16:52.093619619Z",
-      "updated_at": "2026-11-25T22:19:36.295553286Z",
+      "updated_at": "2026-11-29T04:59:57.030708215Z",
       "seal": {
         "by": "server",
-        "mac": "ae9fa4f295dadb326535a9c8e0831c7b2bb8b6e635057739dcc97da3b55f37f2"
+        "mac": "5abc4be08dfd89247690df76cb9164ac54644bc4ce75f231c8711a397bbfde5a"
       }
     },
     {
@@ -252055,6 +252150,1381 @@
       "seal": {
         "by": "server",
         "mac": "c86e0489e148f0535b992a04fcca1c719891e7e644f256e7ccf901eac0faab0d"
+      }
+    },
+    {
+      "id": "CLM-2887",
+      "statement": "Issue #1059 is resolved: a ui_e2e journey checks the full sidebar for a non-admin account session",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1059 (ui_e2e: no journey checks the full sidebar for a non-admin account session)",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/nav.rs"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5022",
+          "kind": "analysis",
+          "locator": "children of CLM-2887",
+          "summary": "All issue requirements (sign-in, order/set, Administer absent, shell.js match, real wait, src unchanged) are supported and the journey passes in the first full test pass. Open: the test, test-ui and mcpjam gates are unfinished or absent, and the #1237 attribution is unproven. Both are PR-description statements, not issue requirements.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T04:36:40.172051087Z",
+          "seal": {
+            "by": "server",
+            "mac": "959a869bda4bfd6438a3935e8c369309d5a26bde1daa69b2a1756a77a303b778"
+          }
+        },
+        {
+          "id": "EVD-5030",
+          "kind": "analysis",
+          "locator": "children of CLM-2887",
+          "summary": "At head 29f9f0f9 every child is supported, including the three gate claims and the reworded #1237 claim; the second commit changes a comment only, so the earlier supported children still hold.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:59:10.120158577Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8db8f684b21d0e05bc2c460859bf7b0aee392c4d34df1c67d743189bd6c5973"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Issue requirements are met, but children for the test, test-ui and mcpjam gates and the #1237 attribution are not_enough_info. Fix: let the test gate finish, run test-ui and mcpjam to completion, and reword the #1237 statement in the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5022"
+          ],
+          "recorded_at": "2026-11-29T04:36:45.965194763Z",
+          "seal": {
+            "by": "server",
+            "mac": "d63f809f8c975cb0f4dc5f2cce57df86d908fe29aa644dda9bb01b669c1dbd53"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported at head 29f9f0f9, including the gate claims and the reworded wait explanation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5030"
+          ],
+          "recorded_at": "2026-11-29T04:59:47.924358916Z",
+          "seal": {
+            "by": "server",
+            "mac": "a93f7777f55cc53968dd63866d97fd6201b80b8c9b912634cb8ffbfe561e8d8d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:59:47.924358916Z",
+      "seal": {
+        "by": "server",
+        "mac": "5b7ed49e762ebb69b2c781c57743c80cadac890de02a0239f3923f8a66287677"
+      }
+    },
+    {
+      "id": "CLM-2888",
+      "statement": "tests/ui_e2e/nav.rs has a journey that signs in as a non-admin user by password sign-in, as self_service.rs does (ui.sign_in_password with the self_service EMAIL/PASSWORD on a login_server with a Read member)",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1059: 'signs in as a non-admin user (as self_service.rs does)'; PR body: 'signs in as a non-admin account user (password sign-in, as self_service.rs does)'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/nav.rs",
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5003",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/nav.rs:141-147; tests/ui_e2e/self_service.rs:294",
+          "summary": "Journey starts login_server(), member(&server, Access::Read) (alice, read on main) and calls ui.sign_in_password(EMAIL, PASSWORD) with the self_service.rs constants; self_service.rs journeys call the same helper (line 294, 326, 346).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/nav.rs",
+              "lines": {
+                "start": 141,
+                "end": 147
+              },
+              "commit": "e2a6702cfd987b344928135b190b894643b1c07e"
+            }
+          },
+          "recorded_at": "2026-11-29T04:36:03.531046629Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbaf5e61607afc1c41ea36f5aa3478af60e90feb8f4c43ab03dec9dc9e33301c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "nav.rs:141-147 uses login_server, member(Read) and ui.sign_in_password with the self_service constants.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5003"
+          ],
+          "recorded_at": "2026-11-29T04:36:31.782174508Z",
+          "seal": {
+            "by": "server",
+            "mac": "23bceb46fbfbeece315c29447099e9b2114ef639de54405113444238c8562a64"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:31.782174508Z",
+      "seal": {
+        "by": "server",
+        "mac": "ea7eb1bebd304b135150e2c7bae22d43cac6f45b5cdaeb9dcfbe36d409c884b6"
+      }
+    },
+    {
+      "id": "CLM-2889",
+      "statement": "The journey asserts the sidebar's exact group order and visible link set: search box; Catalogs (Browse, Recent changes, Import & export); Records (Findings, Runs, Changesets, Audit, Unlocks); Your account (My keys, My grants, Account, Catalogs)",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'asserts: search box; Catalogs (Browse, Recent changes, Import & export); Records (Findings, Runs, Changesets, Audit, Unlocks); Your account (My keys, My grants, Account, Catalogs)'; issue: asserts the sidebar's group order and link set, including Catalogs present",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/nav.rs"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5004",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/nav.rs:147-174",
+          "summary": "expected array lists [search], Catalogs, Browse, Recent changes, Import & export, Records, Findings, Runs, Changesets, Audit, Unlocks, Your account, My keys, My grants, Account, Catalogs, in that order; compared via poll_eval then assert_eq! against the SIDEBAR probe (an ordered list of visible search/label/link texts), so order and the exact set are both checked. Matches the PR body list.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/nav.rs",
+              "lines": {
+                "start": 147,
+                "end": 174
+              },
+              "commit": "e2a6702cfd987b344928135b190b894643b1c07e"
+            }
+          },
+          "recorded_at": "2026-11-29T04:36:03.711000555Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ded6561abd51decd362c37d6654dcc98d342e84d6e54a4b444dc8eb01ed7882"
+          }
+        },
+        {
+          "id": "EVD-5005",
+          "kind": "test",
+          "locator": "target/i1059-logs/test.log:3822 and :7771 (cargo nextest, same-store and separate-store modes)",
+          "summary": "The new journey reports PASS in both nextest passes of the test gate (4.3 s and 4.2 s), and the first pass summary says 3903 tests run: 3903 passed; so the asserted list equals what the console actually draws.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:36:03.879375878Z",
+          "seal": {
+            "by": "server",
+            "mac": "db67d171c68b4bd970f76d2a74f71d0ba50d4951c8a2e11e83e4fd963a8b2e35"
+          }
+        },
+        {
+          "id": "EVD-5032",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/nav.rs:147-175 at 29f9f0f9; git diff e2a6702c..HEAD",
+          "summary": "The only change since e2a6702c is a comment reword inside the range (4 comment lines replacing 3); the expected array and the poll_eval/assert_eq! calls are identical. test.log:3822/:7793 and test-ui.log:170 show the journey passing at this head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/nav.rs",
+              "lines": {
+                "start": 147,
+                "end": 175
+              },
+              "commit": "29f9f0f9195a0192a65e6eccb4e5efca31e67c01"
+            }
+          },
+          "recorded_at": "2026-11-29T04:59:35.716311498Z",
+          "seal": {
+            "by": "server",
+            "mac": "597e12f4f9d304efd0b33f87d7c0f8f9a47496874c3247ebbc199ec0425a2330"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The ordered expected list matches the claim text exactly and the journey passed twice in the test gate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5004",
+            "EVD-5005"
+          ],
+          "recorded_at": "2026-11-29T04:36:31.961302598Z",
+          "seal": {
+            "by": "server",
+            "mac": "fbb2f017449ad1d889ecfabc4b8ff5d02ef922ab7fbc5fa098f9ccffb5886980"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 29f9f0f9: comment-only change, list unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5032"
+          ],
+          "recorded_at": "2026-11-29T04:59:46.901533725Z",
+          "seal": {
+            "by": "server",
+            "mac": "674d080840c815836d86b6f37dd3ec9b3841f0f4e40a2c4205858595a3079d2a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:59:46.901533725Z",
+      "seal": {
+        "by": "server",
+        "mac": "aaa550b4ae79d1577dabe95956e5c2359b79b06977d51483739c14d9a112c13b"
+      }
+    },
+    {
+      "id": "CLM-2890",
+      "statement": "The journey asserts the Administer group is absent for the non-admin account session",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1059: 'Administer absent'; PR body: 'no Administer group'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/nav.rs"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5006",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/nav.rs:174-176",
+          "summary": "The exact-list assert_eq! contains neither the Administer label nor its links (API keys, Users, Teams, Stores, Settings), and a separate assert!(!ui.page.is_visible(\\\"[data-need=admin]\\\")) checks the Administer group (index.html:59) is hidden.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/nav.rs",
+              "lines": {
+                "start": 174,
+                "end": 176
+              },
+              "commit": "e2a6702cfd987b344928135b190b894643b1c07e"
+            }
+          },
+          "recorded_at": "2026-11-29T04:36:04.052930875Z",
+          "seal": {
+            "by": "server",
+            "mac": "41a256b1d8bb4b143479cacb41ad737d19daec15c6f84b4c3d3c5f50d7297d52"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exact list excludes Administer and a visibility assertion on [data-need=admin] follows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5006"
+          ],
+          "recorded_at": "2026-11-29T04:36:32.138515019Z",
+          "seal": {
+            "by": "server",
+            "mac": "20ac367afdc2110bee9f2800da3923d88a237bf8c37f6ca0094cd65b0c64def3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:32.138515019Z",
+      "seal": {
+        "by": "server",
+        "mac": "5b3cf2a198c281b8e5581982c889a1bc00bd09686b41e4820912e2f35c8c6780"
+      }
+    },
+    {
+      "id": "CLM-2891",
+      "statement": "The journey's expected sidebar for an account session matches what src/http/ui/js/core/shell.js and index.html show for a read-level account session, and is consistent with the admin-key and read-key journeys in nav.rs (same SIDEBAR probe, same group labels and link texts)",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Task requirement: 'expected set is based on what shell.js shows for an account session and cross-checked against the existing admin-key and read-key journeys in nav.rs'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/nav.rs",
+        "src/http/ui/js/core/shell.js",
+        "src/http/ui/index.html"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5007",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/core/shell.js:63-67; src/http/ui/index.html:39-75; tests/ui_e2e/nav.rs:45-111",
+          "summary": "For a session with read access: audit shown (session), records shown (via audit), admin group hidden (store.can('admin') false), account group shown (session) with the session-only block (My keys, My grants, Account; Billing hidden unless brand sets it) plus Catalogs. index.html order Catalogs, Records(Findings, Runs, Changesets, Audit, Unlocks), Administer, Your account yields exactly the asserted list. The admin-key journey (nav.rs ~45-70) uses the same SIDEBAR probe with the same labels/texts and Unlocks, Catalogs; the read-key journey lists Records without Audit/Unlocks, consistent because shows('audit') needs a session or all-catalog admin.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/shell.js",
+              "lines": {
+                "start": 63,
+                "end": 67
+              },
+              "commit": "e2a6702cfd987b344928135b190b894643b1c07e"
+            }
+          },
+          "recorded_at": "2026-11-29T04:36:04.229616716Z",
+          "seal": {
+            "by": "server",
+            "mac": "3598cfdf9361eabca6c560a4047af54855ec16c72bdc70ab64901c0d8a333e69"
+          }
+        },
+        {
+          "id": "EVD-5021",
+          "kind": "analysis",
+          "locator": "children of CLM-2891",
+          "summary": "The only child (shell.js shows Audit and Unlocks to a session) is supported; together with the direct reading of shell.js and index.html it covers the expected set.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:36:40.005032977Z",
+          "seal": {
+            "by": "server",
+            "mac": "1305a65114344ee83c760dd726c8cb4b86d560810bd87fe85ba21f1782436a81"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Expected list derived from shell.js/index.html equals the asserted list and is consistent with the admin-key and read-key journeys.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5007",
+            "EVD-5021"
+          ],
+          "recorded_at": "2026-11-29T04:36:45.798174733Z",
+          "seal": {
+            "by": "server",
+            "mac": "68c1eeca1d0ac309f3651053a15097e57a2de86259b0605c192b3b910111cc3a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:45.798174733Z",
+      "seal": {
+        "by": "server",
+        "mac": "df06779a3d570045a21b389ac946fd6ed045a2d2186bc3c34a71fa8c1de2f296"
+      }
+    },
+    {
+      "id": "CLM-2892",
+      "statement": "shell.js shows Audit and Unlocks to any account session: shows('audit') is true when store.session is set, and shows('records') follows it",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'shell.js also shows Audit and Unlocks to any account session (shows(\\'audit\\') is true when store.session is set)'",
+      "derived_from": [
+        "CLM-2891"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5008",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/shell.js:64-65",
+          "summary": "shows('audit') returns canAdministerPeople() || !!store.session, so true for any session; shows('records') returns shows('audit') || admin, so true as well. index.html:52-56 gates Audit and Unlocks on those needs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/shell.js",
+              "lines": {
+                "start": 64,
+                "end": 65
+              },
+              "commit": "e2a6702cfd987b344928135b190b894643b1c07e"
+            }
+          },
+          "recorded_at": "2026-11-29T04:36:04.406892479Z",
+          "seal": {
+            "by": "server",
+            "mac": "7fd4a8fcbf07724278740aef8a845652a28a4e515fcfccac4afd61c314b25888"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "shell.js:64-65 read directly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5008"
+          ],
+          "recorded_at": "2026-11-29T04:36:32.313735629Z",
+          "seal": {
+            "by": "server",
+            "mac": "575c33ff20f7ad0c54e7fed9725985e75f7d53481433fe4eb23cf484324f0ba8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:32.313735629Z",
+      "seal": {
+        "by": "server",
+        "mac": "f8b8625433ed670e622dd2415a0c517f738a7cc38c7ef79cd52541c1defb36fc"
+      }
+    },
+    {
+      "id": "CLM-2893",
+      "statement": "The journey waits for the sidebar to settle with a real polled wait (ui.poll_eval comparing the whole sidebar), not a fixed sleep",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Task requirement: 'waits for the sidebar to settle with a real wait (never a fixed sleep)'; PR body: 'waits for the whole expected sidebar with a polled comparison (no fixed sleep)'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/nav.rs",
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5009",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/nav.rs:166-174; tests/ui_e2e/harness.rs:489-498; git grep sleep tests/ui_e2e/nav.rs",
+          "summary": "The journey calls ui.poll_eval on a JS predicate that compares the whole sidebar to the expected list; poll_eval/poll loops until true or the WAIT deadline (50 ms retry, panics on timeout). The sidebar journey contains no sleep call (grep of nav.rs for sleep returned nothing).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/nav.rs",
+              "lines": {
+                "start": 166,
+                "end": 174
+              },
+              "commit": "e2a6702cfd987b344928135b190b894643b1c07e"
+            }
+          },
+          "recorded_at": "2026-11-29T04:36:04.572978352Z",
+          "seal": {
+            "by": "server",
+            "mac": "8da97cfcd24dc8dafaf00a42bbb63a5d8a18a4f135405b7659d7f0a614bebc0c"
+          }
+        },
+        {
+          "id": "EVD-5033",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/nav.rs:166-175 at 29f9f0f9",
+          "summary": "Still a ui.poll_eval over the whole-sidebar comparison followed by assert_eq!; only the preceding comment changed. No sleep in the journey.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/nav.rs",
+              "lines": {
+                "start": 166,
+                "end": 175
+              },
+              "commit": "29f9f0f9195a0192a65e6eccb4e5efca31e67c01"
+            }
+          },
+          "recorded_at": "2026-11-29T04:59:35.881111342Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef2737d717bbcda3f18baeff8f0c5e49470b8ff098e1e8da2d027e84e085e7bc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "poll_eval polls the full-sidebar predicate with a deadline; no sleep in the journey.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5009"
+          ],
+          "recorded_at": "2026-11-29T04:36:32.487379082Z",
+          "seal": {
+            "by": "server",
+            "mac": "13701c08e33c0cc73b29e5ce097df5114b27468740befced434315cb9e0ded60"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 29f9f0f9: poll_eval wait unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5033"
+          ],
+          "recorded_at": "2026-11-29T04:59:47.128189606Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9c661e817c4317d129fa0488aaed411829c5078d8bb4a5455355b662ec1200a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:59:47.128189606Z",
+      "seal": {
+        "by": "server",
+        "mac": "859e120cc11a53814744a5ab5bd1cd52e94f179eba76bfe9e09822ecffd81e34"
+      }
+    },
+    {
+      "id": "CLM-2894",
+      "statement": "The wait is needed because of the login boot race tracked as #1237",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'because of the login boot race (#1237)'",
+      "derived_from": [
+        "CLM-2893"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/nav.rs"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The PR body no longer says the wait is needed because of #1237; replaced by a claim for the reworded statement.",
+        "retired_at": "2026-11-29T04:59:18.268353621Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5010",
+          "kind": "analysis",
+          "locator": "gh issue view 1237; src/http/ui/js/core/shell.js:31-33",
+          "summary": "Issue #1237 exists and is about Ui::login returning before the boot route has rendered the default view, not about the sidebar groups being drawn. shell.js does toggle [data-need] only after whoami loads, which explains why a wait is needed, but nothing records that the boot race (#1237) draws the groups twice. The attribution is unproven.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T04:36:04.743684866Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3509431346224182c2c091c1915b8db5e6552b14879b552a8220622daba7e27"
+          }
+        },
+        {
+          "id": "EVD-5026",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/nav.rs:166-170 at 29f9f0f9; pr-1059-draft.md Changes bullet 2",
+          "summary": "The comment and PR body now say the groups are drawn only once the identity has loaded (refreshIdentity in shell.js, which toggles [data-need] after whoami) and cite #1237 only as related. That matches shell.js and no longer claims #1237 causes a double draw.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/nav.rs",
+              "lines": {
+                "start": 166,
+                "end": 170
+              },
+              "commit": "29f9f0f9195a0192a65e6eccb4e5efca31e67c01"
+            }
+          },
+          "recorded_at": "2026-11-29T04:59:09.486535075Z",
+          "seal": {
+            "by": "server",
+            "mac": "8619fdec05770a3f9be4595cd2b78a3b8ddc4ca67af21ef54728b6f527d2cbb0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "#1237 is a real open issue about the login boot race, but it concerns the default view render, and nothing shows the sidebar groups are drawn twice because of it. Fix: reword the PR body to say the wait is needed because [data-need] groups appear only after whoami loads (shell.js refreshIdentity), and cite #1237 only as related.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5010"
+          ],
+          "recorded_at": "2026-11-29T04:36:32.652474792Z",
+          "seal": {
+            "by": "server",
+            "mac": "f36e74a87fdc201406fde1220d99c676edb60d0e80feedb253c3bc28596c0cd5"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:59:18.268353621Z",
+      "seal": {
+        "by": "server",
+        "mac": "5ac23878829c357d4da9e8ea7f7441d1d30c438052d5f58d16f9d0f3f3b224ee"
+      }
+    },
+    {
+      "id": "CLM-2895",
+      "statement": "The PR makes no change to the console (nothing under src/ is changed)",
+      "kind": "constraint",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Task requirement: 'the console (src/) is not changed'; PR body: 'No change to the console.'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "src/"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5011",
+          "kind": "log",
+          "locator": "git diff origin/main..HEAD --name-only; git diff origin/main..HEAD -- src | wc -c",
+          "summary": "The range changes two files only: changelog/20261129T042447Z-issue-1059-nonadmin-sidebar.md and tests/ui_e2e/nav.rs. The diff restricted to src/ is 0 bytes; the working tree is clean and target/i1059-logs/shell.orig.js is identical to src/http/ui/js/core/shell.js.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "zzz-no-such-src-change",
+              "scope": [
+                "src"
+              ],
+              "hits": 0,
+              "commit": "e2a6702cfd987b344928135b190b894643b1c07e"
+            }
+          },
+          "recorded_at": "2026-11-29T04:36:04.930903475Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a80f1e415c90ee0ba1ad7d7ee5f75babac65d36580017e8dd77234aab77d0bb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The range touches only nav.rs and a changelog file; src diff is empty.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5011"
+          ],
+          "recorded_at": "2026-11-29T04:36:32.817893605Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f557925b3d966d7c394358e6e09a5efd5fe404a0ef7658834720b2ae93b48fb"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:32.817893605Z",
+      "seal": {
+        "by": "server",
+        "mac": "45ffa9051b87208a6e1aa715802628f0895ba62ec761a457ce8a326902186cc8"
+      }
+    },
+    {
+      "id": "CLM-2896",
+      "statement": "Temporarily editing shell.js so the 'account' need is false for a session made the new journey fail, and the edit was reverted",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'Two temporary edits to shell.js each made the new journey fail, then were reverted: (a) account need false for a session'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/shell.js",
+        "tests/ui_e2e/nav.rs"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5012",
+          "kind": "log",
+          "locator": "target/i1059-logs/mutation-a.diff; target/i1059-logs/mutA.log:12-27",
+          "summary": "mutation-a.diff changes shell.js line 66 to return !store.session && store.can('admin'). mutA.log (gate narrow, exit 101) shows the new journey FAILED, timing out waiting for the full expected sidebar. By analysis a read account session then loses the Your account group, so the list differs. shell.js at head equals shell.orig.js, so the edit was reverted. mutA.log and mutB.log differ in thread ids and timestamps, so they are separate runs.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:36:05.103129805Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8821be317baa59c2a62335fcba4493d724cd3d0060a9ddb1fa3b8976a41e7ca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff and failing log agree; shell.js at head matches the saved original. Evidence is the logs, which I did not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5012"
+          ],
+          "recorded_at": "2026-11-29T04:36:32.991633148Z",
+          "seal": {
+            "by": "server",
+            "mac": "eef7b6f8c7fc66e25ad3c414a8863a197a7aeee293927eaa1d46e1e761a7eb38"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:32.991633148Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae577cee7668be4422704848121b886ab1f0db43c2c669fdbe72db2350debf8b"
+      }
+    },
+    {
+      "id": "CLM-2897",
+      "statement": "Temporarily editing shell.js so the 'admin' need is true for everyone made the new journey fail, and the edit was reverted",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'Two temporary edits to shell.js each made the new journey fail, then were reverted: ... (b) admin need true for everyone'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/shell.js",
+        "tests/ui_e2e/nav.rs"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5013",
+          "kind": "log",
+          "locator": "target/i1059-logs/mutation-b.diff; target/i1059-logs/mutB.log:12-27",
+          "summary": "mutation-b.diff adds `if (need === 'admin') return true;` to shows(). mutB.log (gate narrow, exit 101) shows the new journey FAILED with the sidebar-wait timeout; by analysis Administer and its links would then appear in the sidebar. shell.js at head equals shell.orig.js, so the edit was reverted. Note the failure surfaces as a poll timeout, not the assert_eq diff.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:36:05.261069571Z",
+          "seal": {
+            "by": "server",
+            "mac": "9aa28076362cd0d066ca64207780df9c1e9a1f85a9f3f2c42a5d55abfa5acf94"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff and failing log agree; shell.js at head matches the saved original. Evidence is the logs, which I did not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5013"
+          ],
+          "recorded_at": "2026-11-29T04:36:33.163831703Z",
+          "seal": {
+            "by": "server",
+            "mac": "22d354bff6c25b419ecc647212b0f2b658aa20baf79e45a24e3896b7bd8a5cc5"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:33.163831703Z",
+      "seal": {
+        "by": "server",
+        "mac": "94dcea43c2f9dbe282031f723ba896a3975eaadb0ffbe1104c8557596668ab6c"
+      }
+    },
+    {
+      "id": "CLM-2898",
+      "statement": "A changelog entry for the change is added under changelog/",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'Changelog entry added.'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "changelog/20261129T042447Z-issue-1059-nonadmin-sidebar.md"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5014",
+          "kind": "inspection",
+          "locator": "changelog/20261129T042447Z-issue-1059-nonadmin-sidebar.md",
+          "summary": "The file exists in the commit, is dated and timestamped in its name, and describes the new journey.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T042447Z-issue-1059-nonadmin-sidebar.md",
+              "commit": "e2a6702cfd987b344928135b190b894643b1c07e"
+            }
+          },
+          "recorded_at": "2026-11-29T04:36:05.430094088Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c66d44147e93604efe55ceb41cd7e4f4aa63026b7fa7b3c74aa6de39f33ee9d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog file present in the commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5014"
+          ],
+          "recorded_at": "2026-11-29T04:36:33.374829842Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbf27fc6cacb775f1fabe3394eb0678fb5fa7d4ca0d44edd673f5c5e9d1cdb55"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:33.374829842Z",
+      "seal": {
+        "by": "server",
+        "mac": "0b0b09a05dcc676e87bb69ba6188d49c9236b9df7b0ffc5677279f32447f8cce"
+      }
+    },
+    {
+      "id": "CLM-2899",
+      "statement": "The fmt gate passed on the change",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'Gates: fmt, lint, dylint, test, test-ui, mcpjam'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "target/i1059-logs/fmt.log"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5015",
+          "kind": "log",
+          "locator": "target/i1059-logs/fmt.log",
+          "summary": "cargo fmt --all --check; gate.sh: fmt ran 1 s (exit 0).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:36:05.612473454Z",
+          "seal": {
+            "by": "server",
+            "mac": "295f9bb14bc4fff65fa15e8aee933536dc9419a9503d7e9c81b7f5e9ead85ba3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "fmt.log ends with exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5015"
+          ],
+          "recorded_at": "2026-11-29T04:36:33.684722442Z",
+          "seal": {
+            "by": "server",
+            "mac": "a62d38c53a59bcb78ee49dec95b26cebfa39bcfb336ee9be92271d9e38d5225f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:33.684722442Z",
+      "seal": {
+        "by": "server",
+        "mac": "c96286e7939936614d33126c307748be7b847c4a1109e951baf776e57ced3b99"
+      }
+    },
+    {
+      "id": "CLM-2900",
+      "statement": "The lint gate passed on the change",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'Gates: fmt, lint, dylint, test, test-ui, mcpjam'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "target/i1059-logs/lint.log"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5016",
+          "kind": "log",
+          "locator": "target/i1059-logs/lint.log",
+          "summary": "check-js (72 files parse), clippy --all-targets -D warnings, cargo doc -D warnings all finished; gate.sh: lint ran 97 s (exit 0).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:36:05.785037117Z",
+          "seal": {
+            "by": "server",
+            "mac": "e367b6a3fbdcb4e2bd1cd279f13736f72bcb1c1101a032949dc188791285ce94"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "lint.log ends with exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5016"
+          ],
+          "recorded_at": "2026-11-29T04:36:33.960955864Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cbf2ceb171c8cfa8836b2e4e6172216ef101af3568af9cce714f0004671ada5"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:33.960955864Z",
+      "seal": {
+        "by": "server",
+        "mac": "ee0e905c1c04673a0977603bc519f9d49c9b0154b04f14f67144e337af45e8af"
+      }
+    },
+    {
+      "id": "CLM-2901",
+      "statement": "The dylint gate passed on the change",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'Gates: fmt, lint, dylint, test, test-ui, mcpjam'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "target/i1059-logs/dylint.log"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5017",
+          "kind": "log",
+          "locator": "target/i1059-logs/dylint.log (last line)",
+          "summary": "gate.sh: dylint waited 0 s for the lock, ran 90 s (exit 0).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:36:05.950432506Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8f5b4f8a997e85722292ed7f6ccd21f89765f8f64a12312afccb24028d8fc3a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "dylint.log ends with exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5017"
+          ],
+          "recorded_at": "2026-11-29T04:36:34.250696634Z",
+          "seal": {
+            "by": "server",
+            "mac": "8894c603f116277735bcbe7137905025429e700e305dcf91df56be85444a9b61"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:36:34.250696634Z",
+      "seal": {
+        "by": "server",
+        "mac": "6848918629d5349b606f6cb9b251a4d9acca2bdda12219282f05e9a91efc31ad"
+      }
+    },
+    {
+      "id": "CLM-2902",
+      "statement": "The test gate passed on the change",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'Gates: fmt, lint, dylint, test, test-ui, mcpjam'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "target/i1059-logs/test.log"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5018",
+          "kind": "log",
+          "locator": "target/i1059-logs/test.log:4036 and tail; ps: tools/agentic/gate.sh test still running",
+          "summary": "The test gate runs nextest twice (OKF_TEST_STORE same, then separate). The first pass printed 'Summary 3903 tests run: 3903 passed (1 slow), 20 skipped' and doc-tests 30 passed. The second pass was at 3837/3903 with no failures when I looked, and no 'gate.sh: test ... (exit N)' line exists: the gate is unfinished (process still alive). The log started before the commit was made, though src and test content is identical.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T04:36:06.134256530Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab2c387d7412812acf73623a799306090c6619e4f2d407d917965572d56f2c87"
+          }
+        },
+        {
+          "id": "EVD-5027",
+          "kind": "log",
+          "locator": "target/i1059-logs/test.log:4035, :7610-7621, :7676, :8004, :8043",
+          "summary": "Pass 1: 3903 passed. Pass 2: 3903 passed (1 flaky). The one flaky is tls::verify_full_connects_encrypted_to_a_server_its_ca_signed: TRY 1 FAIL at line 7610 (the 'test result: FAILED ... 538 filtered out' at 7621 is that try's own output), TRY 2 PASS at 7676. The new journey passed in both passes (lines 3822, 7793). Final line: gate.sh test ran 280 s (exit 0). The flaky test is unrelated to the sidebar; the repo records it as #1213.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:59:09.644275238Z",
+          "seal": {
+            "by": "server",
+            "mac": "88025f38872a200096b9089843a7f0fdfa5db26392721ebe6682d68c38caef23"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The test gate had not finished: first nextest pass 3903/3903 passed, second pass still running with no exit line. Fix: wait for 'gate.sh: test ... (exit 0)' in target/i1059-logs/test.log, then state the gate result in the PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5018"
+          ],
+          "recorded_at": "2026-11-29T04:36:34.447123740Z",
+          "seal": {
+            "by": "server",
+            "mac": "76fe6a8363d1d96ebf608dd9c25f29ddd06aa162f1030a60594b47ff1fe72424"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Both nextest passes ran all 3903 tests and passed; the single flaky test (tls verify_full, #1213, unrelated to the sidebar) failed try 1 and passed try 2, and the gate exited 0. The 'FAILED ... 538 filtered out' line is that try's own output. The exit 0 stands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5027"
+          ],
+          "recorded_at": "2026-11-29T04:59:47.451999736Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c798550d9bbe66f5c4dbb31dd20fcb642dc1ebf3b517b950af48d34262822aa"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:59:47.451999736Z",
+      "seal": {
+        "by": "server",
+        "mac": "e43b6f5da58347496c30cf8f7869792d0d3ca840eb0b371468612677eeb63fb3"
+      }
+    },
+    {
+      "id": "CLM-2903",
+      "statement": "The test-ui gate passed on the change",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'Gates: fmt, lint, dylint, test, test-ui, mcpjam'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "tests/ui_e2e"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5019",
+          "kind": "log",
+          "locator": "ls target/i1059-logs (no test-ui.log)",
+          "summary": "No test-ui gate log exists in target/i1059-logs, so no finished log can show the gate passed.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T04:36:06.316928248Z",
+          "seal": {
+            "by": "server",
+            "mac": "98338925350e553a31ea9f74180879db809aa01cae065f83c1529b19ddbf4cd6"
+          }
+        },
+        {
+          "id": "EVD-5028",
+          "kind": "log",
+          "locator": "target/i1059-logs/test-ui.log:170, :355, :357",
+          "summary": "The new journey is 'ok' (line 170); 'test result: ok. 346 passed; 0 failed; 1 ignored'; gate.sh test-ui ran 707 s (exit 0).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:59:09.805942473Z",
+          "seal": {
+            "by": "server",
+            "mac": "6085441df8a5d61ebb81ca2782b474e766de058fa81894c0957947840d74d856"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "No finished test-ui log exists. Fix: run tools/agentic/gate.sh test-ui to completion, keep its log, and confirm exit 0 before the PR says it passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5019"
+          ],
+          "recorded_at": "2026-11-29T04:36:34.609513387Z",
+          "seal": {
+            "by": "server",
+            "mac": "783ab6b3ac946249ab090ed240281c083e69e049dc18729a09928937bd7db3c5"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "test-ui: 346 passed, 0 failed, exit 0, new journey ok.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5028"
+          ],
+          "recorded_at": "2026-11-29T04:59:47.604948119Z",
+          "seal": {
+            "by": "server",
+            "mac": "c9ceb63cc8cc0232c9ebb8914e83ab88e505c69db3fe4350da9519eb09c358f0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:59:47.604948119Z",
+      "seal": {
+        "by": "server",
+        "mac": "c26d501ddd1b187100184219070b9cf179ddeee8668fd268d66c74d44ce3d6d0"
+      }
+    },
+    {
+      "id": "CLM-2904",
+      "statement": "The mcpjam gate passed on the change",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'Gates: fmt, lint, dylint, test, test-ui, mcpjam'",
+      "derived_from": [
+        "CLM-2887"
+      ],
+      "artifacts": [
+        "tests/mcpjam"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5020",
+          "kind": "log",
+          "locator": "ls target/i1059-logs (no mcpjam.log)",
+          "summary": "No mcpjam gate log exists in target/i1059-logs, so no finished log can show the gate passed.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T04:36:06.475771478Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9fd056b10680178658515b98d3b6216da1ab8d8539aa973aa6e372afa596127"
+          }
+        },
+        {
+          "id": "EVD-5029",
+          "kind": "log",
+          "locator": "target/i1059-logs/mcpjam.log:72-77",
+          "summary": "Test Files 6 passed (6), Tests 47 passed (47); gate.sh mcpjam ran 73 s (exit 0).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:59:09.966887246Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b15fe8cc9fa31dd2f43d8af2a344dfed7096be0cde6025c09860a8e32e6589d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "No finished mcpjam log exists. Fix: run tools/agentic/gate.sh mcpjam to completion, keep its log, and confirm exit 0 before the PR says it passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5020"
+          ],
+          "recorded_at": "2026-11-29T04:36:34.773813813Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf38aa5ce6696fae05434ac3f6b394f07a7886dca6ffe3d712f1104448500f24"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "mcpjam: 47/47 tests passed, exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5029"
+          ],
+          "recorded_at": "2026-11-29T04:59:47.765495505Z",
+          "seal": {
+            "by": "server",
+            "mac": "47dc27965b23d3b2f45c489025682a5b5ec34f4517eb445c89f7760ddec0aca7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:35:21.942246481Z",
+      "updated_at": "2026-11-29T04:59:47.765495505Z",
+      "seal": {
+        "by": "server",
+        "mac": "978dbecbdc5a46c45d52b27c0dc86aaf4e2b1fc72cfe2075301b812305147a6c"
+      }
+    },
+    {
+      "id": "CLM-2905",
+      "statement": "The sidebar groups are drawn only after the identity has loaded (refreshIdentity in shell.js), which is why the journey polls for the sidebar; #1237 is related but not the stated cause",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'because the sidebar groups are drawn only after the identity loads (refreshIdentity in shell.js); the login boot race (#1237) is related.'",
+      "derived_from": [
+        "CLM-2893"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/nav.rs",
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1059"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5031",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/shell.js:11-45; src/http/ui/index.html:52-67; tests/ui_e2e/nav.rs:166-170",
+          "summary": "refreshIdentity awaits session, whoami and labels, then sets el.hidden for every [data-need] element; index.html marks those groups hidden by default, so they appear only after identity loads. The nav.rs comment says this and cites #1237 as related only; the PR body matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/shell.js",
+              "lines": {
+                "start": 11,
+                "end": 39
+              },
+              "commit": "29f9f0f9195a0192a65e6eccb4e5efca31e67c01"
+            }
+          },
+          "recorded_at": "2026-11-29T04:59:22.979604770Z",
+          "seal": {
+            "by": "server",
+            "mac": "45bb87a3f539fa8dfdd080e629ce911f0c788c6894c4b3e77df149f4ee290a73"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "refreshIdentity unhides [data-need] groups only after whoami loads, and the reworded text claims no more than that.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5031"
+          ],
+          "recorded_at": "2026-11-29T04:59:47.288655932Z",
+          "seal": {
+            "by": "server",
+            "mac": "84f68aef1c3cf82666239320c3b5a7e7c5530905c8088a020c4fa6d06df25515"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:59:18.422119654Z",
+      "updated_at": "2026-11-29T04:59:47.288655932Z",
+      "seal": {
+        "by": "server",
+        "mac": "617fff9287b8b51d1c54b7bfd7435517a3dea37a603e3f99a0f49e1c7e554607"
       }
     }
   ]

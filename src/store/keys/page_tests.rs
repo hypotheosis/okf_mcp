@@ -237,11 +237,18 @@ fn a_cursor_round_trips_and_only_one_this_server_gave_parses() {
         encode(&format!("[\"a\\u0000\",\"b\",1,\"c\",\"{DIGEST}\"]")),
         encode(&format!("[\"a\",\"b\",1,\"\\u0000\",\"{DIGEST}\"]")),
         // A time Postgres cannot hold.
-        encode(&format!("[\"a\",\"b\",9223372036854775807,\"c\",\"{DIGEST}\"]")),
-        encode(&format!("[\"a\",\"b\",-62167219200000001,\"c\",\"{DIGEST}\"]")),
+        encode(&format!(
+            "[\"a\",\"b\",9223372036854775807,\"c\",\"{DIGEST}\"]"
+        )),
+        encode(&format!(
+            "[\"a\",\"b\",-62167219200000001,\"c\",\"{DIGEST}\"]"
+        )),
         // A digest that is not 32 lowercase hex digits.
         encode("[\"a\",\"b\",1,\"c\",\"\"]"),
-        encode(&format!("[\"a\",\"b\",1,\"c\",\"{}\"]", DIGEST.to_uppercase())),
+        encode(&format!(
+            "[\"a\",\"b\",1,\"c\",\"{}\"]",
+            DIGEST.to_uppercase()
+        )),
         encode(&format!("[\"a\",\"b\",1,\"c\",\"{DIGEST}0\"]")),
         "A".repeat(5000),
     ];

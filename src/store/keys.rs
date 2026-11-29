@@ -1113,7 +1113,10 @@ fn id_digest(id: &str) -> String {
     )
 )]
 fn is_id_digest(digest: &str) -> bool {
-    digest.len() == 32 && digest.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    digest.len() == 32
+        && digest
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Where a keyset page of keys or grants starts: after the row it names, in
@@ -1166,7 +1169,13 @@ impl KeyCursor {
         )
     )]
     fn at(name: &str, actor: &str, micros: i64, id: &str) -> Self {
-        Self(prefix(name), prefix(actor), micros, prefix(id), id_digest(id))
+        Self(
+            prefix(name),
+            prefix(actor),
+            micros,
+            prefix(id),
+            id_digest(id),
+        )
     }
 
     /// The cursor as the client sees it: opaque unpadded base64url.
@@ -1267,8 +1276,10 @@ pub struct KeyFilter<'a> {
 // The order and the position use `left(name, 128)`, `left(actor, 128)`,
 // `left(id, 128)` ([`PAGE_PREFIX_CHARS`] characters) and `md5(id)`, as the
 // indexes do: see there. The order of the unpaged [`list`] is by the whole
-// text; the two differ only for a name, actor or id over 128 characters, and
-// then only among rows sharing their first 128 characters.
+// text; the two differ only for a name, actor or id over 128 characters: by
+// byte order only among rows sharing their first 128 characters, and under a
+// locale collation possibly also between two such long values whose prefixes
+// compare differently from the whole text.
 macro_rules! filtered {
     ($user:literal) => {
         concat!(

@@ -1120,13 +1120,12 @@ mod tests {
         let owners = walk(Some("legacy-owner")).await;
 
         // Assert: every row, once; the cursors of the long rows were followed.
-        let ids: std::collections::BTreeSet<String> =
-            sqlx::query_scalar("SELECT id FROM api_keys")
-                .fetch_all(&db.pool)
-                .await
-                .unwrap()
-                .into_iter()
-                .collect();
+        let ids: std::collections::BTreeSet<String> = sqlx::query_scalar("SELECT id FROM api_keys")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .collect();
         assert_eq!(ids.len(), 5);
         assert_eq!(
             seen.iter()

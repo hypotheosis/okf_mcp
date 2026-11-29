@@ -14,7 +14,7 @@ use serde::Deserialize;
 
 use crate::error::OkfError;
 use crate::mcp::context::ToolContext;
-use crate::mcp::{reply, OkfServer};
+use crate::mcp::{reply_write, OkfServer};
 use crate::okf::ops::{self, Split, DEFAULT_SPLIT_TYPE};
 use crate::write::{apply, WriteReport};
 
@@ -205,7 +205,7 @@ impl OkfServer {
         Parameters(params): Parameters<MoveConceptParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(move_concept(&ctx, params).await)
+        reply_write(move_concept(&ctx, params).await)
     }
 
     /// The `split_concept` tool.
@@ -232,7 +232,7 @@ impl OkfServer {
         Parameters(params): Parameters<SplitConceptParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(split_concept(&ctx, params).await)
+        reply_write(split_concept(&ctx, params).await)
     }
 
     /// The `delete_concept` tool.
@@ -263,7 +263,7 @@ impl OkfServer {
         Parameters(params): Parameters<DeleteConceptParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(delete_concept(&ctx, params).await)
+        reply_write(delete_concept(&ctx, params).await)
     }
 }
 

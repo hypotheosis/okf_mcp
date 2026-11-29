@@ -862,6 +862,27 @@ mod tests {
         assert!(describe("history").contains("index.md directly"));
     }
 
+    /// Issue #1164: only a missing document path gets the hint, never another missing thing.
+    #[test]
+    fn a_missing_changeset_or_revision_gets_no_parallel_create_hint() {
+        let unknown: Result<u32, OkfError> = Err(OkfError::UnknownChangeset {
+            changeset: "no-such".to_string(),
+        });
+        let revision: Result<u32, OkfError> = Err(OkfError::RevisionNotFound {
+            path: "/x.md".to_string(),
+            revision: 3,
+        });
+
+        for result in [reply_write(unknown), reply_write(revision)] {
+            let body = result.err().expect("an error result").structured_content;
+            let message = body.expect("body")["message"]
+                .as_str()
+                .expect("message")
+                .to_string();
+            assert!(!message.contains("retry"), "{message}");
+        }
+    }
+
     /// Issue #1162: a `NotFound` from a write tool says to retry after a parallel call.
     #[test]
     fn a_write_tools_not_found_hints_at_a_parallel_create() {

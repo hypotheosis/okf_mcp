@@ -13,6 +13,11 @@ use crate::telemetry::subscriber::split_event;
 #[derive(Debug, thiserror::Error)]
 pub enum OkfError {
     /// No concept or document at the given path.
+    ///
+    /// The subject is always a catalog document path: a tool's parallel-call hint
+    /// (`reply_write`, issue #1164) is added to this variant only. A missing thing that
+    /// is not a path in the catalog gets its own variant ([`OkfError::UnknownChangeset`],
+    /// [`OkfError::RevisionNotFound`]), never this one.
     #[error("{path}: no such concept or document")]
     NotFound {
         /// The path as the caller gave it (`/`-prefixed in the payload).
@@ -326,6 +331,18 @@ pub enum OkfError {
         /// The handle as given.
         changeset: String,
     },
+
+    /// The path has no such revision in its history (a `revert` target). Answered as
+    /// `NotFound` (same kind, same `path` text as before), but it is a different
+    /// variant so a tool's parallel-call hint never reaches it: a revision is read from
+    /// published history, which a parallel `create_concept` does not change.
+    #[error("{path} (revision {revision}): no such concept or document")]
+    RevisionNotFound {
+        /// The path, `/`-prefixed.
+        path: String,
+        /// The revision asked for.
+        revision: i32,
+    },
 }
 
 /// One file of an [`OkfError::Conflict`] (a record, so its fields are public).
@@ -390,7 +407,8 @@ impl OkfError {
         // `{ .. }` matches a variant whatever its fields hold. No `_` arm:
         // a new variant fails to compile here until it is given a name.
         match self {
-            OkfError::NotFound { .. } => "NotFound",
+            // Two variants answer as `NotFound`: clients keep one name for "missing".
+            OkfError::NotFound { .. } | OkfError::RevisionNotFound { .. } => "NotFound",
             OkfError::AlreadyExists { .. } => "AlreadyExists",
             OkfError::InvalidPath { .. } => "InvalidPath",
             OkfError::FrontmatterParse { .. } => "FrontmatterParse",
@@ -541,6 +559,9 @@ impl OkfError {
                 // `*noun` copies the `&'static str` out of the borrowed field.
                 body["noun"] = (*noun).into();
                 body["name"] = name.as_str().into();
+            }
+            OkfError::RevisionNotFound { path, revision } => {
+                body["path"] = format!("{} (revision {revision})", client_path(path)).into();
             }
             OkfError::UnknownChangeset { changeset } => {
                 body["changeset"] = changeset.as_str().into();
@@ -1148,6 +1169,25 @@ mod tests {
                             or at least once with replace_all",
                 "path": "/a.md",
                 "matches": 2,
+            })
+        );
+    }
+
+    /// Issue #1164: a missing revision answers as `NotFound`, with the path text it always had.
+    #[test]
+    fn a_missing_revision_is_not_found_with_the_revision_in_its_path() {
+        let missing = OkfError::RevisionNotFound {
+            path: "/infra/x.md".to_string(),
+            revision: 7,
+        };
+
+        assert_eq!(missing.kind(), "NotFound");
+        assert_eq!(
+            missing.to_json(),
+            serde_json::json!({
+                "error": "NotFound",
+                "message": "/infra/x.md (revision 7): no such concept or document",
+                "path": "/infra/x.md (revision 7)",
             })
         );
     }

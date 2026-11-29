@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3106,
+  "next_claim_seq": 3127,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "50d9c8466f5e20cf01d7eec6df6632b0d1240147277fe13ab508f88e4bc0eab4"
+    "mac": "822959646b4260a0f74cea3b5795b77dc290d5b8d8d7d3e70af3b7bda11dc3d4"
   },
-  "next_evidence_seq": 5392,
+  "next_evidence_seq": 5423,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6a9851d59649d90cfc3e13d1fcc407566181bfcc59fd4c121fa079494ab0d6a0"
+    "mac": "96d8c4cb7a2513193a89fe058fd9ddf213f12a7f31e699f09d32aaed076ffa09"
   },
   "claims": [
     {
@@ -270498,6 +270498,1635 @@
       "seal": {
         "by": "server",
         "mac": "aa365d9b449e65beaab16e896771f6ef069f54e77cdd20997ab1e8416b0ae5f2"
+      }
+    },
+    {
+      "id": "CLM-3106",
+      "statement": "The change to HEAD ba178106 implements the maintainer's decision on issue #267: OAuth grants' catalogs are editable by id (admin routes documented and tested, self-service route for own self-issued grants, narrow-only for admin-minted grants), with docs and changelog.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/267 (Decision, pgrace, 2026-11-20)",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5415",
+          "kind": "analysis",
+          "locator": "children of CLM-3106",
+          "summary": "All children are supported except CLM-3116 (admin edits are not audited with before/after catalogs and levels, decision point 6), so the decision is not fully implemented.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T18:30:41.206274601Z",
+          "seal": {
+            "by": "server",
+            "mac": "17e66d1dea987c9f176ecbbef7bd7ebb5a4fb939a9d28542acd89744483bbd3a"
+          }
+        },
+        {
+          "id": "EVD-5421",
+          "kind": "analysis",
+          "locator": "children of CLM-3106",
+          "summary": "At head 72649701 every decision point and required test is supported: CLM-3116 (admin audit before/after) is now supported, the other children were supported at ba178106 and the second commit touches only keys.rs audit details, two pub(crate) visibilities, docs and the changelog. Only the PR-body wording claim CLM-3125 is not_enough_info (non-blocking).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T18:42:50.775452619Z",
+          "seal": {
+            "by": "server",
+            "mac": "e717845d00c42be047f81d8b61d4a7dd226b6370bd7a03b15af53ae9e3843d61"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Child CLM-3116 is refuted: the admin edit path has no before/after catalogs-and-levels audit entry as decision point 6 requires. Fix: close the gap on the admin audit entries (src/store/keys.rs grant_by_id/ungrant_by_id) or get the maintainer to accept per-catalog entries, then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5415"
+          ],
+          "recorded_at": "2026-11-29T18:30:45.915032817Z",
+          "seal": {
+            "by": "server",
+            "mac": "bec03134d9f0722f7e558daad21ae226d8ef6330cb6c5c025ad15711b0c6706f"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The only refuted child is now supported; roll-up evidence cites the whole set.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5421"
+          ],
+          "recorded_at": "2026-11-29T18:42:59.815006944Z",
+          "seal": {
+            "by": "server",
+            "mac": "a76a0da30923726bf64f14869e54443df2e6ee491dbf28f445e3232b41752720"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:42:59.815006944Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae082fd4c787c0c0e3061616a42c16e11348e8b62e0f42620186bcc1df36bf30"
+      }
+    },
+    {
+      "id": "CLM-3107",
+      "statement": "Decision 1: PUT and DELETE /api/v1/keys/{id}/catalogs/{c} work for a grant (kind='oauth') and are tested with an OAuth grant, with the grant row taken in the same lock position as the self-service path.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #267 decision point 1",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/http/api/keys.rs",
+        "src/store/keys.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5392",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- an_admin_edits_a_grants_catalogs (1 passed); src/http/api/keys.rs:1559",
+          "summary": "Test creates an OAuth grant, PUTs a catalog and DELETEs another as admin through /api/v1/keys/{grant}/catalogs/{c}; both 200, view kind oauth, find_grant shows reach change, one key.catalog_granted entry with target_kind grant. Rerun by me at HEAD ba178106: passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/keys.rs",
+              "lines": {
+                "start": 1558,
+                "end": 1606
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:32.719564374Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dbfbc8af68de4a688428c531a6625e03b6faa0980b44d30421f951621e9f73a"
+          }
+        },
+        {
+          "id": "EVD-5393",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1658-1700, src/store/keys.rs:1774-1810, src/store/audit.rs:983",
+          "summary": "grant_by_id and ungrant_by_id call audit::lock_credential_people (users first, then the api_keys row FOR UPDATE rechecked under it), then catalogs, then invalidate (admin_generation bump): the same order as the self-service path. Unchanged by this diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1677,
+                "end": 1692
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:32.897772640Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3a9aeae6800bb5b59220df0ee014ecb97d64371bbfdd146ff8a4c136ba4535a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Admin test on an OAuth grant passes; lock order unchanged and already correct.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5392",
+            "EVD-5393"
+          ],
+          "recorded_at": "2026-11-29T18:30:37.704038819Z",
+          "seal": {
+            "by": "server",
+            "mac": "24de0491d0aa256dc530ffd88d98506fa46feb8532355de601c28fa464c84157"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:37.704038819Z",
+      "seal": {
+        "by": "server",
+        "mac": "d332c9cb63539b37beef22508a02b2e05be66f38874328a0ccf75d92c1799219"
+      }
+    },
+    {
+      "id": "CLM-3108",
+      "statement": "Decision 2: a new session-only route PUT /api/v1/me/grants/{id}/catalogs lets a user add or remove catalogs and set read or write per catalog on their own self-issued grant, and My grants has console controls for it.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #267 decision point 2",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/http/api/me.rs",
+        "src/store/oauth/grant_edit.rs",
+        "src/http/ui/js/components/grant-catalogs.js",
+        "src/http/ui/js/pages/my-grants.js"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5394",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- a_user_edits_their_own_grants (1 passed); src/http/api/me.rs:2447; route at me.rs:594, handler me.rs:1176",
+          "summary": "Route PUT /me/grants/{id}/catalogs registered and handler calls session_user (session only). Test: a self-issued grant gains other at write, then shrinks; 200, catalog_access view and find_grant reach change, two key.catalogs_changed audit entries. Rerun passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 1176,
+                "end": 1205
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:33.072023784Z",
+          "seal": {
+            "by": "server",
+            "mac": "935468031507b9394f1a9aa0e6d46be8fea4b9d0e0f7d00c4f0243c6c85709a0"
+          }
+        },
+        {
+          "id": "EVD-5395",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/components/grant-catalogs.js; src/http/ui/js/pages/my-grants.js (imports/uses it)",
+          "summary": "New console component (114 lines) wired into the My grants drawer (my-grants.js +16 lines, 1 reference to grant-catalogs). Exercised by the ui_e2e journey (see the ui_e2e claim).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/components/grant-catalogs.js",
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:33.242724725Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c46ccdaf0a84d658bf28489283eb4be426436eb7be33033bef9c271d93eec48"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Route, handler (session only), store function, test and UI component all present; the UI journey passes in the log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5394",
+            "EVD-5395"
+          ],
+          "recorded_at": "2026-11-29T18:30:37.871216299Z",
+          "seal": {
+            "by": "server",
+            "mac": "905f42337e120be5a789dad7b21290b4e96e5ef53b4c923453cdfea9066b476b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:37.871216299Z",
+      "seal": {
+        "by": "server",
+        "mac": "d6e9f8dfa522571d057d2bbb4b61f0b9833611db23deb386d51821838ec1655b"
+      }
+    },
+    {
+      "id": "CLM-3109",
+      "statement": "Decision 2: self-service edits of a self-issued grant are bounded by the user's ceiling, read fresh in the edit's own transaction, and refused above it (422 limit=ceiling).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #267 decision point 2",
+      "derived_from": [
+        "CLM-3108"
+      ],
+      "artifacts": [
+        "src/store/oauth/grant_edit.rs",
+        "src/store/ceiling.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5396",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- grant_edit (11 passed): a_self_issued_grant_above_the_ceiling_is_refused_and_nothing_changes, the_ceiling_is_read_in_the_edits_own_transaction",
+          "summary": "Store tests assert LimitExceeded{limit:ceiling} naming the catalog for a write above a read ceiling and for a catalog outside it, with no change, no generation bump, no audit entry; and that lowering the entitlement is seen by the very next edit with no cache refresh. HTTP test a_grant_edit_above_the_ceiling_is_a_422... asserts 422 and body limit=ceiling. Code: grant_edit.rs:267-268 ceiling_in on the tx then within_ceiling.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit.rs",
+              "lines": {
+                "start": 262,
+                "end": 272
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:33.414727061Z",
+          "seal": {
+            "by": "server",
+            "mac": "4fd2785cd548a81da9c0d7d8921e7f85b235768e2001c7d8b7a1cb506fe415f9"
+          }
+        },
+        {
+          "id": "EVD-5397",
+          "kind": "log",
+          "locator": "target/i267-logs/mut-ceiling.log",
+          "summary": "With the ceiling check removed, 3 tests fail (me.rs a_grant_edit_above_the_ceiling..., grant_edit_tests above_the_ceiling and ceiling_is_read_in_the_edits_own_transaction): the tests detect its absence.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T18:29:33.582384882Z",
+          "seal": {
+            "by": "server",
+            "mac": "294464ecca04a374c321ab93f1a14ec27ec0fe3ba4af442ad308b2dd955c9535"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ceiling read in the tx, refusals tested at store and HTTP, mutation shows tests bite.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5396",
+            "EVD-5397"
+          ],
+          "recorded_at": "2026-11-29T18:30:38.040162846Z",
+          "seal": {
+            "by": "server",
+            "mac": "937dbe4ee4e43109e40d82f7f96845d9f525ca37c29c21989519e1124fa26ea0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:38.040162846Z",
+      "seal": {
+        "by": "server",
+        "mac": "9b8a1e0458b7ab5b915f89498798dd3b57577078c2762b56a97ef8ffacd7fc51"
+      }
+    },
+    {
+      "id": "CLM-3110",
+      "statement": "Decision 2: self-issued API keys stay create-only; the new route refuses a key (bearer callers get 403; a key's id answers the same 404 as an unknown id).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #267 decision point 2 and Tests bullet on keys",
+      "derived_from": [
+        "CLM-3108"
+      ],
+      "artifacts": [
+        "src/http/api/me.rs",
+        "src/store/oauth/grant_edit.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5398",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- every_self_service_route_refuses (1 passed) at me.rs:1793; grant_edit_tests.rs:424 another_users_grant_a_key_and_an_unknown_id_answer_alike (passed)",
+          "summary": "The bearer-key table now includes PUT /me/grants/x/catalogs and every row must be refused (403). Store test creates a real key and edits via its id: NotFound, error text identical to the other-user and unknown-id answers once the id is masked; grant unchanged, no audit entry. Note /me does not permit bearer keys on any write route.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit_tests.rs",
+              "lines": {
+                "start": 423,
+                "end": 478
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:33.775027226Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d14d05e6c0e4da613a567f7659d8ed7fc103f1c36ca193eaefd9fdbf91dcc1c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Bearer 403 and key-id 404 both asserted by passing tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5398"
+          ],
+          "recorded_at": "2026-11-29T18:30:38.208259819Z",
+          "seal": {
+            "by": "server",
+            "mac": "ecf8a506f3b2eb2cffe842979856c4f11993605434062fe91e5dd9a71782523a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:38.208259819Z",
+      "seal": {
+        "by": "server",
+        "mac": "98b2898c0f657d3462a1559527358e6510b05011bf7a0ec420bd20e0b92ebe88"
+      }
+    },
+    {
+      "id": "CLM-3111",
+      "statement": "Decision 3: a grant from an admin-minted sign-in code (self_issued=false) may only be narrowed (remove catalogs or lower a level); adding a catalog or raising a level is refused with 409 naming the reason.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #267 decision point 3",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/store/oauth/grant_edit.rs",
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5399",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- grant_edit (11 passed): a_grant_from_an_admin_minted_code_can_only_be_narrowed, narrowing_removes_and_lowers_but_never_adds_or_raises; me.rs:2506 (409)",
+          "summary": "Store test: adding other and raising hidden are Refused with the catalog named and nothing changes; lowering main and removing catalogs succeeds; re-adding a removed catalog is refused. Unit test checks both reasons contain 'narrowed' and the catalog. HTTP test asserts 409 and message contains 'narrowed', and narrowing 200. narrowing_only at grant_edit.rs:101, used at line 270 when !self_issued.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit.rs",
+              "lines": {
+                "start": 95,
+                "end": 135
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:33.960291136Z",
+          "seal": {
+            "by": "server",
+            "mac": "2db94ffcb87eb8b56adee67e6614e027bffa99c0fa0cdf63ffb9f6d9ea41b235"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Narrow-only enforced and tested at unit, store and HTTP level, naming the catalog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5399"
+          ],
+          "recorded_at": "2026-11-29T18:30:38.377298256Z",
+          "seal": {
+            "by": "server",
+            "mac": "60e6ec16ba04627d3542b8d1cfa843055b72f671725a3b19e3721e8eed71a468"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:38.377298256Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a11aeffb37f69607196602b23cf477e247c217a6debe733bc23ee02b25083d5"
+      }
+    },
+    {
+      "id": "CLM-3112",
+      "statement": "Decision 4: the edit applies to the grant's existing tokens through the admin_generation bump and cache invalidation, and a test shows the same access token sees the new reach on its next request.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #267 decision point 4",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/store/oauth/grant_edit.rs",
+        "tests/server_oauth.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5400",
+          "kind": "test",
+          "locator": "tests/server_oauth.rs:315 an_edit_of_a_grants_catalogs_reaches_its_live_token_on_the_next_request; target/i267-logs/test.log:3720 (PASS)",
+          "summary": "Integration test signs in, edits via set_own_catalogs, and asserts the same access token's MCP catalogs list goes from [main, other] to [main]; widening is refused and reach unchanged. PASS in the full suite log. Code: grant_edit.rs:340 invalidate(Invalidation::credential), which bumps admin_generation (invalidate.rs:387). I did not rerun it (--lib only gate); I rely on the full-suite log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/server_oauth.rs",
+              "lines": {
+                "start": 310,
+                "end": 369
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:34.140820699Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb327b358bb19157d7ecac6e34847ede06fa67691902768fd0768b38abe12500"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Integration test passes in the full-suite log; the test calls the store function directly (not the HTTP route), but invalidate is inside that function.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5400"
+          ],
+          "recorded_at": "2026-11-29T18:30:38.545860611Z",
+          "seal": {
+            "by": "server",
+            "mac": "3dbeda84395184a41f394953ab227d1e6e5c6325a9b7f7997a38f6e3e6da7bf1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:38.545860611Z",
+      "seal": {
+        "by": "server",
+        "mac": "78dc3920bc76df3c4009491f2b5abed09b2b5170418c381acd1d16db4ef8426c"
+      }
+    },
+    {
+      "id": "CLM-3113",
+      "statement": "Decision 5: the self-service path locks in the order user rows, grant row FOR UPDATE, catalogs, then the admin_generation bump.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #267 decision point 5",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/store/oauth/grant_edit.rs",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5401",
+          "kind": "analysis",
+          "locator": "src/store/oauth/grant_edit.rs:222-340; src/store/audit.rs:983 lock_credential_people",
+          "summary": "Sequence in set_own_catalogs: lock_credential_people (owner user FOR SHARE, actor, catalog-owner people, then api_keys row FOR UPDATE, audit.rs lines ~1028 and 1030 'FROM api_keys WHERE id FOR UPDATE'), then catalog_ids (FK key share on insert), key_catalogs/api_keys writes, audit record, invalidate (admin_generation bump) last at line 340. Matches the decision order. One nuance: the unlocked pre-read of the owner at lines 205-215 takes no lock.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit.rs",
+              "lines": {
+                "start": 205,
+                "end": 242
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:34.331245386Z",
+          "seal": {
+            "by": "server",
+            "mac": "837e7e04dfcce9a09a154c23d989fed0b5bb29c5da58dbabf89881fa107fbe8e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code sequence matches the decision.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5401"
+          ],
+          "recorded_at": "2026-11-29T18:30:38.713981725Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d1d1dbf7cf3e5225338841070def85e780b5823947c708e7acbb919136a37db"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:38.713981725Z",
+      "seal": {
+        "by": "server",
+        "mac": "784d387fd64681d3b3e151954698229e8f716f28fc0928b82bbb582027fc6576"
+      }
+    },
+    {
+      "id": "CLM-3114",
+      "statement": "Decision 5: a concurrency test runs an edit against an in-flight token use (grant row FOR SHARE) and shows the edit queues then applies.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #267 decision point 5",
+      "derived_from": [
+        "CLM-3113"
+      ],
+      "artifacts": [
+        "src/store/oauth/grant_edit_tests.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5402",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- grant_edit: an_edit_queues_behind_a_token_use_in_flight_and_then_applies (passed); the_admin_catalog_functions_queue_behind_a_token_use_in_flight (passed)",
+          "summary": "Test holds a refresh rotation (grant FOR SHARE via tokens::use_refresh), spawns the edit, waits with expect_row_lock_waiter on api_keys, asserts the levels are unchanged while held, commits the rotation, then asserts the edit applied, tokens kept (3), within a 30 s timeout. Admin-path companion queues the same way. Rerun passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit_tests.rs",
+              "lines": {
+                "start": 587,
+                "end": 690
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:34.520345147Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee611b9a2c1b77de3cf03b737bf589a9b41dd411e8b4361d904e44a0e48e04a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes on rerun and asserts the queue-then-apply behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5402"
+          ],
+          "recorded_at": "2026-11-29T18:30:38.885586919Z",
+          "seal": {
+            "by": "server",
+            "mac": "6468e580f992ab89d07a1486098dddfa7d6d46ac424876a1f9fc98934ab74422"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:38.885586919Z",
+      "seal": {
+        "by": "server",
+        "mac": "ca64532f3313b29c9c894a76047f28b7f5ebfd238c3e9479683a4d023a550d00"
+      }
+    },
+    {
+      "id": "CLM-3115",
+      "statement": "Decision 6: every self-service edit records an audit entry with the user as actor and the catalogs and levels before and after.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #267 decision point 6",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/store/oauth/grant_edit.rs",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5403",
+          "kind": "test",
+          "locator": "grant_edit_tests.rs:533 every_edit_records_who_and_the_catalogs_and_levels_before_and_after (passed); me.rs:2447 asserts actor_person alice",
+          "summary": "Test asserts one key.catalogs_changed entry, target_kind grant, target the grant id, actor_person and person alice, actor_operator false, details before/after arrays of {catalog, access} exactly as expected. Code at grant_edit.rs:309-338 records it in the same tx.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit.rs",
+              "lines": {
+                "start": 309,
+                "end": 340
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:34.708553677Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb17f89f6a449ba83030bb5b62f004fd7430c885e8f82582a480fbce211dccda"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Audit contents asserted exactly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5403"
+          ],
+          "recorded_at": "2026-11-29T18:30:39.053989804Z",
+          "seal": {
+            "by": "server",
+            "mac": "0886e519d98e2d05058eff480b372415bf7a04a3694ab76d9242a30f55b0f642"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:39.053989804Z",
+      "seal": {
+        "by": "server",
+        "mac": "7ff9672bae0c1562c2fa995e0d93c5cfdba71e112386786758357ebd9e5d3463"
+      }
+    },
+    {
+      "id": "CLM-3116",
+      "statement": "Decision 6: every admin edit of a grant's catalogs (PUT|DELETE /api/v1/keys/{id}/catalogs/{c}) records an audit entry with the admin as actor and the catalogs and levels before and after.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #267 decision point 6 ('every edit ... with the user (self-service) or the admin as actor, and the catalogs and levels before and after')",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/store/keys.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5404",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1709-1717 and 1830-1838",
+          "summary": "The admin grant_by_id/ungrant_by_id audit entries (key.catalog_granted / key.catalog_ungranted) carry details {\"catalog\": name} only: no levels, no before/after catalog set. The diff does not touch src/store/keys.rs. The draft PR, docs/operations.md audit table and the changelog all state the admin routes 'record key.catalog_granted and key.catalog_ungranted as before'. A grant's per-catalog level is also not recorded. The keys.rs test asserts only the count (1) and target_kind of key.catalog_granted.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1705,
+                "end": 1717
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:29:34.896266904Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c34808bd5f2f2d0831e13b401162aef9c0ec467b162733d8ea10232acd1643c"
+          }
+        },
+        {
+          "id": "EVD-5416",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1695-1727 (grant_with) and ~1815-1855 (ungrant_with) at 72649701",
+          "summary": "Both functions now read grant_edit::current_levels in the transaction before the write (after the grant lock and require_named_grants) and again before audit::record, and put {catalog, before, after} (levels_json arrays of {catalog, access}) in the details. The PUT and DELETE admin routes go through these, and the actor is the AuditActor passed in (admin). No-op grants still return before recording. They apply to keys as well as grants.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1693,
+                "end": 1730
+              },
+              "commit": "726497010e63aeb31a643935f82f853fed793287"
+            }
+          },
+          "recorded_at": "2026-11-29T18:42:45.692141936Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8e19a691084da3626db6647045877e9ea40e260288ec29eb023b5fa907502aa"
+          }
+        },
+        {
+          "id": "EVD-5417",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- an_admin_edits_a_grants (1 passed) at 72649701; src/http/api/keys.rs:1559-1622",
+          "summary": "The test now asserts key.catalog_granted details equal {catalog: other, before: [main read], after: [main read, other read]} and that key.catalog_ungranted after is [other read]; target_kind grant. Passes on my rerun. Full suite r2-test.log: 3977 passed, 20 skipped, 0 FLAKY. Gap: the admin actor identity is not asserted (the test uses the stock actor), but the actor comes from the existing AuditActor argument that this diff does not alter.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/keys.rs",
+              "lines": {
+                "start": 1559,
+                "end": 1625
+              },
+              "commit": "726497010e63aeb31a643935f82f853fed793287"
+            }
+          },
+          "recorded_at": "2026-11-29T18:42:45.873538152Z",
+          "seal": {
+            "by": "server",
+            "mac": "515208c3a30324b0cecb752b09dbdfa5b87284d7050273e47994c14f58a73876"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The decision says every edit records an audit entry with catalogs and levels before and after, including the admin's. The admin routes still write key.catalog_granted / key.catalog_ungranted with only {catalog}, no levels and no before/after, and no test asserts details. Docs and PR body describe this as 'as before', so the gap is unacknowledged. Fix: in keys::grant_by_id and ungrant_by_id (src/store/keys.rs ~1709 and ~1830) add the grant's before and after catalog and level lists to the audit details (reuse grant_edit's levels_json and current_levels), assert them in a test in keys.rs, and update docs/operations.md audit table; or, if the maintainer accepts per-catalog entries, state that deviation in the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5404"
+          ],
+          "recorded_at": "2026-11-29T18:30:39.218655716Z",
+          "seal": {
+            "by": "server",
+            "mac": "41daccf3de925bd22a89119c555a1737f70b22366533de43ccd1382d1ea2eb4c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Admin grant and ungrant audit entries now carry before and after catalogs and levels, asserted by a passing test and the passing full suite; actor is the passed AuditActor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5416",
+            "EVD-5417"
+          ],
+          "recorded_at": "2026-11-29T18:42:59.649207895Z",
+          "seal": {
+            "by": "server",
+            "mac": "d766994a6149911d0d99c991ed61ea2c97fc4d4485ce82c073879cde1b05c19e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:42:59.649207895Z",
+      "seal": {
+        "by": "server",
+        "mac": "07da3112577c8250c9a2fce1a76e624a46113139f0935da3341907d21d656a43"
+      }
+    },
+    {
+      "id": "CLM-3117",
+      "statement": "Tests: self-service add, remove and level change on a self-issued grant are tested within the ceiling and refused above it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #267 Tests bullet 1",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/store/oauth/grant_edit_tests.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5405",
+          "kind": "test",
+          "locator": "grant_edit_tests.rs:212 a_self_issued_grant_gains_loses_and_changes_levels_within_the_ceiling; :279 ..._above_the_ceiling_is_refused...; me.rs:2447, 2506 (all passed in rerun)",
+          "summary": "Add (other at read), remove (incl. default cleared), level change (read to write, grant access becomes write, generation +1) asserted within ceiling; above-ceiling write and out-of-ceiling catalog refused with LimitExceeded(ceiling), 422 over HTTP, nothing changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit_tests.rs",
+              "lines": {
+                "start": 212,
+                "end": 320
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:30:02.590333276Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5213de9c55109d653ddc584c9a30c762cc3b47219fd197f0addf24acbf9e44a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Add/remove/level-change within the ceiling and refusals above it are asserted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5405"
+          ],
+          "recorded_at": "2026-11-29T18:30:39.391846087Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcde32cac2ea95dcb927ae24fc4849dc0658ef48e36cedad95049d3f1c059caa"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:39.391846087Z",
+      "seal": {
+        "by": "server",
+        "mac": "0537f851294ebef7ac54c912adcacda07b91f56c86dccda0aae899c7f503dbf2"
+      }
+    },
+    {
+      "id": "CLM-3118",
+      "statement": "Tests: narrow-only on an admin-minted grant is tested (widening refused, narrowing allowed), and another user's grant is refused (tested).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #267 Tests bullets 2 and 3",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/store/oauth/grant_edit_tests.rs",
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5406",
+          "kind": "test",
+          "locator": "grant_edit_tests.rs:352 a_grant_from_an_admin_minted_code_can_only_be_narrowed; :424 another_users_grant...; me.rs:2506 and 2589 (all passed in rerun)",
+          "summary": "Widening (add catalog, raise level) refused naming the catalog, narrowing allowed (store and HTTP 409/200). Another user's grant gets NotFound/404 identical to an unknown id, the grant unchanged, no audit entry.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit_tests.rs",
+              "lines": {
+                "start": 352,
+                "end": 420
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:30:02.766682146Z",
+          "seal": {
+            "by": "server",
+            "mac": "b461a11c45ecfc72fb7e1a510699367485f5dcaadf26aafbbdbc827964a54faa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both tests present and passing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5406"
+          ],
+          "recorded_at": "2026-11-29T18:30:39.577977090Z",
+          "seal": {
+            "by": "server",
+            "mac": "e05b78508b1ea749664d132ed38cd167fa53d88b60e1d99adc5b5fc331be44f7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:39.577977090Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd337c2138f9b349eab647ebceb4bd0594c4faf70c8c340686c16ea59c19994e"
+      }
+    },
+    {
+      "id": "CLM-3119",
+      "statement": "Tests: a bearer key is refused on the new route, tested as session-only like the other /me writes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #267 Tests bullet 4",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5407",
+          "kind": "test",
+          "locator": "me.rs:1793 every_self_service_route_refuses_a_bearer_key (passed in rerun); diff adds the PUT row at me.rs ~1803",
+          "summary": "The existing table test iterates every self-service route with an admin bearer key and now includes PUT /api/v1/me/grants/x/catalogs; test passes, so the new route refuses a bearer key as the others do.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 1793,
+                "end": 1825
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:30:02.938992413Z",
+          "seal": {
+            "by": "server",
+            "mac": "40b4bba94d57cd59a576364d5eaf9f2f1c576bc618acf415dc227d8c8d0f6b59"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Table test includes the new route and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5407"
+          ],
+          "recorded_at": "2026-11-29T18:30:39.745108550Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1fc8c32e5ea4aa42138f48e4ba8ebc232b1d81f1193312b717657d4b0a876b8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:39.745108550Z",
+      "seal": {
+        "by": "server",
+        "mac": "37f73ffa94b2240978c29905f6262747d22fa9ce8b0b6021325b4ba4d156e973"
+      }
+    },
+    {
+      "id": "CLM-3120",
+      "statement": "Tests: a ui_e2e journey edits a grant's catalog level through My grants and checks the store.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #267 Tests bullet 7",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5408",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:785; target/i267-logs/test-ui.log:266 (ok); 350 passed 0 failed",
+          "summary": "Journey signs in, opens My grants, selects write on main, saves, waits for the toast and the list cell 'write', then queries the DB for write on main. Log shows it ok. Not rerun by me (long gate).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 784,
+                "end": 820
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:30:03.111889111Z",
+          "seal": {
+            "by": "server",
+            "mac": "005e3b194065af5fd4fd44c947e753eef422a16ff664d114d3e164a87921cf80"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Journey exists, asserts the store, passes in test-ui.log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5408"
+          ],
+          "recorded_at": "2026-11-29T18:30:39.928358073Z",
+          "seal": {
+            "by": "server",
+            "mac": "54b90231660082e761237d2ca09ca1c1704eec69cac9f9d403cb0c63cf8a55d8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:39.928358073Z",
+      "seal": {
+        "by": "server",
+        "mac": "c51dfbed6cadf856a26aa5f99b58931a43bc52038ba1b54ba678a2007763ed64"
+      }
+    },
+    {
+      "id": "CLM-3121",
+      "statement": "Docs: docs/operations.md and the M10 OAuth design spec document that a grant's catalogs are editable (admin routes, self-service route, narrow-only, lock order, effect on live tokens), and a dated changelog/ entry exists.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #267 'Update docs/operations.md and the M10 spec'; CLAUDE.md changelog rule",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "docs/superpowers/specs/2026-11-11-okf-oauth-design.md",
+        "changelog/20261129T175631Z-issue-267-edit-grant-catalogs.md"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5409",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3629 (section), :2757 (audit row), :4459/4565 (routes); docs/superpowers/specs/2026-11-11-okf-oauth-design.md (added paragraph ~line 332); changelog/20261129T175631Z-issue-267-edit-grant-catalogs.md",
+          "summary": "operations.md has a new section 'Editing a grant's catalogs' covering user/admin paths, narrow-only, effect on live tokens and lock order, plus route-table and audit rows; the M10 spec has a paragraph with the same content; a timestamped changelog entry exists. Caveat: both docs say the admin routes record key.catalog_granted/ungranted 'as before', which is accurate but see the admin audit claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3629,
+                "end": 3662
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:30:03.285771373Z",
+          "seal": {
+            "by": "server",
+            "mac": "486cb932583f5938dccbf52096278651e340ea713fd06902555e19e8fe8b0cf9"
+          }
+        },
+        {
+          "id": "EVD-5420",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2756 and ~3658-3662; changelog line added under Changed",
+          "summary": "The audit-table row for key.catalog_granted / ungranted now says the details name the catalog and list catalogs and levels before and after; the \"Editing a grant's catalogs\" section says the admin routes record them with the admin as actor and before/after; the changelog notes it. Consistent with the new code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3640,
+                "end": 3664
+              },
+              "commit": "726497010e63aeb31a643935f82f853fed793287"
+            }
+          },
+          "recorded_at": "2026-11-29T18:42:46.450981942Z",
+          "seal": {
+            "by": "server",
+            "mac": "dfa430f34ca335578aef61e32005cfa53080044a865aa118066c94a998a9a3f9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both docs and a dated changelog entry exist with the required content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5409"
+          ],
+          "recorded_at": "2026-11-29T18:30:40.113187802Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b5c5b39d956cab96cb96d5988404cf507281b27b060ca9bcd279c863b2f9ea2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Docs and changelog still present and now match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5409",
+            "EVD-5420"
+          ],
+          "recorded_at": "2026-11-29T18:43:00.312611933Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb34a1b66c3037f4e4df8519617bdf0c82e6f000acfcb068c0069236cf3a5b7f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:43:00.312611933Z",
+      "seal": {
+        "by": "server",
+        "mac": "7400ea8b3972edd552df99f9303884af1b4dcca23e9492023c0e22b3241e27e1"
+      }
+    },
+    {
+      "id": "CLM-3122",
+      "statement": "PR body: validation gates fmt, lint (73 JS files parse), dylint (Checking okf_mcp v0.35.1 in the log), test (3977 passed, 20 skipped, no FLAKY lines), test-ui (including the new journey), mcpjam and build-release all passed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: '## Validation' section",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "target/i267-logs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5410",
+          "kind": "log",
+          "locator": "target/i267-logs/{fmt,lint,dylint2,test,test-ui,mcpjam,build-release}.log",
+          "summary": "All seven logs end 'gate.sh: <gate> ... (exit 0)'. lint.log:3 'check-js: 73 files parse'; dylint2.log 'Checking okf_mcp v0.35.1'; test.log 'Starting 3977 tests across 8 binaries (20 tests skipped)' and 'Summary 3977 tests run: 3977 passed, 20 skipped', grep -c FLAKY = 0; test-ui.log 350 passed 0 failed with the new journey ok at line 266; mcpjam 48 passed; build-release Finished release. Caveats: the logs are of a prior head; the working tree was clean at audit and I did not check the logs were taken at ba178106 (grant_edit.rs equals the .orig copy). test.log contains two Summary lines (one with passed 118 s, one 135 s), both pass.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T18:30:03.455223240Z",
+          "seal": {
+            "by": "server",
+            "mac": "23e2dd3adf907b3e3aaae100376fbbf8f77b678486dde265c7c410fa5c56f5aa"
+          }
+        },
+        {
+          "id": "EVD-5419",
+          "kind": "log",
+          "locator": "target/i267-logs/r2-{fmt,lint,dylint,test,mcpjam,build-release}.log",
+          "summary": "At head 72649701 all six logs exit 0; r2-dylint has 'Checking okf_mcp v0.35.1'; r2-test 'Summary 3977 tests run: 3977 passed, 20 skipped', 0 FLAKY. test-ui was not rerun: the second commit changes no JS or ui test file (git diff --stat ba178106..HEAD lists only keys.rs, grant_edit.rs, docs, changelog), so the first run's 350 passed still describes the UI. The r2 lint log was not checked for the '73 files parse' line.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T18:42:46.270745241Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d614994a5f381be379d7a2a866fe9331ab8b2933bc3caf9f2c0ad0b9300519f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every number in the statement matches the logs; the logs' head was not independently pinned but the code matches the saved copy and the 11 grant tests pass on HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5410"
+          ],
+          "recorded_at": "2026-11-29T18:30:40.287931197Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbf789eb579058440c6606573aae8a5f7362f92048e16a383029bf51cc715161"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Numbers match both log sets; test-ui not rerun but no UI file changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5410",
+            "EVD-5419"
+          ],
+          "recorded_at": "2026-11-29T18:43:00.147105635Z",
+          "seal": {
+            "by": "server",
+            "mac": "27ee929dbb43fabd83ba81c7691fefdcae02db12ad8ef6cb3267569cd17e6aaa"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:43:00.147105635Z",
+      "seal": {
+        "by": "server",
+        "mac": "5abb633345a8e50d61b9b0e3b2a02f4635ecdf59d0a9210a0403a452bb8f89ab"
+      }
+    },
+    {
+      "id": "CLM-3123",
+      "statement": "PR body: mutation checks: removing the ceiling check fails 3 tests, removing the narrow-only check fails 2, removing the ownership checks fails 1.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: 'Mutation checks (revert, see red, restore)'",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "target/i267-logs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5411",
+          "kind": "log",
+          "locator": "target/i267-logs/mut-ceiling.log, mut-narrow.log, mut-ownership.log",
+          "summary": "mut-ceiling: 'test result: FAILED. 8 passed; 3 failed' (3 named); mut-narrow: '9 passed; 2 failed' (me.rs 409 test and a_grant_from_an_admin_minted_code_can_only_be_narrowed); mut-ownership: '10 passed; 1 failed' (another_users_grant_a_key_and_an_unknown_id_answer_alike, 'not alice's grant: false'). Matches 3/2/1. Restoration: my rerun of 11 grant_edit tests at HEAD passes, and git status is clean for tracked files. The mutated code itself is not in the logs.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T18:30:03.622059699Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d4ff9a0fdb1f5460f1f74cb5737f8077fe29457f09e89fbd71ba66e195caa3b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Failure counts in the three logs are 3, 2 and 1.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5411"
+          ],
+          "recorded_at": "2026-11-29T18:30:40.502321793Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cbfe37799e30774bdf52bfbe5a685e7ad596e432b0fdc99d2d4e65336c04cf0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:40.502321793Z",
+      "seal": {
+        "by": "server",
+        "mac": "5e6bb96567c0a8f0fb18238ef6e4839c1dd60da34746a83af5bfe0cc6cd15708"
+      }
+    },
+    {
+      "id": "CLM-3124",
+      "statement": "PR body: other refusals and no-op: an empty list is refused (400), a revoked grant 409, an all-catalogs grant 409, and an edit that changes nothing writes, audits and bumps nothing.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: 'Also refused ...' and 'An edit that changes nothing writes, audits and bumps nothing'",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/store/oauth/grant_edit.rs",
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5412",
+          "kind": "test",
+          "locator": "grant_edit_tests.rs:480 a_revoked_empty_or_all_catalogs_edit_is_refused_and_an_unchanged_one_records_nothing (passed); me.rs:2506 empty -> 400; grant_edit.rs:250-258, 272-274",
+          "summary": "Store test: unchanged edit returns false with generation and audit unchanged; empty is Refused ('at least one catalog'); all-catalogs Refused ('every catalog'); revoked Refused ('revoked'). HTTP test asserts empty list gives 400 (requested_levels rejects it before the store). Refused maps to 409 (shown by the 409 widening test); the revoked and all-catalogs 409 status is not asserted at HTTP level, only through the store error and the shared Refused mapping.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit_tests.rs",
+              "lines": {
+                "start": 480,
+                "end": 530
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:30:03.792452220Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf3ddc74dbb146c4d6d1978ec6422c23b4c33f66dcccf9c507201d7a2af0a339"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Store test covers each refusal and the no-op; 400 on empty is asserted at HTTP. Minor gap: HTTP status 409 for revoked and all-catalogs grants is not asserted directly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5412"
+          ],
+          "recorded_at": "2026-11-29T18:30:40.668171459Z",
+          "seal": {
+            "by": "server",
+            "mac": "4fa1882a6ea4d81aaad137737596332f08b6032d02d1fa4b7dc96f9e59b60807"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:40.668171459Z",
+      "seal": {
+        "by": "server",
+        "mac": "28aac9f84b6f9fac559b6f4406db2fba0913661f975fd1fc4bc1200d7c8af780"
+      }
+    },
+    {
+      "id": "CLM-3125",
+      "statement": "PR body: the admin functions grant_by_id and ungrant_by_id already took the grant row in the same position through lock_credential_people, with no code change needed, and a test shows them queuing behind a token use.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: Lock order bullet",
+      "derived_from": [
+        "CLM-3107"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5413",
+          "kind": "test",
+          "locator": "git diff origin/main..HEAD -- src/store/keys.rs src/store/audit.rs (only audit.rs +1 enum line); grant_edit_tests.rs:688 the_admin_catalog_functions_queue_behind_a_token_use_in_flight (passed)",
+          "summary": "keys.rs is untouched by the diff; both functions call lock_credential_people (keys.rs:1681, 1797) which locks users then the api_keys row FOR UPDATE; the test holds tokens::lock_grant (FOR SHARE), starts grant_by_id and ungrant_by_id, and confirms each waits on an api_keys row lock then completes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit_tests.rs",
+              "lines": {
+                "start": 686,
+                "end": 730
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:30:03.964841357Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c280128f3e6c4935c8328019a2ff01ca73856eff4d1d9e499dd868f7eb4863c"
+          }
+        },
+        {
+          "id": "EVD-5418",
+          "kind": "inspection",
+          "locator": "git diff ba178106..72649701 -- src/store/keys.rs",
+          "summary": "The second commit changes src/store/keys.rs, but only by adding two current_levels reads and richer audit details in grant_with and ungrant_with. The lock calls (lock_credential_people) and their position are unchanged, so the lock-order and queuing-test parts hold (grant_edit queue test still passes, 11 passed). The literal words 'no code change was needed there' in the draft PR body are now imprecise: keys.rs did change, for the audit details.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1677,
+                "end": 1692
+              },
+              "commit": "726497010e63aeb31a643935f82f853fed793287"
+            }
+          },
+          "recorded_at": "2026-11-29T18:42:46.071478649Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa1a5fe003ae7f602db4c72efa6ec1fd1d7982645b4bb1806bc24d4a8f8334fc"
+          }
+        },
+        {
+          "id": "EVD-5422",
+          "kind": "inspection",
+          "locator": "target/i267-logs/pr-267-body-draft.md:12; git diff ba178106..72649701 -- src/store/keys.rs",
+          "summary": "The reworded bullet says the admin functions took the grant row in that position through lock_credential_people, their locking needed no change, and their audit entries now carry before/after. The diff matches: lock_credential_people calls untouched, only current_levels reads and audit details added. The queue test the_admin_catalog_functions_queue_behind_a_token_use_in_flight still passes.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T18:43:31.450165908Z",
+          "seal": {
+            "by": "server",
+            "mac": "19e51f16ed418034241cdcd0f1b7ed1d63f4fb1317f6c262f3b2690e2fdd14e1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "keys.rs unchanged and the queue test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5413"
+          ],
+          "recorded_at": "2026-11-29T18:30:40.834925909Z",
+          "seal": {
+            "by": "server",
+            "mac": "4d85ea72d1bf5444cd83a1bd38d08b3509f143bac84dd2bbbd53b3d58dba9d3a"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Lock position is unchanged and the queue test passes, but src/store/keys.rs now changed (audit details), so 'no code change was needed there' in the PR body is imprecise as written. Fix: reword the PR body's lock-order bullet to say the admin functions needed no change to their locking (their audit details changed), then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5418"
+          ],
+          "recorded_at": "2026-11-29T18:42:59.981452586Z",
+          "seal": {
+            "by": "server",
+            "mac": "a71c663b55e5989dfe4583a031354c2c168c68475570f8adc8e417d86197a57d"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The reworded PR bullet limits \"no change\" to locking, which the diff confirms, and discloses the audit-detail change; the queue test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5413",
+            "EVD-5422"
+          ],
+          "recorded_at": "2026-11-29T18:43:34.974362997Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7d2284c71c3ccb59ae5465a2671455c6f69b71e656c5c1db63dd85a9290d845"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:43:34.974362997Z",
+      "seal": {
+        "by": "server",
+        "mac": "f444219183e2dfa5c98f587a8ebaa751eaa9f4535c14fc9edefc6202ccbecbd6"
+      }
+    },
+    {
+      "id": "CLM-3126",
+      "statement": "PR body: within_ceiling moved to store::ceiling so the key route and the grant edit share it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: Changes",
+      "derived_from": [
+        "CLM-3106"
+      ],
+      "artifacts": [
+        "src/store/ceiling.rs",
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:267"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5414",
+          "kind": "inspection",
+          "locator": "src/store/ceiling.rs:46; src/http/api/me.rs:46, 1028; src/store/oauth/grant_edit.rs:36",
+          "summary": "within_ceiling is defined pub(crate) in store/ceiling.rs; me.rs imports it (key creation at me.rs:1028) and grant_edit.rs imports it; the old definition is removed from me.rs in the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/ceiling.rs",
+              "lines": {
+                "start": 36,
+                "end": 70
+              },
+              "commit": "ba178106b5d96069e6cd571aae820fd19355b59e"
+            }
+          },
+          "recorded_at": "2026-11-29T18:30:04.137711095Z",
+          "seal": {
+            "by": "server",
+            "mac": "5531efced52d39ab0d37f520b9da62e391b4d63a1b9384fabf24115973a12fde"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Definition in ceiling.rs, shared use in me.rs and grant_edit.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5414"
+          ],
+          "recorded_at": "2026-11-29T18:30:41.018211012Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c8ac17969b414048b1b45806e14b374c5ec6cf2a7aa0314326131ecf138e171"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T18:28:52.917627378Z",
+      "updated_at": "2026-11-29T18:30:41.018211012Z",
+      "seal": {
+        "by": "server",
+        "mac": "2f2bae9a5bfeef51006299bbee2d8076a72ed032287663b0f01e9d49107149b8"
       }
     }
   ]

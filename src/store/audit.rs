@@ -2166,11 +2166,17 @@ pub struct AuditRecord {
 /// The `details` keys a team owner never sees, per action: an unlock's
 /// free-text reason (spec Part 6), and where a catalog was placed and
 /// whether an operator chose that (issue #1032): a store is operator detail,
-/// which the catalog routes tell an admin only. Add any free-text or
-/// operator detail a new action records here.
+/// which the catalog routes tell an admin only. The catalogs-and-levels
+/// snapshots (`before`, `after`) of a credential's catalog edit list the
+/// credential's whole reach, which can include catalogs of other teams the
+/// reader's team does not own (issue #267), so owners never see them. Add any
+/// free-text or operator detail a new action records here.
 pub const OWNER_REDACTED: &[(&str, &[&str])] = &[
     ("catalog.unlocked", &["reason"]),
     ("catalog.created", &["store", "explicit", "overrode_pin"]),
+    ("key.catalogs_changed", &["before", "after"]),
+    ("key.catalog_granted", &["before", "after"]),
+    ("key.catalog_ungranted", &["before", "after"]),
 ];
 
 /// The filters and the viewer, as [`list`] hands them to each source.

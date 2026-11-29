@@ -28,3 +28,4 @@
   narrowed once cannot be widened again.
 - Lock order: user rows, grant row `FOR UPDATE` (waits for a token use's
   `FOR SHARE`), catalogs, `admin_generation` bump.
+- Review fix: the `before` and `after` snapshots of `key.catalogs_changed`, `key.catalog_granted` and `key.catalog_ungranted` are in `OWNER_REDACTED`, so a team owner never reads another team's catalog names and levels through the audit listing or export; every-catalog admins and the CLI still see them.

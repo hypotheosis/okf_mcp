@@ -728,3 +728,201 @@ async fn the_admin_catalog_functions_queue_behind_a_token_use_in_flight() {
         levels(&[("other", Access::Read)])
     );
 }
+
+/// What each reader of the audit log sees of a credential's catalog edit
+/// when the credential reaches catalogs of two unrelated teams: an owner
+/// never sees the before and after lists, which name the other team's
+/// catalogs; an every-catalog admin sees them. The listing and the export
+/// are the same view.
+mod snapshots_for_owners {
+    use super::*;
+    use crate::cache::labels::LabelLookup;
+    use crate::store::audit::testing::stores_of;
+    use crate::store::audit::{self, AuditQuery, AuditRecord, Viewer};
+    use crate::store::teams::{self, NewTeam};
+
+    /// A client, user alice, catalog `main` (team `TEST_TEAM`) and catalog
+    /// `beta-secret` (team `beta`, an unrelated team), alice entitled to
+    /// both at write.
+    async fn two_teams() -> (TestDb, String, String) {
+        let db = test_db().await;
+        teams::create(
+            &db.pool,
+            &NewTeam {
+                name: "beta",
+                display_name: &crate::labels::DisplayName::default(),
+                owner: TEST_USER,
+            },
+            &AuditActor::cli(),
+            now(),
+        )
+        .await
+        .expect("create the second team");
+        for (name, owner_team) in [("main", TEST_TEAM), ("beta-secret", "beta")] {
+            catalogs::create(
+                &db.pool,
+                &catalogs::NewCatalog {
+                    name,
+                    display_name: &crate::labels::DisplayName::default(),
+                    description: "",
+                    owner_team,
+                },
+                &AuditActor::cli(),
+                now(),
+            )
+            .await
+            .expect("create a catalog");
+        }
+        users::create(
+            &db.pool,
+            &users::NewUser {
+                name: "alice",
+                display_name: &crate::labels::DisplayName::default(),
+            },
+            &AuditActor::cli(),
+            now(),
+        )
+        .await
+        .expect("create alice");
+        for catalog in ["main", "beta-secret"] {
+            entitle(&db.pool, catalog, Access::Write).await;
+        }
+        let client = insert_client(
+            &db.pool,
+            "https://client.example.com/client.json",
+            "Example",
+            now(),
+        )
+        .await;
+        let alice = id_of(&db.pool, "alice").await;
+        (db, client, alice)
+    }
+
+    async fn owner_of(pool: &PgPool, team: &str) -> Viewer {
+        let mut conn = pool.acquire().await.expect("a connection");
+        let audit_team = audit::team_ref(&mut conn, team).await.expect("team ref");
+        let team_id: String = sqlx::query_scalar("SELECT id FROM teams WHERE name = $1")
+            .bind(team)
+            .fetch_one(pool)
+            .await
+            .expect("the team's id");
+        Viewer::Owner {
+            team_id,
+            audit_team,
+        }
+    }
+
+    /// The entries of `action` as `viewer` lists them, and the same as it
+    /// exports them (the export's lines parsed back).
+    async fn seen(
+        pool: &PgPool,
+        viewer: &Viewer,
+        action: audit::Action,
+    ) -> (Vec<AuditRecord>, Vec<serde_json::Value>) {
+        let lookup = LabelLookup::new(pool.clone(), 100, Duration::from_secs(60));
+        let stores = stores_of(pool);
+        let query = AuditQuery {
+            action: Some(action),
+            until: Some(now() + TimeDelta::seconds(1)),
+            ..AuditQuery::default()
+        };
+        let listed = audit::list(&stores, viewer, &query, &lookup)
+            .await
+            .expect("list");
+        let exported = audit::export_lines(&stores, viewer, &query, &lookup)
+            .await
+            .expect("export");
+        let lines = exported
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("a JSON line"))
+            .collect();
+        (listed, lines)
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_self_service_edit_hides_the_snapshots_from_owners_and_shows_them_to_admins() {
+        let (db, client, alice) = two_teams().await;
+        let id = grant(
+            &db.pool,
+            &client,
+            &alice,
+            true,
+            &[("main", Access::Read), ("beta-secret", Access::Read)],
+            None,
+        )
+        .await;
+        edit(&db.pool, &id, &alice, &levels(&[("main", Access::Read)]))
+            .await
+            .expect("edit");
+
+        let action = audit::Action::KeyCatalogsChanged;
+        let (listed, exported) = seen(&db.pool, &Viewer::Admin, action).await;
+        assert_eq!(listed.len(), 1);
+        for details in [listed[0].details.clone(), exported[0]["details"].clone()] {
+            assert_eq!(
+                details["before"],
+                serde_json::json!([{"catalog": "beta-secret", "access": "read"},
+                                   {"catalog": "main", "access": "read"}])
+            );
+            assert_eq!(
+                details["after"],
+                serde_json::json!([{"catalog": "main", "access": "read"}])
+            );
+        }
+        for team in [TEST_TEAM, "beta"] {
+            let (listed, exported) = seen(&db.pool, &owner_of(&db.pool, team).await, action).await;
+            assert_eq!(listed.len(), 1, "{team} reads the entry");
+            let text = serde_json::to_string(&(&listed, &exported)).expect("json");
+            assert!(
+                !text.contains("beta-secret") && !text.contains("main"),
+                "{team}: {text}"
+            );
+            assert!(
+                !text.contains("\"before\"") && !text.contains("\"after\""),
+                "{text}"
+            );
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_admin_grant_and_removal_hide_the_snapshots_from_owners() {
+        let (db, client, alice) = two_teams().await;
+        let id = grant(
+            &db.pool,
+            &client,
+            &alice,
+            false,
+            &[("main", Access::Read)],
+            None,
+        )
+        .await;
+        keys::grant_by_id(&db.pool, &id, "beta-secret", &AuditActor::cli(), now())
+            .await
+            .expect("grant");
+        keys::ungrant_by_id(&db.pool, &id, "beta-secret", &AuditActor::cli(), now())
+            .await
+            .expect("ungrant");
+
+        let granted = audit::Action::KeyCatalogGranted;
+        let ungranted = audit::Action::KeyCatalogUngranted;
+        for action in [granted, ungranted] {
+            let (listed, exported) = seen(&db.pool, &Viewer::Admin, action).await;
+            assert_eq!(listed.len(), 1);
+            assert!(listed[0].details["before"].is_array());
+            assert!(exported[0]["details"]["after"].is_array());
+            // The entry is scoped to the changed catalog's team, `beta`; the
+            // credential's other catalog, `main`, belongs to an unrelated
+            // team and is in the snapshots only.
+            let (listed, exported) =
+                seen(&db.pool, &owner_of(&db.pool, "beta").await, action).await;
+            assert_eq!(listed.len(), 1, "beta reads the entry");
+            let text = serde_json::to_string(&(&listed, &exported)).expect("json");
+            assert!(!text.contains("\"main\""), "{text}");
+            assert!(
+                !text.contains("\"before\"") && !text.contains("\"after\""),
+                "{text}"
+            );
+            assert_eq!(listed[0].details["catalog"], "beta-secret");
+        }
+    }
+}

@@ -2753,8 +2753,8 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | **Credentials** | | |
 | `key.created` | An admin or signed-in user creates a key (CLI, API, console, self-service); provisioner creation also records this action | `access`, `all_catalogs`, `catalogs` (count), `maintenance_report`, `self_issued`, `expires` (boolean); a provisioner records only `provisioner: true` |
 | `key.revoked`, `oauth.grant_revoked` | An API key or OAuth grant is revoked, including self-service. An already revoked or unknown target records nothing | none |
-| `key.catalog_granted`, `key.catalog_ungranted` | A key's or OAuth grant's catalog grant is added or removed (the entry's target is a `key` or a `grant`); unchanged grants record nothing. The details name the `catalog` and list the key's or grant's catalogs and levels `before` and `after`. Scoped to that catalog's owner team | `catalog` |
-| `key.catalogs_changed` | A user edited the catalogs or levels of one of their own OAuth grants (`PUT /api/v1/me/grants/{id}/catalogs`); the target is the `grant`, the actor the user, and the details list the catalogs and levels `before` and `after` (and `default_catalog_cleared` when the default went with its catalog). An edit that changes nothing records nothing. Scoped to the owner teams of the catalogs before and after | `catalog` |
+| `key.catalog_granted`, `key.catalog_ungranted` | A key's or OAuth grant's catalog grant is added or removed (the entry's target is a `key` or a `grant`); unchanged grants record nothing. The details name the `catalog` and list the key's or grant's catalogs and levels `before` and `after`; team owners do not see `before` and `after`, which can name other teams' catalogs. Scoped to that catalog's owner team | `catalog` |
+| `key.catalogs_changed` | A user edited the catalogs or levels of one of their own OAuth grants (`PUT /api/v1/me/grants/{id}/catalogs`); the target is the `grant`, the actor the user, and the details list the catalogs and levels `before` and `after` (not shown to team owners, as the lists can name other teams' catalogs; and `default_catalog_cleared` when the default went with its catalog). An edit that changes nothing records nothing. Scoped to the owner teams of the catalogs before and after | `catalog` |
 | `key.user_assigned` | A key, grant or sign-in code gets a different user (including revoked credentials); the entry's person is the new user. Assigning the existing user records nothing | none |
 | `key.report_flag_changed` | A key's reporting flag changes; an unchanged or refused flag records nothing | `from`, `to` |
 | `oauth.code_created`, `oauth.code_revoked` | A sign-in code is created or revoked; refused operations record nothing | Creation: `access`, `all_catalogs`, `catalogs` (count); revocation: none |
@@ -4647,7 +4647,11 @@ actor as `{"kind": "operator"}`, with no person, credential, label or IP;
 client IPs show only for the team's own members; a target person who
 was an admin user when the entry was written (such as the admin an unlock
 is for) is hidden, and so is a key, grant or code of theirs; an unlock's
-free-text `reason` leaves `details`; and `teams` lists only the owner's own
+free-text `reason` leaves `details`, and so do the `before` and `after`
+catalog-and-level lists of a key's or grant's catalog edit
+(`key.catalogs_changed`, `key.catalog_granted`, `key.catalog_ungranted`),
+which can name catalogs of teams the owner does not own (an every-catalog
+admin and the CLI still read them; the export is the same view); and `teams` lists only the owner's own
 team. For an owner the `actor` filter never matches an operator's entry and
 the `target` filter never matches a hidden person or credential, so neither
 reveals who operator staff are. A deleted user reads as `deleted user #N`

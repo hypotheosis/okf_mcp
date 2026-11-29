@@ -302,9 +302,11 @@ pub(crate) fn doc_lines(text: &str) -> impl Iterator<Item = DocLine<'_>> {
         {
             next_block += 1;
         }
+        // An indented block's range starts after its indent, so compare with
+        // the line's end rather than its start.
         let in_code_block = blocks
             .get(next_block)
-            .is_some_and(|block| block.start <= line_start);
+            .is_some_and(|block| block.start <= line_start + line.len());
         // Masking keeps every `\n`, so the lines line up byte for byte.
         let masked_line = &masked[line_start..line_start + line.len()];
         line_start += line.len() + 1;

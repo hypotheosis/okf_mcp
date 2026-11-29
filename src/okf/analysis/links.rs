@@ -896,4 +896,14 @@ mod tests {
         assert_eq!(numbered(&tilde), [4, 5]);
         assert_eq!(numbered(&unclosed), [1]);
     }
+
+    #[test]
+    fn prose_lines_skip_every_line_of_an_indented_block() {
+        // The first line of an indented block holds a link: pulldown-cmark's
+        // range for the block starts after the indent (issue #1196).
+        let lines = prose_lines("prose\n\n    see [Time](time.md) here\n    second\n\nafter");
+
+        let numbered: Vec<usize> = lines.iter().map(|(n, _, _)| *n).collect();
+        assert_eq!(numbered, [1, 2, 5, 6]);
+    }
 }

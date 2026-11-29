@@ -405,8 +405,8 @@ impl StoreProxy {
 
 const PAGE_NOTE: &str = "---\ntype: Note\ntitle: Note\n---\nAlpha.\n";
 
-/// Issue #1072: the catalogs of a page that ends four ways. In creation order
-/// ([`MIXED_PAGE`], the order a test passes them to `listed_states`; the HTTP
+/// Issue #1072: the catalogs of a page that ends four ways. In the order of
+/// [`MIXED_PAGE`] (the order a test passes them to `listed_states`; the HTTP
 /// listing returns the same catalogs by name):
 /// `main` (healthy), `broken` (stored data that does not build), `busy` (its
 /// load is aborted for a lock conflict, a `Busy` error), `tail` (healthy) and

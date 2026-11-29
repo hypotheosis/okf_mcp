@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2913,
+  "next_claim_seq": 2914,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "c111ed96e0aa9db3d5058102c52bb7fb3330a274d488187b50c08019fc6648e9"
+    "mac": "38bd5c11ce4771d56bf076b4dec3794dd49d182d26d95d5cecbe9953ced846e4"
   },
-  "next_evidence_seq": 5046,
+  "next_evidence_seq": 5047,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "adaa36bf7123ba23446c807cb82bce9d84a97e4fa86bbb71c19c8fb8c19be229"
+    "mac": "3f3618b8486f9798b333af0b825f690b51226566833f3ecc9f214fac9d82c1cc"
   },
   "claims": [
     {
@@ -254031,6 +254031,71 @@
       "seal": {
         "by": "server",
         "mac": "83b7d5bc29128cbe2470f171707363081ed749f6e5f138e369d668140b1013ae"
+      }
+    },
+    {
+      "id": "CLM-2913",
+      "statement": "The doc comment of mixed_page in src/mcp/testing.rs says its catalogs are listed in creation order (MIXED_PAGE: main, broken, busy, tail, torn), the order a test passes them to listed_states, and that the HTTP listing returns the same catalogs by name; both statements are true of the code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "src/mcp/testing.rs mixed_page doc at 3db2ccad; replaces CLM-2912 after its Fix",
+      "derived_from": [
+        "CLM-2912"
+      ],
+      "artifacts": [
+        "src/mcp/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1072"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5046",
+          "kind": "inspection",
+          "locator": "src/mcp/testing.rs:408-441 (mixed_page body creates main, broken, tail, then busy, torn)",
+          "summary": "Doc now says \"creation order (MIXED_PAGE ...)\". MIXED_PAGE is main, broken, busy, tail, torn and listed_states is passed in that order (true), HTTP listing is by name (true). But catalogs are created main, broken, tail (app_with), then busy, torn (catalog_on_new_store), so MIXED_PAGE is not the creation order; the label \"creation order\" is inaccurate.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/testing.rs",
+              "lines": {
+                "start": 408,
+                "end": 428
+              },
+              "commit": "3db2ccad692551e286a70bf74e8dc7c7ef220b20"
+            }
+          },
+          "recorded_at": "2026-11-29T05:24:29.745524823Z",
+          "seal": {
+            "by": "server",
+            "mac": "6133259e8e06665b8c3880cc424feb810ef7495aa4fdd6eee092e74fc39a7f44"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The reworded doc fixes the HTTP-by-name part, but calls MIXED_PAGE \"creation order\" while tail is created before busy and torn. Fix: in the mixed_page doc in src/mcp/testing.rs replace \"In creation order (MIXED_PAGE\" with \"In the order of MIXED_PAGE\", dropping the word creation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5046"
+          ],
+          "recorded_at": "2026-11-29T05:24:33.999559076Z",
+          "seal": {
+            "by": "server",
+            "mac": "a763a09939e3915e36848bd32762bad55bf6e65870b0a82f0354c3ce59750342"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:24:25.228478530Z",
+      "updated_at": "2026-11-29T05:24:33.999559076Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f5a92b0d14d3e6bdd976fa775b0bc912124d36a436b43dd3c2f3d68f08aa4ad"
       }
     }
   ]

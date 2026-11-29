@@ -2294,7 +2294,8 @@ Steady state: catalog migration 0006 builds the partial index
 publishes continue while it builds; a build that failed part-way is dropped
 and built again by the next start). It holds only the revisions that have no
 user and a changeset, so once a store is filled a daily run reads that index
-range and no revision rows, whatever the store's size. A test shows with
+range and no revision rows, whatever the number of revisions (it still reads
+the store's changesets table once). A test shows with
 `EXPLAIN` that both of the job's statements read it. The revisions that stay
 null for good keep their index entries: a key no user owns, a session name
 that matches no user, a session edit made before the user now holding the
@@ -2304,7 +2305,7 @@ day (one read of `api_keys` and `users` per 200 ids, no write); the job does
 not remember which ids are unresolvable, since that would need a marker per
 changeset. A deleted key is not looked up at all once its store cleanup has
 cleared the key id on the store's changesets ([Store cleanup](#store-cleanup)).
-A publish that records no user adds one entry to the index.
+A publish by a key with no user adds one entry per revision it writes.
 
 ### Store cleanup
 

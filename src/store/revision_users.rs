@@ -24,7 +24,7 @@
 //! changesets that still have a revision with no user, and nothing else of
 //! `revisions`. Revisions that stay null for good (a key no user owns, a
 //! name that matches no user, an edit made before the user who now holds
-//! the name existed, an import) keep their entries, so their changesets'
+//! the name existed) keep their entries, so their changesets'
 //! key ids are resolved again against the account database each day, 200
 //! at a time. That is one small read of `api_keys` and `users` per round and
 //! no write; remembering which ids are permanently unresolvable would need a

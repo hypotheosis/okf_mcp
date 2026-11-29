@@ -8,7 +8,7 @@
 -- person, or with no changeset (an import), has no entry, so it is as small
 -- as the revisions the backfill cannot or has not yet resolved, and it
 -- shrinks as the backfill fills them. A publish that records no person (a
--- key no user owns) adds one entry.
+-- key no user owns) adds one entry per revision it writes.
 --
 -- Built CONCURRENTLY, as 0005 does, so publishes keep writing `revisions`
 -- while it builds. That cannot run in a transaction, hence

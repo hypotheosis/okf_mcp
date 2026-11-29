@@ -72,7 +72,7 @@ pub async fn connect(url: &str, max_connections: u32) -> Result<PgPool, OkfError
 /// migrations). A build that fails part-way leaves the index behind,
 /// marked INVALID, and its migration unrecorded; `CREATE INDEX ... IF NOT
 /// EXISTS` on the retry would then keep the invalid index for good.
-const CONCURRENT_INDEXES: [&str; 8] = [
+const CONCURRENT_INDEXES: [&str; 9] = [
     "catalogs_member_reach",
     "catalogs_member_write",
     "catalogs_member_reach_bytes",
@@ -81,12 +81,14 @@ const CONCURRENT_INDEXES: [&str; 8] = [
     "catalogs_unprovisioned",
     "teams_store",
     "catalogs_store",
+    "audit_entries_key_assigned",
 ];
 
 /// The indexes the catalog migrations (`migrations/catalog/`) build
 /// `CONCURRENTLY`, in schema `catalog`, with the same failure mode as
 /// [`CONCURRENT_INDEXES`].
-const CATALOG_CONCURRENT_INDEXES: [&str; 1] = ["revisions_catalog_user_recent"];
+const CATALOG_CONCURRENT_INDEXES: [&str; 2] =
+    ["revisions_catalog_user_recent", "revisions_changeset_unset"];
 
 /// The advisory lock [`migrate`] holds around the cleanup and the
 /// migrations (an arbitrary constant, distinct from sqlx's own lock key).
@@ -2867,6 +2869,43 @@ mod tests {
         assert!(recorded, "the rebuilt migration is recorded");
     }
 
+    /// Issue #1054: a failed concurrent build of the catalog's unset-user
+    /// index leaves it INVALID; the next `migrate` drops it and builds it
+    /// again.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_failed_build_of_the_catalog_unset_user_index_is_rebuilt_by_the_next_migrate() {
+        let db = test_db_account_layout().await;
+        let valid = || {
+            sqlx::query_scalar::<_, bool>(
+                "SELECT i.indisvalid FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid \
+                 WHERE c.relname = 'revisions_changeset_unset'",
+            )
+        };
+        sqlx::query(
+            "UPDATE pg_index SET indisvalid = false \
+             WHERE indexrelid = 'catalog.revisions_changeset_unset'::regclass",
+        )
+        .execute(&db.pool)
+        .await
+        .unwrap();
+        sqlx::query("DELETE FROM catalog._sqlx_migrations WHERE version = 6")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        assert!(!valid().fetch_one(&db.pool).await.unwrap());
+
+        super::migrate(&db.pool).await.unwrap();
+
+        assert!(valid().fetch_one(&db.pool).await.unwrap());
+        let recorded: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM catalog._sqlx_migrations WHERE version = 6)",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        assert!(recorded, "the rebuilt migration is recorded");
+    }
+
     /// Issue #986, catalog migration 0004: revision -> changeset -> key ->
     /// user, where each link resolves; everything else stays null, and a
     /// revision that already has a person keeps it.
@@ -3067,9 +3106,10 @@ mod tests {
             .await
             .unwrap();
         // And without what the later catalog migrations add to `revisions`
-        // (0003 and 0005), as an account database that has not run them.
+        // (0003, 0005 and 0006), as an account database that has not run them.
         sqlx::raw_sql(
             "DROP INDEX catalog.revisions_catalog_user_recent; \
+             DROP INDEX catalog.revisions_changeset_unset; \
              ALTER TABLE catalog.revisions DROP COLUMN user_id",
         )
         .execute(pool)

@@ -1030,14 +1030,15 @@ two). What `[redis]` does not share:
   hourly), `prune_audit` (the audit log, daily), `prune_workers` (hourly),
   `cluster_stats` (every minute), `provision_catalogs` (every minute; see
   [Half-created catalogs](#half-created-catalogs)) and `cleanup_stores` (every
-  minute; see [Store cleanup](#store-cleanup)). Every replica's ticker pushes each
+  minute; see [Store cleanup](#store-cleanup)) and `backfill_revision_users` (daily;
+  see [Backfilling revision users](#backfilling-revision-users)). Every replica's ticker pushes each
   task's current slot once a minute; a unique key per slot makes the other
   replicas' pushes no-ops, so each slot runs once, on whichever replica's
   worker takes it. The work on catalog data runs as one job per catalog
   store, keyed `<task>:<store>:<slot>` (cluster jobs are `<task>:<slot>`):
   `prune_changesets`, the store half of `prune_audit` (each store's
-  catalog events, past the same `audit_retention_days`) and the open
-  changeset count of `cluster_stats`. The ticker reads the `stores` table on
+  catalog events, past the same `audit_retention_days`), the open
+  changeset count of `cluster_stats` and `backfill_revision_users`. The ticker reads the `stores` table on
   every push, so a store added while the replicas run gets its jobs within a
   minute. A store that is down fails only its own jobs, which are retried.
   A store job's own prune, count and write statements run under a 20 s
@@ -1804,7 +1805,7 @@ the dotted originals.
 | `okf_ratelimit_fallbacks_total` | counter | `limiter` | Decisions this replica's own bucket made because the shared (Redis) bucket failed, by the same `limiter` values. Any rate above 0 means the effective limit is the configured one times the replica count; alert on it. Only with `[redis]` |
 | `okf_mail_jobs_total` | counter | `provider`, `outcome` | Mail tries. `provider` is the configured one; `outcome` is `sent`, `retry` or `failed` |
 | `okf_mail_queue_depth` | gauge | `status` | Mail not yet sent, as of the last `cluster_stats` housekeeping job (the same on every replica): `pending`, `sending`, `retrying` or `failed` |
-| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs` or `cleanup_stores`; `outcome` is `ok` or `error` (an error is retried) |
+| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores` or `backfill_revision_users`; `outcome` is `ok` or `error` (an error is retried) |
 | `okf_housekeeping_duration_seconds` | histogram | `task` | Housekeeping job duration |
 | `db_client_connection_count` | gauge | `state` | Postgres pool connections: `idle` and `used` sum to the pool's size |
 | `okf_clock_checks_total` | counter | `outcome` | Clock checks against `time_server` |
@@ -2258,6 +2259,69 @@ forces the migration to finish: assigning is bookkeeping, and an unassigned
 credential authenticates as before (`whoami` shows `user: null`). Making the
 columns `NOT NULL` once nothing is unassigned is future work (#296).
 
+### Backfilling revision users
+
+A revision records the person who published it (`revisions.user_id`) from
+the release that added the column (issue #986) on. Migration `0004` filled
+the past revisions it could join in SQL: those of the `main` store
+published through a key. The daily per-store housekeeping job
+`backfill_revision_users` (issue #1054) fills the rest, from the
+application, because only the account database knows the keys and users:
+
+- every other store's revisions: each changeset's key id is resolved to the
+  key's user through the account database. A key can be given to another
+  user later (`okf-mcp key assign`), so a revision is credited to the key's
+  user only if it was made at or after the key's last `key.user_assigned`
+  audit entry: what a key published before it was given to its current user
+  (it had none, or belonged to someone else) stays null. A key with no such
+  entry is taken to have had its user since before the oldest audit entry
+  kept, because the retention prune removes the oldest entries first; its
+  revisions from that entry on are credited, and older ones stay null,
+  since the log can no longer show who held the key. With an empty audit
+  log nothing about a key can be shown, and it is not resolved;
+- revisions published from a console session, whose changeset names
+  `session:<user name>`: the name is looked up in `users`, and only a user
+  that exists now is used, for revisions made at or after that user's
+  `created_at`, so a user deleted and a new one created under the same name
+  does not inherit the first one's console edits. This check relies on user
+  names never changing.
+
+A name that matches no user, a deleted key or user, an import (no
+changeset) and every revision the two rules above refuse keep a null
+`user_id`; nothing is guessed.
+
+It touches only `user_id IS NULL`, so a rerun changes nothing and it never
+overwrites a recorded person. It runs once per store and slot across the
+replicas like every per-store job, and is safe while the server serves
+traffic: it resolves up to 200 key ids at a time, then sets at most 1000
+revisions per statement, each in its own short transaction under the 20 s
+lock and statement bounds (a row lock on the revisions it sets, which
+blocks no read or publish). The account database is never read inside a
+store transaction. A store that cannot be reached fails only its own job
+(logged as `a housekeeping job failed`, retried twice with a backoff); the
+other stores' jobs are unaffected, and the next daily slot tries it again.
+Steady state: catalog migration 0006 builds the partial index
+`revisions_changeset_unset` (`CREATE INDEX CONCURRENTLY`, as 0005 does, so
+publishes continue while it builds; a build that failed part-way is dropped
+and built again by the next start). It holds only the revisions that have no
+user and a changeset, so once a store is filled a daily run reads that index
+range and no revision rows, whatever the number of revisions (it still reads
+the store's changesets table once). A test shows with
+`EXPLAIN` that both of the job's statements read it. The revisions that stay
+null for good keep their index entries: a key no user owns, a session name
+that matches no user, a session edit made before the user now holding the
+name existed, a revision made before its key was given to its current user
+or older than the audit log, and a revision published since by a key with no
+user. Their changesets' key ids are looked up again against the account
+database every day (per 200 ids: one read of `api_keys`, one of the key
+assignments in the audit log through the partial index `audit_entries_key_assigned`,
+built by accounts migration 0046 in the same way, one of the oldest audit
+entry and one of `users`; no write); the job does not remember which ids are
+unresolvable, since that would need a marker per changeset. A deleted key is
+not looked up at all once its store cleanup has cleared the key id on the
+store's changesets ([Store cleanup](#store-cleanup)). A publish by a key with
+no user adds one index entry per revision it writes.
+
 ### Store cleanup
 
 A catalog or key deletion commits on the account database first and owes the
@@ -2595,13 +2659,14 @@ misattributes an old revision.
 - **Existing revisions.** Catalog migration 0004 fills `user_id` from the
   changeset's key (`changesets.key_id` to `api_keys.user_id`) where that
   resolves, on the account database's own store (`main`) only: another store's
-  database has no `api_keys` table, so its older revisions stay null. A
-  console session's older revisions stay null too (their changeset names
-  `session:<user>`, no key). The migration is two files, so the table lock
+  database has no `api_keys` table, and a console session's changeset names
+  `session:<user>`, no key. The `backfill_revision_users` job fills those
+  ([Backfilling revision users](#backfilling-revision-users)). The migration is two files, so the table lock
   is short: 0003 adds the nullable column (a brief ACCESS EXCLUSIVE lock, no
   rewrite), 0004 backfills with one UPDATE that takes only row locks (reads
   and publishes continue; it makes dead rows for autovacuum), and 0005 builds
-  the partial index `revisions_catalog_user_recent` with `CREATE INDEX
+  the partial index `revisions_catalog_user_recent` (0006 builds the one
+  the backfill job reads) with `CREATE INDEX
   CONCURRENTLY`, so publishes continue while it builds. A build that failed
   part-way is dropped and built again by the next start.
 - **Where it shows.** `history` and `recent_changes` (MCP) and `GET

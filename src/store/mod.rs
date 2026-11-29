@@ -25,6 +25,7 @@ pub mod passkeys;
 pub mod passwords;
 pub mod publish;
 pub mod repair;
+pub mod revision_users;
 pub mod server_keys;
 pub mod settings;
 pub mod sign_in_events;

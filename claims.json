@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3131,
+  "next_claim_seq": 3145,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "d7596fda76827a840540da98c0e6bfec1dfb56142dde1be86165b0dbf230adb5"
+    "mac": "b8e50b3eb9e04c4f7bd4a4f258582a48cea48aaa86367c7de3b0ee0caf5bbbde"
   },
-  "next_evidence_seq": 5428,
+  "next_evidence_seq": 5451,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "2460215909ec98fec64a69ce0333ce37375c2290637c524d0991a788df783b2b"
+    "mac": "44eeb989e541795978adc88164f52d632645fe22e8895bf0b5333406831d0999"
   },
   "claims": [
     {
@@ -187195,6 +187195,28 @@
             "by": "server",
             "mac": "928b973b897651baa674060eba24a62f3e080aebeb94540f8b4defc2b999ac30"
           }
+        },
+        {
+          "id": "EVD-5442",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/teams.js:237-266 at dd3da621",
+          "summary": "deleting = team:${team.name}:delete; the DELETE request still runs inside once(deleting, ...) (251) and the button is wrapped in guard(..., deleting, manager && !reason) (266). The change narrowed once's body to the request only: toast, ticket.close and reloadMounted now run after the key is released (a refusal returns the reason instead). Claim wording unaffected.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/teams.js",
+              "lines": {
+                "start": 237,
+                "end": 266
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:26:27.765633166Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb22a02a81a289e8fdce5290fa4595b54081508b84b29d6cc81f006b9fcc9bcd"
+          }
         }
       ],
       "verdicts": [
@@ -187210,13 +187232,26 @@
             "by": "server",
             "mac": "a86a843b498930aa7765bf0b04155ca580a14153a30db0739a61a5bdfdd9e554"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at dd3da621 after recheck flagged the anchor as changed: key, once and guard are intact.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5442"
+          ],
+          "recorded_at": "2026-11-29T19:26:34.906914497Z",
+          "seal": {
+            "by": "server",
+            "mac": "97619a8007178b2bf680c1f01ec210c10dcd1a5d321ca7cb63b9daef457db253"
+          }
         }
       ],
       "created_at": "2026-11-27T05:04:13.842682487Z",
-      "updated_at": "2026-11-27T05:05:13.190126930Z",
+      "updated_at": "2026-11-29T19:26:34.906914497Z",
       "seal": {
         "by": "server",
-        "mac": "7567461ebaeba48de356ad72f46e9206569cf381a42df5de55dafdd53cca4a9f"
+        "mac": "6374529c824ae7383faad9e3dc696da136502cde9a879496a7b0575af19537c1"
       }
     },
     {
@@ -272396,6 +272431,1160 @@
       "seal": {
         "by": "server",
         "mac": "e27ddf289d822de7a2ad43d6b0b07105e0ea845a5df01ea94afe5adbddadd0bd"
+      }
+    },
+    {
+      "id": "CLM-3131",
+      "statement": "Issue #381 is delivered: the Teams drawer's membership controls and Delete team are guarded by pending-write keys, their writes start through once, refused writes keep their reason visible in the drawer, and journeys plus a changelog entry cover it.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "hypotheosis/okf_mcp#381",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/teams.js",
+        "tests/ui_e2e/teams.rs"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5443",
+          "kind": "analysis",
+          "locator": "children of CLM-3131",
+          "summary": "Every requirement the issue lists is met by supported children (guards CLM-3132/3133, once CLM-3134, refusal reason CLM-3135, snap-back CLM-3136, Delete CLM-3137, journeys CLM-3140/3142/3143, changelog CLM-3144). Two PR-description statements are refuted: CLM-3138 (a display-name refusal still draws under Suspension) and CLM-3141 (no journey covers a role change running once).",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T19:26:35.075390615Z",
+          "seal": {
+            "by": "server",
+            "mac": "e70bae0b5fdf929d6f4ad6d215d776fb6593062615f4753cd56c9809fa911904"
+          }
+        },
+        {
+          "id": "EVD-5450",
+          "kind": "analysis",
+          "locator": "children of CLM-3131",
+          "summary": "At 5a6ab968 all 13 active children are supported: guards (CLM-3132, 3133), once (3134), refusal reason (3135), snap-back (3136), Delete (3137), section routing (3138, re-audited), disabled state (3139), journeys (3140, 3141 re-audited, 3142, 3143) and the changelog (3144). Together they cover each requirement in the issue.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T19:31:56.714462909Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ea823201f66d5f82294160d2360fcb8e5093907effa504fa750e55b1813cc53"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Rolled up from refuted children CLM-3138 and CLM-3141, both over-claims in the PR description; the issue's own requirements are all supported. Fix: correct the two description statements (or add the display-name error area and a role-change journey), then re-audit CLM-3138 and CLM-3141.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5443"
+          ],
+          "recorded_at": "2026-11-29T19:26:39.782137930Z",
+          "seal": {
+            "by": "server",
+            "mac": "a49e8c52637624b6f26f571b7467e6709ac95e325491724998e6535d93d61721"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children are supported at 5a6ab968; the earlier refutation came from CLM-3138 and CLM-3141, both now supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5450"
+          ],
+          "recorded_at": "2026-11-29T19:32:01.856361150Z",
+          "seal": {
+            "by": "server",
+            "mac": "2557718a7edaf75d241eacab98189cb825d8726f33599ae5e48c042584bff235"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:32:01.856361150Z",
+      "seal": {
+        "by": "server",
+        "mac": "ad0d5b328dd83e1f0c6b7766758b37b7734a59e4fcc25c63db5ff4ad8471352d"
+      }
+    },
+    {
+      "id": "CLM-3132",
+      "statement": "In teams.js openDetail, each member's role select and Remove button are guarded by the key team:<name>:member:<user>.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "#381: guard each membership control with a stable key (team:<name>:member:<user> for role and Remove); PR: \"role select and Remove are guarded by `team:<name>:member:<user>`\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/teams.js"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5428",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/teams.js:197-214",
+          "summary": "key = team:${team.name}:member:${member.user}; guard(role, key, manager) at 198; Remove button wrapped in guard(..., key, manager && !personal) at 208-214. Same key for both.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/teams.js",
+              "lines": {
+                "start": 197,
+                "end": 214
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:24:47.129824467Z",
+          "seal": {
+            "by": "server",
+            "mac": "512ccc51f4f6868119ff7c245616141ded9e4cb2b32d5b9ece426fc80bfd6001"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Role and Remove share one key, built per member, both through guard().",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5428"
+          ],
+          "recorded_at": "2026-11-29T19:26:00.868325526Z",
+          "seal": {
+            "by": "server",
+            "mac": "468ced01946df75a46cae846c70c8a493ab8e6246301cd9d2ea8e426d2a14ce6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:26:00.868325526Z",
+      "seal": {
+        "by": "server",
+        "mac": "a9c607e1d15cd67871af45e49fd183c4ef63e702020b5b663984482e3369b98b"
+      }
+    },
+    {
+      "id": "CLM-3133",
+      "statement": "In teams.js openDetail, the Add member form's user picker, role select and submit button are each guarded by the key team:<name>:add.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "#381: team:<name>:add for the form; PR: \"the Add member form (user picker, role select, button) by `team:<name>:add`\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/teams.js"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5429",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/teams.js:217-222",
+          "summary": "addKey = team:${team.name}:add; picker, role roleSelect and submit button each wrapped in guard(..., addKey, ...); picker returns the select element itself (components/picker.js:46-51) so dataset.pending lands on the control. Button allowed = manager && candidates.length > 0 keeps the old no-candidates disable.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/teams.js",
+              "lines": {
+                "start": 217,
+                "end": 222
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:24:47.395758644Z",
+          "seal": {
+            "by": "server",
+            "mac": "45d01cfe5a1808cfdd274faf0b3032e31a54f5063357776ac31f97620c5fdb7f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three Add controls are guarded with addKey; picker returns the select itself.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5429"
+          ],
+          "recorded_at": "2026-11-29T19:26:01.059453230Z",
+          "seal": {
+            "by": "server",
+            "mac": "7801b372846d40df044ab27c297e97aab2e0ffdcd855dc4047ff5f1c7f37c492"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:26:01.059453230Z",
+      "seal": {
+        "by": "server",
+        "mac": "5018001f7c23eaf7c1a37e79723929bd0fb3d1e32e73b2e65978fcab320cf740"
+      }
+    },
+    {
+      "id": "CLM-3134",
+      "statement": "Every membership write in teams.js (role change, Remove, Add member) is started through once (via memberWrite); no api.put or api.del on /members is called outside once.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "#381: start each write with once; PR: \"each write starts with `once` through one helper, `memberWrite`\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/teams.js"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5430",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/teams.js:148-159,199-229",
+          "summary": "memberWrite calls once(key, request) at 152. The three callers (role change 202, Remove 212, Add submit 227) each pass the api.put/api.del inside the request closure (203, 213, 228). Listing every api.put/del/post/patch call in teams.js shows the only other direct writes are team create (105, not membership), delete (inside once, 251-255), display name (inside once, 306-310) and suspension (inside once, 337).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/teams.js",
+              "lines": {
+                "start": 148,
+                "end": 159
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:24:47.664908860Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebe509403032b7087c6c50e43f55111bbf48214d92be3fb040698c8c3f6c954b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Enumerated every api write in teams.js: the three membership writes run only inside memberWrite's once; other writes are non-membership or also inside once.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5430"
+          ],
+          "recorded_at": "2026-11-29T19:26:01.259543155Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbaba7cec52c7f4de7b75482938473ed0970e33018499e10bde5488dc801915b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:26:01.259543155Z",
+      "seal": {
+        "by": "server",
+        "mac": "df034814b4959fc1175627b40fe5a16fc6ba63b69f8b98dbb7132accd07558be"
+      }
+    },
+    {
+      "id": "CLM-3135",
+      "statement": "A refused membership write passes its reason to changed(..., { refusal }) and the drawer shows it in #team-members-error inside the Members section.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#381: keep a refused write's reason visible in the drawer via changed(..., { refusal }); PR: \"the drawer shows it in `#team-members-error`\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/teams.js",
+        "tests/ui_e2e/teams.rs"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5431",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/teams.js:148-159,131-141,232-233,277-281",
+          "summary": "memberWrite catches the refusal (error.message) and calls changed(team.name, null, {refusal, area:'members'}); openDetail builds shownRefusal('members') = p#team-members-error role=alert, placed inside the Members section after the add form (281). Test a_refused_membership_write... waits for #team-members-error text 'last owner' (tests/ui_e2e/teams.rs:643). Not run here (gates reported passing by the author).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/teams.js",
+              "lines": {
+                "start": 148,
+                "end": 159
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:24:47.943501206Z",
+          "seal": {
+            "by": "server",
+            "mac": "80ff42edda68e170c61951bc1307536d3a9e245cae37e52bebd8d8e72df99b61"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code path from refusal to changed({refusal, area:'members'}) to #team-members-error in the Members section is traced, and a journey asserts the text. I did not run the browser journey (author's gate reported green).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5431"
+          ],
+          "recorded_at": "2026-11-29T19:26:01.440772436Z",
+          "seal": {
+            "by": "server",
+            "mac": "e39fe38b310be63980497dd59d110d6426f309de3b81f8c760ed6765cda2e44a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:26:01.440772436Z",
+      "seal": {
+        "by": "server",
+        "mac": "abfce54866f24800f3c58efdd7ec3e3c1c90df2caf206c70ec26ca704ad96b45"
+      }
+    },
+    {
+      "id": "CLM-3136",
+      "statement": "When a role change is refused the role select shows the role the server kept.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#381: the role select must snap back to the kept role on refusal; PR: \"The role select shows the role the server kept (the drawer is redrawn from a fresh read)\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/teams.js",
+        "tests/ui_e2e/teams.rs"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5432",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/teams.js:199-206; tests/ui_e2e/teams.rs:640-650",
+          "summary": "On refusal memberWrite returns false and the handler sets role.value = kept (205); the redraw from a fresh read (known null) also builds the select from the server's role. The journey selects 'member' on the last owner and asserts the select's value is 'owner' and not disabled.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/teams.rs",
+              "lines": {
+                "start": 640,
+                "end": 650
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:24:48.236272166Z",
+          "seal": {
+            "by": "server",
+            "mac": "e90c4c9d6a9cc8d5f057af051c7c7ba523f1e3f14e829dd6bbec604e47a5a833"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Handler resets role.value to the kept role on done===false and the drawer is redrawn from a fresh read; journey asserts the value is owner. Journey not re-run by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5432"
+          ],
+          "recorded_at": "2026-11-29T19:26:01.621089285Z",
+          "seal": {
+            "by": "server",
+            "mac": "54a6d3abd25aec8a4aba532c4f14d85b6d618f66b231aa83b8e9d65e10aa5f79"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:26:01.621089285Z",
+      "seal": {
+        "by": "server",
+        "mac": "c5d9d8cffba1d70637bcb72f521130ee301abb60475549710c7e7d88147b4e20"
+      }
+    },
+    {
+      "id": "CLM-3137",
+      "statement": "A refused Delete team keeps its reason in the drawer (#team-delete-error in the Delete section) and the Delete button is enabled again; before this change a refusal only toasted.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#381: check Delete team's refusal handling the same way; PR: \"Delete team was already guarded (`team:<name>:delete`) but a refusal only toasted; it now shows its reason in `#team-delete-error`.\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/teams.js",
+        "tests/ui_e2e/teams.rs"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5433",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/teams.js:249-261,284-288; git diff HEAD~1 hunk at old line 231; tests/ui_e2e/teams.rs:651-659",
+          "summary": "Base code had try{api.del}catch{return}, i.e. toast only. Now once returns error.message; non-null leads to changed(name, null, {refusal, area:'delete'}), rendering p#team-delete-error in the Delete section (287); once has released the key so the redrawn button is enabled. The journey fails the DELETE with 409 'refused by the test', waits for #team-delete-error text and #team-delete:not([disabled]).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/teams.js",
+              "lines": {
+                "start": 249,
+                "end": 261
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:24:48.521216541Z",
+          "seal": {
+            "by": "server",
+            "mac": "1bf34811480aa6e1821f1ddd7609e7dd16eec8807a54610017504555d9391a22"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff shows the old catch only returned; new path shows the reason in #team-delete-error and the key is released; journey asserts both. Journey not re-run by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5433"
+          ],
+          "recorded_at": "2026-11-29T19:26:01.800861612Z",
+          "seal": {
+            "by": "server",
+            "mac": "720a7ba743cba5742852017800a0178a40190612e912d36485a2c82183861c2b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:26:01.800861612Z",
+      "seal": {
+        "by": "server",
+        "mac": "66fe0a1f1e06bbb3379109caa63280f643cb20a00d71b505c70acc69391a1eb8"
+      }
+    },
+    {
+      "id": "CLM-3138",
+      "statement": "Every refusal the Teams drawer shows appears in the section of the write that was refused (members, delete, or suspension).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR: \"A refusal is shown in the section of the write that was refused (members, delete, or suspension as before).\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/teams.js"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5434",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/teams.js:304-317 with 131,231",
+          "summary": "The display-name save refuses via changed(team.name, answer, { message, refusal: refused }) with no area, so area defaults to 'suspension' (line 131) and suspensionSection(team, refusal) renders it as #team-suspension-error under the Suspension heading. nameSection has no error element of its own. A refused display-name write therefore shows its reason in the wrong section. (Pre-existing behaviour, but the PR text states a universal rule and the diff keeps the default.)",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/teams.js",
+              "lines": {
+                "start": 304,
+                "end": 317
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:25:17.348250816Z",
+          "seal": {
+            "by": "server",
+            "mac": "27c90acf5822071e9c3bf5410a4577f7a28acbd86cf303cc4df9b6986acca836"
+          }
+        },
+        {
+          "id": "EVD-5435",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/teams.js:231-233,277-288",
+          "summary": "For the three areas the PR names, routing is right: members and delete errors render only when area matches (shownRefusal), the suspension error only when area === 'suspension'; the members and delete refusals do not appear under Suspension.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/teams.js",
+              "lines": {
+                "start": 231,
+                "end": 233
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:25:17.610117360Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8b6eb9e916ad4f58cf7e3b30dd6c743436c1419972c7bf42af4b3724ed3fbb8"
+          }
+        },
+        {
+          "id": "EVD-5444",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/teams.js:231-233,272,295-319 at 5a6ab968",
+          "summary": "Every changed() caller now names its area: memberWrite passes 'members' (157), delete 'delete' (259), display name 'name' (315), suspension keeps the default 'suspension'. openDetail renders each refusal only where area matches: suspensionSection gets the refusal only for 'suspension' (231), shownRefusal('name') goes to nameSection and renders p#team-name-error under the Display name heading (272, 318), members and delete likewise. A display-name refusal no longer reaches the Suspension section. Remaining changed() callers: none without an area besides the suspension writer.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/teams.js",
+              "lines": {
+                "start": 295,
+                "end": 319
+              },
+              "commit": "5a6ab968e0d5cc2b3efceab7f3b01459272c1ae1"
+            }
+          },
+          "recorded_at": "2026-11-29T19:31:39.618764320Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e674cb60a6b53c4328aaddd9470b7cfbcc893765f4c4fcc9414eb13ce3e29ab"
+          }
+        },
+        {
+          "id": "EVD-5445",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/teams.rs:679-686",
+          "summary": "The refusal journey fails PATCH /teams/family with 409, saves a display name, waits for #team-name-error text 'name refused by the test' and asserts !ui.present(\"#team-suspension-error\") (an absence check on the DOM node, not a hidden-wait). Not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/teams.rs",
+              "lines": {
+                "start": 679,
+                "end": 686
+              },
+              "commit": "5a6ab968e0d5cc2b3efceab7f3b01459272c1ae1"
+            }
+          },
+          "recorded_at": "2026-11-29T19:31:39.880822777Z",
+          "seal": {
+            "by": "server",
+            "mac": "e701138aecbc4c058e71320bd2bca2d3af7fdf083fb7359ae2e39a25c1c8392f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The statement is universal, but a refused display-name save passes no area to changed(), so its reason is drawn under Suspension (#team-suspension-error). Members, delete and suspension writes route correctly. Ours: the PR sentence is wrong as written (the behaviour itself pre-exists). Fix: either give nameSection its own area and error element (changed(..., { area: 'name' }) plus a shownRefusal('name') under the Display name heading, with a journey), or reword the PR/changelog to say a display-name refusal still shows under Suspension.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5434"
+          ],
+          "recorded_at": "2026-11-29T19:26:01.988778715Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ebce30a78e1d4e95e05dc977ed3b0af22580bc9eb52523ff98f12f6ba92db6b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 5a6ab968: display name now has its own area and error element, and every changed() caller names the section it belongs to. A journey asserts the display-name reason and that #team-suspension-error is absent.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5444",
+            "EVD-5445"
+          ],
+          "recorded_at": "2026-11-29T19:31:55.360183906Z",
+          "seal": {
+            "by": "server",
+            "mac": "68062cd570b90161db8362ec18b7d4c895d6d6f686c42e4ae6431273488e1d53"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:31:55.360183906Z",
+      "seal": {
+        "by": "server",
+        "mac": "59c7315e0739ef7ffd579401db168a305702bc240dc7e20352d0c5e2452cdd1d"
+      }
+    },
+    {
+      "id": "CLM-3139",
+      "statement": "After a guarded membership write settles or is refused, its controls are enabled again (as manager allows) in the redrawn drawer.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "#381: guard each membership control; PR: \"disabled by `guard`, so a double click or a click in a reopened drawer sends one request\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/pending.js",
+        "src/http/ui/js/pages/teams.js"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5436",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/core/pending.js:23-63; src/http/ui/js/pages/teams.js:148-159; tests/ui_e2e/teams.rs:593-615,641,656",
+          "summary": "once's finally deletes the key and calls sync before memberWrite reaches changed, and the redraw rebuilds every control through guard(), which calls update (disabled = !allowed || pending). The journeys wait for [data-test=member-remove-alice]:not([disabled]), the role select :not([disabled]) after a refusal and #team-delete:not([disabled]) after a refused delete. Observation: between once settling and the redraw (after changed awaits reloadMounted's list read) the old drawer's controls are briefly enabled, a window where a second click would send a second write; the same pattern exists for suspension and display name.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/pending.js",
+              "lines": {
+                "start": 50,
+                "end": 63
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:25:17.859372855Z",
+          "seal": {
+            "by": "server",
+            "mac": "2052ae39d4e223f15d9bc0bcbce015172b2ae3f28658f24adb53a0fd78c7db0d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Key release precedes the redraw and guard() recomputes disabled at build; journeys wait for enabled controls after write and after refusal. The brief enabled window before the redraw is noted in the evidence but is the existing suspension pattern.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5436"
+          ],
+          "recorded_at": "2026-11-29T19:26:02.179789960Z",
+          "seal": {
+            "by": "server",
+            "mac": "68926662394b60a53dad25dd971cba71abdc9234d50134586a74c63c8824fcc1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:26:02.179789960Z",
+      "seal": {
+        "by": "server",
+        "mac": "ce99ca141abc46c7a9bb46f17f1b95bf57889197b56fc919da3da6063e74bda3"
+      }
+    },
+    {
+      "id": "CLM-3140",
+      "statement": "The ui_e2e journey a_membership_write_runs_once_and_settles_in_a_reopened_drawer holds an Add member PUT and a Remove DELETE, double-clicks each (asserting one held request), and reopens the drawer while the write is held, checking the controls are disabled or send nothing.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "#381: ui_e2e journeys (hold_next, click_twice, redraw in a reopened drawer) for a membership write running once; PR: journey a_membership_write_runs_once_and_settles_in_a_reopened_drawer",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/teams.rs"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5437",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/teams.rs:585-628",
+          "summary": "Add: hold_next PUT /members/alice, click_twice, held_matches()==1, close and reopen drawer, wait_visible '#member-form button[disabled]', release_held, wait for alice in #team-members. Remove: hold_next DELETE, click_twice, held_matches()==1, mark, reopen, wait_redrawn, click_twice on the redrawn button, held_matches()==1, release, toast 'Removed', button hidden; DB assertion alice removed. Not re-run by me (long browser test); author reports it passes and fails under mutation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/teams.rs",
+              "lines": {
+                "start": 585,
+                "end": 628
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:25:18.105823520Z",
+          "seal": {
+            "by": "server",
+            "mac": "b71fdfaf20629f361a00c8ae63f895d49923338f93a977dd3b7d548b49113479"
+          }
+        },
+        {
+          "id": "EVD-5447",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/teams.rs:586-650 at 5a6ab968",
+          "summary": "Re-read after the anchor changed: the Add member and Remove sections are unchanged (hold_next, click_twice, held_matches()==1, reopened drawer); the added role-change block sits between them and releases its own hold before Remove starts, so it does not disturb them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/teams.rs",
+              "lines": {
+                "start": 586,
+                "end": 650
+              },
+              "commit": "5a6ab968e0d5cc2b3efceab7f3b01459272c1ae1"
+            }
+          },
+          "recorded_at": "2026-11-29T19:31:40.443808973Z",
+          "seal": {
+            "by": "server",
+            "mac": "913018d8295da6354376abdd3dfdf0572634a89e709a5c6075f10a3f7130921c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Read the journey: it uses hold_next, click_twice with held_matches==1 and a reopened drawer for both Add and Remove.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5437"
+          ],
+          "recorded_at": "2026-11-29T19:26:02.359055774Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd79c717fc2734baf4817a2abd2defe66a936628425e7ac9f7bdfb138aae6ef6"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 5a6ab968 after the anchor changed; Add and Remove assertions intact.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5447"
+          ],
+          "recorded_at": "2026-11-29T19:31:55.899343385Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f054b5563ade2d749821460dfa157f4a568f181286e195a0d3f7c7fb4de50d5"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:31:55.899343385Z",
+      "seal": {
+        "by": "server",
+        "mac": "07e60af64ca6fc091e45348d4012c531a540176c751b2cd40b0fa9538bec68d1"
+      }
+    },
+    {
+      "id": "CLM-3141",
+      "statement": "A ui_e2e journey holds a role-select change and checks it runs once and stays disabled in a reopened drawer.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR: \"The Teams drawer's role select, Remove and Add member form now start their writes with `once` and are disabled by `guard`, so a double click or a click in a reopened drawer sends one request.\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/teams.rs"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5438",
+          "kind": "inspection",
+          "locator": "git grep -n \"member-role\" tests/ui_e2e/teams.rs",
+          "summary": "The new journeys hold only Add (PUT /members/alice) and Remove (DELETE). The role select is exercised only by the last-owner refusal (unheld, single select); no journey holds a role change, double-submits it, or checks it in a reopened drawer. The issue asks for journeys for a membership write running once, which Add and Remove satisfy, but the PR sentence names the role select too.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "member-role",
+              "scope": [
+                "tests/ui_e2e/teams.rs"
+              ],
+              "hits": 4,
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:25:18.337396150Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0e96fc2dd1fad83e4e7e794abe89e82faae3407373e567364437b1271a849af"
+          }
+        },
+        {
+          "id": "EVD-5446",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/teams.rs:604-621",
+          "summary": "The once-journey now does hold_next PUT /members/alice, then in one eval sets the select to 'owner' and dispatches change twice, returning select.disabled (asserted true); held_matches()==1; closes and reopens the drawer, waits for [data-test=member-role-alice][disabled]; releases, waits for the 'is now owner of' toast and the select enabled again. Because dispatchEvent fires on a disabled select, the single held request shows once() itself, not only disabled, drops the second change. The first handler's once() runs synchronously, so the disabled return value is reliable. Not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/teams.rs",
+              "lines": {
+                "start": 604,
+                "end": 621
+              },
+              "commit": "5a6ab968e0d5cc2b3efceab7f3b01459272c1ae1"
+            }
+          },
+          "recorded_at": "2026-11-29T19:31:40.151757798Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b17539825dc9e9072b69febff63a0bd8ca59d2f80479623a653af39e1ca117b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "No journey holds or double-submits a role change; the role select is only covered by the unheld last-owner refusal. The PR's opening sentence implies once-ness for the role select. Ours (description over-claim; the issue itself only asks for a membership write). Fix: add a journey that holds PUT /members/<user> for a role change, uses click_twice-style double change, reopens the drawer and asserts the select is disabled and one request was sent, or reword the summary to name only Add member and Remove as covered.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5438"
+          ],
+          "recorded_at": "2026-11-29T19:26:02.534196366Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b9ee85bed9520bc1c36d43c4a19e41a6e569b76e670328ba295bddeb1a37556"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 5a6ab968: the journey now holds a role-change PUT, fires change twice, asserts the select disabled and one held request, and checks a reopened drawer.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5446"
+          ],
+          "recorded_at": "2026-11-29T19:31:55.630673594Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbaf30c822c13f7b44e2ddec0aebe77fa331d5c30a121e00293f73d514ac9a54"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:31:55.630673594Z",
+      "seal": {
+        "by": "server",
+        "mac": "402bbbf6ee287fe01b4e6420ebaf921d59ed1dce96d5694cbb9337cfa6984988"
+      }
+    },
+    {
+      "id": "CLM-3142",
+      "statement": "The ui_e2e journey a_refused_membership_write_and_a_refused_delete_keep_their_reason_in_the_drawer asserts the last-owner refusal text in #team-members-error, the role select value \"owner\" and enabled, the refused Delete's reason in #team-delete-error with Delete enabled, and #team-members-error hidden afterwards.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR: journey a_refused_membership_write_and_a_refused_delete_keep_their_reason_in_the_drawer",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/teams.rs"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5439",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/teams.rs:632-665",
+          "summary": "Reads exactly those assertions: wait_text #team-members-error 'last owner'; select value == \"owner\" and :not([disabled]); fail_next DELETE /teams/family 409 then wait_text #team-delete-error 'refused by the test' and #team-delete:not([disabled]); wait_hidden #team-members-error (wait_hidden also passes if the element is absent, so it checks the old refusal is cleared, not that it was never in the wrong section). No assertion that #team-suspension-error stays hidden.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/teams.rs",
+              "lines": {
+                "start": 632,
+                "end": 665
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:25:18.565475049Z",
+          "seal": {
+            "by": "server",
+            "mac": "0619001f7d6068abdf9c829b85108611a51b99beebd753b5e8404a45aa2d427a"
+          }
+        },
+        {
+          "id": "EVD-5448",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/teams.rs:651-690 at 5a6ab968",
+          "summary": "Re-read after the anchor changed: all the assertions the claim lists (members error, select 'owner' enabled, delete error, Delete enabled, members error hidden) are still present; the display-name block was only appended after them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/teams.rs",
+              "lines": {
+                "start": 651,
+                "end": 690
+              },
+              "commit": "5a6ab968e0d5cc2b3efceab7f3b01459272c1ae1"
+            }
+          },
+          "recorded_at": "2026-11-29T19:31:40.730643663Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7f8e68b26f9939bc098794fa4cdd136cb3d219d6ebdc18bbdf03e98c65ddef7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every listed assertion is present in the journey.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5439"
+          ],
+          "recorded_at": "2026-11-29T19:26:02.714620195Z",
+          "seal": {
+            "by": "server",
+            "mac": "126dcaa73cf072dd7b2ee1be2fee6a6d123f58b6a11c587ab33a519e119b41c0"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 5a6ab968 after the anchor changed; every listed assertion is still present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5448"
+          ],
+          "recorded_at": "2026-11-29T19:31:56.167234853Z",
+          "seal": {
+            "by": "server",
+            "mac": "675fbba348086558d68f3fef310ea7061521aedfb00253617358fff5973b0a31"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:31:56.167234853Z",
+      "seal": {
+        "by": "server",
+        "mac": "e5e07f78d2977e190820cebc193dfec0d475b3ee183a29b23cda4ce5e31da53e"
+      }
+    },
+    {
+      "id": "CLM-3143",
+      "statement": "The existing journey the_last_owner_is_kept_then_replaced_removed_and_the_team_deleted also waits for the refusal text in #team-members-error.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"the existing last-owner journey also checks the reason in the drawer\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/teams.rs"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5440",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/teams.rs:132",
+          "summary": "The last-owner journey now has ui.wait_text(\"#team-members-error\", \"last owner\") right after the toast wait (diff line 9 of the tests hunk).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/teams.rs",
+              "lines": {
+                "start": 130,
+                "end": 133
+              },
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:25:18.800924070Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b26af97da4a9f836a707f7b891d8bc0d0556446b888d514f48320c5c16b1d6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line 132 adds the wait.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5440"
+          ],
+          "recorded_at": "2026-11-29T19:26:02.905570319Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d0c917ba6f4f36e71a14704c6ebc3e3c419131ebf27000a983f5817253fedcb"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:26:02.905570319Z",
+      "seal": {
+        "by": "server",
+        "mac": "3e4c7a7a56f360a91d353f6375840ff527548fc607fd2d33040b8d469d231880"
+      }
+    },
+    {
+      "id": "CLM-3144",
+      "statement": "The file changelog/20261129T190000Z-issue-381-team-member-guards.md exists and describes the guards, the drawer refusals and the journeys.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "#381: add a changelog/ entry; PR: \"Changelog entry `changelog/20261129T190000Z-issue-381-team-member-guards.md`\"",
+      "derived_from": [
+        "CLM-3131"
+      ],
+      "artifacts": [
+        "changelog/20261129T190000Z-issue-381-team-member-guards.md"
+      ],
+      "tags": [
+        "from-issue:381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5441",
+          "kind": "inspection",
+          "locator": "changelog/20261129T190000Z-issue-381-team-member-guards.md:1-21",
+          "summary": "File exists in HEAD; Fixed section describes the keys, once, #team-members-error and #team-delete-error; Tests section lists both new journeys and the last-owner journey. It does not mention the area routing or that display-name refusals still show under Suspension.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T190000Z-issue-381-team-member-guards.md",
+              "commit": "dd3da6217fdecf1e116a89f97c51bf30205736cb"
+            }
+          },
+          "recorded_at": "2026-11-29T19:25:19.059112723Z",
+          "seal": {
+            "by": "server",
+            "mac": "034cd98a164702f9ca2c05703e97e55b5f6755ee584daab440a5f24daec71ac4"
+          }
+        },
+        {
+          "id": "EVD-5449",
+          "kind": "inspection",
+          "locator": "changelog/20261129T190000Z-issue-381-team-member-guards.md at 5a6ab968",
+          "summary": "The file gained one line stating a refused display-name save shows under the Display name heading (#team-name-error); the rest is unchanged, so it still describes the guards, the drawer refusals and the journeys.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T190000Z-issue-381-team-member-guards.md",
+              "commit": "5a6ab968e0d5cc2b3efceab7f3b01459272c1ae1"
+            }
+          },
+          "recorded_at": "2026-11-29T19:31:41.008297697Z",
+          "seal": {
+            "by": "server",
+            "mac": "f31c2961df479d0ad52e2d61811d236185de9ab3c38eb4945cae88518926f51d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File exists with the stated content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5441"
+          ],
+          "recorded_at": "2026-11-29T19:26:03.109115235Z",
+          "seal": {
+            "by": "server",
+            "mac": "047954fd594d70c2f0c95866e61b28bccbb96e6a34930f09774737e0aa1cee71"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 5a6ab968; the file still describes the change and now also the display-name area.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5449"
+          ],
+          "recorded_at": "2026-11-29T19:31:56.438094194Z",
+          "seal": {
+            "by": "server",
+            "mac": "6817d5d05f31e4e35c3ebcfe883fd00f85b453e13d089aa6314e35bbf305c8f1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:24:14.191889500Z",
+      "updated_at": "2026-11-29T19:31:56.438094194Z",
+      "seal": {
+        "by": "server",
+        "mac": "56247aab11d0ca4c91bcd279216bbe5dc166ef652659d906f3fb197001b6537a"
       }
     }
   ]

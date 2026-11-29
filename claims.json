@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2940,
+  "next_claim_seq": 2956,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "69553a19a35b01bd0074daf2aa74bc245258b9c4e407b182989ae01fccfd62ce"
+    "mac": "53a9e5c69c2271d88fbc23366f585e2a942512033f5235392f04a0668a79ed64"
   },
-  "next_evidence_seq": 5084,
+  "next_evidence_seq": 5113,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1f16741c5c5f7c46e14dfd222e7847965ba8a8e7dd44a58f2e216f3290e89a38"
+    "mac": "8ca50b597026e771409afa60caf420525906cafa6c67779398530de6984a6d9e"
   },
   "claims": [
     {
@@ -214903,6 +214903,28 @@
             "by": "server",
             "mac": "b108273d9675500fa1f412d9bba85b8b4788e340e5cb68cf7405cfc76c59f370"
           }
+        },
+        {
+          "id": "EVD-5104",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:204-219 on a2b7c617",
+          "summary": "The new early exit (release suite failed) calls print_timing once and exits, so one timing line still ends the run; on success or skip nothing else is printed and the existing end-of-run print_timing is unchanged. Timing tests in run.sh pass (183).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 204,
+                "end": 219
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:57.718454024Z",
+          "seal": {
+            "by": "server",
+            "mac": "b27b7a9cf5259ad2d0a2f8525230629ededd0f2645113fdc16a97f3bb0071bb2"
+          }
         }
       ],
       "verdicts": [
@@ -214919,13 +214941,26 @@
             "by": "server",
             "mac": "89ce9cf384537cb0e158071a9b0ecc4477c23293bba97f8ae4f16d185c8d7ceb"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: the new early exit still prints exactly one timing line (EVD-5104).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5104"
+          ],
+          "recorded_at": "2026-11-29T10:19:07.127272418Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c1de6af6eea5c1f32f67e7d4fd8ad839589bea4d05c2d3c5ef4fb5d7cbb2d86"
+          }
         }
       ],
       "created_at": "2026-11-28T03:38:57.358835524Z",
-      "updated_at": "2026-11-28T03:40:02.726959950Z",
+      "updated_at": "2026-11-29T10:19:07.127272418Z",
       "seal": {
         "by": "server",
-        "mac": "9dc0430992d32fb30b9917852430665400c8af2d13fa2f2eb00364ca9807d2c4"
+        "mac": "c0d45c91fc31ee05b0658b089b8617b6215c51be75b83081d65250d4761b6940"
       }
     },
     {
@@ -238201,6 +238236,50 @@
             "by": "server",
             "mac": "6d605445f42acea5eea9529a9deaa148654c10e6c0b32d60bec75622d8f40772"
           }
+        },
+        {
+          "id": "EVD-5103",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:42 (release case arm) on a2b7c617",
+          "summary": "The `release)` arm still sets limit 5m, locked=0 and cmd just test-release; the diff does not touch it. The gate release test-run still passes (run.sh release 8 passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 74,
+                "end": 74
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:57.555656954Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e8c0ff88d368953d0835c4faeaa7e2b4ab65d08500ba781e68b93563356684e"
+          }
+        },
+        {
+          "id": "EVD-5105",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:80 (release case arm)",
+          "summary": "Correct location for the previous item: line 80 `release)` arm still sets limit 5m, locked=0, cmd just test-release; the diff does not touch it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 80,
+                "end": 80
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:19:02.847924529Z",
+          "seal": {
+            "by": "server",
+            "mac": "583880ec47cadb6c5ff101d7f7b3406572802d275a04af54b72b5bc9fec5e662"
+          }
         }
       ],
       "verdicts": [
@@ -238216,13 +238295,26 @@
             "by": "server",
             "mac": "3ff89a1af140b93b3a0459fbd00b440932b81aa4b68672249a6d7a3bdd60baf0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: release arm unchanged (EVD-5105).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5105"
+          ],
+          "recorded_at": "2026-11-29T10:19:06.968600670Z",
+          "seal": {
+            "by": "server",
+            "mac": "cffe3a05ab1ae0afce1510380e9e2754de463fd25e0e16b7c9af73020dcd643f"
+          }
         }
       ],
       "created_at": "2026-11-28T18:56:10.907017703Z",
-      "updated_at": "2026-11-28T18:57:31.159706977Z",
+      "updated_at": "2026-11-29T10:19:06.968600670Z",
       "seal": {
         "by": "server",
-        "mac": "9d2e7533c6588064d4365c5b0fe8224a5784d05de9b55374163108a46917126a"
+        "mac": "a695fd1d4b8ae0935772e6036272044487fa7f939ce97bf209abc39bc17ee52c"
       }
     },
     {
@@ -256031,6 +256123,1274 @@
       "seal": {
         "by": "server",
         "mac": "5742d5d73e7da9ac630410661b5481da43561e2cdeb4d62a04a3dae7dbed1fb7"
+      }
+    },
+    {
+      "id": "CLM-2940",
+      "statement": "Issue #1135 is resolved: brief-common.md lists the release gate, and gate.sh test automatically runs the release suite when the change touches the release files, with the maintainer's requirements met.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1135 and its maintainer comment",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/brief-common.md"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5102",
+          "kind": "analysis",
+          "locator": "children of CLM-2940",
+          "summary": "Child CLM-2947 (one list, docs point to it) is refuted: brief-common.md line 34 and AGENTS.md line 15 copy the path list. The other behavior and test children are supported.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T10:18:33.804461140Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c38c9b2e3cfda41d80129b751d1b7a0b8fe9184623419c0c05cac9c3bca6deb"
+          }
+        },
+        {
+          "id": "EVD-5112",
+          "kind": "analysis",
+          "locator": "children of CLM-2940",
+          "summary": "At 53fdba10 the previously refuted child CLM-2947 is supported, and the other behavior, test and doc children are supported; only CLM-2951 (author-reported gate runs) is not_enough_info and does not block.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:23:22.582465066Z",
+          "seal": {
+            "by": "server",
+            "mac": "d685e497127c5e9495d291e78f799095da285c6b57f981cd4a6416a176fffc9f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Behavior and tests are met, but CLM-2947 (path list in one place) is refuted. Fix: make brief-common.md line 34 and AGENTS.md line 15 point to release_paths in gate.sh instead of listing the paths.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5102"
+          ],
+          "recorded_at": "2026-11-29T10:18:37.814615841Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b687dc22d045c98bdc6950b8dc27b1ae6e060b80dd5cf9df3b811b35c83d2de"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Every requirement child is supported at 53fdba10; the only open child is CLM-2951, the PR body's author-reported gate runs, which I did not repeat. Fix: the author pastes the exit codes of gate.sh fmt, lint, dylint and release on the final head, or drops that line from the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T10:23:26.664379991Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6933c39ec5b8c9a0adc548b94b884aa28d87eaebd440930987bd0ff8bc11bdf"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:23:26.664379991Z",
+      "seal": {
+        "by": "server",
+        "mac": "bcc451464201351fcc301b2fc404d6d50d4f6aec2e5fad740199e062aba91f15"
+      }
+    },
+    {
+      "id": "CLM-2941",
+      "statement": "tools/agentic/brief-common.md's gate list contains `tools/agentic/gate.sh release`, for changes to the justfile or scripts/release* or scripts/test_release.py.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1135 body",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/brief-common.md"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5084",
+          "kind": "inspection",
+          "locator": "tools/agentic/brief-common.md:34",
+          "summary": "The gate list has `tools/agentic/gate.sh release` with a comment naming the justfile, release.toml, docs/operations.md, scripts/release* and scripts/test_release.py.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 34,
+                "end": 34
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:04.349025510Z",
+          "seal": {
+            "by": "server",
+            "mac": "c09761e07952641d6684653a8390b2bdcb7e673abab6c20f7eae419e87142630"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line 34 lists the gate with the trigger paths.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5084"
+          ],
+          "recorded_at": "2026-11-29T10:18:31.486468043Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6f9ad1e7b4ede4173603aabc0e9819f490fe48f1396cdccb33b3ac600da99d7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:18:31.486468043Z",
+      "seal": {
+        "by": "server",
+        "mac": "fabbfc2855da1b45169a2660ed7cc3df61c3284b6db7413b773e9655d9ff37be"
+      }
+    },
+    {
+      "id": "CLM-2942",
+      "statement": "gate.sh test runs `just test-release` before the long run when a path in release_paths differs from the merge base with origin/main (committed, staged or unstaged) or is an untracked file, and not otherwise.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1135 comment: 'Also add the optional gate.sh test as specified.'",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5085",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:110-144,204-219",
+          "summary": "release_suite_needed runs `git diff --name-only $base -- release_paths` (committed, staged, unstaged vs merge base) plus `git ls-files --others --exclude-standard`; non-empty result returns 0 (run), else returns 1 (skip). The run block is gated on `$gate = test` and runs `just test-release`. The pathspec `scripts/release*` is a git glob.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 110,
+                "end": 144
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:04.515016597Z",
+          "seal": {
+            "by": "server",
+            "mac": "43276bc19ba126c3f7b0ccf931c3972a6a32034a1762f00f4c6a3ff44226b076"
+          }
+        },
+        {
+          "id": "EVD-5086",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh release (8 passed, 0 failed); tests at run.sh:2015-2055; mutations in scratch copy",
+          "summary": "Touched-justfile, untracked scripts/release-extra.sh and untouched-tree (src/lib.rs) tests assert the recipe sequence (test-release then test, or only test). In a scratch copy, forcing the check false (never run) failed 5 tests including the justfile and untracked tests; dropping the untracked listing failed the untracked test; all pass unmutated.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2015,
+                "end": 2045
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:04.684520644Z",
+          "seal": {
+            "by": "server",
+            "mac": "a12bffcccbab737aa41c4bcdfcd7df3a55484412a6d5870d281168066af5ddb3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows the diff and untracked checks; stub-based tests pass and fail under mutation as expected.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5085",
+            "EVD-5086"
+          ],
+          "recorded_at": "2026-11-29T10:18:31.646378562Z",
+          "seal": {
+            "by": "server",
+            "mac": "51c3bbff9d654682b98a9c7a44585a042ddbf827d515b1799cf37f8ae864da95"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:18:31.646378562Z",
+      "seal": {
+        "by": "server",
+        "mac": "00cfccd1519f851d0d74a870fd2e5d0c74a7aec881c7dafde30d69fc9e04affa"
+      }
+    },
+    {
+      "id": "CLM-2943",
+      "statement": "When the release suite fails, gate.sh test exits with the suite's status (124 for a timeout or kill) without starting the test run.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Task requirement: the automatic run must fail the gate when the release suite fails",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5087",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:207-215",
+          "summary": "On nonzero release status gate.sh prints the failure line, maps 137 to 124, prints timing and exits with the status before the lock/exec of the test command.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 207,
+                "end": 215
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:04.843183519Z",
+          "seal": {
+            "by": "server",
+            "mac": "8159c308c4d0a40369340ca3b3d920d6ebaec69d0a7248556f54948857056716"
+          }
+        },
+        {
+          "id": "EVD-5088",
+          "kind": "test",
+          "locator": "test_gate_test_fails_when_the_release_suite_fails (tools/agentic/tests/run.sh:2047); scratch mutation",
+          "summary": "Stub just exits 7 for test-release; the test asserts gate exit 7, the failure line, and that only test-release was recorded (test never ran). Mutating gate.sh in a scratch copy to ignore the failure (`|| true`) makes this test fail. The 124 case for a timeout is not covered by a test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2047,
+                "end": 2055
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:05.010979151Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4648828fc2a89bfc71c9d805d0dfb09d312674de94cf0e562c2dd100b610a90"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The block exits with the suite's status before the test run; a test asserts exit 7 and that test never ran, and fails under mutation. Timeout mapping (124) is by reading only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5087",
+            "EVD-5088"
+          ],
+          "recorded_at": "2026-11-29T10:18:31.804296014Z",
+          "seal": {
+            "by": "server",
+            "mac": "5866a558bd9c845ca748e47719fe831ceb5d118e0451f0e96cb8f957a8f1d6a0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:18:31.804296014Z",
+      "seal": {
+        "by": "server",
+        "mac": "0e4565d74d776adc7617e3fe6292ddfae560926f5bd257ff61d54658a12eb06b"
+      }
+    },
+    {
+      "id": "CLM-2944",
+      "statement": "gate.sh test prints a `gate.sh:` line on stderr saying the release suite ran (with why) or was skipped (with why).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Task requirement: print a clear gate.sh: line saying it ran or was skipped and why",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5089",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh release; gate.sh:206,211,216,218",
+          "summary": "Tests assert the exact lines 'running the release suite before test: the change touches justfile', 'the release suite passed', 'skipping the release suite: no justfile, release or operations guide change', 'the release suite failed (exit 7), so test did not run', and the no-merge-base reason. All go to stderr with the `gate.sh:` prefix (tests capture 2>&1).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 204,
+                "end": 219
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:05.175046172Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2b8d18a07c1f4d0d72f371a55fb4a3a0a41f9d4ff1361505b7ad7d0d0d0112a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests assert the ran, passed, skipped and failed lines with reasons.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5089"
+          ],
+          "recorded_at": "2026-11-29T10:18:31.999422488Z",
+          "seal": {
+            "by": "server",
+            "mac": "098ca260763935b9578a01f32b54ea561ca6404d19d2aecfee6475a4c1fe077c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:18:31.999422488Z",
+      "seal": {
+        "by": "server",
+        "mac": "b81b0864bea3e5749cc3bc6b0a9eaf8d5de62f32d7231c1894c55fa26208a85f"
+      }
+    },
+    {
+      "id": "CLM-2945",
+      "statement": "The automatic release suite run takes no lock: it runs before gate.sh opens or flocks gates.lock.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1135: 'it takes seconds and needs no lock'",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5090",
+          "kind": "analysis",
+          "locator": "tools/agentic/gate.sh:204-219 vs :228",
+          "summary": "The release block (line 204-219) runs agentic_run_bounded without 9>&- and before `exec 9>>\"$lock\"` / flock at line 228, so it never opens or waits on the lock.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 204,
+                "end": 230
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:05.337175597Z",
+          "seal": {
+            "by": "server",
+            "mac": "deba7f9af9ad31a9b87094d32bf0bc71b153e51376d56c41ed17a341524be3c5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The block precedes any lock acquisition in the script.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5090"
+          ],
+          "recorded_at": "2026-11-29T10:18:32.165777956Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c41e551f580b91f31e72fff63355f5baca60942682f171d4c126c07328c033d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:18:32.165777956Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ce2ed5ac6661934195c21a4116dd4aec9f0ab056c5585c8d29b40fd5ce9b10b"
+      }
+    },
+    {
+      "id": "CLM-2946",
+      "statement": "When the merge base with origin/main cannot be computed (or git cannot list the changes), gate.sh test runs the release suite instead of skipping it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Task requirement: fail closed when the merge base cannot be computed",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5091",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:122-144",
+          "summary": "`git merge-base HEAD origin/main` failure or empty output, and failure of either listing command, each set a reason and `return 0` (run).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 122,
+                "end": 144
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:05.502515912Z",
+          "seal": {
+            "by": "server",
+            "mac": "6161a8c1d3ba72d6458d17ac40b58ab06cc0c74f510e8145d5607f8798d437d2"
+          }
+        },
+        {
+          "id": "EVD-5092",
+          "kind": "test",
+          "locator": "test_gate_test_runs_the_release_suite_when_the_merge_base_is_missing (tools/agentic/tests/run.sh:2057); scratch mutation",
+          "summary": "Deleting refs/remotes/origin/main then running gate.sh test records test-release then test and prints 'no merge base with origin/main, so running it to be safe'. Mutating the branch to skip (return 1) in a scratch copy fails exactly this test. The git-listing-failure branch is untested.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2057,
+                "end": 2066
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:05.668606719Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b4bf144942cdea30b3fd42b9354ce6485a939965e82f3619d13d57a95f45f5e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every failure branch returns 0 (run); the missing-base test passes and fails under a fail-open mutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5091",
+            "EVD-5092"
+          ],
+          "recorded_at": "2026-11-29T10:18:32.321227601Z",
+          "seal": {
+            "by": "server",
+            "mac": "13b84e79436970442c37b1eb946bd5eaf825245d9c1e1eb6bb0fed53f071ffc6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:18:32.321227601Z",
+      "seal": {
+        "by": "server",
+        "mac": "968801b551d722b8efd0c52515542b7f233417c7dd8952741eafd78cd27d2235"
+      }
+    },
+    {
+      "id": "CLM-2947",
+      "statement": "The list of release paths is written in exactly one place (release_paths in gate.sh) and the docs (AGENTS.md, tools/agentic/README.md, brief-common.md) point to it rather than copying it.",
+      "kind": "documentation",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Task requirement: keep the path list in one place with the docs pointing to it",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/brief-common.md",
+        "AGENTS.md"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5093",
+          "kind": "inspection",
+          "locator": "tools/agentic/brief-common.md:34",
+          "summary": "brief-common.md line 34 copies the full path list (justfile, release.toml, docs/operations.md, scripts/release*, scripts/test_release.py) in the gate-list comment, a second copy of release_paths. AGENTS.md line 15 also names a partial list (justfile or scripts/release*). README.md and brief-common.md line 42 do point to release_paths instead. README and brief-common say the list is 'at the top of gate.sh', but it is at line 110 of 240, after the case statement.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 34,
+                "end": 34
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:05.833458462Z",
+          "seal": {
+            "by": "server",
+            "mac": "336acf1795bb3013550a387c25bc326e97dcfdda665d2d74b7081b3dbde2b994"
+          }
+        },
+        {
+          "id": "EVD-5094",
+          "kind": "inspection",
+          "locator": "AGENTS.md:15",
+          "summary": "The AGENTS.md table row restates 'the justfile or scripts/release*' as a partial list of the paths, instead of pointing to release_paths.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "AGENTS.md",
+              "lines": {
+                "start": 15,
+                "end": 15
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:05.998227766Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c3ed93c8e1e9fe1acd2c84a3a31bcd6b92071ab7a6074d32592f2a40712669f"
+          }
+        },
+        {
+          "id": "EVD-5106",
+          "kind": "inspection",
+          "locator": "AGENTS.md:15; tools/agentic/brief-common.md:34,42; tools/agentic/README.md:10; git grep release.toml/operations.md in those files at 53fdba10",
+          "summary": "At 53fdba10 AGENTS.md:15 says 'a file in release_paths in gate.sh', brief-common.md:34 says 'gate.sh's release_paths' and :42 'the list in gate.sh'; README.md:10 says 'the list in gate.sh'. No path from the list (release.toml, docs/operations.md, scripts/release*) appears in the three docs; the only copy outside gate.sh is the dated changelog entry. The list is defined once at gate.sh:110.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 34,
+                "end": 34
+              },
+              "commit": "53fdba10f5cf64b1c53929b230d0ff193866a2b7"
+            }
+          },
+          "recorded_at": "2026-11-29T10:23:05.096726853Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb59540151fc14f263cd1a51327cc835ddb8821e409264fcabc62230d08b85c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "brief-common.md line 34 copies the entire path list and AGENTS.md line 15 a partial one, so the list is not in one place with the docs only pointing to it. Fix: in tools/agentic/brief-common.md line 34 replace the path list in the comment with 'if you touch the files in release_paths in gate.sh', in AGENTS.md line 15 replace 'the justfile or scripts/release*' with 'a release_paths file in gate.sh', and say 'near the top of gate.sh' only if the list is moved above the case statement (it is at line 110).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5093",
+            "EVD-5094"
+          ],
+          "recorded_at": "2026-11-29T10:18:32.477791300Z",
+          "seal": {
+            "by": "server",
+            "mac": "848f1b07aefb6b431d84c2416cbc468bf35d762f9ea8000bb53d7ab8534fb84a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 53fdba10: the docs point to release_paths and none lists the paths (EVD-5106).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5106"
+          ],
+          "recorded_at": "2026-11-29T10:23:21.790408883Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5daff11b3d0a7c02cb451e8fd51d7a843e9c2e82155f05a8b854350a047815d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:23:21.790408883Z",
+      "seal": {
+        "by": "server",
+        "mac": "c76b1629561beee68ad06d021a7fbc685749059a1a06514ad569761355e8b2dd"
+      }
+    },
+    {
+      "id": "CLM-2948",
+      "statement": "tools/agentic/tests/run.sh has tests, using a stub just and never the real suite, for: a touched justfile triggers the suite, an untouched tree skips it, a failing suite fails gate.sh test, and a missing merge base runs it.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Task requirement: tests in tools/agentic/tests/run.sh",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5095",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:2002-2073; run.sh release",
+          "summary": "fake_just_logging uses fake_just (a stub `just` on PATH) and logs recipes; the six tests cover justfile touched, untracked script, untouched tree, failing suite, missing merge base, and lint. No test invokes cargo or the real justfile. 8 passed, 0 failed with the filter `release`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2000,
+                "end": 2073
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:06.162276077Z",
+          "seal": {
+            "by": "server",
+            "mac": "926215c572a9b5fe2fb2563e04f98896e69abf634274b68f642d60f71c3f292e"
+          }
+        },
+        {
+          "id": "EVD-5107",
+          "kind": "test",
+          "locator": "test_gate_test_stops_a_release_suite_that_hangs_with_exit_124 (tools/agentic/tests/run.sh:2057); run.sh release (9 ok); scratch mutation",
+          "summary": "A stub test-release does `exec sleep 30` with AGENTIC_TIMEOUT_RELEASE=1s; the test asserts exit 124, the failure line and that only test-release ran. Ignoring the release limit (1000 s) in a scratch copy fails it. With it, seven release-suite tests use the stub just.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2057,
+                "end": 2065
+              },
+              "commit": "53fdba10f5cf64b1c53929b230d0ff193866a2b7"
+            }
+          },
+          "recorded_at": "2026-11-29T10:23:05.261624429Z",
+          "seal": {
+            "by": "server",
+            "mac": "5664503b882accb0dffe08b5345f12e145c11f1402fd9deeee668896c7e0524e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All required tests exist, use a stub just, and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5095"
+          ],
+          "recorded_at": "2026-11-29T10:18:32.637556538Z",
+          "seal": {
+            "by": "server",
+            "mac": "33403fc05ff073ad0d0c8bdd942399ab534a74b923efa974a7ce850aa73ade05"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: seven stub-based release tests, including the 124 timeout, pass and the timeout test fails under mutation (EVD-5107).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5107"
+          ],
+          "recorded_at": "2026-11-29T10:23:21.953385865Z",
+          "seal": {
+            "by": "server",
+            "mac": "55d3a87aef39443e44e3315eb4f66e1c5e9407fbf2472cc6fddf88bd1a54626c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:23:21.953385865Z",
+      "seal": {
+        "by": "server",
+        "mac": "5405d869242e06b93bdeef4db65b042f8886c95d7e4ea7087fc892c5e7d507f2"
+      }
+    },
+    {
+      "id": "CLM-2949",
+      "statement": "AGENTS.md, tools/agentic/README.md and tools/agentic/brief-common.md each describe the automatic release suite run in gate.sh test.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Task requirement: AGENTS.md, README.md and brief-common.md updated",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "AGENTS.md",
+        "tools/agentic/README.md",
+        "tools/agentic/brief-common.md"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5096",
+          "kind": "inspection",
+          "locator": "AGENTS.md:15; tools/agentic/README.md:10; tools/agentic/brief-common.md:34,42",
+          "summary": "AGENTS.md row 15 says test also runs the release suite when the change touches the justfile or scripts/release*; README.md describes the run, the two gate.sh: lines, the failure line and the fail-closed case; brief-common.md line 42 describes it and how to find the line.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 42,
+                "end": 42
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:06.325402245Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f6466cca6eb57e6ff7d49aae599a8d4cf82dfd383530f562039c35cb3a62a13"
+          }
+        },
+        {
+          "id": "EVD-5108",
+          "kind": "inspection",
+          "locator": "AGENTS.md:15; tools/agentic/README.md:10; tools/agentic/brief-common.md:34,42 at 53fdba10",
+          "summary": "All three still describe the automatic run in gate.sh test, now pointing at release_paths.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 42,
+                "end": 42
+              },
+              "commit": "53fdba10f5cf64b1c53929b230d0ff193866a2b7"
+            }
+          },
+          "recorded_at": "2026-11-29T10:23:05.424266507Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cf106172a47b01eb3a17f3fd29f58eaa37c406b7e26bdad289d215b10b15ffd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three documents describe the automatic run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5096"
+          ],
+          "recorded_at": "2026-11-29T10:18:32.805288150Z",
+          "seal": {
+            "by": "server",
+            "mac": "aab07e15c56f0690da2b9bd20ef8cd51d6180fbfe5a8d35c8a75b7cbce30af6e"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 53fdba10: all three describe the automatic run (EVD-5108).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5108"
+          ],
+          "recorded_at": "2026-11-29T10:23:22.110803191Z",
+          "seal": {
+            "by": "server",
+            "mac": "69702c497ee7d306222fc4bb3371d6afe6d6365742e56b3e8e4fdd7cd6b569d7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:23:22.110803191Z",
+      "seal": {
+        "by": "server",
+        "mac": "63693b62f605727a449a0a60d8b5a29d5e6a5a4bef05e6879cedf85334fec518"
+      }
+    },
+    {
+      "id": "CLM-2950",
+      "statement": "PR body: 'tools/agentic/tests/run.sh: 183 passed, 0 failed.'",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded: the head now has 184 tests and the PR body will say 184.",
+        "retired_at": "2026-11-29T10:23:10.480931777Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5097",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh (no args) at a2b7c617",
+          "summary": "Printed '183 passed, 0 failed (jobs: 4)'.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:18:06.486104156Z",
+          "seal": {
+            "by": "server",
+            "mac": "3665de3c7689c26924bcea6b8b5304a837b060e2c95f2aafa1d21ea3f15900e8"
+          }
+        },
+        {
+          "id": "EVD-5109",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh (no args) at 53fdba10",
+          "summary": "Printed '184 passed, 0 failed (jobs: 4)'. The claim's text says 183, which is now stale.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T10:23:05.583789387Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d5db5a33fbc09e20b3f9eed435d8efa8b0067755e5b7f50cb1127ceb8fcc751"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran: 183 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5097"
+          ],
+          "recorded_at": "2026-11-29T10:18:32.975604709Z",
+          "seal": {
+            "by": "server",
+            "mac": "8fc527e3584f8e58e36cddb3fcc47df1d5f7702147b9c8796a2f48942f7cae1d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:23:10.480931777Z",
+      "seal": {
+        "by": "server",
+        "mac": "90e67fb4c57462bef990b4a7c7d658e571847fe2da9f161c375598e5d7a65fdd"
+      }
+    },
+    {
+      "id": "CLM-2951",
+      "statement": "PR body: 'gate.sh fmt, gate.sh lint, gate.sh dylint, gate.sh release: exit 0.'",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5098",
+          "kind": "other",
+          "locator": "not rerun",
+          "summary": "The task forbids heavy gates and the real justfile recipes, so fmt, lint, dylint and release were not rerun. Neutral: only the run.sh result was reproduced.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T10:18:06.644114679Z",
+          "seal": {
+            "by": "server",
+            "mac": "b532085bd905420bb1076340fb6ae79d91199c1a0313b8243dd2a95ec8978899"
+          }
+        },
+        {
+          "id": "EVD-5110",
+          "kind": "other",
+          "locator": "author's report (not independent)",
+          "summary": "The author says it reran fmt, release and lint on 53fdba10 (exit 0) and that dylint ran on a2b7c617. I did not rerun them; gate.sh is unchanged between the two commits per git diff --stat.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T10:23:05.742648094Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9bffff7adecdf2ef1a608035e984c9fa3864a8220064d095e5da6c2720f144b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Not rerun under the audit's limits (heavy gates and real recipes are excluded). Fix: the author reruns gate.sh fmt, lint, dylint and release on the final head and pastes the exit codes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5098"
+          ],
+          "recorded_at": "2026-11-29T10:18:33.144543185Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f3820a969af68a22f9715204e8037b8bce30f258db49dcc047f0e713e43104a"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Only the author reports the reruns; I did not repeat them. Fix: the author pastes the exit codes and the gate.sh timing lines of gate.sh fmt, lint, dylint and release on the final head, or the claim is dropped from the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5110"
+          ],
+          "recorded_at": "2026-11-29T10:23:22.424989210Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4c4f7422402b8052000e82ca0cbcd16826f5b8cb2d017ccd09a4653a68d3fed"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:23:22.424989210Z",
+      "seal": {
+        "by": "server",
+        "mac": "674fe614a18ad4d9ec55879d53d6ffda22434e6e360570bf512dd777c3fa2b6c"
+      }
+    },
+    {
+      "id": "CLM-2952",
+      "statement": "PR body: 'Each [new test] was checked with a mutation that was reverted': breaking the gate (ignoring a suite failure, failing open on a missing merge base, never running it, running it for lint, ignoring untracked files) makes the matching test fail.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Changes",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5099",
+          "kind": "test",
+          "locator": "scratch copy of HEAD tools/ under the scratchpad; run.sh release after each mutation",
+          "summary": "Five mutations, each failed the expected test and others passed: ignore suite failure (fails test_gate_test_fails_when_the_release_suite_fails), skip on missing merge base (fails the merge_base_is_missing test), never run (5 failures), run for lint too (fails test_gate_lint_never_runs_the_release_suite), ignore untracked files (fails the untracked-script test).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:18:06.801105758Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c3dbce08d7acd002dbe5bfb78905544db6723b058fad217c912552fffb3aeda"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reproduced all five mutation kinds in a scratch copy; each fails the matching test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5099"
+          ],
+          "recorded_at": "2026-11-29T10:18:33.310293141Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bb7297cb1b73abd94f3e6b02108e0a9d43dabec5e950956867bbb635af648b7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:18:33.310293141Z",
+      "seal": {
+        "by": "server",
+        "mac": "6e15dc3a85cce7555a6420e30a380b9b9dfce9d2f25fc8a91fc9746dd48db858"
+      }
+    },
+    {
+      "id": "CLM-2953",
+      "statement": "PR body: scripts/check-js.sh, scripts/test-pg.sh and scripts/test-redis.sh are not in the list because the suite's fixture stubs them.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Changes",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "scripts/test_release.py"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5100",
+          "kind": "inspection",
+          "locator": "scripts/test_release.py:100-118",
+          "summary": "The fixture copies only justfile, release.toml, scripts/release.py, release-prepare.sh, release-ship.sh and docs/operations.md; it writes its own test-pg.sh and test-redis.sh and a check-js.sh stub (lines 110-118). The list matches those copies.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/test_release.py",
+              "lines": {
+                "start": 98,
+                "end": 120
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:06.963642965Z",
+          "seal": {
+            "by": "server",
+            "mac": "89ee6473c1578b8be81b3227126dededec65e0684e37bb882b0f0bb8f3294257"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The fixture stubs those three scripts and copies only the listed files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5100"
+          ],
+          "recorded_at": "2026-11-29T10:18:33.480196209Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc527ae0d9464fbb86bb7fa42ba6a427b4893b46139574ff132a6ee4ba61997b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:18:33.480196209Z",
+      "seal": {
+        "by": "server",
+        "mac": "5d9ec91ce590f6a1a1e4aabd4eeee935bba7242c0e9f6c4c382bfc65c51373f0"
+      }
+    },
+    {
+      "id": "CLM-2954",
+      "statement": "PR body: the gate's limit parsing became one function, limit_seconds, with no change to how limits are parsed or rejected.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body, Changes",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5101",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- tools/agentic/gate.sh (limit parsing hunk); tools/agentic/gate.sh:165-177",
+          "summary": "The same three unit cases, the same two error messages and exit 2 are moved into limit_seconds, which echoes the result; the caller `limit_s=$(limit_seconds \"$limit\")` propagates exit 2 under set -e. The 183-test suite passes. No test of a bad limit was found, so equivalence rests on reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 165,
+                "end": 178
+              },
+              "commit": "a2b7c6175e1faef04d26849182660c76fff58844"
+            }
+          },
+          "recorded_at": "2026-11-29T10:18:07.124041835Z",
+          "seal": {
+            "by": "server",
+            "mac": "a44d45acc5b2b70febb88b86110f23909b5dbbb822757f93f0c0fd64d3dbea2a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reading the hunk shows identical parsing moved into a function; the suite passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5101"
+          ],
+          "recorded_at": "2026-11-29T10:18:33.648397973Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e43989fad346fcebff76e15cb74ab9d8ab4b52f67ae83820de195a3e1bb0912"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:17:21.663412014Z",
+      "updated_at": "2026-11-29T10:18:33.648397973Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a745c6998849f9d7d1d0521ea33e7dd6ae10a06889545088921ac534f9350d7"
+      }
+    },
+    {
+      "id": "CLM-2955",
+      "statement": "PR body: 'tools/agentic/tests/run.sh: 184 passed, 0 failed.'",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation (updated after 53fdba10)",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5111",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh (no args) at 53fdba10",
+          "summary": "Printed '184 passed, 0 failed (jobs: 4)'.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:23:21.628521904Z",
+          "seal": {
+            "by": "server",
+            "mac": "224be55c68c64c87de9b114afa200947cdf6081e64e65193a3ed2818b0fedf06"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran: 184 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5111"
+          ],
+          "recorded_at": "2026-11-29T10:23:22.268205686Z",
+          "seal": {
+            "by": "server",
+            "mac": "f04785178e5ce04c1b5cb9992c1fcabcd49eeec56723c923f150f6ef371e5dbf"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:23:10.638970265Z",
+      "updated_at": "2026-11-29T10:23:22.268205686Z",
+      "seal": {
+        "by": "server",
+        "mac": "8934495e53e85140e3dc1e6c9ecd026924dd96530f4d0b8ef64e06afee2dea6c"
       }
     }
   ]

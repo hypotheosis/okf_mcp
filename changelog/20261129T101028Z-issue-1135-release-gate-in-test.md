@@ -5,7 +5,7 @@
   `AGENTIC_TIMEOUT_RELEASE`, default 5m) when the change against the merge
   base with `origin/main`, or an untracked file, touches one of `release_paths`:
   `justfile`, `release.toml`, `docs/operations.md`, `scripts/release*` and
-  `scripts/test_release.py`. The list lives at the top of `gate.sh` and the
+  `scripts/test_release.py`. The list lives in `gate.sh` and the
   docs point to it. A failing suite fails the gate (its exit status, 124 for a
   timeout) before the long run starts. `gate.sh` prints one line saying the
   suite ran, passed, or was skipped and why.

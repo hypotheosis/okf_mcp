@@ -27,14 +27,17 @@ failure message now records the last error if the flake persists.
 - `wait_until_accepting_tls` (`tests/tls.rs`) probes the server with
   `sslmode=require` until a session reports `pg_stat_ssl.ssl` true, within 30 s
   (each probe capped at 5 s and at the time left, 100 ms
-  apart, so the overrun is at most 100 ms). On timeout it fails naming the
+  apart; no probe starts and no pause runs past the deadline, so the wait ends
+  at the deadline plus scheduling slack only). On timeout it fails naming the
   port, the mode, the deadline, the number of probes and the last error.
 - Both tests call it after the start and before their own `verify-full`
   connect. The probe does not verify the certificate, and the `verify-full`
   connect still runs exactly once, so a real certificate error is never
   retried or hidden: with the refusal test's root swapped for the right CA, it
   fails with "connected to a server the CA did not sign".
-- Test: `the_tls_readiness_wait_gives_up_with_a_specific_message` checks the
-  wait is bounded and names what it waited for against a closed port.
+- Tests: `the_tls_readiness_wait_gives_up_with_a_specific_message` checks the
+  wait names what it waited for against a closed port; `a_stalled_tls_probe_does_not_outlast_the_deadline`
+  uses a listener that accepts and never answers and asserts the wait returns
+  within the deadline plus 250 ms.
 - No nextest test group: nothing showed container-start contention here, and
   #1083's retry already covers port allocation.

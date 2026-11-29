@@ -145,7 +145,19 @@ async fn wait_until_accepting_tls(port: u16, deadline: Duration) -> Result<(), S
     let url = format!("postgres://postgres:postgres@127.0.0.1:{port}/postgres?sslmode=require");
     let started = Instant::now();
     let mut probes = 0_u32;
+    let mut last_error = "no probe ran".to_string();
     loop {
+        // No probe starts, and no pause runs, past the budget: each is capped
+        // at the time left, so the wait ends at the deadline plus scheduling
+        // slack only.
+        let remaining = deadline.saturating_sub(started.elapsed());
+        if remaining.is_zero() {
+            return Err(format!(
+                "the server on port {port} did not accept a TLS connection \
+                 (sslmode=require) within {deadline:?}; {probes} probe(s), last error: \
+                 {last_error}"
+            ));
+        }
         probes += 1;
         let probe = async {
             let mut connection = PgConnection::connect(&url)
@@ -162,26 +174,13 @@ async fn wait_until_accepting_tls(port: u16, deadline: Duration) -> Result<(), S
                 Err("the session is not encrypted".to_string())
             }
         };
-        // The last probe may not run past the deadline (it keeps a short
-        // minimum so a probe can still finish).
-        let probe_limit = TLS_PROBE_TIMEOUT.min(
-            deadline
-                .saturating_sub(started.elapsed())
-                .max(TLS_PROBE_PAUSE),
-        );
-        let last_error = match tokio::time::timeout(probe_limit, probe).await {
+        let probe_limit = TLS_PROBE_TIMEOUT.min(remaining);
+        last_error = match tokio::time::timeout(probe_limit, probe).await {
             Ok(Ok(())) => return Ok(()),
             Ok(Err(error)) => error,
             Err(_) => format!("probe timed out after {probe_limit:?}"),
         };
-        if started.elapsed() >= deadline {
-            return Err(format!(
-                "the server on port {port} did not accept a TLS connection \
-                 (sslmode=require) within {deadline:?}; {probes} probe(s), last error: \
-                 {last_error}"
-            ));
-        }
-        tokio::time::sleep(TLS_PROBE_PAUSE).await;
+        tokio::time::sleep(TLS_PROBE_PAUSE.min(deadline.saturating_sub(started.elapsed()))).await;
     }
 }
 
@@ -365,7 +364,10 @@ async fn the_tls_readiness_wait_gives_up_with_a_specific_message() {
         .await
         .expect_err("nothing listens, so the wait cannot succeed");
 
-    assert!(started.elapsed() < Duration::from_secs(10), "{error}");
+    assert!(
+        started.elapsed() < Duration::from_millis(300) + WAIT_MARGIN,
+        "{error}"
+    );
     assert!(
         error.contains(&format!("port {port}"))
             && error.contains("sslmode=require")
@@ -373,4 +375,41 @@ async fn the_tls_readiness_wait_gives_up_with_a_specific_message() {
             && error.contains("last error: connect:"),
         "the failure does not say what was waited for: {error}"
     );
+}
+
+/// The most the wait may run past its deadline: scheduling slack only, since
+/// no probe or pause is allowed to start past the budget.
+const WAIT_MARGIN: Duration = Duration::from_millis(250);
+
+/// A probe that stalls (a server that accepts the connection and never
+/// answers the TLS request) must not stretch the wait past its deadline: the
+/// probe is cut at the time left, not at its own 5 s cap.
+#[tokio::test]
+async fn a_stalled_tls_probe_does_not_outlast_the_deadline() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a local listener");
+    let port = listener.local_addr().expect("its address").port();
+    // Accept and hold the connection open without a word. Keeping the stream
+    // alive in the task (not dropping it) is what makes the probe stall.
+    let holder = tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((stream, _)) = listener.accept().await {
+            held.push(stream);
+        }
+    });
+    let deadline = Duration::from_millis(400);
+    let started = Instant::now();
+
+    let error = wait_until_accepting_tls(port, deadline)
+        .await
+        .expect_err("a server that never answers cannot pass");
+    let elapsed = started.elapsed();
+    holder.abort();
+
+    assert!(
+        elapsed < deadline + WAIT_MARGIN,
+        "the wait ran {elapsed:?} for a {deadline:?} deadline: {error}"
+    );
+    assert!(error.contains("probe timed out"), "{error}");
 }

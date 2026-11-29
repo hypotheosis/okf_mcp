@@ -129,6 +129,7 @@ async fn the_last_owner_is_kept_then_replaced_removed_and_the_team_deleted() {
         // it kept.
         ui.select(&owner_role, "member");
         ui.wait_text("#toasts", "last owner");
+        ui.wait_text("#team-members-error", "last owner");
         let role = ui.eval(
             "(selector) => document.querySelector(selector).value",
             serde_json::json!(owner_role),
@@ -562,6 +563,110 @@ async fn a_suspension_write_runs_once_and_settles_in_a_reopened_drawer() {
         .await
         .expect("read the team");
     assert_eq!(team.suspension, None);
+}
+
+/// Creates the user alice and the shared team `family` (owned by the
+/// fixture user), and opens its drawer.
+fn open_family_drawer(ui: &Ui) {
+    ui.open("/users");
+    ui.click("#user-new");
+    ui.fill("#user-form input[name=name]", "alice");
+    ui.click("#user-form button[type=submit]");
+    ui.wait_visible("[data-test=user-alice]");
+    ui.open("/teams");
+    ui.click("#team-new");
+    ui.fill("#team-form input[name=name]", "family");
+    ui.select("#team-form select[name=owner]", OWNER);
+    ui.click("#team-form button[type=submit]");
+    ui.click("[data-test=team-family]");
+    ui.wait_visible(&format!("[data-test=member-role-{OWNER}]"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_membership_write_runs_once_and_settles_in_a_reopened_drawer() {
+    let server = server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        open_family_drawer(ui);
+        // Add member, held: a double click sends one request, and the form
+        // of the drawer closed and opened again meanwhile stays disabled.
+        ui.select("#member-form select[name=user]", "alice");
+        ui.hold_next("PUT", "/members/alice");
+        assert!(ui.click_twice("#member-form button[type=submit]"));
+        assert_eq!(ui.held_matches(), 1, "a second add was sent");
+        ui.click("#drawer-close");
+        ui.click("[data-test=team-family]");
+        ui.wait_visible("#member-form button[disabled]");
+        ui.release_held();
+        ui.wait_text("#team-members", "alice");
+        ui.wait_visible("[data-test=member-remove-alice]:not([disabled])");
+        // Remove, held: the button drawn again by a reopened drawer is
+        // disabled too, and sends nothing.
+        ui.hold_next("DELETE", "/members/alice");
+        assert!(ui.click_twice("[data-test=member-remove-alice]"));
+        assert_eq!(ui.held_matches(), 1, "a second remove was sent");
+        ui.mark("[data-test=member-remove-alice]");
+        ui.click("#drawer-close");
+        ui.click("[data-test=team-family]");
+        ui.wait_redrawn("[data-test=member-remove-alice]");
+        assert!(
+            ui.click_twice("[data-test=member-remove-alice]"),
+            "the redrawn Remove is not disabled"
+        );
+        assert_eq!(ui.held_matches(), 1, "the redrawn Remove sent a second one");
+        ui.release_held();
+        ui.wait_text("#toasts", "Removed");
+        ui.wait_hidden("[data-test=member-remove-alice]");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let team = teams::find(&server.db.pool, "family")
+        .await
+        .expect("read the team");
+    assert!(team.members.iter().all(|member| member.user != "alice"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_refused_membership_write_and_a_refused_delete_keep_their_reason_in_the_drawer() {
+    let server = server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        open_family_drawer(ui);
+        // Demoting the last owner: refused. The reason stays after the
+        // toast is gone, and the select shows the role it kept.
+        let owner_role = format!("[data-test=member-role-{OWNER}]");
+        ui.select(&owner_role, "member");
+        ui.wait_text("#team-members-error", "last owner");
+        ui.wait_visible(&format!("{owner_role}:not([disabled])"));
+        assert_eq!(
+            ui.eval(
+                "(selector) => document.querySelector(selector).value",
+                serde_json::json!(owner_role),
+            ),
+            serde_json::json!("owner")
+        );
+        // Delete refused (the console disables it for a team that owns a
+        // catalog, so the page's fetch answers this one): the reason shows
+        // in the Delete section and the button works again.
+        ui.fail_next("DELETE", "/teams/family", 409, "refused by the test");
+        ui.click("#team-delete");
+        ui.click("#confirm-ok");
+        ui.wait_text("#team-delete-error", "refused by the test");
+        ui.wait_visible("#team-delete:not([disabled])");
+        ui.wait_hidden("#team-members-error");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let team = teams::find(&server.db.pool, "family")
+        .await
+        .expect("the refused delete kept the team");
+    assert_eq!(team.members.len(), 1);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2975,
+  "next_claim_seq": 2980,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "0be22e10f210c4fb23e309ada52c8fac447696ff240b486b049e96275c0283b8"
+    "mac": "47f0e914a0bec57562510b56c631ea0ea786c9eba2e79a8cd4119e57db93f488"
   },
-  "next_evidence_seq": 5148,
+  "next_evidence_seq": 5158,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "e87dfe4b744f091d393b6b63fcdb1a942ec8aa4642d42b14abf756aef8a3c46b"
+    "mac": "670180f8a6fe401264a1280571685ae3bffe37b5a6336f2a49ccd0a9ec2db82d"
   },
   "claims": [
     {
@@ -256704,6 +256704,28 @@
             "by": "server",
             "mac": "4c2ca9f29a511a7d6a8b52f3679443f5e55eed586b5720632c8f7f882ccf927f"
           }
+        },
+        {
+          "id": "EVD-5153",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib page_tests (each_page_reads_an_index_range_not_the_whole_table ok, HEAD 54ba3c4e)",
+          "summary": "Re-checked at 54ba3c4e with the left()/md5 order: for all three key statements, called and forced generic plan, the plan has an (Index Only) Scan on api_keys_page / api_keys_user_page reading exactly 101 rows, a Limit, and no Seq Scan on api_keys. Still exact for the new code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys/page_tests.rs",
+              "lines": {
+                "start": 477,
+                "end": 546
+              },
+              "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+            }
+          },
+          "recorded_at": "2026-11-29T09:17:14.579802117Z",
+          "seal": {
+            "by": "server",
+            "mac": "b18bc8270ec0f2e831227b2215c29bfdfd4e6b1385f2dc2fc62eefae45aebbf8"
+          }
         }
       ],
       "verdicts": [
@@ -256745,13 +256767,26 @@
             "by": "server",
             "mac": "7c58332b5d3a1fbdd8ce80d240c79ecda3c022b631db174f02dc726aef717ab7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Plan test passes at 54ba3c4e with the new expressions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5153"
+          ],
+          "recorded_at": "2026-11-29T09:17:32.305567325Z",
+          "seal": {
+            "by": "server",
+            "mac": "2042d6eef0427de39968b0c0321ca41277577af8325e9c37795a60c516d69902"
+          }
         }
       ],
       "created_at": "2026-11-29T07:03:10.893258593Z",
-      "updated_at": "2026-11-29T08:13:41.152032874Z",
+      "updated_at": "2026-11-29T09:17:32.305567325Z",
       "seal": {
         "by": "server",
-        "mac": "4613ba4f167bcb99e3d1a9a6a4c84a82dc521afc6f6fdab2dc1ad9d3867c552b"
+        "mac": "ec4b71b9fe438a6dda8fa0c5a2e3b36361a405808a92a8c1b51e3a7346f2ab2b"
       }
     },
     {
@@ -257774,6 +257809,28 @@
             "by": "server",
             "mac": "07d915f3009805412f006c57b730f0d8b26e7463e40914e4893d87fd06ac9a4e"
           }
+        },
+        {
+          "id": "EVD-5154",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib page_tests (keys test ok) and -- a_page_deep_inside_a_group_of_equal_creation_times (codes test ok), HEAD 54ba3c4e",
+          "summary": "Both named tests pass at 54ba3c4e. Keys test (page_tests.rs:548-598): 30,000 tied keys, cursor 2,000 deep in actor a3, plans FILTERED_SQL and by-user-id for called and generic plans, asserts no 'Rows Removed by Filter', no Seq Scan on api_keys, buffers < 1500. It uses the new left()/md5 row comparison, so it still holds. Codes test unchanged since d0cc4f2e (no diff under src/store/oauth) and passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys/page_tests.rs",
+              "lines": {
+                "start": 548,
+                "end": 598
+              },
+              "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+            }
+          },
+          "recorded_at": "2026-11-29T09:17:14.774585222Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3ac3aede280896af5bb1a7f50e1cd2a4d08f464ed4db249f96c8adc9d3e890d"
+          }
         }
       ],
       "verdicts": [
@@ -257789,13 +257846,26 @@
             "by": "server",
             "mac": "67a6efdc53b7e43ec99e2ce7f8e00c5fb4308a6c471bba0f3110994003e75b61"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Both tie-group tests pass at 54ba3c4e and assert what the claim says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5154"
+          ],
+          "recorded_at": "2026-11-29T09:17:32.510234327Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6e026dcc8f61866fba4d48a950ce17c1d1bf44e99c80a1c03990e3286fc255e"
+          }
         }
       ],
       "created_at": "2026-11-29T07:43:14.042028821Z",
-      "updated_at": "2026-11-29T07:47:27.580354801Z",
+      "updated_at": "2026-11-29T09:17:32.510234327Z",
       "seal": {
         "by": "server",
-        "mac": "5bb2d1b53c02c168c621ec967d17378b1a4d21db90a3780d607b85dd0629f5e4"
+        "mac": "55b52eaded621e0e33c0bb6db1998750b2bf060db2c5106dadd71423a257aeec"
       }
     },
     {
@@ -258419,6 +258489,28 @@
             "by": "server",
             "mac": "2701e19ff16b92c5c2ffff888dbe25b5bca42184d239e5ae0e19459334cc2007"
           }
+        },
+        {
+          "id": "EVD-5155",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib page_tests (each_page_reads_an_index_range_not_the_whole_table ok, HEAD 54ba3c4e); migrations/accounts/0047:26-27, 0048:17-20",
+          "summary": "At 54ba3c4e the plan test asserts api_keys_page for FILTERED_SQL and api_keys_user_page for the by-id and by-name user statements (called and generic), no Seq Scan on api_keys. 0047/0048 still create those indexes (now over left()/md5 expressions); the claim does not name the columns, so it is still exact.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys/page_tests.rs",
+              "lines": {
+                "start": 477,
+                "end": 546
+              },
+              "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+            }
+          },
+          "recorded_at": "2026-11-29T09:17:14.966954580Z",
+          "seal": {
+            "by": "server",
+            "mac": "7433de11c84e5558b3b4e026611eba67acfe196d30e1b83deb24440408d9c387"
+          }
         }
       ],
       "verdicts": [
@@ -258434,13 +258526,26 @@
             "by": "server",
             "mac": "d7c481b9d0dbc3d3841301de92e7136161d0ed75e5e2b1f42927521ae067518e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Plan test names the two indexes for all three statements at 54ba3c4e.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5155"
+          ],
+          "recorded_at": "2026-11-29T09:17:32.712984993Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b894c9498d367d020921414f09f48dc1f726f931e5f7397ea22e3fa361f4fb7"
+          }
         }
       ],
       "created_at": "2026-11-29T07:49:35.498723953Z",
-      "updated_at": "2026-11-29T07:50:16.968707032Z",
+      "updated_at": "2026-11-29T09:17:32.712984993Z",
       "seal": {
         "by": "server",
-        "mac": "9faa351e845d77c433a35c6994138c803c3357d20dc39c486fc185f685bf7d45"
+        "mac": "6461bc934735c345de797dff7813956c528fbcd5d27b77c3029c6b41e09d0dbb"
       }
     },
     {
@@ -258614,7 +258719,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-2975: review round 4 adds left(id,128) and md5(id) to the order and indexes (legacy unbounded ids).",
+        "retired_at": "2026-11-29T09:12:41.578263479Z"
       },
       "evidence": [
         {
@@ -258656,10 +258763,10 @@
         }
       ],
       "created_at": "2026-11-29T08:09:43.215304950Z",
-      "updated_at": "2026-11-29T08:13:12.746450683Z",
+      "updated_at": "2026-11-29T09:12:41.578263479Z",
       "seal": {
         "by": "server",
-        "mac": "65c994612c02914172a2389c62c92cf511c8da9c9605f276aa8727a8f79d2d63"
+        "mac": "f895307d7853ae9fdcda0e2f325a737b43d39b6479b530829de7c243fa4e0d5d"
       }
     },
     {
@@ -258675,7 +258782,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-2976: the upgrade test now seeds at 0004 with long legacy ids as well.",
+        "retired_at": "2026-11-29T09:12:41.744680984Z"
       },
       "evidence": [
         {
@@ -258717,10 +258826,10 @@
         }
       ],
       "created_at": "2026-11-29T08:09:43.215304950Z",
-      "updated_at": "2026-11-29T08:13:12.980672204Z",
+      "updated_at": "2026-11-29T09:12:41.744680984Z",
       "seal": {
         "by": "server",
-        "mac": "943ed7f5bebe498abdc5c6f448ff2becb578fd74716c3745108eb45e1173ae1b"
+        "mac": "3083fe889f36a38c9baf7eb38a2cb79cc5a6ca8c299a6a224b9286c8fadcc134"
       }
     },
     {
@@ -258738,7 +258847,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-2977: the cursor now carries an id prefix and digest and MAX_CURSOR_LEN no longer assumes a primary-key-sized id.",
+        "retired_at": "2026-11-29T09:12:42.043052288Z"
       },
       "evidence": [
         {
@@ -258780,10 +258891,10 @@
         }
       ],
       "created_at": "2026-11-29T08:09:43.215304950Z",
-      "updated_at": "2026-11-29T08:13:13.236112741Z",
+      "updated_at": "2026-11-29T09:12:42.043052288Z",
       "seal": {
         "by": "server",
-        "mac": "fd4172817fd5eb2a9e588536fbd7a7f00444906194fb7147cf45c5d12d3c7e76"
+        "mac": "5ed330df86d1dc489d65c4f0250ece2e7b29aba5cb93fc80ffa033b3a10377b6"
       }
     },
     {
@@ -258890,6 +259001,28 @@
             "by": "server",
             "mac": "b1dce51cfb303a1a7e8ce47f22e78f0c9686b1b6054bcc70aaa797ec3fe89a09"
           }
+        },
+        {
+          "id": "EVD-5156",
+          "kind": "inspection",
+          "locator": "git grep MAX_NAME_LEN|check_actor|bounded_grant_name in src/store/keys.rs, src/store/oauth, changelog; src/store/keys.rs:299-304; git diff merge-base(f925e3fc)..HEAD on grants.rs",
+          "summary": "At 54ba3c4e: no MAX_NAME_LEN, check_actor or bounded_grant_name anywhere in the store or changelog; is_valid_name (keys.rs:299-304) tests non-empty and allowed bytes only, no length; grants.rs has no diff against the merge-base and codes.rs diff against it is only the paging additions (no name/actor limit lines). The one '422' hit in keys.rs:306 is the pre-existing self-issued-key rule, unrelated. Docs (operations.md:4849-4868) and changelog (lines 44-52) describe the 128-character prefix ordering, with no 422 limit and no bad-cursor exception.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 299,
+                "end": 304
+              },
+              "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+            }
+          },
+          "recorded_at": "2026-11-29T09:17:15.147112205Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc25b44ff8f378bad9ddd202a8f47e9f67ae73b948e6ccd6bdc052aabadaaf77"
+          }
         }
       ],
       "verdicts": [
@@ -258905,13 +259038,26 @@
             "by": "server",
             "mac": "3574cc92aadd025246b12e373570e30b34a11c4c494fe826579694cfef96287a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "No length-limit helpers or 422 limits remain; grants untouched; docs and changelog describe the prefix ordering.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5156"
+          ],
+          "recorded_at": "2026-11-29T09:17:32.933738689Z",
+          "seal": {
+            "by": "server",
+            "mac": "a429c856bb0d969b8867ca5c3815e15ae71460abd80ab801b2835fb91c3c6103"
+          }
         }
       ],
       "created_at": "2026-11-29T08:09:43.215304950Z",
-      "updated_at": "2026-11-29T08:13:13.712797364Z",
+      "updated_at": "2026-11-29T09:17:32.933738689Z",
       "seal": {
         "by": "server",
-        "mac": "06d10cc7d49301ca6d3d92e59aca4643913830ebbc69072d2f07de9cdb4a8e62"
+        "mac": "a8a70bcaf367cb8dd93c555b258099fc8ce94a634bdc8dc773adb982a3f9675f"
       }
     },
     {
@@ -258952,6 +259098,28 @@
             "by": "server",
             "mac": "4a035e024615423112a910ea27b9411bdfd2949b60d111ab0a7d4694f963c3b0"
           }
+        },
+        {
+          "id": "EVD-5157",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4842-4868; changelog lines 44-52; src/store/keys.rs:1334 and src/store/oauth/codes.rs:583 (list_filtered doc comments); git grep -i 'index range of'",
+          "summary": "At 54ba3c4e operations.md says each page seeks an index to the cursor's position and reads forward, and its 'Long names, actors and ids' item describes the left(...,128) prefix order, indexes 0047/0048, the digest and the bounded cursor; the changelog says the same; both list_filtered doc comments say a seek reading forward. git grep for 'index range of' / 'range of the requested' in docs, changelog and the two store files returns nothing. Still exact with the md5 addition (docs were updated to mention the digest).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4842,
+                "end": 4868
+              },
+              "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+            }
+          },
+          "recorded_at": "2026-11-29T09:17:15.334461099Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf24e6f0c79107e9821d10e8618c608300b6a6a73e449a43f2030233da3d7453"
+          }
         }
       ],
       "verdicts": [
@@ -258967,13 +259135,26 @@
             "by": "server",
             "mac": "078bf1fa998e56f8558b9bde01ab8c3ce857276cc3efe5c6f8b66ea9976e6072"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Docs, changelog and both doc comments describe a seek reading forward and the 128-character prefix; no 'index range of' wording remains.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5157"
+          ],
+          "recorded_at": "2026-11-29T09:17:33.192045258Z",
+          "seal": {
+            "by": "server",
+            "mac": "442cfe0ce507e3566d52e70cf87a073357bc63ac3001095878eb4704bb5ecf3c"
+          }
         }
       ],
       "created_at": "2026-11-29T08:12:21.256393537Z",
-      "updated_at": "2026-11-29T08:13:13.918386290Z",
+      "updated_at": "2026-11-29T09:17:33.192045258Z",
       "seal": {
         "by": "server",
-        "mac": "6a629deb151387cb857f74039e56755e80f058aa6a2c0c9790631aab7a81ad67"
+        "mac": "6d72714326d4385aeea89f226950a94a9cb9b00f85a2cbe25177a285b09dd851"
       }
     },
     {
@@ -258990,7 +259171,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-2978: the order now also cuts the id, so the equality condition names ids too.",
+        "retired_at": "2026-11-29T09:12:42.205607742Z"
       },
       "evidence": [
         {
@@ -259032,10 +259215,10 @@
         }
       ],
       "created_at": "2026-11-29T08:12:21.509213393Z",
-      "updated_at": "2026-11-29T08:13:14.125991936Z",
+      "updated_at": "2026-11-29T09:12:42.205607742Z",
       "seal": {
         "by": "server",
-        "mac": "3d717ca4cb9f74ed54963c8fc7b061c895b03a6625aa7c08bc9d6d7e799e42ed"
+        "mac": "4e133448fcf9beefbf3dde06aa5d4bf7edfcab409eee3b8d72813da9c4181b0a"
       }
     },
     {
@@ -259052,7 +259235,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-2977 (key cursor parts) and CLM-2978 (code cursor, continuation after a removed or renamed row).",
+        "retired_at": "2026-11-29T09:12:42.444967985Z"
       },
       "evidence": [
         {
@@ -259094,10 +259279,10 @@
         }
       ],
       "created_at": "2026-11-29T08:12:21.762935363Z",
-      "updated_at": "2026-11-29T08:13:14.330309146Z",
+      "updated_at": "2026-11-29T09:12:42.444967985Z",
       "seal": {
         "by": "server",
-        "mac": "65cdadd516b6a27966d5f404b901df86120804dc749462b2c588b0ecad64bbab"
+        "mac": "e6e4782968d901d6c645914a35cbb697e8555ba9d90777ca0551732bb5d2f42c"
       }
     },
     {
@@ -259479,6 +259664,394 @@
       "seal": {
         "by": "server",
         "mac": "56a5b1f938460837d1b86509d93a1fba6459c641b61f25fbc614b028ed2fcddd"
+      }
+    },
+    {
+      "id": "CLM-2975",
+      "statement": "The key pages order and seek by (left(name,128), left(actor,128), created_at, left(id,128), md5(id)) as one row comparison, and accounts migrations 0047 (api_keys_page) and 0048 (api_keys_user_page) index exactly those expressions (0048 led by user_id), so every column of an index entry is bounded: name and id are ASCII by their check constraints (at most 128 bytes each), the actor prefix at most 128 characters, the time 8 bytes, the digest 32 hex digits, and user_id a users.id, which every code path leaves to its gen_random_uuid default.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review 6102182613 on PR #1250 (legacy ids); replaces CLM-2962",
+      "source_anchor": {
+        "path": "migrations/accounts/0047_api_keys_page_index.sql",
+        "lines": {
+          "start": 1,
+          "end": 28
+        },
+        "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+      },
+      "derived_from": [
+        "CLM-2938"
+      ],
+      "artifacts": [
+        "migrations/accounts/0047_api_keys_page_index.sql",
+        "migrations/accounts/0048_api_keys_user_page_index.sql",
+        "src/store/keys.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4",
+        "supersedes:CLM-2962"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5152",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0047:26-28, 0048:17-20, 0001_schema.sql:43, 0005_key_names.sql:10-11, src/store/keys.rs:1282-1296; git grep DROP CONSTRAINT in migrations/accounts",
+          "summary": "Index definitions match the claim exactly: 0047 = (left(name,128), left(actor,128), created_at, left(id,128), md5(id)); 0048 = same led by user_id, WHERE user_id IS NOT NULL; the SQL order/seek in the filtered! macro uses identical expressions. Bounds: id check '^[A-Za-z0-9._-]+$' (0001:43) and api_keys_name_check (0005) are never dropped (no later DROP CONSTRAINT on them), so both are ASCII = 1 byte/char; the regexes carry no length cap, the 128 bound comes from left(). Arithmetic: 128 + 512 (128 chars x 4 bytes) + 8 + 128 + 32 = 808 payload bytes (844 with a 36-char uuid user_id), plus ~1-4 byte varlena headers x5 and an 8-byte tuple header: well under the 900/950 the comments state and far below the 2704 btree cap; the author's raw-id mutations hit 'index row size 2768/2808 exceeds 2704'. users.id: only non-test insert (src/store/users.rs:253) omits id; default gen_random_uuid()::text (0009:9). Wording nit: 'ASCII by their check constraints (at most 128 bytes each)' is check (ASCII) plus left() (128); true in combination.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0048_api_keys_user_page_index.sql",
+              "lines": {
+                "start": 17,
+                "end": 20
+              },
+              "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+            }
+          },
+          "recorded_at": "2026-11-29T09:17:14.403228783Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7621bcde66d4d9fd836d69fb8a9c8c01fc92df08f7f8fe824dbacfdba08fbf9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Indexes and SQL use the stated expressions; every column is bounded (808-844 payload bytes vs 2704 cap), checks still apply, users.id never supplied by non-test code; mutations confirm the raw id breaks the build.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5152"
+          ],
+          "recorded_at": "2026-11-29T09:17:31.176284524Z",
+          "seal": {
+            "by": "server",
+            "mac": "907394f74772a7193060bc49ffa16a1ab9014d0e1093702195ec8185249a588d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T09:12:32.114426049Z",
+      "updated_at": "2026-11-29T09:17:31.176284524Z",
+      "seal": {
+        "by": "server",
+        "mac": "21306bd150f670352882e09b612c4485e8ecef5c27749ca292251dc15729d7d3"
+      }
+    },
+    {
+      "id": "CLM-2976",
+      "statement": "Test migrations_0047_and_0048_build_over_names_and_actors_too_long_for_an_index_entry seeds, at schema 0004, two legacy keys whose ids are 2,600 incompressible characters sharing their first 128 characters, actor and creation time; at 0046 gives them a user and adds a 12,800-character OAuth actor and a 12,800-character name; runs migrations 0005 to the last successfully; and pages one row at a time, for everyone and for that user, returning each of the 5 rows (and both legacy keys) exactly once. Putting the raw id back in 0047 or 0048 makes it fail with 'index row size ... exceeds btree ... maximum 2704', and dropping md5(id) from the seek makes it skip a legacy key.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review 6102182613 on PR #1250; replaces CLM-2963",
+      "source_anchor": {
+        "path": "src/db.rs",
+        "lines": {
+          "start": 1025,
+          "end": 1155
+        },
+        "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+      },
+      "derived_from": [
+        "CLM-2938"
+      ],
+      "artifacts": [
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4",
+        "supersedes:CLM-2963"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5148",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- store::keys::page_tests db::tests::migrations_0047 (9 passed, HEAD 54ba3c4e); target/i1081-mutations/r4-raw-id-0047.{diff,log}, r4-raw-id-0048.{diff,log}, r4-no-digest-in-seek.{diff,log}; src/db.rs:1034-1140",
+          "summary": "Test passes at HEAD. Reading it: MIGRATOR.run_to(4) then inserts two ids of 128 shared chars + 2472 chars = 2600 (same actor 'legacy', same created_at); run_to(46) adds user 'legacy-owner' for them, a 12,800-char (400 x md5) OAuth actor, a 12,800-char revoked key name, and 'ordinary'; MIGRATOR.run finishes. Walks limit 1 for everyone and for the user; asserts id set equals all 5 ids, sorted (name len, actor len) list == [(8,1),(12,12800),(2600,6),(2600,6),(12800,1)] (5 entries, so each exactly once), and the user's walk is 2 distinct 2600-char ids. Mutations: raw id in 0047 -> 'index row size 2768 exceeds btree version 4 maximum 2704 for index api_keys_page' (panic db.rs:1092); raw id in 0048 -> 'index row size 2808 ... api_keys_user_page'; md5 dropped from the seek -> panic 'every row is listed' at db.rs:1117 with one legacy id missing from the walk. Diffs match what the claim says. Note the 0047/0048 mutation logs also fail two page_tests (plan tests) as a consequence of the failed build, which is expected.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 1034,
+                "end": 1140
+              },
+              "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+            }
+          },
+          "recorded_at": "2026-11-29T09:16:54.690867371Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa9d933705d2106f4a20eb85331de454697b4c9eb922f7256fc77b96451c66c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes; seeding at 0004/0046 and the 5 row sizes are asserted once each; recorded mutation diffs and logs show the stated failures.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5148"
+          ],
+          "recorded_at": "2026-11-29T09:17:31.390758763Z",
+          "seal": {
+            "by": "server",
+            "mac": "abe79c582e9965bbfd2766b338345df2ae8d92e0558efdf4c697e46b78df4330"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T09:12:32.114426049Z",
+      "updated_at": "2026-11-29T09:17:31.390758763Z",
+      "seal": {
+        "by": "server",
+        "mac": "7bf45eaae437c6b405dc5a4638be4e87ee805cf01ae773d2c1df1cf9814dea69"
+      }
+    },
+    {
+      "id": "CLM-2977",
+      "statement": "A key cursor holds (name prefix, actor prefix, created_at micros, id prefix, md5 of the id), the prefixes being the first 128 characters; KeyCursor::parse refuses a cursor holding a longer name, actor or id prefix or a digest that is not 32 lowercase hex digits; store::cursor::MAX_CURSOR_LEN is derived from those parts (no id-length assumption), so a cursor emitted for any key, of any name, actor and id length, is accepted (test every_cursor_over_any_name_and_actor_size_is_accepted, ids up to 20,000 characters).",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review 6102182613 on PR #1250; replaces CLM-2964 and CLM-2969",
+      "source_anchor": {
+        "path": "src/store/keys.rs",
+        "lines": {
+          "start": 1118,
+          "end": 1220
+        },
+        "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+      },
+      "derived_from": [
+        "CLM-2938"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/cursor.rs",
+        "src/store/keys/page_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4",
+        "supersedes:CLM-2964",
+        "supersedes:CLM-2969"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5149",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib page_tests (9 passed, HEAD 54ba3c4e); src/store/keys.rs:1100-1220, src/store/cursor.rs:19-47, src/store/keys/page_tests.rs:288-342; target/i1081-mutations/r4-id-not-cut.{diff,log}",
+          "summary": "KeyCursor is a 5-tuple (prefix(name), prefix(actor), micros, prefix(id), id_digest(id)); parse refuses name/actor/id over 128 chars and a digest not 32 chars of [0-9a-f]. MAX_CURSOR_LEN = ceil((128 + 6*128 + 128 + 32 + 64)/3)*4 = 1496 bytes, derived from constants with no id length assumption; arithmetic holds: name/id are ASCII 1 byte, actor worst case a control char escaped as 6 bytes (a 4-byte UTF-8 char is emitted raw, 4 < 6), the JSON frame for 5 elements (brackets, 4 commas, 8 quotes, up to 20 digit time) is about 34 < 64. Test every_cursor_over_any_name_and_actor_size_is_accepted loops id 36/128/129/20000, name 1..5000, actor 0..300 and 5000 of control/emoji/ascii and passes. Mutation r4-id-not-cut (cursor keeps the whole id) makes that test fail at page_tests.rs:304 ('an emitted cursor') and the db test fail. Refusal test a_cursor_holding_more_than_the_prefix_is_refused... also passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/cursor.rs",
+              "lines": {
+                "start": 19,
+                "end": 47
+              },
+              "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+            }
+          },
+          "recorded_at": "2026-11-29T09:16:54.928501844Z",
+          "seal": {
+            "by": "server",
+            "mac": "67faac41b8d3537edd2ab32a3ab509fe31a4af7a3fc2c509fe601fa18a0d7855"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Cursor shape, parse refusals and derived MAX_CURSOR_LEN (1496 bytes) cover the five parts; exhaustive-size test passes and the id-not-cut mutation fails it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5149"
+          ],
+          "recorded_at": "2026-11-29T09:17:31.607825959Z",
+          "seal": {
+            "by": "server",
+            "mac": "13ece2242f0d316c274b7fd1a6b6c22951e026c166d441e8777df43cdb745a89"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T09:12:32.114426049Z",
+      "updated_at": "2026-11-29T09:17:31.607825959Z",
+      "seal": {
+        "by": "server",
+        "mac": "b6c12197defaa1d2fd56a26f56e93daafeeb7d7b9148c5b6728cb5167a6a267a"
+      }
+    },
+    {
+      "id": "CLM-2978",
+      "statement": "Paging is keyset, never OFFSET, and the key page order equals the unpaged list order for every key whose name, actor and id are at most 128 characters (every UUID id); it differs only among keys sharing the first 128 characters of their name, actor or id; a code cursor holds (created_at, id) and code order is unchanged; a page continues after the last row shown even if it was deleted or renamed since.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102182613 on PR #1250; replaces CLM-2968 and CLM-2969",
+      "source_anchor": {
+        "path": "src/store/keys.rs",
+        "lines": {
+          "start": 1262,
+          "end": 1300
+        },
+        "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+      },
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4",
+        "supersedes:CLM-2968",
+        "supersedes:CLM-2969"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5150",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib page_tests (9 passed); src/store/keys.rs:1042,1252-1296; src/store/oauth/codes.rs:494; src/http/api/credential_paging_tests.rs:163; git grep OFFSET in keys.rs/codes.rs (0 hits)",
+          "summary": "No OFFSET in either store file; paging is a row comparison against the cursor tuple (not a lookup of the last row), so a deleted/renamed last row cannot break continuation; test credential_paging_tests.rs:163 covers the rename case. pages_walk_the_order_of_list_with_no_gap_or_repeat_even_through_ties walks limits 1..1000 and compares with unpaged list() (ids <=128 chars) for everyone and per user (passes). CodeCursor(i64, String) = (created_at micros, id); code order is unchanged vs merge-base. For names/actors/ids over 128 chars, pages_walk_through_names_and_actors_far_longer_than_the_prefix passes. CAVEAT, not demonstrated: unpaged list() orders by whole text under the database collation (keys.rs:1042) while pages order by left(...,128); the code comment and the claim say they differ 'only among rows sharing their first 128 characters', which is exact under byte order (C) but could in principle also differ under a locale collation (e.g. case variants in the prefix tiebreak at a later level than the tail) - an edge case only for names/actors/ids over 128 characters, none in normal use. The <=128 equality part is exact under any collation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1252,
+                "end": 1296
+              },
+              "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+            }
+          },
+          "recorded_at": "2026-11-29T09:16:55.187167794Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b0e3d3de522517938fd398d26c92ceb552674e29018ccb1a9c6b0de03e8f3c3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Keyset (no OFFSET), equality with list() for values up to 128 chars, code cursor and rename continuation are verified; the 'differs only among keys sharing the first 128 characters' clause is exact under byte order but untested under a locale collation (caveat noted).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5150"
+          ],
+          "recorded_at": "2026-11-29T09:17:31.826271739Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c5a8625bdd8d3522e90873ab33a059d03c2fac0359b1ab56382debfe0a30074"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T09:12:32.114426049Z",
+      "updated_at": "2026-11-29T09:17:31.826271739Z",
+      "seal": {
+        "by": "server",
+        "mac": "4b8a2e021bd3750406703b26e2f2765643711e32d955cbf7f19c293a40322dea"
+      }
+    },
+    {
+      "id": "CLM-2979",
+      "statement": "sign_in_codes.id and users.id (the user_id of 0048 and 0049) have only ever been UUIDs Postgres generates: both columns default to gen_random_uuid()::text since their tables were created (0008, 0009), and no non-test insert supplies either, so migration 0049's (user_id, created_at DESC, id) entries are bounded; docs/operations.md, migrations 0047-0049 and the changelog state the bounded inputs instead of 'no row can fail the build'.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Coordinator brief, round 4, step 4",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 4849,
+          "end": 4868
+        },
+        "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+      },
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "migrations/accounts/0049_sign_in_codes_user_page_index.sql",
+        "docs/operations.md",
+        "changelog/20261129T062741Z-issue-1081-page-credential-listings.md"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5151",
+          "kind": "inspection",
+          "locator": "git grep -nE \"INTO (users|sign_in_codes)\\b\" at HEAD 54ba3c4e; migrations/accounts/0008_oauth.sql (sign_in_codes id default), 0009_users_teams.sql:9; docs/operations.md:4849-4868; migrations 0047-0049 headers; changelog lines 40-52",
+          "summary": "Non-test inserts: src/store/users.rs:253 (INSERT INTO users (name, display_name, created_at) ... RETURNING id) and src/store/oauth/codes.rs:361 (INSERT INTO sign_in_codes (name, sha256, ..., user_id) ... RETURNING id) - neither supplies id. Every other hit is in a #[cfg(test)] region (db.rs tests from line ~900, audit.rs:3302 after cfg(test) at 2946, codes.rs:1797 after 1039, users.rs:2660 after 1446) or tests/scale.rs and tests/ui_e2e. No migration inserts into users or sign_in_codes, none sets SET id. Defaults: users.id 'DEFAULT gen_random_uuid()::text' (0009:9), sign_in_codes.id the same (0008). Docs, 0047-0049 comments and the changelog state the bounded inputs ('a users.id, which has only ever been a UUID Postgres made'); git grep 'no row can fail' finds nothing. The 0049 entry (user_id uuid text 36 + 8 + id 36 + header) is under 100 bytes as stated.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4849,
+                "end": 4868
+              },
+              "commit": "54ba3c4e43e94a69d8d6d9784a03483c974a88ca"
+            }
+          },
+          "recorded_at": "2026-11-29T09:16:55.445188742Z",
+          "seal": {
+            "by": "server",
+            "mac": "bfa0ae0aa732b6293529ec0cdf1cbee65d4edd49184d452ee398a57f770a70de"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only two non-test inserts exist and neither supplies an id; defaults are gen_random_uuid()::text; docs, migrations and changelog state the bounded inputs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5151"
+          ],
+          "recorded_at": "2026-11-29T09:17:32.066102447Z",
+          "seal": {
+            "by": "server",
+            "mac": "71f878571a1efea5b2e8e03409e9f318daa04ca642d5cddadcacbe86e4498c14"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T09:12:32.114426049Z",
+      "updated_at": "2026-11-29T09:17:32.066102447Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1f57d54742336140ce7cd284e4ac9b3c3b6b16c4db28db118d9c547a57325be"
       }
     }
   ]

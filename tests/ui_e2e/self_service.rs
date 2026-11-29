@@ -665,6 +665,41 @@ async fn a_member_renames_a_key_then_revokes_it() {
     assert!(key_named(&server, "laptop").await.is_none());
 }
 
+/// Issue #385: a rename succeeds and its list read answers late; a newer
+/// rename of the same key settles and is drawn. The older rename's redraw,
+/// released now, must not draw its older name over the newer one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_renames_late_list_read_never_redraws_over_a_newer_rename() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.hold_answer("GET", "/api/v1/me/keys", || {
+            ui.click("#my-key-rename-form button[type=submit]");
+        });
+        ui.wait_text("#toasts", "Renamed laptop to desk");
+        // Meanwhile the same drawer renames the key again, and is drawn.
+        ui.fill("#my-key-rename-form input[name=name]", "shelf");
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_text("#drawer-title", "shelf");
+        // The older rename's late list answer must not redraw the drawer
+        // under the older name.
+        ui.release_held();
+        let title = ui.text("#drawer-title");
+        assert_eq!(title, "shelf", "the older rename redrew the drawer");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "shelf").await.is_some());
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_my_keys_page_says_so_to_a_key() {
     let server = login_server().await;

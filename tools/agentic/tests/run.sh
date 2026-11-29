@@ -2090,7 +2090,7 @@ test_gate_test_stops_a_release_suite_that_hangs_with_exit_124() {
 
 # A git call that stalls must not hang gate.sh before its bounded steps: the
 # call is stopped at AGENTIC_CALL_TIMEOUT and the suite runs (fail closed).
-# stall_git <subcommand>: a `git` first on PATH that sleeps for that subcommand
+# stall_git <word>: a `git` first on PATH that sleeps when that word is an argument
 # and runs the real git otherwise.
 stall_git() {
     real_git=$(command -v git)
@@ -2118,7 +2118,7 @@ stalled_git_runs_the_suite() {
 }
 
 test_gate_test_runs_the_release_suite_when_the_root_lookup_stalls() {
-    stalled_git_runs_the_suite rev-parse "find the repository root"
+    stalled_git_runs_the_suite --show-toplevel "find the repository root"
 }
 
 test_gate_test_runs_the_release_suite_when_the_merge_base_lookup_stalls() {

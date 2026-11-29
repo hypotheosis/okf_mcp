@@ -4,9 +4,11 @@
 //! are generated here, never checked in.
 
 use std::io::Write;
+use std::time::{Duration, Instant};
 
 use rcgen::{BasicConstraints, CertificateParams, DnType, IsCa, Issuer, KeyPair};
 use sqlx::postgres::PgPoolOptions;
+use sqlx::{Connection, PgConnection};
 use testcontainers_modules::postgres::Postgres;
 use testcontainers_modules::testcontainers::{ContainerAsync, ContainerRequest, ImageExt};
 
@@ -111,6 +113,71 @@ async fn postgres_with_tls(certificate: &str, key: &str) -> (ContainerAsync<Post
     (container, port)
 }
 
+/// How long a started container may take to accept a TLS connection.
+const TLS_READY_DEADLINE: Duration = Duration::from_secs(30);
+
+/// How long one readiness probe may run, so a probe that hangs cannot use up
+/// the whole deadline.
+const TLS_PROBE_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The pause between readiness probes.
+const TLS_PROBE_PAUSE: Duration = Duration::from_millis(100);
+
+/// Waits until the server on `port` completes a TLS handshake and reports its
+/// session as encrypted, for at most `deadline`.
+///
+/// The container's "ready to accept connections" log line is not proof that
+/// a client's first connection works: Docker's published port can refuse or
+/// reset a connection for a moment after the start (#1213). The probe uses
+/// `sslmode=require`, which encrypts but does not verify the certificate, so
+/// it only waits for the server. It never judges the certificate: the test's
+/// own `verify-full` connection, made once afterwards, does that, and a
+/// certificate refusal is therefore never retried or swallowed.
+///
+/// # Arguments
+/// * `port` - the container's published Postgres port.
+/// * `deadline` - the most time to wait in all.
+///
+/// # Errors
+/// A message naming what was waited for, how long, how many probes ran and the
+/// last error, when no probe succeeded in time.
+async fn wait_until_accepting_tls(port: u16, deadline: Duration) -> Result<(), String> {
+    let url = format!("postgres://postgres:postgres@127.0.0.1:{port}/postgres?sslmode=require");
+    let started = Instant::now();
+    let mut probes = 0_u32;
+    loop {
+        probes += 1;
+        let probe = async {
+            let mut connection = PgConnection::connect(&url)
+                .await
+                .map_err(|error| format!("connect: {error}"))?;
+            let encrypted: bool =
+                sqlx::query_scalar("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()")
+                    .fetch_one(&mut connection)
+                    .await
+                    .map_err(|error| format!("read pg_stat_ssl: {error}"))?;
+            if encrypted {
+                Ok(())
+            } else {
+                Err("the session is not encrypted".to_string())
+            }
+        };
+        let last_error = match tokio::time::timeout(TLS_PROBE_TIMEOUT, probe).await {
+            Ok(Ok(())) => return Ok(()),
+            Ok(Err(error)) => error,
+            Err(_) => format!("probe timed out after {TLS_PROBE_TIMEOUT:?}"),
+        };
+        if started.elapsed() >= deadline {
+            return Err(format!(
+                "the server on port {port} did not accept a TLS connection \
+                 (sslmode=require) within {deadline:?}; {probes} probe(s), last error: \
+                 {last_error}"
+            ));
+        }
+        tokio::time::sleep(TLS_PROBE_PAUSE).await;
+    }
+}
+
 /// Writes `pem` to a temporary file, which is removed when the handle drops
 /// (Rust runs the cleanup in `Drop`, like a context manager's `__exit__`).
 fn pem_file(pem: &str) -> tempfile::NamedTempFile {
@@ -134,6 +201,9 @@ async fn verify_full_connects_encrypted_to_a_server_its_ca_signed() {
     let ca = new_ca("okf-mcp test CA");
     let (certificate, key) = server_certificate(&ca);
     let (_container, port) = postgres_with_tls(&certificate, &key).await;
+    wait_until_accepting_tls(port, TLS_READY_DEADLINE)
+        .await
+        .expect("the TLS server becomes ready");
     let root = pem_file(&ca.pem);
 
     let pool = PgPoolOptions::new()
@@ -156,6 +226,11 @@ async fn verify_full_refuses_a_server_another_ca_signed() {
     let stranger = new_ca("okf-mcp stranger CA");
     let (certificate, key) = server_certificate(&ca);
     let (_container, port) = postgres_with_tls(&certificate, &key).await;
+    // Wait for the server only (the probe does not check the certificate), so
+    // the refusal below is the certificate's, not a start-up race's.
+    wait_until_accepting_tls(port, TLS_READY_DEADLINE)
+        .await
+        .expect("the TLS server becomes ready");
     let root = pem_file(&stranger.pem);
 
     let refused = PgPoolOptions::new()
@@ -264,4 +339,31 @@ fn only_transient_docker_start_errors_are_retried() {
     assert!(!pg::is_transient_start_error(&TestcontainersError::Io(
         std::io::ErrorKind::NotFound.into()
     )));
+}
+
+/// The readiness wait is bounded and says what it waited for: against a port
+/// nothing listens on it gives up at the deadline with a specific message
+/// instead of hanging or passing.
+#[tokio::test]
+async fn the_tls_readiness_wait_gives_up_with_a_specific_message() {
+    // Bind to get a free port, then close it so nothing listens there.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .expect("a free port")
+        .local_addr()
+        .expect("its address")
+        .port();
+    let started = Instant::now();
+
+    let error = wait_until_accepting_tls(port, Duration::from_millis(300))
+        .await
+        .expect_err("nothing listens, so the wait cannot succeed");
+
+    assert!(started.elapsed() < Duration::from_secs(10), "{error}");
+    assert!(
+        error.contains(&format!("port {port}"))
+            && error.contains("sslmode=require")
+            && error.contains("300ms")
+            && error.contains("last error: connect:"),
+        "the failure does not say what was waited for: {error}"
+    );
 }

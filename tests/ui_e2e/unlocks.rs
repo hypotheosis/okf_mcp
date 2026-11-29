@@ -536,16 +536,27 @@ fn unlock_select_and_end(ui: &Ui, expected: &str) {
         "() => document.querySelector('#catalog-select').value === '{expected}'"
     ));
     assert_eq!(switcher(ui), ["alpha", "bravo"]);
-    // Toasts are short-lived, so a read's failure toast could vanish before
-    // any one-shot check. Record every toast added from here on, before
-    // Browse loads, and look at the record once the tree is drawn.
+    // Toasts are short-lived, and a lock notice could be drawn and then
+    // replaced, so a one-shot check could miss either. From here on, before
+    // Browse loads, record every toast added and whether `#browse-locked`
+    // was ever inserted, and look at the record once the tree is drawn. A
+    // watch left by an earlier call on this page is disconnected first, so
+    // calling this twice never records an entry twice.
     ui.eval(
-        "() => { window.__toastLog = []; \
-         new MutationObserver(records => { \
+        "() => { window.__browseWatch?.observer.disconnect(); \
+         const watch = { toasts: [], locked: false }; \
+         watch.observer = new MutationObserver(records => { \
              for (const record of records) { \
-                 for (const node of record.addedNodes) window.__toastLog.push(node.textContent); \
+                 for (const node of record.addedNodes) { \
+                     if (node.nodeType !== Node.ELEMENT_NODE) continue; \
+                     if (node.closest('#toasts')) watch.toasts.push(node.textContent); \
+                     if (node.matches('#browse-locked') || node.querySelector('#browse-locked')) \
+                         watch.locked = true; \
+                 } \
              } \
-         }).observe(document.getElementById('toasts'), { childList: true, subtree: true }); \
+         }); \
+         watch.observer.observe(document.body, { childList: true, subtree: true }); \
+         window.__browseWatch = watch; \
          return true; }",
         json!(null),
     );
@@ -561,11 +572,17 @@ fn unlock_select_and_end(ui: &Ui, expected: &str) {
              && links.every(link => link.getAttribute('href').startsWith('#/browse/{expected}/')))( \
              [...document.querySelectorAll('#catalog-tree a.tree-link')])"
     ));
-    assert!(
-        !ui.present("#browse-locked"),
-        "the console kept a locked catalog"
+    let watch = ui.eval(
+        "() => ({ toasts: window.__browseWatch.toasts, locked: window.__browseWatch.locked })",
+        json!(null),
     );
-    let toasts = ui.eval("() => window.__toastLog", json!(null));
+    assert_eq!(
+        watch.get("locked"),
+        Some(&json!(false)),
+        "Browse showed the lock notice (`#browse-locked`) before it drew the replacement \
+         catalog: {watch}"
+    );
+    let toasts = &watch["toasts"];
     assert!(
         !toasts.to_string().contains("needs an unlock"),
         "a toast raised while Browse loaded the replacement catalog said it needs an \

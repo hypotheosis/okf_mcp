@@ -13,8 +13,11 @@ catalog remained.
   the other a key whose default is `main` (no longer readable), so the
   selection falls to `alpha`. Each asserts `#catalog-select` holds the
   expected catalog and that Browse shows that catalog (its slug under the
-  page title and in every tree link) with no lock notice and no "needs an
-  unlock" toast, recorded by a MutationObserver from before Browse loads.
+  page title and in every tree link), and that while Browse loaded no lock
+  notice (`#browse-locked`) was ever inserted and no "needs an unlock" toast
+  was raised. A MutationObserver installed before Browse loads records both;
+  it is kept on `window` and any earlier one is disconnected first, so a
+  second call on one page never records an entry twice.
 
 ## Changed
 
@@ -22,7 +25,7 @@ catalog remained.
 
 ## Notes
 
-- Four temporary mutation checks, each reverted (the PR's `src/` diff is empty):
+- Five temporary mutation checks, each reverted (the PR's `src/` diff is empty):
   1. Forcing the replacement condition in `shell.js` false: both journeys time
      out on `#catalog-select`.
   2. Ignoring the default (always the first readable): only the default
@@ -32,6 +35,10 @@ catalog remained.
      assertion. This is the only evidence that the toast log catches anything.
   4. Making Browse open the other readable catalog: both time out on the poll
      that ties Browse to the expected catalog.
+  5. Making Browse draw the lock notice for 50 ms before it reads the tree:
+     both fail at the assertion that `#browse-locked` was never inserted,
+     after the Browse poll passed. Check 3 was re-run with the reworked
+     observer and still fails at the toast assertion.
 - The mutation edits were not kept; their evidence is the run logs only.
 - Every wait is on a real signal (`poll_eval`, `wait_text`), not a sleep, to
   stay clear of the boot race tracked in #1237.

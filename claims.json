@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3079,
+  "next_claim_seq": 3095,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "67d236371cf12a573a7ac93328450a29d607b84d5fa0dce3f11a076686e3db98"
+    "mac": "91f57f74b3b54575834dbcb5ad4acb2b5394bd33287ea9ee1ca1fb904d6ae967"
   },
-  "next_evidence_seq": 5329,
+  "next_evidence_seq": 5368,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "788597d887dc4968ceafddeb5c4cba736574534bc19baed83e40e8db0701a02b"
+    "mac": "f1c636b2e8ece358ebbb0456937c6a5f77004d77646ee7792157eaa05e018776"
   },
   "claims": [
     {
@@ -267805,6 +267805,1644 @@
       "seal": {
         "by": "server",
         "mac": "0851bef3db5c143a3a1fd162969c9f7cdfac593ca75355c4405b84b1ee21db9e"
+      }
+    },
+    {
+      "id": "CLM-3079",
+      "statement": "Issue #1213 is resolved: the tls verify_full_* tests wait for the TLS server to be ready with a bounded, specifically-reported wait, without hiding real certificate errors.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1213",
+      "derived_from": [],
+      "artifacts": [
+        "tests/tls.rs",
+        "changelog/20261129T164459Z-issue-1213-tls-ready-wait.md"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5344",
+          "kind": "analysis",
+          "locator": "children of CLM-3079",
+          "summary": "The children show the wait, call sites, failure message, refusal protection and validation hold. The 30 s bound is stated inexactly (CLM-3083 refuted, wording only: the wait is bounded at about 35 s worst case), and the cause is unconfirmed (CLM-3080 not_enough_info).",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T16:56:55.528749707Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d01775bed7b2d457107fb83cdf88316a75e2f8101762642479eb784d15e4321"
+          }
+        },
+        {
+          "id": "EVD-5352",
+          "kind": "analysis",
+          "locator": "children of CLM-3079",
+          "summary": "At 70f48ad5 the children CLM-3081 to 3092 are supported (the 30 s bound is now exact to about 100 ms). Only CLM-3080 (cause unconfirmed) is not_enough_info; it does not belong to this claim's statement, which is about the wait.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:04:07.454476619Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c2838201139a3881e6bf1bbb0abb6efa98acbd355a21dafab87486eaedadfeb"
+          }
+        },
+        {
+          "id": "EVD-5365",
+          "kind": "analysis",
+          "locator": "children of CLM-3079",
+          "summary": "At 3008ab0f children 3081-3086, 3088, 3090-3093 are supported. 3080 is not_enough_info (cause unconfirmed, outside this claim). 3089 is refuted only because the PR body test counts are stale (3960/6 vs 3961/7), which is a description fix, not behavior.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:12:52.411201670Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa7b37d343431a9a532a29c61d2d2aab29e77f9682a40a4191af633f2e9c9fab"
+          }
+        },
+        {
+          "id": "EVD-5367",
+          "kind": "analysis",
+          "locator": "children of CLM-3079",
+          "summary": "At 3008ab0f the active children are supported (3081-3086, 3088, 3090-3094). CLM-3089 is retired as superseded by 3094. CLM-3080 (cause) is not_enough_info and outside this claim.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:13:42.038333217Z",
+          "seal": {
+            "by": "server",
+            "mac": "40c29b0a0882d48a69013a25ef3c08f2b220b4070157cbd0f479d399b8cc2704"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "One child is refuted: the 30 s bound is stated as a hard cap but can reach about 35 s. This is a wording or small-code issue, not a functional failure. Fix: make the bound exact (cap the last probe to the time left before the deadline, or reword the PR body and changelog lines 27-28 to say probes stop starting after 30 s), then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5344"
+          ],
+          "recorded_at": "2026-11-29T16:56:59.383838518Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0b8fde09bf2b97ffbd739fba1654aa876d7576a8a66372903505664c0abc4ef"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 70f48ad5 the wait is bounded and specifically reported, and certificate errors are not hidden. Only the unconfirmed cause (CLM-3080, not_enough_info) remains and is outside this claim. The earlier refutation is superseded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5352"
+          ],
+          "recorded_at": "2026-11-29T17:04:13.516695648Z",
+          "seal": {
+            "by": "server",
+            "mac": "5639ac1594b35d586ee686747cddc81a18432e75842371f04dc3511cab2edf17"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 3008ab0f the behavior holds: a bounded wait, a specific message and no hidden cert errors. The only refuted child is CLM-3089 (stale test counts in the PR body, a description fix). CLM-3080 (cause) stays not_enough_info and is outside this claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5365"
+          ],
+          "recorded_at": "2026-11-29T17:13:04.536997445Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7dd1612a1f8849f3318f089851375bd357aea2e2436905c78da5343e25c1bbd"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "No active child is refuted. The test-count claim is replaced by CLM-3094, which is supported. The behavior claims hold at 3008ab0f.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5367"
+          ],
+          "recorded_at": "2026-11-29T17:13:47.345700335Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f59a47062da2de21640c3958624b6449d440c51062a69bdcb50e89e0253aa2f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:13:47.345700335Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa874a50ea3a179384916fc9c745efddfc2a9c63d1e6b9c4baa3289c5880e7d1"
+      }
+    },
+    {
+      "id": "CLM-3080",
+      "statement": "The cause of the verify_full_* intermittent failure in the full gate is identified (the issue asks to find the cause).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1213: find the cause and fix it; PR body: \"The cause is a reading of the code: no failing log from the flake was available, and it did not reproduce\"",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5343",
+          "kind": "analysis",
+          "locator": "PR body Summary paragraph 2; changelog lines 21-26",
+          "summary": "The PR and changelog both say the cause is a reading of the code, not observed: no failing log was kept and no reproduction happened (narrow runs and two full runs passed). Two clean runs cannot show an intermittent flake is gone. The hypothesis (log-line readiness does not imply a reachable TLS port) is plausible but unconfirmed.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T16:56:17.554138185Z",
+          "seal": {
+            "by": "server",
+            "mac": "581407af86fa78d442a93e7969f96546bbafb25b1f1c7425b8846bc6241edb1a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The PR and changelog say the cause is inferred, not observed. The flake was not reproduced and no failing log was kept. Fix: when the flake next occurs in a full gate run, keep the log and check that its error is a connect/reset the new wait absorbs, or reproduce it by running the tls tests while the full gate runs on an idle machine and record the connect error.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5343"
+          ],
+          "recorded_at": "2026-11-29T16:56:50.719336542Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7e9acaa20fbd539a4f7c3051ed5217883d760d760323d6c328fc40c542cd3ea"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T16:56:50.719336542Z",
+      "seal": {
+        "by": "server",
+        "mac": "70ad38e880d6efddeaa7ba4e416ca160a49f832002b8c2f91d9e1eb840899aeb"
+      }
+    },
+    {
+      "id": "CLM-3081",
+      "statement": "Both verify_full_* tests call wait_until_accepting_tls after postgres_with_tls returns and before their own verify-full connection.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"Both `verify_full_*` tests call it after the start and before their own connection.\"",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5329",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:200-215,226-240; git grep wait_until_accepting_tls",
+          "summary": "Both tests call wait_until_accepting_tls(port, TLS_READY_DEADLINE).await.expect(..) directly after postgres_with_tls and before pem_file/verify_full_url connect; git grep shows only these 2 call sites plus the new test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 200,
+                "end": 240
+              },
+              "commit": "3a82018f29f633a2a0f0e00192f7512419499b6e"
+            }
+          },
+          "recorded_at": "2026-11-29T16:56:15.205652997Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d97e54f0aa1bc13cc529af493e3cc693a64ef090de781a302cf54d0bfd39024"
+          }
+        },
+        {
+          "id": "EVD-5330",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1213/target/i1213-logs/narrow2.log",
+          "summary": "Both verify_full_* tests pass with the wait in place (6 passed in tls::).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:56:15.373167578Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b5860a6169c378dbc1ef660d32810876692108450c3a6b5cbc264fe7d88be05"
+          }
+        },
+        {
+          "id": "EVD-5346",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:206-248 at 70f48ad5",
+          "summary": "Call sites unchanged by the second commit and moved by +7 lines: lines 211 and 238, each after postgres_with_tls and before the verify-full connect.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 206,
+                "end": 248
+              },
+              "commit": "70f48ad50721d07304b0da9d7a600443320758ad"
+            }
+          },
+          "recorded_at": "2026-11-29T17:03:44.393964993Z",
+          "seal": {
+            "by": "server",
+            "mac": "9041e5909bf2474e8002539aaaf3539144dd45ce3f75f02a7fe3acb70a3c794b"
+          }
+        },
+        {
+          "id": "EVD-5358",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:204-245 at 3008ab0f",
+          "summary": "Both tests still call wait_until_accepting_tls(port, TLS_READY_DEADLINE) after postgres_with_tls and before their verify-full connect (git grep: lines 210 and 237); both pass (test.3.log:3707,3711).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 204,
+                "end": 245
+              },
+              "commit": "3008ab0f54884f72bd6a87279131cc0c7555c084"
+            }
+          },
+          "recorded_at": "2026-11-29T17:12:18.916689459Z",
+          "seal": {
+            "by": "server",
+            "mac": "1713f81cb8183b7b77388e83ed8a06160622f2fb2977faba202c635c689aca35"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows the call in both tests between start and verify-full connect; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5329",
+            "EVD-5330"
+          ],
+          "recorded_at": "2026-11-29T16:56:48.702374471Z",
+          "seal": {
+            "by": "server",
+            "mac": "42331dc9cb2d7afe0351d00767e699b8d6187a843ae95dfe23637c84523699aa"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Call sites still hold at the new head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5346"
+          ],
+          "recorded_at": "2026-11-29T17:04:06.473913396Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6cb3fde9a314e8120e21d9b449a41d925d1f6b859c062bcfcb83e03d757f998"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The call sites are unchanged at the final head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5358"
+          ],
+          "recorded_at": "2026-11-29T17:12:51.609627876Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e7efe1af44af40e683786232e341ce37dd4c2aa3184b6f9a41f540ecfa721bd"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:12:51.609627876Z",
+      "seal": {
+        "by": "server",
+        "mac": "bb60c08637beef5db15c64b8a836ccbbef08fe81418deead01f273a3e66df583"
+      }
+    },
+    {
+      "id": "CLM-3082",
+      "statement": "wait_until_accepting_tls probes with sslmode=require until a session reports pg_stat_ssl.ssl true, each probe capped at 5 s and 100 ms apart.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"probes with `sslmode=require` until `pg_stat_ssl.ssl` is true, ... (each probe capped at 5 s, 100 ms apart)\"",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5331",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:117-124,144-179",
+          "summary": "URL has sslmode=require; each probe is PgConnection::connect then SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid(), Err if not encrypted; wrapped in tokio::time::timeout(TLS_PROBE_TIMEOUT=5s); sleeps TLS_PROBE_PAUSE=100ms between probes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 117,
+                "end": 179
+              },
+              "commit": "3a82018f29f633a2a0f0e00192f7512419499b6e"
+            }
+          },
+          "recorded_at": "2026-11-29T16:56:15.543637714Z",
+          "seal": {
+            "by": "server",
+            "mac": "00d2706dae6f8fd26f35c3870fd90b9ba2d10ef2ece280c98fbd8960d0402009"
+          }
+        },
+        {
+          "id": "EVD-5347",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:117-186 at 70f48ad5",
+          "summary": "Probe body, sslmode=require URL and 100 ms pause are unchanged. The 5 s per-probe cap is now min(5 s, time left), still at most 5 s, so the claim still holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 117,
+                "end": 186
+              },
+              "commit": "70f48ad50721d07304b0da9d7a600443320758ad"
+            }
+          },
+          "recorded_at": "2026-11-29T17:03:44.565892064Z",
+          "seal": {
+            "by": "server",
+            "mac": "07a7482109af780d9f05f2d19dc88afc4a40956a6eb0f75572d680db082247bf"
+          }
+        },
+        {
+          "id": "EVD-5355",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:117-192 at 3008ab0f",
+          "summary": "The probe body and sslmode=require URL are unchanged. The per-probe cap is min(5 s, time left), at most 5 s. The pause is min(100 ms, time left), at most 100 ms and shorter only near the deadline.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 117,
+                "end": 192
+              },
+              "commit": "3008ab0f54884f72bd6a87279131cc0c7555c084"
+            }
+          },
+          "recorded_at": "2026-11-29T17:12:18.414043583Z",
+          "seal": {
+            "by": "server",
+            "mac": "146c24c5f6a9901aad52561a7c154b8b684276d4c1c6067151e869c6502db7c8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Constants and probe body match the statement exactly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5331"
+          ],
+          "recorded_at": "2026-11-29T16:56:48.869340856Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1d8917203c442550bc17be92811316da490645c438bd169f88a93ee9b1084cb"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds at the new head; the cap is now at most 5 s.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5347"
+          ],
+          "recorded_at": "2026-11-29T17:04:06.636610702Z",
+          "seal": {
+            "by": "server",
+            "mac": "4df26f5f583dde46d6111a5c035ef8fdc7405e5b6c8774f5782854b046ae88ba"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Holds at the final head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5355"
+          ],
+          "recorded_at": "2026-11-29T17:12:51.127236238Z",
+          "seal": {
+            "by": "server",
+            "mac": "d53d9e02361159ee313dce057accec378577a1b463bb4e8805ff8ab977d5d7a6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:12:51.127236238Z",
+      "seal": {
+        "by": "server",
+        "mac": "40a63691eab1e5dc1836bb2c1936cb5cce10957a61986f544ff15e368421dfb7"
+      }
+    },
+    {
+      "id": "CLM-3083",
+      "statement": "The readiness wait stops starting new probes after the 30 s deadline, so it waits for at most 30 s in all.",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"for at most 30 s\"; changelog: \"within 30 s\"; issue: any wait must be bounded",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs",
+        "changelog/20261129T164459Z-issue-1213-tls-ready-wait.md"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5332",
+          "kind": "analysis",
+          "locator": "tests/tls.rs:147-178",
+          "summary": "The deadline is checked only after a probe finishes (line 170). A probe begun just before 30 s may run up to TLS_PROBE_TIMEOUT (5 s), then the check fires: worst case about 35 s, not 30 s. The wait is bounded, but 'at most 30 s' in the PR body and 'within 30 s' in the changelog (line 27-28) are inexact.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 147,
+                "end": 178
+              },
+              "commit": "3a82018f29f633a2a0f0e00192f7512419499b6e"
+            }
+          },
+          "recorded_at": "2026-11-29T16:56:15.712553653Z",
+          "seal": {
+            "by": "server",
+            "mac": "acc2de9c5326ce58c65b0ebdf9ef931696276c37575b3c7c0f7d54049e79db64"
+          }
+        },
+        {
+          "id": "EVD-5345",
+          "kind": "analysis",
+          "locator": "tests/tls.rs:165-182 at 70f48ad5",
+          "summary": "Each probe is now wrapped in timeout(min(5 s, max(deadline - elapsed, 100 ms))). A probe started with time left L runs at most L, so the loop ends at the deadline. Only when under 100 ms is left does the 100 ms floor allow an overrun of at most about 100 ms, plus scheduling. The changelog (lines 29-30) and PR body now say exactly that. The cap itself has no test: the closed-port test returns on instant refusals.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 165,
+                "end": 182
+              },
+              "commit": "70f48ad50721d07304b0da9d7a600443320758ad"
+            }
+          },
+          "recorded_at": "2026-11-29T17:03:44.222434395Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6fdb4467c7001f57f91720b1cf219409ffe95f3e078f5e332cd9203ceeb3f1b"
+          }
+        },
+        {
+          "id": "EVD-5353",
+          "kind": "analysis",
+          "locator": "tests/tls.rs:144-192 at 3008ab0f",
+          "summary": "The loop checks the budget first: remaining = deadline - elapsed, and it returns Err when that is zero. Each probe is wrapped in timeout(min(5 s, remaining)), covering connect and query. The pause is min(100 ms, time left). I traced every path:\n- A probe or pause ends at or before the deadline, so the next loop turn sees zero and errors.\n- An Ok result returns at once.\n- There are no other awaits: the URL is an IP literal, so there is no DNS, and the connect is inside the timeout.\n- The only overrun is scheduling slack and the CPU-bound handshake, plus dropping the timed-out connection. The earlier 100 ms-floor overrun is gone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 144,
+                "end": 192
+              },
+              "commit": "3008ab0f54884f72bd6a87279131cc0c7555c084"
+            }
+          },
+          "recorded_at": "2026-11-29T17:12:18.078196029Z",
+          "seal": {
+            "by": "server",
+            "mac": "fdcd6a7f68fe3a21151ff1e90fe19248a4115e3e47481082386d1929f9209ac6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The deadline is checked after each probe, and a probe may take up to 5 s, so the total can reach about 35 s. The wait is bounded, but the \"at most 30 s\" wording is inexact. Fix: reword the PR body line and changelog lines 27-28 to say the wait stops starting probes after 30 s (worst case about 35 s with a 5 s probe), or cap each probe to the time left before the deadline.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5332"
+          ],
+          "recorded_at": "2026-11-29T16:56:49.036946575Z",
+          "seal": {
+            "by": "server",
+            "mac": "16ed702017a701a415aee21809b1d51620bcafe3834cda0207de8e7a85bb4f4b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 70f48ad5 each probe is capped at the time left (100 ms floor), so the overrun is at most about 100 ms and the wording now matches. Untested cap, noted. The earlier refutation is superseded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5345"
+          ],
+          "recorded_at": "2026-11-29T17:04:06.307068172Z",
+          "seal": {
+            "by": "server",
+            "mac": "97663d7abb8bb84d82744d9688bcac9010b19d0dbca5da54dcf1d1acb1040e65"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "I traced every path: the budget is checked before each probe, each probe is cut at min(5 s, time left), and the pause is min(100 ms, time left). Nothing starts or runs past the deadline except scheduling slack. The stalled-probe test (CLM-3093) exercises it. This supersedes the 70f48ad5 verdict, whose floor allowed a larger overrun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5353"
+          ],
+          "recorded_at": "2026-11-29T17:13:04.371972666Z",
+          "seal": {
+            "by": "server",
+            "mac": "38c281ac3e962df9da6b6d19f589710442739dbfb80e2544f7877e192b56d756"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:13:04.371972666Z",
+      "seal": {
+        "by": "server",
+        "mac": "71dc8c6d30e29547e648138cb94c9ab5d3061f6a60e454c747eb184259c6f48e"
+      }
+    },
+    {
+      "id": "CLM-3084",
+      "statement": "On timeout the wait fails with a message naming the port, the sslmode, the deadline, the probe count and the last error.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"On timeout it panics naming the port, the mode, the deadline, the probe count and the last error.\"; issue: failure message must be specific",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5333",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:170-177",
+          "summary": "On deadline, returns Err(format!(\"the server on port {port} did not accept a TLS connection (sslmode=require) within {deadline:?}; {probes} probe(s), last error: {last_error}\")); callers .expect() it, so it panics with that text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 170,
+                "end": 177
+              },
+              "commit": "3a82018f29f633a2a0f0e00192f7512419499b6e"
+            }
+          },
+          "recorded_at": "2026-11-29T16:56:15.885344430Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4d4c314b53e5f313e2815cde60177ac24e8dd50ee61d09f51c930b5631ff1ad"
+          }
+        },
+        {
+          "id": "EVD-5334",
+          "kind": "log",
+          "locator": "narrow2.log: tls::the_tls_readiness_wait_gives_up_with_a_specific_message ... ok",
+          "summary": "The test asserting port, sslmode=require, 300ms and 'last error: connect:' in the message passes. The probe-count part of the message is not asserted by any test; it is in the format string (tests/tls.rs:173).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:56:16.049744247Z",
+          "seal": {
+            "by": "server",
+            "mac": "d20be8b0bdf733de976bd7d8bce5b1490b21a504c71f74381fd9e05d80f07748"
+          }
+        },
+        {
+          "id": "EVD-5348",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:177-184 at 70f48ad5",
+          "summary": "The timeout message format string is unchanged. The probe timeout text now prints probe_limit rather than a fixed 5 s, which is more accurate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 177,
+                "end": 184
+              },
+              "commit": "70f48ad50721d07304b0da9d7a600443320758ad"
+            }
+          },
+          "recorded_at": "2026-11-29T17:03:44.738455729Z",
+          "seal": {
+            "by": "server",
+            "mac": "6274ac87ebce3a6aae516edd65eb4fb33e6775af6faceae2c3b2d8f2551258be"
+          }
+        },
+        {
+          "id": "EVD-5356",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:155-166 at 3008ab0f",
+          "summary": "The error message is now built once at the budget check at the top of the loop, with the same text: port, sslmode=require, deadline, probe count and the last error. last_error starts as \"no probe ran\" and is updated after each probe. Test the_tls_readiness_wait_gives_up_with_a_specific_message still asserts port, mode, 300ms and \"last error: connect:\", and passes (test.3.log:3697).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 155,
+                "end": 166
+              },
+              "commit": "3008ab0f54884f72bd6a87279131cc0c7555c084"
+            }
+          },
+          "recorded_at": "2026-11-29T17:12:18.580956635Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a4525121c5acc93c0bb13fdccb71d55e7463c90d326506a75a106027bde1576"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The format string names all five items; the test asserts four, and the probe count is read from the format string. Minor gap: no assertion covers the probe count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5333",
+            "EVD-5334"
+          ],
+          "recorded_at": "2026-11-29T16:56:49.203065207Z",
+          "seal": {
+            "by": "server",
+            "mac": "07b3a2cbbdfc7be6aeca070bd3e55741ec57fb165fbe857508a405ba415761fb"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The message is unchanged at the new head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5348"
+          ],
+          "recorded_at": "2026-11-29T17:04:06.806542610Z",
+          "seal": {
+            "by": "server",
+            "mac": "27db14d221048ab67f1bf657137c78a1e91addee5bd00335f5291a9940c7db90"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The message text is preserved at the budget check.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5356"
+          ],
+          "recorded_at": "2026-11-29T17:12:51.288967071Z",
+          "seal": {
+            "by": "server",
+            "mac": "97d3ed666a03852a8af26f4f1b04038f7613bac0973fcb9d98ac69a714ebcd67"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:12:51.288967071Z",
+      "seal": {
+        "by": "server",
+        "mac": "b65e5cca96b42aad633d507dfac6da1496373bc3c451eaf6ae89299a6a408a32"
+      }
+    },
+    {
+      "id": "CLM-3085",
+      "statement": "The new test the_tls_readiness_wait_gives_up_with_a_specific_message asserts that against a closed port the wait ends at its deadline (well under 10 s) with a message containing the port, sslmode=require, the deadline and a connect last error.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"the wait against a closed port ends at its deadline with that message.\"",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5335",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:343-369",
+          "summary": "Test binds then drops a listener for a closed port, calls the wait with 300 ms, expect_err; asserts elapsed < 10 s and message contains 'port {port}', 'sslmode=require', '300ms', 'last error: connect:'. Passed in test.log (0.316s, both store modes) and narrow2.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 343,
+                "end": 369
+              },
+              "commit": "3a82018f29f633a2a0f0e00192f7512419499b6e"
+            }
+          },
+          "recorded_at": "2026-11-29T16:56:16.219306078Z",
+          "seal": {
+            "by": "server",
+            "mac": "b68acef07e1b6edaab4dde5b62decfb34481f0d6ffdf991724bed73071b975cf"
+          }
+        },
+        {
+          "id": "EVD-5349",
+          "kind": "log",
+          "locator": "i1213-logs/test.2.log:3692,7702 and tests/tls.rs:352-376",
+          "summary": "Assertions unchanged, now at 352-376. The test passes at the new head in both store modes (0.318 s and 0.315 s).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 352,
+                "end": 376
+              },
+              "commit": "70f48ad50721d07304b0da9d7a600443320758ad"
+            }
+          },
+          "recorded_at": "2026-11-29T17:03:44.909685296Z",
+          "seal": {
+            "by": "server",
+            "mac": "df3be04b597a84212aae90140fc72b9ea8b0998374d908cb8775a7ee33bfac15"
+          }
+        },
+        {
+          "id": "EVD-5357",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:350-379 at 3008ab0f",
+          "summary": "The test now bounds elapsed by the 300 ms deadline plus the 250 ms margin, which is tighter than the earlier 10 s, and keeps the same message assertions. It passes in both store modes (0.308 s, 0.312 s).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 350,
+                "end": 379
+              },
+              "commit": "3008ab0f54884f72bd6a87279131cc0c7555c084"
+            }
+          },
+          "recorded_at": "2026-11-29T17:12:18.750952444Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae7751e5260c672c4384244fca3912215efff38a1da7f590bd856d6ffe93dae0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I read the assertions; they match, and the test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5335"
+          ],
+          "recorded_at": "2026-11-29T16:56:49.371100737Z",
+          "seal": {
+            "by": "server",
+            "mac": "d62205086cc4da6ba937944630ef7d98a159b0460f6d74d8fde5f674e1dd7b5f"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The test is unchanged and passes at the new head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5349"
+          ],
+          "recorded_at": "2026-11-29T17:04:06.968645703Z",
+          "seal": {
+            "by": "server",
+            "mac": "d99cc688d6f9c9facdfbaa4d14398dbeefb932ea0ba91a571fde127c0626c8b3"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Assertions hold and are tighter now.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5357"
+          ],
+          "recorded_at": "2026-11-29T17:12:51.449269938Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ddd9d6b480cc98edc10736c5270291d0698c52e5b15afa8d58374f15bf7710f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:12:51.449269938Z",
+      "seal": {
+        "by": "server",
+        "mac": "7414bae41b0186b8221c31c598bfde27ce9dffe00faddf062de8c6699c3917c5"
+      }
+    },
+    {
+      "id": "CLM-3086",
+      "statement": "The readiness probe does not check the certificate and the verify-full connection in each test still runs exactly once afterwards, so a real certificate error is not retried or hidden, and verify_full_refuses_a_server_another_ca_signed still requires an UnknownIssuer refusal.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"The probe does not check the certificate, and the verify-full connection still runs exactly once\"; issue: refusal test must still fail for real certificate errors",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5336",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:222-250; sqlx-postgres-0.8.6 options/ssl_mode.rs:21-24",
+          "summary": "Probe URL has no root cert, and sqlx Require only verifies when a root CA is present, so the probe does not verify. The refusal test still makes a single PgPoolOptions connect with the stranger CA, expect_err, then asserts the error contains UnknownIssuer; the wait is a separate function that cannot swallow that result.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 222,
+                "end": 250
+              },
+              "commit": "3a82018f29f633a2a0f0e00192f7512419499b6e"
+            }
+          },
+          "recorded_at": "2026-11-29T16:56:16.388900480Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5ef501b248b5a28d30dd51f2863b76019e5aac4fe2409d1ada55f18adc837e0"
+          }
+        },
+        {
+          "id": "EVD-5350",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:229-258 at 70f48ad5",
+          "summary": "The refusal test body is unchanged: a single verify-full connect with the stranger CA and the UnknownIssuer assertion. The second commit touched only the wait helper, so no certificate error can be retried. The test passes at the new head (test.2.log:3738, 7717).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 229,
+                "end": 258
+              },
+              "commit": "70f48ad50721d07304b0da9d7a600443320758ad"
+            }
+          },
+          "recorded_at": "2026-11-29T17:03:45.080463741Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b6bd2561825cf00ae2ba96fde0cbb6839f698e7f4005cedeb1f32e561428763"
+          }
+        },
+        {
+          "id": "EVD-5359",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:229-258 at 3008ab0f",
+          "summary": "The refusal test is unchanged by this commit: a single verify-full connect with the stranger root, expect_err, and an UnknownIssuer assertion. The wait cannot affect that result. It passes (test.3.log:3711). The earlier mutation (EVD-5337) still applies.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 229,
+                "end": 258
+              },
+              "commit": "3008ab0f54884f72bd6a87279131cc0c7555c084"
+            }
+          },
+          "recorded_at": "2026-11-29T17:12:19.086396076Z",
+          "seal": {
+            "by": "server",
+            "mac": "0cc54d75af2f31c595b55b74bcef09bc99039dba6c60ca9ba9ac39579e54a1b7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The probe is separate and unverified; the test's own single connect and UnknownIssuer assertion are unchanged. The mutation log confirms the refusal test still fails when a cert is accepted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5336"
+          ],
+          "recorded_at": "2026-11-29T16:56:49.539171057Z",
+          "seal": {
+            "by": "server",
+            "mac": "54c0703ed46eedef878718bec8161e9fa139a125d9264b55cf50d6e22df03096"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The refusal test is unchanged and still makes one verify-full connect with the UnknownIssuer check; it passes at the new head. The earlier mutation result on the previous head (EVD-5337) still applies because the test body did not change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5350"
+          ],
+          "recorded_at": "2026-11-29T17:04:07.130899067Z",
+          "seal": {
+            "by": "server",
+            "mac": "a90beaa9108c5a9a65d7c1edc3f6160eb768dfb08d60d201d5631593b5b00a61"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The refusal test is untouched and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5359"
+          ],
+          "recorded_at": "2026-11-29T17:12:51.771411579Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb5b60d53808e3eb30d168dd21960abb20ea9fc8cf60d1e44d3c318c91eb324d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:12:51.771411579Z",
+      "seal": {
+        "by": "server",
+        "mac": "8c1540ba03b0c92c05f9f28c56c1fc628f6d08a9efcb4330020b202e92f46956"
+      }
+    },
+    {
+      "id": "CLM-3087",
+      "statement": "Mutation check: pointing the refusal test's root at the server's own CA makes it fail with \"connected to a server the CA did not sign\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: Validation, Mutation check",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5337",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1213/target/i1213-logs/mutation.log (tail)",
+          "summary": "Log shows the mutated refusal test (warning: unused variable stranger at tests/tls.rs:226, i.e. root swapped to the server CA) panicking at tests/tls.rs:246 with 'connected to a server the CA did not sign: Pool {...}', 1 failed, exit 101. Not rerun by me; I read the log only.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:56:16.555258216Z",
+          "seal": {
+            "by": "server",
+            "mac": "a028ac267f87d4ea11be97da622cddd161bb07cc45f1445b015a9143c202ef57"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The log matches the statement. I did not rerun it, so it rests on the log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5337"
+          ],
+          "recorded_at": "2026-11-29T16:56:49.709318015Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f2e954bc47e2a350b09c7e0eac26dce6005b95855736fbde755547f239fd777"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T16:56:49.709318015Z",
+      "seal": {
+        "by": "server",
+        "mac": "13ddc620608cff4d6f9e53b4549767774bb85e263e723bb8670e63e63449828e"
+      }
+    },
+    {
+      "id": "CLM-3088",
+      "statement": "gate.sh fmt and gate.sh lint passed on the change.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: \"`gate.sh fmt`, `gate.sh lint`: passed.\"",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5338",
+          "kind": "log",
+          "locator": "i1213-logs/fmt.log, lint.log",
+          "summary": "fmt.log: cargo fmt --all --check, 'gate.sh: fmt ran 2 s (exit 0)'. lint.log: check-js, clippy -D warnings, cargo doc -D warnings all finished, 'gate.sh: lint ... (exit 0)'. Logs read, not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:56:16.724737187Z",
+          "seal": {
+            "by": "server",
+            "mac": "910e1a3182b7ccb04f864146ea2c550663e97f2fec038a34f116842017212c3b"
+          }
+        },
+        {
+          "id": "EVD-5361",
+          "kind": "log",
+          "locator": "i1213-logs/fmt.3.log, lint.3.log",
+          "summary": "At 3008ab0f: fmt exit 0; lint exit 0.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:12:19.411736613Z",
+          "seal": {
+            "by": "server",
+            "mac": "74473abbb3a5ca6ecc2518fd622dbd04a1b81be24c9fd441dff56d104743f0ce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both logs end in exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5338"
+          ],
+          "recorded_at": "2026-11-29T16:56:49.878926801Z",
+          "seal": {
+            "by": "server",
+            "mac": "15d1bead7155eedc865bcf0f10cdcb921fd6f0f4d7b5ea824c8e358c4cf95c6e"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "fmt and lint logs for the final head exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5361"
+          ],
+          "recorded_at": "2026-11-29T17:12:51.931979297Z",
+          "seal": {
+            "by": "server",
+            "mac": "c9ebe52a343cbf3d85c8789c46e9518a568647aba52b5051225d3226188681f6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:12:51.931979297Z",
+      "seal": {
+        "by": "server",
+        "mac": "4041481e3e44d3d75ecd2371169c494e40661cdd33f002b428c20ca4cae03d90"
+      }
+    },
+    {
+      "id": "CLM-3089",
+      "statement": "gate.sh test ran 3960 tests, 3960 passed, 20 skipped, in both store modes, with no FLAKY lines; and the narrowed tls:: run passed 6.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: \"3960 run, 3960 passed, 20 skipped, in both store modes; no FLAKY lines.\" and \"Narrowed `tls::` run: 6 passed.\"",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded: the review fix added a test, so the counts changed (3961 run, narrow tls:: 7). Replaced by a claim with the current numbers.",
+        "retired_at": "2026-11-29T17:13:16.767693449Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5339",
+          "kind": "log",
+          "locator": "i1213-logs/test.log:4093 and a second Summary line; narrow2.log; grep -c FLAKY test.log",
+          "summary": "test.log has two nextest runs (same, separate; line 126 loop) each 'Starting 3960 tests'; first Summary '3960 tests run: 3960 passed, 20 skipped', doc tests 30 passed; gate exit 0; FLAKY count 0. narrow2.log: 6 passed. Logs read, not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:56:16.890136998Z",
+          "seal": {
+            "by": "server",
+            "mac": "34c927314a83d944b797605c2f24b8da1b7861d331041b9d17a609ee3dde2238"
+          }
+        },
+        {
+          "id": "EVD-5351",
+          "kind": "log",
+          "locator": "i1213-logs/test.2.log:4092 and the second Summary; lint.2.log",
+          "summary": "At head 70f48ad5: test.2.log Summary '3960 tests run: 3960 passed, 20 skipped', two store modes, 0 FLAKY lines per the sender (my grep for FLAKY shows no result lines); lint.2.log exit 0. The 6-test narrow tls:: count at this head is not in a separate log; the tls tests pass in test.2.log.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:03:45.247612626Z",
+          "seal": {
+            "by": "server",
+            "mac": "584e3aaeb2294a84db8518e902311c6a5642c29599099a9600661a39449721af"
+          }
+        },
+        {
+          "id": "EVD-5360",
+          "kind": "log",
+          "locator": "i1213-logs/test.3.log (Summary), grep -c FLAKY",
+          "summary": "At 3008ab0f: Summary '3961 tests run: 3961 passed, 20 skipped', gate exit 0, FLAKY count 0, both store modes with tls tests passing. The count is now 3961, not 3960, because of the added test. The earlier PR figure of 3960 is stale at this head, and the narrow 6-count would also be 7 now.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T17:12:19.249682688Z",
+          "seal": {
+            "by": "server",
+            "mac": "881c6d388771f96d1bd820fca47015740ab8121d92fc264fa7dc7e834fb1d7a2"
+          }
+        },
+        {
+          "id": "EVD-5364",
+          "kind": "log",
+          "locator": "i1213-logs/test.3.log Summary line vs PR body Validation",
+          "summary": "The PR body says \"3960 run, 3960 passed\" and \"Narrowed tls:: run: 6 passed\" (as of 3a82018f), but at 3008ab0f the log says 3961 run and 3961 passed, and the tls:: set is 7 tests. The numbers are stale if the body was not refreshed (the author says they will refresh it).",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T17:12:26.148965945Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4d768383ff46ae98ab4ccb79c0a4328f7dc5d194b31f28e9cca685d8d4322b2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counts match the logs: 3960 run, 3960 passed, 20 skipped, two modes, no FLAKY, narrow 6 passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5339"
+          ],
+          "recorded_at": "2026-11-29T16:56:50.046918301Z",
+          "seal": {
+            "by": "server",
+            "mac": "14e1c1866d236d9fbc552895755fb431adf60865a6cd19501bb815ac8f87781e"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The head 70f48ad5 log shows 3960 passed, 20 skipped in both modes (2 Summary lines), 0 FLAKY, exit 0. Narrow 6-count is from the earlier head and the tests pass in the full log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5351",
+            "EVD-5339"
+          ],
+          "recorded_at": "2026-11-29T17:04:07.293569562Z",
+          "seal": {
+            "by": "server",
+            "mac": "464fa46ebdba63a9e8dcae7b66a9e09727c24d9d4a18dc7197797bb30f4b6a95"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "At 3008ab0f the full run is 3961 tests (3961 passed, 20 skipped, 0 FLAKY) and the tls set is 7; the PR body still says 3960 and 6 (lines 15-16). Fix: update the PR body Validation section to 3961 run and passed, and rerun the narrowed tls:: run (expect 7 passed) and quote its count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5364"
+          ],
+          "recorded_at": "2026-11-29T17:12:50.714072763Z",
+          "seal": {
+            "by": "server",
+            "mac": "61acaafdcf87c4848963846a2366cd237d7a8389576cf3278519100c69dcee03"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:13:16.767693449Z",
+      "seal": {
+        "by": "server",
+        "mac": "55de77872ba7e9b1e1ea5d73479abb1f2eb088213a65e10a3996fc5bf14a6e6e"
+      }
+    },
+    {
+      "id": "CLM-3090",
+      "statement": "The change leaves src/ unchanged (only tests/tls.rs and one changelog file are in the diff).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`src/` is unchanged, so `build-release` was not run.\"",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5340",
+          "kind": "analysis",
+          "locator": "git diff --stat 2dfce66e..HEAD",
+          "summary": "Diff stat lists only changelog/20261129T164459Z-issue-1213-tls-ready-wait.md and tests/tls.rs (141 insertions); git diff -- src is empty.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:56:17.054020902Z",
+          "seal": {
+            "by": "server",
+            "mac": "92b31b768583a35f9e4c4031430dcabb571a4d25d14da57146cb572ff70130a2"
+          }
+        },
+        {
+          "id": "EVD-5362",
+          "kind": "analysis",
+          "locator": "git diff --stat 2dfce66e..HEAD -- src (HEAD 3008ab0f)",
+          "summary": "The diff against src/ is empty at the new head; the changes are tests/tls.rs and the changelog only (plus claims.json from the ledger commit).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:12:19.573425306Z",
+          "seal": {
+            "by": "server",
+            "mac": "6580dc58b4d09007a2e10123f687fe7645a8801c6108d5d2f0568d2a2f198eeb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff stat touches no src/ file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5340"
+          ],
+          "recorded_at": "2026-11-29T16:56:50.214083407Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a5aa0e3674caee719e6fc5b159b1399c48cde5e16c70b08a0585d343903c8ef"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "src/ still has no diff at the final head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5362"
+          ],
+          "recorded_at": "2026-11-29T17:12:52.091744642Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d0549d07e963e0cce1d30b226cc74aadcfba7ffe1f2e545dedc15a82092dc60"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:12:52.091744642Z",
+      "seal": {
+        "by": "server",
+        "mac": "7b6cc0717e5e5494bdf30edefcb5ab017b3423590e4d7d37fea3341e58455f5d"
+      }
+    },
+    {
+      "id": "CLM-3091",
+      "statement": "A dated changelog entry for the change exists under changelog/ following the repo's timestamped-name convention.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1213 task: add a changelog/ entry per the repo's convention; PR body: changelog/20261129T164459Z-issue-1213-tls-ready-wait.md",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "changelog/20261129T164459Z-issue-1213-tls-ready-wait.md"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5341",
+          "kind": "inspection",
+          "locator": "changelog/20261129T164459Z-issue-1213-tls-ready-wait.md; ls changelog",
+          "summary": "New file matches the YYYYMMDDTHHMMSSZ-issue-N-slug.md pattern of sibling entries (e.g. 20261129T150500Z-issue-1196-...). It describes cause, fix and test, and says plainly the cause is unconfirmed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T164459Z-issue-1213-tls-ready-wait.md",
+              "lines": {
+                "start": 1,
+                "end": 39
+              },
+              "commit": "3a82018f29f633a2a0f0e00192f7512419499b6e"
+            }
+          },
+          "recorded_at": "2026-11-29T16:56:17.221743834Z",
+          "seal": {
+            "by": "server",
+            "mac": "41786859528829a4d7446f2a81f34406f4b25c22453d845771b4065f4ef4f750"
+          }
+        },
+        {
+          "id": "EVD-5363",
+          "kind": "inspection",
+          "locator": "changelog/20261129T164459Z-issue-1213-tls-ready-wait.md:24-43",
+          "summary": "The changelog is updated for the final design: it describes the deadline-first loop and the new stalled-probe test, and the file name is unchanged and follows the convention. One cosmetic issue: it still says \"each probe capped at 5 s and at the time left, 100 ms apart\" and a test line wraps oddly. Its \"3 ... 30 s\" wording is accurate now.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T164459Z-issue-1213-tls-ready-wait.md",
+              "lines": {
+                "start": 24,
+                "end": 43
+              },
+              "commit": "3008ab0f54884f72bd6a87279131cc0c7555c084"
+            }
+          },
+          "recorded_at": "2026-11-29T17:12:19.738277247Z",
+          "seal": {
+            "by": "server",
+            "mac": "57afa9f589f5abbfca92c80c5b7ad6ebff298cc7e08310fccdc31da50c1d31b6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The file name follows the convention and the content is substantive.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5341"
+          ],
+          "recorded_at": "2026-11-29T16:56:50.383963585Z",
+          "seal": {
+            "by": "server",
+            "mac": "efa30ae395486ccb7f42205aff5a521bef5243145bd66bb2583c2613f452b4c9"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The changelog entry is current.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5363"
+          ],
+          "recorded_at": "2026-11-29T17:12:52.251311395Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd197e2222c8c0b3f84b904d314af5944cc91f77eaf51edcbf6c9b3f132c510d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T17:12:52.251311395Z",
+      "seal": {
+        "by": "server",
+        "mac": "d548abc1d9f6f0917b977e113f74679c6b014b2b082b66b7d38ab2601966a476"
+      }
+    },
+    {
+      "id": "CLM-3092",
+      "statement": "The changelog's statement that the Postgres readiness condition is the \"database system is ready to accept connections\" log line of testcontainers-modules holds.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Changelog: \"trusting the container's 'database system is ready to accept connections' log line (the testcontainers-modules Postgres readiness condition)\"",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "changelog/20261129T164459Z-issue-1213-tls-ready-wait.md"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5342",
+          "kind": "inspection",
+          "locator": "testcontainers-modules-0.15.0/src/postgres/mod.rs:128-129",
+          "summary": "ready_conditions are WaitFor::message_on_stderr / message_on_stdout(\"database system is ready to accept connections\"). Cargo.lock version not checked beyond 0.15.0 and 0.11.6 both being in the registry (0.11.6 line 120 has the same message).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:56:17.389079725Z",
+          "seal": {
+            "by": "server",
+            "mac": "f916ea528cdb65be49e86264c72124a5fb2adf6e98887ca0d3642d4cd3c51605"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The module source shows exactly that wait condition.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5342"
+          ],
+          "recorded_at": "2026-11-29T16:56:50.550723440Z",
+          "seal": {
+            "by": "server",
+            "mac": "1929b06e1351bcad7c4b21a2119e8ce0af99d5ec2374949bee0bfb8a97af0995"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:55:31.923195775Z",
+      "updated_at": "2026-11-29T16:56:50.550723440Z",
+      "seal": {
+        "by": "server",
+        "mac": "1cda4d0984d00cd4c9957f1332e380f743891c012236926bf4fe8216db230529"
+      }
+    },
+    {
+      "id": "CLM-3093",
+      "statement": "The new test a_stalled_tls_probe_does_not_outlast_the_deadline uses a listener that accepts and never answers, and asserts the wait returns within the 400 ms deadline plus 250 ms and that its error says a probe timed out.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Author message: new test a_stalled_tls_probe_does_not_outlast_the_deadline (a listener that accepts and never answers; asserts elapsed < deadline + 250 ms margin); changelog Fix section",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5354",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:384-415; i1213-logs/test.3.log:3698,7704",
+          "summary": "The listener task accepts and keeps the streams open without answering, so the probe stalls. Deadline is 400 ms, and it asserts elapsed < deadline + WAIT_MARGIN (250 ms, line 382) and that the error contains \"probe timed out\". Passed in both store modes (0.412 s, 0.413 s). Under the old 5 s cap this would have run 5 s, so the test discriminates. Caveat: a 250 ms margin could flake on a very loaded machine.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 384,
+                "end": 415
+              },
+              "commit": "3008ab0f54884f72bd6a87279131cc0c7555c084"
+            }
+          },
+          "recorded_at": "2026-11-29T17:12:18.246827370Z",
+          "seal": {
+            "by": "server",
+            "mac": "c12f812d948b9e07c6fef6664bcbf362590f5148220936eced32f1cc6b6b7e72"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test code matches the statement and it passes in both store modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5354"
+          ],
+          "recorded_at": "2026-11-29T17:12:50.968318818Z",
+          "seal": {
+            "by": "server",
+            "mac": "38503756fbf5b7c5b4a75c758bf67c61aad235eebbd97b63f78699dfb9f97330"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:11:46.910988530Z",
+      "updated_at": "2026-11-29T17:12:50.968318818Z",
+      "seal": {
+        "by": "server",
+        "mac": "0049671e64256eb7587dd74563dd234cec38e794680a648a52b9a65c1daa9675"
+      }
+    },
+    {
+      "id": "CLM-3094",
+      "statement": "At head 3008ab0f gate.sh test ran 3961 tests, 3961 passed, 20 skipped, in both store modes, with no FLAKY lines; and the narrowed tls:: run passed 7.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5366",
+          "kind": "log",
+          "locator": "i1213-logs/test.3.log (2 Summary lines), grep -c FLAKY test.3.log, narrow3.log:14",
+          "summary": "test.3.log has two Summary lines, each '3961 tests run: 3961 passed, 20 skipped' (one per store mode), 0 FLAKY lines, and exit 0. narrow3.log lists 7 tls:: tests, 'test result: ok. 7 passed; 0 failed'. I read the logs and did not rerun them. The PR body lines 15-16 now say 3961 and 7.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:13:36.582598358Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa99bc352467b993e0bc29c45eebbb040db1c2e330460aeaf2ce0e5286e22ad8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The logs match the statement, and the PR body now agrees with them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5366"
+          ],
+          "recorded_at": "2026-11-29T17:13:41.876817014Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4e56ad1b7a0aabe407f0dfcdfe36d6c798e82a25f66c2fba4c59a2273b09207"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:13:16.928075866Z",
+      "updated_at": "2026-11-29T17:13:41.876817014Z",
+      "seal": {
+        "by": "server",
+        "mac": "f8a08e1a759ed986fd03dbb94b5cece465c9501029ba8fa98061789d5d1a0eda"
       }
     }
   ]

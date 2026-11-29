@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3158,
+  "next_claim_seq": 3170,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ac8aec4c3fd709f9ef6ab8ad35151a6e083b71b396fffbb876fce3e34b842680"
+    "mac": "7662edcbc7ded4ee3e2ce27f875c1ca8881e1f6cb6e4935d296c20590e673838"
   },
-  "next_evidence_seq": 5464,
+  "next_evidence_seq": 5482,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "ac24f8e49b6e7afa2738c162ef30a3369038b66cdedf8cb5e81399a6716e0201"
+    "mac": "41c49b84447fbf08b64d9bb81dfec0f436c9cca8b13bb2e9ed5bc87c77254288"
   },
   "claims": [
     {
@@ -274383,6 +274383,958 @@
       "seal": {
         "by": "server",
         "mac": "009cf720aa6fe85d4b9ee1b33ad2d51b44deef0a638f98dfd9db2ff5f9c031e5"
+      }
+    },
+    {
+      "id": "CLM-3158",
+      "statement": "Issue #421 is delivered: an audited catalog change revalidates the catalog's owner under the catalog lock instead of taking a moved owner's user row late, with a deterministic race test, bounded restarts, callers covered, the snapshot comment updated, a changelog entry and a lock-order lesson.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #421 (audit lock ordering: revalidate catalog ownership after taking the catalog lock)",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/audit.rs",
+        "src/store/catalogs.rs",
+        "src/store/ceiling.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5478",
+          "kind": "analysis",
+          "locator": "children of CLM-3158",
+          "summary": "Refuted child: CLM-3165 (cleanups::discard_one now reaches the NOWAIT path unexplained). CLM-3168 (reproduction on old code) is not_enough_info. The other children (lock, restart bound, callers, set_owner comment, exceptions, race tests, no sleeps, docs) are supported.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T20:35:09.501263738Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c6dcf9efe5571648a6e9f6d84f04c500d11cbc1b6a9d562125d6b13419c5674"
+          }
+        },
+        {
+          "id": "EVD-5481",
+          "kind": "analysis",
+          "locator": "children of CLM-3158",
+          "summary": "All eleven children are now supported: lock and Busy mapping, bounded restart, catalog and ceiling/unlocks/keys callers, set_owner comment, exceptions, cleanups fix, race tests, no sleeps, reproduction logs, docs. Together they cover the issue's requirements (a) to (e).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T20:38:52.040543315Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdc83b085cc5baef73743587d8047bc8816f389a4c2425cf54c55824ca66fbb9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "One child is refuted: a caller the change affects (cleanups::discard_one) is neither handled nor explained. Fix: handle or explain cleanups::discard_one (lock_people first, or restart on OWNER_MOVED), note it in the changelog, then re-audit CLM-3165 and this claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5478"
+          ],
+          "recorded_at": "2026-11-29T20:35:16.125816430Z",
+          "seal": {
+            "by": "server",
+            "mac": "b29b2e03df93355ef47649befc0c6a05214d20b13306cb352d13319689f2630e"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child is supported after e697747b and the reproduction logs; EVD-5481 records the roll-up.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5481"
+          ],
+          "recorded_at": "2026-11-29T20:38:56.314788415Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb9e6e037913a8fc479c420de4401de9415428af15b47b4da4efcbc53f85d3a4"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:38:56.314788415Z",
+      "seal": {
+        "by": "server",
+        "mac": "98a9118b82a25eb14ecc5baf3e501e8cd4fda6f5b45ba80090d9bca935a6bf4a"
+      }
+    },
+    {
+      "id": "CLM-3159",
+      "statement": "audit::catalog_teams reads the catalog's owner team, then takes that team's personal person's users row FOR KEY SHARE NOWAIT (require_team_person_locked) before resolving audit_team_ref, and a 55P03 refusal returns OkfError::Busy with the OWNER_MOVED reason instead of waiting.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"audit::catalog_teams reads the owner team, then takes its personal person's user row FOR KEY SHARE NOWAIT (audit::require_team_person_locked) before resolving it... a refusal means the owner moved, and the change returns Busy instead of waiting under the catalog lock.\"",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5464",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:1138-1167,1227-1245",
+          "summary": "require_team_person_locked runs SELECT u.id FROM teams t JOIN users u ON u.id = t.personal_of WHERE t.id=$1 FOR KEY SHARE OF u NOWAIT; SQLSTATE 55P03 maps to Busy{OWNER_MOVED}. catalog_teams reads owner_team_id, calls require_team_person_locked, then SELECT audit_team_ref($1) for the same owner id; no owner returns an empty Vec.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 1138,
+                "end": 1167
+              },
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:33:56.911548777Z",
+          "seal": {
+            "by": "server",
+            "mac": "71bce1d7b9bd4daaf6c4c4c1e54934673029b9a33e5fd5ef944cbc5489bd3010"
+          }
+        },
+        {
+          "id": "EVD-5465",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:1227-1245",
+          "summary": "catalog_teams reads the owner once, then locks its person, then resolves the same team id, so the two cannot name different teams.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 1227,
+                "end": 1245
+              },
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:33:57.100024918Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5295c25e502c629dd0df3a5a8485a48593ed794b6997d20c8db9b9cc444bd01"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows the NOWAIT key-share lock, the 55P03 to Busy{OWNER_MOVED} mapping, and one owner read feeding both the lock and the audit_team_ref.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5464",
+            "EVD-5465"
+          ],
+          "recorded_at": "2026-11-29T20:35:02.324041421Z",
+          "seal": {
+            "by": "server",
+            "mac": "430647921d75276881f06528908ff61819059b18536112f64e3c5280b314186a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:35:02.324041421Z",
+      "seal": {
+        "by": "server",
+        "mac": "4612390815f001e8528e99315580706765cccdc36f5da12e004b12c9fb73b920"
+      }
+    },
+    {
+      "id": "CLM-3160",
+      "statement": "audit::restart_on_owner_move runs a change at most 3 times (OWNER_ATTEMPTS) while it returns Busy with the OWNER_MOVED reason, then returns that retryable Busy, and does not restart any other error or any other Busy.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"audit::restart_on_owner_move runs a change again (3 attempts, then the existing retryable Busy)\"; task requirement (b) bounded restarts then the existing retryable Busy",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "src/store/audit.rs",
+        "src/store/catalogs_owner_race_tests.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5466",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:1186-1207",
+          "summary": "The loop restarts only on Err(Busy{reason}) with reason == OWNER_MOVED and attempts < OWNER_ATTEMPTS (3, starting at 1); anything else (other error, other Busy, Ok) is returned at once; the third OWNER_MOVED is returned as the Busy.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 1186,
+                "end": 1207
+              },
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:33:57.289285522Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d99c6a8411238a7fac7af3d12bad85da3ac355c929a2be4db5aa24fd77b0757"
+          }
+        },
+        {
+          "id": "EVD-5467",
+          "kind": "test",
+          "locator": "src/store/catalogs_owner_race_tests.rs:200-240 (read, not run)",
+          "summary": "a_moved_owner_restarts_the_change_a_bounded_number_of_times asserts runs == 3 and Busy; a_restart_stops_at_the_first_attempt... asserts Ok(2) after one restart and runs == 1 for a different Busy reason. Assertions read, tests not run (task forbids cargo).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs_owner_race_tests.rs",
+              "lines": {
+                "start": 200,
+                "end": 240
+              },
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:33:57.476056416Z",
+          "seal": {
+            "by": "server",
+            "mac": "89c710c47c7bdabeed4a8eb9db1d544f6fd60a2057e5ae2259d70571c07d0ba9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The loop guards on reason == OWNER_MOVED and attempts < 3; two unit tests assert runs == 3 then Busy and no restart for other Busy. Tests were read, not run (no cargo allowed).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5466",
+            "EVD-5467"
+          ],
+          "recorded_at": "2026-11-29T20:35:02.610915717Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ce784470b23d0a931d3d1d96662bfa4bbcab1c0fafee54555e5ae4e22c80a82"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:35:02.610915717Z",
+      "seal": {
+        "by": "server",
+        "mac": "3adb28a04cfac5bba42cea97aa63ea4d75b58d390160079a001a0fa708b52c22"
+      }
+    },
+    {
+      "id": "CLM-3161",
+      "statement": "catalogs::set_owner, update_details, set_maintenance, delete_on and recover each run through audit::restart_on_owner_move.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"Applied to catalogs::{set_owner, update_details, set_maintenance, delete_on, recover}\"",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5468",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:676,846,996,1314,2176",
+          "summary": "recover (676, wraps recover_holding), set_owner (846), update_details (996), set_maintenance (1314) and delete_on (2176) each call audit::restart_on_owner_move around their body/_once function.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "restart_on_owner_move\\(",
+              "scope": [
+                "src/store/catalogs.rs"
+              ],
+              "hits": 5,
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:33:57.667979249Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c6f73147077db82fffbd8483e1ab0fa6a79aa023e5e94cfb9c7316ed5cada01"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Five call sites in catalogs.rs at 676, 846, 996, 1314 and 2176 match the five named functions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5468"
+          ],
+          "recorded_at": "2026-11-29T20:35:02.861248428Z",
+          "seal": {
+            "by": "server",
+            "mac": "04d90bfbc76b8241f0101532ea647d49328efa4ea5af3399cf5b1d9f78cf6fff"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:35:02.861248428Z",
+      "seal": {
+        "by": "server",
+        "mac": "47e447cbf6807218090938f0d3c24e92e97ef4b0370bc6069096198318571c37"
+      }
+    },
+    {
+      "id": "CLM-3162",
+      "statement": "ceiling::change_member_access, entitle_checked and unentitle_checked (the shared path of entitle, unentitle and their owner forms), unlocks::create and unlocks::end, and keys::grant_with and ungrant_with each run through audit::restart_on_owner_move.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"ceiling::{change_member_access, entitle, unentitle} (and their owner forms), unlocks::{create, end} and keys::{grant_with, ungrant_with}\"; issue #421 Where: ceiling.rs entitle and unentitle",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "src/store/ceiling.rs",
+        "src/store/unlocks.rs",
+        "src/store/keys.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5469",
+          "kind": "inspection",
+          "locator": "src/store/ceiling.rs:670,1120,1254; src/store/unlocks.rs:454,652; src/store/keys.rs:1678,1814",
+          "summary": "Seven wrappers call restart_on_owner_move: change_member_access, entitle_checked, unentitle_checked, unlocks create and end, keys grant_with and ungrant_with. entitle/unentitle and their owner forms reach entitle_checked/unentitle_checked (ceiling.rs:1075,1104,1215,1239).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "restart_on_owner_move\\(",
+              "scope": [
+                "src/store/ceiling.rs",
+                "src/store/keys.rs",
+                "src/store/unlocks.rs"
+              ],
+              "hits": 7,
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:33:57.853760181Z",
+          "seal": {
+            "by": "server",
+            "mac": "12b16057bab44e4b3dd65952e36b22477f2038d3daaf0b9f0a33bd3cd27aca33"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Seven wrappers across ceiling.rs, unlocks.rs and keys.rs match the named functions; public entitle/unentitle and owner forms funnel through the wrapped checked functions. No race test covers these seven, but the claim is about wiring.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5469"
+          ],
+          "recorded_at": "2026-11-29T20:35:03.185006370Z",
+          "seal": {
+            "by": "server",
+            "mac": "889e7fd1ccb0ef8b97233004d67d5734fb3489bde6930fa9a59761583413af5a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:35:03.185006370Z",
+      "seal": {
+        "by": "server",
+        "mac": "bac4217cab40296225c607bea16746842852453874be62335ede2812224f6ae7"
+      }
+    },
+    {
+      "id": "CLM-3163",
+      "statement": "set_owner takes the replaced owner's person row through require_team_person_locked (NOWAIT) after its UPDATE of the catalog row and before audit_team_ref of the old owner, and its comment about the late lock is updated to describe the new refusal and restart.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"catalogs::set_owner does the same for the owner it replaces (its comment about the late lock is updated)\"; issue #421 Where: set_owner comment documents the snapshot limitation",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5470",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:860-903",
+          "summary": "The UPDATE of the catalog row (FOR UPDATE subquery) comes first; after the same-owner early return, require_team_person_locked(previous_id) runs at 902 before audit_team_ref($1) of previous_id. The comment at 860-865 now says require_team_person_locked refuses to wait under the catalog lock and restart_on_owner_move reruns it, replacing the old 'locked late; Postgres aborts one as a deadlock' text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 860,
+                "end": 903
+              },
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:33:58.050499690Z",
+          "seal": {
+            "by": "server",
+            "mac": "86f696842f2dfed14a57d49ee1ea5ac74f988d6a01b152803319cc7c5beceb01"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "require_team_person_locked sits after the catalog UPDATE and before the old owner's audit_team_ref, and the comment is rewritten for the new behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5470"
+          ],
+          "recorded_at": "2026-11-29T20:35:03.480986315Z",
+          "seal": {
+            "by": "server",
+            "mac": "622f0a50cd14915b3ddbb56e139a67fc657949289b4adad62e5431707f5edae3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:35:03.480986315Z",
+      "seal": {
+        "by": "server",
+        "mac": "8278813b51e362e41f0aecfb97a4f51d962993dc96f4a70edf1583e4cdb85735"
+      }
+    },
+    {
+      "id": "CLM-3164",
+      "statement": "import and repair (the catalog's files by value) and the publish, discard and audited-edit paths (store/publish.rs, write.rs, mcp/changesets.rs) are not restarted; import and repair resolve the entry through resolve_actor and so refuse a moved owner with Busy, and the publish, discard and edit paths run lock_people and resolve_actor on the account transaction before the changeset or catalog is locked on the store connection.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"Not restarted: import and repair take the catalog's files by value, and the write.rs and mcp/changesets.rs publish/discard/edit paths use an account transaction owned by their caller. They return Busy on a moved owner; the second group resolves the entry's people on the account transaction before the store connection, holding no catalog row.\"",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "src/store/import.rs",
+        "src/store/repair.rs",
+        "src/store/publish.rs",
+        "src/write.rs",
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5471",
+          "kind": "inspection",
+          "locator": "src/store/import.rs:179-199; src/store/repair.rs:99-118; src/store/publish.rs:226-231; src/write.rs:191-198; src/mcp/changesets.rs:854-871",
+          "summary": "import and repair call lock_people, then lock_by_name (catalog), then resolve_actor, with no restart wrapper (grep: restart_on_owner_move absent from import.rs, repair.rs, publish.rs, write.rs, changesets.rs); resolve_actor reaches catalog_teams (NOWAIT, Busy). In publish.rs, write.rs and mcp/changesets.rs, lock_people and resolve_actor run on the account transaction before db.begin() and before catalogs::lock/changesets::lock_catalog. Caveat: the PR text names write.rs and mcp/changesets.rs but the publish and discard code is in store/publish.rs.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "restart_on_owner_move",
+              "scope": [
+                "src/mcp/changesets.rs",
+                "src/store/import.rs",
+                "src/store/publish.rs",
+                "src/store/repair.rs",
+                "src/write.rs"
+              ],
+              "hits": 0,
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:33:58.271702346Z",
+          "seal": {
+            "by": "server",
+            "mac": "074a6db4dae6bb157156eeee1a08b0f729cf5e08a9d030c4f41caf94657d1729"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero restart wrappers in those five files; import/repair resolve under the catalog lock through the NOWAIT path (Busy), and publish, write and mcp/changesets resolve people on the account transaction before any store-side catalog or changeset lock. The PR text puts publish/discard in write.rs and mcp/changesets.rs; the publish/discard code is mostly in store/publish.rs, which behaves the same.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5471"
+          ],
+          "recorded_at": "2026-11-29T20:35:03.754207348Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a3bb9e5f2afc53d459848eadd3009535e4beb47b177318b213fe6ff8959b66f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:35:03.754207348Z",
+      "seal": {
+        "by": "server",
+        "mac": "5f9b4200ddfd692d76212c746243e4f43daaafdff41ec51ff2a244e83a79e644"
+      }
+    },
+    {
+      "id": "CLM-3165",
+      "statement": "Every other production caller of audit::resolve_actor or audit::catalog_teams either is restarted, is explained as an exception, or already locked the entry's people with lock_people before the call; none can now get a spurious OWNER_MOVED Busy for a correctly ordered change.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Task requirement (c): applied to every caller with the same pattern or the exception explained; issue #421 Possible fix",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "src/store/cleanups.rs",
+        "src/store/maintenance/mod.rs",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5472",
+          "kind": "inspection",
+          "locator": "src/store/cleanups.rs:575-586",
+          "summary": "cleanups discard_one (a key-deletion cleanup) calls audit::resolve_actor, which reaches catalog_teams and now takes the owner's person row NOWAIT, with no preceding lock_people (the file has none), no restart and no mention in the PR or changelog. A user deletion holding that person row FOR UPDATE now gives Busy{OWNER_MOVED} where the call used to wait; the doc of require_team_person_locked assumes the caller locked its people first. The cleanup holds no catalog lock there, so no cycle existed to avoid; severity low, retryable.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/cleanups.rs",
+              "lines": {
+                "start": 575,
+                "end": 586
+              },
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:34:22.655890318Z",
+          "seal": {
+            "by": "server",
+            "mac": "734ed5772437a9ce249e01d834901ff6a11d42058f55b7ad7d61a47baf0c6bff"
+          }
+        },
+        {
+          "id": "EVD-5473",
+          "kind": "inspection",
+          "locator": "src/store/maintenance/mod.rs:254-276; src/store/audit.rs:1263-1300",
+          "summary": "Maintenance commit resolves via audit::resolve_run (target.owner_team_id, captured earlier), not catalog_teams, so it is unchanged by this diff. key_teams and code_teams still call audit_team_ref over catalogs' owner teams with no NOWAIT; they are the same late-lock class but are not touched here (neutral, out of the issue's named sites).",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/store/maintenance/mod.rs",
+              "lines": {
+                "start": 254,
+                "end": 276
+              },
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:34:22.850967504Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe0a1292d7d7b27b09246f18b4e9575f7c5adebc73ba1ee46b33a8d10a03fde6"
+          }
+        },
+        {
+          "id": "EVD-5479",
+          "kind": "inspection",
+          "locator": "src/store/cleanups.rs:585-597 (commit e697747b)",
+          "summary": "discard_one now calls audit::lock_people on the account transaction, with the catalog's name (empty when the catalog is gone), before resolve_actor and before store_tx, which is the order every other path takes. A person row held by a user deletion is now waited for by lock_people, so no spurious OWNER_MOVED. The changelog also notes the change and the untouched key_teams/code resolver.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/cleanups.rs",
+              "lines": {
+                "start": 585,
+                "end": 597
+              },
+              "commit": "e697747bafd6a9d595a5f619c6d58dca15f74d73"
+            }
+          },
+          "recorded_at": "2026-11-29T20:38:42.647933052Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bd94d8723dadf88057e13ed64154e3a2460ebf04d728f134be67cdc620d8ba2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "cleanups::discard_one reaches catalog_teams through resolve_actor with no lock_people before it, no restart and no explanation, so the new NOWAIT turns a wait on a user deletion in flight into an OWNER_MOVED Busy it did not have before. Retryable and low severity, but it is a caller this change affects and neither fixed nor explained. Fix: in cleanups.rs discard_one call audit::lock_people (People with the catalog) on the account transaction before resolve_actor, or have it retry on Busy via restart_on_owner_move, and add one line to the changelog's not-restarted list saying which.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5472"
+          ],
+          "recorded_at": "2026-11-29T20:35:04.032150586Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a2ddfacdc1ca86fd5b502c08d20f42e93e7b66193cd49c1b645464e4961940c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The fix puts lock_people before resolve_actor in the only affected caller found, matching the other account-transaction paths; the changelog explains the other exceptions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5479"
+          ],
+          "recorded_at": "2026-11-29T20:38:51.661555915Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4d8b227ef04e3fab5b69cb264221b3d8010dd879a56dbcf058280dd184c82f6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:38:51.661555915Z",
+      "seal": {
+        "by": "server",
+        "mac": "a002bf086d90f0288e8077ec086d3eee4f47347898d90ed95052be2239fdb921"
+      }
+    },
+    {
+      "id": "CLM-3166",
+      "statement": "src/store/catalogs_owner_race_tests.rs has four tests (update_details, set_maintenance, set_owner, delete) that force a stale-owner interleaving: an uncommitted ownership transfer holds the catalog row, a deletion holds the new owner's user row FOR UPDATE, the change queues for the catalog, the transfer commits, and the deletion then asks for the catalog under a timeout, asserting neither side is aborted.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"four forced-interleaving race tests (held locks and pg_locks, 30 s bounds, no sleeps as synchronisation) for update_details, set_maintenance, set_owner and delete\"; task requirement (a)",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "src/store/catalogs_owner_race_tests.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5474",
+          "kind": "test",
+          "locator": "src/store/catalogs_owner_race_tests.rs:87-192 (read, not run)",
+          "summary": "race() holds an uncommitted transfer (UPDATE catalogs owner to alice), holds alice's users row FOR UPDATE, spawns the change, waits via expect_row_lock_waiter for a catalogs row-lock waiter on the transfer's pid, commits the transfer, waits via wait_waiter for a waiter on the deletion's pid, then takes the catalog FOR UPDATE under lock_timeout, and asserts both the deletion's lock and the writer's result are Ok. Four tests call it for update_details (147), set_maintenance (163), set_owner (178), delete (190). Tests not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs_owner_race_tests.rs",
+              "lines": {
+                "start": 87,
+                "end": 192
+              },
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:34:23.059421692Z",
+          "seal": {
+            "by": "server",
+            "mac": "17901fbd008dc116fde8f5c15cc1fc9046a89ee96db63760b09ad002f69b47af"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Four tests drive the shared race() helper, which builds the described interleaving and asserts both sides finish without a lock cycle. Read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5474"
+          ],
+          "recorded_at": "2026-11-29T20:35:04.297864325Z",
+          "seal": {
+            "by": "server",
+            "mac": "74c14f83000ee869892d7066fb73cc95cd01d31677cc3d1505da072b1c82db92"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:35:04.297864325Z",
+      "seal": {
+        "by": "server",
+        "mac": "8a974a3ac62bc2f9195a3744a00ed9f155e8efa6a7855434ac8a8edfeb91eaa3"
+      }
+    },
+    {
+      "id": "CLM-3167",
+      "statement": "The race tests synchronise on pg_locks waiter observation (expect_row_lock_waiter, wait_waiter) and held locks, and use no fixed sleep as synchronisation; their only time values are 30 s and 20 s upper bounds.",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"(held locks and pg_locks, 30 s bounds, no sleeps as synchronisation)\"; task requirement (a)",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "src/store/catalogs_owner_race_tests.rs",
+        "src/test_locks.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5477",
+          "kind": "analysis",
+          "locator": "src/store/catalogs_owner_race_tests.rs (grep sleep\\(: 0 hits); src/test_locks.rs:84-106,211",
+          "summary": "The test file calls no sleep (only a doc comment says 'no sleep decides it'). wait_waiter polls pg_locks with yield_now under a 10 s timeout. wait_row_lock_waiter (test_locks.rs:211) backs off 10 ms between polls of the same condition: a poll interval, not a fixed delay deciding the order. Timeouts are 30 s (LIMIT), 20 s lock_timeout and 10 s WAIT_LIMIT, all upper bounds. Caveat: wait_waiter cannot tell the writer's first (NOWAIT-refused) attempt from its retry waiting; the asserted outcome holds either way.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "sleep\\(",
+              "scope": [
+                "src/store/catalogs_owner_race_tests.rs"
+              ],
+              "hits": 0,
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:34:28.748973379Z",
+          "seal": {
+            "by": "server",
+            "mac": "720432d9d2a2b455416b54af8ac46a1912d0b783ebd1cac7880fc5e45ac62363"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No sleep call in the test file; synchronisation is on pg_locks waiters and held locks; the only time values are timeouts. The helper's 10 ms poll interval is a backoff, not an ordering delay.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5477"
+          ],
+          "recorded_at": "2026-11-29T20:35:04.556725032Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe2fab8d7db4f8682850ab35fbbf863081171fc2b6dd26dc7810bdee8147c866"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:35:04.556725032Z",
+      "seal": {
+        "by": "server",
+        "mac": "bbca9826a60b9a97e7f3f5cb8c90e69449bfd6f14bc1649941c9d22400d8c1da"
+      }
+    },
+    {
+      "id": "CLM-3168",
+      "statement": "The PR statement that the new test reproduces the deadlock on the unfixed code (the writer aborted as a deadlock Busy) is true.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"the new test reproduces it on the unfixed code\" and Manual Test Plan item 2",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "src/store/catalogs_owner_race_tests.rs"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5475",
+          "kind": "analysis",
+          "locator": "src/store/catalogs_owner_race_tests.rs:87-144",
+          "summary": "By reading, on the old code the writer would take the catalog after the transfer commits, then wait for alice's row held by the deletion, while the deletion asks for the catalog: a cycle, so the assertions would fail. That is analysis only; running the test on the base commit (and the PR's Manual Test Plan mutation) is not possible under the no-cargo rule, so the stated reproduction is unconfirmed.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs_owner_race_tests.rs",
+              "lines": {
+                "start": 87,
+                "end": 144
+              },
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:34:23.419962263Z",
+          "seal": {
+            "by": "server",
+            "mac": "2580026b227da8fbfd1f7058d1abd5b94410f0a2dd8ebe1c052d4a7b7343ad5a"
+          }
+        },
+        {
+          "id": "EVD-5480",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-421/target/i421-logs/red1.log, mutant.log, green2.log",
+          "summary": "I read the logs, not ran them. red1.log: 1 test (a_details_change_racing...) FAILED, 'the writer was aborted by a lock cycle with the deletion: Err(Busy ...)', 0 passed, 1 failed. mutant.log: all 4 race tests FAILED with the same message. green2.log: 4 passed, 0 failed. The logs do not record a commit hash; red1 ran only the update_details test on the base code, and the other three tests are shown failing only with NOWAIT removed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T20:38:42.820359127Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7fdd55e728678bb7a8679630472caaeb5075860fad249ab25779252e36f8fcf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Reading predicts the test fails on the old code, but only a run on the base commit shows the deadlock Busy; cargo is not allowed here. Fix: run the four owner_race_tests with the NOWAIT removed from require_team_person_locked (the PR's manual plan) or on the base commit, and record the failure messages.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5475"
+          ],
+          "recorded_at": "2026-11-29T20:35:04.843965339Z",
+          "seal": {
+            "by": "server",
+            "mac": "936b8860eb70a2197a18b9b9ab1cf5382db207ab35bf14798cc4cf34a502004a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The base-code run of the update_details test failed with the lock-cycle Busy, and the NOWAIT mutant fails all four; the fixed code passes all four. I agree with the caller, with two caveats: only one test was run against the true base, and the logs carry no commit hash, so I rely on the logs as given.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5480"
+          ],
+          "recorded_at": "2026-11-29T20:38:51.839398372Z",
+          "seal": {
+            "by": "server",
+            "mac": "d1e4aca99f7ba431130b18594cd127f8a23b8f167bb37f32c09c7d268d0bf67b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:38:51.839398372Z",
+      "seal": {
+        "by": "server",
+        "mac": "75f3fd10e2eab7e34056bac928b8bf2f0975337fe1e83080fcd20a0638162158"
+      }
+    },
+    {
+      "id": "CLM-3169",
+      "statement": "A changelog entry changelog/20261129T202500Z-issue-421-revalidate-catalog-owner.md exists with cause, proof and fix, and tools/agentic/lessons.md has a lock-order rule naming audit::catalog_teams, require_team_person_locked, restart_on_owner_move and the race test file.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"tools/agentic/lessons.md names the rule; changelog entry added.\"; task requirement (e)",
+      "derived_from": [
+        "CLM-3158"
+      ],
+      "artifacts": [
+        "changelog/20261129T202500Z-issue-421-revalidate-catalog-owner.md",
+        "tools/agentic/lessons.md"
+      ],
+      "tags": [
+        "from-issue:421"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5476",
+          "kind": "inspection",
+          "locator": "changelog/20261129T202500Z-issue-421-revalidate-catalog-owner.md; tools/agentic/lessons.md:8",
+          "summary": "The changelog has Cause, Proof and Fixed sections. lessons.md line 8 (under Locks and races) names audit::catalog_teams, require_team_person_locked, restart_on_owner_move (3 attempts) and src/store/catalogs_owner_race_tests.rs. Minor: the changelog writes keys::{grant, ungrant} where the functions are grant_with and ungrant_with.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lessons.md",
+              "lines": {
+                "start": 8,
+                "end": 8
+              },
+              "commit": "1b1e0262a1ec5622f864210f2d49bbbde0c58b26"
+            }
+          },
+          "recorded_at": "2026-11-29T20:34:23.675690175Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c74ed0077a86ccb69a2499330b56082be80544877237fb8948561606a951802"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both files exist with the stated content; one name nit (grant/ungrant vs grant_with/ungrant_with) does not change the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5476"
+          ],
+          "recorded_at": "2026-11-29T20:35:05.115054706Z",
+          "seal": {
+            "by": "server",
+            "mac": "042dd94cca5d8fd3d56c59a2bc349fb667a1a31533affdcea428bd92f4e939e1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:33:25.075654887Z",
+      "updated_at": "2026-11-29T20:35:05.115054706Z",
+      "seal": {
+        "by": "server",
+        "mac": "e3d2a82e26dc8426e1643c40267a4792e2687ac97dfe5142b7450291227556be"
       }
     }
   ]

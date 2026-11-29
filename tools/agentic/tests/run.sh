@@ -1994,6 +1994,86 @@ test_gate_worker_timeout_returns_124() {
     want_rc 124; want_out "Treat this as a HANG"
 }
 
+# --- gate.sh test runs the release suite when the change touches its files (#1135) ---
+
+# fake_just_logging <test-release body>: a `just` that logs its recipe to
+# $fx/recipes and runs <test-release body> for test-release (the recipe the
+# release suite runs; the real one is never started).
+fake_just_logging() {
+    fake_just 'printf "%s\n" "$1" >>"$GH_FIXTURES/recipes"
+if [ "$1" = test-release ]; then '"$1"'; fi; exit 0'
+}
+
+# touch_in_repo <path>: commits a change to <path> on top of origin/main.
+touch_in_repo() {
+    mkdir -p "$(dirname "$repo/$1")"
+    echo change >>"$repo/$1"
+    git -C "$repo" add "$1"
+    git_quiet -C "$repo" commit -q -m "touch $1"
+}
+
+test_gate_test_runs_the_release_suite_when_the_justfile_is_touched() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo justfile
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "gate.sh: running the release suite before test: the change touches justfile"
+    want_out "gate.sh: the release suite passed"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
+test_gate_test_runs_the_release_suite_for_a_new_untracked_release_script() {
+    new_fixtures; fake_just_logging 'exit 0'
+    mkdir -p "$repo/scripts"; : >"$repo/scripts/release-extra.sh"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "the change touches scripts/release-extra.sh"
+    want_out "gate.sh: the release suite passed"
+}
+
+test_gate_test_skips_the_release_suite_when_nothing_it_reads_changed() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo src/lib.rs
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "gate.sh: skipping the release suite: no justfile, release or operations guide change"
+    [ "$(cat "$fx/recipes")" = test ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test"
+}
+
+test_gate_test_fails_when_the_release_suite_fails() {
+    new_fixtures; fake_just_logging 'exit 7'
+    touch_in_repo scripts/release.py
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 7
+    want_out "gate.sh: the release suite failed (exit 7), so test did not run"
+    [ "$(cat "$fx/recipes")" = test-release ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test-release"
+}
+
+test_gate_test_runs_the_release_suite_when_the_merge_base_is_missing() {
+    new_fixtures; fake_just_logging 'exit 0'
+    git -C "$repo" update-ref -d refs/remotes/origin/main
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "no merge base with origin/main, so running it to be safe"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
+test_gate_lint_never_runs_the_release_suite() {
+    new_fixtures; fake_just_logging 'exit 7'
+    touch_in_repo justfile
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" lint 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cat "$fx/recipes")" = lint ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only lint"
+}
+
 # The Dockerfile's own release build, with the rustc the Dockerfile pins (#1227).
 test_gate_build_release_builds_with_the_dockerfile_toolchain() {
     new_fixtures

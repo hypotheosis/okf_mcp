@@ -694,6 +694,27 @@ impl View {
         }
     }
 
+    /// The `replayed` and `replay_error` marks a read tool puts beside the
+    /// file at `path` (issue #1124; `read_document` since #792): the one
+    /// definition every read shares.
+    ///
+    /// # Arguments
+    /// * `path` - the catalog-relative path of the file read.
+    ///
+    /// # Returns
+    /// `(true, None)` when the view shows the entry redone on the published
+    /// text; `(false, Some(reason))` when publish cannot replay it and the
+    /// view shows its stored text; `(false, None)` otherwise, including for
+    /// a published view.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn replay_marks(&self, path: &str) -> (bool, Option<String>) {
+        match self.replay_state(path) {
+            Some(ReplayState::Replayed) => (true, None),
+            Some(ReplayState::Failed(reason)) => (false, Some(reason.clone())),
+            None => (false, None),
+        }
+    }
+
     /// Lints what this view shows, with its commit times.
     ///
     /// # Arguments

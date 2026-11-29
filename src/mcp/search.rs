@@ -87,6 +87,17 @@ pub struct LabeledHit {
     /// The hit and its catalog id; `flatten` writes its fields beside `catalog_label`.
     #[serde(flatten)]
     pub hit: CatalogHit,
+    /// With `changeset`: this hit's snippet, title and description come
+    /// from the pending entry redone on the current published text, what
+    /// publish would write, because the entry was made on an older base.
+    /// Absent otherwise. As `read_document`'s `replayed`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub replayed: bool,
+    /// With `changeset`: publish cannot replay this stale entry, so the hit
+    /// shows its stored text, built on the old base. Absent otherwise. As
+    /// `read_document`'s `replay_error`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replay_error: Option<String>,
 }
 
 /// A catalog `search` left out, and why.
@@ -187,12 +198,17 @@ pub(crate) async fn run_with(
     }
     // `move` hands `views` and `query` to the closure, which runs on
     // another thread; the borrows below live only inside it.
-    let hits = blocking(move || {
-        let catalogs: Vec<(&str, &Snapshot)> = views
-            .iter()
-            .map(|(state, view)| (state.name(), view.snapshot()))
-            .collect();
-        search_catalogs(&catalogs, &query)
+    // The views come back with the hits: each hit's replay marks are read
+    // from the view of its catalog.
+    let (hits, views) = blocking(move || {
+        let hits = {
+            let catalogs: Vec<(&str, &Snapshot)> = views
+                .iter()
+                .map(|(state, view)| (state.name(), view.snapshot()))
+                .collect();
+            search_catalogs(&catalogs, &query)
+        };
+        (hits, views)
     })
     .await;
     let mut wanted = Wanted::default();
@@ -202,12 +218,23 @@ pub(crate) async fn run_with(
     let labels = ctx.labels_for(&wanted).await?;
     let hits = hits
         .into_iter()
-        .map(|hit| LabeledHit {
-            catalog_label: labels
-                .catalog(&hit.catalog)
-                .unwrap_or(&hit.catalog)
-                .to_string(),
-            hit,
+        .map(|hit| {
+            let (replayed, replay_error) = views
+                .iter()
+                .find(|(state, _)| state.name() == hit.catalog)
+                .map_or((false, None), |(_, view)| {
+                    // A hit's path has its `/`; the view's entries do not.
+                    view.replay_marks(hit.hit.path.trim_start_matches('/'))
+                });
+            LabeledHit {
+                catalog_label: labels
+                    .catalog(&hit.catalog)
+                    .unwrap_or(&hit.catalog)
+                    .to_string(),
+                hit,
+                replayed,
+                replay_error,
+            }
         })
         .collect();
     unavailable.sort();
@@ -289,7 +316,9 @@ impl OkfServer {
                        since a large concept stays in context once read. With \
                        `changeset` (a handle from open_changeset), its catalog is searched \
                        through that changeset's drafts, and is listed in `skipped` if they \
-                       cannot be applied. A catalog whose store cannot be reached is left \
+                       cannot be applied; a hit whose concept has a stale frontmatter edit in it is \
+                       shown as publish would write it (`replayed: true`), or as stored with a \
+                       `replay_error` when publish cannot replay it. A catalog whose store cannot be reached is left \
                        out and listed in `unavailable`; the others still answer.",
         annotations(
             title = "Search Concepts",

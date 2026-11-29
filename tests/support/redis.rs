@@ -315,11 +315,13 @@ impl TestRedis {
     /// again. A standalone server comes back empty (no persistence); a
     /// cluster node keeps its slots (`nodes.conf` survives in the container)
     /// and has its `cluster-announce-ip` and `-port` set again, which a
-    /// restart loses. Returns once the cluster reports `cluster_state:ok`.
+    /// restart loses. Returns once the cluster reports `cluster_state:ok`
+    /// and still owns all 16384 slots.
     ///
     /// # Panics
-    /// If Docker refuses the start or the cluster does not recover within
-    /// 30 s, or on a shared server (see [`TestRedis::stop`]).
+    /// If Docker refuses the start, the cluster does not recover within
+    /// 30 s, or it came back without every slot (`nodes.conf` lost or not
+    /// reloaded), or on a shared server (see [`TestRedis::stop`]).
     pub async fn start_again(&self) {
         match (&self.container, &self.cluster_container) {
             (Some(container), _) => container.start().await,
@@ -329,13 +331,14 @@ impl TestRedis {
         .expect("start the redis container");
         if self.cluster {
             let port = self.port.expect("a started cluster has a pinned port");
-            tokio::time::timeout(Duration::from_secs(30), async {
+            let info = tokio::time::timeout(Duration::from_secs(30), async {
                 let mut connection = connect_when_ready(&self.url).await;
                 announce(&mut connection, port).await;
-                wait_for_cluster(&mut connection).await;
+                wait_for_cluster(&mut connection).await
             })
             .await
             .expect("the one-node cluster recovers within 30 s");
+            assert_owns_all_slots(&info);
         }
     }
 }
@@ -387,12 +390,12 @@ async fn announce(connection: &mut redis::aio::MultiplexedConnection, port: u16)
     config_set(connection, "cluster-announce-port", &port.to_string()).await;
 }
 
-/// Returns when `CLUSTER INFO` says `cluster_state:ok` (the caller bounds
-/// the wait).
+/// Returns the `CLUSTER INFO` text once it says `cluster_state:ok` (the caller
+/// bounds the wait).
 ///
 /// # Panics
 /// If `CLUSTER INFO` fails.
-async fn wait_for_cluster(connection: &mut redis::aio::MultiplexedConnection) {
+async fn wait_for_cluster(connection: &mut redis::aio::MultiplexedConnection) -> String {
     loop {
         let info: String = redis::cmd("CLUSTER")
             .arg("INFO")
@@ -400,10 +403,29 @@ async fn wait_for_cluster(connection: &mut redis::aio::MultiplexedConnection) {
             .await
             .expect("read the cluster state");
         if info.contains("cluster_state:ok") {
-            return;
+            return info;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
+}
+
+/// Asserts a `CLUSTER INFO` text reports every one of the 16384 slots
+/// assigned, so a restarted node that lost its slots fails here, clearly,
+/// instead of in a later keyed command.
+///
+/// # Panics
+/// If `cluster_slots_assigned` is not 16384 (or is missing); the message
+/// quotes the slot and state lines it saw.
+fn assert_owns_all_slots(info: &str) {
+    let seen: Vec<&str> = info
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with("cluster_slots_") || line.starts_with("cluster_state:"))
+        .collect();
+    assert!(
+        seen.contains(&"cluster_slots_assigned:16384"),
+        "the restarted cluster does not own all 16384 slots; CLUSTER INFO says {seen:?}"
+    );
 }
 
 /// Turns the fresh cluster-enabled node at `url` into a one-node cluster

@@ -1843,7 +1843,7 @@ mod tests {
             .expect("loaded at once");
         assert_eq!(served.current().files(), 2);
         assert!(served.current().snapshot().get("index.md").is_some());
-        // Polled at once: loaded, and listed for a key that reaches it.
+        // At once: loaded, and listed for a key that reaches it.
         assert!(test.app.catalog("scratch").await.unwrap().is_some());
         assert_eq!(names(&test, &root).await, ["main", "other", "scratch"]);
         assert_eq!(names(&test, &keys.read).await, ["main"]);
@@ -2520,7 +2520,7 @@ mod tests {
         assert_eq!(listed_off, StatusCode::OK);
         assert_eq!(
             listing_off["catalogs"][0]["maintenance"], "off",
-            "polled at once"
+            "visible at once"
         );
         assert_eq!(refused.status, StatusCode::FORBIDDEN);
         assert_eq!(refused.json()["error"], "Forbidden");

@@ -864,7 +864,7 @@ mod tests {
             .expect("A admits its own token")
             .key_id
             .clone();
-        // Lib apps run no subscriber, and B polls hourly: B has never read
+        // Lib apps run no subscriber or listener: B has never read
         // the grant A's consent made; its credential cache reads it on use.
 
         let principal = verify_on(&b, &token).await;

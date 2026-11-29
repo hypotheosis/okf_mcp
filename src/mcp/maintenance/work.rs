@@ -417,7 +417,7 @@ mod suspension_tests {
             .execute(test.app.accounts().executor())
             .await
             .unwrap();
-        // `require_unlock` bumps the generation, so its poll loads both.
+        // `require_unlock` bumps the generation, so applying its change message loads both.
         require_unlock(&test).await;
 
         let locked = every_tool(&test, &staff, "pg").await;

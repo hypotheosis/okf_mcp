@@ -631,7 +631,7 @@ pub(super) async fn unlock(test: &TestApp, catalog: &str) -> i64 {
     crate::invalidate::testing::applied(&test.app, create_unlock(test, catalog)).await
 }
 
-/// [`unlock`] without the poll.
+/// [`unlock`] without applying its change message.
 async fn create_unlock(test: &TestApp, catalog: &str) -> i64 {
     create_unlock_at(test, catalog, Utc::now()).await
 }
@@ -1056,7 +1056,7 @@ async fn a_changeset_list_leaves_out_a_catalog_whose_unlock_ended() {
 }
 
 /// Unlocks `main` for an admin `staff`, then replaces `main` with a
-/// one-document catalog of team `acme` without polling or applying any
+/// one-document catalog of team `acme` without applying any
 /// change message, so the caches still admit through the old catalog's
 /// unlock (PR #442 review).
 ///
@@ -1159,9 +1159,9 @@ async fn tallies_or_gone(test: &TestApp, id: i64) -> Option<(i64, i64, i64)> {
 
 /// An unlocked admin `staff` whose principal was captured before `main`
 /// was replaced by `acme`'s one-document catalog holding an open changeset,
-/// then polled: the old principal (its gates hold the old `main`'s unlock)
-/// against the new catalog map, as a request in flight across a poll sees
-/// them (PR #442 review, round 2).
+/// then caught up (`apply_reconnect`): the old principal (its gates hold the
+/// old `main`'s unlock) against the new catalog map, as a request in flight
+/// across the catch-up sees them (PR #442 review, round 2).
 ///
 /// # Returns
 /// The old principal, the replacement's id and its changeset's handle.
@@ -1173,7 +1173,7 @@ async fn old_unlock_against_a_new_map(
     require_unlock(test).await;
     unlock(test, "main").await;
     let old_principal = crate::mcp::testing::cached_principal(test, &staff).await;
-    // The replacement and its document, without a poll in between.
+    // The replacement and its document, before any catch-up.
     replace_main_for_acme(test).await;
     import_private_index(test).await;
     let replacement = catalog_id(test, "main").await;

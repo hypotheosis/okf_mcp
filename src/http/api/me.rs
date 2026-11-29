@@ -1692,7 +1692,7 @@ mod tests {
     use crate::store::users::{self, NewUser};
     use crate::store::{identities, passwords};
 
-    /// Creates user `name` with these entitlements, polls, and signs it in.
+    /// Creates user `name` with these entitlements, applies the change messages, and signs it in.
     async fn member(test: &TestApp, name: &str, grants: &[(&str, Access)]) -> Browser {
         let pool = test.app.accounts().executor();
         users::create(

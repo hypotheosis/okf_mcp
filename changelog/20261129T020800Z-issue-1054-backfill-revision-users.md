@@ -46,3 +46,18 @@
   key id.
 - The `created_at` guard is enough only because a user's name never changes;
   a comment in `revision_users.rs` says to revisit it if renames are added.
+- Round 2 of the review: a key can be given to another user
+  (`keys::set_user`), so crediting the key's current owner would credit its
+  earlier revisions to them. A revision is now credited to a key's user only
+  if made at or after the key's last `key.user_assigned` audit entry; with
+  no entry, from the oldest audit entry kept on (the prune removes the
+  oldest first), and with an empty audit log the key is not resolved. Older
+  revisions stay null. The entries are read from the account database in
+  the same batches as the keys, outside store transactions, through the new
+  partial index `audit_entries_key_assigned` (accounts migration
+  `0046_audit_key_assigned_index.sql`, CONCURRENTLY, registered in
+  `CONCURRENT_INDEXES`). Tests: a userless key later assigned, a key moved
+  between users, and a key with no entry.
+- Migration `0004` (SQL, `main` store) still credits a key's current owner
+  to all of the key's older revisions; it already ran and is not changed
+  here.

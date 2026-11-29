@@ -114,6 +114,25 @@ async fn second_store(db: &TestDb, app: &App) -> (CatalogDb, i64) {
     (app.stores().get(&name).await.unwrap(), catalog.id)
 }
 
+/// Sets the time revision `path` was made, so a test orders it against an
+/// assignment exactly.
+async fn made_at(db: &CatalogDb, path: &str, at: DateTime<Utc>) {
+    sqlx::query("UPDATE catalog.revisions SET created_at = $2 WHERE path = $1")
+        .bind(path)
+        .bind(at)
+        .execute(db.executor())
+        .await
+        .unwrap();
+}
+
+/// Gives key `key` to user `name` at `at`, as `okf-mcp key assign` does
+/// (which writes the `key.user_assigned` audit entry the backfill reads).
+async fn assign(pool: &sqlx::PgPool, key: &str, name: &str, at: DateTime<Utc>) {
+    keys::assign_user_by_id(pool, key, name, &AuditActor::cli(), at)
+        .await
+        .unwrap();
+}
+
 fn some(id: &str) -> Option<String> {
     Some(id.to_string())
 }
@@ -390,7 +409,7 @@ async fn the_backfill_statements_read_the_partial_index_of_unset_revisions() {
                     .bind("k-1")
                     .bind("u")
                     .bind(10_i64)
-                    .bind(None::<DateTime<Utc>>)
+                    .bind(Utc::now())
                     .fetch_all(&mut *tx)
                     .await
                     .unwrap()
@@ -408,4 +427,126 @@ async fn the_backfill_statements_read_the_partial_index_of_unset_revisions() {
     // of every revision.
     assert!(probe.contains("revisions_changeset_unset"), "{probe}");
     assert!(update.contains("revisions_changeset_unset"), "{update}");
+}
+
+fn hours_ago(hours: i64) -> DateTime<Utc> {
+    Utc::now() - TimeDelta::hours(hours)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_userless_keys_old_revisions_stay_null_after_it_is_assigned() {
+    // Arrange: a userless key publishes 5 hours ago and again 1 hour ago;
+    // it is given to alice 3 hours ago.
+    let db = test_db().await;
+    let app = app(&db).await;
+    let (other, catalog) = second_store(&db, &app).await;
+    let alice = user_id(&db.pool, TEST_USER).await;
+    // An older audit entry, so the log's oldest entry is not the assignment.
+    users::create(
+        &db.pool,
+        &NewUser {
+            name: "carol",
+            display_name: &DisplayName::default(),
+        },
+        &AuditActor::cli(),
+        hours_ago(10),
+    )
+    .await
+    .unwrap();
+    keys::insert_legacy_test_key(&db.pool, "k-legacy", keys::Access::Write, "l", Utc::now()).await;
+    revisions(&other, catalog, Some("k-legacy"), &["rev-before"], None).await;
+    made_at(&other, "rev-before", hours_ago(5)).await;
+    assign(&db.pool, "k-legacy", TEST_USER, hours_ago(3)).await;
+    revisions(&other, catalog, Some("k-legacy"), &["rev-after"], None).await;
+    made_at(&other, "rev-after", hours_ago(1)).await;
+
+    // Act
+    backfill(&other, app.accounts(), revision_users::BATCH, LIMITS)
+        .await
+        .unwrap();
+
+    // Assert: only the revision made once the key was alice's is credited.
+    assert_eq!(
+        people(&other, catalog).await,
+        [
+            ("rev-after".to_string(), some(&alice)),
+            ("rev-before".to_string(), None),
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_moved_between_users_does_not_credit_the_first_users_revisions_to_the_second() {
+    // Arrange: key `k-moved` is alice's from 6 hours ago and bob's from 3
+    // hours ago; it publishes 4 hours ago (alice's time) and 1 hour ago
+    // (bob's).
+    let db = test_db().await;
+    let app = app(&db).await;
+    let (other, catalog) = second_store(&db, &app).await;
+    users::create(
+        &db.pool,
+        &NewUser {
+            name: "bob",
+            display_name: &DisplayName::default(),
+        },
+        &AuditActor::cli(),
+        hours_ago(10),
+    )
+    .await
+    .unwrap();
+    let bob = user_id(&db.pool, "bob").await;
+    keys::insert_legacy_test_key(&db.pool, "k-moved", keys::Access::Write, "m", Utc::now()).await;
+    assign(&db.pool, "k-moved", TEST_USER, hours_ago(6)).await;
+    assign(&db.pool, "k-moved", "bob", hours_ago(3)).await;
+    revisions(&other, catalog, Some("k-moved"), &["rev-alice-era"], None).await;
+    made_at(&other, "rev-alice-era", hours_ago(4)).await;
+    revisions(&other, catalog, Some("k-moved"), &["rev-bob-era"], None).await;
+    made_at(&other, "rev-bob-era", hours_ago(1)).await;
+
+    // Act
+    backfill(&other, app.accounts(), revision_users::BATCH, LIMITS)
+        .await
+        .unwrap();
+
+    // Assert: alice's era revision is not given to bob.
+    assert_eq!(
+        people(&other, catalog).await,
+        [
+            ("rev-alice-era".to_string(), None),
+            ("rev-bob-era".to_string(), some(&bob)),
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_with_no_assignment_entry_credits_from_the_oldest_audit_entry_on() {
+    // Arrange: a key that was alice's from the start has no assignment
+    // entry; one revision predates the whole audit log, one follows it.
+    let db = test_db().await;
+    let app = app(&db).await;
+    let (other, catalog) = second_store(&db, &app).await;
+    let alice = user_id(&db.pool, TEST_USER).await;
+    key_of(&db.pool, "k-old", &alice).await;
+    let oldest: DateTime<Utc> = sqlx::query_scalar("SELECT min(at) FROM audit_entries")
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+    revisions(&other, catalog, Some("k-old"), &["rev-pruned-era"], None).await;
+    made_at(&other, "rev-pruned-era", oldest - TimeDelta::days(1)).await;
+    revisions(&other, catalog, Some("k-old"), &["rev-kept-era"], None).await;
+    made_at(&other, "rev-kept-era", oldest + TimeDelta::hours(1)).await;
+
+    // Act
+    backfill(&other, app.accounts(), revision_users::BATCH, LIMITS)
+        .await
+        .unwrap();
+
+    // Assert: what predates the oldest audit entry cannot be attributed.
+    assert_eq!(
+        people(&other, catalog).await,
+        [
+            ("rev-kept-era".to_string(), some(&alice)),
+            ("rev-pruned-era".to_string(), None),
+        ]
+    );
 }

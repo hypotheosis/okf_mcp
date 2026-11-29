@@ -2269,15 +2269,26 @@ published through a key. The daily per-store housekeeping job
 application, because only the account database knows the keys and users:
 
 - every other store's revisions: each changeset's key id is resolved to the
-  key's user through the account database;
+  key's user through the account database. A key can be given to another
+  user later (`okf-mcp key assign`), so a revision is credited to the key's
+  user only if it was made at or after the key's last `key.user_assigned`
+  audit entry: what a key published before it was given to its current user
+  (it had none, or belonged to someone else) stays null. A key with no such
+  entry is taken to have had its user since before the oldest audit entry
+  kept, because the retention prune removes the oldest entries first; its
+  revisions from that entry on are credited, and older ones stay null,
+  since the log can no longer show who held the key. With an empty audit
+  log nothing about a key can be shown, and it is not resolved;
 - revisions published from a console session, whose changeset names
   `session:<user name>`: the name is looked up in `users`, and only a user
-  that exists now is used. A name that matches no user, a deleted key, a
-  deleted user and an import (no changeset) keep a null `user_id`; nothing
-  is guessed. A session's revision is credited only if it was made at or
-  after the `created_at` of the user now holding the name, so a user deleted
-  and a new one created under the same name does not inherit the first
-  one's console edits; those revisions stay null.
+  that exists now is used, for revisions made at or after that user's
+  `created_at`, so a user deleted and a new one created under the same name
+  does not inherit the first one's console edits. This check relies on user
+  names never changing.
+
+A name that matches no user, a deleted key or user, an import (no
+changeset) and every revision the two rules above refuse keep a null
+`user_id`; nothing is guessed.
 
 It touches only `user_id IS NULL`, so a rerun changes nothing and it never
 overwrites a recorded person. It runs once per store and slot across the
@@ -2299,13 +2310,17 @@ the store's changesets table once). A test shows with
 `EXPLAIN` that both of the job's statements read it. The revisions that stay
 null for good keep their index entries: a key no user owns, a session name
 that matches no user, a session edit made before the user now holding the
-name existed, and a revision published since by a key with no user. Their
-changesets' key ids are looked up again against the account database every
-day (one read of `api_keys` and `users` per 200 ids, no write); the job does
-not remember which ids are unresolvable, since that would need a marker per
-changeset. A deleted key is not looked up at all once its store cleanup has
-cleared the key id on the store's changesets ([Store cleanup](#store-cleanup)).
-A publish by a key with no user adds one entry per revision it writes.
+name existed, a revision made before its key was given to its current user
+or older than the audit log, and a revision published since by a key with no
+user. Their changesets' key ids are looked up again against the account
+database every day (per 200 ids: one read of `api_keys`, one of the key
+assignments in the audit log through the partial index `audit_entries_key_assigned`,
+built by accounts migration 0046 in the same way, one of the oldest audit
+entry and one of `users`; no write); the job does not remember which ids are
+unresolvable, since that would need a marker per changeset. A deleted key is
+not looked up at all once its store cleanup has cleared the key id on the
+store's changesets ([Store cleanup](#store-cleanup)). A publish by a key with
+no user adds one index entry per revision it writes.
 
 ### Store cleanup
 

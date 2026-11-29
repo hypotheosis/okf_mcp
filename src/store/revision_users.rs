@@ -8,8 +8,14 @@
 //!
 //! * the revisions of every other store, whose database has no account
 //!   table: each changeset's `key_id` is resolved to `users.id` through the
-//!   account database, and the store's
-//!   revisions are updated from that answer;
+//!   account database, and the store's revisions are updated from that
+//!   answer. A key can be given to another user (`keys::set_user`), so a
+//!   revision is credited to the key's user only if it was made at or after
+//!   the key's last `key.user_assigned` audit entry; a revision made before
+//!   the key was assigned to its current user (it had none, or another)
+//!   stays null. A key with no such entry has had its user since before the
+//!   oldest audit entry kept, so its revisions from that entry on are
+//!   credited and older ones stay null (see [`Owner::not_before`]);
 //! * the revisions published from a console session, whose changeset names
 //!   `session:<user name>` ([`crate::auth::SESSION_KEY_PREFIX`]) instead of a
 //!   key row: the name is looked up in `users` (a name is unique, so it can
@@ -23,8 +29,9 @@
 //! index `revisions_changeset_unset` (catalog migration 0006) for the
 //! changesets that still have a revision with no user, and nothing else of
 //! `revisions`. Revisions that stay null for good (a key no user owns, a
-//! name that matches no user, an edit made before the user who now holds
-//! the name existed) keep their entries, so their changesets'
+//! name that matches no user, an edit made before the user now holding the
+//! name existed or before the key was given to its current user, one older
+//! than the audit log) keep their entries, so their changesets'
 //! key ids are resolved again against the account database each day, 200
 //! at a time. That is one small read of `api_keys` and `users` per round and
 //! no write; remembering which ids are permanently unresolvable would need a
@@ -92,7 +99,7 @@ pub(crate) const NEXT_KEYS_SQL: &str = "SELECT c.key_id FROM catalog.changesets 
       GROUP BY c.key_id ORDER BY c.key_id LIMIT $2";
 
 /// The statement behind [`set_batch`]: `$1` the key id, `$2` the user, `$3`
-/// the batch size, `$4` the earliest revision time (or null). The inner
+/// the batch size, `$4` the earliest revision time to credit. The inner
 /// select reads the same partial index. The primary key picks the rows, and
 /// `user_id IS NULL` is checked again by the outer statement, so a publish
 /// that set a person since is never overwritten.
@@ -103,7 +110,7 @@ pub(crate) const SET_BATCH_SQL: &str = "UPDATE catalog.revisions r SET user_id =
               FROM catalog.revisions v \
               JOIN catalog.changesets c ON c.id = v.changeset_id \
              WHERE c.key_id = $1 AND v.user_id IS NULL \
-               AND ($4::timestamptz IS NULL OR v.created_at >= $4) LIMIT $3)";
+               AND v.created_at >= $4 LIMIT $3)";
 
 /// The next (up to `limit`) key ids after `after`, in order, whose
 /// changesets have a revision with no user.
@@ -140,7 +147,8 @@ async fn next_keys(
 }
 
 /// Sets `user_id` on up to `rows` revisions of the changesets of `key_id`
-/// that have none and were made at or after `owner.not_before`, in one short transaction.
+/// that have none and were made at or after `owner.not_before`, in one
+/// short transaction.
 ///
 /// # Returns
 /// How many were set.
@@ -176,21 +184,35 @@ async fn set_batch(
 struct Owner {
     /// `users.id`.
     user_id: String,
-    /// `None` for a key (a key row is deleted with its user, so it cannot be
-    /// reused); for a console session, the user's `created_at`: an earlier
-    /// revision was made under the name by someone who no longer exists.
+    /// A revision made before this time is not credited to `user_id`:
+    /// whoever held the key or the name then may have been someone else.
     ///
-    /// This guard is enough only because a user's name never changes. If
-    /// renaming users is ever added, a name no longer says who held it when
-    /// a revision was made (a user renamed away and another given the old
-    /// name would pass the check), so this guard must be revisited, for
+    /// * For a key, the time of its last `key.user_assigned` audit entry
+    ///   (`keys::set_user` changes `api_keys.user_id` and records one each
+    ///   time), so a revision made before the key was given to its current
+    ///   user, whether it had no user or another one, is not credited to
+    ///   them. With no such entry the key has had its user since before the
+    ///   oldest audit entry still kept (retention prunes oldest first, so an
+    ///   assignment missing from the log is older than every entry in it),
+    ///   and the bound is that oldest entry's time. A revision older than
+    ///   that cannot be attributed, and stays null. If the audit log is
+    ///   empty nothing can be shown and the key is not resolved at all.
+    /// * For a console session, the user's `created_at`: an earlier revision
+    ///   was made under the name by someone who no longer exists.
+    ///
+    /// The session guard is enough only because a user's name never changes.
+    /// If renaming users is ever added, a name no longer says who held it
+    /// when a revision was made (a user renamed away and another given the
+    /// old name would pass the check), so this guard must be revisited, for
     /// example by recording the user's id in the session's changeset.
-    not_before: Option<DateTime<Utc>>,
+    not_before: DateTime<Utc>,
 }
 
 /// Resolves `keys` against the account database, under the backstop: a key
-/// id through `api_keys`, a `session:<name>` id through `users` by name.
-/// Ids that resolve to nothing are absent from the answer.
+/// id through `api_keys` and the audit log's assignments, a `session:<name>`
+/// id through `users` by name. Ids that resolve to nothing, or to no
+/// provable holder, are absent from the answer. Every read is on the
+/// account database, none inside a store transaction.
 ///
 /// # Errors
 /// [`OkfError::Database`] or `Busy`.
@@ -201,23 +223,44 @@ async fn resolve(
     limits: Limits,
 ) -> Result<HashMap<String, Owner>, OkfError> {
     backstop(limits, async {
-        let mut found: HashMap<String, Owner> = sqlx::query_as::<_, (String, String)>(
+        let held: Vec<(String, String)> = sqlx::query_as(
             "SELECT id, user_id FROM api_keys WHERE id = ANY($1) AND user_id IS NOT NULL",
         )
         .bind(keys)
         .fetch_all(accounts.executor())
-        .await?
-        .into_iter()
-        .map(|(key, user_id)| {
-            (
-                key,
-                Owner {
-                    user_id,
-                    not_before: None,
-                },
+        .await?;
+        let mut found: HashMap<String, Owner> = HashMap::with_capacity(held.len());
+        if !held.is_empty() {
+            let ids: Vec<&str> = held.iter().map(|(id, _)| id.as_str()).collect();
+            // The last assignment of each key (an index on `target_credential_ref`
+            // for these entries: accounts migration 0046).
+            let assigned: HashMap<String, DateTime<Utc>> = sqlx::query_as(
+                "SELECT c.credential_id, max(e.at) FROM audit_entries e \
+                   JOIN audit_credentials c ON c.id = e.target_credential_ref \
+                  WHERE e.action = 'key.user_assigned' AND c.credential_id = ANY($1) \
+                  GROUP BY c.credential_id",
             )
-        })
-        .collect();
+            .bind(&ids)
+            .fetch_all(accounts.executor())
+            .await?
+            .into_iter()
+            .collect();
+            let oldest: Option<DateTime<Utc>> =
+                sqlx::query_scalar("SELECT min(at) FROM audit_entries")
+                    .fetch_one(accounts.executor())
+                    .await?;
+            for (key, user_id) in held {
+                if let Some(not_before) = assigned.get(&key).copied().or(oldest) {
+                    found.insert(
+                        key,
+                        Owner {
+                            user_id,
+                            not_before,
+                        },
+                    );
+                }
+            }
+        }
         let names: Vec<&str> = keys
             .iter()
             .filter_map(|key| key.strip_prefix(crate::auth::SESSION_KEY_PREFIX))
@@ -233,7 +276,7 @@ async fn resolve(
                     format!("{}{name}", crate::auth::SESSION_KEY_PREFIX),
                     Owner {
                         user_id,
-                        not_before: Some(created),
+                        not_before: created,
                     },
                 )
             }));

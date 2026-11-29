@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3020,
+  "next_claim_seq": 3024,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "a85be8dfd8f0e880bed0ba3e693ebf4ff204dadba5fae067f040a64889b7917b"
+    "mac": "d6092ff93163e7b3498e67e4185c6b54845a9634c4c60cae78d1af3e1c7db161"
   },
   "next_evidence_seq": 5227,
   "next_evidence_seq_seal": {
@@ -262840,6 +262840,115 @@
       "seal": {
         "by": "server",
         "mac": "392306f623332926c2679c20b3a15658c4462092926e0a7241ccfa22ff002715"
+      }
+    },
+    {
+      "id": "CLM-3020",
+      "statement": "Journey account_opened_after_the_session_ended_shows_sign_in ends the signed-in reader's session on the server, opens Account in the same page, and asserts the reader shows sign-in (#signed-out-signin) with no account details and no offline copies left.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1166 item 1",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/read.rs"
+      ],
+      "tags": [
+        "from-issue:1166"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-11-29T13:43:53.434677420Z",
+      "updated_at": "2026-11-29T13:43:53.434677420Z",
+      "seal": {
+        "by": "server",
+        "mac": "673242721d4a4314df593116bac3f256f084eebaf09df5350f83cf63b8fe6bd8"
+      }
+    },
+    {
+      "id": "CLM-3021",
+      "statement": "Journey an_offline_account_open_keeps_the_session_for_the_by_me_filter opens Account after the connection is cut (reduced view, #account-offline), goes home in the same page, and asserts the 'By me' filter still lists the signed-in user's changes, so state.session was not cleared by the offline read.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1166 item 2",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/read.rs"
+      ],
+      "tags": [
+        "from-issue:1166"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-11-29T13:43:53.434677420Z",
+      "updated_at": "2026-11-29T13:43:53.434677420Z",
+      "seal": {
+        "by": "server",
+        "mac": "1037f4f4c0161a6caa997c73465abd96e169d1ab6203a97b52b69e411ba36084"
+      }
+    },
+    {
+      "id": "CLM-3022",
+      "statement": "Each new journey fails when the matching code is broken: the signed-out journey when checkSession ignores KIND.SIGNED_OUT, and the offline journey when checkSession sets state.session = null on an offline read; both were reverted afterwards and main.js is unchanged by this PR.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1166 and brief: prove each journey is real",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/read.rs",
+        "src/http/read/js/main.js"
+      ],
+      "tags": [
+        "from-issue:1166"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-11-29T13:43:53.434677420Z",
+      "updated_at": "2026-11-29T13:43:53.434677420Z",
+      "seal": {
+        "by": "server",
+        "mac": "df54452c9dfa3fdfcdacd351db6155f91f48913bc10cba7960b09976d596268a"
+      }
+    },
+    {
+      "id": "CLM-3023",
+      "statement": "The PR changes only tests/ui_e2e/read.rs, a changelog entry and claims.json; no src/ file changes.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/read.rs"
+      ],
+      "tags": [
+        "from-issue:1166"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-11-29T13:43:53.434677420Z",
+      "updated_at": "2026-11-29T13:43:53.434677420Z",
+      "seal": {
+        "by": "server",
+        "mac": "e6ec513cb5b695cccb24b2c22b19186d9a3878ebb7c7a608ed2b8266183101f9"
       }
     }
   ]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3095,
+  "next_claim_seq": 3104,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "91f57f74b3b54575834dbcb5ad4acb2b5394bd33287ea9ee1ca1fb904d6ae967"
+    "mac": "05d56b4116708cecf2ece897a5597a29bad7ae6bcae53497136da62066b2c399"
   },
-  "next_evidence_seq": 5368,
+  "next_evidence_seq": 5382,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "f1c636b2e8ece358ebbb0456937c6a5f77004d77646ee7792157eaa05e018776"
+    "mac": "52a173fc4135e29a67dd5372440fc30ec3b0b9eed5cd07f95f5e246581010a40"
   },
   "claims": [
     {
@@ -232313,6 +232313,28 @@
             "by": "server",
             "mac": "68f06cfc46789c84ae45aa58028eab6443ec46cb99aa9c86a6b903634f658b39"
           }
+        },
+        {
+          "id": "EVD-5376",
+          "kind": "analysis",
+          "locator": "grep -n mktemp tools/agentic/*.sh at 37b0b989",
+          "summary": "At head the only mktemp calls outside expect.sh and tests are lib.sh:350 (inside agentic_cap_mktemp, now `$(trap '' INT TERM; mktemp ...)`), and callers lib.sh:468-469, watchdog.sh:164, remove-worktree.sh:91 via the helper. Registration is still one statement. The `$\\(mktemp` anchor drifted only because of the added trap text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lib.sh",
+              "lines": {
+                "start": 348,
+                "end": 354
+              },
+              "commit": "37b0b9894e0d47e848a3ea3412a274e45a9a5db9"
+            }
+          },
+          "recorded_at": "2026-11-29T17:27:03.616141030Z",
+          "seal": {
+            "by": "server",
+            "mac": "371ebf97bd9c180d59a0756cbe13cf6afc92aa2be86642e9bd26f0502955433e"
+          }
         }
       ],
       "verdicts": [
@@ -232329,13 +232351,26 @@
             "by": "server",
             "mac": "7cd93a155055e88354f538c0d665ead94b2973d83bfacb00eea9b72b00912c03"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: still holds; only the grep anchor drifted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5376"
+          ],
+          "recorded_at": "2026-11-29T17:27:06.464393510Z",
+          "seal": {
+            "by": "server",
+            "mac": "30ee4028a73d32570dd8596bd243eb6921cf35790b87cc6e5209ccf9d94ae277"
+          }
         }
       ],
       "created_at": "2026-11-28T14:26:56.685942330Z",
-      "updated_at": "2026-11-28T14:28:44.013682665Z",
+      "updated_at": "2026-11-29T17:27:06.464393510Z",
       "seal": {
         "by": "server",
-        "mac": "6d5d3a9247962e93136820977fcfc70c938cc705055761dc1acdc214d0c6e434"
+        "mac": "212df7e337fe00b386cdd266ec08d4ec6300a65e0d0ed516166715604af920fb"
       }
     },
     {
@@ -269443,6 +269478,669 @@
       "seal": {
         "by": "server",
         "mac": "f8a08e1a759ed986fd03dbb94b5cece465c9501029ba8fa98061789d5d1a0eda"
+      }
+    },
+    {
+      "id": "CLM-3095",
+      "statement": "Issue #1219 is resolved: agentic_cap_mktemp cannot leak a temp file when a group-wide INT or TERM kills its $(mktemp) subshell after file creation",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1219",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/lib.sh",
+        "tools/agentic/tests/signal-sweep.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1219"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5380",
+          "kind": "analysis",
+          "locator": "children of CLM-3095",
+          "summary": "The fix (trap in the subshell), its mutation-checked test, the widened INT and TERM sweep with printf, redirect, mktemp-failure and bounded_capture -q/-i scenarios, the changelog and the validation figures are each supported. Together they cover the issue's two requirements plus the required failing-without-fix test and changelog entry. Pre-existing and out of scope: expect.sh:35 has an unregistered mktemp.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:30:13.638886654Z",
+          "seal": {
+            "by": "server",
+            "mac": "03546abbbb29ff29152130ad1519a7edc4520c449e6cca4cbd68909ef9fcb25f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All eight children supported; they cover both requirements, the failing-without-fix test and the changelog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5380"
+          ],
+          "recorded_at": "2026-11-29T17:30:18.850864702Z",
+          "seal": {
+            "by": "server",
+            "mac": "385c455135936cbd405ebede7ad709a717783cce11a604c57c4bd9cfe3c433e2"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:25:55.794943917Z",
+      "updated_at": "2026-11-29T17:30:18.850864702Z",
+      "seal": {
+        "by": "server",
+        "mac": "b7fb2f69bd75c312869cd79d5cb56ea116c9d925591204c069b62df763155987"
+      }
+    },
+    {
+      "id": "CLM-3096",
+      "statement": "The subshell in agentic_cap_mktemp runs `trap '' INT TERM` before mktemp, so a group-wide INT or TERM cannot stop the created file's name from being printed and registered",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"the subshell in `agentic_cap_mktemp` runs `trap '' INT TERM` before `mktemp`\"",
+      "source_anchor": {
+        "path": "tools/agentic/lib.sh",
+        "lines": {
+          "start": 348,
+          "end": 354
+        },
+        "commit": "37b0b9894e0d47e848a3ea3412a274e45a9a5db9"
+      },
+      "derived_from": [
+        "CLM-3095"
+      ],
+      "artifacts": [
+        "tools/agentic/lib.sh"
+      ],
+      "tags": [
+        "from-issue:1219"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5368",
+          "kind": "inspection",
+          "locator": "tools/agentic/lib.sh:348-354",
+          "summary": "Line 350 is agentic_cap_files+=(\"$(trap '' INT TERM; mktemp \"$2\")\"). Other mktemp callers of agentic_cap_mktemp (lib.sh:468-469, watchdog.sh:164, remove-worktree.sh:91) all go through it; expect.sh:35 uses a bare mktemp with no registration (pre-existing, no cleanup trap at all).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lib.sh",
+              "lines": {
+                "start": 348,
+                "end": 354
+              },
+              "commit": "37b0b9894e0d47e848a3ea3412a274e45a9a5db9"
+            }
+          },
+          "recorded_at": "2026-11-29T17:26:18.852737234Z",
+          "seal": {
+            "by": "server",
+            "mac": "9681fc00d1736c8dae3b95b32b5c674e765af3adf092d853ecb0194916f818ff"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code at lib.sh:350 has the trap; mutation test (CLM-3097) shows it is load-bearing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5368"
+          ],
+          "recorded_at": "2026-11-29T17:26:40.419522415Z",
+          "seal": {
+            "by": "server",
+            "mac": "0206e82b103ad323f4e0c9391e7873b27661a077b1b405e3a7fc122c1ccd8a5d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:25:55.794943917Z",
+      "updated_at": "2026-11-29T17:26:40.419522415Z",
+      "seal": {
+        "by": "server",
+        "mac": "7b969d5f72c077075320ddb68ae2915ae1c7b81d7af094de5492373e6a57abd5"
+      }
+    },
+    {
+      "id": "CLM-3097",
+      "statement": "The new test test_a_group_wide_signal_does_not_leak_the_file_mktemp_just_made exists, passes on head, and fails with 'INT left a temp file' when `trap '' INT TERM` is removed from lib.sh",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"Mutation check: with `trap '' INT TERM` removed, the new test fails (`INT left a temp file`); restored, it passes.\"",
+      "derived_from": [
+        "CLM-3095"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1219"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5369",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_a_group_wide (head), then lib.sh with `trap '' INT TERM; ` removed",
+          "summary": "On head: 1 passed, 0 failed. With the trap removed via sed: FAIL 'INT left a temp file: agentic-call.9LQ8WL' (rc=130, handler ran). lib.sh restored by git checkout; tree clean. Test reads stub mktemp that creates the file, kills its process group, then prints; asserts handler, rc 130/143 and empty TMPDIR.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1456,
+                "end": 1477
+              },
+              "commit": "37b0b9894e0d47e848a3ea3412a274e45a9a5db9"
+            }
+          },
+          "recorded_at": "2026-11-29T17:26:19.021848638Z",
+          "seal": {
+            "by": "server",
+            "mac": "3931474d9e3206abc42627fa51ed1e24c6e342117a831f3d274fef10e4cadd86"
+          }
+        },
+        {
+          "id": "EVD-5381",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_a_group_wide at ef0f80f7",
+          "summary": "At ef0f80f7 the test still passes (1 passed, 0 failed). The new commit only adds two shellcheck-disable comment lines in the test (diff 37b0b989..ef0f80f7: run.sh +2); lib.sh is unchanged, so the earlier mutation result stands.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1456,
+                "end": 1479
+              },
+              "commit": "ef0f80f7fd6c466091ccdbce5fee9e7dc7d69f61"
+            }
+          },
+          "recorded_at": "2026-11-29T17:30:30.502428103Z",
+          "seal": {
+            "by": "server",
+            "mac": "6690edd636660f87e682e0bf44828a72b2b8ed42675dd6524d20f60c4ca4e1ed"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reproduced: passes on head, fails with the exact message when the trap is removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5369"
+          ],
+          "recorded_at": "2026-11-29T17:26:40.582280130Z",
+          "seal": {
+            "by": "server",
+            "mac": "804b87801ae210fb7b3ce38591e9809744d4253e4c1e1ac4232dcf0c33861743"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at ef0f80f7: the new commit adds comment lines only, and the test passes; the mutation evidence EVD-5369 stands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5381",
+            "EVD-5369"
+          ],
+          "recorded_at": "2026-11-29T17:30:34.676222948Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbf51cb7a4d97d7ee0aea051c9b7e9bec8e29c18cfb98ef6f13f3992088098f0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:25:55.794943917Z",
+      "updated_at": "2026-11-29T17:30:34.676222948Z",
+      "seal": {
+        "by": "server",
+        "mac": "4d1c59140367cd2964d962a943308fb34c829261dd7f035fe8c51e23935b6263"
+      }
+    },
+    {
+      "id": "CLM-3098",
+      "statement": "The signal sweep runs every scenario with INT as well as TERM, as four tests (two sweep functions times two signals), 4 passed in about 12 s wall in parallel",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"run once per signal ... as four tests\"; \"12.1 s wall for all four together\"; Manual Test Plan: `run.sh before_any_statement` -> 4 sweep tests pass",
+      "derived_from": [
+        "CLM-3095"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh",
+        "tools/agentic/tests/signal-sweep.sh"
+      ],
+      "tags": [
+        "from-issue:1219"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5370",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh before_any_statement",
+          "summary": "4 passed, 0 failed (jobs: 4): TERM captures 11971 ms, TERM bounded_and_clean 7781 ms, INT captures 11957 ms, INT bounded_and_clean 7765 ms; wall 11.99 s. Matches PR's 12.1 s / 12.0 s / 7.7 s.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:26:19.182999438Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8dfcc867b7b2f73778b736ce33c551723c88179641210ae6e863b42813e65f9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Four tests pass in 11.99 s wall, matching the stated numbers.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5370"
+          ],
+          "recorded_at": "2026-11-29T17:26:40.743108500Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8270b4bfa6860ae0d374cf29f74bd8d9da35da5ac6c88d86830db62d51ef9d1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:25:55.794943917Z",
+      "updated_at": "2026-11-29T17:26:40.743108500Z",
+      "seal": {
+        "by": "server",
+        "mac": "c08495a23cc51b735539f90bae8af8fe25f2cd7d56c4b88cb2de09ac211705a5"
+      }
+    },
+    {
+      "id": "CLM-3099",
+      "statement": "signal-sweep.sh wraps printf (a printf -v is not counted) and reports post-signal statements with a bare redirect; with an unguarded printf and `: >\"$cap_out\"` added to agentic_run_captured_steps the INT sweep fails and reports both",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"With an unguarded `printf` and `: >\"$cap_out\"` added to `agentic_run_captured_steps`, the INT sweep fails and reports both.\"",
+      "derived_from": [
+        "CLM-3095"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/signal-sweep.sh"
+      ],
+      "tags": [
+        "from-issue:1219"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5371",
+          "kind": "test",
+          "locator": "sed-injected `printf x; : >\\\"$cap_out\\\"; cat` in agentic_run_captured_steps, then run.sh an_int_before_any_statement_lets_only_that_statement_run",
+          "summary": "INT sweep FAILED, listing 'redirect agentic_run_captured_steps' after the injection points (signal landing before the printf and before the redirect). The printf itself is not listed as a leftover in my combined one-line mutation because the signal lands before it (allowed by design); printf wrapper at signal-sweep.sh:69-73 and printf -v exclusion verified by reading. Lib restored.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/signal-sweep.sh",
+              "lines": {
+                "start": 69,
+                "end": 103
+              },
+              "commit": "37b0b9894e0d47e848a3ea3412a274e45a9a5db9"
+            }
+          },
+          "recorded_at": "2026-11-29T17:26:19.350517208Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bd28154cd8b2641e04383f3469be91e0afe9c35d3b77793abcc89920edff6e9"
+          }
+        },
+        {
+          "id": "EVD-5377",
+          "kind": "test",
+          "locator": "two-line mutation after `cat -- \"$cap_out\"` at ef0f80f7, then run.sh an_int_before_any_statement_lets_only_that_statement_run",
+          "summary": "With `printf '%s' x >/dev/null` and `: >\"$cap_out\"` on separate lines, the INT sweep FAILED and listed 'printf agentic_run_captured_steps' and 'redirect agentic_run_captured_steps' as statements that ran after the signal. Lib restored; tree clean.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:29:49.069209913Z",
+          "seal": {
+            "by": "server",
+            "mac": "db6e8836da055e473022917922c241d68a1ed3187f3b9ab002dcdf3e25df55d1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The sweep fails and reports the redirect for an injected bare redirect; printf wrapper and -v exclusion read in the code. Wording 'reports both' not reproduced literally with my one-line variant (printf there is the injected statement), but the mechanism is confirmed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5371"
+          ],
+          "recorded_at": "2026-11-29T17:26:40.902199605Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d34ca3250e7364589e08ae53cff2004dbd7d3f3e2b41376322505bc1eb2f2a5"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The two-line mutation makes the INT sweep fail and list both the printf and the redirect, as the PR says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5377",
+            "EVD-5371"
+          ],
+          "recorded_at": "2026-11-29T17:30:13.477619930Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2510596f4c36fbc4625baa14cd11d0a80650302bbbb17e273ea7f7bd6f74293"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:25:55.794943917Z",
+      "updated_at": "2026-11-29T17:30:13.477619930Z",
+      "seal": {
+        "by": "server",
+        "mac": "6a5d0627b350bbf196542a755c36c1fd150914b5de2803cc4da0604d24c149ca"
+      }
+    },
+    {
+      "id": "CLM-3100",
+      "statement": "The sweep adds scenarios for mktemp failing (three helpers), bounded_capture -q, and bounded_capture -i",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"New scenarios: `mktemp` failing (three helpers), `bounded_capture -q`, `bounded_capture -i`.\"",
+      "derived_from": [
+        "CLM-3095"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1219"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5372",
+          "kind": "inspection",
+          "locator": "tools/agentic/tests/run.sh sweep_captures / sweep_bounded_and_clean",
+          "summary": "sweep_captures adds `bounded_capture -q result $left` and `bounded_capture -i $fx/stdin result cat`; sweep_bounded_and_clean adds a stub mktemp exiting 1 and sweeps agentic_run_captured_steps, bounded_capture_steps, clean_build_output_steps (three helpers). Both run in the 4 passing sweep tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1373,
+                "end": 1432
+              },
+              "commit": "37b0b9894e0d47e848a3ea3412a274e45a9a5db9"
+            }
+          },
+          "recorded_at": "2026-11-29T17:26:19.514740827Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bb8a478bf2c100db620db00eafa407cab17525eff953df71354c3acb103d67a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Scenarios present in code and run in passing sweeps.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5372"
+          ],
+          "recorded_at": "2026-11-29T17:26:41.063163315Z",
+          "seal": {
+            "by": "server",
+            "mac": "e49e32d024bee3cf05e4fc9ba3c2ebce742285327a49fab6e48b0f3359537e29"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:25:55.794943917Z",
+      "updated_at": "2026-11-29T17:26:41.063163315Z",
+      "seal": {
+        "by": "server",
+        "mac": "e5e5ac6335c1f8eea1e99880b2bb50490b8c54b32170ea8df1f9f7267ed17874"
+      }
+    },
+    {
+      "id": "CLM-3101",
+      "statement": "The callers agentic_run_captured, bounded_capture and clean_build_output_steps are unchanged and the diff touches only tools/agentic and changelog/",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"Callers ... are unchanged\"; \"nothing outside `tools/agentic` and `changelog/` changed\"",
+      "derived_from": [
+        "CLM-3095"
+      ],
+      "artifacts": [
+        "tools/agentic/lib.sh"
+      ],
+      "tags": [
+        "from-issue:1219"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5373",
+          "kind": "analysis",
+          "locator": "git diff --stat 1bcf4de0..HEAD",
+          "summary": "Five files, all under tools/agentic/ or changelog/. Only non-test hunk in lib.sh is the comment plus the one-line trap in agentic_cap_mktemp; watchdog.sh and remove-worktree.sh are untouched.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:26:19.676247319Z",
+          "seal": {
+            "by": "server",
+            "mac": "d85c26638aeddca9b8eaf7e5cb169c9f67f56364ade7c181c89f8e18da37909b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff stat shows only tools/agentic and changelog files; callers untouched.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5373"
+          ],
+          "recorded_at": "2026-11-29T17:26:41.226192371Z",
+          "seal": {
+            "by": "server",
+            "mac": "fed9fec36a0e4d3140aeba8eec5d11aed4836a7e9df51ef7e8d0745fdb0b3367"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:25:55.794943917Z",
+      "updated_at": "2026-11-29T17:26:41.226192371Z",
+      "seal": {
+        "by": "server",
+        "mac": "d637dc817e41a456c3692c202933ddc23283ddac0c41800e0f94d539ca1cebfb"
+      }
+    },
+    {
+      "id": "CLM-3102",
+      "statement": "A changelog entry changelog/20261129T172110Z-issue-1219-int-mktemp-leak.md exists",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1219 requirements: a changelog/ entry",
+      "derived_from": [
+        "CLM-3095"
+      ],
+      "artifacts": [
+        "changelog/20261129T172110Z-issue-1219-int-mktemp-leak.md"
+      ],
+      "tags": [
+        "from-issue:1219"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5374",
+          "kind": "inspection",
+          "locator": "changelog/20261129T172110Z-issue-1219-int-mktemp-leak.md",
+          "summary": "File present in the diff (54 lines), describing cause and fix.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T172110Z-issue-1219-int-mktemp-leak.md",
+              "lines": {
+                "start": 1,
+                "end": 12
+              },
+              "commit": "37b0b9894e0d47e848a3ea3412a274e45a9a5db9"
+            }
+          },
+          "recorded_at": "2026-11-29T17:26:19.843807899Z",
+          "seal": {
+            "by": "server",
+            "mac": "edb0ec9a91c249cbf6896eb14fa734be6e78321ad019b73b837107d5767a6268"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File exists in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5374"
+          ],
+          "recorded_at": "2026-11-29T17:26:41.389438178Z",
+          "seal": {
+            "by": "server",
+            "mac": "6726b086b464753a923f2a0544df53619845b8c3471ff5db3feb84683bcb5ac9"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:25:55.794943917Z",
+      "updated_at": "2026-11-29T17:26:41.389438178Z",
+      "seal": {
+        "by": "server",
+        "mac": "304b43de19274f629b73c0e1a99f16038b95babbe47876ad628c2fa645bad2fa"
+      }
+    },
+    {
+      "id": "CLM-3103",
+      "statement": "The full tools/agentic/tests/run.sh suite gives 194 passed, 0 failed in 72 s; gate.sh fmt and lint exit 0; shellcheck shows no new findings",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation section: \"194 passed, 0 failed, no FLAKY lines, 72 s\"",
+      "derived_from": [
+        "CLM-3095"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1219"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5375",
+          "kind": "other",
+          "locator": "not rerun: full run.sh, gate.sh fmt/lint",
+          "summary": "Instructed not to run the full suite; only the 5 relevant tests (1 + 4) were run and passed. shellcheck -x on the three scripts prints 32 'In' blocks on head, with no base comparison made, so 'no new findings' is unchecked.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T17:26:20.004476618Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bb189fd2824d5275f7d16a85367956ad50eb5f59ce65c7672082ecb3381bae1"
+          }
+        },
+        {
+          "id": "EVD-5378",
+          "kind": "test",
+          "locator": "shellcheck -x tools/agentic/*.sh tools/agentic/tests/*.sh | grep -c '^In' at 1bcf4de0 and ef0f80f7; gate.sh fmt at ef0f80f7",
+          "summary": "Reproduced myself: shellcheck finding blocks 31 at base and 31 at head ef0f80f7 (no new findings); `tools/agentic/gate.sh fmt` exit 0. Not rerun by me: the full suite and lint.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:29:49.236239004Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b5f34feba8652b914878771391298df44e3bc31eb2e0dd10a8cf7e4049c63e7"
+          }
+        },
+        {
+          "id": "EVD-5379",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1219/target/i1219-logs/{suite2,fmt,lint}.log",
+          "summary": "Producer's logs, read not reproduced: suite2.log has '194 passed, 0 failed (jobs: 4)' and no FLAKY lines; fmt.log ends 'gate.sh: fmt ran 2 s (exit 0)'; lint.log ends 'gate.sh: lint ... ran 88 s (exit 0)'. The 72 s figure is the suite footer's real time (1m12.327s). The logs do not show which head they ran on.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T17:29:49.399921695Z",
+          "seal": {
+            "by": "server",
+            "mac": "121bbf4c23621c594ff10b3e94bee9c9f609862c2b4d45a19a3ff2c29ec35cdc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The full suite and gates were not rerun by instruction; shellcheck had no base comparison. Fix: the author reruns tools/agentic/tests/run.sh in full, gate.sh fmt and lint, and compares shellcheck -x output on base and head, then reports the counts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5375"
+          ],
+          "recorded_at": "2026-11-29T17:26:41.549260545Z",
+          "seal": {
+            "by": "server",
+            "mac": "117a8e7aa8c7f01bd42f40d0597de7e7ac2ea9f1012f219a22b19d8e455a0cb5"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At ef0f80f7 I reproduced the shellcheck count (31 base, 31 head) and gate.sh fmt exit 0, and the five relevant tests pass. The 194 passed/0 failed suite and the lint exit 0 rest on the producer's logs only, which show those figures with no FLAKY lines. Accepted as supported on that basis.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5378",
+            "EVD-5379"
+          ],
+          "recorded_at": "2026-11-29T17:30:13.314321452Z",
+          "seal": {
+            "by": "server",
+            "mac": "9cdfccddd76d6acc36e26f12e722ade20b52cc87a0ad136c4476477da12065e9"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T17:25:55.794943917Z",
+      "updated_at": "2026-11-29T17:30:13.314321452Z",
+      "seal": {
+        "by": "server",
+        "mac": "0557acd3683696d57e81f3478f4d6ae25f29ddc6c5891873a6d47e07e52df5e7"
       }
     }
   ]

@@ -103,13 +103,15 @@ esac
 # reads or runs, as git pathspecs: the one list the docs point to (#1135). The
 # suite copies the justfile, release.toml, scripts/release.py,
 # scripts/release-prepare.sh, scripts/release-ship.sh and docs/operations.md into
-# a fixture repository and runs the justfile's recipes there. It stubs
+# a fixture repository, reads the package version from Cargo.toml to rewrite the
+# copied guide, and runs the justfile's recipes there. It stubs
 # scripts/test-pg.sh, scripts/test-redis.sh and scripts/check-js.sh, so changes
 # to those files cannot break it (a change to how the justfile calls them can,
 # and that is the justfile).
 release_paths=(
     justfile
     release.toml
+    Cargo.toml
     docs/operations.md
     'scripts/release*'
     scripts/test_release.py
@@ -120,14 +122,20 @@ release_paths=(
 # git cannot list the changes, it says so and runs the suite. Sets
 # release_reason to the line gate.sh prints.
 release_suite_needed() {
-    local base changed untracked
+    local top base changed untracked
+    # The pathspecs are relative to the repository root, whatever the caller's
+    # directory (just finds the justfile from a subdirectory too).
+    if ! top=$(git rev-parse --show-toplevel 2>/dev/null) || [ -z "$top" ]; then
+        release_reason="not in a git work tree, so running it to be safe"
+        return 0
+    fi
     if ! base=$(git merge-base HEAD origin/main 2>/dev/null) || [ -z "$base" ]; then
         release_reason="no merge base with origin/main, so running it to be safe"
         return 0
     fi
     # Committed, staged and unstaged changes against the merge base, then new files.
-    if ! changed=$(git diff --name-only "$base" -- "${release_paths[@]}" 2>/dev/null) \
-        || ! untracked=$(git ls-files --others --exclude-standard -- "${release_paths[@]}" 2>/dev/null); then
+    if ! changed=$(git -C "$top" diff --name-only "$base" -- "${release_paths[@]}" 2>/dev/null) \
+        || ! untracked=$(git -C "$top" ls-files --others --exclude-standard -- "${release_paths[@]}" 2>/dev/null); then
         release_reason="git could not list the changes, so running it to be safe"
         return 0
     fi
@@ -135,7 +143,7 @@ release_suite_needed() {
         release_reason="the change touches $(printf '%s\n%s\n' "$changed" "$untracked" | sed '/^$/d' | head -n 1)"
         return 0
     fi
-    release_reason="no justfile, release or operations guide change against origin/main"
+    release_reason="no justfile, Cargo.toml, release or operations guide change against origin/main"
     return 1
 }
 

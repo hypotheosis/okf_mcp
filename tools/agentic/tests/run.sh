@@ -2024,6 +2024,30 @@ test_gate_test_runs_the_release_suite_when_the_justfile_is_touched() {
         || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
 }
 
+test_gate_test_runs_the_release_suite_when_cargo_toml_is_touched() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo Cargo.toml
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "the change touches Cargo.toml"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
+# The pathspecs are relative to the repository root, not the caller's directory.
+test_gate_test_finds_a_root_justfile_change_from_a_subdirectory() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo justfile
+    mkdir -p "$repo/scripts"
+    out=$(cd "$repo/scripts" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "the change touches justfile"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
 test_gate_test_runs_the_release_suite_for_a_new_untracked_release_script() {
     new_fixtures; fake_just_logging 'exit 0'
     mkdir -p "$repo/scripts"; : >"$repo/scripts/release-extra.sh"
@@ -2040,7 +2064,7 @@ test_gate_test_skips_the_release_suite_when_nothing_it_reads_changed() {
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
     rc=$?
     want_rc 0
-    want_out "gate.sh: skipping the release suite: no justfile, release or operations guide change"
+    want_out "gate.sh: skipping the release suite: no justfile, Cargo.toml, release or operations guide change"
     [ "$(cat "$fx/recipes")" = test ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test"
 }
 

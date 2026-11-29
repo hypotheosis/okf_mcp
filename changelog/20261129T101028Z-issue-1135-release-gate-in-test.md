@@ -4,7 +4,7 @@
 - `gate.sh test` runs `just test-release` first (no lock, bounded by
   `AGENTIC_TIMEOUT_RELEASE`, default 5m) when the change against the merge
   base with `origin/main`, or an untracked file, touches one of `release_paths`:
-  `justfile`, `release.toml`, `docs/operations.md`, `scripts/release*` and
+  `justfile`, `Cargo.toml` (the suite reads the package version from it), `release.toml`, `docs/operations.md`, `scripts/release*` and
   `scripts/test_release.py`. The list lives in `gate.sh` and the
   docs point to it. A failing suite fails the gate (its exit status, 124 for a
   timeout) before the long run starts. `gate.sh` prints one line saying the
@@ -13,10 +13,14 @@
   fails, the suite runs.
 - `tools/agentic/brief-common.md` lists `gate.sh release` and explains the
   automatic run; AGENTS.md and `tools/agentic/README.md` mention it.
-- Six tests in `tools/agentic/tests/run.sh`: a touched justfile runs the suite
+- Nine tests in `tools/agentic/tests/run.sh`: a touched justfile runs the suite
   before `test`; a new untracked `scripts/release-*` file runs it; an untouched
-  tree skips it; a failing suite fails `test` and `test` does not run; a
-  missing merge base runs it; `lint` never runs it.
+  tree skips it; a touched `Cargo.toml` runs it; a root justfile change
+  is found when `gate.sh test` runs from a subdirectory; a failing suite fails
+  `test` and `test` does not run; a suite that hangs ends in exit 124 without
+  starting `test`; a missing merge base runs it; `lint` never runs it.
+- Both git listings run from the repository root (`git -C <top>`), so the
+  pathspecs do not depend on the caller's directory.
 
 ## Changed
 - `gate.sh`'s limit parsing is one function, `limit_seconds`, used for the

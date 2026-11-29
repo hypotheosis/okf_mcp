@@ -423,10 +423,32 @@ async fn the_backfill_statements_read_the_partial_index_of_unset_revisions() {
     let probe = plan_of(revision_users::NEXT_KEYS_SQL, 2).await;
     let update = plan_of(revision_users::SET_BATCH_SQL, 4).await;
 
+    let assigned = {
+        let mut tx = db.pool.begin().await.unwrap();
+        sqlx::query("SET LOCAL enable_seqscan = off")
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        let explain = sqlx::AssertSqlSafe(format!("EXPLAIN {}", revision_users::ASSIGNED_SQL));
+        let rows: Vec<String> = sqlx::query_scalar(explain)
+            .bind(vec!["k-1".to_string()])
+            .fetch_all(&mut *tx)
+            .await
+            .unwrap();
+        tx.rollback().await.unwrap();
+        rows.join("\n")
+    };
+
     // Assert: both read `revisions_changeset_unset`, not the changeset index
     // of every revision.
     assert!(probe.contains("revisions_changeset_unset"), "{probe}");
     assert!(update.contains("revisions_changeset_unset"), "{update}");
+    // And the assignment lookup reads the partial index on the account
+    // database's audit log.
+    assert!(
+        assigned.contains("audit_entries_key_assigned"),
+        "{assigned}"
+    );
 }
 
 fn hours_ago(hours: i64) -> DateTime<Utc> {

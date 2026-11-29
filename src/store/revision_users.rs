@@ -33,13 +33,16 @@
 //! name existed or before the key was given to its current user, one older
 //! than the audit log) keep their entries, so their changesets'
 //! key ids are resolved again against the account database each day, 200
-//! at a time. That is one small read of `api_keys` and `users` per round and
-//! no write; remembering which ids are permanently unresolvable would need a
+//! at a time. Per round that is a read of `api_keys`, of the keys'
+//! `key.user_assigned` audit entries (through the partial index of accounts
+//! migration 0046), of the oldest audit entry, and of `users` for session
+//! names, and no write; remembering which ids are permanently unresolvable would need a
 //! marker per changeset and is not built. A deleted key is not asked about
 //! at all once its store cleanup has cleared `changesets.key_id`.
 //!
 //! A key id that resolves to nothing (the key or its user was deleted, the
-//! name is unknown) is left alone: the revision keeps a null `user_id`, and
+//! name is unknown, or the audit log is empty so the key's history cannot
+//! be shown) is left alone: the revision keeps a null `user_id`, and
 //! nothing is guessed. A revision with no changeset (an import) also stays
 //! null.
 //!
@@ -111,6 +114,15 @@ pub(crate) const SET_BATCH_SQL: &str = "UPDATE catalog.revisions r SET user_id =
               JOIN catalog.changesets c ON c.id = v.changeset_id \
              WHERE c.key_id = $1 AND v.user_id IS NULL \
                AND v.created_at >= $4 LIMIT $3)";
+
+/// The statement behind the assignment lookup in [`resolve`]: `$1` the key
+/// ids; for each, the time of its last `key.user_assigned` audit entry. It
+/// reads the partial index `audit_entries_key_assigned` (accounts migration
+/// 0046), not the whole log.
+pub(crate) const ASSIGNED_SQL: &str = "SELECT c.credential_id, max(e.at) FROM audit_entries e \
+       JOIN audit_credentials c ON c.id = e.target_credential_ref \
+      WHERE e.action = 'key.user_assigned' AND c.credential_id = ANY($1) \
+      GROUP BY c.credential_id";
 
 /// The next (up to `limit`) key ids after `after`, in order, whose
 /// changesets have a revision with no user.
@@ -234,17 +246,12 @@ async fn resolve(
             let ids: Vec<&str> = held.iter().map(|(id, _)| id.as_str()).collect();
             // The last assignment of each key (an index on `target_credential_ref`
             // for these entries: accounts migration 0046).
-            let assigned: HashMap<String, DateTime<Utc>> = sqlx::query_as(
-                "SELECT c.credential_id, max(e.at) FROM audit_entries e \
-                   JOIN audit_credentials c ON c.id = e.target_credential_ref \
-                  WHERE e.action = 'key.user_assigned' AND c.credential_id = ANY($1) \
-                  GROUP BY c.credential_id",
-            )
-            .bind(&ids)
-            .fetch_all(accounts.executor())
-            .await?
-            .into_iter()
-            .collect();
+            let assigned: HashMap<String, DateTime<Utc>> = sqlx::query_as(ASSIGNED_SQL)
+                .bind(&ids)
+                .fetch_all(accounts.executor())
+                .await?
+                .into_iter()
+                .collect();
             let oldest: Option<DateTime<Utc>> =
                 sqlx::query_scalar("SELECT min(at) FROM audit_entries")
                     .fetch_one(accounts.executor())

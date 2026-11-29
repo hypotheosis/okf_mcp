@@ -7,8 +7,9 @@
 - `OkfError::RevisionNotFound { path, revision }` (`src/error.rs`) replaces the `NotFound` that
   `revert` built for a revision a path never had. It still answers as kind `NotFound`, status
   404, with the same message and `path` text, but the hint is added to `OkfError::NotFound`
-  only, so it never reaches a revision. `NotFound`'s doc comment now says its subject is
-  always a document path.
+  only, so it never reaches a revision. `NotFound`'s doc comment now says its subject is a
+  document path for catalog document operations and the write tools, and names the other
+  subjects the variant has outside them.
 
 ## Unchanged
 - A missing or foreign changeset handle is `UnknownChangeset` (never `NotFound`), so it never

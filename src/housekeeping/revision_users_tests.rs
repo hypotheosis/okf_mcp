@@ -1,0 +1,314 @@
+//! The revision-user backfill (issue #1054) on stores of their own: what it
+//! fills, what it leaves null, that a rerun changes nothing, that its
+//! batches are bounded, and that an unreachable store is skipped.
+//!
+//! The stores are `host` stores on databases of their own
+//! (`TestDb::extra_store_database`), so the tests mean the same in both
+//! `OKF_TEST_STORE` modes.
+
+use std::sync::Arc;
+
+use super::*;
+use crate::clock::SystemClock;
+use crate::config::Config;
+use crate::db::pg_support::TestDb;
+use crate::db::{test_db, TEST_USER};
+use crate::invalidate::store_feed_tests::{add_store, catalog_on};
+use crate::labels::DisplayName;
+use crate::mcp::testing::local_metrics;
+use crate::store::audit::AuditActor;
+use crate::store::revision_users::{backfill, Batch, Report};
+use crate::store::users::{self, NewUser};
+
+/// An app over the test's account database.
+async fn app(db: &TestDb) -> Arc<App> {
+    let (_provider, metrics, _registry) = local_metrics();
+    let pool = crate::db::connect(&db.url, 5).await.unwrap();
+    App::load_with_metrics(pool, Config::default(), Arc::new(SystemClock), metrics)
+        .await
+        .unwrap()
+}
+
+fn store(name: &str) -> StoreName {
+    StoreName::parse(name).unwrap()
+}
+
+/// The id of the user called `name`.
+async fn user_id(pool: &sqlx::PgPool, name: &str) -> String {
+    sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+        .bind(name)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+/// Gives key `key` (a legacy key with no owner) to the user `owner`.
+async fn key_of(pool: &sqlx::PgPool, key: &str, owner: &str) {
+    keys::insert_legacy_test_key(pool, key, keys::Access::Write, key, Utc::now()).await;
+    sqlx::query("UPDATE api_keys SET user_id = $1 WHERE id = $2")
+        .bind(owner)
+        .bind(key)
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+/// Publishes (by SQL) one revision per path in `paths` on `catalog_id`,
+/// through one changeset of key id `key_id` (`None`: no changeset, as an
+/// import), each with `person` already recorded when given.
+async fn revisions(
+    db: &CatalogDb,
+    catalog_id: i64,
+    key_id: Option<&str>,
+    paths: &[&str],
+    person: Option<&str>,
+) {
+    let changeset: Option<i64> = match key_id {
+        None => None,
+        Some(key) => Some(
+            sqlx::query_scalar(
+                "INSERT INTO catalog.changesets (catalog_id, key_id, actor, state, created_at, \
+                 updated_at) VALUES ($1, $2, 'a', 'published', now(), now()) RETURNING id",
+            )
+            .bind(catalog_id)
+            .bind(key)
+            .fetch_one(db.executor())
+            .await
+            .unwrap(),
+        ),
+    };
+    for path in paths {
+        sqlx::query(
+            "INSERT INTO catalog.revisions (catalog_id, path, revision, op, executable, actor, \
+             changeset_id, message, created_at, user_id) \
+             VALUES ($1, $2, 1, 'create', false, 'a', $3, 'm', now(), $4)",
+        )
+        .bind(catalog_id)
+        .bind(path)
+        .bind(changeset)
+        .bind(person)
+        .execute(db.executor())
+        .await
+        .unwrap();
+    }
+}
+
+/// `(path, user_id)` of the revisions this test inserted (not the
+/// catalog's own import), by path.
+async fn people(db: &CatalogDb, catalog_id: i64) -> Vec<(String, Option<String>)> {
+    sqlx::query_as(
+        "SELECT path, user_id FROM catalog.revisions \
+         WHERE catalog_id = $1 AND path LIKE 'rev-%' ORDER BY path",
+    )
+    .bind(catalog_id)
+    .fetch_all(db.executor())
+    .await
+    .unwrap()
+}
+
+/// A second store holding a catalog, and its handle.
+async fn second_store(db: &TestDb, app: &App) -> (CatalogDb, i64) {
+    let name = store("shared-1");
+    add_store(db, name.as_str()).await;
+    let catalog = catalog_on(app.stores(), &db.pool, "elsewhere", Some(&name)).await;
+    (app.stores().get(&name).await.unwrap(), catalog.id)
+}
+
+fn some(id: &str) -> Option<String> {
+    Some(id.to_string())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_non_main_stores_revisions_get_the_user_of_their_key() {
+    // Arrange: key `k-alice` is alice's, `k-orphan` has no user, `k-gone`
+    // is no key at all; the store is not `main`, so 0004 never saw it.
+    let db = test_db().await;
+    let app = app(&db).await;
+    let (other, catalog) = second_store(&db, &app).await;
+    let alice = user_id(&db.pool, TEST_USER).await;
+    key_of(&db.pool, "k-alice", &alice).await;
+    keys::insert_legacy_test_key(&db.pool, "k-orphan", keys::Access::Write, "o", Utc::now()).await;
+    revisions(&other, catalog, Some("k-alice"), &["rev-a", "rev-b"], None).await;
+    revisions(&other, catalog, Some("k-orphan"), &["rev-c"], None).await;
+    revisions(&other, catalog, Some("k-gone"), &["rev-d"], None).await;
+    revisions(&other, catalog, None, &["rev-e"], None).await;
+    revisions(
+        &other,
+        catalog,
+        Some("k-alice"),
+        &["rev-f"],
+        Some("someone-else"),
+    )
+    .await;
+
+    // Act
+    let report = backfill(&other, app.accounts(), revision_users::BATCH, LIMITS)
+        .await
+        .unwrap();
+
+    // Assert: only alice's unset revisions changed.
+    assert_eq!(
+        report,
+        Report {
+            updated: 2,
+            batches: 1
+        }
+    );
+    assert_eq!(
+        people(&other, catalog).await,
+        [
+            ("rev-a".to_string(), some(&alice)),
+            ("rev-b".to_string(), some(&alice)),
+            ("rev-c".to_string(), None),
+            ("rev-d".to_string(), None),
+            ("rev-e".to_string(), None),
+            ("rev-f".to_string(), some("someone-else")),
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_console_session_resolves_by_name_and_an_unknown_name_stays_null() {
+    // Arrange: `session:test-user` and `session:bob` name users that exist;
+    // `session:nobody` names none; a user with a name that merely starts the
+    // same as another's is not matched by prefix.
+    let db = test_db().await;
+    let app = app(&db).await;
+    let (other, catalog) = second_store(&db, &app).await;
+    users::create(
+        &db.pool,
+        &NewUser {
+            name: "bob",
+            display_name: &DisplayName::default(),
+        },
+        &AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .unwrap();
+    let alice = user_id(&db.pool, TEST_USER).await;
+    let bob = user_id(&db.pool, "bob").await;
+    revisions(&other, catalog, Some("session:test-user"), &["rev-a"], None).await;
+    revisions(&other, catalog, Some("session:bob"), &["rev-b"], None).await;
+    revisions(&other, catalog, Some("session:nobody"), &["rev-c"], None).await;
+    revisions(&other, catalog, Some("session:bo"), &["rev-d"], None).await;
+    revisions(&other, catalog, Some("session:"), &["rev-e"], None).await;
+
+    // Act
+    backfill(&other, app.accounts(), revision_users::BATCH, LIMITS)
+        .await
+        .unwrap();
+
+    // Assert
+    assert_eq!(
+        people(&other, catalog).await,
+        [
+            ("rev-a".to_string(), some(&alice)),
+            ("rev-b".to_string(), some(&bob)),
+            ("rev-c".to_string(), None),
+            ("rev-d".to_string(), None),
+            ("rev-e".to_string(), None),
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_second_run_changes_nothing() {
+    // Arrange: one run has filled what it can.
+    let db = test_db().await;
+    let app = app(&db).await;
+    let (other, catalog) = second_store(&db, &app).await;
+    let alice = user_id(&db.pool, TEST_USER).await;
+    key_of(&db.pool, "k-alice", &alice).await;
+    revisions(&other, catalog, Some("k-alice"), &["rev-a"], None).await;
+    revisions(&other, catalog, Some("session:nobody"), &["rev-b"], None).await;
+    backfill(&other, app.accounts(), revision_users::BATCH, LIMITS)
+        .await
+        .unwrap();
+    let once = people(&other, catalog).await;
+
+    // Act
+    let again = backfill(&other, app.accounts(), revision_users::BATCH, LIMITS)
+        .await
+        .unwrap();
+
+    // Assert
+    assert_eq!(again, Report::default());
+    assert_eq!(people(&other, catalog).await, once);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn batches_are_bounded_by_rows_and_keys() {
+    // Arrange: five revisions of one key and one of another, two keys per
+    // round and two revisions per statement.
+    let db = test_db().await;
+    let app = app(&db).await;
+    let (other, catalog) = second_store(&db, &app).await;
+    let alice = user_id(&db.pool, TEST_USER).await;
+    key_of(&db.pool, "k-1", &alice).await;
+    key_of(&db.pool, "k-2", &alice).await;
+    key_of(&db.pool, "k-3", &alice).await;
+    revisions(
+        &other,
+        catalog,
+        Some("k-1"),
+        &["rev-1", "rev-2", "rev-3", "rev-4", "rev-5"],
+        None,
+    )
+    .await;
+    revisions(&other, catalog, Some("k-2"), &["rev-6"], None).await;
+    revisions(&other, catalog, Some("k-3"), &["rev-7"], None).await;
+
+    // Act
+    let report = backfill(&other, app.accounts(), Batch { keys: 2, rows: 2 }, LIMITS)
+        .await
+        .unwrap();
+
+    // Assert: 2 + 2 + 1 for the first key, then one each: no statement set
+    // more than two revisions, and every revision was reached across the
+    // rounds of two keys.
+    assert_eq!(
+        report,
+        Report {
+            updated: 7,
+            batches: 5
+        }
+    );
+    assert!(people(&other, catalog)
+        .await
+        .iter()
+        .all(|(_, user)| user.as_deref() == Some(alice.as_str())));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unreachable_store_is_skipped_and_its_job_fails_alone() {
+    // Arrange: `main` and `shared-1` hold revisions; `shared-2`'s database
+    // is dropped.
+    let db = test_db().await;
+    let app = app(&db).await;
+    let (up, up_catalog) = second_store(&db, &app).await;
+    let down = store("shared-2");
+    let down_database = add_store(&db, down.as_str()).await;
+    let alice = user_id(&db.pool, TEST_USER).await;
+    key_of(&db.pool, "k-alice", &alice).await;
+    revisions(&up, up_catalog, Some("k-alice"), &["rev-a"], None).await;
+    // `AssertSqlSafe`: the name is the harness's own, quoted.
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DROP DATABASE \"{down_database}\" WITH (FORCE)"
+    )))
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    // Act
+    let skipped = run_on_store(Task::BackfillRevisionUsers, &down, &app).await;
+    let done = run_on_store(Task::BackfillRevisionUsers, &store("shared-1"), &app).await;
+
+    // Assert: the lost store's job failed (to be retried), the other's ran.
+    assert!(skipped.is_err(), "{skipped:?}");
+    done.unwrap();
+    assert_eq!(
+        people(&up, up_catalog).await,
+        [("rev-a".to_string(), some(&alice))]
+    );
+}

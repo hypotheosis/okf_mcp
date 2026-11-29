@@ -5,3 +5,6 @@
 .superpowers/
 __pycache__/
 *.py[cod]
+
+# claims-mcp lock file, recreated on every ledger write
+.claims.json.lock

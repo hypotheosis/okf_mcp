@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2960,
+  "next_claim_seq": 2965,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "406d7c38caa0ac2c0b8916ffc7c7b8910f4eaed61d489621d14d052664b8e38c"
+    "mac": "5296bc6048edbef79e51225e4189e36317b15410643fe666b5493aa6069c20c1"
   },
-  "next_evidence_seq": 5127,
+  "next_evidence_seq": 5144,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6d978bf8fdd9afc063ea9fdc941f49134711efcc7c0b4177b080d5a8ea79fec9"
+    "mac": "5b5d83290e129f9ffb30d230b8bd630d4d2ca970a73ef68c46d7974718d2ec0c"
   },
   "claims": [
     {
@@ -256180,6 +256180,30 @@
             "by": "server",
             "mac": "9789f3fb6cdd0c3510c8aae15d62f86cc7156b7497bb5c9512fa14e73462c99f"
           }
+        },
+        {
+          "id": "EVD-5137",
+          "kind": "analysis",
+          "locator": "children of CLM-2940",
+          "summary": "At 03615e01 every requirement, test, doc and review-point child is supported; only CLM-2951 (author gate runs) is not_enough_info.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:39:04.612278830Z",
+          "seal": {
+            "by": "server",
+            "mac": "7de6c27d88d68928e0337eefbb0c1e4fc4b27d476778bda91072d4cd2ba35cee"
+          }
+        },
+        {
+          "id": "EVD-5143",
+          "kind": "analysis",
+          "locator": "children of CLM-2940",
+          "summary": "At 5e85a023 every child is supported, including CLM-2951 (log names the head; fmt reproduced). gate.sh, lib.sh and the docs are unchanged since 03615e01 (git diff --stat: only the changelog and run.sh changed), so the other children stand.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:49:47.312720094Z",
+          "seal": {
+            "by": "server",
+            "mac": "42c313107fa02fd7d5a2e6e1a28076b0b6ff95ae99d531b0d401cb64d0f9c5c6"
+          }
         }
       ],
       "verdicts": [
@@ -256217,13 +256241,37 @@
             "by": "server",
             "mac": "20ba13e32806ec251748ceb4a284a79a473899145715c9a2dceb34660a4ddc49"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "All requirement and review-point children are supported at 03615e01; only CLM-2951 (author-run gates, not independently repeated) is open. Fix: tie the fmt, lint, dylint and release timing lines to 03615e01 in the PR body, or drop that line.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T10:39:08.167168804Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef821e9e535f0ed480ae39afde3c1c35f386eceed389ab6aebbc07b60705f55b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children supported at 5e85a023 (EVD-5143).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5143"
+          ],
+          "recorded_at": "2026-11-29T10:49:49.628866518Z",
+          "seal": {
+            "by": "server",
+            "mac": "24457afed03efc5b9e92b4fd669f4140595f3b9f86011a5d01d87846f377400a"
+          }
         }
       ],
       "created_at": "2026-11-29T10:17:21.663412014Z",
-      "updated_at": "2026-11-29T10:30:24.660837573Z",
+      "updated_at": "2026-11-29T10:49:49.628866518Z",
       "seal": {
         "by": "server",
-        "mac": "2ee77995cd4a2946c45da3e347453cc3dfd9f150be53460ecfbec30645db9013"
+        "mac": "e4fb6feed6417632c7250434d62dc04374d9725c6cefdd65c8025e82e56b7799"
       }
     },
     {
@@ -256378,6 +256426,28 @@
             "by": "server",
             "mac": "82f59f7b051d988f0afd66f5438a9d507914c11b2d9fcd0462efbeb2d0a3e10a"
           }
+        },
+        {
+          "id": "EVD-5131",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh:127-172 and run.sh (187 passed) at 03615e01",
+          "summary": "The trigger logic (diff and untracked listing of release_paths against the merge base from the root) is unchanged apart from going through agentic_git; the justfile, Cargo.toml, subdirectory, untracked and untouched-tree tests pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 127,
+                "end": 160
+              },
+              "commit": "03615e01d4e4d3626b6552b480da20ab1a1a2992"
+            }
+          },
+          "recorded_at": "2026-11-29T10:38:47.016906744Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a19dfe0c62c9825428613dfd69610e05df213de0eabd1db215dec2391a4fab3"
+          }
         }
       ],
       "verdicts": [
@@ -256407,13 +256477,26 @@
             "by": "server",
             "mac": "1c9c3304e8c33a12c51f1e93b2cb6ca28b552690b1bf6bfc3fe53d6ffb7ff4bc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 03615e01 (EVD-5131).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5131"
+          ],
+          "recorded_at": "2026-11-29T10:39:03.659311484Z",
+          "seal": {
+            "by": "server",
+            "mac": "d23f0381a3a3861fea265fcbba03918e27db8af2adc4cc4d61cf6a3961ff6397"
+          }
         }
       ],
       "created_at": "2026-11-29T10:17:21.663412014Z",
-      "updated_at": "2026-11-29T10:30:20.712530455Z",
+      "updated_at": "2026-11-29T10:39:03.659311484Z",
       "seal": {
         "by": "server",
-        "mac": "0886ceed6105142a4b160fde7221e4a7112f4c47f67fa70b19ebb351dd1a633a"
+        "mac": "2a0368d90cd62a73635a9ffb79d6b7f8097013fa337244d8f197e2a50026db05"
       }
     },
     {
@@ -256723,6 +256806,28 @@
             "by": "server",
             "mac": "70a2da4f8cd010eb7df74a7366b7f7ff40a78f317a802eb0d36b668cda41a8dc"
           }
+        },
+        {
+          "id": "EVD-5132",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:127-172 at 03615e01",
+          "summary": "Fail closed holds for every branch: root, merge base (incl. 124) and either listing failing each return 0 with a reason; the missing-merge-base and stalled-diff tests pass (187).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 127,
+                "end": 172
+              },
+              "commit": "03615e01d4e4d3626b6552b480da20ab1a1a2992"
+            }
+          },
+          "recorded_at": "2026-11-29T10:38:47.180899567Z",
+          "seal": {
+            "by": "server",
+            "mac": "d156b733f5ad2f8b55dbda8db41ec737830be46a8972f932650f93982b20e75a"
+          }
         }
       ],
       "verdicts": [
@@ -256752,13 +256857,26 @@
             "by": "server",
             "mac": "e8836f88076fb8f141c8c11bc66703f846908fcd80183bae467fef57343ddbd7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 03615e01 (EVD-5132).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5132"
+          ],
+          "recorded_at": "2026-11-29T10:39:03.817549852Z",
+          "seal": {
+            "by": "server",
+            "mac": "a28f0f369f1747315f264020ca12fde9ba1a955adb40d5958f5df8923cfbb2cf"
+          }
         }
       ],
       "created_at": "2026-11-29T10:17:21.663412014Z",
-      "updated_at": "2026-11-29T10:30:20.871096014Z",
+      "updated_at": "2026-11-29T10:39:03.817549852Z",
       "seal": {
         "by": "server",
-        "mac": "a307ed71f5f80655d039cd08541a51a980023f2411d712b11d01fff676bea328"
+        "mac": "d8879364574a971f5cdccfb1545f4be3d1c37d857a5b62a613bafd4a5d3a929f"
       }
     },
     {
@@ -256871,6 +256989,28 @@
             "by": "server",
             "mac": "d414c377e52b744daa58019a2fd410e560b703c76a0ebbae7733d46a6e79b596"
           }
+        },
+        {
+          "id": "EVD-5133",
+          "kind": "inspection",
+          "locator": "git diff 7f85d4e4..03615e01 -- AGENTS.md tools/agentic/brief-common.md; README.md:10",
+          "summary": "AGENTS.md and brief-common.md are unchanged in the round-2 commit and the README edit adds no paths; release_paths is still defined once (gate.sh:111).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 111,
+                "end": 118
+              },
+              "commit": "03615e01d4e4d3626b6552b480da20ab1a1a2992"
+            }
+          },
+          "recorded_at": "2026-11-29T10:38:47.344214778Z",
+          "seal": {
+            "by": "server",
+            "mac": "35d1aa202e15c9207921f4bada826c99efad7145fd8c9f11611277d13f79ac89"
+          }
         }
       ],
       "verdicts": [
@@ -256913,13 +257053,26 @@
             "by": "server",
             "mac": "00a96eeba1cc61ee77e6dfe1da3cc609647114c0c395bd3f3b66bd6508a728a1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 03615e01 (EVD-5133).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5133"
+          ],
+          "recorded_at": "2026-11-29T10:39:03.976476981Z",
+          "seal": {
+            "by": "server",
+            "mac": "2257308721247310da9dcd2a824cdceeab6bdef5bcf33c2527baaea6b5248c2b"
+          }
         }
       ],
       "created_at": "2026-11-29T10:17:21.663412014Z",
-      "updated_at": "2026-11-29T10:30:21.029672063Z",
+      "updated_at": "2026-11-29T10:39:03.976476981Z",
       "seal": {
         "by": "server",
-        "mac": "2dc9a6a51d013f65798878fc4fd7c771de8d2d78f4eff41a73518cd9d38597ca"
+        "mac": "4e6c4849fdd55f62865775ef2d9d68735c363615e9e8b4b45a559ed17ac4887d"
       }
     },
     {
@@ -257008,6 +257161,50 @@
             "by": "server",
             "mac": "560c6b5676e9b8b4ab638c31298f0c7783dbe3fad0c6ecb8f1b0670bccfcb673"
           }
+        },
+        {
+          "id": "EVD-5134",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:2015-2140 at 03615e01",
+          "summary": "Ten release-suite tests; the new one uses a stub git only for the stalled call and the stub just; no real suite runs. Full run 187 passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2015,
+                "end": 2140
+              },
+              "commit": "03615e01d4e4d3626b6552b480da20ab1a1a2992"
+            }
+          },
+          "recorded_at": "2026-11-29T10:38:47.507679919Z",
+          "seal": {
+            "by": "server",
+            "mac": "18d4afb1367893ed0ff69f17ebe7ece8bc8b1c13f5f984b2ad0e3b7410c2aa72"
+          }
+        },
+        {
+          "id": "EVD-5140",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:2015-2150 at 5e85a023",
+          "summary": "Thirteen release-suite tests, all with the stub just (stub git only for the stalled call); full run 190 passed, 0 failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2015,
+                "end": 2150
+              },
+              "commit": "5e85a02321057cebff1d4440257b6c9102a221bb"
+            }
+          },
+          "recorded_at": "2026-11-29T10:49:32.578373054Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef736a5a5b82f025f84ade203707d444e15636a1fb2ea1e8d7656c237464604b"
+          }
         }
       ],
       "verdicts": [
@@ -257049,13 +257246,39 @@
             "by": "server",
             "mac": "391916ba85fc60739786951f06be61921484936a3ff77d5723a0061ec5217158"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: ten stub-based tests pass (EVD-5134).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5134"
+          ],
+          "recorded_at": "2026-11-29T10:39:04.133674747Z",
+          "seal": {
+            "by": "server",
+            "mac": "6209bdfe78783ebf9c7010cafe6944e5b608ccc6f09ff8d524450e57ba4f8ff1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: thirteen stub-based tests pass (EVD-5140).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5140"
+          ],
+          "recorded_at": "2026-11-29T10:49:41.670813721Z",
+          "seal": {
+            "by": "server",
+            "mac": "960e6717ae8ac7785e189ae60003d6ab70e4f361a9d0f59b1fc6d3d13b387419"
+          }
         }
       ],
       "created_at": "2026-11-29T10:17:21.663412014Z",
-      "updated_at": "2026-11-29T10:30:21.186872028Z",
+      "updated_at": "2026-11-29T10:49:41.670813721Z",
       "seal": {
         "by": "server",
-        "mac": "6512418ce71b9998e23d2d6dda7a11cc9b96496bf8a2eb869162e0436f3979d7"
+        "mac": "7ceee5fe5d04bfd3200f873e7c3c3faeeef424a14f59ad66871722d29b36e6c4"
       }
     },
     {
@@ -257287,6 +257510,30 @@
             "by": "server",
             "mac": "b46e5be44970983badeeba7bd9c2a014d2fb52729743a330649b13006433a294"
           }
+        },
+        {
+          "id": "EVD-5136",
+          "kind": "log",
+          "locator": "target/i1135-f.log, target/i1135-g.log in the worktree",
+          "summary": "Logs show 'fmt ran 1 s (exit 0)', 'release ran 17 s (exit 0)', 'lint ... ran 9 s (exit 0)' (f) and 'dylint ... ran 0 s (exit 0)' (g; 0 s means a cached or no-op run). No commit id in the logs and I did not rerun them.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T10:38:47.834685662Z",
+          "seal": {
+            "by": "server",
+            "mac": "6bc662a2216316875823b6b77c4f77ad5cf541f34e798bbcd2f28bb8e1895c1b"
+          }
+        },
+        {
+          "id": "EVD-5142",
+          "kind": "log",
+          "locator": "target/i1135-i.log (first line 'head 5e85a023...'); gate.sh fmt rerun by auditor",
+          "summary": "The log names the commit (head 5e85a02321057cebff1d4440257b6c9102a221bb) and shows fmt 1 s, release 16 s, lint 9 s, dylint 2 s, all exit 0. I reran gate.sh fmt: exit 0. I did not rerun release, lint or dylint (excluded from this audit); they rest on the author log, which is tied to the head but not independent.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:49:32.903255336Z",
+          "seal": {
+            "by": "server",
+            "mac": "920131f90375f171a09a9c6283d123634637206e4562724b127cc0d3f17bd1ca"
+          }
         }
       ],
       "verdicts": [
@@ -257328,13 +257575,39 @@
             "by": "server",
             "mac": "8ca6bc03eef778f5892790f7d2496112253a2fe47e53a67c47a7591472e5828a"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Author logs without a commit id; I did not rerun them. Fix: put `git rev-parse HEAD` at the top of each gate log (or paste the four timing lines with the commit id into the PR body), or drop the line.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5136"
+          ],
+          "recorded_at": "2026-11-29T10:39:04.448936949Z",
+          "seal": {
+            "by": "server",
+            "mac": "731f8c200c56fc541507bbc5fc7cd7a8db8025e023bde3d9fb0e01c72f31c54c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Log names head 5e85a023 and shows exit 0 for fmt, release, lint, dylint; fmt reproduced. Release, lint and dylint rest on the author log (not rerun, per audit limits); accepted because it is tied to the head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5142"
+          ],
+          "recorded_at": "2026-11-29T10:49:42.061734760Z",
+          "seal": {
+            "by": "server",
+            "mac": "13e3d9eae69d5d013a16652e284315d9afd5000c1f363cd5f687dd263ac9694c"
+          }
         }
       ],
       "created_at": "2026-11-29T10:17:21.663412014Z",
-      "updated_at": "2026-11-29T10:30:21.659306065Z",
+      "updated_at": "2026-11-29T10:49:42.061734760Z",
       "seal": {
         "by": "server",
-        "mac": "787973405f6aec5cbdc4c99f7f908cbb1c0b84aca378a1c09fcb607d1c2c2e38"
+        "mac": "c55691c35136415df0cae79562530360997fa0ef83673847e5460c99169aec23"
       }
     },
     {
@@ -257671,7 +257944,9 @@
         "from-issue:1135"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: the head has 187 tests and the PR body says 187.",
+        "retired_at": "2026-11-29T10:38:21.853457679Z"
       },
       "evidence": [
         {
@@ -257703,10 +257978,10 @@
         }
       ],
       "created_at": "2026-11-29T10:29:30.735431152Z",
-      "updated_at": "2026-11-29T10:30:20.075743622Z",
+      "updated_at": "2026-11-29T10:38:21.853457679Z",
       "seal": {
         "by": "server",
-        "mac": "dc048d14079a7596e0d0e5b41443963a9954eeedadea104095886f3297193fe7"
+        "mac": "55695927a36a19a3e558e702a0ccf190b75090e0eb0be99e9cdde447eb324914"
       }
     },
     {
@@ -257729,7 +258004,9 @@
         "review"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: the changelog now says ten tests (a stalled git test was added).",
+        "retired_at": "2026-11-29T10:38:22.016276139Z"
       },
       "evidence": [
         {
@@ -257771,10 +258048,10 @@
         }
       ],
       "created_at": "2026-11-29T10:29:30.735431152Z",
-      "updated_at": "2026-11-29T10:30:20.235020033Z",
+      "updated_at": "2026-11-29T10:38:22.016276139Z",
       "seal": {
         "by": "server",
-        "mac": "23530e7c1bfb9fb34a49b87ed9e6a6f68e29c00abfcd1e9d815ab76495ccd553"
+        "mac": "e69eea6a925319cfeb9337d1aa9921d418d5c7912229d5644b4c21bff159569a"
       }
     },
     {
@@ -257933,6 +258210,28 @@
             "by": "server",
             "mac": "a636ce651e03d8c37ed848eee9ed35c703edee6f6d9fc641a3a9495afa915a86"
           }
+        },
+        {
+          "id": "EVD-5135",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:127-150 at 03615e01",
+          "summary": "The listings still run as `agentic_git -C \"$top\" ...` with top from rev-parse, so cwd independence holds; a failing rev-parse runs the suite (release_git_failed). The subdirectory test passes (187).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 127,
+                "end": 150
+              },
+              "commit": "03615e01d4e4d3626b6552b480da20ab1a1a2992"
+            }
+          },
+          "recorded_at": "2026-11-29T10:38:47.672002643Z",
+          "seal": {
+            "by": "server",
+            "mac": "65b4654e2c0e729c118dbb2a172caf550a971a4b720a5f8459e17a62eeb35d9e"
+          }
         }
       ],
       "verdicts": [
@@ -257949,13 +258248,405 @@
             "by": "server",
             "mac": "11554cf2c4fabcddd085ab555ad6cecdbed7831184e4f0e2b43a4cb5a46ffc78"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 03615e01 (EVD-5135).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5135"
+          ],
+          "recorded_at": "2026-11-29T10:39:04.291950015Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d83bba97aefeb6f2c79ab4d9030f67b669da035c2c2ff78b1b9ad431b8797bc"
+          }
         }
       ],
       "created_at": "2026-11-29T10:29:30.735431152Z",
-      "updated_at": "2026-11-29T10:30:20.555622931Z",
+      "updated_at": "2026-11-29T10:39:04.291950015Z",
       "seal": {
         "by": "server",
-        "mac": "2493def9ef55a779b35c9dc8e6355c090400270940a3ba23c80faaeeef82ed3d"
+        "mac": "1bc0ac3308f18fc1973f7c0fb2549b57dcc9846427077971d7321ef1a7c6a63b"
+      }
+    },
+    {
+      "id": "CLM-2960",
+      "statement": "PR body: 'tools/agentic/tests/run.sh: 187 passed, 0 failed.'",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation (after 03615e01)",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded: PR body now says 190 passed at 5e85a023.",
+        "retired_at": "2026-11-29T10:49:08.409047984Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5127",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh (no args) at 03615e01",
+          "summary": "Printed '187 passed, 0 failed (jobs: 4)'.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:38:46.324206878Z",
+          "seal": {
+            "by": "server",
+            "mac": "874e51e9d14d6ab70a20827bc75dc1a3d04fea63b3afd1dad6253c9cedf8c37e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran: 187 passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5127"
+          ],
+          "recorded_at": "2026-11-29T10:39:03.181625083Z",
+          "seal": {
+            "by": "server",
+            "mac": "5aa7124ecdfdbd32ff1f0141ffb497e12676848ecadbc6cb458e013dbe5aa583"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:38:22.174785557Z",
+      "updated_at": "2026-11-29T10:49:08.409047984Z",
+      "seal": {
+        "by": "server",
+        "mac": "1c44bbdecc7b8636af99408d4bbe1668a9f3c841c108a0b1f6751b0e2b17ac17"
+      }
+    },
+    {
+      "id": "CLM-2961",
+      "statement": "Review point 1 (round 2 text): the changelog's count of tests (ten) matches the release-suite tests in tools/agentic/tests/run.sh, and the changelog names each one.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Review round 1 by Brooke: changelog test count, re-checked after the stalled-git test",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "changelog/20261129T101028Z-issue-1135-release-gate-in-test.md",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1135",
+        "review"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded: changelog now says thirteen tests at 5e85a023.",
+        "retired_at": "2026-11-29T10:49:08.582998167Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5128",
+          "kind": "inspection",
+          "locator": "grep -c '^test_gate_test_\\|^test_gate_lint_never' tools/agentic/tests/run.sh; changelog lines 16-24",
+          "summary": "The count is 10 (the nine earlier plus test_gate_test_runs_the_release_suite_when_a_git_listing_stalls at run.sh:2103). The changelog says 'Ten tests' and adds the stalled `git diff` behavior to the list; each of the ten has a counterpart.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2103,
+                "end": 2128
+              },
+              "commit": "03615e01d4e4d3626b6552b480da20ab1a1a2992"
+            }
+          },
+          "recorded_at": "2026-11-29T10:38:46.520400394Z",
+          "seal": {
+            "by": "server",
+            "mac": "232f3f6c5e8ae2af54452e37bb15f043ae9bdb7b84d7c433c38a35c8030ce76c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ten tests in run.sh and ten in the changelog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5128"
+          ],
+          "recorded_at": "2026-11-29T10:39:03.343044999Z",
+          "seal": {
+            "by": "server",
+            "mac": "2df89a7d042e1439aa06f1080a2f394b29700a77112e4fb34566cfdb3a08f291"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:38:22.174785557Z",
+      "updated_at": "2026-11-29T10:49:08.582998167Z",
+      "seal": {
+        "by": "server",
+        "mac": "07f765766f8df1ee02711b05fce5429345ff3a1213ec06efe6b10b1066ae366d"
+      }
+    },
+    {
+      "id": "CLM-2962",
+      "statement": "Review round 2: every git call of the release-suite change check (rev-parse --show-toplevel, merge-base, diff, ls-files) goes through agentic_git (bounded by AGENTIC_CALL_TIMEOUT, output captured to files), and a timeout or failure of any of them runs the suite and prints a gate.sh: line.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review round 2 by Brooke: unbounded git calls before the bounded steps",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/lib.sh"
+      ],
+      "tags": [
+        "from-issue:1135",
+        "review"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5129",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:127-172; tools/agentic/lib.sh:480-493",
+          "summary": "release_suite_needed contains no bare `git`: rev-parse, merge-base, diff and ls-files all use agentic_git, which is agentic_bounded_call (a per-call budget capped by AGENTIC_CALL_TIMEOUT, default 60 s, output captured to files). A nonzero status (124 included) goes to release_git_failed, which sets a reason and returns 0 (run); a merge-base failure that is not 124 gives the 'no merge base' reason, also run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 120,
+                "end": 172
+              },
+              "commit": "03615e01d4e4d3626b6552b480da20ab1a1a2992"
+            }
+          },
+          "recorded_at": "2026-11-29T10:38:46.685736260Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa20addfffe286e2c70fba2ad434a13e2b8c2fcf34d4fc238de8db3ed0c344de"
+          }
+        },
+        {
+          "id": "EVD-5130",
+          "kind": "test",
+          "locator": "test_gate_test_runs_the_release_suite_when_a_git_listing_stalls (run.sh:2103); scratch mutations",
+          "summary": "A stub git sleeps 30 s on `diff`; with AGENTIC_CALL_TIMEOUT=1 the test asserts exit 0, under 15 s, the line 'git did not answer in time to list the changes, so running it to be safe' and test-release then test. Replacing `agentic_git -C \"$top\" diff` with bare git fails it; making the failure skip instead of run also fails it. Replacing agentic_git for ls-files, rev-parse or merge-base does NOT fail any test, so a stall in those three is covered by code reading only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2103,
+                "end": 2115
+              },
+              "commit": "03615e01d4e4d3626b6552b480da20ab1a1a2992"
+            }
+          },
+          "recorded_at": "2026-11-29T10:38:46.850975746Z",
+          "seal": {
+            "by": "server",
+            "mac": "38fce1a3378adad57fa503f69f1668a7f346a1da9cda579df68b194578643d10"
+          }
+        },
+        {
+          "id": "EVD-5141",
+          "kind": "test",
+          "locator": "run.sh:2120-2135 (stalled_git_runs_the_suite x4); scratch copy mut5 at 5e85a023",
+          "summary": "One stall test per git call (rev-parse --show-toplevel, merge-base, diff, ls-files). In a scratch copy I replaced agentic_git with bare git for rev-parse, merge-base and ls-files in turn; root_lookup_stalls, merge_base_lookup_stalls and untracked_listing_stalls each failed (0 passed, 1 failed). The diff mutation was checked in the earlier round and by the author. The gap is closed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2095,
+                "end": 2135
+              },
+              "commit": "5e85a02321057cebff1d4440257b6c9102a221bb"
+            }
+          },
+          "recorded_at": "2026-11-29T10:49:32.741357076Z",
+          "seal": {
+            "by": "server",
+            "mac": "004b4f3bba6163b3b40efe25cbd45b31d5013be41713c017a3d1899bcb87dafc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four calls use agentic_git and every failure or timeout runs the suite; the diff stall is tested and mutation-checked. Rev-parse, merge-base and ls-files stalls are not tested (mutating them fails nothing), so they rest on reading identical code paths.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5129",
+            "EVD-5130"
+          ],
+          "recorded_at": "2026-11-29T10:39:03.503058581Z",
+          "seal": {
+            "by": "server",
+            "mac": "502dc77ada7e8561891c024cc22a1e03d1431e5b0d01d3d616c4fe4e72fc700c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All four calls use agentic_git, every failure or timeout runs the suite, and each call now has a stall test that fails when its agentic_git is replaced by bare git (EVD-5129, EVD-5141).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5129",
+            "EVD-5141"
+          ],
+          "recorded_at": "2026-11-29T10:49:41.870284117Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a700d96705284b535ccb3ea212ae20d8fb56dfeb614f56a85d98a501ef13e8d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:38:22.174785557Z",
+      "updated_at": "2026-11-29T10:49:41.870284117Z",
+      "seal": {
+        "by": "server",
+        "mac": "ca4b2cda3d3f679ef41b35aae6188d5155ec2f894a94d89a4f81701936992ff5"
+      }
+    },
+    {
+      "id": "CLM-2963",
+      "statement": "PR body: 'tools/agentic/tests/run.sh: 190 passed, 0 failed.'",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation (after 5e85a023)",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1135"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5138",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh (no args) at 5e85a023",
+          "summary": "Reran in the worktree: '190 passed, 0 failed (jobs: 4)'. PR body line 14 says the same.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:49:25.791918202Z",
+          "seal": {
+            "by": "server",
+            "mac": "42fa9945a32fc41d6ecf94315f015b55194b3926d4f802eeac207d560ab3d452"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran: 190 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5138"
+          ],
+          "recorded_at": "2026-11-29T10:49:41.293166439Z",
+          "seal": {
+            "by": "server",
+            "mac": "316e5f34a7f396a5a99451e6a99202c1f9dc2c33f35726a25fbe6b5f7b661e01"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:49:17.197220817Z",
+      "updated_at": "2026-11-29T10:49:41.293166439Z",
+      "seal": {
+        "by": "server",
+        "mac": "9b92afb64aac8959dbb908f5ff6b7b5287cf6096f04b6007748a5ba6c985c819"
+      }
+    },
+    {
+      "id": "CLM-2964",
+      "statement": "The changelog's count of release-suite tests (thirteen) matches tools/agentic/tests/run.sh and the changelog names each one.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Review: changelog test count after one stall test per git call",
+      "derived_from": [
+        "CLM-2940"
+      ],
+      "artifacts": [
+        "changelog/20261129T101028Z-issue-1135-release-gate-in-test.md",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1135",
+        "review"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5139",
+          "kind": "inspection",
+          "locator": "changelog/20261129T101028Z-issue-1135-release-gate-in-test.md:16-22; tools/agentic/tests/run.sh:2015-2150",
+          "summary": "run.sh has 13 release-suite tests: justfile, Cargo.toml, subdirectory, untracked script, untouched tree, failing suite, hang (124), four stall tests (rev-parse, merge-base, diff, ls-files), missing merge base, lint never. The changelog says 'Thirteen' and names each.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T101028Z-issue-1135-release-gate-in-test.md",
+              "lines": {
+                "start": 16,
+                "end": 22
+              },
+              "commit": "5e85a02321057cebff1d4440257b6c9102a221bb"
+            }
+          },
+          "recorded_at": "2026-11-29T10:49:25.954800194Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdaf56935f81aefb2d0a482b632a8cc9e5f982f33cde048ebec63b60ed7790a1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "13 tests in run.sh, 13 in the changelog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5139"
+          ],
+          "recorded_at": "2026-11-29T10:49:41.446934375Z",
+          "seal": {
+            "by": "server",
+            "mac": "9465ec12258f8d7133d0a507e861bf7f2fe3dfc901d9392ca57e3c1381578d73"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:49:17.197220817Z",
+      "updated_at": "2026-11-29T10:49:41.446934375Z",
+      "seal": {
+        "by": "server",
+        "mac": "e0ea97ea7dacd85be4a06ad8c0dff821c590f69b2e9847574bbc634bce1b7b91"
       }
     }
   ]

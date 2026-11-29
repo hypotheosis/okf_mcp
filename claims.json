@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2965,
+  "next_claim_seq": 2975,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "5296bc6048edbef79e51225e4189e36317b15410643fe666b5493aa6069c20c1"
+    "mac": "0be22e10f210c4fb23e309ada52c8fac447696ff240b486b049e96275c0283b8"
   },
-  "next_evidence_seq": 5144,
+  "next_evidence_seq": 5158,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "5b5d83290e129f9ffb30d230b8bd630d4d2ca970a73ef68c46d7974718d2ec0c"
+    "mac": "670180f8a6fe401264a1280571685ae3bffe37b5a6336f2a49ccd0a9ec2db82d"
   },
   "claims": [
     {
@@ -187024,6 +187024,30 @@
             "by": "server",
             "mac": "a84cbcaa9fa209640a6102054e164b98cd46e021298d3a53f6b95a96d9fc8198"
           }
+        },
+        {
+          "id": "EVD-5154",
+          "kind": "analysis",
+          "locator": "grep -n isConnected src/http/ui/js/pages/{teams,users,keys}.js at fd0c1721",
+          "summary": "Now 7 hits: three reloadMounted helpers (teams 29, users 30, keys 37) check the mounted page's main; users 305 guards the Unassigned draw's own read; keys 156 and 433 guard read draws; keys 8 is a comment. The former users.js:335 post-write guard is gone. No post-write reload is guarded on the old main.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "isConnected",
+              "scope": [
+                "src/http/ui/js/pages/keys.js",
+                "src/http/ui/js/pages/teams.js",
+                "src/http/ui/js/pages/users.js"
+              ],
+              "hits": 7,
+              "commit": "fd0c172164df0c863fd44d7f7da4d75ede287ece"
+            }
+          },
+          "recorded_at": "2026-11-29T11:07:14.640645214Z",
+          "seal": {
+            "by": "server",
+            "mac": "f08a292b1b818ce8239054b941c194d3ed3f181b783b45c9ce0abb86ff8fa119"
+          }
         }
       ],
       "verdicts": [
@@ -187039,13 +187063,26 @@
             "by": "server",
             "mac": "a60792bc8c2215a07665bf2326ea9d137d96d1053d93c5184e869400157cb9d6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: all 7 isConnected lines classified; none guards a post-write reload on the old main (the Unassigned one was removed). The statement's wording about Unassigned still holds via the draw-read guard at users.js:305.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5154"
+          ],
+          "recorded_at": "2026-11-29T11:07:21.698132823Z",
+          "seal": {
+            "by": "server",
+            "mac": "201dc12fdb69695d07ac669784a5cb15ff32968e6697dd114d2288dea1934271"
+          }
         }
       ],
       "created_at": "2026-11-27T05:04:13.842682487Z",
-      "updated_at": "2026-11-27T05:05:12.773611624Z",
+      "updated_at": "2026-11-29T11:07:21.698132823Z",
       "seal": {
         "by": "server",
-        "mac": "7e8a74e4c4e73e547ae7d0c8a58a2540667bae194f39704a628468626ae1f611"
+        "mac": "5998b6cc2a39d5476ed6b950a73523092a3f5df3aa06367b465b7f45b41f458a"
       }
     },
     {
@@ -187392,7 +187429,9 @@
         "from-issue:1086"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1140: renderUnassigned deliberately changed to reload through the mounted page (see CLM-2967 and CLM-2968); the #1086 snapshot that it was unchanged no longer holds.",
+        "retired_at": "2026-11-29T11:08:46.279560254Z"
       },
       "evidence": [
         {
@@ -187416,6 +187455,28 @@
             "by": "server",
             "mac": "93eae3f81bfe3cc33fc8ac7adefd6d424de514f8a9bd6b4b128fb72ede41f6ad"
           }
+        },
+        {
+          "id": "EVD-5153",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/users.js:295,336; git diff origin/main..HEAD -- src/http/ui/js/pages/users.js",
+          "summary": "At head renderUnassigned is changed: line 295 adds `mounted = { main, load: draw }` and the assign handler (336) now calls reloadMounted() instead of `if (main.isConnected) await draw()`. Only the draw's own `if (!main.isConnected) return;` (305) remains. The claim's 'unchanged' statement no longer holds, by design of #1140.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/users.js",
+              "lines": {
+                "start": 293,
+                "end": 337
+              },
+              "commit": "fd0c172164df0c863fd44d7f7da4d75ede287ece"
+            }
+          },
+          "recorded_at": "2026-11-29T11:07:14.468883818Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a37f05a055d2d957afbe58b40de08522fe4967bdca7940eb78163614bd8bc62"
+          }
         }
       ],
       "verdicts": [
@@ -187431,13 +187492,26 @@
             "by": "server",
             "mac": "4d3aa8a447435245cc6f38a4b0ea3774803bffe6495539e2f3c0a93b58e23cf5"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "This PR deliberately changes renderUnassigned, so the #1086-era snapshot claim 'unchanged / redraws only while its own main is connected' is no longer true at head. Fix: retire CLM-2060 as superseded by the #1140 claims (CLM-2967, CLM-2968) before the PR opens.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5153"
+          ],
+          "recorded_at": "2026-11-29T11:07:21.523288535Z",
+          "seal": {
+            "by": "server",
+            "mac": "26cd8cb9a98e4fd458fa2b0ca99e706632c9aba5dd08bf3f1e154064c98396cc"
+          }
         }
       ],
       "created_at": "2026-11-27T05:04:13.842682487Z",
-      "updated_at": "2026-11-27T05:05:14.039305094Z",
+      "updated_at": "2026-11-29T11:08:46.279560254Z",
       "seal": {
         "by": "server",
-        "mac": "3f7ea85e4bf9223f3668b3d605ee982386b874e7464619539680a9d6f7ae5ae3"
+        "mac": "8305a10a0dd22978f0f904acf6cc5cbafa858afa78ff9746a789c039b1c00098"
       }
     },
     {
@@ -258647,6 +258721,657 @@
       "seal": {
         "by": "server",
         "mac": "e0ea97ea7dacd85be4a06ad8c0dff821c590f69b2e9847574bbc634bce1b7b91"
+      }
+    },
+    {
+      "id": "CLM-2965",
+      "statement": "Issue #1140 is resolved: the Console Unassigned view no longer keeps a stale list when an assignment finishes after navigating away and back.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1140",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/users.js",
+        "tests/ui_e2e/users.rs"
+      ],
+      "tags": [
+        "from-issue:1140"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5152",
+          "kind": "analysis",
+          "locator": "children of CLM-2965",
+          "summary": "The code children (mounted registration, reloadMounted use, isConnected guard) and the journey children (exists, fails reverted, passes fixed) together cover the issue's requirements. The only unsettled child is the PR's gate line (fmt log is a stale failure), which does not affect the fix itself.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T11:06:51.709377121Z",
+          "seal": {
+            "by": "server",
+            "mac": "63eb4d2cda3af2e0f4a22ccb6be5bf858bdcd61f6f3ae2ce85d95d83cd3e8bbb"
+          }
+        },
+        {
+          "id": "EVD-5157",
+          "kind": "analysis",
+          "locator": "children of CLM-2965",
+          "summary": "All eight children (CLM-2966 to 2972 plus CLM-2973 and CLM-2974) are now supported: the code change, the guard, the journey, its failure without the fix and pass with it, and all gates green on head.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T11:19:14.481430221Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a883d14d1b3b104bf72b26d9bd2db3f4a40b382fa95f2f8b66ca351aba79002"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "All fix-related children are supported, but the roll-up cannot be fully supported while the gate-status child is undecided. The fix itself is evidenced by CLM-2966..2972. Fix: rerun gate.sh fmt on head so the gate child can be supported, then re-record this roll-up.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T11:07:21.867993837Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0493b453e3d2945f87672d1e78f9e8af6a2e6ee82f4c469d153391f689f92fc"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child is supported and the journey fails without the fix and passes with it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5157"
+          ],
+          "recorded_at": "2026-11-29T11:19:18.878559732Z",
+          "seal": {
+            "by": "server",
+            "mac": "e307cc03f3d6ddba7e108f2564882d9fc4927ae7523fbe3e31b21c577db52a36"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:05:59.683408232Z",
+      "updated_at": "2026-11-29T11:19:18.878559732Z",
+      "seal": {
+        "by": "server",
+        "mac": "9d6d3ff588ef759c2bc2487669f21b597d554416b103bc56c22b1e7801f34cf7"
+      }
+    },
+    {
+      "id": "CLM-2966",
+      "statement": "renderUnassigned registers its draw function as the module-level mounted page (mounted = { main, load: draw }) before the first draw.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"`renderUnassigned` ... sets `mounted = { main, load: draw }`\"",
+      "derived_from": [
+        "CLM-2965"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/users.js"
+      ],
+      "tags": [
+        "from-issue:1140"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5144",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/users.js:293-296",
+          "summary": "`mounted = { main, load: draw };` is set right after main.append(body) and before `await draw()`; draw is a hoisted function declaration so it is in scope.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/users.js",
+              "lines": {
+                "start": 293,
+                "end": 296
+              },
+              "commit": "fd0c172164df0c863fd44d7f7da4d75ede287ece"
+            }
+          },
+          "recorded_at": "2026-11-29T11:06:30.341395830Z",
+          "seal": {
+            "by": "server",
+            "mac": "25ee9cdb2df5f83b4323a395b9eeb4d6dc08314153570e6a7d471146bdaf2461"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line 295 sets mounted before the first draw.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5144"
+          ],
+          "recorded_at": "2026-11-29T11:06:46.727578632Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d55590795d3da1cfb9d3b0c9ab7b5f5b510a622480e439eda188754d770884a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:05:59.683408232Z",
+      "updated_at": "2026-11-29T11:06:46.727578632Z",
+      "seal": {
+        "by": "server",
+        "mac": "7b0fd06ecb4d9944dd07630d6dc2ce90dad6e99d63a43d6b5122e027f0c7fbea"
+      }
+    },
+    {
+      "id": "CLM-2967",
+      "statement": "The Unassigned assign handler reloads through reloadMounted() instead of the closed-over `if (main.isConnected) await draw()`.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "inspection",
+      "source": "PR body: \"the assign handler calls `reloadMounted()` instead of `if (main.isConnected) await draw()`\"",
+      "derived_from": [
+        "CLM-2965"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/users.js"
+      ],
+      "tags": [
+        "from-issue:1140"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5145",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/users.js:330-337; git diff origin/main..HEAD",
+          "summary": "Assign handler now ends `await refreshUnassigned(); await reloadMounted();`; the diff removes `if (main.isConnected) await draw();`. No other draw() call on the assign path remains.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/users.js",
+              "lines": {
+                "start": 330,
+                "end": 337
+              },
+              "commit": "fd0c172164df0c863fd44d7f7da4d75ede287ece"
+            }
+          },
+          "recorded_at": "2026-11-29T11:06:30.516080658Z",
+          "seal": {
+            "by": "server",
+            "mac": "4dc496aefda62affeab157dfe8f623ea82d8002bac33eeeade5529855c4627c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff replaces the closed-over draw guard with reloadMounted(); behaviour is also exercised by the passing journey.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5145"
+          ],
+          "recorded_at": "2026-11-29T11:06:46.887884795Z",
+          "seal": {
+            "by": "server",
+            "mac": "23dbbf3a6c2ba4108b771952ffd9ae8adc9bd146aa5760876758559987eef3a5"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:05:59.683408232Z",
+      "updated_at": "2026-11-29T11:06:46.887884795Z",
+      "seal": {
+        "by": "server",
+        "mac": "724b53cb7ef0d5600b7718fcbe0e93506c27ae26f2e4380e8ed604c5ccd089dc"
+      }
+    },
+    {
+      "id": "CLM-2968",
+      "statement": "reloadMounted() draws only when the mounted page's main element is still connected, so a write settling while a different page is shown draws nothing into it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"`reloadMounted()` draws only when the mounted page's `main` is still connected\"",
+      "derived_from": [
+        "CLM-2965"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/users.js"
+      ],
+      "tags": [
+        "from-issue:1140"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5146",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/pages/users.js:24-31 and :295",
+          "summary": "reloadMounted() is `mounted?.main.isConnected ? mounted.load() : undefined`. When another page renders it replaces `mounted` (teams.js:76, users.js:89, keys.js:162, catalogs.js:445) or the old main is detached, so the Unassigned draw is not called and nothing draws into the other page. A page that sets no mounted leaves the detached Unassigned main, also skipped. Same guard as the existing #1085 pattern. Not exercised by a dedicated test for the 'different page' case (only the leave-and-return case).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/users.js",
+              "lines": {
+                "start": 24,
+                "end": 31
+              },
+              "commit": "fd0c172164df0c863fd44d7f7da4d75ede287ece"
+            }
+          },
+          "recorded_at": "2026-11-29T11:06:30.696434057Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f77d6e1a48b1e0ac0a4dd7806965540892fbf239ddf830f6da686206cc8f072"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By code analysis the isConnected guard plus replacement of mounted by every other page means no draw reaches another page. No test covers the 'settles on a different page' case specifically (the journey covers return only); that is a coverage note, not a refutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5146"
+          ],
+          "recorded_at": "2026-11-29T11:06:47.050964456Z",
+          "seal": {
+            "by": "server",
+            "mac": "c36be82bd3dd91fe6fd741c1004b1e279106e8d4b98228e4a7ba3ff87da92e24"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:05:59.683408232Z",
+      "updated_at": "2026-11-29T11:06:47.050964456Z",
+      "seal": {
+        "by": "server",
+        "mac": "05478f2726136fd51fa51889ef102219e0746d07b2547781a8264f62e44689f2"
+      }
+    },
+    {
+      "id": "CLM-2969",
+      "statement": "The ui_e2e journey an_assignment_that_finishes_after_navigating_away_updates_the_unassigned_list_shown in tests/ui_e2e/users.rs holds the key assignment PUT, navigates to Teams and back, releases the PUT, and expects the key gone from the list (#unassigned-empty).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"ui_e2e journey ... holds the key assignment PUT, goes to Teams and back, releases the PUT and expects the key gone from the list\"",
+      "derived_from": [
+        "CLM-2965"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/users.rs"
+      ],
+      "tags": [
+        "from-issue:1140"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5147",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/users.rs:1044-1079",
+          "summary": "Journey selects an owner, hold_next(\"PUT\",\"/user\"), clicks assign, opens /teams, waits for the team row, reopens /users/unassigned, waits for the key to be listed again, release_held(), waits for #unassigned-empty, asserts the key row is absent, then asserts in the DB that key 'legacy' has a user.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/users.rs",
+              "lines": {
+                "start": 1044,
+                "end": 1079
+              },
+              "commit": "fd0c172164df0c863fd44d7f7da4d75ede287ece"
+            }
+          },
+          "recorded_at": "2026-11-29T11:06:30.877522888Z",
+          "seal": {
+            "by": "server",
+            "mac": "881c236b5d8064ef074f5275ee89d4ccbb94dc08b22b996692a535372299ce3f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test body does exactly the described steps and asserts #unassigned-empty and key absence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5147"
+          ],
+          "recorded_at": "2026-11-29T11:06:47.215891042Z",
+          "seal": {
+            "by": "server",
+            "mac": "f11cc798661c0349188cee7ea7003cc5b97ae5f74a53f3e615872df31b5859c1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:05:59.683408232Z",
+      "updated_at": "2026-11-29T11:06:47.215891042Z",
+      "seal": {
+        "by": "server",
+        "mac": "e70039c98cbae206c95f68594f4b13a1eb5f068aea28c5101277c7025fce1113"
+      }
+    },
+    {
+      "id": "CLM-2970",
+      "statement": "With the fix reverted, the new journey fails by timing out waiting for #unassigned-empty.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"With the fix reverted it times out waiting for `#unassigned-empty`\"",
+      "derived_from": [
+        "CLM-2965"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/users.rs"
+      ],
+      "tags": [
+        "from-issue:1140"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5148",
+          "kind": "log",
+          "locator": "target/i1140-logs/narrow-revert.log (tail)",
+          "summary": "With users.js reverted the narrow run shows the journey panic \"timed out waiting for #unassigned-empty\", test result FAILED, 0 passed 1 failed, exit 101. Not rerun by me (rules forbade cargo); relies on the existing log, whose mtime (05:55) precedes the commit, and the committed fix content equals users.fixed.js era per the narrow-fix run.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T11:06:31.054149023Z",
+          "seal": {
+            "by": "server",
+            "mac": "0110a1b203fc3a4d111c0475c6029ca68dd7de2e4115fb31cbf2464c13252ef2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "narrow-revert.log records the failure with the quoted timeout message. Relies on an existing log, not rerun by the auditor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5148"
+          ],
+          "recorded_at": "2026-11-29T11:06:47.378280971Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d01441c02e8c7b5a8848e28a80b73419b5ab44ee5bd2237bc6bf44ccaaba3d3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:05:59.683408232Z",
+      "updated_at": "2026-11-29T11:06:47.378280971Z",
+      "seal": {
+        "by": "server",
+        "mac": "1eae56c06cefc3a5daddb29ebf4ea2030888aeb1772d340446b6e5caa07c223e"
+      }
+    },
+    {
+      "id": "CLM-2971",
+      "statement": "With the fix applied, the new journey passes.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1140 requirement: the journey must pass with the fix",
+      "derived_from": [
+        "CLM-2965"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/users.rs"
+      ],
+      "tags": [
+        "from-issue:1140"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5149",
+          "kind": "log",
+          "locator": "target/i1140-logs/narrow-fix.log; target/i1140-logs/test.log:4044,8010,4053,8017",
+          "summary": "narrow-fix.log: the journey `ok`, 1 passed 0 failed. test.log (written 06:05:03, tree clean at head fd0c1721): PASS for the journey in both OKF_TEST_STORE modes; nextest Summary 3920 run, 3920 passed, 20 skipped, twice; doctests 30 passed each.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T11:06:31.225619694Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4addbc160351bbc50e6bdb960d02f503ed76c34fcb285adacda8c2d6f20db7d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both narrow-fix.log and the full test.log (both store modes) show the journey passing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5149"
+          ],
+          "recorded_at": "2026-11-29T11:06:47.539776178Z",
+          "seal": {
+            "by": "server",
+            "mac": "d33714224579e9b209ae13f0ac679becbb41458aa88a4d758323959a8002ac6c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:05:59.683408232Z",
+      "updated_at": "2026-11-29T11:06:47.539776178Z",
+      "seal": {
+        "by": "server",
+        "mac": "e87d135b620a5e0daca736493ee48e6a5f13fec4252cac087712714933f7d506"
+      }
+    },
+    {
+      "id": "CLM-2972",
+      "statement": "The PR adds a changelog entry and changes only console JS and tests (no Rust under src/), so build-release was not needed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Changelog entry.\" / \"only console JS and tests changed, no Rust under `src/`\"",
+      "derived_from": [
+        "CLM-2965"
+      ],
+      "artifacts": [
+        "changelog/20261129T105547Z-issue-1140-unassigned-stale.md"
+      ],
+      "tags": [
+        "from-issue:1140"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5150",
+          "kind": "inspection",
+          "locator": "git diff --name-only origin/main..HEAD",
+          "summary": "Changed files are exactly changelog/20261129T105547Z-issue-1140-unassigned-stale.md, src/http/ui/js/pages/users.js and tests/ui_e2e/users.rs. No .rs file under src/ changed (the JS is under src/ but is not Rust).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T105547Z-issue-1140-unassigned-stale.md",
+              "commit": "fd0c172164df0c863fd44d7f7da4d75ede287ece"
+            }
+          },
+          "recorded_at": "2026-11-29T11:06:31.405493257Z",
+          "seal": {
+            "by": "server",
+            "mac": "52c0d15f0574b122d1d137872d6b2b5cff16f7bedcd59a77e30553d5dd22da6b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff file list matches the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5150"
+          ],
+          "recorded_at": "2026-11-29T11:06:47.705571167Z",
+          "seal": {
+            "by": "server",
+            "mac": "02f8cf099d27997ec13c5676ad74465b6ab7fb191d57d053d045420ef05a08a4"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:05:59.683408232Z",
+      "updated_at": "2026-11-29T11:06:47.705571167Z",
+      "seal": {
+        "by": "server",
+        "mac": "3c1aa8634bc26173bfed590e17e1a49454d3feaccc42d0423cd155645262ff63"
+      }
+    },
+    {
+      "id": "CLM-2973",
+      "statement": "gate.sh fmt, lint, dylint and test pass on the head commit.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`gate.sh fmt`, `lint`, `dylint`, `test` pass\"",
+      "derived_from": [
+        "CLM-2965"
+      ],
+      "artifacts": [
+        "target/i1140-logs"
+      ],
+      "tags": [
+        "from-issue:1140"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5151",
+          "kind": "log",
+          "locator": "target/i1140-logs/fmt.log vs lint.log, dylint.log, test.log",
+          "summary": "lint.log, dylint.log and test.log end `exit 0`. fmt.log (05:55) shows `cargo fmt --all --check` FAILED on a one-line assert in tests/ui_e2e/users.rs, i.e. the pre-reformat text; there is no later passing fmt log. Head has the multi-line form and my `rustfmt --check --edition 2021 tests/it.rs` printed no diff (rc 0), but that is not the gate. Also lint/dylint logs predate the final commit (05:57/05:58 vs 06:05) and mcpjam.log ends mid-build.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T11:06:31.579626537Z",
+          "seal": {
+            "by": "server",
+            "mac": "60d79a69375f3d73fad305aab5db687ef2185a74a0a3d5ebed636115c90bab42"
+          }
+        },
+        {
+          "id": "EVD-5155",
+          "kind": "log",
+          "locator": "target/i1140-logs/fmt-head.log, lint-head.log, dylint-head.log (06:18), test.log (06:05)",
+          "summary": "At HEAD fd0c1721 (clean tree apart from claims.json): fmt-head.log `cargo fmt --all --check` gate exit 0; lint-head.log (clippy, doc, check-js) exit 0; dylint-head.log exit 0; test.log exit 0 with nextest 3920 passed and 30 doctests passed. These supersede the stale failing fmt.log.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T11:19:08.783725460Z",
+          "seal": {
+            "by": "server",
+            "mac": "047707c8f2321b22591da0e9b74090b98ca1d19761da32ba7f9c0cb2b368059a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "lint, dylint and test logs pass, but the only fmt log recorded is a failure and no passing gate.sh fmt log exists for head; my manual rustfmt check is not the gate. Fix: rerun `gate.sh fmt` on head fd0c1721 (and ideally lint/dylint after the final commit), save the passing log under target/i1140-logs/, or reword the PR line to say fmt was verified with rustfmt --check.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T11:06:47.870173242Z",
+          "seal": {
+            "by": "server",
+            "mac": "62b335d28fe0d7241ccca5d5f60f326a1ff352284c37d7658fd5421c1d29d209"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Fresh head logs show fmt, lint, dylint and test all exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5155"
+          ],
+          "recorded_at": "2026-11-29T11:19:14.162713769Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b9cf7c9fc4cb64294a14b298e88fe600eac2d8d2cd101d3f7a09d176fb84146"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:05:59.683408232Z",
+      "updated_at": "2026-11-29T11:19:14.162713769Z",
+      "seal": {
+        "by": "server",
+        "mac": "b15915f92b1a8a1beb234df534a45fdbd2a03470ad21f1272e54507b2707f703"
+      }
+    },
+    {
+      "id": "CLM-2974",
+      "statement": "The mcpjam and test-ui gates pass on head fd0c1721.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Author follow-up: mcpjam and test-ui exit 0 on head",
+      "derived_from": [
+        "CLM-2965"
+      ],
+      "artifacts": [
+        "target/i1140-logs"
+      ],
+      "tags": [
+        "from-issue:1140"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5156",
+          "kind": "log",
+          "locator": "target/i1140-logs/mcpjam.log (06:06), test-ui.log (06:18)",
+          "summary": "mcpjam.log: 47 passed (47), gate exit 0. test-ui.log: 347 passed, 0 failed, 1 ignored, includes the new journey `ok`, gate exit 0.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T11:19:08.943161975Z",
+          "seal": {
+            "by": "server",
+            "mac": "8330d61bade1b6f0b2a5fd5aabcc91dc7d9074b1af43cc74f4d78c62a29f76ef"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mcpjam and test-ui logs show exit 0 with counts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5156"
+          ],
+          "recorded_at": "2026-11-29T11:19:14.321833804Z",
+          "seal": {
+            "by": "server",
+            "mac": "c852a63d09661049b88997314a99849a4f7ab9c276c8b202a543d02a90f86558"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:19:04.137199963Z",
+      "updated_at": "2026-11-29T11:19:14.321833804Z",
+      "seal": {
+        "by": "server",
+        "mac": "ffe974ded85f7ae953ddea4e01b788d166096369a2c58be51b53ee509e6728e5"
       }
     }
   ]

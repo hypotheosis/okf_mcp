@@ -1040,3 +1040,40 @@ async fn a_user_delete_that_finishes_after_navigating_away_updates_the_list_show
     }
     assert!(users::find(&server.db.pool, "alice").await.is_err());
 }
+
+/// Issue #1140: an assignment from the Unassigned view that finishes after the
+/// person left the view and came back reloads the list shown now, so the key
+/// is gone from it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_assignment_that_finishes_after_navigating_away_updates_the_unassigned_list_shown() {
+    let server = server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    server.legacy_key("legacy", Access::Read).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/users/unassigned");
+        ui.wait_visible("[data-test=assign-key-legacy]");
+        ui.select("[data-test=assign-key-legacy] select", OWNER);
+        ui.hold_next("PUT", "/user");
+        ui.click("[data-test=assign-key-legacy] button");
+        // Away from the view and back: the new view lists the key still.
+        ui.open("/teams");
+        ui.wait_visible(&format!("[data-test=team-{OWNER}]"));
+        ui.open("/users/unassigned");
+        ui.wait_visible("[data-test=assign-key-legacy]");
+        ui.release_held();
+        ui.wait_visible("#unassigned-empty");
+        assert!(
+            !ui.present("[data-test=assign-key-legacy]"),
+            "the assigned key is still listed"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let assigned = keys::list(&server.db.pool).await.expect("list keys");
+    assert!(assigned
+        .iter()
+        .any(|key| key.name == "legacy" && key.user.is_some()));
+}

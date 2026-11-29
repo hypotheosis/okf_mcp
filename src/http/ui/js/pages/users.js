@@ -292,6 +292,7 @@ async function renderUnassigned(main) {
     }
     const body = h('div', { id: 'unassigned' });
     main.append(body);
+    mounted = { main, load: draw };
     await draw();
 
     async function draw() {
@@ -332,7 +333,7 @@ async function renderUnassigned(main) {
                     try { await assign(name); } catch { return; /* toasted */ }
                     toast(`${done} ${labelOf(name)}.`, 'ok');
                     await refreshUnassigned();
-                    if (main.isConnected) await draw();
+                    await reloadMounted();
                 },
             }));
     }

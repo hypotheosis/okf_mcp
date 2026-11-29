@@ -1402,8 +1402,10 @@ mod tests {
             Some(2.0),
             "{text}"
         );
-        assert!(
-            !text.contains(r#"okf_archive_size_bytes_total{direction="import"}"#),
+        // The series exists at 0 (issue #1153) and nothing moved it.
+        assert_eq!(
+            sample(r#"okf_archive_size_bytes_total{direction="import"}"#),
+            Some(0.0),
             "{text}"
         );
     }
@@ -1470,11 +1472,21 @@ mod tests {
             Some(1.0),
             "{text}"
         );
-        assert!(!text.contains("okf_archive_size_bytes_total"), "{text}");
+        // Both series exist at 0 (issue #1153); the failed export added none.
+        for direction in ["export", "import"] {
+            assert_eq!(
+                crate::mcp::testing::sample_of(
+                    &text,
+                    &format!(r#"okf_archive_size_bytes_total{{direction="{direction}"}}"#)
+                ),
+                Some(0.0),
+                "{text}"
+            );
+        }
     }
 
     #[tokio::test]
-    async fn a_refused_request_still_ends_the_span_with_an_error_and_records_no_series() {
+    async fn a_refused_request_still_ends_the_span_with_an_error_and_records_no_observation() {
         use crate::telemetry::config::LogFormat;
         use crate::telemetry::subscriber::capture::{attribute, Observer};
         let (test, registry) =
@@ -1513,6 +1525,18 @@ mod tests {
             assert!(attribute(spans[0], "okf.catalog").is_none(), "{filter}");
         }
         let text = crate::mcp::testing::render(&registry);
-        assert!(!text.contains("okf_archive_"), "{text}");
+        // No observation: no duration series, and the byte counters sit at 0
+        // (issue #1153 puts them there from the first scrape).
+        assert!(!text.contains("okf_archive_duration"), "{text}");
+        for direction in ["export", "import"] {
+            assert_eq!(
+                crate::mcp::testing::sample_of(
+                    &text,
+                    &format!(r#"okf_archive_size_bytes_total{{direction="{direction}"}}"#)
+                ),
+                Some(0.0),
+                "{text}"
+            );
+        }
     }
 }

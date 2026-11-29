@@ -922,6 +922,7 @@ struct Axis {
 
 impl Axis {
     /// An axis over `values`.
+    #[tracing::instrument(level = "trace", skip_all)]
     fn new(key: &'static str, values: impl IntoIterator<Item = &'static str>) -> Self {
         Self {
             key,
@@ -930,6 +931,7 @@ impl Axis {
     }
 
     /// An axis over a closed enum's [`closed_set!`] list.
+    #[tracing::instrument(level = "trace", skip_all)]
     fn of<T: Copy>(key: &'static str, all: &[T], label: fn(T) -> &'static str) -> Self {
         Self::new(key, all.iter().copied().map(label))
     }
@@ -1673,7 +1675,8 @@ mod tests {
             .copied()
             .chain(["secret", "other"])
             .collect();
-        let expected: Vec<(&str, Vec<(&str, Vec<&str>)>)> = vec![
+        type Axes<'a> = Vec<(&'a str, Vec<&'a str>)>;
+        let expected: Vec<(&str, Axes)> = vec![
             ("okf_lint_rejections_total", vec![("rule", lint_rules)]),
             (
                 "okf_catalog_announcements_total",

@@ -1918,6 +1918,45 @@ test_gate_dylint_timeout_returns_124() {
     want_rc 124; want_out "Treat this as a HANG"
 }
 
+# scripts/check-js.sh (#1057): the JavaScript syntax step of `just lint`.
+check_js() { out=$("$tools/../../scripts/check-js.sh" "$@" 2>&1); rc=$?; }
+
+test_check_js_passes_modules_in_subdirectories() {
+    new_fixtures; mkdir -p "$fx/js/pages"
+    printf "import { a } from './a.js';\nexport const b = \"fine\";\n">"$fx/js/pages/ok.js"
+    check_js "$fx/js"
+    want_rc 0
+    want_out "1 files parse"
+}
+
+test_check_js_names_the_file_with_a_broken_string() {
+    new_fixtures; mkdir -p "$fx/js/core" "$fx/js/pages"
+    printf "export const ok = 1;\n" >"$fx/js/core/ok.js"
+    printf "export const bad = 'it's';\n" >"$fx/js/pages/bad.js"
+    check_js "$fx/js"
+    want_rc 1
+    want_out "syntax error in $fx/js/pages/bad.js"
+    want_out "SyntaxError"
+    want_no_out "ok.js"
+}
+
+test_check_js_fails_when_node_is_missing() {
+    new_fixtures; mkdir -p "$fx/js" "$fx/nonode"
+    printf "export const ok = 1;\n" >"$fx/js/ok.js"
+    local tool
+    for tool in bash dirname find sort sed head; do ln -s "$(command -v "$tool")" "$fx/nonode/$tool"; done
+    out=$(PATH="$fx/nonode" "$(command -v bash)" "$tools/../../scripts/check-js.sh" "$fx/js" 2>&1); rc=$?
+    want_rc 1
+    want_out "node is not installed"
+}
+
+test_check_js_fails_on_a_tree_with_no_js() {
+    new_fixtures; mkdir -p "$fx/js"
+    check_js "$fx/js"
+    want_rc 1
+    want_out "no .js files"
+}
+
 test_gate_worker_runs_the_just_recipe() {
     new_fixtures; fake_just 'printf "%s\n" "$*" >"$GH_FIXTURES/just_args"; exit 0'
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" worker 2>&1)

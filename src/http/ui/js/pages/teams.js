@@ -269,7 +269,7 @@ export async function render(main) {
                 teamStale
                     ? 'Could not read this team again, so what is shown may be out of date.'
                     : 'Could not read the users again, so the users to add may be out of date.') : null,
-            nameSection(team),
+            nameSection(team, shownRefusal('name')),
             h('dl', { class: 'facts', id: 'team-detail' },
                 h('dt', {}, 'Team ID'), h('dd', {}, h('code', {}, team.name)),
                 h('dt', {}, 'Catalogs'), h('dd', {}, team.catalogs.length ? team.catalogs.join(', ') : '-'),
@@ -292,7 +292,7 @@ export async function render(main) {
     // user, so it has none. Saving is a pending write keyed by the team
     // (core/pending.js); the list, the drawer and every label on screen are
     // read again once it settles, a refusal's reason staying in the drawer.
-    function nameSection(team) {
+    function nameSection(team, refusalShown) {
         if (team.personal_of) {
             return h('p', { id: 'team-named-after', class: 'muted small' }, 'Named after its user.');
         }
@@ -312,10 +312,10 @@ export async function render(main) {
                     refused = error.message;   // already toasted by api.js
                 }
                 await refreshIdentity().catch(() => {});
-                await changed(team.name, answer, { message: refused ? null : 'Display name saved.', refusal: refused });
+                await changed(team.name, answer, { message: refused ? null : 'Display name saved.', refusal: refused, area: 'name' });
             });
         });
-        return h('section', {}, h('h3', {}, 'Display name'), form);
+        return h('section', {}, h('h3', {}, 'Display name'), form, refusalShown);
     }
 
     // The drawer's Suspension section. A suspended team's catalogs refuse

@@ -601,6 +601,24 @@ async fn a_membership_write_runs_once_and_settles_in_a_reopened_drawer() {
         ui.release_held();
         ui.wait_text("#team-members", "alice");
         ui.wait_visible("[data-test=member-remove-alice]:not([disabled])");
+        // A role change, held: a second change event sends nothing, and the
+        // select of the drawer closed and opened again stays disabled.
+        ui.hold_next("PUT", "/members/alice");
+        let change = "(selector) => { const select = document.querySelector(selector); \
+                      select.value = 'owner'; select.dispatchEvent(new Event('change')); \
+                      select.dispatchEvent(new Event('change')); return select.disabled; }";
+        assert_eq!(
+            ui.eval(change, serde_json::json!("[data-test=member-role-alice]")),
+            serde_json::json!(true),
+            "the role select was not disabled while its write ran"
+        );
+        assert_eq!(ui.held_matches(), 1, "a second role change was sent");
+        ui.click("#drawer-close");
+        ui.click("[data-test=team-family]");
+        ui.wait_visible("[data-test=member-role-alice][disabled]");
+        ui.release_held();
+        ui.wait_text("#toasts", "is now owner of");
+        ui.wait_visible("[data-test=member-role-alice]:not([disabled])");
         // Remove, held: the button drawn again by a reopened drawer is
         // disabled too, and sends nothing.
         ui.hold_next("DELETE", "/members/alice");
@@ -658,6 +676,13 @@ async fn a_refused_membership_write_and_a_refused_delete_keep_their_reason_in_th
         ui.wait_text("#team-delete-error", "refused by the test");
         ui.wait_visible("#team-delete:not([disabled])");
         ui.wait_hidden("#team-members-error");
+        // A refused display name shows under its own heading, not under
+        // Suspension.
+        ui.fail_next("PATCH", "/teams/family", 409, "name refused by the test");
+        ui.fill("#team-display-name", "Family");
+        ui.click("#team-display-name-save");
+        ui.wait_text("#team-name-error", "name refused by the test");
+        assert!(!ui.present("#team-suspension-error"));
     })
     .await;
     if !ran {

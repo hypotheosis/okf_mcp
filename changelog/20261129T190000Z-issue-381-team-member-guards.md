@@ -10,6 +10,7 @@
 - A refused membership write (demoting the last owner) keeps its reason in
   the drawer (`#team-members-error`), not only in a toast, and the role select
   shows the role it kept.
+- A refused display-name save shows its reason under the Display name heading (`#team-name-error`) instead of under Suspension.
 - A refused Delete team keeps its reason in the drawer
   (`#team-delete-error`); before, it only toasted.
 

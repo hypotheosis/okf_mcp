@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3298,
+  "next_claim_seq": 3313,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "527137b4f482b071c843e9d15a41ee188e48f5ecaadc6a5caec1bccc6865dcc8"
+    "mac": "d18c9fb758f6413089694c5bbe83fc0c5e1be879ff5acc527032af15c568988a"
   },
-  "next_evidence_seq": 5646,
+  "next_evidence_seq": 5658,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b1309558b206312f36d903259c373cf4fb5fe854ca9c40b92b0e8c486a84f89a"
+    "mac": "6e2b5debc0f61fc2821f3d293cd0c02a501c1d95b25637f50dab8a8759632a15"
   },
   "claims": [
     {
@@ -284626,6 +284626,889 @@
       "seal": {
         "by": "server",
         "mac": "8e674b0b6eb4bae24bfd5af09c2e0e335ab66ea961291ebe88c0d693fa127567"
+      }
+    },
+    {
+      "id": "CLM-3298",
+      "statement": "Issue #1111 is delivered: src/http/telemetry_tests.rs pins X-Trace-Id on MCP, OAuth and console 200s and its absence on reader pages and unmatched routes, at both span filters",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1111",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Five of six children are supported by code reading, but the 'console page present' child is undecided and none of the tests was executed in this audit. Fix: decide the console-page reading (see that child) and run cargo test http::telemetry_tests::trace_id_header_on_mcp_oauth_console_reader_and_unmatched_routes on head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T23:51:12.845505755Z",
+          "seal": {
+            "by": "server",
+            "mac": "11ef1e663b6d1c5462559201109c14af441c84bae8d5bd967ae817b87c16932f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:12.845505755Z",
+      "seal": {
+        "by": "server",
+        "mac": "15c624dccd7adeb4f323d5e375e59efe5257aab13f566dd1fec6528f4ac6c267"
+      }
+    },
+    {
+      "id": "CLM-3299",
+      "statement": "A test in src/http/telemetry_tests.rs asserts the X-Trace-Id header of a successful POST /mcp response equals the trace id of the exported 'POST /mcp' request span",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1111: 'a successful MCP response (/mcp)'",
+      "derived_from": [
+        "CLM-3298"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5646",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1015-1026,1067-1080",
+          "summary": "POST /mcp initialize with bearer key is queued with TraceHeader::Matches(\"POST /mcp\"); the checker takes the first exported span of that name and asserts the x-trace-id header string equals span.span_context.trace_id() (and is not zeros), status 200.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1015,
+                "end": 1026
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:25.972750406Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed6405c2d7b58564e8390d85d701b29843ce85fe0cf55f8182540b566eaa6ecd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test code asserts header == exported span trace id for POST /mcp with 200 status. Read but not executed (no test run allowed).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5646"
+          ],
+          "recorded_at": "2026-11-29T23:51:09.750633860Z",
+          "seal": {
+            "by": "server",
+            "mac": "4bdc0f8fd69380741617c37d1fecad75e4b3f476373bdb5ed2d1755bc39ba21a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:09.750633860Z",
+      "seal": {
+        "by": "server",
+        "mac": "7c3ae66b7824d6d27749061dd05710d6726f7cb7063ed1232e845da74bafbeb2"
+      }
+    },
+    {
+      "id": "CLM-3300",
+      "statement": "A test in src/http/telemetry_tests.rs asserts the X-Trace-Id header of a successful POST /oauth/token response and of a GET /oauth/authorize response each equal the trace id of the matching exported request span",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1111: 'a successful OAuth response (token or authorize)'",
+      "derived_from": [
+        "CLM-3298"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5647",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1027-1041,1067-1080",
+          "summary": "POST /oauth/token (fresh code per filter, minted outside the observed block) and GET /oauth/authorize are queued as Matches with their span names; same trace-id equality assertion as the MCP case, status 200 required.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1027,
+                "end": 1041
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:26.156753983Z",
+          "seal": {
+            "by": "server",
+            "mac": "de97e12074c992e24b159c55e9d1d4c31dd8909203ead1744d89ea8ea050ee9e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both token and authorize requests are in the Matches table with trace-id equality assertions. Read, not executed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5647"
+          ],
+          "recorded_at": "2026-11-29T23:51:09.938655849Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e38313a90bcfe5341219aabfed05c8d78321192ea8dc0835a58f81d36a5d38b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:09.938655849Z",
+      "seal": {
+        "by": "server",
+        "mac": "cc0c27bb0ae0c3be72593402a7fcc42bcbeaf08e04495ce8b165f22eab16ec26"
+      }
+    },
+    {
+      "id": "CLM-3301",
+      "statement": "A test in src/http/telemetry_tests.rs asserts X-Trace-Id is present and equal to the exported span's trace id on a console HTML page",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1111: 'a console page'",
+      "derived_from": [
+        "CLM-3298"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5648",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1042-1044; src/http/ui.rs:41",
+          "summary": "The only present-header console request is GET /ui/manifest.json, a JSON route, not an HTML page; no console HTML page is asserted present (GET /ui/ is not in the new table). The issue's literal 'a console page: present' is therefore not met by an HTML page.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1042,
+                "end": 1044
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:26.339857956Z",
+          "seal": {
+            "by": "server",
+            "mac": "50bdcb1de3dd19405604799096ff50781ed85f3a1216b32e764d5beff689a1f3"
+          }
+        },
+        {
+          "id": "EVD-5649",
+          "kind": "inspection",
+          "locator": "src/http/ui.rs:93-120; src/http/mod.rs:787-790",
+          "summary": "Console HTML pages are served via asset() -> static_file(), which marks StaticFile, and request_telemetry skips the header for StaticFile; so a present-header assertion on a console HTML page would be false. The issue's own body says embedded static files get no header, so its 'console page' wording is internally ambiguous.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 787,
+                "end": 790
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:26.522676497Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd3b8e48c6423226976a71aebd9282b8e4b9e5dc74b04764c39e9c1c5d496daf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "No console HTML page is asserted present (only the JSON route /ui/manifest.json, EVD-5648), but production code deliberately gives console HTML pages no header (EVD-5649), so the issue's 'a console page: present' cannot be met literally and the issue text itself says static files carry none. Which reading the maintainer wants is undecided; the PR body discloses the deviation. Fix: the maintainer decides whether the issue's 'console page' means a non-file console route (then this is satisfied by /ui/manifest.json) or should be reworded; the PR description should state that /ui/ HTML is pinned absent by the existing test a_response_carries_the_request_spans_trace_id_header.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T23:51:10.131919914Z",
+          "seal": {
+            "by": "server",
+            "mac": "7cdd9c6dd76fbc1179a4883333d7aa8fad21280d124dc97cc94714004a763cc8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:10.131919914Z",
+      "seal": {
+        "by": "server",
+        "mac": "c52df8c782496dc36d6087d0e4554da5473408182f1b7b1d4e189c04ecdfad89"
+      }
+    },
+    {
+      "id": "CLM-3302",
+      "statement": "A test in src/http/telemetry_tests.rs asserts GET /read/ and GET /read/manifest.webmanifest (reader rendered pages, marked StaticFile) carry no x-trace-id header",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1111: 'absent on the reader's rendered pages (marked StaticFile)'",
+      "derived_from": [
+        "CLM-3298"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs",
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5650",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1045-1046,1063-1066",
+          "summary": "/read/ and /read/manifest.webmanifest are queued as TraceHeader::Absent, status 200 required, and the Absent arm asserts !headers.contains_key(\"x-trace-id\").",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1045,
+                "end": 1046
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:26.701514865Z",
+          "seal": {
+            "by": "server",
+            "mac": "455fde1ea9996ed977a4265347d2cd0907d3844795b12e5c47d3ee1fdacbab71"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both reader URLs are Absent with a no-header assertion and 200 status. Read, not executed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5650"
+          ],
+          "recorded_at": "2026-11-29T23:51:10.321886623Z",
+          "seal": {
+            "by": "server",
+            "mac": "116245af163a9d11c085ecf069dd3ca7995fbb2c0fa3799146fe8c998e0f2539"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:10.321886623Z",
+      "seal": {
+        "by": "server",
+        "mac": "0fd27f1e3281ae79fe3bfd79e0162a279b5afbfa20137a883c7ecef809966acf"
+      }
+    },
+    {
+      "id": "CLM-3303",
+      "statement": "A test in src/http/telemetry_tests.rs asserts an unmatched route answers 404 with no x-trace-id header",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1111: 'an unmatched route's 404'",
+      "derived_from": [
+        "CLM-3298"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5651",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1047,1056-1066; src/http/mod.rs:767-773",
+          "summary": "/no/such/path is queued Absent with expected status NOT_FOUND and the Absent arm asserts no x-trace-id; request_telemetry returns early without a span when no MatchedPath exists, consistent with no header.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1047,
+                "end": 1066
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:26.887347923Z",
+          "seal": {
+            "by": "server",
+            "mac": "50b9cac468e8d370e68ca6b38672bbf35b4135ead1befdaa4118354460804fa8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unmatched path expects 404 and no header; middleware returns early without MatchedPath. Read, not executed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5651"
+          ],
+          "recorded_at": "2026-11-29T23:51:10.513171088Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca7bcbec086442d4b68cb969fe06456e541d31438678cad49a8e7ab9aee662f0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:10.513171088Z",
+      "seal": {
+        "by": "server",
+        "mac": "ac6d5accb9cf0b00e2f28e9a1b58adc88e156562db3cdcd81c246257bb476b52"
+      }
+    },
+    {
+      "id": "CLM-3304",
+      "statement": "The new test runs its whole table of requests once for each filter in FILTERS (info and trace)",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1111: 'at both span filters'; PR body: 'It runs at both span filters (info and trace)'",
+      "derived_from": [
+        "CLM-3298"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5652",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1001,21",
+          "summary": "The test body loops 'for filter in FILTERS' (line 1001) enclosing all requests and assertions to the end of the test; FILTERS = [\"info\",\"trace\"] (line 21); each iteration calls observed(filter, ...).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1001,
+                "end": 1010
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:27.071664862Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fce3f36f7e7bfd61459b39249e20db7fdfd0f7c33242e8daa7c907270ff2700"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All requests sit inside 'for filter in FILTERS' with FILTERS = info, trace.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5652"
+          ],
+          "recorded_at": "2026-11-29T23:51:10.708517114Z",
+          "seal": {
+            "by": "server",
+            "mac": "3379de2e3375f453ee901052f108d386ddb25bca5bfa098c99d7868ad7ccce9f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:10.708517114Z",
+      "seal": {
+        "by": "server",
+        "mac": "a064e92b4fffe6c469d6aa6c0b49ef83bf1947af78bbedfdb66e2df999c18845"
+      }
+    },
+    {
+      "id": "CLM-3305",
+      "statement": "The change (origin/main..HEAD, before any ledger commit) touches exactly 2 files: src/http/telemetry_tests.rs and one changelog entry",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body Changes list; 'Test-only: no file under src/ other than src/http/telemetry_tests.rs changes'",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/telemetry_tests.rs",
+        "changelog/20261129T233600Z-issue-1111-trace-id-header-coverage.md"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5653",
+          "kind": "log",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "Output: 2 files changed, 169 insertions: changelog/20261129T233600Z-issue-1111-trace-id-header-coverage.md (32) and src/http/telemetry_tests.rs (137). git status in the clone before my writes was clean.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T23:50:27.254470193Z",
+          "seal": {
+            "by": "server",
+            "mac": "62d6195d4fb3123990bc1b4a95b1c97eec60e6be7d13ff94b4b8ca1b8efc5041"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --stat lists exactly 2 files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5653"
+          ],
+          "recorded_at": "2026-11-29T23:51:10.915548267Z",
+          "seal": {
+            "by": "server",
+            "mac": "053e654b5127051cc32643b767e0cb007accbbec5e3e3985b80196a26895f1a7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:10.915548267Z",
+      "seal": {
+        "by": "server",
+        "mac": "b44bbe0bad0e2db47df59aee88a2bff8b4fcaa31d68b2933ac73cce2590aeecd"
+      }
+    },
+    {
+      "id": "CLM-3306",
+      "statement": "No file under src/ other than src/http/telemetry_tests.rs changes, and that file is compiled only under #[cfg(test)]",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'Test-only: no file under src/ other than src/http/telemetry_tests.rs changes'",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/telemetry_tests.rs",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5654",
+          "kind": "log",
+          "locator": "git diff --stat origin/main..HEAD; src/http/mod.rs:1150-1151",
+          "summary": "Only src/http/telemetry_tests.rs under src/ differs from origin/main; src/http/mod.rs declares it as '#[cfg(test)] mod telemetry_tests;', and the added items (TraceHeader, answer, the test) are inside that file, with no use from non-test code (grep for TraceHeader outside the file: no hits).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 1150,
+                "end": 1151
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:27.440894264Z",
+          "seal": {
+            "by": "server",
+            "mac": "2430b2da51b7328434f0a5b019062f3e315efebd3f9c660d00f0ae104f1c29be"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff stat shows only the test file under src/, which is declared #[cfg(test)] mod telemetry_tests; and nothing outside it references the new items.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5654"
+          ],
+          "recorded_at": "2026-11-29T23:51:11.114886142Z",
+          "seal": {
+            "by": "server",
+            "mac": "08f796a768789df30d1e6102adb723200064cadaa979af74338e1dd9ccf5e428"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:11.114886142Z",
+      "seal": {
+        "by": "server",
+        "mac": "9dfe04388543ece8c35669fbbca00e3424e9ed0a6c4615c55ffd78c9d82e3daa"
+      }
+    },
+    {
+      "id": "CLM-3307",
+      "statement": "Reader pages /read/ and /read/manifest.webmanifest are marked StaticFile through read::rendered -> ui::static_file",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: 'both marked StaticFile by read::rendered'",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/read.rs",
+        "src/http/ui.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5655",
+          "kind": "inspection",
+          "locator": "src/http/read.rs:165-166,181,189-190; src/http/ui.rs:114-116",
+          "summary": "read::index (GET /read/) calls rendered(\"index.html\"); read::file maps \"manifest.webmanifest\" to rendered(); rendered() wraps its response in static_file(), which inserts the StaticFile extension.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read.rs",
+              "lines": {
+                "start": 165,
+                "end": 170
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:27.627462806Z",
+          "seal": {
+            "by": "server",
+            "mac": "6122e440e1fb33cd8b6712bd158b06efebad317bf51d582e68b905bb002fe780"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code path index/file -> rendered -> static_file confirmed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5655"
+          ],
+          "recorded_at": "2026-11-29T23:51:11.365548781Z",
+          "seal": {
+            "by": "server",
+            "mac": "cec2e4c4d044f9f4957495defd2b7e56ffa8cbb9a0999e2b23256fb58e64742e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:11.365548781Z",
+      "seal": {
+        "by": "server",
+        "mac": "a30a66fef8aeb931dbc2df99d82d22ec279cd74f4a5524a33b1698bce786558e"
+      }
+    },
+    {
+      "id": "CLM-3308",
+      "statement": "/ui/ HTML is an embedded static file marked StaticFile (no header), /ui/manifest.json is a routed JSON handler not marked StaticFile (gets a header), and the console's HTML pages carry none",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: 'Spec versus code' section",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui.rs",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5656",
+          "kind": "inspection",
+          "locator": "src/http/ui.rs:39-47,64-68,93-117; src/http/mod.rs:787-790",
+          "summary": "/ui/ is asset(ASSETS,\"index.html\") -> static_file (no header); /ui/{*path} also via asset; /ui/manifest.json is its own route to manifest() returning Json with no static_file call, so request_telemetry adds the header; request_telemetry skips only StaticFile responses. Console HTML pages all go through asset.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui.rs",
+              "lines": {
+                "start": 39,
+                "end": 68
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:27.813298974Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa925cca3e60a482bac3147a2b7f373a996e6a419f1630caef9c66dfc0633209"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "ui.rs routes confirm the described split; the middleware skips only StaticFile.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5656"
+          ],
+          "recorded_at": "2026-11-29T23:51:11.580017031Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9c83fa71507400a515857c487841bee7d6a9634a2d2a3386b48d38c82d36677"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:11.580017031Z",
+      "seal": {
+        "by": "server",
+        "mac": "e929ccdbd750c1d6fb48107411a806724eb6e210fe9c81178c4a7265bb5ff9d1"
+      }
+    },
+    {
+      "id": "CLM-3309",
+      "statement": "The new test's table has four present-and-matching requests (POST /mcp, POST /oauth/token, GET /oauth/authorize, GET /ui/manifest.json) and three absent ones (GET /read/, GET /read/manifest.webmanifest, an unmatched path), and adds helpers TraceHeader and answer",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes section",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5657",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:950-985,1015-1047",
+          "summary": "enum TraceHeader (line 952) and async fn answer (line 961) are added; the table pushes POST /mcp, POST /oauth/token, GET /oauth/authorize and GET /ui/manifest.json as Matches (4) and /read/, /read/manifest.webmanifest, /no/such/path as Absent (3).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 950,
+                "end": 964
+              },
+              "commit": "1d1802af9c7179a57d53f4ee615ede6178a273fc"
+            }
+          },
+          "recorded_at": "2026-11-29T23:50:28.001991367Z",
+          "seal": {
+            "by": "server",
+            "mac": "15a11b26b19cd8107686114f4f3429cdcdfde7c5d824ad5df9ad554bad5f0e4e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counted 4 Matches and 3 Absent entries; both helpers exist in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5657"
+          ],
+          "recorded_at": "2026-11-29T23:51:11.816247068Z",
+          "seal": {
+            "by": "server",
+            "mac": "39d784642ddb885f1a41b37c7348b77f4a654e64b2eff26b80df70bec8833101"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:11.816247068Z",
+      "seal": {
+        "by": "server",
+        "mac": "54bc5795ef4436d9e671df687c2ec24ec5e9d05a8597e523f9befe2dcc20bcca"
+      }
+    },
+    {
+      "id": "CLM-3310",
+      "statement": "tools/agentic/gate.sh test passed with 3993 tests run, 3993 passed, 20 skipped, and fmt, lint, dylint and build-release gates passed",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body Validation section",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The audit was barred from running the gates or tests, and the PR body's run results are the author's account. Fix: rerun tools/agentic/gate.sh fmt, lint, dylint, build-release and test on head and record the printed counts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T23:51:12.128084559Z",
+          "seal": {
+            "by": "server",
+            "mac": "564e62eaf7acbe150ac74f31f56f6ae5720d7f75fe60e447057674df2f1b02ca"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:12.128084559Z",
+      "seal": {
+        "by": "server",
+        "mac": "de84418e24f2c54ca5a4389092b84aba57b78507a42f30b5eb9cbe0d27b7c984"
+      }
+    },
+    {
+      "id": "CLM-3311",
+      "statement": "Mutation checks: making read::rendered skip static_file fails the new test on /read/, and skipping the header insertion for /mcp in request_telemetry fails it on POST /mcp",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body Validation section",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Mutation checks are a manual, unrepeated run on a modified tree that this audit could not perform. Code reading shows the two mutations would plausibly trip the assertions, but that is not a run. Fix: apply each mutation, run cargo test http::telemetry_tests::trace_id_header_on_mcp_oauth_console_reader_and_unmatched_routes, and record the failure output.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T23:51:12.387643362Z",
+          "seal": {
+            "by": "server",
+            "mac": "9399e61ed55be70b675f647c8ea42db23e8a25b29c3626b52add6946358f566a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:12.387643362Z",
+      "seal": {
+        "by": "server",
+        "mac": "54725eaf4cc9eac3fabb9596939a8f86978b9904212fd2a1fdb4f18ad6c4938a"
+      }
+    },
+    {
+      "id": "CLM-3312",
+      "statement": "claims.json will gain the claims from the audit of this change",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes list",
+      "derived_from": [],
+      "artifacts": [
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:1111"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The ledger commit comes after the audit and does not exist yet. Fix: after committing claims.json, check git diff --stat origin/main..HEAD lists claims.json and that claims-mcp verify passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T23:51:12.612731934Z",
+          "seal": {
+            "by": "server",
+            "mac": "e47fd7fa71a5543def69df7cc8c68f9b810f0ad377f90c3e88ec504ae874e1cf"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:49:50.318994474Z",
+      "updated_at": "2026-11-29T23:51:12.612731934Z",
+      "seal": {
+        "by": "server",
+        "mac": "8d926cd2f727e40613531761c04dac37765c26b562bd68d8d510bf8a548cc68b"
       }
     }
   ]

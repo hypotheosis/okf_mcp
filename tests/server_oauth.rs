@@ -306,3 +306,62 @@ async fn a_revoked_grant_stops_its_tokens_at_the_next_poll() {
     assert!(server.client(&tokens.access(), None).await.is_err());
     assert_eq!(client.refresh(&tokens.refresh()).await.status, 400);
 }
+
+/// A publish through a self-issued OAuth grant records the grant owner's
+/// user on the revision (issue #1055; the bug #986 fixed was every Claude Code
+/// edit going out unattributed).
+///
+/// The test server runs no housekeeping, so the `user_id` read right after
+/// the publish was written by the publish itself, not by the
+/// `backfill_revision_users` job (issue #1054).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_publish_through_an_oauth_grant_records_the_grants_user() {
+    let server = server().await;
+    let (_client, tokens) = signed_in(&server, Access::Write, &["main"]).await;
+    let mcp = server
+        .client(&tokens.access(), None)
+        .await
+        .expect("the grant's token connects");
+    let owner_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+        .bind(support::server::OWNER)
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("the grant's user exists");
+
+    let handle = support::server::open_changeset(&mcp, Some("main")).await;
+    structured(
+        &call(
+            &mcp,
+            "edit_document",
+            serde_json::json!({"catalog": "main", "changeset": handle, "path": "/index.md",
+                   "old_str": "# Main\n", "new_str": "# Main\n\nEdited by a grant.\n"}),
+        )
+        .await,
+    );
+    let published = call(
+        &mcp,
+        "publish",
+        serde_json::json!({"catalog": "main", "changeset": handle, "message": "by grant"}),
+    )
+    .await;
+    assert_eq!(structured(&published)["published"], true, "{published:?}");
+    let shown = call(
+        &mcp,
+        "history",
+        serde_json::json!({"catalog": "main", "path": "/index.md"}),
+    )
+    .await;
+
+    let stored: Option<String> = sqlx::query_scalar(
+        "SELECT user_id FROM catalog.revisions WHERE path = 'index.md' AND message = 'by grant'",
+    )
+    .fetch_one(&server.db.store())
+    .await
+    .expect("the published revision exists");
+    assert_eq!(stored.as_deref(), Some(owner_id.as_str()));
+    let newest = &structured(&shown)["revisions"][0];
+    assert_eq!(newest["message"], "by grant", "{newest}");
+    assert_eq!(newest["actor"], "example-actor", "{newest}");
+    assert_eq!(newest["user"], support::server::OWNER, "{newest}");
+    assert!(newest["user_label"].is_string(), "{newest}");
+}

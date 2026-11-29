@@ -1076,13 +1076,12 @@ mod tests {
         assert_eq!(path(&store, pg, Filter::default()).await, [3, 2, 1]);
     }
 
-    #[tokio::test(flavor = "multi_thread")]
-    async fn a_persons_page_and_a_since_page_read_the_indexes_not_the_whole_catalog() {
-        let db = test_db().await;
+    /// A long history in two catalogs by ten people (`u0` to `u9`), one
+    /// revision a second from `at(0)` to `at(19_999)`, analysed: a page must
+    /// not read either catalog whole. Returns the catalog `pg`.
+    async fn long_history_by_ten_people(db: &crate::db::pg_support::TestDb) -> i64 {
         let pg = catalog(&db.pool, "pg").await;
         let other = catalog(&db.pool, "other").await;
-        // A long history in two catalogs by ten people: a page must not read
-        // either whole.
         sqlx::query(
             "INSERT INTO catalog.revisions (catalog_id, path, revision, op, content, executable, \
              actor, user_id, message, created_at) \
@@ -1100,7 +1099,13 @@ mod tests {
             .execute(&crate::db::store_pool(&db.pool))
             .await
             .unwrap();
+        pg
+    }
 
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_persons_page_and_a_since_page_read_the_indexes_not_the_whole_catalog() {
+        let db = test_db().await;
+        let pg = long_history_by_ten_people(&db).await;
         let since = at(10_000);
         // `AssertSqlSafe`: the texts are constants of this module.
         let by_user: Vec<String> =
@@ -1154,5 +1159,60 @@ mod tests {
                 .any(|line| line.contains("Index Cond") && line.contains("created_at >=")),
             "`since` bounds the scan: {by_time:?}"
         );
+    }
+
+    /// A page that continues from a cursor and is bounded by `since` (what
+    /// `recent_changes` runs for page two of a `since` read, with or without
+    /// a person) walks the same indexes backwards with no sort, bounded by
+    /// both the time and the cursor.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_later_page_filtered_by_since_reads_the_indexes_bounded_by_time_and_cursor() {
+        let db = test_db().await;
+        let pg = long_history_by_ten_people(&db).await;
+
+        // `AssertSqlSafe`: the texts are constants of this module.
+        let by_time: Vec<String> =
+            sqlx::query_scalar(sqlx::AssertSqlSafe(format!("EXPLAIN {RECENT_AFTER_SQL}")))
+                .bind(pg)
+                .bind(Some(at(10_000)))
+                .bind(at(15_000))
+                .bind("p0.md")
+                .bind(31_i32)
+                .bind(51_i64)
+                .fetch_all(&db.store())
+                .await
+                .unwrap();
+        let by_user: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "EXPLAIN {RECENT_USER_AFTER_SQL}"
+        )))
+        .bind(pg)
+        .bind(Some(at(10_000)))
+        .bind("u3")
+        .bind(at(15_000))
+        .bind("p3.md")
+        .bind(31_i32)
+        .bind(51_i64)
+        .fetch_all(&db.store())
+        .await
+        .unwrap();
+
+        for (index, lines) in [
+            ("revisions_catalog_recent", by_time),
+            ("revisions_catalog_user_recent", by_user),
+        ] {
+            let plan = lines.join("\n");
+            assert!(
+                plan.contains(&format!("Index Scan Backward using {index}")),
+                "{plan}"
+            );
+            assert!(!plan.contains("Sort"), "the index gives the order: {plan}");
+            assert!(!plan.contains("Seq Scan"), "{plan}");
+            assert!(
+                lines.iter().any(|line| line.contains("Index Cond")
+                    && line.contains("created_at >=")
+                    && line.contains("ROW(created_at, path, revision)")),
+                "`since` and the cursor bound the scan: {plan}"
+            );
+        }
     }
 }

@@ -662,6 +662,90 @@ mod tests {
         assert_eq!(session.details["files"], 1);
     }
 
+    /// A console session's publish records the session's own user on the
+    /// revision (issue #1055), not the user of the key that opened the
+    /// changeset: the opener's user is the one the `backfill_revision_users`
+    /// job (issue #1054) would credit, so a revision showing the session's
+    /// user was credited by the publish. The test app runs no housekeeping.
+    #[tokio::test]
+    async fn a_console_sessions_publish_records_the_sessions_user_not_the_openers() {
+        use crate::http::api::testing::{Browser, Payload};
+        use crate::store::users::{self, NewUser};
+        let test = app().await;
+        let keys = keys(&test).await;
+        let handle = open_as(&test, &keys.write, "systems/delta.md").await;
+        let accounts = test.app.accounts().executor();
+        let admin_id = users::create(
+            accounts,
+            &NewUser {
+                name: "dana",
+                display_name: &crate::labels::DisplayName::parse("Dana Example")
+                    .expect("a valid display name"),
+            },
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("create the admin user")
+        .id;
+        crate::invalidate::testing::applied(&test.app, async {
+            users::set_admin(
+                accounts,
+                "dana",
+                AdminChange {
+                    on: true,
+                    allow_last: false,
+                },
+                &AuditActor::cli(),
+                Utc::now(),
+            )
+            .await
+            .expect("make dana an admin");
+        })
+        .await;
+        let opener_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+            .bind(crate::db::TEST_USER)
+            .fetch_one(accounts)
+            .await
+            .expect("the key's user exists");
+        let mut session = Browser::session_for(&test, "dana").await;
+
+        let uri = format!("/api/v1/changesets/{handle}/publish");
+        let published = session
+            .send(
+                &test,
+                "POST",
+                &uri,
+                Payload::Json(json!({"message": "Reviewed delta"})),
+            )
+            .await;
+        let history = session
+            .send(
+                &test,
+                "GET",
+                "/api/v1/catalogs/main/history/systems/delta.md",
+                Payload::Empty,
+            )
+            .await;
+
+        assert_eq!(published.status.as_u16(), 200, "{}", published.text());
+        let stored: Option<String> = sqlx::query_scalar(
+            "SELECT user_id FROM catalog.revisions WHERE catalog_id = $1 AND path = $2",
+        )
+        .bind(crate::db::catalog_id(accounts, "main").await)
+        .bind("systems/delta.md")
+        .fetch_one(&crate::db::store_pool(accounts))
+        .await
+        .expect("the revision exists");
+        assert_eq!(stored.as_deref(), Some(admin_id.as_str()));
+        assert_ne!(stored.as_deref(), Some(opener_id.as_str()));
+        let (status, body) = history.parts();
+        assert_eq!(status.as_u16(), 200, "{body}");
+        let newest = &body["revisions"][0];
+        assert_eq!(newest["user"], "dana", "{newest}");
+        assert!(newest["user_label"].is_string(), "{newest}");
+    }
+
     /// A blank message, a body without one, an unknown handle and a
     /// discarded one publish nothing; the first two leave the changeset open.
     #[tokio::test]

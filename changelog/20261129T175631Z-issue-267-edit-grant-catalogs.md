@@ -17,6 +17,7 @@
 
 - `within_ceiling` moved from `http/api/me.rs` to `store::ceiling`, shared by
   the key route and the grant edit.
+- The admin routes' audit entries (`key.catalog_granted`, `key.catalog_ungranted`) now also list the catalogs and levels before and after.
 - Documented that the admin routes `PUT|DELETE /api/v1/keys/{id}/catalogs/{c}`
   work on OAuth grants, and tested them. They already took the grant row
   `FOR UPDATE` in the same position as the new edit.

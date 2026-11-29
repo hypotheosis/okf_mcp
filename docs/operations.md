@@ -2753,7 +2753,7 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | **Credentials** | | |
 | `key.created` | An admin or signed-in user creates a key (CLI, API, console, self-service); provisioner creation also records this action | `access`, `all_catalogs`, `catalogs` (count), `maintenance_report`, `self_issued`, `expires` (boolean); a provisioner records only `provisioner: true` |
 | `key.revoked`, `oauth.grant_revoked` | An API key or OAuth grant is revoked, including self-service. An already revoked or unknown target records nothing | none |
-| `key.catalog_granted`, `key.catalog_ungranted` | A key's or OAuth grant's catalog grant is added or removed (the entry's target is a `key` or a `grant`); unchanged grants record nothing. Scoped to that catalog's owner team | `catalog` |
+| `key.catalog_granted`, `key.catalog_ungranted` | A key's or OAuth grant's catalog grant is added or removed (the entry's target is a `key` or a `grant`); unchanged grants record nothing. The details name the `catalog` and list the key's or grant's catalogs and levels `before` and `after`. Scoped to that catalog's owner team | `catalog` |
 | `key.catalogs_changed` | A user edited the catalogs or levels of one of their own OAuth grants (`PUT /api/v1/me/grants/{id}/catalogs`); the target is the `grant`, the actor the user, and the details list the catalogs and levels `before` and `after` (and `default_catalog_cleared` when the default went with its catalog). An edit that changes nothing records nothing. Scoped to the owner teams of the catalogs before and after | `catalog` |
 | `key.user_assigned` | A key, grant or sign-in code gets a different user (including revoked credentials); the entry's person is the new user. Assigning the existing user records nothing | none |
 | `key.report_flag_changed` | A key's reporting flag changes; an unchanged or refused flag records nothing | `from`, `to` |
@@ -3658,7 +3658,8 @@ rows, the grant row `FOR UPDATE` (which waits for a token use in flight,
 which holds it `FOR SHARE`), the catalogs it names, then the generation
 bump. Every edit through the user's route records a `key.catalogs_changed`
 entry (see [Audit actions](#audit-log)); the admin routes record
-`key.catalog_granted` and `key.catalog_ungranted` as before.
+`key.catalog_granted` and `key.catalog_ungranted` with the admin as actor and
+the catalogs and levels before and after.
 
 ### The ceiling and member access
 

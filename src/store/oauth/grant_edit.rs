@@ -65,7 +65,7 @@ struct GrantState {
 /// # Errors
 /// [`OkfError::Database`], also for a level that is not a known spelling.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "grant_edit.current_levels"))]
-async fn current_levels(
+pub(crate) async fn current_levels(
     conn: &mut PgConnection,
     grant_id: &str,
 ) -> Result<BTreeMap<String, Access>, OkfError> {
@@ -137,7 +137,7 @@ fn narrowing_only(
 /// # Returns
 /// A JSON array.
 #[tracing::instrument(level = "trace", skip_all)]
-fn levels_json(levels: &BTreeMap<String, Access>) -> serde_json::Value {
+pub(crate) fn levels_json(levels: &BTreeMap<String, Access>) -> serde_json::Value {
     levels
         .iter()
         .map(|(catalog, access)| serde_json::json!({"catalog": catalog, "access": access.as_str()}))

@@ -1602,6 +1602,24 @@ mod tests {
         .await;
         assert_eq!(audited.len(), 1);
         assert_eq!(audited[0].target_kind, "grant");
+        assert_eq!(
+            audited[0].details,
+            json!({
+                "catalog": "other",
+                "before": [{"catalog": "main", "access": "read"}],
+                "after": [{"catalog": "main", "access": "read"},
+                          {"catalog": "other", "access": "read"}],
+            })
+        );
+        let removed_entries = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "key.catalog_ungranted",
+        )
+        .await;
+        assert_eq!(
+            removed_entries[0].details["after"],
+            json!([{"catalog": "other", "access": "read"}])
+        );
     }
 
     #[tokio::test]

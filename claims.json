@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2975,
+  "next_claim_seq": 2980,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "0be22e10f210c4fb23e309ada52c8fac447696ff240b486b049e96275c0283b8"
+    "mac": "47f0e914a0bec57562510b56c631ea0ea786c9eba2e79a8cd4119e57db93f488"
   },
-  "next_evidence_seq": 5158,
+  "next_evidence_seq": 5164,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "670180f8a6fe401264a1280571685ae3bffe37b5a6336f2a49ccd0a9ec2db82d"
+    "mac": "d110d502366b7b10dd32ca82a5cb3a790fb5c4759948a4bf8312d112f6f0a81a"
   },
   "claims": [
     {
@@ -259372,6 +259372,316 @@
       "seal": {
         "by": "server",
         "mac": "ffe974ded85f7ae953ddea4e01b788d166096369a2c58be51b53ee509e6728e5"
+      }
+    },
+    {
+      "id": "CLM-2975",
+      "statement": "The Redis half of peek_reads_without_consuming_or_renewing in src/shared/ephemeral.rs lets lifetime pass before its first PTTL read and asserts that the PTTL after peek is strictly below the full TTL and no greater than the reading before it.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1145 item 1",
+      "source_anchor": {
+        "path": "src/shared/ephemeral.rs",
+        "commit": "a160b82ed5d1657cce98b0e1f860680be5bc144c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1145"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5158",
+          "kind": "inspection",
+          "locator": "src/shared/ephemeral.rs:834-858",
+          "summary": "Redis half inserts with 20 s TTL, sleeps 1.5 s, reads PTTL, peeks, reads PTTL, asserts before<full && after<full, then after<=before && after>0. before is at most ~18500 ms; margin of 1 s even if PTTL rounds up, so a renewal back to 20000 is caught. Only failure would be a >18 s stall (after>0).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/shared/ephemeral.rs",
+              "lines": {
+                "start": 834,
+                "end": 858
+              },
+              "commit": "a160b82ed5d1657cce98b0e1f860680be5bc144c"
+            }
+          },
+          "recorded_at": "2026-11-29T11:39:40.067830949Z",
+          "seal": {
+            "by": "server",
+            "mac": "099cea73c5962b25bbee7d87434aa467565fa0140faab1fe9e078cf61ab54e1a"
+          }
+        },
+        {
+          "id": "EVD-5159",
+          "kind": "log",
+          "locator": "target/i1145-logs/mut1.log",
+          "summary": "Under GETEX PX 20000 mutation both standalone and cluster variants fail at ephemeral.rs:851 with \"lifetime must have passed: 18498, 20000, full 20000\" (before 18498 shows time passed; after 20000 shows renewal). Unmutated gate-test.log: both variants PASS (1.52 s each, deterministic timing).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T11:39:40.234146895Z",
+          "seal": {
+            "by": "server",
+            "mac": "55aea01e7274226a69db7c76f6fe844bf83d3332190b6d07a1f24cfd63647bde"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code sleeps 1.5 s before first PTTL and asserts both readings below full and after<=before; mutation log shows it goes red on renewal; margin analysis shows no flake.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5158",
+            "EVD-5159"
+          ],
+          "recorded_at": "2026-11-29T11:39:49.391243247Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c32479df13ac260d199919656271ffa339ff99c0afbaffec295dfaf4ad72445"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:28:58.518985830Z",
+      "updated_at": "2026-11-29T11:39:49.391243247Z",
+      "seal": {
+        "by": "server",
+        "mac": "10328a879cdc05ca4d8101253e85cf22458794590db1e56d15e285bcf3ac912a"
+      }
+    },
+    {
+      "id": "CLM-2976",
+      "statement": "A route test in src/http/oidc.rs asserts that GET /api/v1/me/identities/{provider}/reauth answers exactly 404 for a signed-in console session when OIDC is not configured.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1145 item 2",
+      "source_anchor": {
+        "path": "src/http/oidc.rs",
+        "commit": "a160b82ed5d1657cce98b0e1f860680be5bc144c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1145"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5160",
+          "kind": "inspection",
+          "locator": "src/http/oidc.rs:2053-2067",
+          "summary": "Test builds app without providers, asserts app.oidc().is_none(), signs in alice, GETs /api/v1/me/identities/example/reauth and asserts status == StatusCode::NOT_FOUND exactly.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 2053,
+                "end": 2067
+              },
+              "commit": "a160b82ed5d1657cce98b0e1f860680be5bc144c"
+            }
+          },
+          "recorded_at": "2026-11-29T11:39:40.400601022Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc2f4b47e2242ef86ea693aaf563f2aba750c203bfe328291bd976818b839f20"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts exact 404 with OIDC verified off; mutation 2 turns it red (got 200), proving the route exists and the assertion is live.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5160"
+          ],
+          "recorded_at": "2026-11-29T11:39:49.543777297Z",
+          "seal": {
+            "by": "server",
+            "mac": "67a32e29300b8c64f599534951f35832f93d4bd902e88ba4f82caf21153452a6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:28:58.518985830Z",
+      "updated_at": "2026-11-29T11:39:49.543777297Z",
+      "seal": {
+        "by": "server",
+        "mac": "fb938511daef1b01767d34d10ea8c88683a47531f06d8c6b78281ae6c8b3d939"
+      }
+    },
+    {
+      "id": "CLM-2977",
+      "statement": "A route test in src/http/oidc.rs stores a fresh reauth proof made at provider example, reads the status through a second configured provider and asserts {\"state\":\"none\"}, then reads it through example and asserts {\"state\":\"ready\"}.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1145 item 3",
+      "source_anchor": {
+        "path": "src/http/oidc.rs",
+        "commit": "a160b82ed5d1657cce98b0e1f860680be5bc144c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1145"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5161",
+          "kind": "inspection",
+          "locator": "src/http/oidc.rs:2069-2098",
+          "summary": "Test configures a second provider \"second\", makes a fresh proof (will_authenticate ago(5), start_reauth, callback) at example, reads via /identities/second/reauth asserting 200 and {\"state\":\"none\"}, then via reauth_status_of (example) asserting {\"state\":\"ready\"}. Order matches the requirement (other first, own after).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 2069,
+                "end": 2098
+              },
+              "commit": "a160b82ed5d1657cce98b0e1f860680be5bc144c"
+            }
+          },
+          "recorded_at": "2026-11-29T11:39:40.576871163Z",
+          "seal": {
+            "by": "server",
+            "mac": "c20bff6041ddc843aa4063756bf80c62998e79cf90b5120f678fddf8611f9022"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test code does exactly the described sequence and assertions; mutation 3 turns it red.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5161"
+          ],
+          "recorded_at": "2026-11-29T11:39:49.707284557Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c7a9ffc427d9a3b5081937fd384faf6d73856ee639b69536817f140269d1e4b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:28:58.518985830Z",
+      "updated_at": "2026-11-29T11:39:49.707284557Z",
+      "seal": {
+        "by": "server",
+        "mac": "30cf3a3e30f8752db9b7da20ce415be0f3c1a44682ba275eec442cbc06da265a"
+      }
+    },
+    {
+      "id": "CLM-2978",
+      "statement": "Each of the three new or strengthened tests fails under its own mutation (peek renewing via GETEX PX, no 404 without OIDC, provider filter dropped), and the three mutation diffs are saved in target/i1145-logs/ as mutation1-peek-renews.diff, mutation2-no-404-without-oidc.diff and mutation3-provider-filter-dropped.diff.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "issue #1145 task: prove each test is real",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1145"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5162",
+          "kind": "log",
+          "locator": "target/i1145-logs/mut1.log, mut2.log, mut3.log, mutation1-peek-renews.diff, mutation2-no-404-without-oidc.diff, mutation3-provider-filter-dropped.diff",
+          "summary": "All three diffs exist and are the stated mutations (GETEX PX 20000 in redis_peek; reauth_status returns 200 {\"state\":\"none\"} when oidc absent; .filter(provider==) dropped). Logs: mut1 both peek variants FAILED (18498 then 20000); mut2 the_status_route_is_exactly_404 FAILED left 200 right 404; mut3 provider test FAILED left ready right none at oidc.rs:2095. I did not re-run the mutations; relied on saved logs, whose test names and panic lines are consistent with the diffs and the head test code.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T11:39:40.738264723Z",
+          "seal": {
+            "by": "server",
+            "mac": "b670b79cfaf19698a17dc36a28bd0bd71422b04c634aeb2621d2bee6cc85abed"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Saved diffs and failing logs for all three mutations match; I did not rerun them (relied on saved artifacts, consistent with the code).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5162"
+          ],
+          "recorded_at": "2026-11-29T11:39:49.867776224Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2f25bd11982a0d395bfe44b984f21cb77763198ace08f68032f853ab8760518"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:28:58.518985830Z",
+      "updated_at": "2026-11-29T11:39:49.867776224Z",
+      "seal": {
+        "by": "server",
+        "mac": "91d26ed78446c635ab8c8c4c95cccf2fa77400df58127522c00b1c6e91c579cf"
+      }
+    },
+    {
+      "id": "CLM-2979",
+      "statement": "The change to origin/main alters only test code (inside #[cfg(test)] modules) in src/shared/ephemeral.rs and src/http/oidc.rs, plus claims.json; no non-test line of src/ changes.",
+      "kind": "constraint",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "PR body",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1145"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5163",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src",
+          "summary": "Commit range has one commit touching only src/http/oidc.rs (+47, hunk at line 2050, inside mod tests which starts at cfg(test) line 1002) and src/shared/ephemeral.rs (+15/-2, hunk at line 831, inside mod tests at cfg(test) line 766). No other files in the committed range; claims.json is currently modified in the worktree (uncommitted ledger).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T11:39:40.898913581Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c34ec902965d5859d59e5adcc26e8985272d8e009a52c7b65ae73df20fcbe13"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both hunks sit inside the cfg(test) mod tests; no other src change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5163"
+          ],
+          "recorded_at": "2026-11-29T11:39:50.033671205Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1d73dc9a8a1b7d78823809f34f9b7d03610975dce29643a93628bb5042c3bb7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T11:28:58.518985830Z",
+      "updated_at": "2026-11-29T11:39:50.033671205Z",
+      "seal": {
+        "by": "server",
+        "mac": "f742e23747ad0452021519906da1813188251febff9dbe9ae57049592be29be0"
       }
     }
   ]

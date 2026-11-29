@@ -940,7 +940,8 @@ impl OkfServer {
                        with open_changeset); if it is already linked, only its summary is set to `summary` (a name with a space, `)`, `#` or `:` is written percent-encoded, e.g. `a%20b.md`; an older raw bullet for it counts as linked, with a note; repair_indexes rewrites it). Replayed at \
                        publish onto an index.md that changed meanwhile, unless a free edit of \
                        that index.md follows. With a folder `path` (`/infra/`), sets the summary \
-                       of its listing in the parent's index.md instead, replayed the same way. \
+                       of its listing in the parent's index.md instead, replayed the same way; when \
+                       the parent lists the folder nowhere, the listing is added with `summary`. \
                        Write access.",
         annotations(
             title = "Add Index Entry",
@@ -2325,6 +2326,75 @@ mod folder_summary_tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn two_folders_described_after_the_todo_with_a_log_entry_and_a_listing_both_publish() {
         two_new_folders_both_publish(false, true).await;
+    }
+
+    /// Issue #1161: a session creates a folder, discards its copy of the
+    /// root index (the listing goes with it), then describes the folder.
+    async fn create_discard_describe(ctx: &ToolContext, handle: &str, folder: &str) {
+        let path = format!("/{folder}/first.md");
+        create_concept(ctx, concept(&path, "First", None, handle))
+            .await
+            .unwrap();
+        let params = crate::mcp::changesets::DiscardParams {
+            paths: Some(vec!["/index.md".to_string()]),
+            changeset: handle.to_string(),
+        };
+        crate::mcp::changesets::discard(ctx, params).await.unwrap();
+        let described = describe(
+            &format!("/{folder}/"),
+            &format!("All about {folder}."),
+            handle,
+        );
+        index(ctx, described).await.unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn index_on_a_folder_whose_listing_was_discarded_lists_it_at_publish() {
+        let test = pg(&[]).await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let a = open(&first).await;
+        create_discard_describe(&first, &a, "learning").await;
+
+        let published = publish_as(&first, &a).await.unwrap();
+
+        assert!(published.report.published, "{published:?}");
+        let root = published_text(&test, "index.md").await;
+        assert!(
+            root.contains("* [Learning](learning/) - All about learning.\n"),
+            "{root}"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn two_sessions_that_discard_and_describe_new_folders_both_publish() {
+        let test = pg(&[]).await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let second = writer(&test, "writer-b", "pg").await;
+        let (a, b) = (open(&first).await, open(&second).await);
+        create_discard_describe(&first, &a, "learning").await;
+        create_discard_describe(&second, &b, "preferences").await;
+
+        let one = publish_as(&first, &a).await.unwrap();
+        // The second changeset's root index is now stale: its listing replays.
+        let two = publish_as(&second, &b).await.unwrap();
+
+        assert!(
+            one.report.published && two.report.published,
+            "{one:?} {two:?}"
+        );
+        assert!(
+            two.report.replayed.contains(&"/index.md".to_string()),
+            "{two:?}"
+        );
+        let root = published_text(&test, "index.md").await;
+        assert!(
+            root.contains("* [Learning](learning/) - All about learning.\n"),
+            "{root}"
+        );
+        assert!(
+            root.contains("* [Preferences](preferences/) - All about preferences.\n"),
+            "{root}"
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]

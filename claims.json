@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3272,
+  "next_claim_seq": 3279,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "fa91f941e6c1991c071b8159134457dc5f7e257710e1599fd3a81439f12f5c47"
+    "mac": "49b1ec1da1703f313ad9fc38b361b2181be774b18c60493a69fb4e7e425e41af"
   },
-  "next_evidence_seq": 5617,
+  "next_evidence_seq": 5624,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "61a1075423298ebb557b89e2e3b3e19e7c202c6522dda8b89171f9a979fcaa87"
+    "mac": "501009133df01a522e4bb576f69d23b1b02470213bf9999922c4cc2fb39acbcd"
   },
   "claims": [
     {
@@ -282883,6 +282883,456 @@
       "seal": {
         "by": "server",
         "mac": "61387eacd4737fd98408a2bd06410eea24f003e533907916683104731d4c3aa9"
+      }
+    },
+    {
+      "id": "CLM-3272",
+      "statement": "Issue #1049 is resolved: .claims.json.lock is untracked and ignored so audited worktrees no longer show it as modified or untracked",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1049",
+      "derived_from": [],
+      "artifacts": [
+        ".claims.json.lock",
+        ".gitignore"
+      ],
+      "tags": [
+        "from-issue:1049"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5623",
+          "kind": "analysis",
+          "locator": "children of CLM-3272",
+          "summary": "Children show the file is untracked, ignored, no repo text expects it tracked, a changelog exists, status stays clean when the file is created or deleted, and the change set is the three stated files. Together they meet the issue's fix and extra requirements.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T23:09:28.412569355Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1692d5ed7d5381cc1ead2dad644adb81ddede14f608b5ed11a203a8783b3fe2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All six children supported; they cover the fix and extra requirements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5623"
+          ],
+          "recorded_at": "2026-11-29T23:09:33.426265119Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9b912e6747c7bf975ad0f942b16db73c362a500c65ca2987934cba8ba340728"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:08:58.973546198Z",
+      "updated_at": "2026-11-29T23:09:33.426265119Z",
+      "seal": {
+        "by": "server",
+        "mac": "72e1d6878af9dd876f4467f151bd7ecced64f0786d7d151125216372ef3090dd"
+      }
+    },
+    {
+      "id": "CLM-3273",
+      "statement": "The commit removes .claims.json.lock from the git index (it is no longer returned by git ls-files at HEAD)",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1049 suggested fix; PR body: \"git rm --cached .claims.json.lock: the file is no longer in the index of the branch.\"",
+      "derived_from": [
+        "CLM-3272"
+      ],
+      "artifacts": [
+        ".claims.json.lock"
+      ],
+      "tags": [
+        "from-issue:1049"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5617",
+          "kind": "test",
+          "locator": "git -C audit-copy diff d1d11b48..HEAD -- .claims.json.lock; git ls-files .claims.json.lock",
+          "summary": "Diff shows \"deleted file mode 100644\" for .claims.json.lock; git ls-files at HEAD f6b11cf6 prints nothing for it, in both the audit copy and the real worktree.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "claims\\.json\\.lock",
+              "scope": [
+                "."
+              ],
+              "hits": 6,
+              "commit": "f6b11cf64e7a9da5d391e7b6587d60d7cd121c66"
+            }
+          },
+          "recorded_at": "2026-11-29T23:09:17.781081065Z",
+          "seal": {
+            "by": "server",
+            "mac": "f90528c73b508add1462b30c3ae55ab74aeb62fd27cdb3f9b2368eaa4dc99790"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff shows the file deleted; ls-files empty at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5617"
+          ],
+          "recorded_at": "2026-11-29T23:09:28.594707644Z",
+          "seal": {
+            "by": "server",
+            "mac": "d97955187a78864f58b4f470144821baf451d9f384c5b56e692c29292e03dd8b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:08:58.973546198Z",
+      "updated_at": "2026-11-29T23:09:28.594707644Z",
+      "seal": {
+        "by": "server",
+        "mac": "ca2dc863029b4af8e5713de9d0ca8f31f23a5f52fc29f28a39a08d65b3dab535"
+      }
+    },
+    {
+      "id": "CLM-3274",
+      "statement": ".gitignore contains an entry that ignores .claims.json.lock",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1049; PR body: \".gitignore gains a .claims.json.lock entry.\"",
+      "derived_from": [
+        "CLM-3272"
+      ],
+      "artifacts": [
+        ".gitignore"
+      ],
+      "tags": [
+        "from-issue:1049"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5618",
+          "kind": "test",
+          "locator": ".gitignore:9-10; git check-ignore -v .claims.json.lock",
+          "summary": ".gitignore line 10 is `.claims.json.lock` (comment on line 9); git check-ignore -v prints `.gitignore:10:.claims.json.lock\t.claims.json.lock`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": ".gitignore",
+              "lines": {
+                "start": 9,
+                "end": 10
+              },
+              "commit": "f6b11cf64e7a9da5d391e7b6587d60d7cd121c66"
+            }
+          },
+          "recorded_at": "2026-11-29T23:09:17.979716556Z",
+          "seal": {
+            "by": "server",
+            "mac": "526399ff77050f9eb575562ccf5e8ed72a414094e961fd22461bdb7bca0f822f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": ".gitignore:10 holds the entry and check-ignore confirms it matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5618"
+          ],
+          "recorded_at": "2026-11-29T23:09:28.802755568Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f8b7794eab862d16eae65de50a744e60cf69f31d671efe8cd87608d78aa7a7b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:08:58.973546198Z",
+      "updated_at": "2026-11-29T23:09:28.802755568Z",
+      "seal": {
+        "by": "server",
+        "mac": "2e922ffbe9b354ac885969d72d69f5298913e4b1146d0916e8cc5d97f4e682f9"
+      }
+    },
+    {
+      "id": "CLM-3275",
+      "statement": "No text in tools/, docs/, AGENTS.md, tools/agentic/lessons.md or tools/agentic/brief-common.md mentions the lock file or expects it tracked",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1049 extra requirement; PR body: \"No text in tools/, docs/, AGENTS.md, tools/agentic/lessons.md or tools/agentic/brief-common.md mentions the lock file, so no wording needed to change.\"",
+      "derived_from": [
+        "CLM-3272"
+      ],
+      "artifacts": [
+        "tools",
+        "docs",
+        "AGENTS.md",
+        "tools/agentic/lessons.md",
+        "tools/agentic/brief-common.md"
+      ],
+      "tags": [
+        "from-issue:1049"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5619",
+          "kind": "analysis",
+          "locator": "git grep -n -E \"claims\\.json\\.lock|claims-mcp.*lock\" -- tools docs AGENTS.md",
+          "summary": "Zero hits in tools/, docs/, AGENTS.md (which include lessons.md and brief-common.md); the only repo mentions of the file are .gitignore and the new changelog entry. A wider `.claims` grep found only an unrelated openid .claims() call in a docs plan.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "claims\\.json\\.lock",
+              "case_insensitive": true,
+              "scope": [
+                "AGENTS.md",
+                "docs",
+                "tools"
+              ],
+              "hits": 0,
+              "commit": "f6b11cf64e7a9da5d391e7b6587d60d7cd121c66"
+            }
+          },
+          "recorded_at": "2026-11-29T23:09:18.183351425Z",
+          "seal": {
+            "by": "server",
+            "mac": "afea535524a4805b0fa4455060bb63c29aa5fbd7d4e38a5cd733f0a97e46732a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Case-insensitive search over the named paths has zero hits, so nothing there mentions or expects the lock file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5619"
+          ],
+          "recorded_at": "2026-11-29T23:09:28.999021565Z",
+          "seal": {
+            "by": "server",
+            "mac": "896f495ce73e452d612c4902a4b95f80c531a5d0416cded3ae94f7ba2dfba9e1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:08:58.973546198Z",
+      "updated_at": "2026-11-29T23:09:28.999021565Z",
+      "seal": {
+        "by": "server",
+        "mac": "b8a280d09f2ac7ce731eb48d66a61ccf38079a0dcf84aaaedee2811e349cb6d8"
+      }
+    },
+    {
+      "id": "CLM-3276",
+      "statement": "The commit adds a changelog entry at changelog/20261129T231500Z-issue-1049-ignore-claims-lock.md recording the cause and the change",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1049 extra requirement (changelog entry); PR body: \"changelog/20261129T231500Z-issue-1049-ignore-claims-lock.md records the cause and the change.\"",
+      "derived_from": [
+        "CLM-3272"
+      ],
+      "artifacts": [
+        "changelog/20261129T231500Z-issue-1049-ignore-claims-lock.md"
+      ],
+      "tags": [
+        "from-issue:1049"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5620",
+          "kind": "inspection",
+          "locator": "changelog/20261129T231500Z-issue-1049-ignore-claims-lock.md:1-19",
+          "summary": "File exists, added by the commit, with a Cause section (committed lock file, deleted/recreated on each write) and a Change section (git rm --cached, .gitignore entry).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T231500Z-issue-1049-ignore-claims-lock.md",
+              "lines": {
+                "start": 1,
+                "end": 19
+              },
+              "commit": "f6b11cf64e7a9da5d391e7b6587d60d7cd121c66"
+            }
+          },
+          "recorded_at": "2026-11-29T23:09:18.383875997Z",
+          "seal": {
+            "by": "server",
+            "mac": "d520a42c28316198be16f4af65c3d11740e755bb3f319538a49b9aedad6a82f8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog file present with cause and change sections.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5620"
+          ],
+          "recorded_at": "2026-11-29T23:09:29.195919687Z",
+          "seal": {
+            "by": "server",
+            "mac": "edbbcbf513a11c1768bd3cf106541ee10fc5ffcccc873068a52c35fa41212ff9"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:08:58.973546198Z",
+      "updated_at": "2026-11-29T23:09:29.195919687Z",
+      "seal": {
+        "by": "server",
+        "mac": "16685aa6b7820a3b076d808f0b5ffcbed1c5eb4a72bc53ec5065764646133711"
+      }
+    },
+    {
+      "id": "CLM-3277",
+      "statement": "After the lock file is created or deleted in a worktree at head, git status --porcelain shows no line for it, and git check-ignore -v names the new .gitignore line",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body: \"After deleting and recreating the file in the worktree, git status --porcelain shows nothing for it, and git check-ignore -v names the new .gitignore line.\"",
+      "derived_from": [
+        "CLM-3272"
+      ],
+      "artifacts": [
+        ".gitignore"
+      ],
+      "tags": [
+        "from-issue:1049"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5621",
+          "kind": "demonstration",
+          "locator": "fresh clone of the branch: `: > .claims.json.lock; git status --porcelain; rm .claims.json.lock; git status --porcelain`; git check-ignore -v",
+          "summary": "In a fresh clone at head, creating the empty file and then deleting it both produced empty porcelain output; check-ignore names .gitignore:10. Also observed in the real worktree after several claims writes: porcelain showed only ` M claims.json`.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T23:09:18.573104635Z",
+          "seal": {
+            "by": "server",
+            "mac": "7406ab0f28fbf8fff07976aa23b6d114dfe6c1e5692fa0c1ecf6a0e0c8c3a5cf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reproduced in a fresh clone: empty porcelain after create and after delete; check-ignore names .gitignore:10.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5621"
+          ],
+          "recorded_at": "2026-11-29T23:09:29.389472120Z",
+          "seal": {
+            "by": "server",
+            "mac": "d36f830efc3f929e4c53ac791c11efe7b0b0474e87be0950f2dce60aca97b81e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:08:58.973546198Z",
+      "updated_at": "2026-11-29T23:09:29.389472120Z",
+      "seal": {
+        "by": "server",
+        "mac": "3c66237bf782601881f0af30d1433f655c43dccd68cc68df909eb169ce8f313a"
+      }
+    },
+    {
+      "id": "CLM-3278",
+      "statement": "The one commit in origin/main..HEAD changes exactly three files: deletes .claims.json.lock, modifies .gitignore, and adds the changelog file, and touches no Rust or release_paths file",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the change touches no Rust and no release_paths file\"",
+      "derived_from": [
+        "CLM-3272"
+      ],
+      "artifacts": [
+        ".claims.json.lock",
+        ".gitignore",
+        "changelog/20261129T231500Z-issue-1049-ignore-claims-lock.md"
+      ],
+      "tags": [
+        "from-issue:1049"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5622",
+          "kind": "inspection",
+          "locator": "git diff --stat d1d11b48..HEAD; tools/agentic/gate.sh:111-118",
+          "summary": "One commit f6b11cf6; stat lists exactly .claims.json.lock (deleted, 0 lines), .gitignore (+3) and the changelog file (+19). None is a .rs file or in release_paths (justfile, release.toml, Cargo.toml, docs/operations.md, scripts/release*, scripts/test_release.py). claims.json is not in this commit; the audit adds it later.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 111,
+                "end": 118
+              },
+              "commit": "f6b11cf64e7a9da5d391e7b6587d60d7cd121c66"
+            }
+          },
+          "recorded_at": "2026-11-29T23:09:18.769237752Z",
+          "seal": {
+            "by": "server",
+            "mac": "83fbcf8ce882658941f9f6a884c5f4056bd86b8f09b7b18440e14d263a2002e1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff stat lists exactly the three files; none is Rust or in release_paths.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5622"
+          ],
+          "recorded_at": "2026-11-29T23:09:29.576450726Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e3b9f10dfa7ebca4b7379d49f3ca2023ca76f757c1d6a95dd2bf79932b1fbdd"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:08:58.973546198Z",
+      "updated_at": "2026-11-29T23:09:29.576450726Z",
+      "seal": {
+        "by": "server",
+        "mac": "d2fa23680fb0b5696825a67f25799b5228918025924fb8eea75bcf3bdc5368f3"
       }
     }
   ]

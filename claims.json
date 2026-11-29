@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3240,
+  "next_claim_seq": 3241,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ba1d903656ece558dbd8cccbd5cc29fbf402ad84bc423ec1a0e8a1c755a95f2f"
+    "mac": "904bda83e324ca11ae6c721f800f9f9d00cf0f8ed1e52db2880a5e23d1a01fdc"
   },
-  "next_evidence_seq": 5566,
+  "next_evidence_seq": 5567,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "210df0e80e5b09addd0ccad2c8ba2238239af0ee16a7a906ebfca0ec2bdf15c5"
+    "mac": "1f8afa3dbf515eb8d57f8d841b96897f36b5c0790ff6835477fc21f24cb79140"
   },
   "claims": [
     {
@@ -280001,7 +280001,9 @@
         "from-issue:933"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Overstated: the final PR also modifies claims.json (the ledger), so \"no file outside tests/ and changelog/\" is false. Replaced by a claim that excludes the ledger. Review comment 4733527416.",
+        "retired_at": "2026-11-29T22:42:26.356134220Z"
       },
       "evidence": [
         {
@@ -280033,10 +280035,10 @@
         }
       ],
       "created_at": "2026-11-29T22:38:58.091271009Z",
-      "updated_at": "2026-11-29T22:40:01.045105115Z",
+      "updated_at": "2026-11-29T22:42:26.356134220Z",
       "seal": {
         "by": "server",
-        "mac": "a5d42ebb342e6ae136cd1a8311db751a054f445a052b40fc3cf16a4ed4d4ae66"
+        "mac": "93b30473e1dcd686fdf733e445fe8e680a7dee8fc8dedc7b34fc6bb090dd0f4a"
       }
     },
     {
@@ -280276,6 +280278,64 @@
       "seal": {
         "by": "server",
         "mac": "47a49b12df9cdb3741f748aa1ae00273f8f4c6cfd839f7e0724b8ae768744792"
+      }
+    },
+    {
+      "id": "CLM-3240",
+      "statement": "PR body: \"the change is test-only (tests/ and changelog/), apart from the claims ledger claims.json\" - the PR's files are exactly tests/multi_replica.rs, tests/support/redis.rs, one changelog/ entry and claims.json; nothing under src/ or elsewhere.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body, Validation; review comment 4733527416",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests",
+        "changelog",
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5566",
+          "kind": "log",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "Four files changed in the final PR diff: changelog/20261129T223000Z-issue-933-cluster-restart-slots.md, claims.json, tests/multi_replica.rs, tests/support/redis.rs. Nothing under src/ or elsewhere.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T22:42:29.473781254Z",
+          "seal": {
+            "by": "server",
+            "mac": "a14d2665b0a3fdb5266617ae335f9f2eaeb6977e84d95b7d302f41e3194c12b8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff stat of the final PR lists exactly the three test/changelog files plus claims.json.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5566"
+          ],
+          "recorded_at": "2026-11-29T22:42:33.441939990Z",
+          "seal": {
+            "by": "server",
+            "mac": "3fa23498f7f6d6a6ceabfafea3ab0c46d5c8a8d8e1b485665612e2e163716f19"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:42:26.535059583Z",
+      "updated_at": "2026-11-29T22:42:33.441939990Z",
+      "seal": {
+        "by": "server",
+        "mac": "bac7c8c790db97339132d815b80ce9802f6eef88d3eca5209dc1cf8480ae477e"
       }
     }
   ]

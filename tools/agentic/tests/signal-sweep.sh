@@ -26,9 +26,9 @@
 #     above the injected one; run.sh allows only the undoing (agentic_stop_group
 #     and agentic_cap_finish).
 # <signal> is TERM (the default) or INT. A bare redirect cannot be wrapped, so
-# after the signal a statement whose source line has one (`>file`, `>>file`, not
-# `>&2` or `>/dev/null`) is recorded as "<n> redirect <function>"; the line is the statement's
-# first, so this is exact for one-line statements only.
+# after the signal a statement whose text (bash's BASH_COMMAND, which includes
+# the redirects) has one (`>file`, `>>file`, not `>&2` or `>/dev/null`) is
+# recorded as "<n> redirect <function>".
 # Ends with "rc=<status of call>" and the caller's INT and TERM traps on stdout.
 set -u
 sweep_tools=$1 sweep_log=$2 sweep_region=$3 sweep_points=$4 sweep_call=$5
@@ -50,7 +50,7 @@ clean_build_output() {
     agentic_cap_finish "$status"
 }
 
-sweep_seq=0 sweep_done=0 sweep_main=$BASHPID
+sweep_seq=0 sweep_done=0 sweep_injected='' sweep_main=$BASHPID
 sweep_note() {
     [ -n "$sweep_target" ] || return 0
     builtin printf '%s %s %s\n' "$sweep_seq" "$1" "${FUNCNAME[2]:-main}" >>"$sweep_log"
@@ -87,17 +87,26 @@ sweep_debug() {
             "printf -v "*) ;; # only assigns a variable
             *) builtin printf '%s %s %s\n' "$sweep_seq" "${3%% *}" "${2%% *}" >>"$sweep_log" ;;
         esac
-        # shellcheck disable=SC2016 # the pattern is a regular expression
-        command sed -n "${1}p" "$4" | command sed -E 's|[0-9]*>>? */dev/null||g' \
-            | command grep -Eq '(^|[^0-9&>])[0-9]*>>?[^&]' \
-            && builtin printf '%s redirect %s\n' "$sweep_seq" "${2%% *}" >>"$sweep_log"
+        # bash's BASH_COMMAND for a simple command includes its redirects
+        # (`cmd > "$f" 2>&1`), so they are read from the statement itself, not
+        # from its source line: that is lost for a function sourced through a
+        # process substitution, and wrong for a later part of a multi-line
+        # statement (`... || status=$?`).
+        sweep_stmt=$(command sed -E 's|[0-9]*>>? */dev/null||g' <<<"$3")
+        # shellcheck disable=SC2016 # a regular expression
+        # (The injected statement seen again from inside the function it calls
+        # is that statement, which is allowed to run.)
+        if [ "$3" != "$sweep_injected" ] \
+            && [[ $sweep_stmt =~ (^|[^\>\&])[0-9]*\>\>?[^\&] ]]; then
+            builtin printf '%s redirect %s\n' "$sweep_seq" "${2%% *}" >>"$sweep_log"
+        fi
     fi
     if [ -z "$sweep_target" ]; then
         case " $sweep_points " in
             *" ${2%% *} "*) builtin printf '%s\n' "${2%% *}:$1" >>"$sweep_log" ;;
         esac
     elif [ "$sweep_done" = 0 ] && [ "${2%% *}:$1" = "$sweep_target" ]; then
-        sweep_done=1
+        sweep_done=1 sweep_injected=$3
         builtin printf 'INJECT %s %s\n' "$sweep_seq" "$3" >>"$sweep_log"
         kill -"$sweep_sig" "$BASHPID"
     fi

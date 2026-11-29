@@ -46,9 +46,17 @@ All three callers (`agentic_run_captured`, `bounded_capture` and
   - every scenario runs with INT as well as TERM (four tests: two groups of
     scenarios, one per signal, so `run.sh`'s jobs share the time, #1216);
   - `printf` is wrapped (a `printf -v` only assigns, so it is not counted), and
-    a statement whose source line has a bare redirect (not to `/dev/null` or
-    `&N`) that runs after the signal is reported. The redirect check reads the
-    statement's first source line, so it is exact for one-line statements only;
+    a statement that runs after the signal and has a bare redirect (not to
+    `/dev/null` or `&N`) is reported. The redirect is read from bash's
+    `BASH_COMMAND`, which includes the statement's redirects. (A first version
+    read the statement's source line through `BASH_SOURCE`; review found that
+    it records nothing for the two functions the driver sources through a
+    process substitution, whose `/dev/fd` path is closed by the time the DEBUG
+    trap runs, and it also misreads the `|| status=$?` part of a multi-line
+    statement. Reading `BASH_COMMAND` has neither problem.) Mutation checks: an
+    unguarded `: >/dev/stderr` followed by `: >>/dev/stderr` in
+    `bounded_capture_steps` and in `clean_build_output_steps` turns the INT
+    sweep red in each, with "redirect" records for them;
   - new scenarios: `mktemp` failing (`agentic_run_captured`, `bounded_capture`,
     `clean_build_output`), and `bounded_capture`'s `-q` and `-i`.
 - Not done: injecting twice on one line, which the issue lists as optional.

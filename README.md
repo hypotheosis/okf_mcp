@@ -76,8 +76,8 @@ the process's memory. With a `[redis]` table that state moves to Redis or
 Valkey, and several replicas can run behind one Service; changes to keys, users, teams, settings
 and catalogs reach every replica through Postgres change messages, and the
 OAuth access-token cache learns of a revocation on every replica at once. Set
-`mode = "cluster"` for a cluster such as ElastiCache Serverless (which needs a
-`rediss://` URL). Without `[redis]` nothing changes. `docs/operations.md`
+`mode = "cluster"` for a cluster such as ElastiCache Serverless (which
+accepts only TLS, so use a `rediss://` URL). Without `[redis]` nothing changes. `docs/operations.md`
 ("Redis") covers the `[redis]` settings, the caveats and what happens when Redis is down.
 
 ## Command line
@@ -92,9 +92,10 @@ OAuth access-token cache learns of a revocation on every replica at once. Set
 Every subcommand reads the database URL from `DATABASE_URL` (or
 `--database-url`) and the optional TOML configuration file from
 `OKF_MCP_CONFIG` (or `--config`); its fields are listed under "Running the
-server" (the subcommands read only `max_import_bytes`, default `64MiB`, the
-largest uncompressed import, but a file that fails validation fails every
-subcommand). Every subcommand applies the embedded migrations first, so
+server" (the subcommands use `max_import_bytes`, default `64MiB`, the largest
+uncompressed import, `database_max_connections`, `telemetry.stderr`, and
+`[redis]` to announce their changes to running servers, so run them with the
+same file as `serve`; a file that fails validation fails every subcommand). Every subcommand applies the embedded migrations first, so
 `migrate` is only needed as a separate deploy step. `okf-mcp --help` and
 `okf-mcp <command> --help` list the rest: `catalog update|list|delete|repair-indexes`,
 `key list|revoke|grant|ungrant|maintenance-report`, `import --replace
@@ -181,7 +182,8 @@ cargo run --bin okf-maintenance -- evaluate --cases tests/fixtures/investigator/
 
 [Operator instructions](docs/operations.md#report-only-runner) describe consent,
 provider API authentication, privacy, recovery and exit status.
-[Examples](examples/maintenance/config.toml) have both consent flags **false**;
+[Examples](examples/maintenance/config.toml) have both consent flags (`allow_model_upload`,
+`acknowledge_inflight_budget_overshoot`) **false**;
 the accompanying service/timer are disabled examples, not installed scheduling.
 Preflight checks version/help and MCP schemas, not paid-envelope compatibility or
 reporting grants. The only inspected real Claude CLI version is
@@ -200,8 +202,11 @@ serves HTTP until SIGINT or SIGTERM:
     okf-mcp serve --config okf-mcp.toml --listen 127.0.0.1:8080
 
 `--listen` (or `OKF_MCP_LISTEN`) overrides the file's `listen`. The
-configuration file is TOML; every field is optional, and unknown keys are
-ignored, so one file serves every version:
+configuration file is TOML; every field is optional, and unknown top-level
+keys are ignored, so one file serves every version. The `[redis]`, `[feedback]`
+and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an inline
+secret is caught; a new key in one of those tables therefore needs a binary
+that knows it, which matters on rollback:
 
 ```toml
 listen = "0.0.0.0:8080"            # the default
@@ -314,20 +319,21 @@ same JSON as the text block); errors are results with `isError: true` and
 
 Every tool also has a `title` and the hints `readOnlyHint`,
 `destructiveHint`, `idempotentHint` and `openWorldHint`. `idempotentHint` is
-true only for the 21 read tools, and `openWorldHint` only for `send_feedback`.
+true only for the read tools, and `openWorldHint` only for `send_feedback`.
 Following the MCP spec, `destructiveHint: false` means the tool performs only
-additive updates, whether or not its change is staged. Of the 47 tools:
+additive updates, whether or not its change is staged. The kinds of tool
+(`docs/reference/tools.md` lists each tool's kind):
 
-- 21 read-only: they change nothing.
-- 9 additive (`destructiveHint: false`): `open_changeset`, `create_concept`,
+- read-only: they change nothing.
+- additive (`destructiveHint: false`): `open_changeset`, `create_concept`,
   `add_source`, `question`, `log` and the maintenance lease, report and
   disposition steps `maintenance_claim`, `maintenance_renew`,
   `maintenance_submit` and `maintenance_dispose`.
-- 16 destructive (`destructiveHint: true`): 12 staged ones that can overwrite
+- destructive (`destructiveHint: true`): the staged ones that can overwrite
   or remove existing content (`edit_document`, `replace_body`,
   `set_frontmatter`, `stamp`, `review`, `index`, `repair_indexes`,
   `remove_source`, `unquestion`, `revert`, `move_concept`, `split_concept`;
-  nothing changes until `publish`, and `discard` drops them), and `publish`,
+  nothing changes until `publish`, and `discard` drops them), and also `publish`,
   `discard`, `delete_concept` and `maintenance_close`.
 - `send_feedback`: open-world and destructive, because what it sends cannot be
   called back.
@@ -371,14 +377,15 @@ only).
 
 | Route | Key | Does |
 |---|---|---|
-| `GET /healthz` | none | `{"database": "ok", "catalogs": N, "clock": ..., "redis": ...}`: 200, or 503 when the database does not answer within 2 s; `clock` is the last clock check (`docs/operations.md`, "Health and time"); `redis` is `"ok"`, `"unavailable"` or `null` without `[redis]`, and never changes the status |
+| `GET /healthz` | none | `{"database": "ok", "cached_catalogs": N, "clock": ..., "redis": ...}`: 200, or 503 when the database does not answer within 2 s; `cached_catalogs` is how many catalogs this replica has cached (not how many exist); `clock` is the last clock check (`docs/operations.md`, "Health and time"); `redis` is `"ok"`, `"unavailable"` or `null` without `[redis]`, and never changes the status |
 | `POST/GET/DELETE /mcp` | any | MCP streamable HTTP |
 | `GET /catalogs/{name}/export` | `read` on the catalog | The catalog as `application/gzip`, `Content-Disposition: attachment; filename="<stem>-<name>.tar.gz"` (the stem is the sanitised label, see `docs/operations.md`, "Display names and labels"; `<name>.tar.gz` when it is empty) |
 | `POST /catalogs/{name}/import[?replace=true&only_machinery=true&expect_generation=N]` | `write` on the catalog | Imports the uploaded `.tar.gz` and answers with the import report |
 | `GET /` | none | Redirects (303) to the web console, `/ui/` |
 | `GET /ui/*` | none | The web console's static files ("Web console" below) |
 | `/api/v1/*` | a key, or a console session (each endpoint checks its level) | The console's JSON API (`docs/operations.md`, "Web console") |
-| `GET/POST /signin`, `GET/POST /signin/forgot`, `GET/POST /account/setup`, `GET/POST /account/reset`, `POST /auth/passkey/*`, `GET /auth/oidc/{provider}/*` | none (setup and reset take their link) | Console sign-in; only with `public_url` set (`docs/operations.md`, "Signing in and self-service"). Sign-out is `DELETE /api/v1/session` |
+| `GET /signin` | none | Console sign-in page; always served. Without `public_url` it offers only API-key sign-in (`docs/operations.md`, "Signing in and self-service") |
+| `POST /signin`, `GET/POST /signin/forgot`, `GET/POST /account/setup`, `GET/POST /account/reset`, `POST /auth/passkey/*`, `GET /auth/oidc/{provider}/*` | none (setup and reset take their link) | The rest of console sign-in; only with `public_url` set (`POST /signin` answers 404 without it). Sign-out is `DELETE /api/v1/session` |
 | `GET /.well-known/oauth-protected-resource[/mcp]`, `GET /.well-known/oauth-authorization-server` | none | OAuth discovery; only with `public_url` set (`docs/operations.md`, "OAuth connectors") |
 | `GET/POST /oauth/authorize`, `POST /oauth/register`, `POST /oauth/token`, `POST /oauth/revoke` | none | The OAuth authorization server; only with `public_url` set |
 
@@ -406,10 +413,11 @@ except export (`docs/operations.md`, "Suspending a team"). With
 contents without a live unlock gets 403 `UnlockRequired` (naming the
 `catalog`) (`docs/operations.md`, "Unlock before access").
 
-The import checks the key before it reads the upload. It then reads and checks
-the tarball (400 with every problem for an unreadable or rule-breaking
-archive), and only then looks the catalog up, so a key granted every catalog
-that posts a bad archive to an unknown one gets 400, not 404. It answers 409
+The import checks the key, looks the catalog up (404 if the key does not reach
+it), and checks the access level (403), suspension and any unlock, all before
+it reads the upload. Then it reads and checks the tarball (400 with every
+problem for an unreadable or rule-breaking archive), so an upload to a catalog
+that is unknown, suspended or locked is never read or decompressed. It answers 409
 for a non-empty catalog without `?replace=true` (the message says to add it;
 a new catalog that has had no publish or import yet counts as empty, so its
 starter files are replaced),
@@ -504,7 +512,7 @@ that reaches the catalog may use it too. Any other key gets
 Nothing in a changeset is visible to anyone else until `publish`, and a read
 sees its drafts only when it passes the handle. A changeset survives
 disconnects, closed sessions and server restarts until it is published or
-discarded; one that gets no edit within 24 hours is discarded. A handle whose
+discarded; one that is still empty 24 hours after its last change is discarded. A handle whose
 changeset was published or discarded is refused: open a new one. Each MCP
 session also answers only the key that opened it: a request naming its
 `Mcp-Session-Id` with another key gets 404.

@@ -71,11 +71,15 @@ changesets and the routes in detail.
 ## 2. The image
 
 - **Name:** `ghcr.io/hypotheosis/okf-mcp:<version>`, for example `:0.35.1`.
-  Every build is also tagged `:sha-<short commit>`. There is no `:latest`:
-  manifests pin a version.
-- **Built by** `.github/workflows/image.yml` when a `v*` tag is pushed (`v0.35.1`
-  gives `:0.35.1`), and on a manual dispatch (which publishes `:sha-<short>`
-  only). The workflow runs no tests; they run before each merge.
+  Every push to `main` also publishes `:sha-<full commit sha>`. There is no
+  `:latest`: manifests pin a version.
+- **Built by** `.github/workflows/image.yml` on every push to `main`, which
+  publishes `:sha-<full commit sha>`; a `v*` tag also adds `:<version>` (`v0.35.1`
+  gives `:0.35.1`); a manual dispatch builds the current ref. The workflow runs
+  no tests; they run before each merge. Images carrying only a `sha-` tag are
+  deleted after 30 days (`image-cleanup.yml`, which covers `okf-mcp` and
+  `okf-maintenance`) and versioned ones are kept, so pin a version in manifests
+  and use `:sha-` only for short-lived testing.
 - **Contents:** Debian bookworm-slim with `ca-certificates`, and the binary at
   `/usr/local/bin/okf-mcp`. No git. The binary uses rustls and links no
   OpenSSL.
@@ -102,7 +106,10 @@ docker run --rm okf-mcp:dev --version
 ### The configuration file
 
 TOML, named by `--config` or `OKF_MCP_CONFIG`. Every key is optional, and
-unknown keys are ignored, so one file serves every version.
+unknown top-level keys are ignored, so one file serves every version. The `[redis]`,
+`[feedback]` and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an
+inline secret is caught; a new key in one of those tables therefore needs a binary
+that knows it, which matters on rollback.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -1396,8 +1403,8 @@ The objects for backups (`ObjectStore`, `ScheduledBackup`) are in section 9.
 - **Several replicas:** with `[redis]`, use the variant below. The Service
   needs no session affinity, and the Ingress needs no sticky annotation.
 - **Startup probe:** TCP on 8080, for up to 5 minutes (60 x 5 s). The server
-  opens its port only after it has run the migrations and loaded its keys and
-  settings; catalogs load on first use, so start-up does not grow with their
+  opens its port only after it has run the migrations and read its settings;
+  keys, users and catalogs load on first use, so start-up does not grow with their
   number.
 - **Readiness probe:** `GET /healthz`, which answers 503 while the database
   does not answer within 2 seconds, so the pod leaves the Service during a
@@ -1430,8 +1437,7 @@ url_env = "OKF_REDIS_URL"
 mode = "cluster"        # ElastiCache Serverless; "standalone" for one primary
 ```
 
-`[redis]` needs the release that includes multi-replica serve (milestone 16) or
-a later one: an older image, such as the 0.20.0 above, does not support it.
+`[redis]` needs 0.21.0 or later (milestone 16); an older image does not support it.
 Set that image tag in the variant below, and change the Deployment (the Secret `okf-mcp-redis` holds the URL under the
 key `url`, for example `rediss://redis.example.internal:6379`; create it however
 your site manages secrets):
@@ -1448,9 +1454,7 @@ spec:
     spec:
       containers:
         - name: okf-mcp
-          # The first release with multi-replica serve (milestone 16), not the
-          # 0.20.0 of the example above.
-          image: ghcr.io/hypotheosis/okf-mcp:<release with multi-replica serve>
+          image: ghcr.io/hypotheosis/okf-mcp:<0.21.0 or later>
           env:
             # ... the entries above, and:
             - name: OKF_REDIS_URL
@@ -1644,9 +1648,9 @@ import it in the UI, provision it from a file or post it to the HTTP API, and pi
 source from the dashboard's `datasource` variable. Any Prometheus-compatible
 data source works: Prometheus, Thanos Query, Mimir or VictoriaMetrics). It has a panel for every family the server
 exports, grouped in rows (overview, HTTP, MCP tools, publish, catalogs and
-change propagation, auth, mail, archives, platform), and shows each of the six duration
-histograms as a heatmap of the server's own buckets, next to p50/p95/p99
-lines. The `job` and `tool` variables narrow the panels that carry those
+change propagation, auth, mail, archives, platform), and shows each histogram the server
+exports as a heatmap of its own buckets, next to p50/p95/p99 lines
+(`tests/grafana_dashboard.rs` checks that none is missing). The `job` and `tool` variables narrow the panels that carry those
 labels; the tool-duration heatmap follows `tool`.
 A dashboard imported from a release before v0.33.0 still filters on the
 `catalog` label, which #1159 removed from the duration, publish, lint and
@@ -3228,9 +3232,9 @@ only at that host: changing it strands every registered passkey (people then
 sign in another way and add a new one). Sign-in uses discoverable
 credentials. The server stores public keys only, and checks and advances each
 passkey's signature counter: a counter that did not move is logged at `warn`
-and refused as a failed sign-in. A ceremony waits at most 5 minutes, in
-memory, keyed by the `okf_passkey` cookie (`SameSite=Strict`), so a restart
-ends the ones in progress.
+and refused as a failed sign-in. A ceremony waits at most 5 minutes, keyed by the `okf_passkey` cookie
+(`SameSite=Strict`): in memory without `[redis]`, where a restart or another
+replica ends it, and in Redis with `[redis]`.
 
 ### OIDC providers
 

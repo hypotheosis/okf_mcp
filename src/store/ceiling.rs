@@ -667,6 +667,18 @@ pub async fn change_member_access(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<MemberAccess, OkfError> {
+    audit::restart_on_owner_move(|| change_member_access_once(pool, change, actor, now)).await
+}
+
+/// One attempt of [`change_member_access`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.change_member_access_once"))]
+async fn change_member_access_once(
+    pool: &PgPool,
+    change: &MemberAccessChange<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<MemberAccess, OkfError> {
     let MemberAccessChange {
         catalog,
         access,
@@ -1105,6 +1117,19 @@ async fn entitle_checked(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<(), OkfError> {
+    audit::restart_on_owner_move(|| entitle_checked_once(pool, new, owner, actor, now)).await
+}
+
+/// One attempt of [`entitle_checked`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.entitle_checked_once"))]
+async fn entitle_checked_once(
+    pool: &PgPool,
+    new: &NewEntitlement<'_>,
+    owner: Option<&str>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
     // Destructuring copies the fields out (`NewEntitlement` is `Copy`).
     let NewEntitlement {
         user,
@@ -1220,6 +1245,19 @@ pub async fn unentitle_as_owner(
 /// As the two callers.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.unentitle_checked"))]
 async fn unentitle_checked(
+    pool: &PgPool,
+    target: &EntitlementRef<'_>,
+    owner: Option<&str>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
+    audit::restart_on_owner_move(|| unentitle_checked_once(pool, target, owner, actor, now)).await
+}
+
+/// One attempt of [`unentitle_checked`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.unentitle_checked_once"))]
+async fn unentitle_checked_once(
     pool: &PgPool,
     target: &EntitlementRef<'_>,
     owner: Option<&str>,

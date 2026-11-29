@@ -673,7 +673,8 @@ pub async fn recover(
     now: DateTime<Utc>,
     wait: Duration,
 ) -> Result<Recovery, OkfError> {
-    recover_holding(db, catalog, now, wait, std::future::ready(())).await
+    audit::restart_on_owner_move(|| recover_holding(db, catalog, now, wait, std::future::ready(())))
+        .await
 }
 
 /// [`recover`] with `hold` awaited before the commit, with the lock held:
@@ -842,12 +843,26 @@ pub async fn set_owner(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<Option<String>, OkfError> {
+    audit::restart_on_owner_move(|| set_owner_once(pool, name, team, actor, now)).await
+}
+
+/// One attempt of [`set_owner`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.set_owner_once"))]
+async fn set_owner_once(
+    pool: &PgPool,
+    name: &str,
+    team: &str,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Option<String>, OkfError> {
     check_name(name)?;
     let mut tx = pool.begin().await?;
     // The new owner's person, and the old one's (through the catalog). A
     // concurrent `set_owner` committing between this and the `UPDATE` below
-    // leaves the old person to `audit_team_ref`, locked late; at worst
-    // Postgres then aborts one of the two as a deadlock (`Busy`, retryable).
+    // changes who the old owner is: `require_team_person_locked` below
+    // refuses to wait for that person's row under the catalog lock (issue
+    // #421), and `restart_on_owner_move` runs this again from its locks.
     audit::lock_people(
         &mut tx,
         actor,
@@ -884,6 +899,7 @@ pub async fn set_owner(
         // Dropping `tx` rolls back the `UPDATE`, which wrote the same value.
         return Ok(previous);
     }
+    audit::require_team_person_locked(&mut tx, previous_id.as_deref()).await?;
     // `audit_team_ref` of NULL is NULL: a catalog that had no owner.
     let from: Option<i64> = sqlx::query_scalar("SELECT audit_team_ref($1)")
         .bind(&previous_id)
@@ -972,6 +988,18 @@ pub struct Details {
 /// [`OkfError::Database`] otherwise, a failed audit write included.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.update_details"))]
 pub async fn update_details(
+    pool: &PgPool,
+    change: &DetailsChange<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Details, OkfError> {
+    audit::restart_on_owner_move(|| update_details_once(pool, change, actor, now)).await
+}
+
+/// One attempt of [`update_details`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.update_details_once"))]
+async fn update_details_once(
     pool: &PgPool,
     change: &DetailsChange<'_>,
     actor: &AuditActor,
@@ -1278,6 +1306,18 @@ pub struct MaintenanceChange<'a> {
 /// [`OkfError::Database`] otherwise, a failed audit write included.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.set_maintenance"))]
 pub async fn set_maintenance(
+    pool: &PgPool,
+    change: &MaintenanceChange<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Switch, OkfError> {
+    audit::restart_on_owner_move(|| set_maintenance_once(pool, change, actor, now)).await
+}
+
+/// One attempt of [`set_maintenance`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.set_maintenance_once"))]
+async fn set_maintenance_once(
     pool: &PgPool,
     change: &MaintenanceChange<'_>,
     actor: &AuditActor,
@@ -1988,6 +2028,11 @@ mod provision_tests;
 #[path = "catalogs_delete_tests.rs"]
 mod delete_tests;
 
+// Issue #421: an ownership transfer racing an audited catalog change.
+#[cfg(test)]
+#[path = "catalogs_owner_race_tests.rs"]
+mod owner_race_tests;
+
 /// Deletes a catalog with its documents, history, changesets and grants
 /// (cascading foreign keys), under the catalog's lock, and bumps the
 /// administrative generation. This form is for the tests, which hold only
@@ -2122,6 +2167,20 @@ pub async fn delete_in(
 /// otherwise, a failed audit write included.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.delete_on"))]
 pub async fn delete_on(
+    db: &CatalogDb,
+    name: &str,
+    force: bool,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
+    audit::restart_on_owner_move(|| delete_on_once(db, name, force, actor, now)).await
+}
+
+/// One attempt of [`delete_on`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.delete_on_once"))]
+async fn delete_on_once(
     db: &CatalogDb,
     name: &str,
     force: bool,

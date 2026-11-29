@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2962,
+  "next_claim_seq": 2970,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "752722504542bda00a97cdd7a45e3419f3db9fcaf2395c4c1e0de9a243573c9b"
+    "mac": "cda581a47e3fcc339c104b2c3fcb4bbc436114164d9cc88fbb9e7683bcf28628"
   },
-  "next_evidence_seq": 5131,
+  "next_evidence_seq": 5143,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "22eedacd0766ac37347a6393e72346de67eaa1b65b90e23f679126d635fd12c0"
+    "mac": "78008a8f0d1de013b5eb0f218fa028345f67f5851480726744193d3f08643fe6"
   },
   "claims": [
     {
@@ -255726,7 +255726,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded at d6f44071: 'order unchanged' is now precise only up to 128 characters; replaced by CLM-2968.",
+        "retired_at": "2026-11-29T08:13:33.763174090Z"
       },
       "evidence": [
         {
@@ -255816,10 +255818,10 @@
         }
       ],
       "created_at": "2026-11-29T07:03:10.893258593Z",
-      "updated_at": "2026-11-29T07:49:09.848296675Z",
+      "updated_at": "2026-11-29T08:13:33.763174090Z",
       "seal": {
         "by": "server",
-        "mac": "36671c96984738fbf0abf3abf3d6bc68f219f366a3c566f9e60230112e75c5b9"
+        "mac": "a4674a318e16b65aa4fac1918862027d1aafb6a90ed639ceb9ac9576258ecf85"
       }
     },
     {
@@ -255842,7 +255844,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded at d6f44071: the key cursor holds name and actor prefixes, not whole text; replaced by CLM-2969.",
+        "retired_at": "2026-11-29T08:13:33.973739060Z"
       },
       "evidence": [
         {
@@ -255919,10 +255923,10 @@
         }
       ],
       "created_at": "2026-11-29T07:03:10.893258593Z",
-      "updated_at": "2026-11-29T07:49:10.011149048Z",
+      "updated_at": "2026-11-29T08:13:33.973739060Z",
       "seal": {
         "by": "server",
-        "mac": "eb240775c19a9ef97e10f64a21a0b73f67ac01297de2bd0eea706ed25b27019d"
+        "mac": "3fc6cb6d67433352fa81a403adc24b1977e8b4e6e52cf280663fc51c6fad37f4"
       }
     },
     {
@@ -256200,6 +256204,28 @@
             "by": "server",
             "mac": "3b3afc6e8806298e599681c606a7de42aa77ca01ef09862e3d49f7cea7bd47cc"
           }
+        },
+        {
+          "id": "EVD-5142",
+          "kind": "inspection",
+          "locator": "git diff d0cc4f2e..d6f44071 --stat; src/http/api",
+          "summary": "At d6f44071 the response shapes still only gain next/keys_next/codes_next; key creation and rename are back to their pre-PR validation (the 422 length limits are gone), so no create/rename behaviour changed and the CLI and MCP paths are untouched by this PR.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 290,
+                "end": 300
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:13:34.788272570Z",
+          "seal": {
+            "by": "server",
+            "mac": "969008176d7838c8380f901b612a09cb5e011a358a96af1e6eccacd10867427a"
+          }
         }
       ],
       "verdicts": [
@@ -256228,13 +256254,26 @@
             "by": "server",
             "mac": "a388c103c0b899ecdfd6977bfc91903c2831d6ab696b688a8eaf636b11a5670c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Shapes only gain next fields; the earlier create/rename 422 behaviour change is gone.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5142"
+          ],
+          "recorded_at": "2026-11-29T08:13:41.790953737Z",
+          "seal": {
+            "by": "server",
+            "mac": "9df1ec9825e052ff4945c1c7307b37953ed1bb967da0ede939cd2ade97979869"
+          }
         }
       ],
       "created_at": "2026-11-29T07:03:10.893258593Z",
-      "updated_at": "2026-11-29T07:49:10.503924526Z",
+      "updated_at": "2026-11-29T08:13:41.790953737Z",
       "seal": {
         "by": "server",
-        "mac": "419d174143bae9849fd682f97e523543dfcadff7b383d877cd6f939925ce5ed5"
+        "mac": "c4e943d9a5ff08db9fcb6952537bd3841383928b4ca3ac6e8f210e84d308a4db"
       }
     },
     {
@@ -256303,6 +256342,28 @@
             "by": "server",
             "mac": "71120ba8c08d9a731e6ed0aad0640eb5d2764e69e4b2c2e0df8dc8772966f403"
           }
+        },
+        {
+          "id": "EVD-5141",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs filtered! macro; src/store/oauth/codes.rs code_ids_in!",
+          "summary": "At d6f44071 both list_filtered functions still select the page's ids from the index in a subquery with LIMIT and join back to rows for the aggregate; keys with the left() expressions, codes unchanged. Page/plan tests pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1192,
+                "end": 1216
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:13:34.512413109Z",
+          "seal": {
+            "by": "server",
+            "mac": "888da8000f98496ac7979bc95d0273c9a97da4328b1f5daee9b095b3db0287cc"
+          }
         }
       ],
       "verdicts": [
@@ -256331,13 +256392,26 @@
             "by": "server",
             "mac": "4969bef9ec4ac397951ccd5b50d7067031f1d7110e084a3df813524c7c5711ef"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Structure unchanged at d6f44071; plan and walk tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5141"
+          ],
+          "recorded_at": "2026-11-29T08:13:41.463432720Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dc89638e99f9bbbcdb6def3ab348437fe8de198fabfb7efb8602f56bd932341"
+          }
         }
       ],
       "created_at": "2026-11-29T07:03:10.893258593Z",
-      "updated_at": "2026-11-29T07:49:10.671166558Z",
+      "updated_at": "2026-11-29T08:13:41.463432720Z",
       "seal": {
         "by": "server",
-        "mac": "240fae2444a41346f4ef2bba75ff7666407349515c252a11376e7764a87e75db"
+        "mac": "34fe26abc73c2036922a81942d18c55aba77f66f12cb064f48f97e8de368811f"
       }
     },
     {
@@ -256608,6 +256682,28 @@
             "by": "server",
             "mac": "5929c1c109c6bae344353ba57c67b401b48097299a3d62f0ad9ab5d346f4ee05"
           }
+        },
+        {
+          "id": "EVD-5140",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib index_range (each_page_reads_an_index_range_not_the_whole_table)",
+          "summary": "At d6f44071 the plan test passed: for FILTERED_SQL and the two by-user statements, call values and generic plan, the plan has an (Index Only) Scan on api_keys_page or api_keys_user_page reading exactly 101 rows, no Seq Scan on api_keys, and a Limit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys/page_tests.rs",
+              "lines": {
+                "start": 480,
+                "end": 526
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:13:34.256279402Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c2ca9f29a511a7d6a8b52f3679443f5e55eed586b5720632c8f7f882ccf927f"
+          }
         }
       ],
       "verdicts": [
@@ -256636,13 +256732,26 @@
             "by": "server",
             "mac": "87ca336302e71720435a7ca3d20dd7ac04d241f64930d51d63ef331961b30c40"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Plan test passes at d6f44071 with index scans, 101 rows, no Seq Scan.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5140"
+          ],
+          "recorded_at": "2026-11-29T08:13:41.152032874Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c58332b5d3a1fbdd8ce80d240c79ecda3c022b631db174f02dc726aef717ab7"
+          }
         }
       ],
       "created_at": "2026-11-29T07:03:10.893258593Z",
-      "updated_at": "2026-11-29T07:49:11.001649156Z",
+      "updated_at": "2026-11-29T08:13:41.152032874Z",
       "seal": {
         "by": "server",
-        "mac": "f1344a1dab5d1a8c012be9e70dcdc3d4a7ea387d86b9ad359ac17d68794ecc43"
+        "mac": "4613ba4f167bcb99e3d1a9a6a4c84a82dc521afc6f6fdab2dc1ad9d3867c552b"
       }
     },
     {
@@ -257403,7 +257512,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded at d6f44071: the cursor bound no longer derives from 128-byte creation limits (removed); replaced by CLM-2964 (prefix cut, derived cap).",
+        "retired_at": "2026-11-29T08:13:31.825222340Z"
       },
       "evidence": [
         {
@@ -257482,10 +257593,10 @@
         }
       ],
       "created_at": "2026-11-29T07:43:14.042028821Z",
-      "updated_at": "2026-11-29T07:54:28.289693348Z",
+      "updated_at": "2026-11-29T08:13:31.825222340Z",
       "seal": {
         "by": "server",
-        "mac": "e9664a45ee228203bceb14da63c394ffa2ee7b2b46e38a9abb3dbaee78587398"
+        "mac": "86faacab1d85b34ba6f4ba620baa9d286b162e19fa202e26008be528e8bc9047"
       }
     },
     {
@@ -257501,7 +257612,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded at d6f44071: key creation and rename no longer refuse long names or actors; replaced by CLM-2966 (no creation limit remains).",
+        "retired_at": "2026-11-29T08:13:32.857020323Z"
       },
       "evidence": [
         {
@@ -257556,10 +257669,10 @@
         }
       ],
       "created_at": "2026-11-29T07:43:14.042028821Z",
-      "updated_at": "2026-11-29T07:54:28.562276030Z",
+      "updated_at": "2026-11-29T08:13:32.857020323Z",
       "seal": {
         "by": "server",
-        "mac": "120a8797a8b8cfb7d62b5eb58914cf64f6cdb0c908b2efbc9f849df4fc27c29d"
+        "mac": "b0b60a37ddf0c83eb1e27f19fb07c42460376ad72a7440e12dd82d380e716768"
       }
     },
     {
@@ -257699,7 +257812,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded at d6f44071: the named longest-valid-size tests were replaced; the behaviour is now CLM-2964 (size tests) and CLM-2963 (migration walk).",
+        "retired_at": "2026-11-29T08:13:33.224103948Z"
       },
       "evidence": [
         {
@@ -257741,10 +257856,10 @@
         }
       ],
       "created_at": "2026-11-29T07:43:14.042028821Z",
-      "updated_at": "2026-11-29T07:47:27.820128315Z",
+      "updated_at": "2026-11-29T08:13:33.224103948Z",
       "seal": {
         "by": "server",
-        "mac": "fd21ea46a90d8bc989867cdbdbb4609f380899460e27875a584969bc6d69bee2"
+        "mac": "2ed9562baeaea6b7f5cb4ec3d6dda7b9ccbabb14342e908f19714322a7af8f32"
       }
     },
     {
@@ -257761,7 +257876,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded at d6f44071: the docs no longer document 128-character creation limits; replaced by CLM-2967.",
+        "retired_at": "2026-11-29T08:13:33.390252095Z"
       },
       "evidence": [
         {
@@ -257820,10 +257937,10 @@
         }
       ],
       "created_at": "2026-11-29T07:43:14.042028821Z",
-      "updated_at": "2026-11-29T07:54:28.875451144Z",
+      "updated_at": "2026-11-29T08:13:33.390252095Z",
       "seal": {
         "by": "server",
-        "mac": "fb3041b8b62164c7e904fd25a9f913f827c030fd112f61459448f0085496d76e"
+        "mac": "6daee00491a4fa56cf4829c970efdf25a7b9d033e30c3055fcda0cc1ffb96ced"
       }
     },
     {
@@ -257921,6 +258038,28 @@
             "by": "server",
             "mac": "c64b553c4424e35f481ec0629533bc316a55b50b440159480e0bed891880b2d9"
           }
+        },
+        {
+          "id": "EVD-5139",
+          "kind": "analysis",
+          "locator": "d6f44071: src/store/keys.rs KeyCursor::of; src/store/cursor.rs:19-46; src/db.rs:1027",
+          "summary": "After the redesign the guarantee no longer rests on creation limits: every cursor holds at most 128 characters each of name and actor plus created_at and the id, so its size is bounded for any row, OAuth grants included (the long grant names/actors of EVD-5101/5102 are cut in the cursor, not refused). Tests: every_cursor_over_any_name_and_actor_size_is_accepted, pages_walk_through_names_and_actors_far_longer_than_the_prefix and the HTTP far-past-the-prefix test passed; the migration test walks a 12,800-character oauth actor. Residual: an id over 2704 bytes (not made by this server) is outside the bound. Evidence EVD-5128..5130 describing bounded_grant_name is obsolete (the grant cuts were removed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/cursor.rs",
+              "lines": {
+                "start": 19,
+                "end": 46
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:12:59.039084711Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c90aaa7948d38f3148a1630818774e31fb30af35f8e52552d96ee68e976c121"
+          }
         }
       ],
       "verdicts": [
@@ -257950,13 +258089,26 @@
             "by": "server",
             "mac": "0d51d099fcc974375e4019ef39fbe4e5d4c6925a3f026c29ff5658b80fc454d8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at d6f44071 on the new design: a cursor is bounded for any row by the prefix cut; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5139"
+          ],
+          "recorded_at": "2026-11-29T08:13:14.523274538Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff2ced4f2526fb7b95448c0fb62148ea8168b95d799c67d0fa2888663cd14e5b"
+          }
         }
       ],
       "created_at": "2026-11-29T07:47:01.902214170Z",
-      "updated_at": "2026-11-29T07:54:32.118579763Z",
+      "updated_at": "2026-11-29T08:13:14.523274538Z",
       "seal": {
         "by": "server",
-        "mac": "7b3056c17015a91a3117c7ebd64a5fa5a3960ab40f187327d364ef79858eaea4"
+        "mac": "50992eb34e691b47042a2d1bb7deda1753ebacc22d071495b611eaacc4c3a81b"
       }
     },
     {
@@ -258374,7 +258526,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded at d6f44071: bounded_grant_name, the actor cut and the code actor check were removed; grant rows are covered by the cursor prefix (CLM-2954, CLM-2964, CLM-2966).",
+        "retired_at": "2026-11-29T08:13:33.556055490Z"
       },
       "evidence": [
         {
@@ -258439,10 +258593,511 @@
         }
       ],
       "created_at": "2026-11-29T07:52:44.389891007Z",
-      "updated_at": "2026-11-29T07:54:27.903824614Z",
+      "updated_at": "2026-11-29T08:13:33.556055490Z",
       "seal": {
         "by": "server",
-        "mac": "51057da1f08b907d493536719efa17e0137c75b93c4adcef26b46e00a712f6a3"
+        "mac": "b4e9ca60491b552f2f3e0e1cc4bc595a9516d2ab7cf111f07d79d67330ba0162"
+      }
+    },
+    {
+      "id": "CLM-2962",
+      "statement": "The key pages order and seek by (left(name,128), left(actor,128), created_at, id) as one row comparison, and accounts migrations 0047 (api_keys_page) and 0048 (api_keys_user_page) index those same expressions, so no api_keys row is too large for an index entry.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/keys.rs",
+        "migrations/accounts/0047_api_keys_page_index.sql",
+        "migrations/accounts/0048_api_keys_user_page_index.sql"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5131",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs filtered! macro; migrations/accounts/0047, 0048; page_tests plan test",
+          "summary": "At d6f44071 the filtered! statement seeks with (left(i.name,128), left(i.actor,128), i.created_at, i.id) > ($4,$5,$6,$7), orders by the same four and ends with the same ORDER BY on k; 0047 indexes (left(name,128), left(actor,128), created_at, id) and 0048 (user_id, same four) WHERE user_id IS NOT NULL. name/actor/created_at/id are NOT NULL so no row drops from the comparison; name and id are charset-checked ASCII; left counts characters like chars().take. Test a_cursor_holding_more_than_the_prefix_is_refused_and_the_sql_spells_the_prefix keeps the SQL and PAGE_PREFIX_CHARS equal. Plan test each_page_reads_an_index_range_not_the_whole_table passed: Index (Only) Scan on api_keys_page / api_keys_user_page, 101 rows, no Seq Scan, for call values and generic plan.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1186,
+                "end": 1216
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:12:39.091684558Z",
+          "seal": {
+            "by": "server",
+            "mac": "3add23e1407b18166e748ca5b0288152e16b3868c7e3811e860da041a3c6ed52"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL order, seek and both index expressions are the same four-part left() key; columns NOT NULL; plan test passes with index scans.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5131"
+          ],
+          "recorded_at": "2026-11-29T08:13:12.746450683Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6de92b4c7f9a27d1334272927ed461ac276b38a27a55c9f28f9a2284e636427"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:09:43.215304950Z",
+      "updated_at": "2026-11-29T08:13:12.746450683Z",
+      "seal": {
+        "by": "server",
+        "mac": "65c994612c02914172a2389c62c92cf511c8da9c9605f276aa8727a8f79d2d63"
+      }
+    },
+    {
+      "id": "CLM-2963",
+      "statement": "Test migrations_0047_and_0048_build_over_names_and_actors_too_long_for_an_index_entry seeds, at schema 0046, an OAuth grant with a 12,800-character incompressible actor and a revoked key with a 12,800-character name, runs the remaining migrations successfully, and pages the listing one row at a time past both rows.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "src/db.rs"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5132",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib migrations_0047_and_0048 (target/i1081-logs/audit2-*.log)",
+          "summary": "At d6f44071 the test passed (1 passed, 28 s): schema at 0046, an oauth row with a 12,800-char actor (400 md5 hex strings), a revoked key with a 12,800-char name, an ordinary key; MIGRATOR.run succeeds; a walk of limit 1 sees (8,1), (12,12800), (12800,1). Source src/db.rs:1027-1090.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 1027,
+                "end": 1090
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:12:39.301620305Z",
+          "seal": {
+            "by": "server",
+            "mac": "cab794f204fc28785056173194d6b405df58bed2619416cadfdc95eb5d1fb00d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test ran and passed at d6f44071.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5132"
+          ],
+          "recorded_at": "2026-11-29T08:13:12.980672204Z",
+          "seal": {
+            "by": "server",
+            "mac": "eee707f6015eac7b120a3f652419be49165f52fe41feabbbaed2a93ea27d951a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:09:43.215304950Z",
+      "updated_at": "2026-11-29T08:13:12.980672204Z",
+      "seal": {
+        "by": "server",
+        "mac": "943ed7f5bebe498abdc5c6f448ff2becb578fd74716c3745108eb45e1173ae1b"
+      }
+    },
+    {
+      "id": "CLM-2964",
+      "statement": "A key cursor carries the name and actor cut to 128 characters, KeyCursor::parse refuses a cursor holding more, and store::cursor::MAX_CURSOR_LEN is derived from the prefix length, the longest JSON escape per actor character and a primary-key-sized id, so a cursor emitted for any row (of any name and actor length) is accepted; tests cover every_cursor_over_any_name_and_actor_size_is_accepted and a walk through rows with 3000-character names and actors that share their first 128 characters.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/cursor.rs",
+        "src/store/keys.rs",
+        "src/store/keys/page_tests.rs"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5133",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib store::keys::page_tests (8 passed), every_cursor_over, credential_paging_tests (9 passed)",
+          "summary": "At d6f44071: KeyCursor::of cuts name and actor with chars().take(128); parse refuses either over 128 characters (keys.rs ~1126-1135); MAX_CURSOR_LEN = ceil((128 + 6*128 + 2704 + 64)/3)*4 = 4888 bytes (cursor.rs:24-44). every_cursor_over_any_name_and_actor_size_is_accepted (names to 5000, actors to 5000 as control char, 4-byte emoji, ascii, id 2704 bytes), a_cursor_holding_more_than_the_prefix_is_refused_and_the_sql_spells_the_prefix, pages_walk_through_names_and_actors_far_longer_than_the_prefix and the HTTP a_cursor_ending_at_a_name_and_actor_far_past_the_prefix_is_followed passed. Residual: an id over 2704 bytes (only a compressible legacy id made by hand; ids are UUIDs, legacy ids were short key names) would still make a cursor over the cap.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/cursor.rs",
+              "lines": {
+                "start": 19,
+                "end": 46
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:12:39.511137052Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d55d8ca075bf7f59579f810ba280a14197c1266ffe627f22767acb5e8015dff"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Cursor cut, parse refusal, derived cap and size tests pass; the id-over-2704 residual is outside what this server creates.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5133"
+          ],
+          "recorded_at": "2026-11-29T08:13:13.236112741Z",
+          "seal": {
+            "by": "server",
+            "mac": "463cfa744295305d699c29f075c0794fd3ee50c44740bbbae0dff92932b54abb"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:09:43.215304950Z",
+      "updated_at": "2026-11-29T08:13:13.236112741Z",
+      "seal": {
+        "by": "server",
+        "mac": "fd4172817fd5eb2a9e588536fbd7a7f00444906194fb7147cf45c5d12d3c7e76"
+      }
+    },
+    {
+      "id": "CLM-2965",
+      "statement": "Test pages_of_keys_walk_the_whole_listing_in_order_through_additions_and_removals deletes (DELETE FROM api_keys) the last row of the first page and asserts the page after its cursor holds exactly the remaining rows plus the later-added one, and test a_page_continues_after_a_row_renamed_since_and_shows_it_once_by_its_new_place renames that row and asserts the same, with the renamed key shown once at its new place.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/credential_paging_tests.rs"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5134",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib credential_paging_tests (9 passed); src/http/api/credential_paging_tests.rs",
+          "summary": "At d6f44071 the walk test now runs DELETE FROM api_keys WHERE id=<last row of page 1> between pages and asserts the continuation; the rename test renames that row with rename_by_id to 'zz-renamed' and asserts the rest plus the renamed key once at its new place. Both passed (9 passed in the module).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/credential_paging_tests.rs",
+              "lines": {
+                "start": 128,
+                "end": 200
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:12:39.715618242Z",
+          "seal": {
+            "by": "server",
+            "mac": "247c0d54b2d455352eabb4a6ada272398241fd90d928c36dd7e26513fee83742"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both tests delete/rename the last row and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5134"
+          ],
+          "recorded_at": "2026-11-29T08:13:13.484198941Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb3d50f8161f96b510c30b3353e47d7dc6ccba10173bee56d8cd139a32ae2170"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:09:43.215304950Z",
+      "updated_at": "2026-11-29T08:13:13.484198941Z",
+      "seal": {
+        "by": "server",
+        "mac": "a794cdbb9cbb9f7a07c20348a70b226da079e54f31f72ca0bd17ceaff0de3f2c"
+      }
+    },
+    {
+      "id": "CLM-2966",
+      "statement": "No creation limit on a key's name or actor remains in the code (is_valid_name has no length bound, there is no check_actor or bounded_grant_name, and OAuth grant names and actors are as they were before #1081), and docs/operations.md and the changelog describe the 128-character prefix ordering of key pages and no longer claim 422 limits or a documented bad-cursor exception.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/grants.rs",
+        "src/store/oauth/codes.rs",
+        "docs/operations.md",
+        "changelog/20261129T062741Z-issue-1081-page-credential-listings.md"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5135",
+          "kind": "inspection",
+          "locator": "git grep MAX_NAME_LEN|MAX_ACTOR_CHARS|check_actor|bounded_grant_name in src; docs/operations.md ~4849-4860; changelog",
+          "summary": "At d6f44071 src has no MAX_NAME_LEN, check_actor or bounded_grant_name (only grants.rs's own MAX_ACTOR_CHARS = 100 client-name cut that predates the PR); is_valid_name has no length test; codes.rs grant_name and grants.rs grant_name/actor_for are back to their pre-change form (diff vs 360b46a2 reverts them); docs and changelog describe the prefix ordering and no 422 limits.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "MAX_NAME_LEN|check_actor|bounded_grant_name",
+              "scope": [
+                "changelog",
+                "docs/operations.md",
+                "src"
+              ],
+              "hits": 0,
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:12:39.929330342Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1dce51cfb303a1a7e8ce47f22e78f0c9686b1b6054bcc70aaa797ec3fe89a09"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search for the removed limit helpers; grant code reverted; docs and changelog describe the prefix.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5135"
+          ],
+          "recorded_at": "2026-11-29T08:13:13.712797364Z",
+          "seal": {
+            "by": "server",
+            "mac": "3574cc92aadd025246b12e373570e30b34a11c4c494fe826579694cfef96287a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:09:43.215304950Z",
+      "updated_at": "2026-11-29T08:13:13.712797364Z",
+      "seal": {
+        "by": "server",
+        "mac": "06d10cc7d49301ca6d3d92e59aca4643913830ebbc69072d2f07de9cdb4a8e62"
+      }
+    },
+    {
+      "id": "CLM-2967",
+      "statement": "docs/operations.md, the changelog and the doc comments of keys::list_filtered and codes::list_filtered describe a page as an index seek to the cursor's position reading forward (not as 'an index range of the requested limit'), and docs/operations.md and the changelog describe the 128-character prefix of name and actor that key pages order by.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261129T062741Z-issue-1081-page-credential-listings.md"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5136",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4842-4860; changelog lines 14 and ~38-45; src/store/keys.rs:1246; src/store/oauth/codes.rs:582-583",
+          "summary": "At d6f44071 operations.md says each page seeks an index to the cursor's position and has a 'Long names and actors' item describing left(name,128)/left(actor,128) ordering, the indexes 0047/0048, the bounded cursor and the tie-by-creation-time difference; the changelog states the same; both list_filtered doc comments say a seek reading forward. No 'index range of' wording remains.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4842,
+                "end": 4862
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:12:58.301668474Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a035e024615423112a910ea27b9411bdfd2949b60d111ab0a7d4694f963c3b0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs, changelog and comments describe seek and the prefix.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5136"
+          ],
+          "recorded_at": "2026-11-29T08:13:13.918386290Z",
+          "seal": {
+            "by": "server",
+            "mac": "078bf1fa998e56f8558b9bde01ab8c3ce857276cc3efe5c6f8b66ea9976e6072"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:12:21.256393537Z",
+      "updated_at": "2026-11-29T08:13:13.918386290Z",
+      "seal": {
+        "by": "server",
+        "mac": "6a629deb151387cb857f74039e56755e80f058aa6a2c0c9790631aab7a81ad67"
+      }
+    },
+    {
+      "id": "CLM-2968",
+      "statement": "Paging is keyset, never OFFSET, and the page order equals the unpaged list order for every key name and actor of at most 128 characters; it differs only among keys sharing their first 128 characters (they come by creation time and id); code order is unchanged.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5137",
+          "kind": "analysis",
+          "locator": "src/store/keys.rs:1035-1042, 1186-1216; docs/operations.md Order paragraph",
+          "summary": "Paging uses a row comparison and LIMIT, no OFFSET. The paged and list_filtered order is left(name,128), left(actor,128), created_at, id; the whole-text order of keys::list is name, actor, created_at, id. For text of at most 128 characters left() is the identity, so the orders are equal; they differ only among rows sharing their first 128 characters. Codes: created_at DESC, id unchanged (codes.rs UNION ALL form). Test every page size reproduces the whole listing (page_tests walks) passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1186,
+                "end": 1216
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:12:58.563536534Z",
+          "seal": {
+            "by": "server",
+            "mac": "ceb6b6bd20977a5d16ab4e780994691ba2a56287cafe2d16e8ecb694f51432c2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Keyset only; orders are equal for text up to 128 characters by construction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5137"
+          ],
+          "recorded_at": "2026-11-29T08:13:14.125991936Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b0de286245dde0a3fb3030d0fb048d05c99ab3e6fcc5a54d235af58d63f886c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:12:21.509213393Z",
+      "updated_at": "2026-11-29T08:13:14.125991936Z",
+      "seal": {
+        "by": "server",
+        "mac": "3d717ca4cb9f74ed54963c8fc7b061c895b03a6625aa7c08bc9d6d7e799e42ed"
+      }
+    },
+    {
+      "id": "CLM-2969",
+      "statement": "A key cursor holds (name prefix, actor prefix, created_at, id), the prefixes being the first 128 characters, and a code cursor holds (created_at, id); a page continues after the last row shown even if that row was deleted or renamed since.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/http/api/credential_paging_tests.rs"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5138",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib credential_paging_tests; store::keys::page_tests; code_reads_tests",
+          "summary": "At d6f44071 KeyCursor is (prefix(name), prefix(actor), micros, id) (keys.rs:1060-1100) and the code cursor is (created_at, id); a position, not a row reference, so deleting the last row (HTTP walk test with DELETE) or renaming it (rename test) still continues correctly. Tests passed (credential_paging_tests 9, page_tests 8, code_reads_tests 7).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1062,
+                "end": 1100
+              },
+              "commit": "d6f4407168e006be22e581122ff7b044811e2b39"
+            }
+          },
+          "recorded_at": "2026-11-29T08:12:58.790886340Z",
+          "seal": {
+            "by": "server",
+            "mac": "16741cdb4ede04e8cc17a39b8b00fd1b3d118be07688182a9b67bc807bf518c2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Cursor contents as stated; delete and rename continuations tested and passing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5138"
+          ],
+          "recorded_at": "2026-11-29T08:13:14.330309146Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ab3bf7a0aa7ae8a6b16c222f1f0eadb970313e72bc9568aac2ef10b9d2b95e3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:12:21.762935363Z",
+      "updated_at": "2026-11-29T08:13:14.330309146Z",
+      "seal": {
+        "by": "server",
+        "mac": "65cdadd516b6a27966d5f404b901df86120804dc749462b2c588b0ecad64bbab"
       }
     }
   ]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3145,
+  "next_claim_seq": 3158,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b8e50b3eb9e04c4f7bd4a4f258582a48cea48aaa86367c7de3b0ee0caf5bbbde"
+    "mac": "ac8aec4c3fd709f9ef6ab8ad35151a6e083b71b396fffbb876fce3e34b842680"
   },
-  "next_evidence_seq": 5451,
+  "next_evidence_seq": 5464,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "44eeb989e541795978adc88164f52d632645fe22e8895bf0b5333406831d0999"
+    "mac": "ac24f8e49b6e7afa2738c162ef30a3369038b66cdedf8cb5e81399a6716e0201"
   },
   "claims": [
     {
@@ -273585,6 +273585,804 @@
       "seal": {
         "by": "server",
         "mac": "56247aab11d0ca4c91bcd279216bbe5dc166ef652659d906f3fb197001b6537a"
+      }
+    },
+    {
+      "id": "CLM-3145",
+      "statement": "Issue #385 is resolved: the users and my-keys drawers number their write redraw as the write settles, before the list refresh, so an older write whose list read answers late never redraws over a newer one.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/385",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/users.js",
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5463",
+          "kind": "analysis",
+          "locator": "children of CLM-3145",
+          "summary": "Both pages number at settle and drop overtaken redraws, the other refusal path and revoke were checked, journeys cover both pages and pass, and the changelog exists, so the issue's four requirements are covered.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T20:16:19.254104267Z",
+          "seal": {
+            "by": "server",
+            "mac": "f998d388edf200f56e2e865d3703903eaff49b304b37040207cc20126056c8e9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5463"
+          ],
+          "recorded_at": "2026-11-29T20:16:24.572956800Z",
+          "seal": {
+            "by": "server",
+            "mac": "06c06ee1faef4dc3e1a2455598f8634e2a163268c63c2132078440ffa90b8968"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:24.572956800Z",
+      "seal": {
+        "by": "server",
+        "mac": "a73ff4fac701dd44bc95d68f4f4bfb0904801124b42890faa402c8718cad67c0"
+      }
+    },
+    {
+      "id": "CLM-3146",
+      "statement": "users.js: the write's read number is taken (settle() -> ++reads) as the write settles, before any other await, in both the display-name save and the changed() default parameter, and is passed to openDetail as { read }.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #385 requirement 1",
+      "derived_from": [
+        "CLM-3145"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/users.js"
+      ],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5451",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/pages/users.js:180-210",
+          "summary": "Display-name save: after the PATCH settles (try/catch, no other await) `const read = settle()` runs before `await refreshIdentity()`, then changed(refused, read). changed's default parameter `read = settle()` is evaluated at call time, before its first await, so every other caller of changed (accountSections) also numbers as the write settles. changed passes { read } to openDetail. settle returns ++reads or null when no drawer of this user is shown.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/users.js",
+              "lines": {
+                "start": 180,
+                "end": 210
+              },
+              "commit": "75a75fd72784cdbce4c2992c8ef642c18bea964b"
+            }
+          },
+          "recorded_at": "2026-11-29T20:15:46.814735311Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9bb72fbce4340255445b1561f9b25ca8f66a5f7771f3009dc5cf5ac8c7ad05a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows the number is taken synchronously at settle in both paths.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5451"
+          ],
+          "recorded_at": "2026-11-29T20:16:17.299668725Z",
+          "seal": {
+            "by": "server",
+            "mac": "506959eceb9fe14c729ad2f63d7523d1a4cd2ef05fdc8a436ec787355c3a7578"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:17.299668725Z",
+      "seal": {
+        "by": "server",
+        "mac": "a85740d457e794d0d3a6c1d0fb363fbc2185c28566b1caaf123539455fa8135e"
+      }
+    },
+    {
+      "id": "CLM-3147",
+      "statement": "users.js: openDetail accepts a pre-taken `read` and returns before it sets `shown` when a newer number has overtaken it, so an older write's late redraw cannot wipe a newer write's refusal.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #385 requirement 1",
+      "derived_from": [
+        "CLM-3146"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/users.js"
+      ],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5452",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/pages/users.js:152-156",
+          "summary": "openDetail's options default `read = ++reads`; first statement `if (read !== reads) return;` precedes `shown = {...}`, so an overtaken redraw neither claims the drawer nor draws. Mirrors teams.js:176-177. The later `read !== reads || !ticket.current()` check at line 166 still guards the post-load draw.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/users.js",
+              "lines": {
+                "start": 152,
+                "end": 156
+              },
+              "commit": "75a75fd72784cdbce4c2992c8ef642c18bea964b"
+            }
+          },
+          "recorded_at": "2026-11-29T20:15:46.977128752Z",
+          "seal": {
+            "by": "server",
+            "mac": "c15eb15980dba732f87f09dfcde471ea24b5129b73bf7760eae9cb41d6f92a8a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Early return precedes the shown assignment.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5452"
+          ],
+          "recorded_at": "2026-11-29T20:16:17.462447423Z",
+          "seal": {
+            "by": "server",
+            "mac": "90f184a7387f7df2ca82155116b2701c830ccb7d9fb263bae18c2fb73a91d2be"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:17.462447423Z",
+      "seal": {
+        "by": "server",
+        "mac": "24964d7780f77da65392da55e513c038f7f444fe1b593af82c925255224c389d"
+      }
+    },
+    {
+      "id": "CLM-3148",
+      "statement": "users.js: the other openDetail caller that passes a refusal (removeUser's refused-delete path) already takes its read number before any await, so it needs no change.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #385 requirement 1; PR body: \"Delete's refusal path (`removeUser`) already calls `openDetail` before any await, so it needed no change.\"",
+      "derived_from": [
+        "CLM-3146"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/users.js"
+      ],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5453",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/pages/users.js:262-272",
+          "summary": "removeUser: after `await api.del` throws, the catch block calls openDetail synchronously (no await between the failure and the call), so the default `read = ++reads` is taken as the write settles; reloadMounted() starts after it. Only openDetail callers are lines 65, 98 (fresh opens), 209 (changed) and 271 (this one).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/users.js",
+              "lines": {
+                "start": 262,
+                "end": 272
+              },
+              "commit": "75a75fd72784cdbce4c2992c8ef642c18bea964b"
+            }
+          },
+          "recorded_at": "2026-11-29T20:15:47.149748226Z",
+          "seal": {
+            "by": "server",
+            "mac": "702ab439870ba0885091ca01452e388056a63626c32498bed8c8aad1301e607e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The catch block calls openDetail with no intervening await.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5453"
+          ],
+          "recorded_at": "2026-11-29T20:16:17.624457445Z",
+          "seal": {
+            "by": "server",
+            "mac": "bde9649041da48e0d70192a6f32abe03c17b1fd403349c172d39795e0f70a82d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:17.624457445Z",
+      "seal": {
+        "by": "server",
+        "mac": "75178cc383725df04af6b40c8222a0a3508c8cc9c9ee147be2d62427bf2a3ed9"
+      }
+    },
+    {
+      "id": "CLM-3149",
+      "statement": "my-keys.js: showKey keeps a per-drawer rename counter shared across its redraws, takes a number as Rename's PATCH settles (before reload()), and redraws only if that number is still the latest and the ticket is current, so an older rename never redraws over a newer one.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #385 requirement 2",
+      "derived_from": [
+        "CLM-3145"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5454",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/pages/my-keys.js:258-292",
+          "summary": "showKey takes `renames = { latest: 0 }` (new per drawer open, passed on in the re-render at line 292). After `await api.patch` returns, `const mine = ++renames.latest` runs before `await reload()`; the redraw is guarded by `mine === renames.latest && ticket.current()`. Walk-through with two renames: older gets 1, newer 2, older's late reload ends and 1 !== 2 so it does not draw.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 258,
+                "end": 292
+              },
+              "commit": "75a75fd72784cdbce4c2992c8ef642c18bea964b"
+            }
+          },
+          "recorded_at": "2026-11-29T20:15:47.319147550Z",
+          "seal": {
+            "by": "server",
+            "mac": "7afa85afcf4cc644fa45fcd619c34476a7d3b22377aac1f41b09c481cff299a2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counter taken before reload and checked before showKey.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5454"
+          ],
+          "recorded_at": "2026-11-29T20:16:17.786269446Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d183a6af571e1f98813037cc1838a96039504de7e5f1bd8c5f2d9ca10db8bc5"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:17.786269446Z",
+      "seal": {
+        "by": "server",
+        "mac": "88d416dbb615feccac7f430cccd8e32f8b9d064e1aa23813cb4ffbfc6f26b597"
+      }
+    },
+    {
+      "id": "CLM-3150",
+      "statement": "my-keys.js: Revoke has no stale-redraw pattern: after the DELETE it closes the drawer (ticket.close()) and calls no showKey, so it needs no number.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #385 requirement 2; PR body: \"Revoke redraws nothing (it closes the drawer), so it needs no number.\"",
+      "derived_from": [
+        "CLM-3149"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5455",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/pages/my-keys.js:294-309",
+          "summary": "Revoke handler: after api.del it toasts, calls ticket.close(), then awaits reload(); it never calls showKey, so no drawer is redrawn after the await.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 294,
+                "end": 309
+              },
+              "commit": "75a75fd72784cdbce4c2992c8ef642c18bea964b"
+            }
+          },
+          "recorded_at": "2026-11-29T20:15:47.487712011Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1f61e093cce8e8e8212ef8c300d17ad8572df16d80004cc35fb0d3c34525c36"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Revoke closes the drawer and never redraws.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5455"
+          ],
+          "recorded_at": "2026-11-29T20:16:17.948896503Z",
+          "seal": {
+            "by": "server",
+            "mac": "885a51cbe6a4497df8ee97390450a6cd7d3fbe0c589f8a18ed6147c297746b8c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:17.948896503Z",
+      "seal": {
+        "by": "server",
+        "mac": "559d3f6eb811b252e98c7cfb1d3f1f80b5242c943ddad6f1557cab2297b6de78"
+      }
+    },
+    {
+      "id": "CLM-3151",
+      "statement": "ui_e2e::users::an_older_writes_late_list_read_never_redraws_over_a_newer_refusal holds the GET /api/v1/users answer after an email save, triggers a refused last-admin toggle, releases the held answer, and asserts #user-refusal still contains \"last admin user\"; it is modelled on the teams journey.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #385 requirement 3; PR body: Two browser journeys",
+      "derived_from": [
+        "CLM-3145"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/users.rs"
+      ],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5456",
+          "kind": "test",
+          "locator": "tests/ui_e2e/users.rs:754-808; test-ui.log:358 (okf-mcp-385/target/i385-logs)",
+          "summary": "Read the journey: holds GET /api/v1/users after the email submit, clicks #user-admin-toggle on the sole admin, waits for #user-refusal text, release_held(), asserts the refusal still contains \"last admin user\". Same shape as teams.rs:807. test-ui.log shows it ok; gate test-ui 354 passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/users.rs",
+              "lines": {
+                "start": 754,
+                "end": 808
+              },
+              "commit": "75a75fd72784cdbce4c2992c8ef642c18bea964b"
+            }
+          },
+          "recorded_at": "2026-11-29T20:15:47.655299559Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4ccbdeae0ac7689cd315710ec38fb32ad3b8c14ad71f416d1f0ca6b48091fda"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Journey read; it asserts the refusal survives the late answer, and it passed in the gate log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5456"
+          ],
+          "recorded_at": "2026-11-29T20:16:18.112352926Z",
+          "seal": {
+            "by": "server",
+            "mac": "267157958992e34e58eed3564a4d85c0c40921cd9650e1525438fa2e5ebd9268"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:18.112352926Z",
+      "seal": {
+        "by": "server",
+        "mac": "0acd3aeb8dcf3863cc6222af09d8da580040f9a3ba7da79230a2f903af318d5d"
+      }
+    },
+    {
+      "id": "CLM-3152",
+      "statement": "ui_e2e::self_service::an_older_renames_late_list_read_never_redraws_over_a_newer_rename holds the GET /api/v1/me/keys answer after a rename to desk, performs a second rename to shelf, releases the held answer, and asserts #drawer-title is still shelf.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #385 requirement 3; PR body: Two browser journeys",
+      "derived_from": [
+        "CLM-3145"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5457",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:668-702; test-ui.log:278",
+          "summary": "Read the journey: holds GET /api/v1/me/keys while renaming to desk, renames again to shelf, waits for #drawer-title shelf, release_held(), asserts_eq title shelf. test-ui.log shows it ok.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 668,
+                "end": 702
+              },
+              "commit": "75a75fd72784cdbce4c2992c8ef642c18bea964b"
+            }
+          },
+          "recorded_at": "2026-11-29T20:15:47.822611536Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f05cbc03cb4a23b9e9ca5b12f3bada1125cf2b737267a88cd41e5254adc1070"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Journey read; asserts title stays shelf; passed in the gate log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5457"
+          ],
+          "recorded_at": "2026-11-29T20:16:18.276516693Z",
+          "seal": {
+            "by": "server",
+            "mac": "efa3180f5b37b90ca65060ffc9a4f87aa1c02611ef0c21ae13362273f3999fc9"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:18.276516693Z",
+      "seal": {
+        "by": "server",
+        "mac": "e8179de45348665312dc5d010f33b1d0603a47119fe5750435e1657ceb0e98cc"
+      }
+    },
+    {
+      "id": "CLM-3153",
+      "statement": "Mutation: with the users.js fix reverted the users journey fails (the refusal is wiped), and with the my-keys.js fix reverted the my-keys journey fails (the drawer title shows desk instead of shelf).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Mutation check: with each JS fix reverted, its journey fails (the refusal is wiped; the drawer title shows the older name `desk` instead of `shelf`); restored, both pass.\"",
+      "derived_from": [
+        "CLM-3145"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/users.rs",
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5458",
+          "kind": "log",
+          "locator": "okf-mcp-385/target/i385-logs/mutation.log",
+          "summary": "Log of the run with both JS fixes reverted: both journeys FAILED; users with an empty #user-refusal, my-keys with left \"desk\" right \"shelf\". Consistent with the code: without settle()/renames the older redraw takes the newest number (users) or has no check (my-keys).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T20:15:47.987379875Z",
+          "seal": {
+            "by": "server",
+            "mac": "8bd40fb0590be2084d22162b8a86c19e23679fa532561865e826f79ec0d9dcb5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mutation.log shows both journeys failing with the fixes reverted, consistent with the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5458"
+          ],
+          "recorded_at": "2026-11-29T20:16:18.438274584Z",
+          "seal": {
+            "by": "server",
+            "mac": "3389751e7382a19eff91fe0ae11312992606c77503dce47fd2c581e4062f0e88"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:18.438274584Z",
+      "seal": {
+        "by": "server",
+        "mac": "ed1882005801e20e5cae5d6bdd12223410e81eecfb14cd096d99ad1b43c22b9f"
+      }
+    },
+    {
+      "id": "CLM-3154",
+      "statement": "A changelog/ entry for #385 is added, dated and timestamped, describing the cause, the fix and the two journeys.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #385 requirement 4",
+      "derived_from": [
+        "CLM-3145"
+      ],
+      "artifacts": [
+        "changelog/20261129T195500Z-issue-385-redraw-numbering.md"
+      ],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5459",
+          "kind": "inspection",
+          "locator": "changelog/20261129T195500Z-issue-385-redraw-numbering.md",
+          "summary": "File exists with a UTC timestamp name, sections Cause, Fixed, Tests, naming both journeys and both pages; content matches the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T195500Z-issue-385-redraw-numbering.md",
+              "commit": "75a75fd72784cdbce4c2992c8ef642c18bea964b"
+            }
+          },
+          "recorded_at": "2026-11-29T20:15:48.154322850Z",
+          "seal": {
+            "by": "server",
+            "mac": "79d46e60b2a9374d41bdac11c61c90af2e21fa9723e445e9a13cc17ea9517557"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Entry present and accurate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5459"
+          ],
+          "recorded_at": "2026-11-29T20:16:18.602243570Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba42413956f3f19990a01a28bf724e8b0d6a6e7b77e4bc08c12bc7f44dffc716"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:18.602243570Z",
+      "seal": {
+        "by": "server",
+        "mac": "424221535605c2e6edf08829890f263aa08f692527871e265df8be8390fe9f73"
+      }
+    },
+    {
+      "id": "CLM-3155",
+      "statement": "PR body: gate.sh fmt passed, gate.sh lint passed (includes scripts/check-js.sh), and gate.sh test passed with 3983 tests run, 3983 passed, 20 skipped, in both store modes.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Validation: \"`gate.sh test` passed (3983 tests run, 3983 passed, 20 skipped, in both store modes).\"",
+      "derived_from": [
+        "CLM-3145"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5460",
+          "kind": "log",
+          "locator": "okf-mcp-385/target/i385-logs/fmt.log:2; lint.log:2-3,12; test.log:4116,8144,8184",
+          "summary": "fmt exit 0; lint ran scripts/check-js.sh (\"73 files parse\"), clippy, doc, exit 0; test.log has two Summary lines (same, separate store modes), each \"3983 tests run: 3983 passed, 20 skipped\", gate exit 0. Read from logs, not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T20:15:48.317746574Z",
+          "seal": {
+            "by": "server",
+            "mac": "800e04d102fa4dbfe11ae7c7ac0c5a1c85dbbc64017086c784bbd62b8be5a9dc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Logs match each stated figure, including both store-mode summaries.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5460"
+          ],
+          "recorded_at": "2026-11-29T20:16:18.765072618Z",
+          "seal": {
+            "by": "server",
+            "mac": "5913e2104257cc3faaa42bafa9863162d4f06332d3d810ac74b3df7c0f2437a8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:18.765072618Z",
+      "seal": {
+        "by": "server",
+        "mac": "523e7653af16d00e2b50e9029b281ea7ded05e8e24f2dc7f8d659a4e738de1fe"
+      }
+    },
+    {
+      "id": "CLM-3156",
+      "statement": "PR body: gate.sh test-ui passed (354 passed, 1 ignored); no retried tests.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Validation: \"`gate.sh test-ui` passed (354 passed, 1 ignored); no retried tests.\"",
+      "derived_from": [
+        "CLM-3145"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5461",
+          "kind": "log",
+          "locator": "okf-mcp-385/target/i385-logs/test-ui.log:364,366",
+          "summary": "\"test result: ok. 354 passed; 0 failed; 1 ignored\", gate exit 0. No retry marker in the log (only test names containing \"retry\").",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T20:15:48.480491626Z",
+          "seal": {
+            "by": "server",
+            "mac": "1415f8997f38c45f7db635e70605db7fdec43e425b4ea8d0b3ba1ef63158b9d3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log shows 354 passed, 1 ignored, no retries marked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5461"
+          ],
+          "recorded_at": "2026-11-29T20:16:18.927904156Z",
+          "seal": {
+            "by": "server",
+            "mac": "dea92dc47c6bc192cece7c0681db2d46b0e6109597e6a8b40967f75b1e23d846"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:18.927904156Z",
+      "seal": {
+        "by": "server",
+        "mac": "1113d0fbec098cdc0eaf3ce2f09e687c7e02b55355857f916a507f37ddbc54b1"
+      }
+    },
+    {
+      "id": "CLM-3157",
+      "statement": "PR body: dylint and build-release were not run because no Rust under src/ changed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"dylint and build-release not run: no Rust under `src/` changed.\"",
+      "derived_from": [
+        "CLM-3145"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5462",
+          "kind": "analysis",
+          "locator": "git diff --stat 5af31959..HEAD -- src",
+          "summary": "The only files under src/ changed are src/http/ui/js/pages/users.js and my-keys.js (JavaScript); no .rs under src. The i385-logs directory holds only fmt, lint, test, test-ui and mutation logs, so no dylint or release build was run.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T20:15:48.644509502Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e35997323a62289cd67622769e64f5932d388e07be26d2c7ba39d32bf7b8817"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No Rust under src changed; no dylint/release logs exist.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5462"
+          ],
+          "recorded_at": "2026-11-29T20:16:19.092144404Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef69e519549f79d55927a718e80a969b0aac2485691bd1ab1f55cfd3a98763c2"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T20:15:09.227541129Z",
+      "updated_at": "2026-11-29T20:16:19.092144404Z",
+      "seal": {
+        "by": "server",
+        "mac": "009cf720aa6fe85d4b9ee1b33ad2d51b44deef0a638f98dfd9db2ff5f9c031e5"
       }
     }
   ]

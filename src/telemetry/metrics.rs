@@ -281,7 +281,10 @@ struct Instruments {
 
 impl Metrics {
     /// The Prometheus family names that exist before any traffic: the
-    /// observable ones, which report from the first scrape. [`Metrics::new`]
+    /// observable ones, which report from the first scrape. (The counters
+    /// with closed labels have their series at 0 from the first scrape too,
+    /// since [`Metrics::new`] pre-registers them; they are not listed here
+    /// because this list predates that.) [`Metrics::new`]
     /// and [`observe_export_failures`] together make them present. Tasks 4-6
     /// add the catalog, changeset, mail-queue, pool and clock gauges.
     pub const FAMILIES: &'static [&'static str] = &[
@@ -295,8 +298,9 @@ impl Metrics {
 
     /// Every Prometheus family the server can export, as `/metrics` names
     /// it: the four in [`Metrics::FAMILIES`], plus each one that appears
-    /// only once its event has happened (a counter or histogram has no
-    /// series until the first record) or once an `App` or a cache exists
+    /// only once its event has happened (a histogram, or a counter with an
+    /// open label, has no series until the first record; a counter with
+    /// closed labels has its series at 0 from the start) or once an `App` or a cache exists
     /// (the observable gauges [`Metrics::observe_pool`] and
     /// [`Metrics::observe_cache`] register). The Grafana example's test
     /// (`tests/grafana_dashboard.rs`) checks the dashboard against this

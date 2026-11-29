@@ -162,10 +162,17 @@ async fn wait_until_accepting_tls(port: u16, deadline: Duration) -> Result<(), S
                 Err("the session is not encrypted".to_string())
             }
         };
-        let last_error = match tokio::time::timeout(TLS_PROBE_TIMEOUT, probe).await {
+        // The last probe may not run past the deadline (it keeps a short
+        // minimum so a probe can still finish).
+        let probe_limit = TLS_PROBE_TIMEOUT.min(
+            deadline
+                .saturating_sub(started.elapsed())
+                .max(TLS_PROBE_PAUSE),
+        );
+        let last_error = match tokio::time::timeout(probe_limit, probe).await {
             Ok(Ok(())) => return Ok(()),
             Ok(Err(error)) => error,
-            Err(_) => format!("probe timed out after {TLS_PROBE_TIMEOUT:?}"),
+            Err(_) => format!("probe timed out after {probe_limit:?}"),
         };
         if started.elapsed() >= deadline {
             return Err(format!(

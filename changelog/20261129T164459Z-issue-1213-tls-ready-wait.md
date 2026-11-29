@@ -26,7 +26,8 @@ failure message now records the last error if the flake persists.
 
 - `wait_until_accepting_tls` (`tests/tls.rs`) probes the server with
   `sslmode=require` until a session reports `pg_stat_ssl.ssl` true, within 30 s
-  (each probe capped at 5 s, 100 ms apart). On timeout it fails naming the
+  (each probe capped at 5 s and at the time left, 100 ms
+  apart, so the overrun is at most 100 ms). On timeout it fails naming the
   port, the mode, the deadline, the number of probes and the last error.
 - Both tests call it after the start and before their own `verify-full`
   connect. The probe does not verify the certificate, and the `verify-full`

@@ -19,6 +19,10 @@
 - `MockIdp::will_sign_with_unknown_key` (`src/oidc/testing.rs`): signs the
   next ID tokens with a key the client does not hold.
 
+## Changed
+
+- Nothing in production code. `claims.json` gains the claims from the audit of this change.
+
 ## Notes
 
 - Test-only: no production code changed. The reauth callback already refuses

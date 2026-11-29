@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3279,
+  "next_claim_seq": 3298,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "49b1ec1da1703f313ad9fc38b361b2181be774b18c60493a69fb4e7e425e41af"
+    "mac": "527137b4f482b071c843e9d15a41ee188e48f5ecaadc6a5caec1bccc6865dcc8"
   },
-  "next_evidence_seq": 5624,
+  "next_evidence_seq": 5646,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "501009133df01a522e4bb576f69d23b1b02470213bf9999922c4cc2fb39acbcd"
+    "mac": "b1309558b206312f36d903259c373cf4fb5fe854ca9c40b92b0e8c486a84f89a"
   },
   "claims": [
     {
@@ -283333,6 +283333,1299 @@
       "seal": {
         "by": "server",
         "mac": "d2fa23680fb0b5696825a67f25799b5228918025924fb8eea75bcf3bdc5368f3"
+      }
+    },
+    {
+      "id": "CLM-3279",
+      "statement": "Issue #1098 is delivered: HTTP tests through the OIDC reauth callback refuse tokens with an unknown-key signature, wrong aud, wrong iss, wrong nonce and expired exp, with a generic refusal, no deletion proof stored and 410 on the next DELETE /api/v1/me.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1098",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/oidc.rs",
+        "src/oidc/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5643",
+          "kind": "analysis",
+          "locator": "children of CLM-3279",
+          "summary": "The five cases each carry one defect (CLM-3286..3290) through the reauth callback (3283) with the required assertions (3284), no leak (3291), no sign-in event (3292), a control (3293), test-only (3281/3282), and the changelog and mutation statements hold (3295-3297). The tests were read, not run by me; the author's log shows the test green and the two mutation runs failing at the right cases.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T23:26:20.462196607Z",
+          "seal": {
+            "by": "server",
+            "mac": "973dd6fc89ddbbe9158eccc1e350aed5916d32ded0cc1ddc93932a4141bb2537"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported; the test has not been run by me (no builds allowed), but read-through plus the author's raw logs agree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5643"
+          ],
+          "recorded_at": "2026-11-29T23:26:38.238644548Z",
+          "seal": {
+            "by": "server",
+            "mac": "f77e6d8b53f5295b823bc85d49035af3d06c905f89d4e264e6b17da96dec3879"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:38.238644548Z",
+      "seal": {
+        "by": "server",
+        "mac": "1a489f64f9a861102972c41da80d4c9a22ad01eb88791522cdc99937aa6336d0"
+      }
+    },
+    {
+      "id": "CLM-3280",
+      "statement": "The range 3a4209de..HEAD changes exactly 3 files (changelog/20261129T231400Z-issue-1098-oidc-reauth-token-checks.md, src/http/oidc.rs, src/oidc/testing.rs) and claims.json is not among them.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "auditor request: file inventory (PR body ## Changes lists 3 files)",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5624",
+          "kind": "log",
+          "locator": "git diff --stat 3a4209de..HEAD; git diff --name-only 3a4209de..HEAD | wc -l",
+          "summary": "Output: 3 files changed, 160 insertions(+), 1 deletion(-): changelog/20261129T231400Z-issue-1098-oidc-reauth-token-checks.md (+28), src/http/oidc.rs (+113), src/oidc/testing.rs (+19/-1). claims.json is not in the range (it is tracked at base, next_claim_seq 3279, but uncommitted changes to it are only my audit writes).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T23:25:23.393934095Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c0fc2b4b49c0bb5458cfcd1b41421d61b5ef41c961b356d9001194ad5180ef1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff names exactly 3 files; claims.json is absent from the range (not yet committed).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5624"
+          ],
+          "recorded_at": "2026-11-29T23:26:15.309528014Z",
+          "seal": {
+            "by": "server",
+            "mac": "75f9848e425f7f2cc1ff6130c2998db8118d0931a84d8e5fee8c988149927e1b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:15.309528014Z",
+      "seal": {
+        "by": "server",
+        "mac": "7393804fd7e252ffb494522aefaee0a1c831d0a3761d995246d9f58f1a6b2cf6"
+      }
+    },
+    {
+      "id": "CLM-3281",
+      "statement": "Test-only: the range changes no production code; every src/ hunk is in cfg(test) code.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Test-only: no production code changes.\"",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs",
+        "src/oidc/testing.rs",
+        "src/oidc.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5625",
+          "kind": "analysis",
+          "locator": "git diff 3a4209de..HEAD -- src (two files: src/http/oidc.rs @@ -1939, src/oidc/testing.rs)",
+          "summary": "Only two src/ files differ. src/http/oidc.rs has a single hunk at 1939+ (enum Spoiled, fn spoil, the test), inside mod tests. src/oidc/testing.rs hunks: UNKNOWN_KEY const, NextToken field, will_sign_with_unknown_key, default init, and a key selection in the mock token endpoint; all in the cfg(test)-only mock module. src/oidc.rs and every other production file are untouched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oidc/testing.rs",
+              "lines": {
+                "start": 28,
+                "end": 50
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:23.616691104Z",
+          "seal": {
+            "by": "server",
+            "mac": "cdce3ff708611a2a01201a11f89cf74ef289bb5e1c10ce30b57693e6ef2386b7"
+          }
+        },
+        {
+          "id": "EVD-5645",
+          "kind": "analysis",
+          "locator": "children of CLM-3281",
+          "summary": "The only child (cfg(test) gating of both touched src files) is supported, and the diff shows no other src file.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T23:26:27.476123761Z",
+          "seal": {
+            "by": "server",
+            "mac": "ede79b4e25409d21ad559c3268efc12d8e14ea734387b93bb34702fb3f3f568f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only two src files changed, both hunks inside cfg(test) code (see CLM-3282 evidence); src/oidc.rs is untouched.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5625"
+          ],
+          "recorded_at": "2026-11-29T23:26:15.613648064Z",
+          "seal": {
+            "by": "server",
+            "mac": "1319d830c733b28ae505702fdc3d6035d50d7bdabcd00e2fb79ae96ae49d7bf1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Roll-up: child supported and diff shows only the two cfg(test) src files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5645"
+          ],
+          "recorded_at": "2026-11-29T23:26:37.943065987Z",
+          "seal": {
+            "by": "server",
+            "mac": "bee5ddb611c8173e0dd27d50fac6e2ac7da9ed7b1346097e70005e1b052847b7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:37.943065987Z",
+      "seal": {
+        "by": "server",
+        "mac": "b4a0085d28372bfee49d60a2ba9c4b41f4aa5453590a31eef6b27c62eb910813"
+      }
+    },
+    {
+      "id": "CLM-3282",
+      "statement": "src/oidc/testing.rs is compiled only under cfg(test), and the new code in src/http/oidc.rs lies inside its #[cfg(test)] mod tests.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"src/oidc/testing.rs (the cfg(test) mock provider)\"",
+      "derived_from": [
+        "CLM-3281"
+      ],
+      "artifacts": [
+        "src/oidc.rs",
+        "src/http/oidc.rs",
+        "src/oidc/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5626",
+          "kind": "inspection",
+          "locator": "src/oidc.rs:979-980 and src/http/oidc.rs:1002-1003",
+          "summary": "src/oidc.rs:979-980 is `#[cfg(test)] pub(crate) mod testing;` (the only declaration of the module). src/http/oidc.rs:1002-1003 opens `#[cfg(test)] mod tests {`; the added code (lines 1942-2053) sits after it, uses test-only helpers, and no cfg(test) module closes before it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oidc.rs",
+              "lines": {
+                "start": 979,
+                "end": 983
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:23.841721953Z",
+          "seal": {
+            "by": "server",
+            "mac": "59d85a1af043cb4e47fb364e78742b29c166005dc239aad262e8c3e2cba07109"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The module declaration is cfg(test)-gated and the new test code is inside the cfg(test) mod tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5626"
+          ],
+          "recorded_at": "2026-11-29T23:26:15.885491655Z",
+          "seal": {
+            "by": "server",
+            "mac": "128f4715c77e45d00a4d3588a593676242766b138d05f8e171602046881bf78f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:15.885491655Z",
+      "seal": {
+        "by": "server",
+        "mac": "0a4f6fd4b0657bb0de1772aff1e2380f74b6a7d5f653b00991c558c73b68aeeb"
+      }
+    },
+    {
+      "id": "CLM-3283",
+      "statement": "The new table-driven test drives each of its five cases through the re-authentication flow (POST /api/v1/me/identities/example/reauth, then the provider callback with the reauth flow state), not through a sign-in callback.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"running the five cases through POST /api/v1/me/identities/example/reauth and the callback\"",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5627",
+          "kind": "inspection",
+          "locator": "src/http/oidc.rs:1971-1995 with start_reauth_on 1695-1712 and callback 1111-1113; src/http/oidc.rs:395-420",
+          "summary": "Each iteration calls start_reauth (POST /api/v1/me/identities/example/reauth, asserts 200, sets the mock nonce) then callback(...state) on /auth/oidc/example/callback. The server callback uses identify_fresh when the flow is a reauth (lines 387-391), and on error returns REAUTH_RETRY 400 for reauth (line 417), not SIGN_IN_RETRY. The browser is the signed-in session (oidc_only_alice), so the flow is a reauth, not a sign-in.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 1971,
+                "end": 1995
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:24.048896785Z",
+          "seal": {
+            "by": "server",
+            "mac": "058a9f157d5c7c48d5775fbad0ac5ab2131c82e94413d56a3a81582291062ef4"
+          }
+        },
+        {
+          "id": "EVD-5628",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1098/target/i1098-logs/narrow1.log",
+          "summary": "Author's raw cargo output (not rerun by me): the test is ok (1 passed, 3436 filtered out). Neutral to the path question; shows the test runs green.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T23:25:24.269025313Z",
+          "seal": {
+            "by": "server",
+            "mac": "04291d7a0e5154d71b80190685ecb9ae3aad0226d1f73b27499a4f42382b9618"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test starts reauth via the POST route and uses the callback, which branches to identify_fresh/REAUTH_RETRY for a reauth flow. I did not run the test myself (no builds allowed); the author's log is neutral.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5627"
+          ],
+          "recorded_at": "2026-11-29T23:26:16.177239968Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6a7fa0b3200bbad57ca42aee785b352d2d8894895015446cc474e6235e3658b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:16.177239968Z",
+      "seal": {
+        "by": "server",
+        "mac": "1db0eb1c427aa33feddb8ca3bf3f8745e752397d58636034f2d43a1a8ba2d339"
+      }
+    },
+    {
+      "id": "CLM-3284",
+      "statement": "For each case the test asserts the callback answers 400 with the REAUTH_RETRY page and no session cookie; the read-only reauth status answers {\"state\":\"none\"}; and the next DELETE /api/v1/me answers 410 (not ReauthStale) with the account kept.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"the 400 REAUTH_RETRY page, with no session cookie; ... answers none ...; DELETE /api/v1/me answers 410, not ReauthStale, and the account is kept.\"",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5629",
+          "kind": "inspection",
+          "locator": "src/http/oidc.rs:1997-2020; reauth_status at src/http/oidc.rs:975-1000",
+          "summary": "Per iteration: assert_eq status BAD_REQUEST; assert contains(REAUTH_RETRY); assert set_cookie(COOKIE).is_none(); assert_eq status.json() == {\"state\":\"none\"} (handler returns \"none\" when no proof stored, line 992); assert deleted.status == GONE and error != \"ReauthStale\"; assert user_count == 1. All messages carry the case name.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 1997,
+                "end": 2020
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:24.486215068Z",
+          "seal": {
+            "by": "server",
+            "mac": "f916a151ab23f94fc7f941ac2550bfc6e7dd26d74e5584b4b45693416daf82f2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The assertion block checks each listed outcome per case; status handler returns none when no proof is stored.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5629"
+          ],
+          "recorded_at": "2026-11-29T23:26:16.485022015Z",
+          "seal": {
+            "by": "server",
+            "mac": "3943dab908d113ecab6f325d4490992237c69e237b3e92756979c9ce46e2a4a4"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:16.485022015Z",
+      "seal": {
+        "by": "server",
+        "mac": "a173e851ce5d1bcf19c9981aedd299f91d7c5855320285659f2712ae980b99e2"
+      }
+    },
+    {
+      "id": "CLM-3285",
+      "statement": "Every case's token is otherwise valid: alice's linked subject sub-1, a fresh auth_time (5 s ago), and the true flow nonce, signed with the client secret, valid iss/aud/exp, so only the one defect can refuse it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"Each token is otherwise valid (the linked subject, a fresh auth_time).\"",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs",
+        "src/oidc/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5630",
+          "kind": "analysis",
+          "locator": "src/http/oidc.rs:1675-1691, 1980-1991; src/oidc/testing.rs:150-170, 245-275",
+          "summary": "Each iteration first resets will_sign_badly(None,None,false), will_sign_with_unknown_key(false), will_authenticate(ago(5)); oidc_only_alice did will_issue(\"sub-1\") and linked sub-1, so the subject matches the flow's. start_reauth then sets the true nonce on the mock. Only after that does spoil() apply one defect. Mock signs with SECRET unless unknown_key; iss defaults to idp.issuer, aud to CLIENT_ID, exp to now+5m; auth_time Ago(5s) is fresh (window 5 min). The reset covers all defect fields, so no defect leaks to the next iteration; the nonce override is replaced by start_reauth each time.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 1980,
+                "end": 1991
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:24.726629024Z",
+          "seal": {
+            "by": "server",
+            "mac": "17e064049c44e4952108c0730ed0c9f84499d41792d6dccd5b054bfe9dc11512"
+          }
+        },
+        {
+          "id": "EVD-5644",
+          "kind": "analysis",
+          "locator": "children of CLM-3285",
+          "summary": "The five per-defect children are each supported, so each token carries exactly one defect on top of the shared valid baseline.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T23:26:27.182472550Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d65376b48d720d40182a9e8ab0299c39ad18a32b451aeb3d5bdc2d04c127420"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reset block, linked subject, fresh auth_time and true nonce leave each case with one defect; the per-defect children confirm it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5630"
+          ],
+          "recorded_at": "2026-11-29T23:26:16.764760872Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b11b6b11621939ef2d153a8f3b343aa68c6927a556830733220cd45cb5539ac"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Roll-up of the five per-defect children.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5644"
+          ],
+          "recorded_at": "2026-11-29T23:26:37.661305601Z",
+          "seal": {
+            "by": "server",
+            "mac": "c07cd3b462bc06002eb9e991aa608cce13a8cb10bd8b29bbfcd6069218f32a4e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:37.661305601Z",
+      "seal": {
+        "by": "server",
+        "mac": "75b8733fd8bfcc1d89465f9abe2fe497786339f0cb5670870e26a145aac6f299"
+      }
+    },
+    {
+      "id": "CLM-3286",
+      "statement": "The Signature case's token is spoiled only by being signed with a key the client does not hold (will_sign_with_unknown_key); iss, aud, exp, nonce, subject and auth_time are the valid ones.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1098: unknown-key signature",
+      "derived_from": [
+        "CLM-3285"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs",
+        "src/oidc/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5631",
+          "kind": "analysis",
+          "locator": "src/http/oidc.rs:1960-1967; src/oidc/testing.rs:108-112, 266-272",
+          "summary": "spoil(Signature) calls only will_sign_with_unknown_key(true); the mock then builds the key from UNKNOWN_KEY (different from SECRET, the HS256 client key) and nothing else changes. Same claims as a good token.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oidc/testing.rs",
+              "lines": {
+                "start": 262,
+                "end": 275
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:24.976280821Z",
+          "seal": {
+            "by": "server",
+            "mac": "d21490072fea1e5b95fba639b8b7a40cbdedb9c5b6590528f23aae5680e61d80"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only the signing key differs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5631"
+          ],
+          "recorded_at": "2026-11-29T23:26:17.037012964Z",
+          "seal": {
+            "by": "server",
+            "mac": "14d66c1ddc74d8484e222cc0c78c19a2d029b360e47113ed617e16896d4918c3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:17.037012964Z",
+      "seal": {
+        "by": "server",
+        "mac": "bb613c8f2d2d837068b93424a62a94f9c846f2bc6d2c5ac193b1a1b55f002685"
+      }
+    },
+    {
+      "id": "CLM-3287",
+      "statement": "The Audience case's token has only a wrong aud (another-client).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1098: wrong aud",
+      "derived_from": [
+        "CLM-3285"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs",
+        "src/oidc/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5632",
+          "kind": "analysis",
+          "locator": "src/http/oidc.rs:1963; src/oidc/testing.rs:93-106, 247-248",
+          "summary": "spoil(Audience) = will_sign_badly(None, Some(\"another-client\"), false): issuer default, audience another-client, not expired. Mock uses next.audience else CLIENT_ID.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 1960,
+                "end": 1967
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:25.227161313Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e012ce7f59845c7226116d972061a7e76c405cf53f4e7f1e8f1ca083a186962"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only aud differs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5632"
+          ],
+          "recorded_at": "2026-11-29T23:26:17.312412381Z",
+          "seal": {
+            "by": "server",
+            "mac": "e03ed64ac193ec8053bf79f75222b36202675de77a51d1c3db17c55ae2acbabc"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:17.312412381Z",
+      "seal": {
+        "by": "server",
+        "mac": "73da7f27c77da9defb1d9069536daa51ce477af3af4003ab89dec562c68b2b48"
+      }
+    },
+    {
+      "id": "CLM-3288",
+      "statement": "The Issuer case's token has only a wrong iss (https://id.example.com).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1098: wrong iss",
+      "derived_from": [
+        "CLM-3285"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs",
+        "src/oidc/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5633",
+          "kind": "analysis",
+          "locator": "src/http/oidc.rs:1964; src/oidc/testing.rs:93-106, 246",
+          "summary": "spoil(Issuer) = will_sign_badly(Some(\"https://id.example.com\"), None, false): only iss differs from the mock's own issuer; audience and expiry default.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 1960,
+                "end": 1967
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:25.476813529Z",
+          "seal": {
+            "by": "server",
+            "mac": "23eb8e2e66ee70954d6780e9800659be7cb0f61533c851612ef99b4cd76314a0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only iss differs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5633"
+          ],
+          "recorded_at": "2026-11-29T23:26:17.597369163Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ded46453e186247d47549855cf21953e82cbd65493135a0c965b9fc4ab709ca"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:17.597369163Z",
+      "seal": {
+        "by": "server",
+        "mac": "5a0f5892cee887c552c76ee3697b8b6f86ff76d43ad26f6afd5ea87e931f976e"
+      }
+    },
+    {
+      "id": "CLM-3289",
+      "statement": "The Nonce case's token has only a wrong nonce (set after the flow started, overriding the true nonce the mock learned).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1098: wrong nonce",
+      "derived_from": [
+        "CLM-3285"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs",
+        "src/oidc/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5634",
+          "kind": "analysis",
+          "locator": "src/http/oidc.rs:1965, 1985-1986; src/oidc/testing.rs:114-117, 260",
+          "summary": "spoil(Nonce) = set_nonce(\"not-the-flows-nonce\"), called after start_reauth, which had set the true nonce (start_reauth_on line 1710); the token carries the later value. The authorize endpoint is not visited in this test, so nothing re-sets the nonce. Nothing else changes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 1960,
+                "end": 1967
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:25.741217590Z",
+          "seal": {
+            "by": "server",
+            "mac": "8029dfd0f7afe06867b0cd48498bb8b76eaad83c4600ce593df8e7b26ce12926"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only the nonce differs, set after the flow's true nonce was installed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5634"
+          ],
+          "recorded_at": "2026-11-29T23:26:17.882662016Z",
+          "seal": {
+            "by": "server",
+            "mac": "72661682139374576762103f5308a471f25cb9dde6fadf636b28a92066c6fc06"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:17.882662016Z",
+      "seal": {
+        "by": "server",
+        "mac": "44884db1212632a2de0247f46430e13aff63c0a9b589cdef273b36a6311226d7"
+      }
+    },
+    {
+      "id": "CLM-3290",
+      "statement": "The Expiry case's token has only an exp in the past (issued 10 minutes ago, expired 1 minute ago); the valid auth_time claim is the explicit ago(5), not derived from iat/exp.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1098: expired exp",
+      "derived_from": [
+        "CLM-3285"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs",
+        "src/oidc/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5635",
+          "kind": "analysis",
+          "locator": "src/http/oidc.rs:1966; src/oidc/testing.rs:249-255, 262-266",
+          "summary": "spoil(Expiry) = will_sign_badly(None, None, true): mock sets issued=now-10m, exp=now-1m. auth_time comes from AuthTime::Ago(5s) (now-5s), set explicitly by will_authenticate(ago(5)), so it is fresh and independent of iat/exp; only the expiry can refuse it. (auth_time being later than iat is irrelevant to verification.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oidc/testing.rs",
+              "lines": {
+                "start": 244,
+                "end": 268
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:25.987688692Z",
+          "seal": {
+            "by": "server",
+            "mac": "524f337547291990a243297012a124a239ccb75d95ddf6091e9ac051e017bb77"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only exp is in the past; auth_time is explicit and fresh.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5635"
+          ],
+          "recorded_at": "2026-11-29T23:26:18.160611215Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd5600b4b0418d5e6e4b9de682599b4eec824640fbc671976d8562cda4899538"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:18.160611215Z",
+      "seal": {
+        "by": "server",
+        "mac": "c90bbe5ea03c18c5e4f501f27247830c223c738df39f0ccc8c57bafaf0c84463"
+      }
+    },
+    {
+      "id": "CLM-3291",
+      "statement": "The test asserts that the five refusal pages are identical and that the page names none of: signature, audience, issuer, nonce, expired, the subject sub-1 or the provider issuer URL.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"the five refusal pages are identical and name no reason\"; requester: no reason detail leaks",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5636",
+          "kind": "inspection",
+          "locator": "src/http/oidc.rs:2000-2036; REAUTH_RETRY at src/http/oidc.rs:85-87",
+          "summary": "refusals collects each case's back.text(); every text is asserted equal to the first; the first, lowercased, is asserted not to contain signature, audience, issuer, nonce, expired or sub-1, nor idp.issuer. REAUTH_RETRY text (\"Re-authentication failed: start it again from your account page, and sign in at your provider when it asks.\") contains none of these words.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 2020,
+                "end": 2036
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:26.258072849Z",
+          "seal": {
+            "by": "server",
+            "mac": "24569373c7f7ab86c6395915cb6820ee1696ca8b7b1240e2465c932fc6596609"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Equality and absence-of-words assertions are in the test and the fixed page text holds none of the words.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5636"
+          ],
+          "recorded_at": "2026-11-29T23:26:18.453530503Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd263aaadf3dae71452f1749c962f09ff57457468f261a41191c4e202dd0678d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:18.453530503Z",
+      "seal": {
+        "by": "server",
+        "mac": "0d66433813d82b25a9b78a431d87fbf9851b3dded8b90929249b24eab1c00123"
+      }
+    },
+    {
+      "id": "CLM-3292",
+      "statement": "The test asserts that no sign-in event is recorded (count of sign_in_events rows is 0 after the five refused re-authentications), and a refused re-authentication in the callback does not write one.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"no sign-in event is recorded\"",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5637",
+          "kind": "inspection",
+          "locator": "src/http/oidc.rs:2037-2042; src/http/oidc.rs:410-420",
+          "summary": "After the loop, SELECT count(*) FROM sign_in_events asserted == 0 (one count over the whole test so far, not per case). The callback's error branch returns the REAUTH_RETRY page before the audit(...) call (sign-in failure event) for a reauth. It is a single check after all five, before the control run, so a per-case event would still be caught. Sign-in events written by session_for setup would show as nonzero; the test is recorded green in narrow1.log, so none are.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 2036,
+                "end": 2042
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:26.492829110Z",
+          "seal": {
+            "by": "server",
+            "mac": "e08015a2fb4107d09e29a57ba20e334bac628652e2a479eeac742945e3675c9a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The count==0 assertion exists and the callback returns before the failed-sign-in audit for a reauth.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5637"
+          ],
+          "recorded_at": "2026-11-29T23:26:18.747875648Z",
+          "seal": {
+            "by": "server",
+            "mac": "08a83ab4932a6035b7f10449d82e3fb7ab6ec294161f9fd1f04617c86a46f854"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:18.747875648Z",
+      "seal": {
+        "by": "server",
+        "mac": "d2a9009a5356d64d8ce37a415116a7a195b1fb2967f4263df27381a0dac93f1b"
+      }
+    },
+    {
+      "id": "CLM-3293",
+      "statement": "The test ends with a control run in which, with the defects removed, the same flow (callback 303 then DELETE answers 204) deletes the account (user_count 0).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"ends with a control run where a good token deletes the account\"",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5638",
+          "kind": "inspection",
+          "locator": "src/http/oidc.rs:2043-2053",
+          "summary": "Control: resets will_sign_badly and will_sign_with_unknown_key; will_authenticate(ago(5)) is still set from the last iteration; start_reauth, callback asserts SEE_OTHER, delete_with_reauth asserts NO_CONTENT, user_count == 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 2043,
+                "end": 2053
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:26.709509193Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bccbda83e45f3a623c0d606290049ad0815da3532aaefc5c178969428fdc744"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The control block asserts 303, 204 and zero users.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5638"
+          ],
+          "recorded_at": "2026-11-29T23:26:19.035793263Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4b96bdbdc33b34bcda2932217d88f53c1d584c9ad324130fe2be2163ab41fc7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:19.035793263Z",
+      "seal": {
+        "by": "server",
+        "mac": "edbcc8b36b6d2c53c34f2831a173caf8f4035b725329c52cdb04219ed984a45f"
+      }
+    },
+    {
+      "id": "CLM-3294",
+      "statement": "The five cases are one table-driven test with a shared Spoiled enum and spoil helper (not five copies), and the mock provider is extended minimally: one new will_sign_with_unknown_key control and one UNKNOWN_KEY constant; the other four defects reuse existing controls.",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "requester: table-driven or shared helper; extend the fake provider minimally. PR body: \"The other four cases reuse existing mock controls.\"",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [
+        "src/http/oidc.rs",
+        "src/oidc/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5639",
+          "kind": "inspection",
+          "locator": "src/http/oidc.rs:1942-1975; src/oidc/testing.rs diff",
+          "summary": "One #[tokio::test] iterates an array of five (label, Spoiled) pairs through one body; spoil() maps variants onto existing will_sign_badly/set_nonce plus the one new control. testing.rs adds a const, a field, a setter and a key selection (about 19 lines).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/oidc.rs",
+              "lines": {
+                "start": 1942,
+                "end": 1975
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:26.940811850Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce9cd20415e1c718341fd8aa0503f7e4a8cdae5c18bd86a3b9a8b214482e4768"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One loop, shared enum/helper, minimal mock extension.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5639"
+          ],
+          "recorded_at": "2026-11-29T23:26:19.317334948Z",
+          "seal": {
+            "by": "server",
+            "mac": "88acbc8bd3b675be85c1a653b567ac247de402882b719fc65b8654e2e2c26b39"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:19.317334948Z",
+      "seal": {
+        "by": "server",
+        "mac": "b849021926dae70c5f6f98ac82d356d88de8cd54459c3d197c826306aceeae7d"
+      }
+    },
+    {
+      "id": "CLM-3295",
+      "statement": "The raw logs mut-sig.log and mut-aud.log show the new test failing at the signature case and at the audience case respectively, each with callback status 303 where 400 was expected, at the callback-status assertion (src/http/oidc.rs:1999).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: Mutation check paragraph",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5640",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1098/target/i1098-logs/mut-sig.log:7-23 and mut-aud.log:7-23",
+          "summary": "mut-sig.log: panicked at src/http/oidc.rs:1999:13, `assertion left == right failed: a key the client does not hold:` left 303 right 400; 0 passed; 1 failed. mut-aud.log: same line, message `the wrong audience:`, left 303 right 400. Line 1999 at HEAD is the assert_eq!(back.status, BAD_REQUEST...). Caveat: the logs do not show which source edit was applied (the log contains only cargo output); the mutation text itself is not evidenced, and the failure at the very case that matches the mutation is consistent with it.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T23:25:27.159271821Z",
+          "seal": {
+            "by": "server",
+            "mac": "04f67ade6f0333338f9534d0a5fc7c5876ed0faed5c7d2ab0696cfe45a76edf3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both logs show the failure at the matching case with 303 vs 400 at line 1999. The logs do not themselves show the mutation edits (cargo output only), which the PR paragraph's tree-restored statement relies on; the claim as scoped (what the logs show) holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5640"
+          ],
+          "recorded_at": "2026-11-29T23:26:19.608382448Z",
+          "seal": {
+            "by": "server",
+            "mac": "83d84b0fd79cd8d65c714c5d11c7a7d034beac16756d90a89c51b2fc6cdbce86"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:19.608382448Z",
+      "seal": {
+        "by": "server",
+        "mac": "48fa18c6c51c64aebae102d0831ae80684d1f74d7ed8c0cfe4ff40e17d5dcf1c"
+      }
+    },
+    {
+      "id": "CLM-3296",
+      "statement": "identify_checked in src/oidc.rs is the one ID-token verification path that both identify (sign-in) and identify_fresh (reauth) call, and the callback in src/http/oidc.rs reaches it for a reauth flow via identify_fresh; the mutation point is therefore on the reauth path.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"identify_checked (src/oidc.rs), the shared ID-token path that both sign-in and reauth use\"",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [
+        "src/oidc.rs",
+        "src/http/oidc.rs"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5641",
+          "kind": "inspection",
+          "locator": "src/oidc.rs:866-869, 902, 910-933; src/http/oidc.rs:387-396; grep identify_checked src",
+          "summary": "identify (868) and identify_fresh (902) both call self.identify_checked; grep finds only these two callers and the definition. identify_checked does the code exchange and id_token.claims(&client.id_token_verifier(), &nonce) (signature, iss, aud, exp, nonce at 931). The callback calls identify_fresh when reauth is Some (387-390), identify otherwise. So a verifier change there affects both flows.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oidc.rs",
+              "lines": {
+                "start": 866,
+                "end": 933
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:27.378413625Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d1084b67052ce180529f95e6b17b6125bff7735a0fcd50f178879315540a2da"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both public methods delegate to identify_checked, which holds the verifier call; the callback uses identify_fresh for reauth.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5641"
+          ],
+          "recorded_at": "2026-11-29T23:26:19.888822238Z",
+          "seal": {
+            "by": "server",
+            "mac": "979b5a59f3e15424a165f6d55463f32d550963cc0933cef59c998e597c54ef1c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:19.888822238Z",
+      "seal": {
+        "by": "server",
+        "mac": "beaa323faf521dcfca902a5b56640e8790420d94df8a0dfe902f5ad97a18bf81"
+      }
+    },
+    {
+      "id": "CLM-3297",
+      "statement": "The changelog file changelog/20261129T231400Z-issue-1098-oidc-reauth-token-checks.md exists, follows the repo's changelog naming and section convention, and its statements about the test, the mock control and test-only scope are true.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: changelog entry; CLAUDE.md and tools/agentic/brief-common.md changelog rule",
+      "derived_from": [
+        "CLM-3279"
+      ],
+      "artifacts": [
+        "changelog/20261129T231400Z-issue-1098-oidc-reauth-token-checks.md"
+      ],
+      "tags": [
+        "from-issue:1098"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5642",
+          "kind": "inspection",
+          "locator": "changelog/20261129T231400Z-issue-1098-oidc-reauth-token-checks.md; ls changelog; tools/agentic/brief-common.md:16",
+          "summary": "File exists, 28 lines, with ## Added and ## Notes (no ## Changed). Name pattern 20261129T231400Z-issue-1098-slug.md matches the many sibling issue entries of the same day (e.g. 20261129T224700Z-issue-946-...). brief-common.md:16 prescribes `<UTC ts>-m<N>-task-<NN>-<slug>.md` with Added/Changed/Notes and a ts from date +%Y-%m-%dT%H-%M-%SZ; the repo's issue-era entries use the compact form, as this one does, and siblings vary in headings (issue-946 uses Cause/Change). Its statements (test name, five cases, assertions, control run, will_sign_with_unknown_key, test-only, mutation of identify_checked) match the code and logs. Minor: does not follow the brief's literal timestamp format or Changed heading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T231400Z-issue-1098-oidc-reauth-token-checks.md",
+              "lines": {
+                "start": 1,
+                "end": 28
+              },
+              "commit": "fd814ba33c0c9de4b418ec2a5e72151b5e083092"
+            }
+          },
+          "recorded_at": "2026-11-29T23:25:27.605482023Z",
+          "seal": {
+            "by": "server",
+            "mac": "734dbf4491e18cfa18665cacf7c5d0eaabedfb42357ff91c138e04c1806f51c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File exists, matches the repo's issue-era naming, and its facts are true. It deviates from brief-common.md:16 only in the literal timestamp format and the missing Changed heading, as many sibling entries do.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5642"
+          ],
+          "recorded_at": "2026-11-29T23:26:20.160791960Z",
+          "seal": {
+            "by": "server",
+            "mac": "9840a619675ad052a23644d510e3f8b95bb245336f115710c23c1738f556a224"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:24:13.469554280Z",
+      "updated_at": "2026-11-29T23:26:20.160791960Z",
+      "seal": {
+        "by": "server",
+        "mac": "8e674b0b6eb4bae24bfd5af09c2e0e335ab66ea961291ebe88c0d693fa127567"
       }
     }
   ]

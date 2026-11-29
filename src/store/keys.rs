@@ -1048,11 +1048,11 @@ pub async fn list(pool: &PgPool) -> Result<Vec<KeyRecord>, OkfError> {
     rows.into_iter().map(KeyRecord::try_from).collect()
 }
 
-/// The first [`PAGE_PREFIX_CHARS`] characters of `text`: what a key's name and
-/// actor count for in a page's order and cursor.
+/// The first [`PAGE_PREFIX_CHARS`] characters of `text`: what a key's name,
+/// actor and id count for in a page's order and cursor.
 ///
 /// # Arguments
-/// * `text` - a key's name or actor.
+/// * `text` - a key's name, actor or id.
 ///
 /// # Returns
 /// The prefix (all of `text` when it is not longer).

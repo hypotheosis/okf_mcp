@@ -4846,17 +4846,25 @@ same creation time. It reads the page's `limit` rows, plus one more to learn
 whether another page follows; a scoped admin's page may read further, past
 the rows it may not manage (see "Reach applies on every page").
 
-- **Long names and actors.** The key columns `name` and `actor` are
-  unbounded text, and an older server stored what it was given. The key
-  pages order by the first 128 characters of each (`left(name, 128)`,
-  `left(actor, 128)`, then creation time and id), and the indexes (0047 and
-  0048) hold those, so a row of any size can be indexed and the upgrade does
-  not fail on one. A cursor carries the cut text, so its size is bounded (a
-  few kilobytes at most, unpadded base64url) and a `next` this server gives
-  is always accepted. Every name and actor of 128 characters or fewer, which
-  is every one in normal use, sorts as before; the order differs only for two
-  keys sharing their first 128 characters, which come by creation time and
-  id.
+- **Long names, actors and ids.** The key columns `name`, `actor` and `id`
+  are unbounded text, and an older server stored what it was given: a name
+  or actor of any length, and, before migration 0005, an id that was the
+  key's name (0005 kept those ids). The key pages order by `left(name, 128)`,
+  `left(actor, 128)`, the creation time, `left(id, 128)` and `md5(id)`, and
+  the indexes (0047 and 0048) hold those, so every column of an index entry
+  is bounded and the upgrade does not fail on a long row. The largest entry
+  is under 1 KB: a name and an id prefix of 128 bytes (both ASCII by their
+  checks), an actor prefix of at most 512 bytes, the time, the 32-digit
+  digest and, in 0048, a `users.id`, which has only ever been a UUID that
+  Postgres made. The digest keeps two ids sharing their first 128 characters
+  apart. A cursor carries the same cut values and the digest, so its size is
+  bounded (under 1.5 KB, unpadded base64url) and a `next` this server gives
+  is always accepted. Every name, actor and id of 128 characters or fewer,
+  which is every one in normal use (new ids are UUIDs), sorts as before. The
+  order differs only for two keys sharing the first 128 characters of their
+  name or actor, which come by creation time and id. The code index (0049)
+  holds a `user_id`, a creation time and a code id, and code ids too have
+  only ever been UUIDs that Postgres made.
 - **Order is unchanged.** Keys come by name, actor, creation time and id;
   codes newest first, then id. The cursor holds the whole position of the
   last row shown, so a page continues after it even when that row was

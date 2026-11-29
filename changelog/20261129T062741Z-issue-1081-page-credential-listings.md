@@ -27,7 +27,7 @@
   also with a generic plan, and a page deep inside a group of ties removes no
   row by a filter and touches a page of buffers), HTTP tests (walks through additions, a deleted last row and a renamed one,
   limit default and cap, bad cursors and `list`, scoped admin on every page),
-  an upgrade test (migrations 0047 and 0048 over a 12,800-character OAuth actor and name) and ui_e2e journeys for each page.
+  an upgrade test (migrations 0005 to 0049 over two pre-0005 keys with 2,600-character ids that tie on every column but the digest, a 12,800-character OAuth actor and name) and ui_e2e journeys for each page.
 - `tests/read_worker/paged.test.mjs` (`just test-worker`): `core/paged.js` in Node
   with a fake DOM and a hand-answered `read`: a failed continuation keeps the
   rows, their cursor and a stale note and retries from the same cursor; a
@@ -42,14 +42,18 @@
   `next`, `keys_next` and `codes_next` are added.
 - My keys says "At least N of M keys in use" while more keys follow, and
   merges the `ceiling` of every page it has loaded.
-- The key pages order by the first 128 characters of a key's name and actor
-  (`keys::PAGE_PREFIX_CHARS`; `left(name, 128)`, `left(actor, 128)`), and the
-  indexes 0047 and 0048 hold those: the columns are unbounded text, and a
-  whole-text index entry would fail the migration on an older row that is
-  too big for a B-tree entry. The cursor carries the cut text, so its size
-  limit (`cursor::MAX_CURSOR_LEN`) is derived and a `next` the server gives
-  is one it accepts. Normal names and actors sort as before; only two keys
-  sharing their first 128 characters now come by creation time and id.
+- The key pages order by `left(name, 128)`, `left(actor, 128)`, the creation
+  time, `left(id, 128)` and `md5(id)` (`keys::PAGE_PREFIX_CHARS`), and the
+  indexes 0047 and 0048 hold those. The three columns are unbounded text:
+  before 0005 an id was the key's name, of any length, and a whole-text
+  entry would fail the migration on an older row too big for a B-tree entry.
+  Every column of an entry is now bounded, and the digest keeps two long ids
+  that share their first 128 characters apart. The cursor carries the cut
+  values and the digest (`md-5` crate), so its size limit
+  (`cursor::MAX_CURSOR_LEN`) is derived and a `next` the server gives is one
+  it accepts. Normal names, actors and ids sort as before. Only two keys
+  sharing the first 128 characters of their name or actor now come by
+  creation time and id.
 - `directory::parse_cursor` takes its error from `store::cursor::bad_cursor`.
 
 ## Notes

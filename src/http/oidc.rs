@@ -1939,6 +1939,119 @@ mod tests {
         assert_eq!(user_count(&test, &bob.id).await, 1);
     }
 
+    /// How the mock spoils the next ID token, for the table of bad tokens
+    /// a re-authentication must refuse.
+    #[derive(Clone, Copy)]
+    enum Spoiled {
+        /// Signed with a key the client does not hold.
+        Signature,
+        /// Another `aud`.
+        Audience,
+        /// Another `iss`.
+        Issuer,
+        /// Another `nonce` than the flow's.
+        Nonce,
+        /// An `exp` in the past.
+        Expiry,
+    }
+
+    /// Makes the mock's next ID token valid except for what `spoiled` says;
+    /// call after the flow started, which tells the mock the true nonce.
+    fn spoil(idp: &MockIdp, spoiled: Spoiled) {
+        match spoiled {
+            Spoiled::Signature => idp.will_sign_with_unknown_key(true),
+            Spoiled::Audience => idp.will_sign_badly(None, Some("another-client"), false),
+            Spoiled::Issuer => idp.will_sign_badly(Some("https://id.example.com"), None, false),
+            Spoiled::Nonce => idp.set_nonce("not-the-flows-nonce"),
+            Spoiled::Expiry => idp.will_sign_badly(None, None, true),
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reauthentication_token_failing_a_basic_check_is_refused_and_proves_nothing() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_BAD").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        let mut refusals = Vec::new();
+
+        for (what, spoiled) in [
+            ("a key the client does not hold", Spoiled::Signature),
+            ("the wrong audience", Spoiled::Audience),
+            ("the wrong issuer", Spoiled::Issuer),
+            ("the wrong nonce", Spoiled::Nonce),
+            ("an expired token", Spoiled::Expiry),
+        ] {
+            // Arrange: the token is otherwise right: alice's subject and a
+            // fresh `auth_time`, so only the one defect can refuse it.
+            idp.will_sign_badly(None, None, false);
+            idp.will_sign_with_unknown_key(false);
+            idp.will_authenticate(ago(5));
+            let query = start_reauth(&test, &idp, &mut browser).await;
+            spoil(&idp, spoiled);
+
+            // Act
+            let back = callback(&test, &mut browser, &query["state"]).await;
+            let status = reauth_status_of(&test, &mut browser).await;
+            let deleted = delete_with_reauth(&test, &mut browser).await;
+
+            // Assert: the generic refusal, no session, no proof of any
+            // kind (not even a stale marker), and nothing deleted.
+            assert_eq!(
+                back.status,
+                StatusCode::BAD_REQUEST,
+                "{what}: {}",
+                back.text()
+            );
+            assert!(back.text().contains(REAUTH_RETRY), "{what}");
+            assert!(back.set_cookie(COOKIE).is_none(), "{what}");
+            assert_eq!(status.json(), json!({"state": "none"}), "{what}");
+            assert_eq!(
+                deleted.status,
+                StatusCode::GONE,
+                "{what}: {}",
+                deleted.text()
+            );
+            assert_ne!(deleted.json()["error"], "ReauthStale", "{what}");
+            assert_eq!(user_count(&test, &id).await, 1, "{what}");
+            refusals.push((what, back.text()));
+        }
+
+        // No reason leaks: every refusal is the same page, and none names
+        // the check it failed or anything from the token.
+        let first = refusals[0].1.clone();
+        for (what, text) in &refusals {
+            assert_eq!(text, &first, "{what}: a different page");
+        }
+        for word in [
+            "signature",
+            "audience",
+            "issuer",
+            "nonce",
+            "expired",
+            "sub-1",
+        ] {
+            assert!(!first.to_lowercase().contains(word), "{word}");
+        }
+        assert!(!first.contains(idp.issuer.as_str()));
+        // A refused re-authentication is not a failed sign-in.
+        let events: i64 = sqlx::query_scalar("SELECT count(*) FROM sign_in_events")
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .expect("count");
+        assert_eq!(events, 0);
+
+        // Control: with the defects removed the same flow deletes, so the
+        // refusals above were the tokens' doing and not the harness's.
+        idp.will_sign_badly(None, None, false);
+        idp.will_sign_with_unknown_key(false);
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        let back = callback(&test, &mut browser, &query["state"]).await;
+        let deleted = delete_with_reauth(&test, &mut browser).await;
+        assert_eq!(back.status, StatusCode::SEE_OTHER, "{}", back.text());
+        assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.text());
+        assert_eq!(user_count(&test, &id).await, 0);
+    }
+
     /// `GET /api/v1/me/identities/example/reauth` from `browser`'s session.
     async fn reauth_status_of(test: &TestApp, browser: &mut Browser) -> Reply {
         browser

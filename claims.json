@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3061,
+  "next_claim_seq": 3079,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "40989173b32d4f6cff5f48d4a2594c83d7bd415310264bd04e4387543390345e"
+    "mac": "67d236371cf12a573a7ac93328450a29d607b84d5fa0dce3f11a076686e3db98"
   },
-  "next_evidence_seq": 5297,
+  "next_evidence_seq": 5329,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "0295d2a3d31cd7f90f6454e5641e50963eb5564966f5904a8561d8331cf60b37"
+    "mac": "788597d887dc4968ceafddeb5c4cba736574534bc19baed83e40e8db0701a02b"
   },
   "claims": [
     {
@@ -220873,7 +220873,9 @@
         "from-issue:995"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue 1200: evidence::read now takes a StoreConn from db.acquire(), which classifies its own errors; the db.pool()/db.classify mechanism no longer exists.",
+        "retired_at": "2026-11-29T16:27:30.121971443Z"
       },
       "evidence": [
         {
@@ -220919,6 +220921,28 @@
             "by": "server",
             "mac": "bf97def068f2762cf57854a68c8e36e71b377823c3f400b7fc5cfbd6153600d5"
           }
+        },
+        {
+          "id": "EVD-5316",
+          "kind": "inspection",
+          "locator": "src/store/maintenance/evidence.rs:87-97",
+          "summary": "evidence::read now calls db.acquire() (a StoreConn), not db.pool().acquire() with db.classify; the claimed mechanism no longer exists at head.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/maintenance/evidence.rs",
+              "lines": {
+                "start": 87,
+                "end": 97
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:25:28.663872274Z",
+          "seal": {
+            "by": "server",
+            "mac": "f42c7e3f06fdddc67482684fce62249a9a4674f2dac7650890f05b0faa16db87"
+          }
         }
       ],
       "verdicts": [
@@ -220947,13 +220971,26 @@
             "by": "server",
             "mac": "7f060cddf54c86fbcf3fb15db2dddc47c3d7b69179beccfc8012c695dd921ae0"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Superseded by this PR: evidence::read now uses db.acquire() (StoreConn). Ours (existing claim this diff made obsolete). Fix: retire CLM-2489 with a reason (superseded by issue 1200) with retire_claim; CLM-3068 now covers the behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5316"
+          ],
+          "recorded_at": "2026-11-29T16:25:34.783943354Z",
+          "seal": {
+            "by": "server",
+            "mac": "a64eba4b37502b43e62c4f3f4f40bcb9ea0f9410f2eeb42f20277235e6da426d"
+          }
         }
       ],
       "created_at": "2026-11-28T06:55:08.589273363Z",
-      "updated_at": "2026-11-28T07:09:46.621462778Z",
+      "updated_at": "2026-11-29T16:27:30.121971443Z",
       "seal": {
         "by": "server",
-        "mac": "017f82f6327d54c2f03dbe1de110a17e7fdf33e2090a3211ec645be59b03c04d"
+        "mac": "c268b2c6de234b737f6541efcb4bf132ea3720103a0f1721a015bffb5db42643"
       }
     },
     {
@@ -221309,7 +221346,9 @@
         "from-issue:995"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue 1200: the classify_store_failure wrap in evidence::read was removed because the acquired StoreConn classifies; behaviour is covered by the new evidence::read claims.",
+        "retired_at": "2026-11-29T16:27:30.314514773Z"
       },
       "evidence": [
         {
@@ -221355,6 +221394,28 @@
             "by": "server",
             "mac": "729c4b3eb69c063cd23ec92d43a094e990acb5aec5f2f0a6a9fec1d35df09c69"
           }
+        },
+        {
+          "id": "EVD-5317",
+          "kind": "inspection",
+          "locator": "src/store/maintenance/evidence.rs:87-97",
+          "summary": "The classify_store_failure wrap on the pinned query is gone; the connection is a StoreConn that classifies its own statements. The outcome (StoreUnavailable at either step) still holds, but the stated mechanism does not.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/maintenance/evidence.rs",
+              "lines": {
+                "start": 87,
+                "end": 97
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:25:28.837681782Z",
+          "seal": {
+            "by": "server",
+            "mac": "3fd4dc1c415762a4614ebcd370adb987474594b69d5d0f52655bddf9018ab108"
+          }
         }
       ],
       "verdicts": [
@@ -221383,13 +221444,26 @@
             "by": "server",
             "mac": "57f6aa7fdfeddb8c79591fb3d9f9a73a4fe4ba1be8055aad0700997d31acd521"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Behavior preserved, but the stated mechanism (classify_store_failure on the pinned query) was removed by this PR. Ours (superseded). Fix: retire CLM-2495 as superseded by issue 1200; CLM-3068 and CLM-3063 cover the behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5317"
+          ],
+          "recorded_at": "2026-11-29T16:25:34.958538104Z",
+          "seal": {
+            "by": "server",
+            "mac": "12cd86c9a4453b0b7d08e84317f401a85051636232cd5fe870771a826ffc08e7"
+          }
         }
       ],
       "created_at": "2026-11-28T07:09:27.502667007Z",
-      "updated_at": "2026-11-28T07:45:42.513522256Z",
+      "updated_at": "2026-11-29T16:27:30.314514773Z",
       "seal": {
         "by": "server",
-        "mac": "468c3255074edfb9dd63e1c69101f34e509a010f06c4d1fffc4435f84da8efd8"
+        "mac": "32f8c92f598a69b9d30d5936731c38a810025270227d09fe4ca49c2b0d578f0c"
       }
     },
     {
@@ -266288,6 +266362,1449 @@
       "seal": {
         "by": "server",
         "mac": "5f009309fe020417c51e459a445ef144f160f77a91f41da7ce78b38b02e43283"
+      }
+    },
+    {
+      "id": "CLM-3061",
+      "statement": "Issue #1200 is resolved: a lost store inside CatalogDb::begin transactions and on acquired connections is classified as OkfError::StoreUnavailable by construction.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1200",
+      "derived_from": [],
+      "artifacts": [
+        "src/stores/tx.rs",
+        "src/stores/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5318",
+          "kind": "analysis",
+          "locator": "children of CLM-3061",
+          "summary": "Core behavior children (CLM-3062, 3063, 3064, 3067, 3068, 3069) are supported, so the issue's functional requirement holds. CLM-3065 (drop redundant wraps) is refuted: three redundant statement wraps remain in src/store/cleanups.rs, a minor residual.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T16:25:35.138909624Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb30388e7099272b9536d95e88ac7afbd4e9e2d187a5054bf276b0c0989cb599"
+          }
+        },
+        {
+          "id": "EVD-5328",
+          "kind": "analysis",
+          "locator": "children of CLM-3061",
+          "summary": "Every active child is now supported: behavior (3062, 3063, 3064), tests (3067, 3068, 3077), no-Deref (3069), wraps (3065), docs (3066), inventory (3070) and the validation and PR statements (3072, 3073, 3074, 3075, 3076, 3078). Together they cover the issue's requirements and the PR's claims.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:37:45.801777950Z",
+          "seal": {
+            "by": "server",
+            "mac": "0501d4963f9ea75621fcd379fe470dbcbf01be1e82ac32cd383bd94d3ae9c207"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Behavior is delivered and tested, but child CLM-3065 is refuted (three redundant classify wraps remain in cleanups.rs), so the full issue scope is not met. Fix: drop the three redundant .map_err(db.classify) wraps on StoreTx statements in src/store/cleanups.rs, commit, and re-audit CLM-3065 and CLM-3061.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5318"
+          ],
+          "recorded_at": "2026-11-29T16:25:37.908915202Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f6738f3bb540285e56e90a7dbabb060512caf4d890528608d9d8c358539baba"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported at 02414a38, including the previously refuted wraps claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5328"
+          ],
+          "recorded_at": "2026-11-29T16:37:49.115164238Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ccf8b500c522b9df64329c8921a246f98468afee6703b23ff9d656ec6374937"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:37:49.115164238Z",
+      "seal": {
+        "by": "server",
+        "mac": "9910d94b824421d50d02564c141ae1c5927e031911982cacae2efdea945a20cd"
+      }
+    },
+    {
+      "id": "CLM-3062",
+      "statement": "Statements run in a CatalogDb::begin / begin_with transaction (StoreTx) mark a driver error that means the store is unreachable via mark_unavailable, the same mapping StoreExecutor uses (is_store_unreachable), so OkfError::from yields StoreUnavailable.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1200: 'Return a StoreTx wrapper from CatalogDb::begin ... apply the same is_store_unreachable mapping the StoreExecutor shim uses'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "src/stores/tx.rs",
+        "src/stores/executor.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5297",
+          "kind": "inspection",
+          "locator": "src/stores/tx.rs:74-173; src/stores/mod.rs:487-492; src/stores/executor.rs:69-75",
+          "summary": "CatalogDb::begin/begin_with return StoreTx; forward_executor! implements Executor for &mut StoreTx forwarding fetch_many/fetch_optional/prepare_with/describe and mapping errors through mark_unavailable, the same fn StoreExecutor uses (is_store_unreachable then classify_store_error -> Configuration(StoreUnavailable)).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/tx.rs",
+              "lines": {
+                "start": 74,
+                "end": 173
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:23:57.335432619Z",
+          "seal": {
+            "by": "server",
+            "mac": "233daf396d0e3a15f6caaf85e44071933ea2d0484d39b2e95c4e481055c42d16"
+          }
+        },
+        {
+          "id": "EVD-5298",
+          "kind": "test",
+          "locator": "src/mcp/unavailable_tests.rs:612 a_write_whose_transaction_loses_the_store_is_unavailable_not_a_database_error; mutation-red.log",
+          "summary": "Real proxy stopped while a statement in the open_changeset StoreTx waits on a lock; asserts StoreUnavailable. test.log shows PASS; with mapping made pass-through the test fails with Database{Io UnexpectedEof} (mutation-red.log:61-64), so the test exercises the mapping.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/unavailable_tests.rs",
+              "lines": {
+                "start": 610,
+                "end": 648
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:23:57.530601989Z",
+          "seal": {
+            "by": "server",
+            "mac": "e489abdbe87e40bfb2e1d8936b591374525c03e4abff2037da5c3977c333f018"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "StoreTx executor shares mark_unavailable with StoreExecutor, and a proxy test fails when the mapping is removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5297",
+            "EVD-5298"
+          ],
+          "recorded_at": "2026-11-29T16:24:56.379657585Z",
+          "seal": {
+            "by": "server",
+            "mac": "13317ba1b0625c48ec769600c98d9ad802e821cdd4b8c1358080f1b57f6e8612"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:24:56.379657585Z",
+      "seal": {
+        "by": "server",
+        "mac": "26717a05958cc029662922097722be6481b02f60de5d3e220120b7d677a285d6"
+      }
+    },
+    {
+      "id": "CLM-3063",
+      "statement": "Statements on a connection from CatalogDb::acquire (StoreConn) classify a lost store as StoreUnavailable with the same mapping.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1200: 'and an equivalent for acquired connections'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "src/stores/tx.rs",
+        "src/stores/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5299",
+          "kind": "inspection",
+          "locator": "src/stores/mod.rs:413-419; src/stores/tx.rs:172-173,179-190",
+          "summary": "CatalogDb::acquire returns StoreConn; forward_executor!(StoreConn, conn) gives it the same mark_unavailable executor impl.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/mod.rs",
+              "lines": {
+                "start": 405,
+                "end": 420
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:23:57.706172071Z",
+          "seal": {
+            "by": "server",
+            "mac": "055c16adfd2c8b67c463e11105d08ab67e96da2c6ca58f0bfa02fd471c983ddf"
+          }
+        },
+        {
+          "id": "EVD-5300",
+          "kind": "test",
+          "locator": "src/mcp/unavailable_tests.rs:714 a_statement_on_an_acquired_connection_to_a_store_that_went_away_is_unavailable; src/stores/tx.rs tests",
+          "summary": "Statement on acquired conn after proxy stop asserts StoreUnavailable (PASS in test.log; fails under mutation-red). tx.rs unit test shows a bad statement on a live conn stays Database.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/unavailable_tests.rs",
+              "lines": {
+                "start": 713,
+                "end": 730
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:23:57.898170549Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3b482d9238012aeebdadc54105e176b4dd685ec9636b04f06804266759d28fc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "StoreConn gets the same macro impl; test asserts StoreUnavailable after proxy stop.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5299",
+            "EVD-5300"
+          ],
+          "recorded_at": "2026-11-29T16:24:56.560180857Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e94863c9936db967f05543659064d973c8851bbbb3838bab5913dd60bafe713"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:24:56.560180857Z",
+      "seal": {
+        "by": "server",
+        "mac": "5c4579b272bb47a3a265fa2a78190f3ee3f9de7668ff24ff397811d26c8e9a46"
+      }
+    },
+    {
+      "id": "CLM-3064",
+      "statement": "A commit (and a rollback) failing because the store is lost returns OkfError::StoreUnavailable.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1200 requirement (commit failure from a lost store classifies); PR: 'a statement, a commit or a rollback on a lost store is OkfError::StoreUnavailable (503)'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "src/stores/tx.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5301",
+          "kind": "inspection",
+          "locator": "src/stores/tx.rs:48-68",
+          "summary": "commit and rollback are methods that map the driver error through classify_store_error.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/tx.rs",
+              "lines": {
+                "start": 40,
+                "end": 68
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:23:58.092213124Z",
+          "seal": {
+            "by": "server",
+            "mac": "de25685cc86f76b0277c2ba0b202b7512058b870cd8f7ed8c608fef6442cfea1"
+          }
+        },
+        {
+          "id": "EVD-5302",
+          "kind": "test",
+          "locator": "src/mcp/unavailable_tests.rs:690 a_commit_on_a_store_that_went_away_is_unavailable_not_a_database_error",
+          "summary": "After proxy stop, asserts both the statement and tx.commit() are StoreUnavailable; PASS in test.log, fails under mutation-red. Rollback on a lost store has no direct test (only live-store rollback).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/unavailable_tests.rs",
+              "lines": {
+                "start": 689,
+                "end": 711
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:23:58.287290563Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd4b4b92744911154cd1c7b2b69798ac323d341e0740fe72b5ed100028ba2e87"
+          }
+        },
+        {
+          "id": "EVD-5321",
+          "kind": "test",
+          "locator": "src/mcp/unavailable_tests.rs:714 a_rollback_on_a_store_that_went_away_is_unavailable_not_a_database_error; r2-test.log:1705",
+          "summary": "Rollback on a lost store asserts StoreUnavailable and passes at head 02414a38; with the commit test (:690) both halves of the claim are tested.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/unavailable_tests.rs",
+              "lines": {
+                "start": 713,
+                "end": 727
+              },
+              "commit": "02414a38694fe5a834873c2d89639395da365c28"
+            }
+          },
+          "recorded_at": "2026-11-29T16:37:18.469433073Z",
+          "seal": {
+            "by": "server",
+            "mac": "0356da0f83e56a36b4f984108a91262556a48d8d9ba55e5d95703180e6b35464"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "commit/rollback both classify in code; commit is tested on a lost store. Rollback on a lost store is untested (minor gap, rollback shares the identical map_err).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5301",
+            "EVD-5302"
+          ],
+          "recorded_at": "2026-11-29T16:24:56.750828505Z",
+          "seal": {
+            "by": "server",
+            "mac": "d37686d93ede9af213d05a41622718b9918fa97ce9f7042a814c347184b38138"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Commit and rollback on a lost store are both tested and pass at 02414a38.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5301",
+            "EVD-5302",
+            "EVD-5321"
+          ],
+          "recorded_at": "2026-11-29T16:37:35.582585545Z",
+          "seal": {
+            "by": "server",
+            "mac": "d34e3aef23a1458a2ddd2c50de5c79ff2dfd80ef1da9ebfaed6cf1295716a847"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:37:35.582585545Z",
+      "seal": {
+        "by": "server",
+        "mac": "239a94c647830477f9b8fb4dd257b5c0661256a05c45d9b23eb88902e4766661"
+      }
+    },
+    {
+      "id": "CLM-3065",
+      "statement": "The redundant per-caller wraps are dropped where redundant: the .map_err(db.classify) after store commits and the classify_store_failure wrap in evidence::read are removed.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1200: 'drop the per-caller classify_store_failure wraps where they become redundant'; PR: 'Redundant wraps dropped: the .map_err(|e| db.classify(e)) after store commits, and the classify_store_failure wrap in evidence::read.'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "src/store/maintenance/evidence.rs",
+        "src/store/cleanups.rs",
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5306",
+          "kind": "inspection",
+          "locator": "src/store/cleanups.rs:490-496,526-535,547-553",
+          "summary": "Three statements run on a StoreTx (execute/fetch_all/execute on &mut store/tx from store_tx) still end in .map_err(|error| self.db.classify(error)); the StoreTx executor already marks these, so these wraps are now redundant and were not dropped.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/cleanups.rs",
+              "lines": {
+                "start": 488,
+                "end": 497
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:24:09.052708950Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d556bfb1b92cf4153347482a0ceb1bf259a89aaaad2b2cb3bde92c013ae718e"
+          }
+        },
+        {
+          "id": "EVD-5307",
+          "kind": "analysis",
+          "locator": "git grep classify_store_failure src",
+          "summary": "classify_store_failure now appears only at its definition (stores/mod.rs:110) and the kept wrap in within_store_bound (cache/catalogs.rs:474); evidence::read's wrap and the db.classify after tx.commit() calls are gone.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "classify_store_failure",
+              "scope": [
+                "src"
+              ],
+              "hits": 2,
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:24:30.507682243Z",
+          "seal": {
+            "by": "server",
+            "mac": "4d3718f00682405ad2da8f78dfdb9fe4f9ba4de89ae4c6a63110b9723ff382f3"
+          }
+        },
+        {
+          "id": "EVD-5320",
+          "kind": "inspection",
+          "locator": "git diff fa60b456..02414a38 -- src/store/cleanups.rs; src/store/cleanups.rs:490-496,526-532,545-552",
+          "summary": "The three StoreTx statements (execute at 491, fetch_all at 530, execute at 547) now end in plain .await?; no .classify( remains in cleanups.rs or housekeeping.rs. Remaining non-test .classify( uses are on db.executor() or match OkfError::Database (context.rs:1268, changesets.rs:298, directory.rs:330, audit.rs:2541), none on a StoreTx; audit.rs:2541 is redundant but pre-existing from #995 and not in this diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/cleanups.rs",
+              "lines": {
+                "start": 488,
+                "end": 497
+              },
+              "commit": "02414a38694fe5a834873c2d89639395da365c28"
+            }
+          },
+          "recorded_at": "2026-11-29T16:37:06.684326965Z",
+          "seal": {
+            "by": "server",
+            "mac": "487a49f7c0f9ffa058bcc6da7913967c7119fad5eabd66c6214b47a0d1059f79"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The commit wraps and the evidence::read classify_store_failure wrap are gone (EVD-5307), but three statement-level .map_err(db.classify) wraps in src/store/cleanups.rs (about lines 495, 535, 553) run on a StoreTx and are now redundant yet remain. Low severity (harmless, but the issue asks to drop redundant wraps). Fix: delete the .map_err(|error| self.db.classify(error)) on the three StoreTx statements in cleanups.rs clean_catalog and the key-clear loops (replace with plain ?), or state in the PR that they are intentionally kept.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5306"
+          ],
+          "recorded_at": "2026-11-29T16:24:56.953109866Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4cde8e4315ed1f508fbed287e3de31951033a208cd1b57cf8342562023056ae"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The three StoreTx wraps in cleanups.rs are gone (EVD-5320) and no remaining redundant wrap sits on a StoreTx statement. audit.rs:2541 is a redundant wrap on db.executor() from #995, outside this diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5307",
+            "EVD-5320"
+          ],
+          "recorded_at": "2026-11-29T16:37:35.394862642Z",
+          "seal": {
+            "by": "server",
+            "mac": "abc20d69d378b7736d648e75c70d680dd80d09181055e7f44e48bc6331fd8e23"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:37:35.394862642Z",
+      "seal": {
+        "by": "server",
+        "mac": "cd14970b27f5bb301b065b09a388b02ee2c3632306a177111a50414d199c98e9"
+      }
+    },
+    {
+      "id": "CLM-3066",
+      "statement": "docs/operations.md no longer names transactions and acquired connections as an unclassified exception, and states they classify a lost store as unavailable (503), listing the raw-pool startup/admin paths as the exceptions.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1200: 'update docs/operations.md'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 683,
+          "end": 696
+        },
+        "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+      },
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5308",
+          "kind": "inspection",
+          "locator": "docs/operations.md:683-696",
+          "summary": "The old 'exception' sentence is replaced: StoreTx statements, commit, rollback and StoreConn statements classify (issue #1200, 503); exceptions are raw pool() startup/admin paths (opening a store, migration, add-a-store ownership check), matching registry.rs migrate_on/claim_database.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 683,
+                "end": 696
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:24:30.686064557Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb82b98124fd65a1813b1a7565feea89e5ba4a379e42d8b65819a07fbf7279cb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Doc text replaced and matches code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5308"
+          ],
+          "recorded_at": "2026-11-29T16:24:57.139281229Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a76bb481444037f48d9810655cda840b1b73cb6709ce080a2d000e6d150b0c6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:24:57.139281229Z",
+      "seal": {
+        "by": "server",
+        "mac": "128acc0a0557bc94a8ac0cbff11e868d42b058b60d02b1919a1fed53af53a91b"
+      }
+    },
+    {
+      "id": "CLM-3067",
+      "statement": "Test: with the store's proxy stopped after a write transaction begins, a write tool (open_changeset) returns StoreUnavailable and a route (DELETE /api/v1/changesets/{handle}) answers HTTP 503 with error StoreUnavailable, not Database.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1200 Tests: 'a write tool or route answers unavailable (503), not Database'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "src/mcp/unavailable_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5303",
+          "kind": "test",
+          "locator": "src/mcp/unavailable_tests.rs:612 and :651; test.log PASS lines 1706,1722",
+          "summary": "Tool test asserts Err(StoreUnavailable) for open_changeset; route test asserts status 503 and body error StoreUnavailable for DELETE changeset; proxy stopped after wait_for_a_lock_waiter confirms the tx statement is in flight. Both PASS; route test fails under the mapping mutation (mutation-red.log:63-64).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/unavailable_tests.rs",
+              "lines": {
+                "start": 650,
+                "end": 688
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:23:58.466117948Z",
+          "seal": {
+            "by": "server",
+            "mac": "b024da1a9fcaf010f4d8f7882446ef7bd522bf854f71c4b37f514f85a887a4e1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both a tool and a route test with a real stopped proxy assert StoreUnavailable / 503; they fail under mutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5303"
+          ],
+          "recorded_at": "2026-11-29T16:24:57.342234662Z",
+          "seal": {
+            "by": "server",
+            "mac": "d616be4551b819faae0c107824d4bd69bc44b54b858ac4bd0832a0b1d35eedd1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:24:57.342234662Z",
+      "seal": {
+        "by": "server",
+        "mac": "7a292f2ac78cd0e949e09cf20ab167edbef4ad8b4b3617b71ce9312cfda2114a"
+      }
+    },
+    {
+      "id": "CLM-3068",
+      "statement": "Test: evidence::read against a closed store pool returns StoreUnavailable (and against a store lost mid-query too).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1200 Tests: 'evidence::read against a closed store pool returns StoreUnavailable'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "src/mcp/unavailable_tests.rs",
+        "src/store/maintenance/evidence.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5304",
+          "kind": "test",
+          "locator": "src/mcp/unavailable_tests.rs:772 evidence_read_on_a_closed_store_pool_is_unavailable; :733 evidence_read_on_a_store_lost_mid_query",
+          "summary": "Closed pool: evidence::read asserts StoreUnavailable (PASS). Mid-query loss with proxy stopped: asserts StoreUnavailable (PASS; fails under mutation-red, showing the read now classifies without the dropped wrap).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/unavailable_tests.rs",
+              "lines": {
+                "start": 732,
+                "end": 791
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:23:58.651892891Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c60340e9f8af75ebf86662d4158253eacb06c228bc7d2778dea1652edee7f04"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Closed-pool and lost-mid-query tests assert StoreUnavailable and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5304"
+          ],
+          "recorded_at": "2026-11-29T16:24:57.550399293Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c9aa1a852b6404dfcadee2d64891e1ac2e78ffc955ea29a02db40945e8f5326"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:24:57.550399293Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a7ae9a05871e385f6b69c2122d7bbae178a6d0c1e5a3a0516c0565a433a6c58"
+      }
+    },
+    {
+      "id": "CLM-3069",
+      "statement": "StoreTx and StoreConn have no Deref to the raw transaction or connection; the only ways to run a statement are the Executor impl on &mut wrapper (which marks errors) and the commit/rollback methods.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR: 'The wrappers have no Deref to the raw transaction or connection, so a statement cannot skip the mapping; commit and rollback are methods that classify.'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "src/stores/tx.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5305",
+          "kind": "analysis",
+          "locator": "src/stores/tx.rs (whole file); git grep Deref",
+          "summary": "Fields tx/conn and store are private; no Deref/AsRef/AsMut/Borrow/into_inner impl or accessor; public API is commit/rollback plus the macro-generated Executor impls for &mut StoreTx / &mut StoreConn. The only mention of Deref is the doc comment (line 7). Executor-impl methods forward only through the mapping.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Deref|AsMut|AsRef|Borrow|into_inner",
+              "scope": [
+                "src/stores/tx.rs"
+              ],
+              "hits": 1,
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:23:58.848536087Z",
+          "seal": {
+            "by": "server",
+            "mac": "f43c5b3b57ddced5b35f239b2c64e92cb3b2b70e42266c0c08231c60e8ea1ebf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No Deref or accessor leaks the raw value; only one comment mention of Deref (1 hit).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5305"
+          ],
+          "recorded_at": "2026-11-29T16:24:57.736798017Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ed9319143f81e477d94c3970f0172cdd250f706eb9a9ef3f5d885355cfb343a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:24:57.736798017Z",
+      "seal": {
+        "by": "server",
+        "mac": "e560e63338cc44f1c86f70d4578ee7a16b206c6cc1035051aed4f33af12e8c7e"
+      }
+    },
+    {
+      "id": "CLM-3070",
+      "statement": "The PR's inventory table matches the code: every non-test caller of CatalogDb::begin/begin_with/acquire gets a StoreTx/StoreConn, and the only non-test statements on CatalogDb::pool() are the registry's migrate_on and claim_database.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR: 'Inventory of begin / acquire / pool() callers (non-test)' table, and 'no non-test caller bypasses the wrapper'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "src/stores/mod.rs",
+        "src/stores/registry.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5309",
+          "kind": "analysis",
+          "locator": "git grep -nE '\\.begin\\(\\)|begin_with\\(|\\.acquire\\(\\)|\\.pool\\(\\)' src (non-test), plus src/stores/registry.rs:945,990",
+          "summary": "Non-test CatalogDb::begin callers: write.rs:201, store/publish.rs:229, mcp/changesets.rs:488 (open) and :864 (discard), store/catalogs.rs:481,2172, store/import.rs:194, repair.rs:114, export.rs:77, maintenance/runs.rs and reports.rs, stores/bounded.rs:128 (store_tx: housekeeping, cleanups, audit, revision_users, catalogs); begin_with catalog.rs:480; acquire maintenance/evidence.rs:95. All return StoreTx/StoreConn. Raw CatalogDb::pool().acquire() statements only in registry.rs migrate_on (945) and claim_database (990); other pool() uses are clones/close/options. Matches the table; the table omits the unlisted-but-covered bounded store_tx callers (audit.rs:1281, revision_users, housekeeping:770,1171, catalogs.rs:712) only as sub-cases of 'housekeeping, cleanups'. Caveat: CatalogDb::pool() stays public and its doc says statements on it are unclassified, so the guarantee is by convention for pool(), not by type.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/registry.rs",
+              "lines": {
+                "start": 940,
+                "end": 992
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:24:30.870804265Z",
+          "seal": {
+            "by": "server",
+            "mac": "433e6f5260d84b629387fc189e7d788d50d8a410d1af53628b2d18ba79cf1eb3"
+          }
+        },
+        {
+          "id": "EVD-5326",
+          "kind": "analysis",
+          "locator": "git diff fa60b456..02414a38 --stat; re-grep of .begin()/begin_with/acquire/pool() non-test callers",
+          "summary": "The re-audit diff touches only src/store/cleanups.rs (three .map_err removals) and unavailable_tests.rs, so the non-test begin/begin_with/acquire/pool() caller set is unchanged from the earlier check; the table row for bounded::store_tx (housekeeping, cleanups) is still accurate and now also true that cleanups no longer re-classifies.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:37:19.343486593Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d726c32cca2ecfdc328b3c0cc6dd3ccbcfa9ac2c18c19344446d09e12bf5070"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Callers at head match the table. Caveat: pub CatalogDb::pool() is still available to bypass; documented, not enforced by type.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5309"
+          ],
+          "recorded_at": "2026-11-29T16:24:57.973889503Z",
+          "seal": {
+            "by": "server",
+            "mac": "d094b09ed028b2fd829190c4aa65c9c22a66991670d79e341e1e58398df08d25"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Caller set unchanged in the re-audit diff; table still matches. pool() stays public by convention.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5309",
+            "EVD-5326"
+          ],
+          "recorded_at": "2026-11-29T16:37:45.618070405Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5b1afcf6275916d103d2e642628e2795b5b2cd174ee22cf13bf4a8e929f1a1d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:37:45.618070405Z",
+      "seal": {
+        "by": "server",
+        "mac": "c66d0066eda59d1b0294cfdd3a4084e9c8bf7143158472f02b2c6b1b19075f89"
+      }
+    },
+    {
+      "id": "CLM-3071",
+      "statement": "The whole test suite passed on the head: 3958 passed, 20 skipped, no FLAKY lines.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: 'gate.sh ... test (3958 passed, 20 skipped, no FLAKY lines)'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "target/i1200-logs/test.log"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded: the PR now cites 3959 tests at head 02414a38 (CLM-3078).",
+        "retired_at": "2026-11-29T16:37:26.715026511Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5310",
+          "kind": "log",
+          "locator": "target/i1200-logs/test.log:8102,8142; grep -c FLAKY = 0",
+          "summary": "Summary: 3958 tests run: 3958 passed, 20 skipped; gate.sh test exit 0 (an earlier run in the same log, line 4099, also 3958 passed). Zero FLAKY lines. src/stores/tx.rs mtime is newer than test.log but is byte-identical to tx.rs.good/.orig and git status is clean, so head equals tested code.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:24:31.054521368Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bc976e009c74f81c77d03ce8d247b8ba2f2eaab4b551db7a9bd060323459abb"
+          }
+        },
+        {
+          "id": "EVD-5322",
+          "kind": "log",
+          "locator": "target/i1200-logs/r2-test.log:8104 (also :4099); grep -c FLAKY = 0; r2-status.log",
+          "summary": "At head 02414a38: 3959 tests run: 3959 passed, 20 skipped (two passes, store modes), gate test exit 0, no FLAKY lines. The PR body now says 3959; the earlier 3958 figure is superseded (+1 rollback test).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:37:18.635996933Z",
+          "seal": {
+            "by": "server",
+            "mac": "de29af3b87f49073cf4af71c627794f52d71bbdee969033b876fb64b18c3eec4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log summary matches the PR counts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5310"
+          ],
+          "recorded_at": "2026-11-29T16:24:58.168436866Z",
+          "seal": {
+            "by": "server",
+            "mac": "854d8cec11235a94eb8fd7e09db2c1e6aa618bd1ee3af70ec68647e59d891e3d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:37:26.715026511Z",
+      "seal": {
+        "by": "server",
+        "mac": "fcbbb2ee57253ffe6989708312b941ced343f3b65e829e5cd2ffab9b6dd5c54c"
+      }
+    },
+    {
+      "id": "CLM-3072",
+      "statement": "gate.sh lint, dylint, build-release and mcpjam exit 0 on the pushed code.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: 'gate.sh fmt, lint, dylint, test, mcpjam, build-release: all exit 0'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "target/i1200-logs/lint.log",
+        "target/i1200-logs/dylint.log",
+        "target/i1200-logs/build-release.log",
+        "target/i1200-logs/mcpjam.log"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5311",
+          "kind": "log",
+          "locator": "target/i1200-logs/lint.log:12; dylint.log:503; build-release.log:456; mcpjam.log:72-77",
+          "summary": "lint (clippy -D warnings + doc) exit 0; dylint exit 0 with 'Compiling okf_mcp' at dylint.log:412; build-release exit 0; mcpjam 6 files/48 tests passed, exit 0.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:24:31.224075751Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ed444a2adef2c84fb449135cc2549c8e12840f0759a075e2fee5ce44850d661"
+          }
+        },
+        {
+          "id": "EVD-5323",
+          "kind": "log",
+          "locator": "target/i1200-logs/r2-lint.log, r2-dylint.log (Checking okf_mcp, line 6), r2-build-release.log, r2-mcpjam.log (48 passed), r2-status.log",
+          "summary": "All four gates exit 0 on head 02414a38; r2-status.log shows fmt/lint/dylint/test/build-release/mcpjam 0.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:37:18.819313226Z",
+          "seal": {
+            "by": "server",
+            "mac": "61b08b6cc0dcd49a22408bead97c7cefa37f202f12802db804fc973f53240c0f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each log ends with exit 0 / passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5311"
+          ],
+          "recorded_at": "2026-11-29T16:24:58.347505753Z",
+          "seal": {
+            "by": "server",
+            "mac": "3567483a3c5349ceebecb72b7eb6241b9fc705c5b9ff65dc9a7dc8e2aa9f4a22"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "r2 logs show all gates exit 0 at 02414a38.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5311",
+            "EVD-5323"
+          ],
+          "recorded_at": "2026-11-29T16:37:45.112285329Z",
+          "seal": {
+            "by": "server",
+            "mac": "dacb0cdb30b184ae9227e3467b3c8e60f9ee30358907451183bb1c7279ed14ed"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:37:45.112285329Z",
+      "seal": {
+        "by": "server",
+        "mac": "14c811698b424e220543e94e53b16af2bb3a4ddbbb4b5bf0c15bc0c16c33c9bc"
+      }
+    },
+    {
+      "id": "CLM-3073",
+      "statement": "gate.sh fmt exits 0 on the pushed code.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR: 'gate.sh fmt ... all exit 0'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "src"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5312",
+          "kind": "log",
+          "locator": "cargo fmt --check (run by auditor at head, exit 0); no fmt.log in target/i1200-logs",
+          "summary": "The PR cites no fmt log, but cargo fmt --check at head exits 0.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:24:31.394163905Z",
+          "seal": {
+            "by": "server",
+            "mac": "31e665a73f87a57705dd163b68f817ab80110ac9bfb5586f6786b161015abadf"
+          }
+        },
+        {
+          "id": "EVD-5324",
+          "kind": "log",
+          "locator": "target/i1200-logs/r2-fmt.log (cargo fmt --all --check, exit 0)",
+          "summary": "A gate fmt log now exists for head 02414a38 and exits 0.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:37:18.989878353Z",
+          "seal": {
+            "by": "server",
+            "mac": "41d4891b2a54d1e64f743017b528ca34bf24463e7d8d5d9d5fd88eec1323f943"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No fmt log exists, but cargo fmt --check passes at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5312"
+          ],
+          "recorded_at": "2026-11-29T16:24:58.547158854Z",
+          "seal": {
+            "by": "server",
+            "mac": "24e404bc494082c0489bbcf3c9eba105087ea1319eb3517ac10f073371e23cd6"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "r2-fmt.log exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5312",
+            "EVD-5324"
+          ],
+          "recorded_at": "2026-11-29T16:37:45.276567959Z",
+          "seal": {
+            "by": "server",
+            "mac": "f96f92b9d21527a706797384cbb5933554b5ee8becccee946c34b4ad6fdba99a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:37:45.276567959Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f8270caad6cef290f6c91aeb64b117fcde5ecf9314c2758b08228a086eecd08"
+      }
+    },
+    {
+      "id": "CLM-3074",
+      "statement": "Mutation check: with the StoreTx/StoreConn mapping turned into a pass-through, five of the proxy tests fail with Database { source: Io(... UnexpectedEof ...) } (target/i1200-logs/mutation-red.log); restored, they pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR: 'Mutation check: ... five of the proxy tests fail with Database { source: Io(... UnexpectedEof ...) }'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "target/i1200-logs/mutation-red.log"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5313",
+          "kind": "log",
+          "locator": "target/i1200-logs/mutation-red.log:45-67; test.log full run",
+          "summary": "Filtered run: 'FAILED. 1 passed; 5 failed' with Err(Database { source: Io(Custom { kind: UnexpectedEof ...}) }); the five failures are the write-tool, discard-route, commit, acquired-connection and evidence-lost-mid-query tests (the closed-pool test passes). Restoration is shown by the later full run 3958 passed with tx.rs identical to tx.rs.orig. mutation-green.log is an earlier run with one failure from an i32/i64 test bug since fixed (tx.rs:236 uses i32); the PR does not cite it.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:24:31.579366554Z",
+          "seal": {
+            "by": "server",
+            "mac": "84d59e3724abce215f5c73662a4055b3839421563132f829a0ca86c60af9e13d"
+          }
+        },
+        {
+          "id": "EVD-5325",
+          "kind": "log",
+          "locator": "target/i1200-logs/mutation-red.log:61-67; PR text 'taken before the rollback test was added'",
+          "summary": "The red log covers the five tests (write tool, discard route, commit, acquired connection, evidence mid-query) on fa60b456; tx.rs is unchanged in 02414a38 (diff touches only cleanups.rs and the tests), so the mutation result still applies to those five. The PR now says the log predates the rollback test.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:37:19.177138574Z",
+          "seal": {
+            "by": "server",
+            "mac": "0eec4da6967fe43042177ad3e52a4e1e614170c75d8425154aa9f3e69c7990b4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Red log shows 5 failed with Database/Io UnexpectedEof; later full green run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5313"
+          ],
+          "recorded_at": "2026-11-29T16:24:58.740914854Z",
+          "seal": {
+            "by": "server",
+            "mac": "db7fee603bc03a935399b4f18939dd4d2c1fc73ca36a1bb9eb7518b3c31f483d"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The five covered tests fail under the mutation; tx.rs is unchanged since, and the PR states the log predates the rollback test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5313",
+            "EVD-5325"
+          ],
+          "recorded_at": "2026-11-29T16:37:45.443457050Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffafa0c0bc6fdeea8916102657b77c073ad1e2b95e7075ef18edbdca5735ec8d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:37:45.443457050Z",
+      "seal": {
+        "by": "server",
+        "mac": "b75c980205fc52e6d0a09fa9aa48a3c3e85e154a084762eb48bba80703474436"
+      }
+    },
+    {
+      "id": "CLM-3075",
+      "statement": "The dylint log shows okf_mcp compiled under the lint, and a probe fn without #[tracing::instrument] turned the gate red (exit 1) and was then removed.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR: 'The dylint log shows okf_mcp compiled under the lint; a probe fn without #[tracing::instrument] turned the gate red (exit 1), then was removed.'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "target/i1200-logs/dylint.log",
+        "target/i1200-logs/dylint-probe.log"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5314",
+          "kind": "log",
+          "locator": "target/i1200-logs/dylint.log:412; dylint-probe.log:15,33; git grep zz_probe src",
+          "summary": "dylint.log compiles okf_mcp under the lint (exit 0). dylint-probe.log: 'error: function is not instrumented with #[tracing::instrument]', gate exit 1. git grep zz_probe in src has no hits at head, so the probe was removed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:24:31.759145494Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ff5b8518201a19f1116ac63ed7d10bf2fffa876c5a980cfe07ed377fca72629"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Logs and zero-hit probe search agree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5314"
+          ],
+          "recorded_at": "2026-11-29T16:24:58.914712751Z",
+          "seal": {
+            "by": "server",
+            "mac": "c21e318fad1d25b1ede19dcc599b44077147e1968fa0b446df8e80eb524f220f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:24:58.914712751Z",
+      "seal": {
+        "by": "server",
+        "mac": "e3c34cb4e2b7013b400b8e2874a8753238c289f23afd346f69ad2e636004ed6d"
+      }
+    },
+    {
+      "id": "CLM-3076",
+      "statement": "CatalogCache::within_store_bound keeps its classify_store_failure wrap because read also opens the store (Stores::get) whose schema migration uses a raw pool connection and reports a lost store as Database.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR: 'Kept: CatalogCache::within_store_bound wrap, because read also opens the store (Stores::get), whose schema migration uses a raw pool connection.'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "src/cache/catalogs.rs",
+        "src/stores/registry.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5315",
+          "kind": "inspection",
+          "locator": "src/cache/catalogs.rs:251-254,279-282,467-480; src/stores/registry.rs:945-947",
+          "summary": "Both within_store_bound calls run self.stores.get(...) inside the bounded future; Stores::get opens the store via migrate_on, which does db.pool().acquire().await? and so reports a lost store as Database. The wrap is kept at cache/catalogs.rs:474 with a doc comment saying so.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/catalogs.rs",
+              "lines": {
+                "start": 455,
+                "end": 480
+              },
+              "commit": "fa60b456d51d64377a52911fbee2d821843ea699"
+            }
+          },
+          "recorded_at": "2026-11-29T16:24:31.931363966Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3fe3ed17dea6a0468b7b6b2ae516ef85e03b65252452a689bbc83432547ae2e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code confirms the stated reason.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5315"
+          ],
+          "recorded_at": "2026-11-29T16:24:59.095700445Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6e5cea0ba1097616cd49cac41e7eb8023640852dfbede8cdb7b2d4d0095bdb8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:23:33.023144806Z",
+      "updated_at": "2026-11-29T16:24:59.095700445Z",
+      "seal": {
+        "by": "server",
+        "mac": "1f0344a5072cecfe89e7b1a7d69870e0c77da052e3e3f88a534d20637ecc5640"
+      }
+    },
+    {
+      "id": "CLM-3077",
+      "statement": "Test a_rollback_on_a_store_that_went_away_is_unavailable_not_a_database_error: after the store's proxy is stopped, StoreTx::rollback returns OkfError::StoreUnavailable.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR: 'a_rollback_on_a_store_that_went_away_is_unavailable_not_a_database_error' in the Tests list; Issue #1200: classification for transactions",
+      "derived_from": [
+        "CLM-3064"
+      ],
+      "artifacts": [
+        "src/mcp/unavailable_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5319",
+          "kind": "test",
+          "locator": "src/mcp/unavailable_tests.rs:714-727; target/i1200-logs/r2-test.log:1705",
+          "summary": "Begins a StoreTx, runs a statement, stops the proxy, awaits tx.rollback() and asserts Err(StoreUnavailable). PASS in r2-test.log. Not covered by mutation-red.log (earlier); its sensitivity to the mapping was not shown, but rollback shares classify_store_error with commit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/unavailable_tests.rs",
+              "lines": {
+                "start": 713,
+                "end": 727
+              },
+              "commit": "02414a38694fe5a834873c2d89639395da365c28"
+            }
+          },
+          "recorded_at": "2026-11-29T16:37:06.505947055Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9318493772c316c9a576227f3f8467e77ee5258593ebed6d9dc450a79ffd910"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test asserts StoreUnavailable from rollback after proxy stop and passes. Not yet shown to fail under the mutation (the log predates it); that would be an extra check, not a gap in the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5319"
+          ],
+          "recorded_at": "2026-11-29T16:37:35.763984389Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f8980f85dabad3f71c3122363e9a95830789802c4ca11adbcbdf36332fdb9af"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:36:59.596122903Z",
+      "updated_at": "2026-11-29T16:37:35.763984389Z",
+      "seal": {
+        "by": "server",
+        "mac": "7fb0970395ea13638eaae44293ce30d4c408d1b6d663dbe4f010d8bc564893a8"
+      }
+    },
+    {
+      "id": "CLM-3078",
+      "statement": "The whole test suite passed on head 02414a38: 3959 passed, 20 skipped, no FLAKY lines.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: 'test (3959 passed, 20 skipped, no FLAKY lines)'",
+      "derived_from": [
+        "CLM-3061"
+      ],
+      "artifacts": [
+        "target/i1200-logs/r2-test.log"
+      ],
+      "tags": [
+        "from-issue:1200"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5327",
+          "kind": "log",
+          "locator": "target/i1200-logs/r2-test.log:8104 (and :4099); grep -c FLAKY = 0; r2-status.log test 0",
+          "summary": "3959 tests run: 3959 passed, 20 skipped in both store modes; gate test exit 0; zero FLAKY lines; rollback test PASS at line 1705.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T16:37:35.228297202Z",
+          "seal": {
+            "by": "server",
+            "mac": "17e801e65fcce868348e315e4a887734a7315363aa0a7f9d22e394a64892dd6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "r2-test.log summary matches the PR numbers.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5327"
+          ],
+          "recorded_at": "2026-11-29T16:37:44.917931928Z",
+          "seal": {
+            "by": "server",
+            "mac": "29780a3a4cd26c0e88e025cf09ccbe195ec9b8e80a683761a9e6da4558d84808"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T16:37:26.545360568Z",
+      "updated_at": "2026-11-29T16:37:44.917931928Z",
+      "seal": {
+        "by": "server",
+        "mac": "0851bef3db5c143a3a1fd162969c9f7cdfac593ca75355c4405b84b1ee21db9e"
       }
     }
   ]

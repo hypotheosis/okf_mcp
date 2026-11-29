@@ -84,10 +84,7 @@ async fn count(pool: &PgPool, sql: &'static str, id: i64) -> i64 {
 
 /// Opens a changeset in catalog `id` the way a writer does (the catalog's
 /// lock first) and writes one entry, leaving the transaction open.
-async fn write_entry(
-    store: &CatalogDb,
-    id: i64,
-) -> (sqlx::Transaction<'static, sqlx::Postgres>, i64) {
+async fn write_entry(store: &CatalogDb, id: i64) -> (crate::stores::StoreTx, i64) {
     let mut tx = store.begin().await.unwrap();
     changesets::lock_catalog(&mut tx, id).await.unwrap();
     let changeset = changesets::open(&mut tx, id, "key-1", "writer", now())

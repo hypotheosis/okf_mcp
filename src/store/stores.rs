@@ -532,7 +532,7 @@ async fn insert_in(
         now,
     )
     .await?;
-    invalidate(&mut *tx, &[Invalidation::store(&row.name)]).await?;
+    invalidate(&mut **tx, &[Invalidation::store(&row.name)]).await?;
     Ok(StoreSummary {
         is_default: false,
         row,
@@ -592,7 +592,7 @@ pub async fn set_default(
     let mut tx = pool.begin().await?;
     audit::lock_people(&mut tx, actor, &People::default()).await?;
     lock_store(&mut tx, name).await?;
-    invalidate(&mut tx, &[Invalidation::Settings]).await?;
+    invalidate(&mut *tx, &[Invalidation::Settings]).await?;
     let previous: Option<serde_json::Value> =
         sqlx::query_scalar("SELECT value FROM server_settings WHERE key = $1 FOR UPDATE")
             .bind(placement::DEFAULT_STORE_KEY)

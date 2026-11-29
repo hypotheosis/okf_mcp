@@ -4,7 +4,6 @@ use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::PgConnection;
 
 use crate::archive::Files;
 use crate::error::OkfError;
@@ -404,10 +403,14 @@ fn refuse_markdown_that_is_not_text(files: &Files) -> Result<(), OkfError> {
 
 /// Every row of the catalog, tombstones included, by path.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "import.existing_rows", catalog_id = catalog_id))]
-pub(crate) async fn existing_rows(
-    conn: &mut PgConnection,
+pub(crate) async fn existing_rows<C>(
+    conn: &mut C,
     catalog_id: i64,
-) -> Result<HashMap<String, ExistingRow>, OkfError> {
+) -> Result<HashMap<String, ExistingRow>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let rows = sqlx::query_as::<_, ExistingRow>(
         "SELECT path, content, executable, revision, deleted_at FROM documents \
          WHERE catalog_id = $1",
@@ -926,7 +929,7 @@ mod tests {
         .unwrap();
         // Hold the catalog's lock, as a publish in progress would.
         let mut holder = db.store().begin().await.unwrap();
-        catalogs::lock(&mut holder, catalog.id).await.unwrap();
+        catalogs::lock(&mut *holder, catalog.id).await.unwrap();
         let pool = db.pool.clone();
         // Expects generation 1, the one the catalog is at when it starts.
         let waiting = tokio::spawn(async move {
@@ -1086,7 +1089,7 @@ mod tests {
         .unwrap();
         // Hold the catalog's lock, as a delete in progress would.
         let mut holder = db.store().begin().await.unwrap();
-        catalogs::lock(&mut holder, catalog.id).await.unwrap();
+        catalogs::lock(&mut *holder, catalog.id).await.unwrap();
         let pool = db.pool.clone();
         // `tokio::spawn` runs the import concurrently; it blocks on the lock.
         let waiting = tokio::spawn(async move {

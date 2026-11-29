@@ -150,9 +150,9 @@ async fn next_keys(
         let keys = sqlx::query_scalar(NEXT_KEYS_SQL)
             .bind(after)
             .bind(limit)
-            .fetch_all(&mut *tx)
+            .fetch_all(&mut tx)
             .await?;
-        tx.commit().await.map_err(|error| db.classify(error))?;
+        tx.commit().await?;
         Ok(keys)
     })
     .await
@@ -182,10 +182,10 @@ async fn set_batch(
             .bind(&owner.user_id)
             .bind(rows)
             .bind(owner.not_before)
-            .execute(&mut *tx)
+            .execute(&mut tx)
             .await?
             .rows_affected();
-        tx.commit().await.map_err(|error| db.classify(error))?;
+        tx.commit().await?;
         Ok(done)
     })
     .await

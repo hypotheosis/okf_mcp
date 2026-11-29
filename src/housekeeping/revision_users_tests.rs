@@ -392,7 +392,7 @@ async fn the_backfill_statements_read_the_partial_index_of_unset_revisions() {
         async move {
             let mut tx = other.begin().await.unwrap();
             sqlx::query("SET LOCAL enable_seqscan = off")
-                .execute(&mut *tx)
+                .execute(&mut tx)
                 .await
                 .unwrap();
             let explain = sqlx::AssertSqlSafe(format!("EXPLAIN {sql}"));
@@ -401,7 +401,7 @@ async fn the_backfill_statements_read_the_partial_index_of_unset_revisions() {
                 query
                     .bind("")
                     .bind(10_i64)
-                    .fetch_all(&mut *tx)
+                    .fetch_all(&mut tx)
                     .await
                     .unwrap()
             } else {
@@ -410,7 +410,7 @@ async fn the_backfill_statements_read_the_partial_index_of_unset_revisions() {
                     .bind("u")
                     .bind(10_i64)
                     .bind(Utc::now())
-                    .fetch_all(&mut *tx)
+                    .fetch_all(&mut tx)
                     .await
                     .unwrap()
             };

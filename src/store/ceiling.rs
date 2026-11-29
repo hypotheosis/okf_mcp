@@ -703,7 +703,7 @@ pub async fn change_member_access(
             name: catalog.to_string(),
         }];
         invalidations.extend(owner_team_id.map(|id| Invalidation::Team { id }));
-        invalidate(&mut tx, &invalidations).await?;
+        invalidate(&mut *tx, &invalidations).await?;
     }
     tx.commit().await?;
     Ok(previous)
@@ -1106,7 +1106,7 @@ async fn entitle_checked(
     let Some(inserted) = inserted else {
         return Ok(());
     };
-    invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     // There are two levels, so a changed level was the other one.
     let previous = match (inserted, access) {
         (true, _) => None,
@@ -1199,7 +1199,7 @@ async fn unentitle_checked(
         .execute(&mut *tx)
         .await?;
     if removed.rows_affected() != 0 {
-        invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+        invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
         let details = json!({ "catalog": catalog });
         // The entry belongs to the catalog's owner team, as a catalog event does.
         let teams = audit::catalog_teams(&mut tx, catalog_id).await?;

@@ -919,7 +919,7 @@ async fn the_maintenance_runner_reads_without_an_unlock_until_the_catalog_opts_o
             id,
             name: "main".to_owned(),
         };
-        crate::invalidate::invalidate(&mut tx, &[main])
+        crate::invalidate::invalidate(&mut *tx, &[main])
             .await
             .unwrap();
         tx.commit().await.unwrap();
@@ -1180,7 +1180,7 @@ async fn old_unlock_against_a_new_map(
     crate::mcp::testing::store_key(test, "acme-writer").await;
     let mut conn = test.app.main_db().await.pool().acquire().await.unwrap();
     let opened = crate::store::changesets::open(
-        &mut conn,
+        &mut *conn,
         replacement,
         "acme-writer",
         "acme-writer",

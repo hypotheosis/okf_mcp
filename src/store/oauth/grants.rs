@@ -314,7 +314,7 @@ pub async fn create_self_issued(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&grant_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&grant_id)]).await?;
     tx.commit().await?;
     Ok(grant_id)
 }

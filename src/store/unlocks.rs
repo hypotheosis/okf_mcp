@@ -530,7 +530,7 @@ pub async fn create(
         };
         notify_owners(&mut tx, catalog.id, &notice).await?;
     }
-    invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     // Read before the commit: nothing that can fail runs after it.
     let record = find_in(&mut tx, id).await?;
     tx.commit().await?;
@@ -701,7 +701,7 @@ pub async fn end(
         .iter()
         .map(|user_id| Invalidation::user(user_id))
         .collect();
-    invalidate(&mut tx, &invalidations).await?;
+    invalidate(&mut *tx, &invalidations).await?;
     let record = find_in(&mut tx, id).await?;
     tx.commit().await?;
     Ok(record)

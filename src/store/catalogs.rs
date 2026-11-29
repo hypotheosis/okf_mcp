@@ -436,10 +436,11 @@ async fn registration(conn: &mut PgConnection, id: i64) -> Result<Registration, 
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.store_side_exists", catalog_id = id))]
-pub(crate) async fn store_side_exists(
-    catalog_db: &mut PgConnection,
-    id: i64,
-) -> Result<bool, OkfError> {
+pub(crate) async fn store_side_exists<C>(catalog_db: &mut C, id: i64) -> Result<bool, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     Ok(
         sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM catalog_state WHERE id = $1)")
             .bind(id)
@@ -761,12 +762,16 @@ async fn recover_holding(
 /// # Errors
 /// [`OkfError::Database`]; the starter files themselves always parse.
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.write_starter_files"))]
-async fn write_starter_files(
-    conn: &mut PgConnection,
+async fn write_starter_files<C>(
+    conn: &mut C,
     catalog: &Catalog,
     actor: &str,
     now: DateTime<Utc>,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let heading = if catalog.display_name.is_empty() {
         ROOT_HEADING
     } else {
@@ -907,7 +912,7 @@ pub async fn set_owner(
     }];
     invalidations.extend(previous_id.map(|id| Invalidation::Team { id }));
     invalidations.push(Invalidation::Team { id: team_id });
-    invalidate(&mut tx, &invalidations).await?;
+    invalidate(&mut *tx, &invalidations).await?;
     tx.commit().await?;
     Ok(previous)
 }
@@ -1076,7 +1081,7 @@ pub async fn update_details(
         .await?;
     }
     invalidate(
-        &mut tx,
+        &mut *tx,
         &[Invalidation::CatalogMeta {
             id: catalog_id,
             name: name.to_string(),
@@ -1358,7 +1363,7 @@ pub async fn set_maintenance(
     )
     .await?;
     invalidate(
-        &mut tx,
+        &mut *tx,
         &[Invalidation::CatalogMeta {
             id: catalog_id,
             name: name.to_string(),
@@ -2171,7 +2176,7 @@ pub async fn delete_on(
     let generation: i64 =
         sqlx::query_scalar("SELECT generation FROM catalog_state WHERE id = $1 FOR UPDATE")
             .bind(catalog.id)
-            .fetch_optional(&mut *tx)
+            .fetch_optional(&mut tx)
             .await?
             .unwrap_or(0);
     // In id order, so two transactions locking several changesets cannot
@@ -2181,7 +2186,7 @@ pub async fn delete_on(
          ORDER BY id FOR UPDATE",
     )
     .bind(catalog.id)
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut tx)
     .await?;
     // An open changeset with no entries holds no work, so it does not block.
     let unpublished: bool = sqlx::query_scalar(
@@ -2190,7 +2195,7 @@ pub async fn delete_on(
          WHERE c.catalog_id = $1 AND c.state = 'open')",
     )
     .bind(catalog.id)
-    .fetch_one(&mut *tx)
+    .fetch_one(&mut tx)
     .await?;
     if unpublished && !force {
         return Err(OkfError::Refused {
@@ -2206,7 +2211,7 @@ pub async fn delete_on(
     sqlx::query("UPDATE catalog_state SET deleted_at = $2 WHERE id = $1")
         .bind(catalog.id)
         .bind(now)
-        .execute(&mut *tx)
+        .execute(&mut tx)
         .await?;
 
     // A test stops here to start an edit that queues behind the lock.
@@ -2239,7 +2244,7 @@ pub async fn delete_on(
         name: catalog.name,
     }];
     invalidations.extend(owner_team_id.map(|id| Invalidation::Team { id }));
-    invalidate(&mut account_tx, &invalidations).await?;
+    invalidate(&mut *account_tx, &invalidations).await?;
 
     // 4. Account first: the catalog is gone from lookups. A failure here
     // drops `tx`, which rolls the store back.
@@ -2249,7 +2254,7 @@ pub async fn delete_on(
     // the caller is not told the delete failed.
     if let Err(error) = tx.commit().await {
         tracing::warn!(
-            kind = db.classify(error).kind(),
+            kind = error.kind(),
             "the store side of a catalog deletion did not commit; the cleanup removes it"
         );
     }
@@ -2332,7 +2337,11 @@ pub(crate) async fn record_catalog(
 /// two-key form takes `int4` keys; the server's cast reports "integer out of
 /// range" rather than this process panicking).
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.lock", catalog_id = catalog_id))]
-pub(crate) async fn lock(conn: &mut PgConnection, catalog_id: i64) -> Result<(), OkfError> {
+pub(crate) async fn lock<C>(conn: &mut C, catalog_id: i64) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // The two-key form, under this crate's namespace, so the lock cannot
     // collide with another application's advisory locks on a shared database.
     // `pg_advisory_xact_lock` returns `void`, so run it with `execute`.
@@ -2359,10 +2368,11 @@ pub(crate) async fn lock(conn: &mut PgConnection, catalog_id: i64) -> Result<(),
 /// [`OkfError::Database`]; a missing row is `RowNotFound` (the catalog has no
 /// store side).
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.bump_generation", catalog_id = catalog_id))]
-pub(crate) async fn bump_generation(
-    conn: &mut PgConnection,
-    catalog_id: i64,
-) -> Result<i64, OkfError> {
+pub(crate) async fn bump_generation<C>(conn: &mut C, catalog_id: i64) -> Result<i64, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     Ok(sqlx::query_scalar(
         "UPDATE catalog_state SET generation = generation + 1 WHERE id = $1 RETURNING generation",
     )
@@ -2389,11 +2399,15 @@ pub(crate) async fn bump_generation(
 /// [`OkfError::CatalogNotSelected`] for an unknown (or malformed) catalog,
 /// or one deleted or replaced while this waited; [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.lock_by_name"))]
-pub(crate) async fn lock_by_name(
+pub(crate) async fn lock_by_name<C>(
     account: &mut PgConnection,
-    store: &mut PgConnection,
+    store: &mut C,
     name: &str,
-) -> Result<Catalog, OkfError> {
+) -> Result<Catalog, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let found = find(&mut *account, name).await?;
     lock(&mut *store, found.id).await?;
     let mut locked = find(&mut *account, name).await?;
@@ -3220,7 +3234,7 @@ pub(crate) mod tests {
         .unwrap();
         let mut holder = db.pool.begin().await.unwrap();
 
-        lock(&mut holder, pg.id).await.unwrap();
+        lock(&mut *holder, pg.id).await.unwrap();
 
         let try_lock = "SELECT pg_try_advisory_xact_lock($1, $2::int4)";
         let mut other = db.pool.begin().await.unwrap();
@@ -3439,7 +3453,7 @@ pub(crate) mod tests {
         let db = test_db().await;
         let mut tx = db.pool.begin().await.unwrap();
 
-        let outcome = lock(&mut tx, i64::from(i32::MAX) + 1).await;
+        let outcome = lock(&mut *tx, i64::from(i32::MAX) + 1).await;
 
         assert!(matches!(outcome, Err(OkfError::Database { .. })));
     }

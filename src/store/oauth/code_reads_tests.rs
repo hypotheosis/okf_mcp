@@ -151,6 +151,40 @@ async fn plan_of(pool: &PgPool, sql: &'static str, user: Option<&str>) -> String
     rows.unwrap().join("\n")
 }
 
+/// [`plan_of`] for `FILTERED_BY_USER_SQL` as a generic plan, the one a pooled
+/// connection's cached statement uses after its fifth run: prepared, with
+/// `plan_cache_mode` forced, then explained through `EXECUTE`.
+async fn generic_plan_of(pool: &PgPool, user: &str) -> String {
+    let mut conn = pool.acquire().await.expect("a connection");
+    sqlx::query("SET plan_cache_mode = force_generic_plan")
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+    let prepare = sqlx::AssertSqlSafe(format!(
+        "PREPARE page (text, text[], timestamptz, text, bigint) AS {FILTERED_BY_USER_SQL}"
+    ));
+    sqlx::query(prepare).execute(&mut *conn).await.unwrap();
+    // The user is this test's own constant, so it is written into the text.
+    let explain = sqlx::AssertSqlSafe(format!(
+        "EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE page \
+         ('{user}', NULL, '9999-12-31 23:59:59+00', '', 101)"
+    ));
+    let rows = sqlx::query_scalar::<_, String>(explain)
+        .fetch_all(&mut *conn)
+        .await
+        .unwrap();
+    // The connection goes back to the pool as it came.
+    sqlx::query("DEALLOCATE page")
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+    sqlx::query("RESET plan_cache_mode")
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+    rows.join("\n")
+}
+
 /// Issue #1080: with many codes of other users, one user's codes and one
 /// code by id are read through an index, not by scanning every code. Issue
 /// #1081: and a page of them reads its rows from the index in the listing's
@@ -176,6 +210,7 @@ async fn the_per_user_and_by_id_reads_use_an_index_not_a_scan_of_every_code() {
     let by_user = plan_of(&db.pool, FILTERED_BY_USER_SQL, Some("alice")).await;
     let by_bob = plan_of(&db.pool, FILTERED_BY_USER_SQL, Some("bob")).await;
     let by_id = plan_of(&db.pool, BY_ID_SQL, Some("some-id")).await;
+    let generic = generic_plan_of(&db.pool, "bob").await;
     let found = list_filtered(
         &db.pool,
         &CodeFilter {
@@ -199,6 +234,17 @@ async fn the_per_user_and_by_id_reads_use_an_index_not_a_scan_of_every_code() {
         .find(|line| line.contains("using sign_in_codes_user_page"))
         .expect("the index scan");
     assert!(scan.contains("rows=101 "), "{by_bob}");
+    // The generic plan, made before any value is known, does the same.
+    assert!(
+        generic.contains("using sign_in_codes_user_page"),
+        "{generic}"
+    );
+    assert!(!generic.contains("Seq Scan on sign_in_codes"), "{generic}");
+    let scan = generic
+        .lines()
+        .find(|line| line.contains("using sign_in_codes_user_page"))
+        .expect("the index scan");
+    assert!(scan.contains("rows=101 "), "{generic}");
     assert!(by_id.contains("sign_in_codes_pkey"), "{by_id}");
     assert!(!by_id.contains("Seq Scan on sign_in_codes"), "{by_id}");
 }

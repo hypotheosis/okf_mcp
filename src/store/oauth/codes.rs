@@ -414,8 +414,7 @@ pub async fn list(pool: &PgPool) -> Result<Vec<SignInCodeRecord>, OkfError> {
 }
 
 // The filtered statements pick one keyset page of code ids first (`i`), from
-// the table through an index in [`list`]'s order (`sign_in_codes_page`,
-// `sign_in_codes_user_page`), and join and aggregate only those rows (`s`),
+// the table through an index in [`list`]'s order (`sign_in_codes_user_page`), and join and aggregate only those rows (`s`),
 // as the key statements do (`store::keys`, issue #1081). `$3` and `$4` are the
 // position to continue after, `$5` the page size (NULL for no limit). The
 // order is newest first, then id, so the position is not one row comparison:

@@ -1041,10 +1041,10 @@ async fn a_user_delete_that_finishes_after_navigating_away_updates_the_list_show
     assert!(users::find(&server.db.pool, "alice").await.is_err());
 }
 
-/// Issue #1081: a user's drawer lists its keys a page at a time, each list
-/// with its own Load more.
+/// Issue #1081: a user's drawer lists its keys and its codes a page at a
+/// time, each list with its own Load more.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_users_drawer_loads_more_of_its_keys_a_page_at_a_time() {
+async fn a_users_drawer_loads_more_of_its_keys_and_codes_a_page_at_a_time() {
     let server = server().await;
     let admin = server.key("console-admin", Access::Admin, &[], None).await;
     let alice = NewUser {
@@ -1064,6 +1064,18 @@ async fn a_users_drawer_loads_more_of_its_keys_a_page_at_a_time() {
     .execute(&server.db.pool)
     .await
     .expect("insert keys");
+    // And 105 sign-in codes, to load the codes list the same way.
+    sqlx::query(
+        "INSERT INTO sign_in_codes (name, sha256, access, all_catalogs, actor, created_at, \
+                                    expires_at, user_id) \
+         SELECT 'c' || lpad(n::text, 3, '0'), \
+                decode(md5(n::text) || md5('y' || n::text), 'hex'), 'read', true, 'a', now(), \
+                now() + interval '1 hour', (SELECT id FROM users WHERE name = 'alice') \
+         FROM generate_series(0, 104) AS n",
+    )
+    .execute(&server.db.pool)
+    .await
+    .expect("insert codes");
     drive(server.base.clone(), move |ui| {
         let items = || {
             ui.eval(
@@ -1077,13 +1089,25 @@ async fn a_users_drawer_loads_more_of_its_keys_a_page_at_a_time() {
         ui.wait_text("#user-keys", "k000");
         ui.wait_visible("#user-keys-more");
         assert_eq!(items(), serde_json::json!(100), "one page drawn");
-        // No codes: that list has nothing to load.
-        assert!(!ui.present("#user-codes-more:not([hidden])"));
+        let codes = || {
+            ui.eval(
+                "() => document.querySelectorAll('#user-codes li code').length",
+                serde_json::json!(null),
+            )
+        };
+        ui.wait_visible("#user-codes-more");
+        assert_eq!(codes(), serde_json::json!(100), "one page of codes");
 
+        // Each list continues on its own: loading keys leaves codes alone.
         ui.click("#user-keys-more");
         ui.wait_text("#user-keys", "k104");
         ui.wait_hidden("#user-keys-more");
         assert_eq!(items(), serde_json::json!(105), "the rest appended once");
+        assert_eq!(codes(), serde_json::json!(100), "codes untouched");
+        ui.click("#user-codes-more");
+        // Codes come newest first, then by id: no name marks the last page.
+        ui.wait_hidden("#user-codes-more");
+        assert_eq!(codes(), serde_json::json!(105), "the rest appended once");
     })
     .await;
 }

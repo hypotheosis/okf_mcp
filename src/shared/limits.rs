@@ -369,7 +369,7 @@ impl GlobalLimit {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::db::redis_support::TestRedis;
+    use crate::db::redis_support::{TestRedis, PRODUCTION_ACL};
     use crate::shared::testing::{self, error_count};
     use crate::telemetry::metrics::Metrics;
 
@@ -650,11 +650,6 @@ mod tests {
         .await
         .expect("the outage test within 120 s");
     }
-
-    /// The production Redis user's access string (issue #832), plus `~*`
-    /// (a user needs key access to do anything) and `&*` (channels).
-    const PRODUCTION_ACL: &str = "-@all +@read +@write +@keyspace +@connection \
-        +@transaction +@scripting +@pubsub -@dangerous ~* &*";
 
     /// Connects as the user `url` names, counting on `metrics`.
     async fn connect_as(server: &TestRedis, url: String, metrics: &Metrics) -> Redis {

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2906,
+  "next_claim_seq": 2915,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "0276f5c4fcc559868eab72b16b9cd4b7c630ba47fc00191943a8e669dfeab07c"
+    "mac": "98cc1eabff33a47c31a215c6c17473a360be7798be8e0c8f35f19c50de4d5c04"
   },
-  "next_evidence_seq": 5034,
+  "next_evidence_seq": 5048,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "bd1463e35eb34207c87a647d85a39de1ea190b78d2455adfb31e8dd3697aebbe"
+    "mac": "b88c61d1962ce6b9aabeaa0d8099e0f30131f30f0aee3707caaeede2ed41a8dc"
   },
   "claims": [
     {
@@ -253525,6 +253525,646 @@
       "seal": {
         "by": "server",
         "mac": "617fff9287b8b51d1c54b7bfd7435517a3dea37a603e3f99a0f49e1c7e554607"
+      }
+    },
+    {
+      "id": "CLM-2906",
+      "statement": "The test listed_states_skips_an_unbuildable_catalog_and_fails_each_error_row_in_place drives McpContext::listed_states over a page mixing healthy catalogs, one that does not build (Ok(None)), one whose load returns Busy and one whose load returns Database, and asserts each result in page order.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1072",
+      "source_anchor": {
+        "path": "src/mcp/unavailable_tests.rs",
+        "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1072"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5034",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --jobs 4 --lib -- listed_states_skips_an_unbuildable a_listing_with_an_unbuildable a_listing_leaves_out_an_unbuildable (3 passed)",
+          "summary": "Reran on head e0dcc147: all 3 new tests pass (3 passed, 0 failed).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T05:23:18.800062794Z",
+          "seal": {
+            "by": "server",
+            "mac": "0379889c4fc6193faa47461ce1bf39a8b09f58e173126af6ddaeff5e70360c5d"
+          }
+        },
+        {
+          "id": "EVD-5035",
+          "kind": "inspection",
+          "locator": "src/mcp/unavailable_tests.rs:970-991",
+          "summary": "Read the assertions: five rows (main, broken, busy, tail, torn) via ctx.listed_states; destructures exactly five results and asserts main Ok(Some) name, broken Ok(None), busy Err(Busy), tail Ok(Some) name, torn Err(Database). Fixture mixed_page builds each case (src/mcp/testing.rs:413-436).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/unavailable_tests.rs",
+              "lines": {
+                "start": 970,
+                "end": 991
+              },
+              "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+            }
+          },
+          "recorded_at": "2026-11-29T05:23:18.960283213Z",
+          "seal": {
+            "by": "server",
+            "mac": "162bfdb665f26d7cb9535052a962de6bb2fcfd62821923a536ce26020333408a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes and its assertions cover every row kind in page order.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5034",
+            "EVD-5035"
+          ],
+          "recorded_at": "2026-11-29T05:23:33.025396278Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e98224b8ead027ab06e5b310f2ef18e95c842965e843d7790bc7d8b5b9ad746"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:21:23.421886397Z",
+      "updated_at": "2026-11-29T05:23:33.025396278Z",
+      "seal": {
+        "by": "server",
+        "mac": "1bcefbbff3eac45da93c6719483415129aad5a7d68b8f56210ca5d815df05ec8"
+      }
+    },
+    {
+      "id": "CLM-2907",
+      "statement": "The test a_listing_with_an_unbuildable_catalog_and_failing_loads_fails_with_the_first_error requests GET /api/v1/catalogs over a page with an unbuildable catalog, a Busy-failing row earlier in page order and a Database-failing row later, and asserts the response is the first error (503 Busy), not the last.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1072",
+      "source_anchor": {
+        "path": "src/http/api/catalogs.rs",
+        "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1072"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5036",
+          "kind": "test",
+          "locator": "gate.sh narrow ... a_listing_with_an_unbuildable_catalog_and_failing_loads_fails_with_the_first_error (passed)",
+          "summary": "Passes on head. Mutation 1 (last error) makes it fail with 500 vs expected 503 (target/i1072-logs/m1.log).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T05:23:19.114117784Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6124d30dc71e72601e24b04ec714091738522d23e31bc65fadff8627047e1fe"
+          }
+        },
+        {
+          "id": "EVD-5037",
+          "kind": "inspection",
+          "locator": "src/http/api/catalogs.rs:1594-1613 and src/mcp/testing.rs:413-436",
+          "summary": "Test uses mixed_page (broken unbuildable, busy and torn on own stores), GETs /api/v1/catalogs, asserts 503 and error \"Busy\". Page is name-ordered (ORDER BY c.name, src/store/catalogs.rs:1810), so busy precedes torn, and the caller returns the first Err (catalogs.rs:360). Not \"statement says request over unbuildable row, Busy earlier, Database later\": holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 1594,
+                "end": 1613
+              },
+              "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+            }
+          },
+          "recorded_at": "2026-11-29T05:23:19.273001427Z",
+          "seal": {
+            "by": "server",
+            "mac": "8563b543be0d27a133271eafc422c1cce1eed61941d14dbd331f1fd41cb9cf8a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Passes; asserts 503 Busy where the later Database row would give 500; red under the last-error mutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5036",
+            "EVD-5037"
+          ],
+          "recorded_at": "2026-11-29T05:23:33.177557751Z",
+          "seal": {
+            "by": "server",
+            "mac": "615ccc315c2b4556b41106e9a1b632679ee9f34ff458e390c2f6fa17a5f66ab3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:21:23.421886397Z",
+      "updated_at": "2026-11-29T05:23:33.177557751Z",
+      "seal": {
+        "by": "server",
+        "mac": "55951cbfbb2258eb350e33d131451aa6d923774db5fb8ecdd73619b2bd89f9f4"
+      }
+    },
+    {
+      "id": "CLM-2908",
+      "statement": "The test a_listing_leaves_out_an_unbuildable_catalog_and_keeps_page_order asserts GET /api/v1/catalogs omits an unbuildable catalog and lists the remaining catalogs in page order.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1072",
+      "source_anchor": {
+        "path": "src/http/api/catalogs.rs",
+        "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1072"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5038",
+          "kind": "test",
+          "locator": "gate.sh narrow ... a_listing_leaves_out_an_unbuildable_catalog_and_keeps_page_order (passed)",
+          "summary": "Passes on head; under mutations 2 and 3 it fails (404 CatalogNotSelected; reversed names) per m2.log and m3.log.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T05:23:19.426609446Z",
+          "seal": {
+            "by": "server",
+            "mac": "789ee88283b557aee9312c91f881cd0840b3cf0f392269288967543f76e2ef3b"
+          }
+        },
+        {
+          "id": "EVD-5039",
+          "kind": "inspection",
+          "locator": "src/http/api/catalogs.rs:1615-1643",
+          "summary": "Creates main, broken, omega; make_unbuildable(\"broken\"); asserts 200 and names == [\"main\",\"omega\"] (omits broken, keeps order). Caveat: ordering assertion only has two survivors and is alphabetical, so it also matches creation order.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 1615,
+                "end": 1643
+              },
+              "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+            }
+          },
+          "recorded_at": "2026-11-29T05:23:19.582509926Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0c2ed2d8a82156b9aa87536eebbbfdfaa6dcd30c8716659583cb731778b19af"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Passes and asserts the unbuildable catalog is omitted with survivors listed in order (only two survivors, a weak order check; reversal mutation still turns it red).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5038",
+            "EVD-5039"
+          ],
+          "recorded_at": "2026-11-29T05:23:33.329799714Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3fd8001214eddee656464b12c073a9a693aff8d40782beeb3a13e62e224cf09"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:21:23.421886397Z",
+      "updated_at": "2026-11-29T05:23:33.329799714Z",
+      "seal": {
+        "by": "server",
+        "mac": "a21da08eee131d8b972288f7f032dd97eab668db40e4310a9dc181aef42a20d5"
+      }
+    },
+    {
+      "id": "CLM-2909",
+      "statement": "The new test seams (make_unbuildable, make_load_fail_database, make_load_fail_busy, mixed_page) live in src/mcp/testing.rs, which is compiled only under cfg(test); the PR changes no non-test src line.",
+      "kind": "constraint",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1072 / brief",
+      "source_anchor": {
+        "path": "src/mcp/testing.rs",
+        "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1072"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5040",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:36-37; git diff origin/main..HEAD -- src (hunks at catalogs.rs:1073,1590; testing.rs; unavailable_tests.rs)",
+          "summary": "testing module is #[cfg(test)]; unavailable_tests is #[cfg(test)]; all catalogs.rs hunks lie in mod tests (line 1073 onward, the only deletion is a rewritten test import). No context.rs or other production hunk. Seams are in testing.rs lines 282-351.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 36,
+                "end": 37
+              },
+              "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+            }
+          },
+          "recorded_at": "2026-11-29T05:23:19.741626720Z",
+          "seal": {
+            "by": "server",
+            "mac": "68ace8efe766f60da6022cf5c41183fb28ad60412e4c7b198257efd9b4780457"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "testing.rs is cfg(test)-gated and the diff has no production hunk.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5040"
+          ],
+          "recorded_at": "2026-11-29T05:23:33.481078953Z",
+          "seal": {
+            "by": "server",
+            "mac": "641b9b68b98b748d19eb8a83069c3dec51a0eb693b1b1bd7cffaacb2f582268f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:21:23.421886397Z",
+      "updated_at": "2026-11-29T05:23:33.481078953Z",
+      "seal": {
+        "by": "server",
+        "mac": "0a3599b69bbb684ee33caf3625428662eb49665e5316d384cbb8fc8d9f324b78"
+      }
+    },
+    {
+      "id": "CLM-2910",
+      "statement": "The two HTTP/listed_states tests go red under temporary mutations of production code: the HTTP caller returning the last error instead of the first, listed_state no longer mapping CatalogNotSelected to Ok(None), and listed_states reversing its results.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "issue #1072 / brief",
+      "source_anchor": {
+        "path": "changelog/20261129T051245Z-issue-1072-listed-states-rows.md",
+        "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1072"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5041",
+          "kind": "log",
+          "locator": "target/i1072-logs/mutation1.txt + m1.log",
+          "summary": "Mutation 1 diff makes the HTTP caller keep the last error; run: 10 passed, 1 failed: the first-error HTTP test, left 500 right 503 (\"Database\"). Genuine red from the intended mutation.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T05:23:19.894430136Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f30f74af1a3859f963798aac54839a15ee3d8e651b0ebd2dccced8f4fd36ae0"
+          }
+        },
+        {
+          "id": "EVD-5042",
+          "kind": "log",
+          "locator": "target/i1072-logs/mutation2.txt + m2.log",
+          "summary": "Mutation 2 removes the CatalogNotSelected => Ok(None) arm in listed_state (context.rs:1347); 3 failed: both HTTP tests (404 CatalogNotSelected \"broken\") and the listed_states test. This is the issue's \"stop skipping Ok(None)\" mutation at the producer, not at the caller's Ok(None) arm.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T05:23:20.046814640Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a4918544efa7fbf3775af64a58e7d505b61e84201d0e1f11fe7923966010693"
+          }
+        },
+        {
+          "id": "EVD-5043",
+          "kind": "log",
+          "locator": "target/i1072-logs/mutation3.txt + m3.log",
+          "summary": "Mutation 3 adds .rev() to listed_states results; all 3 tests failed (500 vs 503, wrong names order, listed_states assertion). Caveat: logs and mutation diffs read, not re-run by me; mutation diffs touch only production lines plus the test (mutation1 diff includes the test text as a copy).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T05:23:20.209443430Z",
+          "seal": {
+            "by": "server",
+            "mac": "10492cebdceb0232dd3385573dd6fa0760fd84465bf125f55cc88da6d5a1fce9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mutation diffs and logs show each mutation turning the tests red for the expected reasons (last error: 500 vs 503; no Ok(None): 404s; reversal: 3 failures). I read the logs, not re-ran them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5041",
+            "EVD-5042",
+            "EVD-5043"
+          ],
+          "recorded_at": "2026-11-29T05:23:33.632049581Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc159da9c617b948d72fdc03a2d918b669960a36f3b5930d34e427d0410d3b0e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:21:23.421886397Z",
+      "updated_at": "2026-11-29T05:23:33.632049581Z",
+      "seal": {
+        "by": "server",
+        "mac": "0bf9019df6114b31ace4cf9ccfb6436ed97c511fa312ea6904bf7e8aaa9a1d8b"
+      }
+    },
+    {
+      "id": "CLM-2911",
+      "statement": "A store row that no longer exists (NotFound) cannot stand for a non-store error in a listing: the catalog cache treats NotFound as bad stored data, remembers the generation as broken and answers CatalogNotSelected, so the row is skipped.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source": "PR draft: \"A deleted store row (`NotFound`) cannot stand for a non-store error: the catalog cache treats it as bad stored data and skips the row.\"",
+      "derived_from": [],
+      "artifacts": [
+        "src/cache/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1072"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5044",
+          "kind": "analysis",
+          "locator": "src/cache/catalogs.rs:134-146, 480-492",
+          "summary": "from_stored_data is true for every error except CatalogNotSelected, Database, Busy, StoreUnavailable, so NotFound is true; load_failed then remembers the generation as broken and returns not_loaded (CatalogNotSelected), which listed_state maps to Ok(None). Inferred from code; no test run of a deleted row.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/catalogs.rs",
+              "lines": {
+                "start": 134,
+                "end": 146
+              },
+              "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+            }
+          },
+          "recorded_at": "2026-11-29T05:23:20.365987122Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e1ff4ed1d7fdff1a1b39a5ab69f44118c58fe54e790f2bab4e7e6f14f1b5153"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading of from_stored_data and load_failed shows NotFound is treated as stored data and skipped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5044"
+          ],
+          "recorded_at": "2026-11-29T05:23:33.784142213Z",
+          "seal": {
+            "by": "server",
+            "mac": "707decd320451b5b4fb5047debf136a1780445be6f6a235049bb4386252a818a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:22:51.900799999Z",
+      "updated_at": "2026-11-29T05:23:33.784142213Z",
+      "seal": {
+        "by": "server",
+        "mac": "afbb65fe39c9dbb4d5d5c250c01fbee60d40c7aea197b55f3c1364760d51ba5f"
+      }
+    },
+    {
+      "id": "CLM-2912",
+      "statement": "The doc comment of mixed_page in src/mcp/testing.rs says its catalogs are \"in page order\" main, broken, busy, tail, torn, and that order is also the page order of GET /api/v1/catalogs for that fixture.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "src/mcp/testing.rs mixed_page doc: \"In page order: `main` (healthy), `broken` ...\"",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1072"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Described the mixed_page doc comment before it was fixed in this PR; superseded by CLM-2914 (supported).",
+        "retired_at": "2026-11-29T05:30:04.900555898Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5045",
+          "kind": "inspection",
+          "locator": "src/mcp/testing.rs:408-439 vs src/http/api/catalogs.rs:1597 and src/store/catalogs.rs:1810",
+          "summary": "The doc says \"In page order: main, broken, busy, tail, torn\" (fixture creation order, used by MIXED_PAGE), but the HTTP test comment says its page is broken, busy, main, tail, torn, and listing queries ORDER BY c.name. The two orders disagree; the doc is wrong for the HTTP page.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/testing.rs",
+              "lines": {
+                "start": 408,
+                "end": 412
+              },
+              "commit": "e0dcc147efd2caed0200721fba9455a175b43516"
+            }
+          },
+          "recorded_at": "2026-11-29T05:23:20.533616795Z",
+          "seal": {
+            "by": "server",
+            "mac": "654450d16e0dc3fe9b58963bb4965e41fa38b5d42c388f90dccb2604b0e4f9d6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The doc calls fixture order \"page order\", but the HTTP listing is name-ordered (broken, busy, main, tail, torn) as the HTTP test's own comment says. Fix: reword the mixed_page doc in src/mcp/testing.rs to say the order is creation order (MIXED_PAGE) and that GET /api/v1/catalogs lists the same catalogs by name.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5045"
+          ],
+          "recorded_at": "2026-11-29T05:23:33.936738088Z",
+          "seal": {
+            "by": "server",
+            "mac": "246713777c4905a638b53d12fe0c54559ebca23075492a5a296cbfffe14827d7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:22:52.055687164Z",
+      "updated_at": "2026-11-29T05:30:04.900555898Z",
+      "seal": {
+        "by": "server",
+        "mac": "a38bbde150cb4674ff99778ca459df40ada88a1f256c2ffd9412213f20debfcf"
+      }
+    },
+    {
+      "id": "CLM-2913",
+      "statement": "The doc comment of mixed_page in src/mcp/testing.rs says its catalogs are listed in creation order (MIXED_PAGE: main, broken, busy, tail, torn), the order a test passes them to listed_states, and that the HTTP listing returns the same catalogs by name; both statements are true of the code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "src/mcp/testing.rs mixed_page doc at 3db2ccad; replaces CLM-2912 after its Fix",
+      "derived_from": [
+        "CLM-2912"
+      ],
+      "artifacts": [
+        "src/mcp/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1072"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Described the mixed_page doc comment before it was fixed in this PR; superseded by CLM-2914 (supported).",
+        "retired_at": "2026-11-29T05:30:05.058177190Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5046",
+          "kind": "inspection",
+          "locator": "src/mcp/testing.rs:408-441 (mixed_page body creates main, broken, tail, then busy, torn)",
+          "summary": "Doc now says \"creation order (MIXED_PAGE ...)\". MIXED_PAGE is main, broken, busy, tail, torn and listed_states is passed in that order (true), HTTP listing is by name (true). But catalogs are created main, broken, tail (app_with), then busy, torn (catalog_on_new_store), so MIXED_PAGE is not the creation order; the label \"creation order\" is inaccurate.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/testing.rs",
+              "lines": {
+                "start": 408,
+                "end": 428
+              },
+              "commit": "3db2ccad692551e286a70bf74e8dc7c7ef220b20"
+            }
+          },
+          "recorded_at": "2026-11-29T05:24:29.745524823Z",
+          "seal": {
+            "by": "server",
+            "mac": "6133259e8e06665b8c3880cc424feb810ef7495aa4fdd6eee092e74fc39a7f44"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The reworded doc fixes the HTTP-by-name part, but calls MIXED_PAGE \"creation order\" while tail is created before busy and torn. Fix: in the mixed_page doc in src/mcp/testing.rs replace \"In creation order (MIXED_PAGE\" with \"In the order of MIXED_PAGE\", dropping the word creation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5046"
+          ],
+          "recorded_at": "2026-11-29T05:24:33.999559076Z",
+          "seal": {
+            "by": "server",
+            "mac": "a763a09939e3915e36848bd32762bad55bf6e65870b0a82f0354c3ce59750342"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:24:25.228478530Z",
+      "updated_at": "2026-11-29T05:30:05.058177190Z",
+      "seal": {
+        "by": "server",
+        "mac": "81b9b3c468c83544cbc314061d95a93846c021d52be1697077d70c28c8812e0d"
+      }
+    },
+    {
+      "id": "CLM-2914",
+      "statement": "The doc comment of mixed_page in src/mcp/testing.rs lists main, broken, busy, tail, torn \"in the order of MIXED_PAGE\", which is the order the listed_states test passes them, and says the HTTP listing returns the same catalogs by name; each of these is true of the code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "src/mcp/testing.rs mixed_page doc at e29481dc; replaces CLM-2913 after its Fix",
+      "derived_from": [
+        "CLM-2913"
+      ],
+      "artifacts": [
+        "src/mcp/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1072"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5047",
+          "kind": "inspection",
+          "locator": "src/mcp/testing.rs:408-414,441; src/mcp/unavailable_tests.rs:970-991; src/store/catalogs.rs:1810",
+          "summary": "Doc lists main, broken, busy, tail, torn \"in the order of MIXED_PAGE\"; MIXED_PAGE (line 441) is exactly that array; the listed_states test iterates MIXED_PAGE to build the page and destructures results in that order; HTTP listing queries ORDER BY c.name (broken, busy, main, tail, torn, as the HTTP test comment says). No \"creation order\" wording remains.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/testing.rs",
+              "lines": {
+                "start": 408,
+                "end": 414
+              },
+              "commit": "e29481dc55a67db7dc6ce70379be9d6cc19df6cd"
+            }
+          },
+          "recorded_at": "2026-11-29T05:29:54.311096906Z",
+          "seal": {
+            "by": "server",
+            "mac": "3db8022918a68d61cbfb48f7aa372a9bff4a284c7ddcb6822ffbb282968e064b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each part of the reworded doc matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5047"
+          ],
+          "recorded_at": "2026-11-29T05:29:56.842761625Z",
+          "seal": {
+            "by": "server",
+            "mac": "84b63d5d54055550de165639cc1c12e47157d71b4bd2e6b33a28a574cff8e00a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:29:51.270533373Z",
+      "updated_at": "2026-11-29T05:29:56.842761625Z",
+      "seal": {
+        "by": "server",
+        "mac": "dcaae56935ed7b2168ded8124929cbe3a09379cfff1e29e69c3de3ff6862dbf1"
       }
     }
   ]

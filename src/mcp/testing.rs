@@ -279,6 +279,77 @@ impl TestApp {
         StoreProxy { task }
     }
 
+    /// Stores a document no workspace accepts (a path escaping the catalog)
+    /// in catalog `name` and moves its generation, so that generation's
+    /// snapshot fails to build: a listing leaves the catalog out. The
+    /// catalog must be on the account database's store, and not cached.
+    ///
+    /// # Arguments
+    /// * `name` - a catalog created by [`app_with`].
+    ///
+    /// # Panics
+    /// If the catalog does not exist or a statement fails.
+    pub(crate) async fn make_unbuildable(&self, name: &str) {
+        let id = self.app.catalog_row(name).await.unwrap().unwrap().id;
+        let store = crate::db::store_pool(self.app.accounts().executor());
+        sqlx::query(
+            "INSERT INTO catalog.documents (catalog_id, path, content, executable, revision, \
+                                    updated_at, updated_by) \
+             VALUES ($1, '../escape.md', '', false, 1, now(), 'test')",
+        )
+        .bind(id)
+        .execute(&store)
+        .await
+        .expect("store the bad document");
+        sqlx::query("UPDATE catalog.catalog_state SET generation = generation + 1 WHERE id = $1")
+            .bind(id)
+            .execute(&store)
+            .await
+            .expect("move the generation");
+    }
+
+    /// Takes `store`'s documents table away, so loading any catalog on it
+    /// fails with [`crate::error::OkfError::Database`]: an error that is not
+    /// the store being unavailable. Its pool stays open.
+    ///
+    /// # Arguments
+    /// * `store` - a store registered by [`TestApp::catalog_on_new_store`].
+    ///
+    /// # Panics
+    /// If the store cannot be opened or the statement fails.
+    pub(crate) async fn make_load_fail_database(&self, store: &crate::stores::StoreName) {
+        let db = self.app.stores().get(store).await.expect("open the store");
+        sqlx::query("ALTER TABLE catalog.documents RENAME TO documents_gone")
+            .execute(db.pool())
+            .await
+            .expect("rename the table");
+    }
+
+    /// Makes every read of `store`'s documents abort with a serialization
+    /// failure (SQLSTATE `40001`), so loading any catalog on it fails with
+    /// [`crate::error::OkfError::Busy`]. Its pool stays open.
+    ///
+    /// # Arguments
+    /// * `store` - a store registered by [`TestApp::catalog_on_new_store`].
+    ///
+    /// # Panics
+    /// If the store cannot be opened or a statement fails.
+    pub(crate) async fn make_load_fail_busy(&self, store: &crate::stores::StoreName) {
+        let db = self.app.stores().get(store).await.expect("open the store");
+        for statement in [
+            "ALTER TABLE catalog.documents RENAME TO documents_real",
+            "CREATE FUNCTION catalog.documents_aborted() \
+                 RETURNS SETOF catalog.documents_real LANGUAGE plpgsql AS $$ \
+                 BEGIN RAISE EXCEPTION 'aborted' USING ERRCODE = '40001'; END $$",
+            "CREATE VIEW catalog.documents AS SELECT * FROM catalog.documents_aborted()",
+        ] {
+            sqlx::query(statement)
+                .execute(db.pool())
+                .await
+                .expect("replace the table with an aborting view");
+        }
+    }
+
     /// Points `store`'s row at `127.0.0.1:port` and drops its open pool.
     async fn repoint(&self, store: &crate::stores::StoreName, port: u16) {
         self.repoint_row(store, port).await;
@@ -331,6 +402,43 @@ impl StoreProxy {
         let _ = self.task.await;
     }
 }
+
+const PAGE_NOTE: &str = "---\ntype: Note\ntitle: Note\n---\nAlpha.\n";
+
+/// Issue #1072: the catalogs of a page that ends four ways. In the order of
+/// [`MIXED_PAGE`] (the order a test passes them to `listed_states`; the HTTP
+/// listing returns the same catalogs by name):
+/// `main` (healthy), `broken` (stored data that does not build), `busy` (its
+/// load is aborted for a lock conflict, a `Busy` error), `tail` (healthy) and
+/// `torn` (its store lost a table, a `Database` error). `busy` and `torn` are
+/// on stores of their own, so both load in the first wave, beside `main`.
+pub(crate) async fn mixed_page() -> TestApp {
+    let test = app_with(
+        &[
+            ("main", &[("note.md", PAGE_NOTE)]),
+            ("broken", &[("note.md", PAGE_NOTE)]),
+            ("tail", &[("note.md", PAGE_NOTE)]),
+        ],
+        Config::default(),
+    )
+    .await;
+    let busy = test
+        .catalog_on_new_store("store-busy", "busy", &[("note.md", PAGE_NOTE)])
+        .await;
+    let torn = test
+        .catalog_on_new_store("store-torn", "torn", &[("note.md", PAGE_NOTE)])
+        .await;
+    test.make_unbuildable("broken").await;
+    test.make_load_fail_busy(&busy).await;
+    test.make_load_fail_database(&torn).await;
+    // Nothing told the directory: as after a lost change feed, it reads the
+    // rows again.
+    test.app.apply_reconnect().await;
+    test
+}
+
+/// The page's catalogs, in page order.
+pub(crate) const MIXED_PAGE: [&str; 5] = ["main", "broken", "busy", "tail", "torn"];
 
 /// Creates each catalog, imports its files now, and loads the app with the
 /// system clock.

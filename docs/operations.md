@@ -2753,7 +2753,8 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | **Credentials** | | |
 | `key.created` | An admin or signed-in user creates a key (CLI, API, console, self-service); provisioner creation also records this action | `access`, `all_catalogs`, `catalogs` (count), `maintenance_report`, `self_issued`, `expires` (boolean); a provisioner records only `provisioner: true` |
 | `key.revoked`, `oauth.grant_revoked` | An API key or OAuth grant is revoked, including self-service. An already revoked or unknown target records nothing | none |
-| `key.catalog_granted`, `key.catalog_ungranted` | A key's or OAuth grant's catalog grant is added or removed (the entry's target is a `key` or a `grant`); unchanged grants record nothing. Scoped to that catalog's owner team | `catalog` |
+| `key.catalog_granted`, `key.catalog_ungranted` | A key's or OAuth grant's catalog grant is added or removed (the entry's target is a `key` or a `grant`); unchanged grants record nothing. The details name the `catalog` and list the key's or grant's catalogs and levels `before` and `after`; team owners do not see `before` and `after`, which can name other teams' catalogs. Scoped to that catalog's owner team | `catalog` |
+| `key.catalogs_changed` | A user edited the catalogs or levels of one of their own OAuth grants (`PUT /api/v1/me/grants/{id}/catalogs`); the target is the `grant`, the actor the user, and the details list the catalogs and levels `before` and `after` (not shown to team owners, as the lists can name other teams' catalogs; and `default_catalog_cleared` when the default went with its catalog). An edit that changes nothing records nothing. Scoped to the owner teams of the catalogs before and after | `catalog` |
 | `key.user_assigned` | A key, grant or sign-in code gets a different user (including revoked credentials); the entry's person is the new user. Assigning the existing user records nothing | none |
 | `key.report_flag_changed` | A key's reporting flag changes; an unchanged or refused flag records nothing | `from`, `to` |
 | `oauth.code_created`, `oauth.code_revoked` | A sign-in code is created or revoked; refused operations record nothing | Creation: `access`, `all_catalogs`, `catalogs` (count); revocation: none |
@@ -3625,6 +3626,41 @@ removes passkeys, links and unlinks providers, lists and ends sessions, and
 shows recent sign-ins, teams and the ceiling. It refuses to remove the last
 sign-in method (409).
 
+### Editing a grant's catalogs
+
+An OAuth grant's reach is editable by id, like a key's. Three paths:
+
+- **A user, on their own grants** (My grants, a grant's drawer, or `PUT
+  /api/v1/me/grants/{id}/catalogs`). The body replaces the grant's catalogs
+  and the level on each. A grant from the user's own consent (`self_issued`)
+  may gain and lose catalogs and change levels, but never above the ceiling,
+  which is read in the same transaction as the edit (every requested
+  catalog is checked, unchanged ones too, as consent checks them). A grant
+  from an admin's sign-in code is **narrow only**: the edit may remove
+  catalogs or lower a level, never add one or raise one, and a widening is a
+  409 naming the catalog. The bound is the grant as it is now, so a grant
+  narrowed once cannot be widened again; ask an admin for a new code. A
+  grant keeps at least one catalog (revoke it instead), and one granted every
+  catalog is not edited here. The default catalog stays while the grant
+  still has it and is cleared otherwise. Keys are not editable this way.
+- **An admin** (`PUT` and `DELETE /api/v1/keys/{id}/catalogs/{catalog}`,
+  one catalog at a time, by the grant's id), for any grant, unbounded by
+  the ceiling. The CLI's `key grant` and `key ungrant` resolve keys only.
+- **The grant's own client** has no way to change its reach.
+
+The change takes effect for the grant's existing tokens without a new
+sign-in: it bumps the administrative generation and sends the cache
+invalidation, so the next MCP request with the same access token resolves
+the new reach (other replicas on their next poll or notification).
+
+The locks are taken in the order every credential change uses: the user
+rows, the grant row `FOR UPDATE` (which waits for a token use in flight,
+which holds it `FOR SHARE`), the catalogs it names, then the generation
+bump. Every edit through the user's route records a `key.catalogs_changed`
+entry (see [Audit actions](#audit-log)); the admin routes record
+`key.catalog_granted` and `key.catalog_ungranted` with the admin as actor and
+the catalogs and levels before and after.
+
 ### The ceiling and member access
 
 A user's **ceiling** is what their self-issued keys and grants may reach:
@@ -4421,8 +4457,8 @@ ones included, has Assign (unassigned) or Change user.
 | `PATCH /api/v1/keys/{id}` | admin | Body `{maintenance_report: bool}`. 409 for a revoked key, or for enabling reporting on an OAuth grant |
 | `PUT /api/v1/keys/{id}/user` | admin | Body `{user}`. Gives the key or OAuth grant (live or revoked) that user, or changes it; access is unchanged. Answers its view, and its next request runs as that user. 404 for an unmanaged key or an unknown user, 422 without `user` |
 | `POST /api/v1/keys/{id}/revoke` | admin | Refused from the key's next request on. 409 if already revoked |
-| `PUT /api/v1/keys/{id}/catalogs/{catalog}` | admin | Grants a catalog. 404 for an unreached catalog or an unmanaged key; 409 for a revoked or all-catalogs key |
-| `DELETE /api/v1/keys/{id}/catalogs/{catalog}` | admin | Removes a grant, and the default if it was that catalog. Errors as for the grant |
+| `PUT /api/v1/keys/{id}/catalogs/{catalog}` | admin | Grants a catalog. 404 for an unreached catalog or an unmanaged key; 409 for a revoked or all-catalogs key. `{id}` may be an OAuth grant's id: a grant's reach is editable like a key's, and the change reaches its live tokens ([Editing a grant's catalogs](#editing-a-grants-catalogs)) |
+| `DELETE /api/v1/keys/{id}/catalogs/{catalog}` | admin | Removes a grant, and the default if it was that catalog. Errors as for the grant, and as for a grant's id |
 
 ```sh
 curl -fsS -H "Authorization: Bearer $OKF_MCP_KEY" -H 'Content-Type: application/json' \
@@ -4527,6 +4563,7 @@ does. Limits are in [Signing in and self-service](#signing-in-and-self-service).
 | `PATCH /api/v1/me/keys/{id}` | console session | Body `{name}`. Renames a live key; answers its view. 409 for a bad or taken name or a revoked key |
 | `DELETE /api/v1/me/keys/{id}` | console session | Revokes it (the row stays, revoked); answers its view. 409 if already revoked |
 | `GET /api/v1/me/grants` | console session | `{grants, ceiling}`: the user's OAuth grants, revoked ones included, as key views (`client_name`, `catalog_access`, `self_issued`, `revoked_at`, ...), and the ceiling on the catalogs its live self-issued grants name, as for `/me/keys` |
+| `PUT /api/v1/me/grants/{id}/catalogs` | console session | Body `{catalogs: [{catalog, access}]}` (`access` is `read` or `write`): sets the catalogs of one of your own OAuth grants, and the level on each, as one change; answers its view. A grant from your own consent may gain and lose catalogs and change levels, within your ceiling read in the same transaction; one from an admin's sign-in code may only be narrowed ([Editing a grant's catalogs](#editing-a-grants-catalogs)). 400 for an empty or repeated list or an unknown level; 403 for a key or token; 404 for an unknown id, a key's id, or another user's grant (the same answer for all three); 409 for a revoked grant, an all-catalogs grant, a change that would leave no catalog, or a widening of an admin-minted grant; 422 above the ceiling (`limit: "ceiling"`) |
 | `DELETE /api/v1/me/grants/{id}` | console session | Revokes the grant and every token it holds; its client is refused from its next request. Answers its view; 409 if already revoked |
 | `PUT /api/v1/me/password` | console session | Body `{current_password, new_password, keep_sessions}` (`current_password` required while the user has a password). 204. 403 for a wrong current password, a locked account or a password changed meanwhile (never 401, which the console would read as signed out); 401 once this session has ended; 422 for the policy (`limit: "password"`). Signs the other sessions out unless `keep_sessions`, and queues the notice, in the same transaction |
 | `GET /api/v1/me/passkeys` | console session | `{passkeys}`, oldest first: `id` (unpadded base64url), `name`, `created_at`, `last_used_at` |
@@ -4610,7 +4647,11 @@ actor as `{"kind": "operator"}`, with no person, credential, label or IP;
 client IPs show only for the team's own members; a target person who
 was an admin user when the entry was written (such as the admin an unlock
 is for) is hidden, and so is a key, grant or code of theirs; an unlock's
-free-text `reason` leaves `details`; and `teams` lists only the owner's own
+free-text `reason` leaves `details`, and so do the `before` and `after`
+catalog-and-level lists of a key's or grant's catalog edit
+(`key.catalogs_changed`, `key.catalog_granted`, `key.catalog_ungranted`),
+which can name catalogs of teams the owner does not own (an every-catalog
+admin and the CLI still read them; the export is the same view); and `teams` lists only the owner's own
 team. For an owner the `actor` filter never matches an operator's entry and
 the `target` filter never matches a hidden person or credential, so neither
 reveals who operator staff are. A deleted user reads as `deleted user #N`

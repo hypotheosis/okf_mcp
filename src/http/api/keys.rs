@@ -1556,6 +1556,73 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_admin_edits_a_grants_catalogs_by_id_and_the_next_request_sees_it() {
+        use crate::store::oauth::testing::{insert_client, insert_grant};
+
+        let test = app().await;
+        let root = stored(&test, "root", Access::Admin, Grants::All).await;
+        let client = insert_client(
+            test.app.accounts().executor(),
+            "https://client.example.com/client.json",
+            "Example Client",
+            Utc::now(),
+        )
+        .await;
+        let grant = insert_grant(
+            test.app.accounts().executor(),
+            &client,
+            Access::Read,
+            &["main"],
+            Utc::now(),
+        )
+        .await;
+        let granted = format!("/api/v1/keys/{grant}/catalogs/other");
+        let removed = format!("/api/v1/keys/{grant}/catalogs/main");
+
+        let (add, added) = crate::invalidate::testing::applied(&test.app, async {
+            send(&test, "PUT", &granted, Some(&root.key), None).await
+        })
+        .await;
+        let reach = test.app.find_grant(&grant).await.unwrap().expect("live");
+        let (remove, _) = crate::invalidate::testing::applied(&test.app, async {
+            send(&test, "DELETE", &removed, Some(&root.key), None).await
+        })
+        .await;
+        let after = test.app.find_grant(&grant).await.unwrap().expect("live");
+
+        assert_eq!(add.as_u16(), 200, "{added}");
+        assert_eq!(added["kind"], "oauth");
+        assert!(reach.level("other").is_some() && reach.level("main").is_some());
+        assert_eq!(remove.as_u16(), 200);
+        assert!(after.level("main").is_none() && after.level("other").is_some());
+        let audited = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "key.catalog_granted",
+        )
+        .await;
+        assert_eq!(audited.len(), 1);
+        assert_eq!(audited[0].target_kind, "grant");
+        assert_eq!(
+            audited[0].details,
+            json!({
+                "catalog": "other",
+                "before": [{"catalog": "main", "access": "read"}],
+                "after": [{"catalog": "main", "access": "read"},
+                          {"catalog": "other", "access": "read"}],
+            })
+        );
+        let removed_entries = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "key.catalog_ungranted",
+        )
+        .await;
+        assert_eq!(
+            removed_entries[0].details["after"],
+            json!([{"catalog": "other", "access": "read"}])
+        );
+    }
+
+    #[tokio::test]
     async fn the_key_list_shows_each_catalogs_level_expiry_and_who_issued_it() {
         let test = app().await;
         let keys = keys(&test).await;

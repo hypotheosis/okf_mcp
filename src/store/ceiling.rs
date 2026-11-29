@@ -32,6 +32,41 @@ use crate::store::users;
 /// have there: `Read` or `Write`, never `Admin`.
 pub type Ceiling = BTreeMap<String, Access>;
 
+/// Refuses levels above the ceiling (the ceiling never holds `admin`, so
+/// an admin level is always refused).
+///
+/// # Arguments
+/// * `levels` - what the key asks for.
+/// * `ceiling` - the user's ceiling.
+///
+/// # Errors
+/// [`OkfError::LimitExceeded`] with `limit: "ceiling"`, naming the first
+/// catalog that is outside it or above its level.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) fn within_ceiling(
+    levels: &BTreeMap<String, Access>,
+    ceiling: &Ceiling,
+) -> Result<(), OkfError> {
+    for (catalog, &wanted) in levels {
+        match ceiling.get(catalog) {
+            Some(&allowed) if wanted <= allowed => {}
+            Some(&allowed) => {
+                return Err(OkfError::LimitExceeded {
+                    limit: "ceiling",
+                    reason: format!("your access to {catalog} is at most {}", allowed.as_str()),
+                })
+            }
+            None => {
+                return Err(OkfError::LimitExceeded {
+                    limit: "ceiling",
+                    reason: format!("{catalog} is not among the catalogs you may use"),
+                })
+            }
+        }
+    }
+    Ok(())
+}
+
 /// What members of a catalog's owning team may reach through self-issued
 /// credentials.
 // `clap::ValueEnum` parses `--access none|read|write`; `serde::Deserialize`

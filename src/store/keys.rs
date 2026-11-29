@@ -11,6 +11,7 @@ use crate::invalidate::{invalidate, Invalidation};
 use crate::store::audit::{self, Action, AuditActor, Entry, Target};
 use crate::store::catalogs::{self, is_unique_violation};
 use crate::store::decode_column;
+use crate::store::oauth::grant_edit;
 use crate::store::users;
 
 /// What a key may do. Each level includes the ones before it, so the
@@ -1691,6 +1692,7 @@ async fn grant_with(
     .await?;
     let catalog = catalogs::find(&mut *tx, catalog).await?;
     require_named_grants(&mut tx, &id).await?;
+    let before = grant_edit::current_levels(&mut tx, &id).await?;
     let inserted = sqlx::query(
         "INSERT INTO key_catalogs (key_id, catalog_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
     )
@@ -1703,6 +1705,7 @@ async fn grant_with(
     }
     let teams = audit::catalog_teams(&mut tx, catalog.id).await?;
     let target = key_target(&mut tx, &id).await?;
+    let after = grant_edit::current_levels(&mut tx, &id).await?;
     audit::record(
         &mut tx,
         audit,
@@ -1711,7 +1714,11 @@ async fn grant_with(
             target,
             person: None,
             teams: &teams,
-            details: serde_json::json!({"catalog": catalog.name}),
+            details: serde_json::json!({
+                "catalog": catalog.name,
+                "before": grant_edit::levels_json(&before),
+                "after": grant_edit::levels_json(&after),
+            }),
         },
         now,
     )
@@ -1807,6 +1814,7 @@ async fn ungrant_with(
     .await?;
     let catalog = catalogs::find(&mut *tx, catalog).await?;
     require_named_grants(&mut tx, &id).await?;
+    let before = grant_edit::current_levels(&mut tx, &id).await?;
     let deleted = sqlx::query("DELETE FROM key_catalogs WHERE key_id = $1 AND catalog_id = $2")
         .bind(&id)
         .bind(catalog.id)
@@ -1824,6 +1832,7 @@ async fn ungrant_with(
     }
     let teams = audit::catalog_teams(&mut tx, catalog.id).await?;
     let target = key_target(&mut tx, &id).await?;
+    let after = grant_edit::current_levels(&mut tx, &id).await?;
     audit::record(
         &mut tx,
         audit,
@@ -1832,7 +1841,11 @@ async fn ungrant_with(
             target,
             person: None,
             teams: &teams,
-            details: serde_json::json!({"catalog": catalog.name}),
+            details: serde_json::json!({
+                "catalog": catalog.name,
+                "before": grant_edit::levels_json(&before),
+                "after": grant_edit::levels_json(&after),
+            }),
         },
         now,
     )

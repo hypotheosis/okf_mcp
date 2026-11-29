@@ -11,6 +11,8 @@
 #   fmt      just fmt                     5m   (no lock)
 #   lint     just lint                    30m
 #   test     just test                    75m  (nextest and doctests twice: OKF_TEST_STORE=same, then =separate)
+#            Before it, when the change touches a release_paths file (below), it runs the
+#            release suite (just test-release, no lock, #1135); a failure there fails the gate.
 #   test-ui  just test-ui                 60m
 #   narrow   cargo test <args...>         15m  (no lock; for iterating)
 #   dylint   just dylint                  45m  (the first run builds the lint library)
@@ -97,6 +99,76 @@ case "$gate" in
     *) echo "gate.sh: unknown gate '$gate'" >&2; exit 2 ;;
 esac
 
+# The files the release suite (scripts/test_release.py, `just test-release`)
+# reads or runs, as git pathspecs: the one list the docs point to (#1135). The
+# suite copies the justfile, release.toml, scripts/release.py,
+# scripts/release-prepare.sh, scripts/release-ship.sh and docs/operations.md into
+# a fixture repository, reads the package version from Cargo.toml to rewrite the
+# copied guide, and runs the justfile's recipes there. It stubs
+# scripts/test-pg.sh, scripts/test-redis.sh and scripts/check-js.sh, so changes
+# to those files cannot break it (a change to how the justfile calls them can,
+# and that is the justfile).
+release_paths=(
+    justfile
+    release.toml
+    Cargo.toml
+    docs/operations.md
+    'scripts/release*'
+    scripts/test_release.py
+)
+
+# release_suite_needed: succeeds when the release suite must run before `test`.
+# It fails closed: when the repository root or the merge base with origin/main
+# cannot be found, git cannot list the changes, or a git call does not answer
+# within AGENTIC_CALL_TIMEOUT (60 s each), it says so and runs the suite. Every
+# git call is bounded and captured to files (agentic_git, #1191): a bare
+# `$(git ...)` would hang gate.sh on a stalled filesystem before any bounded step
+# started. Sets release_reason to the line gate.sh prints.
+release_suite_needed() {
+    local top base changed untracked status=0
+    # The pathspecs are relative to the repository root, whatever the caller's
+    # directory (just finds the justfile from a subdirectory too).
+    top=$(agentic_git rev-parse --show-toplevel 2>/dev/null) || status=$?
+    if [ "$status" != 0 ] || [ -z "$top" ]; then
+        release_git_failed "$status" "find the repository root"
+        return 0
+    fi
+    base=$(agentic_git merge-base HEAD origin/main 2>/dev/null) || status=$?
+    if [ "$status" != 0 ] || [ -z "$base" ]; then
+        if [ "$status" = 124 ]; then
+            release_git_failed "$status" "find the merge base"
+        else
+            release_reason="no merge base with origin/main, so running it to be safe"
+        fi
+        return 0
+    fi
+    # Committed, staged and unstaged changes against the merge base, then new files.
+    changed=$(agentic_git -C "$top" diff --name-only "$base" -- "${release_paths[@]}" 2>/dev/null) || status=$?
+    if [ "$status" = 0 ]; then
+        untracked=$(agentic_git -C "$top" ls-files --others --exclude-standard -- "${release_paths[@]}" 2>/dev/null) || status=$?
+    fi
+    if [ "$status" != 0 ]; then
+        release_git_failed "$status" "list the changes"
+        return 0
+    fi
+    if [ -n "$changed$untracked" ]; then
+        release_reason="the change touches $(printf '%s\n%s\n' "$changed" "$untracked" | sed '/^$/d' | head -n 1)"
+        return 0
+    fi
+    release_reason="no justfile, Cargo.toml, release or operations guide change against origin/main"
+    return 1
+}
+
+# release_git_failed <status> <what>: release_reason for a git call that failed
+# (status 124: it did not answer in time).
+release_git_failed() {
+    if [ "$1" = 124 ]; then
+        release_reason="git did not answer in time to $2, so running it to be safe"
+    else
+        release_reason="git could not $2, so running it to be safe"
+    fi
+}
+
 # A new worktree has no cargo build dir, so its first build compiles every
 # dependency. If a seeding command is installed (AGENTIC_SEED_CMD, default
 # `cargo-warm`: a machine-local tool, not part of this repository), gates that
@@ -119,16 +191,20 @@ case "$gate" in
         ;;
 esac
 
-# A limit such as 90, 90s, 30m or 2h, in seconds.
-case "$limit" in
-    *[0-9]s | *[0-9]) unit=1 ;;
-    *[0-9]m) unit=60 ;;
-    *[0-9]h) unit=3600 ;;
-    *) echo "gate.sh: bad limit '$limit' (use N, Ns, Nm or Nh)" >&2; exit 2 ;;
-esac
-number=${limit%[smh]}
-[[ "$number" =~ ^[0-9]+$ ]] || { echo "gate.sh: bad limit '$limit'" >&2; exit 2; }
-limit_s=$((number * unit))
+# limit_seconds <limit>: a limit such as 90, 90s, 30m or 2h, in seconds.
+limit_seconds() {
+    local unit number
+    case "$1" in
+        *[0-9]s | *[0-9]) unit=1 ;;
+        *[0-9]m) unit=60 ;;
+        *[0-9]h) unit=3600 ;;
+        *) echo "gate.sh: bad limit '$1' (use N, Ns, Nm or Nh)" >&2; exit 2 ;;
+    esac
+    number=${1%[smh]}
+    [[ "$number" =~ ^[0-9]+$ ]] || { echo "gate.sh: bad limit '$1'" >&2; exit 2; }
+    echo $((number * unit))
+}
+limit_s=$(limit_seconds "$limit")
 
 # lib.sh's agentic_run_bounded runs the gate in its own process group and
 # empties that group on every exit; the grace period here is the gate's.
@@ -152,6 +228,26 @@ print_timing() {
     done
     echo "$line (exit $1)" >&2
 }
+# The release suite before `test` (#1135), in seconds and without the lock, so a
+# broken release tool fails before the 75-minute run. It is bounded by the
+# release gate's own limit, and its failure is the gate's failure.
+if [ "$gate" = test ]; then
+    if release_suite_needed; then
+        echo "gate.sh: running the release suite before test: $release_reason" >&2
+        release_limit_s=$(limit_seconds "${AGENTIC_TIMEOUT_RELEASE:-5m}")
+        release_status=0
+        agentic_run_bounded "$release_limit_s" just test-release || release_status=$?
+        if [ "$release_status" != 0 ]; then
+            echo "gate.sh: the release suite failed (exit $release_status), so test did not run" >&2
+            [ "$release_status" != 137 ] || release_status=124
+            print_timing "$release_status"
+            exit "$release_status"
+        fi
+        echo "gate.sh: the release suite passed" >&2
+    else
+        echo "gate.sh: skipping the release suite: $release_reason" >&2
+    fi
+fi
 if [ "$locked" = 1 ]; then
     # gate.sh holds the lock itself, on fd 9, from before the gate starts until
     # its process group is empty, cleanup included. The gate never inherits

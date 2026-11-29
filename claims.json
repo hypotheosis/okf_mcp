@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3042,
+  "next_claim_seq": 3061,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "e1f52b91bae171f57f2cfe1d8e2931230d5ecdc20f5827157c55c8b5b413bab9"
+    "mac": "40989173b32d4f6cff5f48d4a2594c83d7bd415310264bd04e4387543390345e"
   },
-  "next_evidence_seq": 5259,
+  "next_evidence_seq": 5297,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "bd8e9a000c291b491da75b1e62c4d72970332b55f88976c1c7f896161d1b4fb3"
+    "mac": "0295d2a3d31cd7f90f6454e5641e50963eb5564966f5904a8561d8331cf60b37"
   },
   "claims": [
     {
@@ -215807,7 +215807,9 @@
         "from-issue:953"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Replaced by a narrowed parent (issue #1196): inline code spans that close on a later line are still read per line by prose_lines/mask_links, as in okf.py; follow-up.",
+        "retired_at": "2026-11-29T15:28:42.183375497Z"
       },
       "evidence": [
         {
@@ -215820,6 +215822,54 @@
           "seal": {
             "by": "server",
             "mac": "c6433f9ddeac724288da08b414f3f754d835d9c722983ef065a6149ad12cf5b4"
+          }
+        },
+        {
+          "id": "EVD-5277",
+          "kind": "analysis",
+          "locator": "children of CLM-2428",
+          "summary": "At HEAD the replay.rs/moves.rs bullet helpers are fixed (see CLM-2437 and CLM-3042 audits), but CLM-2437 stays refuted for a narrower reason: links.rs prose_lines/mask_links still matches link syntax per line and misses tilde fences. Other children were not re-audited in this pass.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T14:59:35.343761817Z",
+          "seal": {
+            "by": "server",
+            "mac": "a074e59d81fad4160982a2312c799fb82728cf21ccd7795d1784495183c64734"
+          }
+        },
+        {
+          "id": "EVD-5284",
+          "kind": "analysis",
+          "locator": "children of CLM-2428",
+          "summary": "CLM-2437 remains refuted, now only for multi-line inline code spans read per line by prose_lines/mask_links; fenced, tilde, unclosed and indented blocks are handled everywhere. Other children not re-audited.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T15:17:53.449118143Z",
+          "seal": {
+            "by": "server",
+            "mac": "60dff1a2df353880cc921e6813b5e222d1d3d5c00aecb37c7e7aeb21d36564d8"
+          }
+        },
+        {
+          "id": "EVD-5289",
+          "kind": "analysis",
+          "locator": "children of CLM-2428",
+          "summary": "The wording covers inline code spans and fenced or indented blocks for 'the other LINK/SLUG_LINK users'. At 56a34aa3 two exceptions remain in prose_lines/mask_links: a link inside an inline code span that closes on a later line, and the first line of an indented code block (EVD-5285). Fenced blocks hold everywhere. CLM-3058, the replacement child, is refuted for the indented case.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T15:20:41.795464549Z",
+          "seal": {
+            "by": "server",
+            "mac": "469416b1ea2e97ba220d73a14127bf610d0fc25a32eedfa374f78249a2bc9e14"
+          }
+        },
+        {
+          "id": "EVD-5294",
+          "kind": "analysis",
+          "locator": "children of CLM-2428",
+          "summary": "At 7bbb9d11 fenced and indented blocks are ignored by every non-test link user (CLM-3058 supported on probes). The multi-line inline code span case in prose_lines/mask_links still reads a link (probe [1,2,3]), contradicting the parent's 'inline code spans' wording. Other #953 children were not re-audited.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T15:28:07.632022820Z",
+          "seal": {
+            "by": "server",
+            "mac": "82603dd80b79e9d4a144877104d578e94b53b2c1d646df57a98bf3f064bed293"
           }
         }
       ],
@@ -215836,13 +215886,65 @@
             "by": "server",
             "mac": "2ea8e29f677b810dbeb051a5542045552f19084c2c66cc21e075f443bbb7d7d7"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Child CLM-2437 remains refuted (narrower: prose_lines/mask_links tilde fences). Fix: resolve CLM-2437 as noted in its verdict, then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5277"
+          ],
+          "recorded_at": "2026-11-29T15:00:00.180446049Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc8e07f4666c23463fe550f20230d667793aa7c41b178a1b9c376bf4e14c0263"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Child CLM-2437 remains refuted, narrowly, for multi-line inline code spans in prose_lines/mask_links. Fix: resolve CLM-2437 as in its verdict, then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5284"
+          ],
+          "recorded_at": "2026-11-29T15:18:04.683933015Z",
+          "seal": {
+            "by": "server",
+            "mac": "375586dc83b71d2f9a8ac5a1eaa4df00dd07fcfd21617dca8980e4d4ebd766bc"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "As worded (inline code spans and fenced or indented blocks, for all other LINK/SLUG_LINK users) it cannot hold: prose_lines/mask_links reads a link in a multi-line inline code span and on the first line of an indented block. Narrowing that makes it hold: either fix the doc_lines first-line flag and restrict the statement to fenced and indented code blocks plus single-line code spans (multi-line spans scoped out, as okf.py), or fix both gaps. Fix: fix doc_lines for indented blocks and add the prose_lines test, then re-audit CLM-3058 and this claim with the narrowing stated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5289"
+          ],
+          "recorded_at": "2026-11-29T15:20:45.943416351Z",
+          "seal": {
+            "by": "server",
+            "mac": "a81058c01d5b28e88eb8667794199383a490ecb91d8688eee762fb0a23ae52d0"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "As worded it names inline code spans, and prose_lines/mask_links still reads a link inside a span that closes on a later line. Fix: either narrow the statement to fenced and indented code blocks and single-line inline code spans (multi-line spans scoped out, as in okf.py, tracked as a follow-up), or have prose_lines mask the body with CodeRanges::mask and add a multi-line-span test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5294"
+          ],
+          "recorded_at": "2026-11-29T15:28:17.772897362Z",
+          "seal": {
+            "by": "server",
+            "mac": "e216c7885d5529fa33e0d780ec9d74ccf7c377258cb91989e129e13e9f0b2788"
+          }
         }
       ],
       "created_at": "2026-11-28T03:49:56.126540413Z",
-      "updated_at": "2026-11-28T03:51:24.488894675Z",
+      "updated_at": "2026-11-29T15:28:42.183375497Z",
       "seal": {
         "by": "server",
-        "mac": "dcb7db454277001121b387868af4439b148a9a2bc6c0569af2484bce2cc6260f"
+        "mac": "36bc0ca5a3b9eac578ff2c4fcfee21bdeaaa47635a3af9c7671b9591666f5d8c"
       }
     },
     {
@@ -216543,7 +216645,9 @@
         "from-issue:953"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Too broad as written: after #1196 every caller is block-aware, but prose_lines/mask_links still read a code span that closes on a later line per line (as okf.py does). Replaced by a claim limited to fenced and indented code blocks.",
+        "retired_at": "2026-11-29T15:18:51.549743662Z"
       },
       "evidence": [
         {
@@ -216589,6 +216693,50 @@
             "by": "server",
             "mac": "83be5cbbc39156145766fd8de173f6f5941f15e0e290c85f69a36eba83375153"
           }
+        },
+        {
+          "id": "EVD-5275",
+          "kind": "analysis",
+          "locator": "git grep -nE 'find_links\\(|link_lines\\(|doc_lines\\(' src (non-test) at 79c69e4e; probe in scratch copy",
+          "summary": "At HEAD the replay.rs and moves.rs callers are fixed: listing_line, first_raw_listing, leading_link_to, rewrite_raw_listing_text and relinked_bullet read whole-document code ranges; lists_target is whole-text; parses_to_a_path runs only on a stored op line. One caller remains outside the code-aware path: links.rs:564 mask_links, fed by prose_lines (links.rs:539-570), which tracks only backtick fences. A probe shows prose_lines(\\\"~~~\\\\nsee [Time](time.md) here\\\\n~~~\\\") keeps the tilde-fenced line as prose and mask_links runs find_links on it.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/links.rs",
+              "lines": {
+                "start": 535,
+                "end": 570
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:34.982382663Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0f1eccd52ff075b7b3ab47cf96342fad1af69544921e6bf15f128983cf44e23"
+          }
+        },
+        {
+          "id": "EVD-5282",
+          "kind": "analysis",
+          "locator": "git grep -nE 'find_links\\\\(|mask_links|doc_lines\\\\(' src at 56a34aa3; probe in scratch copy",
+          "summary": "Every fenced-block gap is closed: replay.rs/moves.rs helpers and prose_lines/mask_links all take code blocks from doc_lines; remaining non-test single-line callers are parses_to_a_path (stored op line) and mask_links. mask_links still reads link syntax per line, so a link inside an inline code span that closes on a later line is still matched (probe output line 2 kept as prose). Fenced, tilde, unclosed and indented blocks hold; only multi-line inline spans remain.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/links.rs",
+              "lines": {
+                "start": 536,
+                "end": 570
+              },
+              "commit": "56a34aa39d890d92cce02a697185a5b87fa4ec51"
+            }
+          },
+          "recorded_at": "2026-11-29T15:17:53.118871848Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b9a4bc92f963bd5e845042a7d3a66c79679a537891eb184bb077a2023242798"
+          }
         }
       ],
       "verdicts": [
@@ -216604,13 +216752,39 @@
             "by": "server",
             "mac": "11ffa877a0cf3d7384517add7b8f1cb12c671fc747123ccf32a75decb06a86d5"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The replay.rs and moves.rs holes that refuted it before are closed at HEAD, but the universal statement still fails for one caller: links.rs prose_lines/mask_links matches link syntax per line and treats a tilde-fenced block as prose. It may stay in the ledger only if narrowed to the bullet helpers. Fix: make prose_lines skip lines in code blocks via doc_lines (or CodeRanges) with a tilde-fence test, or narrow the statement to the replay.rs/moves.rs bullet helpers and file a follow-up for prose_lines.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5275"
+          ],
+          "recorded_at": "2026-11-29T14:59:59.824538537Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad1bad30a8d1c288b530da997ac1bc320937832a9cd1cdb9e30f128ecd7e45bb"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "All fenced and indented block cases hold at HEAD, but the universal wording (\"no caller ... on raw text outside the code-aware path\") still fails for prose_lines/mask_links on multi-line inline code spans. Fix: apply the whole-body code mask in prose_lines (CodeRanges::mask) with a multi-line-span test, or narrow this statement to fenced and indented code blocks and file a follow-up for multi-line spans.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5282"
+          ],
+          "recorded_at": "2026-11-29T15:18:04.349209914Z",
+          "seal": {
+            "by": "server",
+            "mac": "20b5c9d9b98a688bd9f5acb6074edbce82a78b79e25d043fd2da5b0a053ab915"
+          }
         }
       ],
       "created_at": "2026-11-28T03:49:56.126540413Z",
-      "updated_at": "2026-11-28T03:51:07.550507868Z",
+      "updated_at": "2026-11-29T15:18:51.549743662Z",
       "seal": {
         "by": "server",
-        "mac": "fa3499ae7b3100f28addeeacaa0a64e1c1365ab6e1d9819703a74708e7a3456c"
+        "mac": "2dd2baf2b10c7f0930f77ca4fcdc3557e7ef53312dee1a1d94f0264ff46f0065"
       }
     },
     {
@@ -264479,6 +264653,1641 @@
       "seal": {
         "by": "server",
         "mac": "4568437dc80eb751410fe38cea6b3962e41323d6791ce7bfcc609463dad41445"
+      }
+    },
+    {
+      "id": "CLM-3042",
+      "statement": "Issue #1196 is delivered: the bullet-line link helpers mirrored from okf.py (leading_link_to, the legacy raw-bullet scan, relinked_bullet) no longer read links inside fenced code blocks",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1196",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/ops/replay.rs",
+        "src/okf/ops/moves.rs",
+        "src/okf/markdown.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded by a narrowed parent that names the multi-line-span exception in prose_lines/mask_links as out of scope.",
+        "retired_at": "2026-11-29T15:18:51.384200249Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5276",
+          "kind": "analysis",
+          "locator": "children of CLM-3042",
+          "summary": "Behavior children CLM-3043, 3044, 3045 hold and are tested by CLM-3048-3050; reuse, divergence note, parity, join_hint and parses_to_a_path statements hold. CLM-3051 (the caller inventory, mask_links described as document-aware) is refuted: prose_lines/mask_links in links.rs is single-line and ignores tilde fences. So the issue's owner requirement that no caller matches link syntax on raw text outside the code-aware path is not fully met or accurately described.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T14:59:35.162866859Z",
+          "seal": {
+            "by": "server",
+            "mac": "4439021b45d07dcc6203cd1bfc953408b6c2c4ec006d2c505cd0f6eb804e9bea"
+          }
+        },
+        {
+          "id": "EVD-5283",
+          "kind": "analysis",
+          "locator": "children of CLM-3042",
+          "summary": "Behavior, tests, reuse, divergence note, parity goldens, join_hint, parses_to_a_path, prose_lines and changelog children are supported at 56a34aa3. Child CLM-3051 (the 'every caller is whole-text or document-aware' statement) is still refuted for mask_links and multi-line inline code spans, a gap outside the issue's fenced-block scope; the issue's fenced-bullet behavior itself holds.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T15:17:53.282806886Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4192953a6343ee3804e1788e56806b57a651b3f71c5ad1825d23c4cfa616780"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Child CLM-3051 (caller inventory) is refuted, so the owner requirement that no caller matches link syntax outside the code-aware path is not met or accurately described. Fix: resolve CLM-3051 (fix prose_lines for tilde fences or correct the inventory) and re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5276"
+          ],
+          "recorded_at": "2026-11-29T15:00:00.001639160Z",
+          "seal": {
+            "by": "server",
+            "mac": "c557e195ca73ba386c3a302d8c822dca8a5196c741e6076bf276071973f39219"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Fenced-bullet behavior is delivered, but child CLM-3051 is still refuted for multi-line inline code spans. Fix: resolve CLM-3051 (reword or fix prose_lines) and re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5283"
+          ],
+          "recorded_at": "2026-11-29T15:18:04.513027711Z",
+          "seal": {
+            "by": "server",
+            "mac": "1bd7ce13af9a59e7a827791b55e60d12bb19720f74d57a2eede4ea3508c437af"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:18:51.384200249Z",
+      "seal": {
+        "by": "server",
+        "mac": "05af89b4965a7e2819bba231f738c1169d7f5432bd54236efb744b11c6e7d817"
+      }
+    },
+    {
+      "id": "CLM-3043",
+      "statement": "leading_link_to (reached via set_listing_summary_text) does not treat a bullet inside a fenced code block as a listing, because it takes its links from the whole-document doc_lines",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1196: leading_link_to must not treat a bullet inside a fenced code block as a listing",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/okf/ops/replay.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5259",
+          "kind": "inspection",
+          "locator": "src/okf/ops/replay.rs:839-890 (leading_link_to, set_listing_summary_text); src/okf/markdown.rs:285-318 (doc_lines)",
+          "summary": "set_listing_summary_text iterates doc_lines(text) and leading_link_to takes doc.links, which come from links_in_masked over the whole-document mask; lines inside a fenced block have every link masked, so next()? returns None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/replay.rs",
+              "lines": {
+                "start": 839,
+                "end": 890
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:57:50.971522077Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bbfcfc0d68bf05b1b16de15b647ccd0170a1702090ba46abd8e33e3c3e6a349"
+          }
+        },
+        {
+          "id": "EVD-5265",
+          "kind": "test",
+          "locator": "cargo test --lib -- fenced code_span (scratch copy of HEAD): okf::ops::replay::tests::set_listing_summary_text_skips_a_fenced_example_bullet",
+          "summary": "14 passed, 0 failed. The test (replay.rs:2278-2305) asserts for backtick, tilde and unclosed fences that only the real bullet's summary becomes New. (equals text.replace(\\\"- real\\\",\\\"- New.\\\")) and a fenced-only index returns None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/replay.rs",
+              "lines": {
+                "start": 2278,
+                "end": 2305
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:24.449110018Z",
+          "seal": {
+            "by": "server",
+            "mac": "acffd09ca53b574574baca1a434c3702b694de512d2935c4d86c7c6e703ab3e9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code takes links from whole-document masked lines and the test passes for backtick, tilde, unclosed fences.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5259",
+            "EVD-5265"
+          ],
+          "recorded_at": "2026-11-29T14:59:57.714830089Z",
+          "seal": {
+            "by": "server",
+            "mac": "5595def534e58012b26814f0bd0f5e5aa2b324fe2041c9a921b788fd5f52eab6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:07.499495645Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb145ca102a80b0fa5f2c0de38c10f77395d4b3c925ad8f52bdde8b0c319ca7f"
+      }
+    },
+    {
+      "id": "CLM-3044",
+      "statement": "The legacy raw-bullet scan (first_raw_listing) skips a bullet inside a fenced code block, and rewrite_raw_listing_text rewrites/removes the first equal line outside a code block",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1196: legacy raw-bullet scan near listing_line must not treat a fenced bullet as a listing",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/okf/ops/replay.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5260",
+          "kind": "inspection",
+          "locator": "src/okf/ops/replay.rs:589-625 (first_raw_listing), 672-690 (rewrite_raw_listing_text)",
+          "summary": "first_raw_listing filters doc_lines on is_bullet && !in_code_block and uses doc.links; rewrite_raw_listing_text locates the line with doc_lines(text).position(text == line && !in_code_block).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/replay.rs",
+              "lines": {
+                "start": 589,
+                "end": 690
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:57:51.256704160Z",
+          "seal": {
+            "by": "server",
+            "mac": "8da997a39cc79a87a7043102bc061bb0f0565c786294d5db1e4ad455dd0b9f1d"
+          }
+        },
+        {
+          "id": "EVD-5266",
+          "kind": "test",
+          "locator": "cargo test --lib -- fenced code_span: okf::ops::replay::tests::a_fenced_raw_bullet_is_no_raw_listing_and_the_real_one_still_is",
+          "summary": "Passed (14 passed, 0 failed in scratch copy). Test (replay.rs:2308-2336) asserts first_raw_listing returns the fixed rewrite for the real bullet after a fenced identical one, rewrite_raw_listing_text leaves exactly one bullet, and fenced-only or unclosed-only text gives None for first_raw_listing, lists_raw_target and the rewrite.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/replay.rs",
+              "lines": {
+                "start": 2308,
+                "end": 2337
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:24.623706562Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad3d84b894add3c29209ab2fd7b9401b18240fdd9386c368a8e68e9d368f3dc3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code filters !in_code_block in both functions; test asserts scan and rewrite behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5260",
+            "EVD-5266"
+          ],
+          "recorded_at": "2026-11-29T14:59:57.891837651Z",
+          "seal": {
+            "by": "server",
+            "mac": "f12995582ebe13f54bb65b4728f6f2ac4d1b0130e83628ba7dd9b053c6879914"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:07.671278915Z",
+      "seal": {
+        "by": "server",
+        "mac": "e08fcf0942eb3302b556b152a9c6588357c76d6258efda3dd4d818531ababe20"
+      }
+    },
+    {
+      "id": "CLM-3045",
+      "statement": "relinked_bullet (move_concept) rewrites only links found with the whole old index's code ranges, so a fenced bullet is left untouched and the real listing is carried and rewritten",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1196: relinked_bullet must not rewrite a fenced bullet",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/okf/ops/moves.rs",
+        "src/okf/ops/replay.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5261",
+          "kind": "inspection",
+          "locator": "src/okf/ops/moves.rs:90-115,144-185; src/okf/ops/replay.rs:790-830 (unlist_listing)",
+          "summary": "move_concept uses unlist_listing, which finds the bullet via listing_line (link_lines, code-masked) and returns that line's whole-document links; relinked_bullet loops over unlisted.links instead of find_links(bullet). Fenced bullets have no links so listing_line cannot pick them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/moves.rs",
+              "lines": {
+                "start": 144,
+                "end": 185
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:57:51.559776796Z",
+          "seal": {
+            "by": "server",
+            "mac": "59b32dbad26d48bd05b920f3066a94dce1792b34a67e0f9df0274b24fe6f2220"
+          }
+        },
+        {
+          "id": "EVD-5267",
+          "kind": "test",
+          "locator": "cargo test --lib -- fenced code_span: okf::ops::moves::tests::a_move_leaves_a_fenced_example_bullet_and_carries_the_real_one, a_carried_listing_keeps_a_link_inside_a_code_span_that_closes_on_a_later_line",
+          "summary": "Both passed. First asserts old index keeps the fenced example byte for byte and the new index gets the real bullet with clock.md; second asserts a link inside a multi-line code span of the carried bullet is not rewritten.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/moves.rs",
+              "lines": {
+                "start": 607,
+                "end": 658
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:24.795724228Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ae0e346267b4ab305b9e7e6853e430e006c72520b5ee1aee7abd032ad523a01"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "relinked_bullet uses links from the whole index; both move tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5261",
+            "EVD-5267"
+          ],
+          "recorded_at": "2026-11-29T14:59:58.073825133Z",
+          "seal": {
+            "by": "server",
+            "mac": "28bce8cde4a2826ae2aa4ffdd79599459e49a2ca4274e02223bd9800cde603ce"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:07.844099007Z",
+      "seal": {
+        "by": "server",
+        "mac": "421bacb492ab3ede28ecdb19ce2c19712a277404235a1933636bb8f6b03af8cf"
+      }
+    },
+    {
+      "id": "CLM-3046",
+      "statement": "The fix reuses the whole-document CodeRanges from #1195 (via link_lines/doc_lines) and adds no new fence parser",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1196: reuse link_lines/CodeRanges rather than a new fence parser",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/okf/markdown.rs",
+        "src/okf/ops/replay.rs",
+        "src/okf/ops/moves.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5262",
+          "kind": "analysis",
+          "locator": "src/okf/markdown.rs:285-318; git diff origin/main..HEAD",
+          "summary": "doc_lines builds CodeRanges::of(text) and uses its mask and block ranges (block flag); the diff adds no new FENCE regex or fence loop; replay.rs and moves.rs only call doc_lines/link_lines. Only FENCE regex (markdown.rs:100) pre-exists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/markdown.rs",
+              "lines": {
+                "start": 285,
+                "end": 318
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:57:51.838385337Z",
+          "seal": {
+            "by": "server",
+            "mac": "c705dc284b837eb87aa41634b3ec77011deedaccd7eab8bfd3806fd99acb953e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "doc_lines is built on CodeRanges; no new fence parsing in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5262"
+          ],
+          "recorded_at": "2026-11-29T14:59:58.251896160Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9a10f5f07f6772562e1f3c12e808562351915a69e15ad0370a9df14171b1b8a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:08.013077561Z",
+      "seal": {
+        "by": "server",
+        "mac": "f7eb63ddecd4816c05a74a9793495ccacfea6ccba02d5f642615b90e59537299"
+      }
+    },
+    {
+      "id": "CLM-3047",
+      "statement": "Code comments state that okf.py (frozen since the 2026-11-06 cutover) may diverge from the Rust side on fenced bullets",
+      "kind": "documentation",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1196: decide and note in code that okf.py may diverge",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/okf/markdown.rs",
+        "src/okf/ops/moves.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5263",
+          "kind": "inspection",
+          "locator": "src/okf/markdown.rs:270-284 (doc_lines doc comment); src/okf/ops/moves.rs:144-153",
+          "summary": "doc_lines doc says okf.py has no code-block notion, is frozen since the 2026-11-06 cutover, and the Rust side diverges (issue #1196); relinked_bullet doc repeats the divergence note.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/markdown.rs",
+              "lines": {
+                "start": 270,
+                "end": 284
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:57:52.094621291Z",
+          "seal": {
+            "by": "server",
+            "mac": "0827fdfb541493280c5d042a9832ac48d5d1f561fc100bfbab49bffd543e1a02"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Divergence is noted in doc_lines and relinked_bullet doc comments.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5263"
+          ],
+          "recorded_at": "2026-11-29T14:59:58.423110890Z",
+          "seal": {
+            "by": "server",
+            "mac": "822a5a48501d7b335d2d876e6d8d0cf2fc818a9c5ea37c1aeef24b4f26e64675"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:08.183657678Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e62750cc5badc04a604cfd3595f21eaaa976d0131e179290e4f696c6398dacb"
+      }
+    },
+    {
+      "id": "CLM-3048",
+      "statement": "A replay test shows a fenced example bullet is not a listing while the real bullet next to it is (backtick, tilde and unclosed fences)",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1196 tests: replay fenced example bullet not a listing, real one is; tilde and unclosed fences",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/okf/ops/replay.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5268",
+          "kind": "test",
+          "locator": "cargo test --lib -- fenced code_span: set_listing_summary_text_skips_a_fenced_example_bullet",
+          "summary": "Passed. Cases: backtick fence before, tilde fence before (with - bullet), unclosed fence after the real bullet; asserts exact output text so only the real bullet changes; plus fenced-only gives None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/replay.rs",
+              "lines": {
+                "start": 2278,
+                "end": 2305
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:24.969129370Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc60147a773acbd7ff05b919e528740d77761077289d57a29fa716ec387513a8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test exists, passes, and asserts exact outputs for all three fence kinds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5268"
+          ],
+          "recorded_at": "2026-11-29T14:59:58.592288364Z",
+          "seal": {
+            "by": "server",
+            "mac": "db03d933e09986a04980078211d57d000b3376c62437114b1637beb295cfe11e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:08.353342673Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e800963b79374cbc16e96411f0f12da765afd163bc74059fde2c32a61eaafa9"
+      }
+    },
+    {
+      "id": "CLM-3049",
+      "statement": "A moves test shows move_concept leaves a fenced example bullet untouched and carries and rewrites the real one (backtick and tilde fences)",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1196 tests: moves leaves a fenced bullet untouched and rewrites the real one",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/okf/ops/moves.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5269",
+          "kind": "test",
+          "locator": "cargo test --lib -- fenced code_span: okf::ops::moves::tests::a_move_leaves_a_fenced_example_bullet_and_carries_the_real_one",
+          "summary": "Passed. Loops over backtick and tilde fences; asserts old index text equals the original minus only the real bullet (fenced example intact) and the new index holds `* [Time](clock.md) - real`. The fenced example precedes the real bullet, so a fence-blind scan would have taken the example.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/moves.rs",
+              "lines": {
+                "start": 607,
+                "end": 634
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:25.141416239Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4ebf9328cb07c2f041561d113a77368d0be9d869d972e64aa34f7e3ae81bf9b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test exists, passes, fenced example precedes real bullet so it discriminates.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5269"
+          ],
+          "recorded_at": "2026-11-29T14:59:58.767249248Z",
+          "seal": {
+            "by": "server",
+            "mac": "67d7a7206711a583d7a02a1f7a2007a25e2124641302fa5ead82374d350d271a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:08.521816926Z",
+      "seal": {
+        "by": "server",
+        "mac": "4ef74abe58ef79ac809cdca2c7c7e4ce1369d0c046a61180c6362b44fe64fd93"
+      }
+    },
+    {
+      "id": "CLM-3050",
+      "statement": "A test shows the legacy raw-bullet scan skips a fenced bullet (backtick, tilde, unclosed) while still finding the real one, and the rewrite takes the real line",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1196 tests: legacy raw-bullet scan skips a fenced bullet",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/okf/ops/replay.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5270",
+          "kind": "test",
+          "locator": "cargo test --lib -- fenced code_span: a_fenced_raw_bullet_is_no_raw_listing_and_the_real_one_still_is",
+          "summary": "Passed; covers backtick, tilde and unclosed fences with a real identical bullet after (or before, for unclosed) the fenced one, asserting fixed text found and exactly one bullet left after rewrite; fenced-only inputs give None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/replay.rs",
+              "lines": {
+                "start": 2308,
+                "end": 2337
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:25.314346236Z",
+          "seal": {
+            "by": "server",
+            "mac": "4064af81834bb8f73533fefcd125f563e32245aec3cafc2075a322b838ed799e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test exists, passes, covers backtick, tilde, unclosed, scan and rewrite.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5270"
+          ],
+          "recorded_at": "2026-11-29T14:59:58.942488525Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f120996f26d5af15a8a010cd6ce5e657de3f2a36518ee8cbd2e8e1e058e0939"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:08.689372786Z",
+      "seal": {
+        "by": "server",
+        "mac": "926cbf14617fe8ce623608b124d243a894d116634613dc571d26f6f18317dd3e"
+      }
+    },
+    {
+      "id": "CLM-3051",
+      "statement": "PR statement: every non-test find_links caller under src/ is whole-text or document-aware (lists_target, mask_links, first_raw_listing, leading_link_to, relinked_bullet)",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR draft: \"every non-test `find_links` caller under src/ is whole-text or document-aware (lists_target replay.rs, mask_links links.rs, first_raw_listing, leading_link_to, relinked_bullet)\"",
+      "derived_from": [
+        "CLM-3042"
+      ],
+      "artifacts": [
+        "src/okf/analysis/links.rs",
+        "src/okf/ops/replay.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded by a narrower statement: mask_links runs only from prose_lines; a code span closing on a later line stays out of scope (follow-up).",
+        "retired_at": "2026-11-29T15:18:37.367864454Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5274",
+          "kind": "test",
+          "locator": "scratch copy of HEAD, probe test calling prose_lines(\\\"~~~\\\\nsee [Time](time.md) here\\\\n~~~\\\\n\\\") in src/okf/analysis/links.rs",
+          "summary": "Output: [(1,\\\"~~~\\\",..),(2,\\\"see   here\\\",\\\"see [Time](time.md) here\\\"),(3,\\\"~~~\\\",..),(4,..)]. prose_lines tracks only a backtick fence (links.rs:543, py_lstrip starts_with \\\"```\\\"); a tilde-fenced line is kept as prose and mask_links runs find_links on that single line, matching link syntax inside a fenced block outside the CodeRanges path. So mask_links is not whole-text or document-aware.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/links.rs",
+              "lines": {
+                "start": 535,
+                "end": 570
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:26.010107805Z",
+          "seal": {
+            "by": "server",
+            "mac": "43b3ce075c75702a84dc65448ca775250b171fa7c4dc9ae0ed20737b021217ea"
+          }
+        },
+        {
+          "id": "EVD-5281",
+          "kind": "test",
+          "locator": "scratch copy of HEAD 56a34aa3, probe prose_lines(\\\"a `x\\\\nsee Time server [Time](time.md) y` b\\\\n\\\"); git grep mask_links src",
+          "summary": "Fenced and tilde blocks are fixed (prose_lines now uses doc_lines in_code_block; mask_links is called only from prose_lines, links.rs:552). But line 2 of the probe, inside an inline code span that closes on a later line, comes back as prose with its text intact ('see Time server   y` b'), so mask_links still runs find_links on that single line and treats the link as a link outside the whole-document span ranges. The draft says every non-test find_links caller is whole-text or document-aware, which is not true of mask_links for multi-line code spans.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/links.rs",
+              "lines": {
+                "start": 536,
+                "end": 570
+              },
+              "commit": "56a34aa39d890d92cce02a697185a5b87fa4ec51"
+            }
+          },
+          "recorded_at": "2026-11-29T15:17:52.948385256Z",
+          "seal": {
+            "by": "server",
+            "mac": "104d1c20e4992be3ff5299709289025b8fa54446b12ba234dda41d0aca5ffac7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "mask_links is not whole-text or document-aware: it runs find_links per line from prose_lines, whose fence tracking is backtick only; the probe shows a tilde-fenced line reaches it. Fix: either reword the PR inventory to say mask_links (links.rs:564) is per-line with its own backtick-only fence tracking mirroring okf.py prose_lines, and file a follow-up, or make prose_lines take its skipped lines from doc_lines(...).in_code_block and add a tilde-fence test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5274"
+          ],
+          "recorded_at": "2026-11-29T14:59:59.635999900Z",
+          "seal": {
+            "by": "server",
+            "mac": "7482bc45c030e527561cfeb6dd6b37a5bca2fe010cd10359cd9dd30bc7e7747d"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Block fences are fixed, but mask_links still matches links per line, so a link inside an inline code span closing on a later line is still read; the statement says every caller is whole-text or document-aware. Fix: reword the PR line to say mask_links runs only from prose_lines, which is block-aware via doc_lines, and that a code span closing on a later line is still read per line (as okf.py), with a follow-up issue; or mask prose_lines' text with CodeRanges::mask over the body and add a multi-line-span test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5281"
+          ],
+          "recorded_at": "2026-11-29T15:18:04.175209519Z",
+          "seal": {
+            "by": "server",
+            "mac": "230c272920a50ae5d464a378b812ce9ee83e58b0f9eedb0e0373f65fbadc558d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:18:37.367864454Z",
+      "seal": {
+        "by": "server",
+        "mac": "6de474b7c00d2c297b577a528ac51748d4dae0a25e6c17b808b6cfb4b16ad261"
+      }
+    },
+    {
+      "id": "CLM-3052",
+      "statement": "PR statement: the only remaining single-line find_links caller is parses_to_a_path (replay.rs), which parses a stored op line with no document and only runs for a line first_raw_listing already chose outside code",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR draft: \"one single-line caller remains: `parses_to_a_path` (replay.rs) ... only runs for a line `first_raw_listing` already chose outside code\"",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/okf/ops/replay.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5264",
+          "kind": "analysis",
+          "locator": "src/okf/ops/replay.rs:629-646 (parses_to_a_path); git grep -n parses_to_a_path src",
+          "summary": "parses_to_a_path(line, index) calls find_links(line) on a single line with no document. I checked its callers next.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/replay.rs",
+              "lines": {
+                "start": 629,
+                "end": 646
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:57:52.365747576Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d5f4bb79e979c5afdad941c83fddec8a8ae32d66ef7f10578e7304e2f631a23"
+          }
+        },
+        {
+          "id": "EVD-5271",
+          "kind": "analysis",
+          "locator": "src/okf/ops/replay.rs:318-330; src/okf/ops/log_index.rs:843-875",
+          "summary": "Only caller of parses_to_a_path is the replay of ReplayOp::RewriteRawListing, which holds a stored line with no document; the op is recorded by log_index.rs:843 from first_raw_listing (which now skips code blocks), so the stored line comes from outside code. Also git grep shows no other single-line find_links caller outside tests/mask_links (see CLM-3051 evidence).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/replay.rs",
+              "lines": {
+                "start": 318,
+                "end": 330
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:25.487127021Z",
+          "seal": {
+            "by": "server",
+            "mac": "842cdedb597134af03970a75779fdc21556f6e19518d8aaedb95a0c2d678d714"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Single caller at replay.rs:324 acts on a stored op line recorded from first_raw_listing, which skips code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5271"
+          ],
+          "recorded_at": "2026-11-29T14:59:59.116249695Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a8151c3e66261e6d177eb60f7aea6cc6d18255170c279fdedec323bb5b0fe5d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:08.859808463Z",
+      "seal": {
+        "by": "server",
+        "mac": "ca17cd806c522dd2695fbc2f1994f1993a5446fa43238632cb199c76dfdd8c91"
+      }
+    },
+    {
+      "id": "CLM-3053",
+      "statement": "PR statement: parity goldens (tests/parity.rs, tests/golden) hold no fenced bullet in an index, so the okf.py divergence affects no parity case",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR draft: \"Parity goldens hold no fenced bullet.\"",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "tests/parity.rs",
+        "tests/golden/ops.json"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5272",
+          "kind": "analysis",
+          "locator": "git grep -nE '```|~~~' tests/parity.rs tests/parity/ tests/golden/ops.json",
+          "summary": "Fences appear only in tests/golden/ops.json lines 186, 188, 200, which embed concept files analysis/hub.md, analysis/lead.md and infra/time-server.md, not an index.md; tests/parity.rs and tests/parity/ops_script.json hold none. No index fixture with a fenced bullet.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "~~~|```",
+              "scope": [
+                "tests/parity",
+                "tests/parity.rs"
+              ],
+              "hits": 0,
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:25.663640885Z",
+          "seal": {
+            "by": "server",
+            "mac": "1968f48a9248077acdf665c95c2db1baa61e6c4d06d12507bdf024bf74ed9d12"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No parity or golden index fixture contains a fence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5272"
+          ],
+          "recorded_at": "2026-11-29T14:59:59.289337513Z",
+          "seal": {
+            "by": "server",
+            "mac": "79c8e4225f6a0fe056db8a2d2e89e3c6491c545762633034665c5ce74d9d9e93"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:09.027327113Z",
+      "seal": {
+        "by": "server",
+        "mac": "64774b618d5682508e8c72dd829a108fc0dead2bde2bb532d16b4e46fbf4ceb6"
+      }
+    },
+    {
+      "id": "CLM-3054",
+      "statement": "PR statement: src/mcp/mod.rs join_hint got #[tracing::instrument] and nothing else changed there",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: \"join_hint got #[tracing::instrument] because main's dylint gate was red on it.\"",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5273",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src/mcp/mod.rs",
+          "summary": "The only hunk adds one line `#[tracing::instrument(level = \"trace\", skip_all)]` above fn join_hint.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 630,
+                "end": 640
+              },
+              "commit": "79c69e4e54bd149fe1bc110183d68edecb08e044"
+            }
+          },
+          "recorded_at": "2026-11-29T14:59:25.836508671Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbed87a66535e5b8c086e69f1c7127e8f9b5890f07e917ce6310d5ed172f6c13"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff for that file is exactly the one attribute line.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5273"
+          ],
+          "recorded_at": "2026-11-29T14:59:59.468142692Z",
+          "seal": {
+            "by": "server",
+            "mac": "b94ab13ec34bc53947e45a2d10f5f08351244dde6fe6fc0adc5da19443366b80"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:57:33.661284250Z",
+      "updated_at": "2026-11-29T15:22:09.193615811Z",
+      "seal": {
+        "by": "server",
+        "mac": "9a78065d00283e0a424f5d6df98111fdfc64981dd109a46fb6c3c4b6cb772627"
+      }
+    },
+    {
+      "id": "CLM-3055",
+      "statement": "PR statement: prose_lines (links.rs, the only caller of mask_links) takes its code blocks from doc_lines, so tilde fences, unclosed fences and indented blocks are skipped",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: \"`prose_lines` (the only caller of `mask_links`) now takes code blocks from `doc_lines`, so tilde fences, unclosed fences and indented blocks are skipped\"",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "src/okf/analysis/links.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5278",
+          "kind": "test",
+          "locator": "src/okf/analysis/links.rs:539-560; cargo test --lib -- links:: fenced (scratch copy of HEAD 56a34aa3): 27 passed, 0 failed",
+          "summary": "prose_lines iterates doc_lines(body) and skips doc.in_code_block. prose_lines_skip_tilde_and_unclosed_fences asserts a tilde fence yields only lines 4,5 and an unclosed fence yields only line 1. Indented-block skipping follows from CodeRanges but has no prose_lines test of its own (markdown.rs tests cover indented blocks in find_links).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/links.rs",
+              "lines": {
+                "start": 536,
+                "end": 560
+              },
+              "commit": "56a34aa39d890d92cce02a697185a5b87fa4ec51"
+            }
+          },
+          "recorded_at": "2026-11-29T15:15:31.188052709Z",
+          "seal": {
+            "by": "server",
+            "mac": "1070eaab77f30064e3bdefcbe8160569758305b373d55eb6f3367800134e5aec"
+          }
+        },
+        {
+          "id": "EVD-5288",
+          "kind": "test",
+          "locator": "scratch copy of HEAD 56a34aa3, probe prose_lines(\\\"prose\\\\n\\\\n    see [Time](time.md) here\\\\n    second\\\\n\\\\nafter\\\\n\\\")",
+          "summary": "Returns lines [1,2,3,5,6,7]: the first line of the indented block (3) is kept as prose, only later lines (4) are skipped. So indented blocks are not fully skipped; my earlier supported verdict assumed they were without a probe.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/markdown.rs",
+              "lines": {
+                "start": 285,
+                "end": 318
+              },
+              "commit": "56a34aa39d890d92cce02a697185a5b87fa4ec51"
+            }
+          },
+          "recorded_at": "2026-11-29T15:20:32.355301773Z",
+          "seal": {
+            "by": "server",
+            "mac": "be822da6d29a5cb2d477e18fac48a4c518b206885c18612270517d68f6d1bb2b"
+          }
+        },
+        {
+          "id": "EVD-5290",
+          "kind": "test",
+          "locator": "scratch copy of HEAD 7bbb9d11: cargo test --lib -- links:: fenced code_span (37 passed, 0 failed) incl. prose_lines_skip_every_line_of_an_indented_block; probes prose_lines on 4-space and tab indented blocks",
+          "summary": "Probe on a two-line 4-space indented block returns lines [1,2,5,6,7] (both block lines 3,4 skipped); tab-indented block returns [1,2,4,5,6] (line 3 skipped). Tilde and unclosed fence tests pass. A list-item continuation indented under a bullet stays prose, as CommonMark reads it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/markdown.rs",
+              "lines": {
+                "start": 285,
+                "end": 320
+              },
+              "commit": "7bbb9d11e9292566cc5be614c45c7590b2d2e32f"
+            }
+          },
+          "recorded_at": "2026-11-29T15:28:06.940458057Z",
+          "seal": {
+            "by": "server",
+            "mac": "f438d5056a82c82a4346477b6947844c66a25805719b46fcb16498f5f8de3fd5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code uses doc_lines in_code_block; tilde and unclosed tested and passing; indented follows from the shared CodeRanges (untested here, noted).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5278"
+          ],
+          "recorded_at": "2026-11-29T15:15:35.095923486Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5cb9d28de2348fddef6b0ea1b4c5abaede25405c71a5670946c5f342efeb648"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Tilde and unclosed fences are skipped (tested), but the first line of an indented code block is not: doc_lines flags a line only if block.start <= line_start and the indented block's range starts after the indent. Fix: in doc_lines flag a line when the block overlaps it (block.start < line_end), or compare block.start against line_start plus the line's leading whitespace, and add a prose_lines test with an indented block whose first line holds a link.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5288"
+          ],
+          "recorded_at": "2026-11-29T15:20:41.308701828Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b9f287dd464e37eda9ce3b7b75e6e5b557d2f4c3d2dc9c47ff24ff8851cfbb2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Probes and the new tests show tilde, unclosed, space-indented and tab-indented blocks are skipped entirely.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5290"
+          ],
+          "recorded_at": "2026-11-29T15:28:17.044310639Z",
+          "seal": {
+            "by": "server",
+            "mac": "60ea05b2afd41d71cf3646ed41c1cb13a26e6a8e8cfa13c00821a3860983c72b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T15:13:02.664962460Z",
+      "updated_at": "2026-11-29T15:28:17.044310639Z",
+      "seal": {
+        "by": "server",
+        "mac": "57da9da732f7128001e25bcac7468fed91810c163a903b3b05e401382aef9036"
+      }
+    },
+    {
+      "id": "CLM-3056",
+      "statement": "The changelog note says the audit found a fourth single-line caller, prose_lines/mask_links, which now takes code blocks from doc_lines (tilde, unclosed, indented skipped), and this matches the code",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261129T150500Z-issue-1196-bullet-links-fenced.md added paragraph",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "changelog/20261129T150500Z-issue-1196-bullet-links-fenced.md"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5279",
+          "kind": "inspection",
+          "locator": "changelog/20261129T150500Z-issue-1196-bullet-links-fenced.md:18-21 vs src/okf/analysis/links.rs:539-560",
+          "summary": "The added paragraph says prose_lines/mask_links tracked backtick fences only and now take code blocks from doc_lines (tilde, unclosed, indented skipped); the code and the pre-change diff agree.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T150500Z-issue-1196-bullet-links-fenced.md",
+              "lines": {
+                "start": 17,
+                "end": 21
+              },
+              "commit": "56a34aa39d890d92cce02a697185a5b87fa4ec51"
+            }
+          },
+          "recorded_at": "2026-11-29T15:15:31.361130376Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b4783d91e6ce62101af9de4a7070f4aea178c3cec6729bc0d122cf56081b0a7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Note matches code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5279"
+          ],
+          "recorded_at": "2026-11-29T15:15:34.928700977Z",
+          "seal": {
+            "by": "server",
+            "mac": "c81180b9776fcdbee08981b6ffc34761ca374e1450ba068580546f82182e4f7e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T15:13:02.664962460Z",
+      "updated_at": "2026-11-29T15:22:09.539786087Z",
+      "seal": {
+        "by": "server",
+        "mac": "e8a79e514b65888e69f146797fc58a3226fb62bf39e838ce43529b36a14232b9"
+      }
+    },
+    {
+      "id": "CLM-3057",
+      "statement": "Skipping indented code blocks in prose_lines changes no okf.py parity golden under tests/golden or tests/parity",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Implementer request: judge whether the indented-block skip risks the parity goldens",
+      "derived_from": [
+        "CLM-3058"
+      ],
+      "artifacts": [
+        "tests/parity.rs",
+        "tests/golden",
+        "src/okf/analysis/links.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5280",
+          "kind": "test",
+          "locator": "cargo test --test it parity:: (scratch copy of HEAD 56a34aa3): 16 passed, 0 failed, 7 ignored (live, need okf.py)",
+          "summary": "parity::analysis_matches_golden (runs links_report with mentions=true through prose_lines, tests/parity.rs:295), ops_match_golden, markdown_matches_golden and the rest pass. The corpus has indented lines in fences.md (20,22) and footnotes.md (10, 'indented after a blank line') yet no golden changed. Not run: the 7 live tests, which need okf.py and could differ on a real catalog (OKF_PARITY_CATALOG) for indented or tilde-fenced text containing a name mention; those are code the Rust side now deliberately treats as non-prose.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/parity.rs",
+              "lines": {
+                "start": 285,
+                "end": 300
+              },
+              "commit": "56a34aa39d890d92cce02a697185a5b87fa4ec51"
+            }
+          },
+          "recorded_at": "2026-11-29T15:17:52.777149751Z",
+          "seal": {
+            "by": "server",
+            "mac": "880fbad7bf2ee978809f2dd513319ddb0ab38ffc78c658b5342455b466f2c0a2"
+          }
+        },
+        {
+          "id": "EVD-5293",
+          "kind": "test",
+          "locator": "cargo test --test it parity:: (scratch copy of HEAD 7bbb9d11): 16 passed, 0 failed, 7 ignored",
+          "summary": "Golden parity tests pass at the new HEAD, including analysis_matches_golden (links with mentions through prose_lines). The 7 live okf.py parity tests are ignored and were NOT run (no okf.py here), so live parity against okf.py, and against a real catalog via OKF_PARITY_CATALOG, is unverified; prose_lines now deliberately diverges from okf.py for tilde, unclosed and indented blocks.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/parity.rs",
+              "lines": {
+                "start": 285,
+                "end": 300
+              },
+              "commit": "7bbb9d11e9292566cc5be614c45c7590b2d2e32f"
+            }
+          },
+          "recorded_at": "2026-11-29T15:28:07.462462162Z",
+          "seal": {
+            "by": "server",
+            "mac": "62f9697db4a6714accb6eb9dc10a62903af7b4496e781913174d3a7fc80755cd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Golden parity tests, including the links analysis with mentions, pass unchanged. Live okf.py tests were not run (no okf.py), so real-catalog parity on indented text is unchecked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5280"
+          ],
+          "recorded_at": "2026-11-29T15:18:04.012922277Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c197eb007f8e0df1dfd877e7e1d622c32320fd2cbd70c87622a82699a24cd85"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Golden parity tests pass unchanged at the new HEAD. Live okf.py parity is unrun, so the claim is supported for the goldens only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5293"
+          ],
+          "recorded_at": "2026-11-29T15:28:17.587734367Z",
+          "seal": {
+            "by": "server",
+            "mac": "17811ef9ba311923ea9af7d39f34f502b498a43cdc1841522c4e3eae415eeaed"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T15:13:02.664962460Z",
+      "updated_at": "2026-11-29T15:28:17.587734367Z",
+      "seal": {
+        "by": "server",
+        "mac": "d4363f2b1a533ce068bea02b2b27c7e4faa9d9a3712c7a22ae1b9a3c1ea70f3c"
+      }
+    },
+    {
+      "id": "CLM-3058",
+      "statement": "No non-test caller under src/ matches link syntax on a line inside a fenced (backtick or tilde, closed or unclosed) or indented code block: every caller takes its links or its code-block state from the whole document (link_lines, doc_lines, whole-text find_links), except parses_to_a_path, which only parses a stored op line already chosen outside code",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1196 and the #953 owner requirement (CLM-2437), narrowed to code blocks",
+      "derived_from": [
+        "CLM-2428"
+      ],
+      "artifacts": [
+        "src/okf/ops/replay.rs",
+        "src/okf/ops/moves.rs",
+        "src/okf/markdown.rs",
+        "src/okf/analysis/links.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5285",
+          "kind": "test",
+          "locator": "scratch copy of HEAD 56a34aa3, probe prose_lines(\\\"prose\\\\n\\\\n    see [Time](time.md) here\\\\n    second\\\\n\\\\nafter\\\\n\\\"); src/okf/markdown.rs:285-318 (doc_lines), 160-196 (CodeRanges::of)",
+          "summary": "Probe returns lines [1,2,3,5,6,7]: line 4 (second line of the indented block) is skipped but line 3, the first line of the indented block with the link, is kept as prose and mask_links matches the link on it. Cause: doc_lines sets in_code_block only when block.start <= line_start, and pulldown-cmark's range for an indented code block starts after the indent, so the block's first line is not flagged. Fenced blocks (backtick, tilde, unclosed) are fine, as is every replay.rs/moves.rs helper, since a bullet never starts with indentation.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/markdown.rs",
+              "lines": {
+                "start": 285,
+                "end": 318
+              },
+              "commit": "56a34aa39d890d92cce02a697185a5b87fa4ec51"
+            }
+          },
+          "recorded_at": "2026-11-29T15:20:24.894111540Z",
+          "seal": {
+            "by": "server",
+            "mac": "96661097d0cad4cef9431e3d1a350434809ce7f316538263181e772f7f4eaf3f"
+          }
+        },
+        {
+          "id": "EVD-5286",
+          "kind": "analysis",
+          "locator": "git grep -nE 'find_links\\\\(' src (non-test) at 56a34aa3",
+          "summary": "Non-test callers: lists_target (replay.rs:399, whole text), parses_to_a_path (replay.rs:645, stored op line), mask_links (links.rs:564, only from prose_lines), plus markdown.rs internals; replay.rs/moves.rs helpers use doc_lines/link_lines; SLUG_LINK and LINK are used only inside markdown.rs on masked text. For fenced blocks (backtick, tilde, unclosed) all hold; tests passed (27 lib tests, 16 parity tests).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "find_links\\(",
+              "scope": [
+                "src/okf/analysis/links.rs",
+                "src/okf/ops/moves.rs",
+                "src/okf/ops/replay.rs"
+              ],
+              "hits": 4,
+              "commit": "56a34aa39d890d92cce02a697185a5b87fa4ec51"
+            }
+          },
+          "recorded_at": "2026-11-29T15:20:25.067683538Z",
+          "seal": {
+            "by": "server",
+            "mac": "72827c7b48f97ee4a5799537c81ddcaec50dc5b1b48fe4c9f0d3ffa2bd94a20f"
+          }
+        },
+        {
+          "id": "EVD-5291",
+          "kind": "test",
+          "locator": "scratch copy of HEAD 7bbb9d11: probes prose_lines (indented, tab-indented, tilde and unclosed tests); git grep -nE 'find_links\\\\(' src non-test",
+          "summary": "Indented first-line gap closed: probe [1,2,5,6,7] and the new test pass. Fenced (backtick, tilde, closed, unclosed) pass. Non-test find_links callers are lists_target (whole text), parses_to_a_path (stored op line), mask_links (only via prose_lines, now block-aware), and doc_lines/link_lines users in replay.rs/moves.rs; LINK and SLUG_LINK are used only in markdown.rs on masked text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/links.rs",
+              "lines": {
+                "start": 536,
+                "end": 560
+              },
+              "commit": "7bbb9d11e9292566cc5be614c45c7590b2d2e32f"
+            }
+          },
+          "recorded_at": "2026-11-29T15:28:07.116520600Z",
+          "seal": {
+            "by": "server",
+            "mac": "f40a936651694c4acb2bb4cf5a92c8721f2a9d518517ea71c07e5cbbf8712d3f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Holds for fenced blocks (backtick, tilde, closed or unclosed) and for every replay.rs/moves.rs helper, but not for indented blocks: prose_lines keeps the first line of an indented code block as prose and mask_links matches a link on it. Fix: make doc_lines flag a line whose block starts after its leading whitespace (block.start < line_end) with an indented-block test in prose_lines, or narrow the claim to fenced code blocks.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5285"
+          ],
+          "recorded_at": "2026-11-29T15:20:41.471791708Z",
+          "seal": {
+            "by": "server",
+            "mac": "26e93978c75e19ac4fc2778f3013fc997e5631295dbe54b8594aa621df57e5f5"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Fenced and indented cases pass by probe and test; caller grep shows every non-test caller whole-text, doc-aware or the stored-op exception.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5291"
+          ],
+          "recorded_at": "2026-11-29T15:28:17.231933012Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5ba018ccc1b6988f24acdbc2c87c9796eca627facf7e3b33efc8906f72bf4cd"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T15:18:51.714517793Z",
+      "updated_at": "2026-11-29T15:28:17.231933012Z",
+      "seal": {
+        "by": "server",
+        "mac": "1c778607c56fe89ecadde4bd1891ffc3fd786caf88272562ecf93bf60277bd7d"
+      }
+    },
+    {
+      "id": "CLM-3059",
+      "statement": "PR statement: every non-test find_links caller under src/ is whole-text or block-aware; the one known remaining gap is that prose_lines (the only caller of mask_links) reads a link inside an inline code span that closes on a later line, as okf.py does, left as a follow-up",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR #1196 draft caller inventory",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/analysis/links.rs",
+        "src/okf/ops/replay.rs"
+      ],
+      "tags": [
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5287",
+          "kind": "test",
+          "locator": "scratch copy of HEAD 56a34aa3: probes prose_lines on a multi-line span (confirms the named gap) and on an indented block (finds a second one)",
+          "summary": "The named gap is real (multi-line inline span line kept as prose). A second, unnamed gap exists: the first line of an indented code block is kept as prose by prose_lines (lines [1,2,3,5,6,7] for a two-line indented block), so mask_links still matches a link there. The PR says this multi-line span is the one known remaining gap and that prose_lines skips indented blocks (CLM-3055), which overstates.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/links.rs",
+              "lines": {
+                "start": 536,
+                "end": 560
+              },
+              "commit": "56a34aa39d890d92cce02a697185a5b87fa4ec51"
+            }
+          },
+          "recorded_at": "2026-11-29T15:20:28.608621487Z",
+          "seal": {
+            "by": "server",
+            "mac": "981bbe4e8d108e53e4f05393289941b6bb765a6096f31149285b090e5c76972a"
+          }
+        },
+        {
+          "id": "EVD-5292",
+          "kind": "test",
+          "locator": "scratch copy of HEAD 7bbb9d11: probe prose_lines(\\\"a `x\\\\nsee Time server [Time](time.md) y` b\\\\n\\\") returns [1,2,3]",
+          "summary": "Line 2, inside an inline code span closing on a later line, is still kept as prose and read per line by mask_links: exactly the one gap the statement names. Block cases (fenced, tilde, unclosed, indented, tab) are all skipped, so no other remaining gap found by grep or probe; all other non-test find_links callers are whole-text or block-aware.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/links.rs",
+              "lines": {
+                "start": 536,
+                "end": 570
+              },
+              "commit": "7bbb9d11e9292566cc5be614c45c7590b2d2e32f"
+            }
+          },
+          "recorded_at": "2026-11-29T15:28:07.289044149Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c640fdc7ffff809fd390e5fe0b6727d99b756d1d62e8270dab7cb8b9543bb1f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The multi-line-span gap is real, but it is not the only one: the first line of an indented code block is also read by prose_lines/mask_links. Fix: fix the doc_lines indented-block first-line flag, then the multi-line span is the one remaining gap and this statement holds; or list both gaps in the Scoped out section.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5287"
+          ],
+          "recorded_at": "2026-11-29T15:20:41.633455772Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef1ad0856aa6b3a20b73cc1549535d86839004b8d23688e3d4f8bab25128aede"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The multi-line-span gap is confirmed and no other gap found.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5292"
+          ],
+          "recorded_at": "2026-11-29T15:28:17.418121169Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffd687abc1a147efa12cad5d78c280ef9956a9ed3d866fc8bcb4e8776c91d1d0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T15:18:51.878819531Z",
+      "updated_at": "2026-11-29T15:28:17.418121169Z",
+      "seal": {
+        "by": "server",
+        "mac": "88ce36b73534f4e98b50afd937933147794e8f654f77c3ead31cf1974149c09d"
+      }
+    },
+    {
+      "id": "CLM-3060",
+      "statement": "Link syntax inside fenced or indented code blocks, and inside inline code spans that close on the same line, is not treated as a link by find_links, lint, the link graph, backlinks, relink and the other LINK/SLUG_LINK users; a code span that closes on a later line is still read by prose_lines/mask_links, as in okf.py (follow-up)",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #953 (replaces CLM-2428, narrowed after #1196)",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/markdown.rs",
+        "src/okf/analysis/links.rs",
+        "src/okf/ops/replay.rs",
+        "src/okf/ops/moves.rs",
+        "src/okf/ops/relink.rs"
+      ],
+      "tags": [
+        "from-issue:953",
+        "from-issue:1196"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5295",
+          "kind": "analysis",
+          "locator": "per-file grep of non-test find_links/link_lines/doc_lines/LINK/SLUG_LINK/slugify users at HEAD 7bbb9d11 (files read: snapshot.rs:590-610, relink.rs:150-165 and 305-320, delete.rs:128-142, replay.rs, links.rs:540-570, markdown.rs:259-360 and 545-560)",
+          "summary": "Every non-test user: snapshot.rs:595 links_of (link_lines, feeds lint, link graph, backlinks via doc.links()); relink.rs:157 rewrite and :313 unlink (link_lines); delete.rs:136 (link_lines); markdown.rs find_links (CodeRanges mask), slugify (CodeRanges mask, :552), LINK and SLUG_LINK used only in markdown.rs on masked bytes; render.rs:177 slugify; replay.rs lists_target (find_links whole text), first_raw_listing/rewrite_raw_listing_text/set_listing_summary_text/listing_line/unlist_listing (doc_lines/link_lines), parses_to_a_path (single stored op line, runs only on a line first_raw_listing chose outside code); links.rs prose_lines/mask_links (doc_lines, block-aware, CODE_SPAN per line). No other regex matches link syntax. Only prose_lines/mask_links reads multi-line-span links, as stated in the claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/snapshot.rs",
+              "lines": {
+                "start": 591,
+                "end": 600
+              },
+              "commit": "7bbb9d11e9292566cc5be614c45c7590b2d2e32f"
+            }
+          },
+          "recorded_at": "2026-11-29T15:30:13.527508642Z",
+          "seal": {
+            "by": "server",
+            "mac": "967a8165e8c9bbe78f269f19f0aa51c9240241056f8e30c54c0b458c0ae377d1"
+          }
+        },
+        {
+          "id": "EVD-5296",
+          "kind": "test",
+          "locator": "cargo test --lib -- code fenced indented snapshot:: relink:: delete:: lint:: (scratch copy of HEAD 7bbb9d11): 170 passed, 0 failed",
+          "summary": "Includes markdown::a_link_in_a_fenced_block_is_not_found, a_link_in_an_indented_code_block_is_not_found, a_link_in_a_code_span_is_not_found, slugify_keeps_a_link_written_as_code_literal, lint::a_link_written_as_code_is_not_a_broken_link, relink::relink_leaves_code_spans_and_blocks_untouched and unlink_leaves_code_spans_and_blocks_untouched, links::unlinked_mentions_skip_code_and_report_the_first_name and the prose_lines tilde, unclosed and indented tests. Probe still shows the multi-line span line kept by prose_lines (the carved-out exception).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/lint.rs",
+              "lines": {
+                "start": 700,
+                "end": 730
+              },
+              "commit": "7bbb9d11e9292566cc5be614c45c7590b2d2e32f"
+            }
+          },
+          "recorded_at": "2026-11-29T15:30:13.713798350Z",
+          "seal": {
+            "by": "server",
+            "mac": "9452f594a7ded7569f9bd3ac4fb806eadf68ce1c318facf6ea3075cfaee61c5c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each non-test link user was checked directly: all take code ranges from the whole document except the stored-op line in parses_to_a_path, and the one carved-out exception (multi-line span in prose_lines) is stated in the claim and confirmed by probe. Tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5295",
+            "EVD-5296"
+          ],
+          "recorded_at": "2026-11-29T15:30:17.575793267Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbfb7be33189a00c9ace9d0d74abcb6dac365fc3dd7967d95f51c315daa6ec44"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T15:28:42.355354908Z",
+      "updated_at": "2026-11-29T15:30:17.575793267Z",
+      "seal": {
+        "by": "server",
+        "mac": "5f009309fe020417c51e459a445ef144f160f77a91f41da7ce78b38b02e43283"
       }
     }
   ]

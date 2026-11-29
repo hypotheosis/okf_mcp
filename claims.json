@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3241,
+  "next_claim_seq": 3272,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "904bda83e324ca11ae6c721f800f9f9d00cf0f8ed1e52db2880a5e23d1a01fdc"
+    "mac": "fa91f941e6c1991c071b8159134457dc5f7e257710e1599fd3a81439f12f5c47"
   },
-  "next_evidence_seq": 5567,
+  "next_evidence_seq": 5617,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1f8afa3dbf515eb8d57f8d841b96897f36b5c0790ff6835477fc21f24cb79140"
+    "mac": "61a1075423298ebb557b89e2e3b3e19e7c202c6522dda8b89171f9a979fcaa87"
   },
   "claims": [
     {
@@ -280336,6 +280336,2553 @@
       "seal": {
         "by": "server",
         "mac": "bac7c8c790db97339132d815b80ce9802f6eef88d3eca5209dc1cf8480ae477e"
+      }
+    },
+    {
+      "id": "CLM-3241",
+      "statement": "Issue #946 is delivered: after commit aeeab46c no comment in src/ describes a poll loop as current behaviour (except the real timing.poll worker intervals), and each rewritten comment is factually true.",
+      "kind": "documentation",
+      "level": "system",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #946 'Doc comments still describe the removed poll loop as current'",
+      "derived_from": [],
+      "artifacts": [
+        "src/"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5590",
+          "kind": "analysis",
+          "locator": "children of CLM-3241",
+          "summary": "Every rewritten comment is true, but the requirement that no comment still presents the removed poll as current is not met (child about remaining stale poll wording is refuted: src/cli/admin.rs:7 'within one poll interval', src/mcp/maintenance/work.rs:420, src/http/api/me.rs:1695). A style child (103-column line) is also refuted.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T22:54:47.648816208Z",
+          "seal": {
+            "by": "server",
+            "mac": "bde6b8050eba5f0157f244e471a6dc58f5ec90bfed0f3b5278fe4baa3941f322"
+          }
+        },
+        {
+          "id": "EVD-5605",
+          "kind": "analysis",
+          "locator": "children of CLM-3241",
+          "summary": "Re-audit at e52a4dd9: every rewritten comment is true, but stale-poll comments remain (people.rs:3069,3080, labels_tests.rs:18, catalogs.rs:2523), and the PR body and changelog misstate scope (9 of 14 files; 'comment-only').",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T22:58:47.580158394Z",
+          "seal": {
+            "by": "server",
+            "mac": "671660ed41f3691c764505f8c71c8eb2006d3da2e402553ae89c7f5d398bf8e4"
+          }
+        },
+        {
+          "id": "EVD-5616",
+          "kind": "analysis",
+          "locator": "children of CLM-3241",
+          "summary": "At 82ee903c every active child is supported: all rewritten comments are true, no stale poll reference remains in src (full grep classified), the diff is comments plus two assertion message strings, no line exceeds 100 columns, and the PR body and changelog list the files and scope accurately.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T23:01:36.698260381Z",
+          "seal": {
+            "by": "server",
+            "mac": "85fc3331aa911c907a97d8fecb3eafe1a68a6aba4fb80bb993d4399dda7b34e0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "All 15 rewritten-comment claims and the scope, grep and changelog claims are supported, but the requirement that no comment presents the removed poll as current still fails (CLM-3262: src/cli/admin.rs:7 'within one poll interval', work.rs:420, me.rs:1695), and one added line is 103 columns (CLM-3263). Fix: reword src/cli/admin.rs:7, src/mcp/maintenance/work.rs:420 and src/http/api/me.rs:1695 to name the change feed or the applied change messages, wrap src/oauth/authorize.rs:2846 to 100 columns, then re-audit CLM-3262 and CLM-3263.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5590"
+          ],
+          "recorded_at": "2026-11-29T22:55:01.161225065Z",
+          "seal": {
+            "by": "server",
+            "mac": "8db01c26593f6286776971ee315c1e2292465391508fbf49f80bd4ba79cb2de8"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Re-audit at e52a4dd9: all rewritten comments are true, but four stale poll references remain and the PR body and changelog misstate scope. Fix: reword src/http/api/people.rs:3069 and :3080, src/http/api/labels_tests.rs:18, and the \"polled at once\" message at src/http/api/catalogs.rs:2523; list all touched files in the PR body; say 'comments plus assertion message strings' instead of 'comment-only' in the PR body and changelog line 7; then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5605"
+          ],
+          "recorded_at": "2026-11-29T22:58:53.249406137Z",
+          "seal": {
+            "by": "server",
+            "mac": "312c5fab5160759a5c1b473421584cfdc96ece8a123e9034de94e91021264429"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 82ee903c every active child claim is supported: no stale poll reference remains, rewritten comments are true, scope statement is exact.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5616"
+          ],
+          "recorded_at": "2026-11-29T23:01:45.925542713Z",
+          "seal": {
+            "by": "server",
+            "mac": "c16efc1c9767d809ab3e8de7de3f1d723b3d2166544c44dc0027d994dff06dfb"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T23:01:45.925542713Z",
+      "seal": {
+        "by": "server",
+        "mac": "c845e6e7b58ce6da75f34c66962a7b481e146b49ab5cae609a75fe3d54a43cba"
+      }
+    },
+    {
+      "id": "CLM-3242",
+      "statement": "housekeeping::prune_oauth calls oauth_clients::prune_unbound_dcr (so the comment in src/store/oauth/clients.rs naming prune_oauth as its caller is true).",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`prune_unbound_dcr`'s cut-off is passed by housekeeping's `prune_oauth`\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/store/oauth/clients.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5567",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:936-938",
+          "summary": "prune_oauth (fn at line 910) calls oauth_clients::prune_unbound_dcr, where oauth_clients is store::oauth::clients (use at line 83).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 936,
+                "end": 938
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:20.435667959Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5a43ab620468f86d3309e8251af506026d3997ba1de41bffd0448619b1a506f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Direct call in prune_oauth.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5567"
+          ],
+          "recorded_at": "2026-11-29T22:54:47.938212828Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ce68cd2abe28daf9e00077d58279b82b9bebbc08fc9b9b9d57ec4de048d2193"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:47.938212828Z",
+      "seal": {
+        "by": "server",
+        "mac": "b53bdf55f10eb23501bd6cb5db837e178a2acd3c5266738efe721d83e1565b3d"
+      }
+    },
+    {
+      "id": "CLM-3243",
+      "statement": "prune_oauth passes prune_unbound_dcr a cut-off of 24 hours before now (UNBOUND_CLIENT_HOURS = 24).",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"passed by housekeeping's `prune_oauth` as 24 hours ago\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/store/oauth/clients.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5568",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:132-133,937",
+          "summary": "The call passes now - TimeDelta::hours(UNBOUND_CLIENT_HOURS) and the constant is 24.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 932,
+                "end": 938
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:20.649306780Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd8a8c35e023f5ae390c535ed9852037d97d0957f743385163740c3d82c8965d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "UNBOUND_CLIENT_HOURS is 24 and is what prune_oauth passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5568"
+          ],
+          "recorded_at": "2026-11-29T22:54:48.217504529Z",
+          "seal": {
+            "by": "server",
+            "mac": "78620cf4e1cc2862996d3992e9d032662fba6c375ab9afbbc0886d366ad06cfd"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:48.217504529Z",
+      "seal": {
+        "by": "server",
+        "mac": "0603d368236cea7abe32df32b3ea113798416a71b9895e8f66cd34f239d1ca8c"
+      }
+    },
+    {
+      "id": "CLM-3244",
+      "statement": "store::oauth::codes::prune (imported in housekeeping as sign_in_codes) is called by housekeeping::prune_oauth, so the module doc of src/store/oauth/codes.rs that says prune is run by prune_oauth is true.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`prune` is run by housekeeping's `prune_oauth`\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/store/oauth/codes.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5569",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:83,931-934",
+          "summary": "`codes as sign_in_codes` is imported at line 83 and prune_oauth calls sign_in_codes::prune(pool, retained); store/oauth/codes.rs:4-7 module doc now says prune is run by housekeeping's prune_oauth.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 931,
+                "end": 934
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:20.846757594Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7529f09eb1344422be17f3efe02951746ac8c8517bd369b1da80d91a3fd426a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The alias sign_in_codes is store::oauth::codes; prune_oauth calls its prune.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5569"
+          ],
+          "recorded_at": "2026-11-29T22:54:48.488406845Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7c919374720a53f151e5217d54c24bd58fb8ff3021fa18e10971b9700d82248"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:48.488406845Z",
+      "seal": {
+        "by": "server",
+        "mac": "6228106e9837cb6870f5770e9fb3bd638fec8ad650547ed64299a15b500b0649"
+      }
+    },
+    {
+      "id": "CLM-3245",
+      "statement": "prune_oauth passes codes::prune a cut-off of 7 days before now (OAUTH_RETENTION_DAYS = 7).",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"which passes 7 days ago\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/store/oauth/codes.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5570",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:129-130,926,931-934",
+          "summary": "retained = now - TimeDelta::days(OAUTH_RETENTION_DAYS) with the constant 7, passed to sign_in_codes::prune.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 926,
+                "end": 934
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:21.050546394Z",
+          "seal": {
+            "by": "server",
+            "mac": "5436d4477fb8f77582ed84cc33e35d0ef07ad1dd044fa01d3c56fcc37866d0dc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "retained is 7 days and goes to codes::prune.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5570"
+          ],
+          "recorded_at": "2026-11-29T22:54:48.770066682Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ac57f26074aabfb0c2209a8fd975bfa093084957bb8885cdaff85df3f74d854"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:48.770066682Z",
+      "seal": {
+        "by": "server",
+        "mac": "fdfb51989e55609decd040af900dd2e4fc1b0248ee8d2e945cb97d804d475365"
+      }
+    },
+    {
+      "id": "CLM-3246",
+      "statement": "store::email_tokens::prune is called by housekeeping::prune_oauth.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`prune` is called by `prune_oauth`\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/store/email_tokens.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5571",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:943-946",
+          "summary": "prune_oauth calls email_tokens::prune(pool, retained); email_tokens is in the store imports at line 86.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 943,
+                "end": 946
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:21.253445041Z",
+          "seal": {
+            "by": "server",
+            "mac": "1bfcb97bb2e2fa6e00d8653439f6d239ef9ebaefecf1b630190d8e97d019da03"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Direct call in prune_oauth.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5571"
+          ],
+          "recorded_at": "2026-11-29T22:54:49.030853100Z",
+          "seal": {
+            "by": "server",
+            "mac": "1aaee344b2586aa6dfeccb94414fbc991f5028b1e836fb7fa7b2ee0fb1a49dfe"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:49.030853100Z",
+      "seal": {
+        "by": "server",
+        "mac": "ef5c63a6a1193f591279c31d7319ac885bd6cace0bb3f4d427bbfed58919b5d8"
+      }
+    },
+    {
+      "id": "CLM-3247",
+      "statement": "prune_oauth calls email_tokens::prune with a cut-off of 7 days (the retention it keeps), so 'keeps 7 days' is true.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"which keeps 7 days\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/store/email_tokens.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5572",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:926,943-946",
+          "summary": "The same `retained` (7 days) is the cut-off for email_tokens::prune, which deletes tokens that expired before it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 926,
+                "end": 946
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:21.455222163Z",
+          "seal": {
+            "by": "server",
+            "mac": "b513b0a0e7b98e15c03a79b797f4dd1454d06688a3908916cfbc3868bd5260c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Same 7-day cut-off.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5572"
+          ],
+          "recorded_at": "2026-11-29T22:54:49.324808990Z",
+          "seal": {
+            "by": "server",
+            "mac": "46d2bdd75cc7ae6d6a44491405ace526de45d8c0c8119f8a03aa342ae97386f0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:49.324808990Z",
+      "seal": {
+        "by": "server",
+        "mac": "5b4bd3736255254669c54f94c1ab6342138b6aa777a4b6fb12900b23460bba76"
+      }
+    },
+    {
+      "id": "CLM-3248",
+      "statement": "For an HTTP API request, the writing replica applies the request's own change messages to its caches (api::apply_own_writes layered on the API router, via invalidate::capturing) before the response is returned, so a key created through POST /api/v1/keys works on the next request.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the key works on the next request because the write's own change messages are applied before the answer goes out\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/http/api/keys.rs",
+        "src/http/api/mod.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5573",
+          "kind": "inspection",
+          "locator": "src/http/api/mod.rs:145-156; src/http/mod.rs:488-491",
+          "summary": "apply_own_writes runs the request inside invalidate::capturing and calls app.apply_own_writes(&written) before returning the response; it is layered on the router at http/mod.rs:488-491.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/mod.rs",
+              "lines": {
+                "start": 145,
+                "end": 156
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:21.687888144Z",
+          "seal": {
+            "by": "server",
+            "mac": "eea0a4488802349445df177ba6797272b624a6d24abbba844e5c7158759c08e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The middleware applies own writes before the response leaves; the keys.rs comment is true.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5573"
+          ],
+          "recorded_at": "2026-11-29T22:54:49.607799857Z",
+          "seal": {
+            "by": "server",
+            "mac": "88b104fd00c8417c1b454c0f2f46a245c1099f9eb749afc3e5410ae989b5865b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:49.607799857Z",
+      "seal": {
+        "by": "server",
+        "mac": "e19b52d5e789f838761d559da8b2deff8abc2cbeac1258ee511193f73cedf84b"
+      }
+    },
+    {
+      "id": "CLM-3249",
+      "statement": "Creating a key (store::keys create) queues a credential invalidation inside its transaction, so there is a change message for the middleware to apply.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the write's own change messages\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/store/keys.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5574",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:530-538",
+          "summary": "The key-creating function inserts the key and calls invalidate(&mut *tx, &[Invalidation::credential(&created.id)]) before tx.commit().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 530,
+                "end": 538
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:21.914714780Z",
+          "seal": {
+            "by": "server",
+            "mac": "c5d46431ffdbee49d5c348791e84a5963bc68ed9403251581b3077ef560e0522"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Key creation queues a credential invalidation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5574"
+          ],
+          "recorded_at": "2026-11-29T22:54:49.883677785Z",
+          "seal": {
+            "by": "server",
+            "mac": "009e588ef939e6edf0b7fe0ad9eff377b7c574e87a942e9ef1082d28e126fcd0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:49.883677785Z",
+      "seal": {
+        "by": "server",
+        "mac": "d3b9e5478db9ddf2f79e20485014d7c063a45bc4013e2d153ddf3d1eab47932b"
+      }
+    },
+    {
+      "id": "CLM-3250",
+      "statement": "In access_tests.rs, create_unlock does not apply the unlock's change message while unlock does (wraps it in invalidate::testing::applied), so '[`unlock`] without applying its change message' is true.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"\\\"without the poll\\\" is \\\"without applying its change message\\\"\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/http/api/access_tests.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5575",
+          "kind": "inspection",
+          "locator": "src/http/api/access_tests.rs:626-636",
+          "summary": "unlock() wraps create_unlock in invalidate::testing::applied (its change message applied); create_unlock just calls create_unlock_at, which applies nothing.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/access_tests.rs",
+              "lines": {
+                "start": 626,
+                "end": 636
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:22.120629739Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbf47a082cbea48fbb8ac819b29d27502e542f69aa14f84f2a9adc03e7b38261"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The contrast between unlock and create_unlock is exactly the applied wrapper.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5575"
+          ],
+          "recorded_at": "2026-11-29T22:54:50.141951846Z",
+          "seal": {
+            "by": "server",
+            "mac": "30216e3415eff4c1590128f5d9afade8487928fbdff7f4b070d8c7b320817a4a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:50.141951846Z",
+      "seal": {
+        "by": "server",
+        "mac": "81a0fdb10f77fc1a2ec1793ecedd8ddc9b235358de6ecb0bb1ac6109d012a2f0"
+      }
+    },
+    {
+      "id": "CLM-3251",
+      "statement": "In old_unlock_against_a_new_map, no catch-up runs between replace_main_for_acme and test.app.apply_reconnect(), which is called at the end, so the replaced-catalog helper's comments ('then caught up (apply_reconnect)', 'before any catch-up', 'without applying any change message') are true.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the replaced-catalog helper is caught up by `apply_reconnect`\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/http/api/access_tests.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5576",
+          "kind": "inspection",
+          "locator": "src/http/api/access_tests.rs:1160-1198",
+          "summary": "The helper replaces main and imports a document with no apply call, opens the changeset, then ends with test.app.apply_reconnect(); replace_main_for_acme (line 306 on) contains no applied/apply call.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/access_tests.rs",
+              "lines": {
+                "start": 1160,
+                "end": 1198
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:22.327814403Z",
+          "seal": {
+            "by": "server",
+            "mac": "0902df53a781fed2ecf910fc4dd2b6039e7f496547f9fa8ef22fed7e60fce15f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The helper's sequence matches its comments.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5576"
+          ],
+          "recorded_at": "2026-11-29T22:54:50.426020859Z",
+          "seal": {
+            "by": "server",
+            "mac": "086c7d60e04ddbbff7113b191b09e55d1557a4a26d836147a6a0b5f583f18297"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:50.426020859Z",
+      "seal": {
+        "by": "server",
+        "mac": "bc1f4a0bd6f3846fc084e27d46162c814e96dc0237b83a54406fb560d73d2e24"
+      }
+    },
+    {
+      "id": "CLM-3252",
+      "statement": "App::apply_reconnect marks credential and label caches stale (and catches up catalogs, store pools and settings), so the relabel helper's raw SQL label change becomes visible after it, as the authorize.rs comment says.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"label reload is an `apply_reconnect` catch-up\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs",
+        "src/app.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5577",
+          "kind": "inspection",
+          "locator": "src/app.rs:1464-1472; src/oauth/authorize.rs:2844-2864",
+          "summary": "apply_reconnect calls catch_up_catalogs, credentials.mark_all_stale, labels.mark_all_stale, stores.forget_all and reload_settings; relabel does raw UPDATEs then test.app.apply_reconnect().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 1457,
+                "end": 1472
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:22.526612072Z",
+          "seal": {
+            "by": "server",
+            "mac": "297c29ea5809d0e352d756a3fe700925af298cb455280a478ca76996a2995ae1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "apply_reconnect marks labels and credentials stale, so the labels are read again.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5577"
+          ],
+          "recorded_at": "2026-11-29T22:54:50.706810821Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3c78168ea6f956298d12c1da526a17f56d9def0fe56432df3056f85e9c8651d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:50.706810821Z",
+      "seal": {
+        "by": "server",
+        "mac": "60e0ac8b54772e3c08233e776ceadf155740d83029dba8c661800fe38628d320"
+      }
+    },
+    {
+      "id": "CLM-3253",
+      "statement": "A real label change goes through invalidate(), which bumps admin_generation for any non-Catalog invalidation, so 'the way any label change does (a bump of admin_generation ...)' is true.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Rewritten doc comment of relabel in src/oauth/authorize.rs",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs",
+        "src/invalidate.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5578",
+          "kind": "inspection",
+          "locator": "src/invalidate.rs:380-388; src/store/users.rs:917-934",
+          "summary": "invalidate() calls bump_admin_generation when any invalidation is not Catalog; a user display-name change calls invalidate with Invalidation::user.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/invalidate.rs",
+              "lines": {
+                "start": 380,
+                "end": 388
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:22.723316803Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2196f29271e09d825a27b64516d73c724d2e164a9ed426d02510c1465024263"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "User label change invalidates with a non-Catalog kind, which bumps admin_generation. (The helper itself does raw SQL and so bumps nothing; its own inline comment says so, and the doc line describes what real label changes do.)",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5578"
+          ],
+          "recorded_at": "2026-11-29T22:54:50.954216748Z",
+          "seal": {
+            "by": "server",
+            "mac": "c35476f4c03bb203735630cdb4a8f97b7cff7a4b0b04988b47ccf233985f4c82"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:50.954216748Z",
+      "seal": {
+        "by": "server",
+        "mac": "213ec16e76d45689b1eac4b6fa5e14d486c4e8458a13fb92591ef2523d8a68a1"
+      }
+    },
+    {
+      "id": "CLM-3254",
+      "statement": "Lib-test apps (oauth_replica_pair) run no catalog subscriber (listen_catalogs) and no change-feed listener (invalidate::listen); both are spawned only by the serve path in http/mod.rs and by tests that opt in.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"lib apps run no subscriber or listener\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/oauth/access.rs",
+        "src/oauth/testing.rs",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5579",
+          "kind": "inspection",
+          "locator": "git grep -n 'listen_catalogs\\|invalidate::listen' -- src",
+          "summary": "The only non-test spawn sites are src/http/mod.rs:992 and :997 (serve path); other hits are announce.rs's own definition and tests that call listening_for_catalogs (cli.rs:3840, catalog_tests.rs:75), not oauth_replica_pair (src/oauth/testing.rs:269-299), which builds replicas with replica_pair_on and inserts a client.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 990,
+                "end": 1000
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:22.919366051Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb1a92721989d16353b5420a8c4eb511826241e556c7652969f83ac5d76df3ee"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Spawn sites are only the serve path; oauth_replica_pair uses replica_pair_on (no spawn/listen within it).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5579"
+          ],
+          "recorded_at": "2026-11-29T22:54:51.218786461Z",
+          "seal": {
+            "by": "server",
+            "mac": "98bf8f3981ce7d6be29ea95a3990976f3820862eb0ebc36689ce232e9ce3957f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:51.218786461Z",
+      "seal": {
+        "by": "server",
+        "mac": "1ab44fed4d59d9896db755a8e9e63aa7d9ab398e48cf334322f5772abec29731"
+      }
+    },
+    {
+      "id": "CLM-3255",
+      "statement": "Sign-in codes are read from the database on every use and not cached, and assign_code_user's store write (codes::assign_user) queues no invalidation, so 'no cache to refresh' and 'no change message to apply' in src/http/api/oauth.rs are true.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"sign-in codes are not cached\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/http/api/oauth.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5580",
+          "kind": "inspection",
+          "locator": "src/store/oauth/codes.rs:598-612; src/store/oauth/codes.rs:782",
+          "summary": "assign_user's doc says it leaves the admin generation alone; the only invalidate( call in codes.rs is at line 782 (redeem, not assign_user). No code cache exists in the store module.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/codes.rs",
+              "lines": {
+                "start": 598,
+                "end": 612
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:23.121220083Z",
+          "seal": {
+            "by": "server",
+            "mac": "f19046ae24327f793c0ff4ef66acea7d3faf2673e26fccffa4e6042d83c9caf0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "assign_user emits no invalidation and leaves admin generation alone; codes are read from the database (module doc of oauth.rs, store has no cache).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5580"
+          ],
+          "recorded_at": "2026-11-29T22:54:51.484878093Z",
+          "seal": {
+            "by": "server",
+            "mac": "662362328c8c4da881d031b4e765601fa7bc37f7bef3c340af355e6e9b8b4e0a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:51.484878093Z",
+      "seal": {
+        "by": "server",
+        "mac": "7217e89e02612b091466c9ca5a50f5f6f7a425718bc755a8f2018f2170c1e37c"
+      }
+    },
+    {
+      "id": "CLM-3256",
+      "statement": "The diff main..HEAD changes only comment lines in src/ (no non-comment line added or removed).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Comment-only.\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded by CLM-3270: the PR no longer says comment-only; its refuted verdict (two assertion strings changed) stays in history and the fix was to correct the statement.",
+        "retired_at": "2026-11-29T23:01:35.936069944Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5581",
+          "kind": "log",
+          "locator": "git diff -U0 main..HEAD -- src | grep -E '^[+-]' | grep -vE '^(\\+\\+\\+|---)' | grep -vE '^[+-]\\s*//'",
+          "summary": "Printed no lines: every added or removed line in src/ starts (after indentation) with //, ///, or //!.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T22:53:56.530308151Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f2bb632c28ca30d40e427e658511e3772a3fc7e85471806b26e6367e7495fe5"
+          }
+        },
+        {
+          "id": "EVD-5604",
+          "kind": "log",
+          "locator": "same command at e52a4dd9",
+          "summary": "Now prints 2 lines (the labels_tests.rs:480 assertion message string); the claim 'only comment lines' no longer holds.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/labels_tests.rs",
+              "lines": {
+                "start": 478,
+                "end": 481
+              },
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:14.484910266Z",
+          "seal": {
+            "by": "server",
+            "mac": "03e58da70e7d272d10ca2ffb10b45666178cdd6d543de6206067218958ce2cab"
+          }
+        },
+        {
+          "id": "EVD-5610",
+          "kind": "log",
+          "locator": "same non-comment diff command at 82ee903c",
+          "summary": "4 non-comment lines remain (two assertion message strings), so 'only comment lines' is still literally false; the statement now used in the PR body is the exact one (see its own claim).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/labels_tests.rs",
+              "lines": {
+                "start": 478,
+                "end": 481
+              },
+              "commit": "82ee903ce3729810dedaefe00d24807832e85a05"
+            }
+          },
+          "recorded_at": "2026-11-29T23:01:02.788930270Z",
+          "seal": {
+            "by": "server",
+            "mac": "101146f759aad0076983e8b4aa7e7ea0608be195f127588c801b424e6c543427"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Empty non-comment diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5581"
+          ],
+          "recorded_at": "2026-11-29T22:54:51.745696671Z",
+          "seal": {
+            "by": "server",
+            "mac": "128ab84bdf19af8f0eaa26a3ecb10650d64b43de4c7ca34b63d01c9f595ac2d0"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Two non-comment lines now (an assertion message string at labels_tests.rs:480). Ours. Fix: say 'comments plus one assertion message string' in the PR body and changelog, or keep that string and reword only comments.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5604"
+          ],
+          "recorded_at": "2026-11-29T22:58:47.373059866Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8659ec44144b50c3e45ed95b95b5642f7aafc10bb4793b69d32be5c06a96289"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T23:01:35.936069944Z",
+      "seal": {
+        "by": "server",
+        "mac": "e99e6aa90d91f037247b6f543c69f84618b804965f84cb05e2d975b8c7029fcc"
+      }
+    },
+    {
+      "id": "CLM-3257",
+      "statement": "The diff main..HEAD touches exactly the files named in the PR body (eight src files and the issue-946 changelog) and no others; claims.json is not yet in the range.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body '## Changes' file list",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded by CLM-3269: it was worded for the first commit (eight src files); the range now has 14 src files and CLM-3269 checks the current PR body list. Its refuted verdict stays in history.",
+        "retired_at": "2026-11-29T23:01:36.456256550Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5582",
+          "kind": "log",
+          "locator": "git diff --stat main..HEAD (one commit, aeeab46c)",
+          "summary": "9 files: changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md, src/http/api/{access_tests,keys,oauth}.rs, src/oauth/{access,authorize}.rs, src/store/email_tokens.rs, src/store/oauth/{clients,codes}.rs. This equals the PR body's Changes list (8 src files + changelog). claims.json is tracked (git ls-files ok) but unchanged in the range; the ledger commit will add it as a tenth file.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T22:53:56.852422634Z",
+          "seal": {
+            "by": "server",
+            "mac": "9aa08c20f6e712f106491a0b419fcba941d13e9e1c2ce9b6778a8fb17eda02c7"
+          }
+        },
+        {
+          "id": "EVD-5603",
+          "kind": "log",
+          "locator": "git diff --name-only main..HEAD (2 commits)",
+          "summary": "Now 14 files, not the 9 the PR body names (5 added: cli/admin.rs, http/api/catalogs.rs, labels_tests.rs, me.rs, mcp/maintenance/work.rs). The claim as written (eight src files) no longer holds.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T22:58:14.215152253Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8edecee5510f4ac3a1fe10b6b65114407d47ffc5157a51f592c7ce15b8fe479"
+          }
+        },
+        {
+          "id": "EVD-5612",
+          "kind": "log",
+          "locator": "git diff --name-only main..HEAD at 82ee903c vs pr-946-draft.md",
+          "summary": "Range is 15 files (changelog + 14 src; 16 with claims.json). The updated draft lists: clients, codes, email_tokens, keys, access_tests, authorize, access, oauth, cli/admin, mcp/maintenance/work, me, people, catalogs, labels_tests (14 src), the changelog and claims.json. That matches exactly. The claim's wording (eight src files) is superseded by the current-range claim.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T23:01:03.392593702Z",
+          "seal": {
+            "by": "server",
+            "mac": "568b24582a427c4ac3eaf3ca7e10a8346d4bd40787dd46acca7546763e9571c6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File inventory matches the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5582"
+          ],
+          "recorded_at": "2026-11-29T22:54:52.028883049Z",
+          "seal": {
+            "by": "server",
+            "mac": "f9b59fa2d1bb952475ee1d9427da0b390332b32940a8b06f6f2999b64f5854fa"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The range now touches 14 files, not the 9 in the PR body. Ours. Fix: list the five added files in the PR body Changes (see the PR-body file-inventory claim).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5603"
+          ],
+          "recorded_at": "2026-11-29T22:58:47.168126141Z",
+          "seal": {
+            "by": "server",
+            "mac": "63a8ad3a012471c4afbcb6d48fbb52709769d1a734643d860585ee4e1dbcaad6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T23:01:36.456256550Z",
+      "seal": {
+        "by": "server",
+        "mac": "e32010cfe7357ce940d41d4a29f3383787671cde7d056977527f95d6b5a9f8a6"
+      }
+    },
+    {
+      "id": "CLM-3258",
+      "statement": "git grep -n -i 'poll loop' -- src leaves only past-tense mentions (src/app.rs:4, src/housekeeping.rs:6 and :32, src/invalidate.rs:960).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #946 requirement; PR body 'Left alone'",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5583",
+          "kind": "inspection",
+          "locator": "git grep -n -i \"poll loop\" -- src",
+          "summary": "Exactly 4 hits: app.rs:4 ('the poll loop is gone'), housekeeping.rs:6 ('used to run in every replica's poll loop'), housekeeping.rs:32 ('as the poll loop's did'), invalidate.rs:960 ('the poll loop did it before milestone 18 removed it'); all past tense.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "poll loop",
+              "case_insensitive": true,
+              "scope": [
+                "src"
+              ],
+              "hits": 4,
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:57.215694185Z",
+          "seal": {
+            "by": "server",
+            "mac": "c617c304702f95fc837a45ad311f90c8ac6035aedde101c3a6af2a4c24c11bff"
+          }
+        },
+        {
+          "id": "EVD-5601",
+          "kind": "inspection",
+          "locator": "git grep -n -i \"poll loop\" -- src at e52a4dd9",
+          "summary": "Still the same 4 past-tense hits.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "poll loop",
+              "case_insensitive": true,
+              "scope": [
+                "src"
+              ],
+              "hits": 4,
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:13.728088943Z",
+          "seal": {
+            "by": "server",
+            "mac": "58e0b8c2a4f19fa87f9fda36bb53e34884e3f2f6b3c0eb27052841b233a0f352"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Four hits, all past tense.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5583"
+          ],
+          "recorded_at": "2026-11-29T22:54:52.313532737Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed6cff3d0f67f7b67b25233678ad37265ec9ab1659cbcc2be8682a046d53238a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at e52a4dd9: still four past-tense hits.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5601"
+          ],
+          "recorded_at": "2026-11-29T22:58:46.760734077Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3d0631d9fe55cad6a4f06b0fdf322b9c3db1f58679eb8335bb844deb1ca4ff9"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:58:46.760734077Z",
+      "seal": {
+        "by": "server",
+        "mac": "9c269caf367b862fcdbd04c6848593a2900f80dfe1bf41c0202cdb12b6623b05"
+      }
+    },
+    {
+      "id": "CLM-3259",
+      "statement": "The left-alone timing.poll / POLL_INTERVAL mentions in housekeeping and mail describe real current polling by the apalis job-queue workers.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the `timing.poll` worker intervals in housekeeping and mail (the job queue workers really poll)\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/mail/queue.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5584",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:28-30,1363; src/mail/queue.rs:97-100,853-858",
+          "summary": "housekeeping.rs:29 'The worker polls every POLL_INTERVAL and opens no LISTEN'; mail/queue.rs:99 '(it polls, with no LISTEN)' and :857 .poll_with_interval(timing.poll); POLL_INTERVAL constants at housekeeping.rs:108 and mail/queue.rs:73.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 26,
+                "end": 33
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:57.527959328Z",
+          "seal": {
+            "by": "server",
+            "mac": "a10d62e07ed628ad9d4f05a0f5f3379708353a03da5360f1d4bb987a1d3f61b4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both modules say their workers poll, and wire timing.poll to poll_with_interval.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5584"
+          ],
+          "recorded_at": "2026-11-29T22:54:52.617416914Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e862ddbca4303230957298c09a088165b9ac9f0cff24ad0e2cc62d40fce7207"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:52.617416914Z",
+      "seal": {
+        "by": "server",
+        "mac": "555c674859922723530fb7362e838b7e73bf889bf62607db83de2b5ced58d0f9"
+      }
+    },
+    {
+      "id": "CLM-3260",
+      "statement": "src/shared/announce.rs already names the change feed and catalog_ttl as covering a lost announcement, and the diff does not touch it.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`src/shared/announce.rs` already names the change feed and `catalog_ttl` for a lost announcement; unchanged.\"",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/shared/announce.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5585",
+          "kind": "inspection",
+          "locator": "src/shared/announce.rs:40-44",
+          "summary": "Doc says the change feed's catalog message (and, failing both, catalog_ttl) covers a lost announcement; the file is absent from git diff --stat main..HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/shared/announce.rs",
+              "lines": {
+                "start": 40,
+                "end": 44
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:57.819166025Z",
+          "seal": {
+            "by": "server",
+            "mac": "69ccad6b980ca1bdeccc726f6f7a60bda6d47413a4f2d2aca88969fe792554d9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Text present; file untouched.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5585"
+          ],
+          "recorded_at": "2026-11-29T22:54:52.870830812Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2b52195008c2722d48125b6acb9072559ba9278bc83f8962a75977e6ea979ac"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:54:52.870830812Z",
+      "seal": {
+        "by": "server",
+        "mac": "9269e7c07bf7fa2ee66896202ff566697ec22d137adf6b993321dcb89ef45b44"
+      }
+    },
+    {
+      "id": "CLM-3261",
+      "statement": "The changelog changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md describes the diff accurately (files, cut-offs 24 hours and 7 days, codes.rs twice, the left-alone items).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: changelog line; project rule to document each iteration",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5586",
+          "kind": "inspection",
+          "locator": "changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md:1-30 against git diff main..HEAD",
+          "summary": "Each bullet matches a hunk: clients/codes (two hunks)/email_tokens with 24 h and 7 d, keys.rs, access_tests.rs (three comments), authorize/access/oauth.rs (two hunks in oauth.rs); app.rs:4 does say the poll loop is gone; announce.rs and the left-alone items are correct per other claims.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md",
+              "lines": {
+                "start": 1,
+                "end": 30
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:58.116387337Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a0862bc5ece4e8f386585aa53d3df3234168b6e1016fb51b313cb3c58726264"
+          }
+        },
+        {
+          "id": "EVD-5602",
+          "kind": "inspection",
+          "locator": "changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md:7",
+          "summary": "Line 7 still says 'Comment-only change; no code differs', false since labels_tests.rs:480 changed an assertion message string. The added paragraph (lines 31-36) matches the diff for admin.rs, work.rs, me.rs, catalogs.rs and labels_tests.rs.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md",
+              "lines": {
+                "start": 5,
+                "end": 8
+              },
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:13.975043042Z",
+          "seal": {
+            "by": "server",
+            "mac": "86d8e42fc6e22e5efc454618ef1216e23f293f803e47622fb8f6839259df9cad"
+          }
+        },
+        {
+          "id": "EVD-5614",
+          "kind": "inspection",
+          "locator": "changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md:1-39 against git diff main..HEAD",
+          "summary": "Line 7 now says comments plus two assertion message strings, no behaviour differs; the final paragraph lists admin.rs, work.rs, me.rs, catalogs.rs, labels_tests.rs, people.rs (two test comments), the labels_tests.rs put doc and the catalogs.rs assertion message, all matching the diff. Earlier bullets unchanged and verified.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md",
+              "lines": {
+                "start": 1,
+                "end": 39
+              },
+              "commit": "82ee903ce3729810dedaefe00d24807832e85a05"
+            }
+          },
+          "recorded_at": "2026-11-29T23:01:11.028183817Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce4db149b582a1c57421be01d80ef999aa60e90502253cec2fbc2196f9e2d577"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each changelog statement matches the diff and code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5586"
+          ],
+          "recorded_at": "2026-11-29T22:54:53.137394047Z",
+          "seal": {
+            "by": "server",
+            "mac": "14d87ad4360cb9e6a09456f989edf2653b9374345545fb81f841a3d2a1be1c96"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Changelog line 7 says 'Comment-only change; no code differs', no longer true (one assertion message string changed). Ours. Fix: edit changelog line 7 to 'Comments, plus one test assertion message string (labels_tests.rs); no behaviour differs', and extend the changelog for any later rewording.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5602"
+          ],
+          "recorded_at": "2026-11-29T22:58:46.967019143Z",
+          "seal": {
+            "by": "server",
+            "mac": "a004a8d7bbf9c8f53a5b5ba2ff0d05eae68dc7c1356b613aeee1f089a4845fa0"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Changelog now matches the diff, including the corrected scope sentence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5614"
+          ],
+          "recorded_at": "2026-11-29T23:01:35.394710896Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1bfd590b9d98a32dee7507f4c02bbfb6d5d61a6c6a5e3f73b31bee86bb13a6a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T23:01:35.394710896Z",
+      "seal": {
+        "by": "server",
+        "mac": "754e8e33877406ef543c703189a6b86db5f55a2313e89f5f6b60c5d5879e0061"
+      }
+    },
+    {
+      "id": "CLM-3262",
+      "statement": "No comment in src/ outside the past-tense and timing.poll cases still presents the removed poll (poll interval, poll loop's work) as current behaviour.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #946: 'no comment that describes a poll loop as current behaviour remains in src/'",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5587",
+          "kind": "inspection",
+          "locator": "src/cli/admin.rs:6-8",
+          "summary": "Module doc says settings writes bump the administrative generation 'so a running server applies them within one poll interval'. The poll interval was removed (src/config.rs:2189 lists poll_interval as removed); a running server applies them through the change feed.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/cli/admin.rs",
+              "lines": {
+                "start": 6,
+                "end": 8
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:58.443691791Z",
+          "seal": {
+            "by": "server",
+            "mac": "b078d9f9620ac57affc4fd373f5608df915f87b50a21f48e2d9058f1d370e132"
+          }
+        },
+        {
+          "id": "EVD-5588",
+          "kind": "inspection",
+          "locator": "src/mcp/maintenance/work.rs:420; src/http/api/me.rs:1695",
+          "summary": "work.rs:420 says 'require_unlock bumps the generation, so its poll loads both' and me.rs:1695 says the helper 'Creates user, polls, and signs it in'; the helper (me.rs:1709) now applies change messages via invalidate::testing::applied, there is no poll. Wording is the removed poll presented as current.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 1695,
+                "end": 1696
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:58.740662132Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa6e2155bc6bef1a7d90f7c86419ebf464a97975cb51177c4b17dc14cf94fb5c"
+          }
+        },
+        {
+          "id": "EVD-5599",
+          "kind": "inspection",
+          "locator": "src/http/api/people.rs:3069,3080; src/http/api/labels_tests.rs:18; src/http/api/catalogs.rs:2523",
+          "summary": "Re-audit at e52a4dd9: admin.rs:7, work.rs:420, me.rs:1695 are fixed, but a wider grep finds four more stale uses of the removed poll (see CLM-3268 evidence).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/people.rs",
+              "lines": {
+                "start": 3066,
+                "end": 3081
+              },
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:13.185338110Z",
+          "seal": {
+            "by": "server",
+            "mac": "49af312dc237b990c67f3cd6b0605a30979dd51f50ee2ef3876d53c77b0920d4"
+          }
+        },
+        {
+          "id": "EVD-5609",
+          "kind": "inspection",
+          "locator": "src/http/api/people.rs:3066-3081; labels_tests.rs:17-19; catalogs.rs:2521-2524",
+          "summary": "Re-audit at 82ee903c: all the previously cited stale comments (admin.rs, work.rs, me.rs, people.rs x2, labels_tests.rs, catalogs.rs) are reworded; a full \\bpoll grep finds none left presenting the removed poll as current.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/people.rs",
+              "lines": {
+                "start": 3066,
+                "end": 3081
+              },
+              "commit": "82ee903ce3729810dedaefe00d24807832e85a05"
+            }
+          },
+          "recorded_at": "2026-11-29T23:01:02.498745938Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa6859d8663b1dce425be2cc5f5e0d270774e556801cd078e8d4b9c866721c9a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "src/cli/admin.rs:7 states a running server applies settings writes 'within one poll interval', which no longer exists; work.rs:420 and me.rs:1695 also present a poll as a current step. The issue requires none to remain. Ours (the issue's own requirement, in the same sweep). Fix: reword src/cli/admin.rs:7 to say a running server applies settings writes through the change feed (and its own writes before answering), reword src/mcp/maintenance/work.rs:420 to say the apply/catch-up loads both, and src/http/api/me.rs:1695 to say 'applies the change messages' instead of 'polls'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5587",
+            "EVD-5588"
+          ],
+          "recorded_at": "2026-11-29T22:54:53.429650586Z",
+          "seal": {
+            "by": "server",
+            "mac": "39fc6d5e976668cc30f81e0c6757d3fba074d086524b50a1b5390939777955dd"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Re-audit at e52a4dd9: the three earlier items are fixed but people.rs:3069, :3080, labels_tests.rs:18 and catalogs.rs:2523 still present the removed poll as current. Ours. Fix: the same rewording listed for the open stale-poll-grep claim: people.rs:3069 and :3080, labels_tests.rs:18, catalogs.rs:2523.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5599"
+          ],
+          "recorded_at": "2026-11-29T22:58:46.333583224Z",
+          "seal": {
+            "by": "server",
+            "mac": "f02dd7253017484b813575fe941f2ac03248905032345e4e0406e95993c9dcf9"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 82ee903c: every previously cited stale comment is reworded, and the full \\bpoll grep leaves none presenting the removed poll as current.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5609"
+          ],
+          "recorded_at": "2026-11-29T23:01:34.853348977Z",
+          "seal": {
+            "by": "server",
+            "mac": "5abc9399dc0956dc43d123b04e722c58c0d213fe5a5a84ace712b73dcb4c4458"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T23:01:34.853348977Z",
+      "seal": {
+        "by": "server",
+        "mac": "148c196638c02b22e04599065b3abe7a91d7bced5e71eef990feca4c801150c5"
+      }
+    },
+    {
+      "id": "CLM-3263",
+      "statement": "No line added by the diff exceeds 100 columns (project rustfmt/line-length guideline).",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": ".claude/CLAUDE.md: 'Limit line length to 100 characters'",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5589",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:2846 (git diff -U0 main..HEAD | awk length>100)",
+          "summary": "The one added line over 100 columns is the relabel doc line, 103 columns. All other added lines are 100 or under.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 2845,
+                "end": 2846
+              },
+              "commit": "aeeab46c09d6c268349e256d29dc806b16b3b9e1"
+            }
+          },
+          "recorded_at": "2026-11-29T22:53:59.016065075Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e1c4f48be3b50cb3a2a00f316e9bfd3fe6570d2f528dc807d6dd49ef5d9ecc9"
+          }
+        },
+        {
+          "id": "EVD-5600",
+          "kind": "log",
+          "locator": "git diff -U0 main..HEAD -- src | grep '^+' | awk length>100",
+          "summary": "No added line exceeds 100 columns; the relabel doc now wraps at src/oauth/authorize.rs:2845-2847.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 2845,
+                "end": 2847
+              },
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:13.451265722Z",
+          "seal": {
+            "by": "server",
+            "mac": "2636c762ebdc03939d3a695e8f84b46b531ba26553451e52e051d565b648ac6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The relabel doc line at src/oauth/authorize.rs:2846 is 103 columns. Minor, ours. Fix: wrap that doc comment line in src/oauth/authorize.rs:2845-2846 to 100 columns or fewer.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5589"
+          ],
+          "recorded_at": "2026-11-29T22:54:53.710248067Z",
+          "seal": {
+            "by": "server",
+            "mac": "1376c4e3d48555ae2e9fc83494fc7a31b305cbd676d32468ac99f4a5c8060bdf"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: the wrapped doc line leaves no added line over 100 columns.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5600"
+          ],
+          "recorded_at": "2026-11-29T22:58:46.544946428Z",
+          "seal": {
+            "by": "server",
+            "mac": "73c3316503b8ea9aeacc6f231d82b8e32a9ebe6b9dd4fc453b8e3c5f41d717fd"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:52:28.216581131Z",
+      "updated_at": "2026-11-29T22:58:46.544946428Z",
+      "seal": {
+        "by": "server",
+        "mac": "5bad75806dedb618f4a0d25e4e4a2e09bc69793bce703b6456bf41691a03b508"
+      }
+    },
+    {
+      "id": "CLM-3264",
+      "statement": "src/cli/admin.rs module doc: a settings write reaches a running server through the change feed (store::settings::set queues Invalidation::Settings, which App::apply handles by reloading settings).",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Commit e52a4dd9 reword of src/cli/admin.rs:7",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/cli/admin.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5591",
+          "kind": "inspection",
+          "locator": "src/store/settings.rs:965; src/app.rs:1391",
+          "summary": "settings::set calls invalidate(Invalidation::Settings) in its transaction; App::apply maps Invalidation::Settings to reload_settings, and the listener applies messages on each replica.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 1389,
+                "end": 1392
+              },
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:10.930509598Z",
+          "seal": {
+            "by": "server",
+            "mac": "4069c98b9cb98a6c7044d293ea924c7e9a7205948a9b1e26f89d7d09b0439837"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Settings writes invalidate and App::apply reloads settings.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5591"
+          ],
+          "recorded_at": "2026-11-29T22:58:44.771263154Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e714a20b99d4a6944574d742a03392a6b07d3c2ac95e421b15746d61a6724bb"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:57:33.480533449Z",
+      "updated_at": "2026-11-29T22:58:44.771263154Z",
+      "seal": {
+        "by": "server",
+        "mac": "703432c2eebed3c5f637329cd952e40e894bbcbee7040ff3711ed85ee7f9d6eb"
+      }
+    },
+    {
+      "id": "CLM-3265",
+      "statement": "src/mcp/maintenance/work.rs:420 comment: require_unlock bumps the generation and applying its change message is what loads both catalogs (mcp::testing::require_unlock wraps the setting write in applied).",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Commit e52a4dd9 reword of src/mcp/maintenance/work.rs:420",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/mcp/maintenance/work.rs",
+        "src/mcp/testing.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5592",
+          "kind": "inspection",
+          "locator": "src/mcp/testing.rs:1285-1303",
+          "summary": "require_unlock sets RequireUnlock inside applied(), i.e. applies the change message; settings::set bumps via invalidate().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/testing.rs",
+              "lines": {
+                "start": 1285,
+                "end": 1303
+              },
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:11.209966584Z",
+          "seal": {
+            "by": "server",
+            "mac": "42e9caeea23d2ca5f1bbc546a30985273ffd0be6309bbd31b036653a28e4c043"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "require_unlock applies its change message.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5592"
+          ],
+          "recorded_at": "2026-11-29T22:58:45.108489855Z",
+          "seal": {
+            "by": "server",
+            "mac": "ede8192bdca5c59a7476cd5de512c6ca6c52302f11b92e8f14e0d49495c90dbb"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:57:33.480533449Z",
+      "updated_at": "2026-11-29T22:58:45.108489855Z",
+      "seal": {
+        "by": "server",
+        "mac": "59b99dfc5c2215a41643b233aa6933b60d1e676a486846b434779c7fdd7c5a23"
+      }
+    },
+    {
+      "id": "CLM-3266",
+      "statement": "src/http/api/me.rs member() helper applies the change messages of its entitlements (invalidate::testing::applied) and does not poll, as its doc says.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Commit e52a4dd9 reword of src/http/api/me.rs:1695",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5593",
+          "kind": "inspection",
+          "locator": "src/http/api/me.rs:1695-1725",
+          "summary": "Doc says it applies the change messages; body wraps the entitle calls in invalidate::testing::applied; no polling. (users::create is outside applied; the doc's wording is about the entitlements and sign-in.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 1695,
+                "end": 1725
+              },
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:11.534389215Z",
+          "seal": {
+            "by": "server",
+            "mac": "c50987e4b2b34527f7594725689c79e30a906f54a73e4755d6361e1602f07c1b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The helper wraps entitlements in applied; no poll.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5593"
+          ],
+          "recorded_at": "2026-11-29T22:58:45.397662274Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b1556144359f08297738f04e000faa96f23e3a77ba77813bda8f1f5c6fbe420"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:57:33.480533449Z",
+      "updated_at": "2026-11-29T22:58:45.397662274Z",
+      "seal": {
+        "by": "server",
+        "mac": "130fd08eafa9be9f2ede52be52d0ad8f4e391cc529cd078aef5c1cfd246dc40d"
+      }
+    },
+    {
+      "id": "CLM-3267",
+      "statement": "The diff main..HEAD changes only comment lines in src/ except one test assertion message string (labels_tests.rs:480, 'polled at once' to 'visible at once'); the PR body and changelog say it is comment-only.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'Comment-only.'; changelog: 'Comment-only change; no code differs.'",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/http/api/labels_tests.rs",
+        "changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded by CLM-3270: the PR body and changelog no longer say comment-only; the earlier refuted verdict stays in history.",
+        "retired_at": "2026-11-29T23:01:36.198273203Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5594",
+          "kind": "log",
+          "locator": "git diff -U0 main..HEAD -- src | grep -E '^[+-]' | grep -vE '^(\\+\\+\\+|---)' | grep -vE '^[+-]\\s*//'",
+          "summary": "Two lines: -/+ `assert_eq!(acme[\"label\"], \"Acme wiki\", \"polled at once\"/\"visible at once\");` in src/http/api/labels_tests.rs:480, a test assertion message literal (code, no behaviour change). Changelog line 7 still says 'Comment-only change; no code differs.' and the PR body says 'Comment-only.'",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/labels_tests.rs",
+              "lines": {
+                "start": 478,
+                "end": 481
+              },
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:11.849428696Z",
+          "seal": {
+            "by": "server",
+            "mac": "d89068383be752661ba1cd3ef95eb4be5eccdbdda206fefa6a9fa4d7841cdfc6"
+          }
+        },
+        {
+          "id": "EVD-5611",
+          "kind": "inspection",
+          "locator": "pr-946-draft.md:2; changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md:5-8",
+          "summary": "Draft Summary now reads 'Comments only, plus two assertion message strings; no behaviour differs' and changelog says 'Comments only, plus two assertion message strings ... no behaviour differs'; both match the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md",
+              "lines": {
+                "start": 3,
+                "end": 8
+              },
+              "commit": "82ee903ce3729810dedaefe00d24807832e85a05"
+            }
+          },
+          "recorded_at": "2026-11-29T23:01:03.097064442Z",
+          "seal": {
+            "by": "server",
+            "mac": "03f57e73f1240cdf43773e08742084170ad887e6bcf354393348a242721e7d46"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "One assertion message string changed, so 'comment-only' in the PR body and changelog is inexact. Ours. Fix: change the PR body to 'comments, plus one assertion message string in labels_tests.rs' and changelog line 7 to match (or revert the string at labels_tests.rs:480).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5594"
+          ],
+          "recorded_at": "2026-11-29T22:58:45.669111476Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a49bf139adced24e2b408b596b4fc885b5c19d99da1815e33a0e3276d181776"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:57:33.480533449Z",
+      "updated_at": "2026-11-29T23:01:36.198273203Z",
+      "seal": {
+        "by": "server",
+        "mac": "3be215c522924ac9c735dac9dbc1fbb8aee46feed48ab219a5e1367482de2780"
+      }
+    },
+    {
+      "id": "CLM-3268",
+      "statement": "git grep -n -i '\\bpoll' -- src has no remaining comment or message that presents the removed poll as current; what remains is past-tense, negated ('no poll'), the real job-queue worker polls, config removal notes, or the Rust Future/Poll sense.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #946 requirement; auditor's follow-up request",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5595",
+          "kind": "inspection",
+          "locator": "src/http/api/people.rs:3069,3080",
+          "summary": "Stale: 3069 'carries the new user once the route's poll has reloaded the cache'; 3080 'its create bumps, and its poll loads both'. No poll exists; the route settles before answering.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/people.rs",
+              "lines": {
+                "start": 3066,
+                "end": 3081
+              },
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:12.127550564Z",
+          "seal": {
+            "by": "server",
+            "mac": "279cf04582c374b418d0c7ec1618231a91b688df159f94b9cfba27041b3faf75"
+          }
+        },
+        {
+          "id": "EVD-5596",
+          "kind": "inspection",
+          "locator": "src/http/api/labels_tests.rs:18; src/http/api/catalogs.rs:2523",
+          "summary": "Stale: labels_tests.rs:18 'PUTs `body` as `root`, polling happens in the handler' (the helper only sends the request); catalogs.rs:2523 assertion message \"polled at once\" (same wording the PR removed at catalogs.rs:1846 and labels_tests.rs:480).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/labels_tests.rs",
+              "lines": {
+                "start": 17,
+                "end": 19
+              },
+              "commit": "e52a4dd9d336e24f4b44458c6fbdd4116b18b775"
+            }
+          },
+          "recorded_at": "2026-11-29T22:58:12.394814744Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d063796d11afced45bde5c6bc82d48fde36527ea84807dff7ff013b6d896729"
+          }
+        },
+        {
+          "id": "EVD-5597",
+          "kind": "inspection",
+          "locator": "git grep -n -i \"\\bpoll\" -- src (31 files, ~110 lines), classified",
+          "summary": "Acceptable classes: (a) past tense/removal notes: app.rs:4, invalidate.rs:960, housekeeping.rs:6,32, config.rs:2189-2196; (b) negated, 'no poll': app.rs:1956,2130, cache/credentials_tests.rs:1015, cli.rs:3824, http/mod.rs:1560, console_session.rs:1113,1350,1470, mcp/changesets.rs:1846, shared/announce/catalog_tests.rs:167,171, people.rs:3439 (past-ish, names a removed `poll`); (c) real job-queue worker polls: housekeeping.rs:29,108,1291,1326,1363,1416-1418,1706,1723,1767, mail/queue.rs:73,99,426,756-773,817,937-940,1474,1536,1978, mail/feedback.rs:1243,1495; (d) Rust Future/Poll or test waits: cache/bounded*, db.rs:103,3866, investigator, keyed_lock, test_locks, telemetry, mcp/context.rs:1468, mcp/mod.rs:476, oauth/{authorize,clients,token}.rs join! notes, http join!/abort/probe notes (mod.rs:722,927,2041,2121,2193; health.rs:108; oidc.rs:2463; people.rs:1840), store/catalogs_delete_tests.rs:16. Stale, not acceptable: people.rs:3069,3080, labels_tests.rs:18, catalogs.rs:2523.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T22:58:12.676011699Z",
+          "seal": {
+            "by": "server",
+            "mac": "2888f68e2a456016a9d9cb0bd4c64c1eaab4df341fff50d8f56c82e1879fbf5d"
+          }
+        },
+        {
+          "id": "EVD-5608",
+          "kind": "inspection",
+          "locator": "git grep -n -i \"\\bpoll\" -- src at 82ee903c (110 lines)",
+          "summary": "The four stale uses are gone: people.rs:3069 now \"once the route has settled and reloaded the cache\", :3080 \"the route's apply loads both\", labels_tests.rs:18 reworded, catalogs.rs:2523 reads \"visible at once\". people.rs, labels_tests.rs and catalogs.rs now only match join!/negated (people.rs:1840 join! polls, :3439 'No `poll` here: the route settled'). The rest is unchanged from the classification in EVD-5597 (past tense, negated, real worker polls, Future/Poll).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/people.rs",
+              "lines": {
+                "start": 3066,
+                "end": 3081
+              },
+              "commit": "82ee903ce3729810dedaefe00d24807832e85a05"
+            }
+          },
+          "recorded_at": "2026-11-29T23:01:02.220187014Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1db953d6d468739c1958d79c466785c728159f3f59629d7a0e4501e520755aa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "A full classification of the grep finds four stale uses left: people.rs:3069 and :3080, labels_tests.rs:18, catalogs.rs:2523. Ours (same issue, same class). Fix: reword src/http/api/people.rs:3069 ('once the route has settled and reloaded the cache') and :3080 ('its create bumps, and the route's apply loads both'), src/http/api/labels_tests.rs:18 (drop 'polling happens in the handler'), and the \"polled at once\" message at src/http/api/catalogs.rs:2523 to 'visible at once'; then update the PR body and changelog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5595",
+            "EVD-5596",
+            "EVD-5597"
+          ],
+          "recorded_at": "2026-11-29T22:58:45.911263128Z",
+          "seal": {
+            "by": "server",
+            "mac": "942a83b1379be47480e3d660d41745333f97480b2df0c4d13f3bf74cc2d2c9c5"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 82ee903c: the four stale uses are reworded; classification of the rest stands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5608",
+            "EVD-5597"
+          ],
+          "recorded_at": "2026-11-29T23:01:34.578244269Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5471f4adfeaa551b3da85554d5bf9837789c1d9b45dcd31aa75470d4bf9c6d8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:57:33.480533449Z",
+      "updated_at": "2026-11-29T23:01:34.578244269Z",
+      "seal": {
+        "by": "server",
+        "mac": "e8fcff1c5dd8bf33dd8b3e1443b34aad2c96f9ae02984ee4d128509785ff64b4"
+      }
+    },
+    {
+      "id": "CLM-3269",
+      "statement": "The draft PR body's Changes list names every file in main..HEAD (13 src files plus the changelog).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "pr-946-draft.md '## Changes'",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5598",
+          "kind": "log",
+          "locator": "git diff --name-only main..HEAD vs pr-946-draft.md",
+          "summary": "Range has 14 files (changelog + 13 src). The draft lists 9 (changelog + 8 src); missing: src/cli/admin.rs, src/http/api/catalogs.rs, src/http/api/labels_tests.rs, src/http/api/me.rs, src/mcp/maintenance/work.rs. The draft is unchanged since the first commit. With claims.json the inventory will be 15.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T22:58:12.923470460Z",
+          "seal": {
+            "by": "server",
+            "mac": "7359d05bffe463ec1500b75817d261b5db7649bb9c0007feabdccd880583e960"
+          }
+        },
+        {
+          "id": "EVD-5613",
+          "kind": "log",
+          "locator": "git diff --name-only main..HEAD vs pr-946-draft.md '## Changes' (re-read at 82ee903c)",
+          "summary": "All 14 src files and the changelog in the range are named in the draft, plus claims.json (the ledger commit, not yet in the range); nothing named is outside the range except claims.json and the unchanged src/shared/announce.rs and left-alone items, which are labelled as such.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T23:01:03.669331050Z",
+          "seal": {
+            "by": "server",
+            "mac": "91d4c891a05607b38525b76808fc9e9644c4ee00cc3c91fd38bd3e472e9d82f7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The draft lists 9 of the 14 files. Ours. Fix: add src/cli/admin.rs, src/http/api/catalogs.rs, src/http/api/labels_tests.rs, src/http/api/me.rs and src/mcp/maintenance/work.rs (and any file the next fix touches) to the PR body Changes list, plus claims.json.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5598"
+          ],
+          "recorded_at": "2026-11-29T22:58:46.127525919Z",
+          "seal": {
+            "by": "server",
+            "mac": "d00aecb69c58b00eacd3e4c10fc9b94d759864f147bc2e5b72edd983f0cd088a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The re-read draft lists all 14 src files and the changelog in the range, plus claims.json.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5613"
+          ],
+          "recorded_at": "2026-11-29T23:01:35.125187418Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab599d3369004c5454ed76a2b8da9ef912d1cc20234663dcf13c6af6185697f2"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:57:33.480533449Z",
+      "updated_at": "2026-11-29T23:01:35.125187418Z",
+      "seal": {
+        "by": "server",
+        "mac": "4fb60f8810ceb2fb512df1a7d2c5ee240d66aefe088b209d853b7f1ef8f05861"
+      }
+    },
+    {
+      "id": "CLM-3270",
+      "statement": "PR body: \"Comments only, plus two assertion message strings; no behaviour differs.\" The only non-comment lines changed in main..HEAD are two assertion message strings (catalogs.rs and labels_tests.rs), which affect output only on assertion failure.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "pr-946-draft.md Summary",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs",
+        "src/http/api/labels_tests.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5606",
+          "kind": "log",
+          "locator": "git diff -U0 main..HEAD -- src | grep -E '^[+-]' | grep -vE '^(\\+\\+\\+|---)' | grep -vE '^[+-]\\s*//' (at 82ee903c)",
+          "summary": "Exactly 4 lines (2 removed, 2 added): \"polled at once\" to \"visible at once\" at src/http/api/catalogs.rs:2523 and src/http/api/labels_tests.rs:480; both are assertion failure message literals. All other changed src lines are comments.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/labels_tests.rs",
+              "lines": {
+                "start": 478,
+                "end": 481
+              },
+              "commit": "82ee903ce3729810dedaefe00d24807832e85a05"
+            }
+          },
+          "recorded_at": "2026-11-29T23:01:01.662059074Z",
+          "seal": {
+            "by": "server",
+            "mac": "31970dac73469435d664b4c7dfa6362b477af491c0ae332632054f42c4c880cd"
+          }
+        },
+        {
+          "id": "EVD-5615",
+          "kind": "inspection",
+          "locator": "pr-946-draft.md:2; changelog:5-8",
+          "summary": "Draft Summary says exactly 'Comments only, plus two assertion message strings; no behaviour differs'; the changelog carries the same sentence. The strings only appear in assertion failure output, so no behaviour differs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T224700Z-issue-946-stale-poll-loop-comments.md",
+              "lines": {
+                "start": 3,
+                "end": 8
+              },
+              "commit": "82ee903ce3729810dedaefe00d24807832e85a05"
+            }
+          },
+          "recorded_at": "2026-11-29T23:01:34.030863569Z",
+          "seal": {
+            "by": "server",
+            "mac": "e380658a5143753ddd1364137f025fabb30ef7e84c605f7a2cf367e2862f9bd8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exactly two assertion message strings are non-comment changes; the PR body and changelog say so.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5606"
+          ],
+          "recorded_at": "2026-11-29T23:01:35.660498214Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e169644184d545420f390322e23d59b81b45d393902f221aa6970295bca8bdf"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:00:37.112560237Z",
+      "updated_at": "2026-11-29T23:01:35.660498214Z",
+      "seal": {
+        "by": "server",
+        "mac": "a360250ea9acc48f57f37f8ff7e6c1faf38addfe82d382e97c50119ce961ce79"
+      }
+    },
+    {
+      "id": "CLM-3271",
+      "statement": "src/http/api/labels_tests.rs put() doc 'the handler applies the write's own change messages' is true: put() sends through the whole router, which layers apply_own_writes.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Commit 82ee903c",
+      "derived_from": [
+        "CLM-3241"
+      ],
+      "artifacts": [
+        "src/http/api/labels_tests.rs",
+        "src/http/api/testing.rs"
+      ],
+      "tags": [
+        "from-issue:946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5607",
+          "kind": "inspection",
+          "locator": "src/http/api/labels_tests.rs:18-21; src/http/api/testing.rs:130-160",
+          "summary": "put() calls testing::send, which sends through the whole router (router(...).oneshot), and the router layers api::apply_own_writes (src/http/mod.rs:488-491).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/labels_tests.rs",
+              "lines": {
+                "start": 17,
+                "end": 22
+              },
+              "commit": "82ee903ce3729810dedaefe00d24807832e85a05"
+            }
+          },
+          "recorded_at": "2026-11-29T23:01:01.945656115Z",
+          "seal": {
+            "by": "server",
+            "mac": "70e4831f94cff782162b405e0e551e404e98b567069b5e829b883a071ddd6fe7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "put() goes through the whole router, which applies own writes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5607"
+          ],
+          "recorded_at": "2026-11-29T23:01:34.303122061Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d4a1c5b35b1a3e126544451bde6d7ecd63e27bbc0737cb8eb8678ba3d85e84b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T23:00:37.112560237Z",
+      "updated_at": "2026-11-29T23:01:34.303122061Z",
+      "seal": {
+        "by": "server",
+        "mac": "61387eacd4737fd98408a2bd06410eea24f003e533907916683104731d4c3aa9"
       }
     }
   ]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2929,
+  "next_claim_seq": 2948,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "3d823f45daf5f4e9804a0e9e037a3ece1fef637b19274eb0741763cf2ef26f3c"
+    "mac": "09be4279472f128093e14d9a1809273bb089096a32a4136add1d99faf26aec40"
   },
-  "next_evidence_seq": 5069,
+  "next_evidence_seq": 5094,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a4ceeaea3844e64dc003245d26a1f97451cc1cbb2acd05b31522a55c7d432d7b"
+    "mac": "725595810e4509d5ed2c7a42e9b6b9c4355eba61d53c7031440e311477e87a31"
   },
   "claims": [
     {
@@ -255240,6 +255240,1471 @@
       "seal": {
         "by": "server",
         "mac": "57c425414f54179f495b1d39e48f2429aa8ec5237b58b46b4286ea0f0df70b21"
+      }
+    },
+    {
+      "id": "CLM-2929",
+      "statement": "Issue #1081 is delivered: GET /keys, GET /me/keys, GET /me/grants and the keys and codes of GET /users/{name} are paged with a limit and a next cursor like GET /api/v1/catalogs, and the console paginates them.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1081 body and PgGrace comment 'Yes, paginate'",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/keys.rs",
+        "src/http/api/me.rs",
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1081"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5087",
+          "kind": "analysis",
+          "locator": "children of CLM-2929",
+          "summary": "The functional behavior (paging of the five listings, cursors, reach, console pages) is supported by the children, but CLM-2940, CLM-2942 and CLM-2945 are refuted: description statements about migration patterns, the codes generic-plan test and the codes Load more journey are not true. The delivery itself is not contradicted, the description and test coverage are.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T07:04:57.093256970Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bcddec60fbe4f054cb3539214d6c128889f166fcb8fa9bf9ec86b5a455c4c71"
+          }
+        },
+        {
+          "id": "EVD-5093",
+          "kind": "analysis",
+          "locator": "children of CLM-2929",
+          "summary": "All active children are now supported: the earlier refuted CLM-2942 and CLM-2945 were fixed at f39a4401, and CLM-2940 was replaced by CLM-2947 after the description was corrected. Together the children cover the paged endpoints, cursor contract, reach, indexes and console pages.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T07:09:56.859874329Z",
+          "seal": {
+            "by": "server",
+            "mac": "121617597114b91e3b4e564c0b0cf4776cd7ae8b1d8729f7c94993eb0a8012c3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Behavior is delivered, but three children are refuted (CLM-2940, CLM-2942, CLM-2945), all about the PR description's statements and codes test coverage. Fix: correct the migration-pattern sentence, add the codes generic-plan check and the drawer codes Load more journey (or reword those two sentences), then re-audit those three claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5087"
+          ],
+          "recorded_at": "2026-11-29T07:05:02.148024528Z",
+          "seal": {
+            "by": "server",
+            "mac": "44f0824e7ce5a329e75d3a530188cdca8669a56c16db9dcf8a8e3910df6b4b91"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported; the earlier refutations were fixed in the description or the tests at f39a4401.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5093"
+          ],
+          "recorded_at": "2026-11-29T07:10:00.473546162Z",
+          "seal": {
+            "by": "server",
+            "mac": "85b10632b9a08a5e54c7a19b2fb27bb59035236504c9d2cb462c28ab83600034"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:10:00.473546162Z",
+      "seal": {
+        "by": "server",
+        "mac": "f28ea5b9d2b1085f6e1bb74305835d129e4f31bbde7f69ac30111df5fe7859c0"
+      }
+    },
+    {
+      "id": "CLM-2930",
+      "statement": "limit is 100 when absent or 0 and is cut at 1000; a non-number or negative limit on GET /keys is a 400.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"`limit`: 100 when absent or 0, cut at 1000; a non-number or negative is a 400.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/http/api/paging.rs",
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5069",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 --lib credential_paging_tests (7 passed); src/http/api/credential_paging_tests.rs:203-248",
+          "summary": "Test with 1100 keys asserts default 100, limit=0 100, limit=10 10, 5000 cut to 1000, 1000 -> 1000, limit=many and limit=-1 -> 400. page_size maps None/0 to DEFAULT_PAGE 100 and caps at MAX_PAGE 1000; limit is Option<u32> so non-number/negative fail extraction. Caveat: only GET /keys exercised for 400.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/credential_paging_tests.rs",
+              "lines": {
+                "start": 203,
+                "end": 248
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:03:41.320262735Z",
+          "seal": {
+            "by": "server",
+            "mac": "09b43eac6104609ff36c75e4703442b6c7d5733c5b4f99d044f212dbd971f906"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts every number in the claim on GET /keys; the other listings share CredentialPageQuery/page_size.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5069"
+          ],
+          "recorded_at": "2026-11-29T07:04:52.469580590Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddfa58cdb85e505d39b7368f1890cdc74e8ec78a466e8a0373213a65b0b03215"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:52.469580590Z",
+      "seal": {
+        "by": "server",
+        "mac": "2e3f97008dcc1ac1c9081f33d7a777cdbb196a089aced77ac42b9bcc92e5bc59"
+      }
+    },
+    {
+      "id": "CLM-2931",
+      "statement": "A malformed or foreign `after` on GET /keys, /me/keys, /me/grants and the users keys_after/codes_after is a 400 naming `after`, and blank is no cursor.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"a malformed cursor is a 400 naming `after`\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/store/cursor.rs",
+        "src/http/api/credential_paging_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5070",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 --lib credential_paging_tests::a_cursor_this_server_did_not_give_is_a_400_naming_after_on_every_listing (passed)",
+          "summary": "Loops bad cursors (not-a-cursor, AAAA, bnVsbA, good+'=') over /keys, /users/{n}?keys_after, ?codes_after, /me/keys, /me/grants: each is 400 with body containing 'after'; %20 is 200 (no cursor). A keys cursor given as codes_after is 400. Note the user-detail refusal names `after` (bad_cursor), not keys_after.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/credential_paging_tests.rs",
+              "lines": {
+                "start": 251,
+                "end": 309
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:03:41.565540672Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a138ebd385a55a5010f5032b18a4b84966510b1ae3e04b9d1a1234cffef7e92"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test covers all five listings with several bad cursors and asserts 400 plus 'after' in the body; blank is accepted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5070"
+          ],
+          "recorded_at": "2026-11-29T07:04:52.751522169Z",
+          "seal": {
+            "by": "server",
+            "mac": "d175637c78f4b2a3887dcb6f673ec22859ceafa87cc75c4a2b137a4848481d0e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:52.751522169Z",
+      "seal": {
+        "by": "server",
+        "mac": "15192e3103e768640051cdef39f9b947bbace37bed2d8fbf6068560003046fbf"
+      }
+    },
+    {
+      "id": "CLM-2932",
+      "statement": "`next` is absent on the last page and set only when a row follows it, and cursors are unpadded base64url.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"`next` is absent on the last page and set only when a row follows.\"; \"unpadded base64url cursors\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/http/api/paging.rs",
+        "src/store/cursor.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5071",
+          "kind": "test",
+          "locator": "src/http/api/paging.rs:74-105 fill_page; credential_paging_tests::pages_of_keys_walk_the_whole_listing... (passed); paging::tests::a_full_last_page_has_no_cursor",
+          "summary": "fill_page reads size+1 rows and sets next only when the extra row exists; walk test asserts a full last page has no next across limits 1,2,4,n,n+1; cursor::encode uses URL_SAFE_NO_PAD and decode rejects non-canonical (padded) spellings.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/paging.rs",
+              "lines": {
+                "start": 74,
+                "end": 105
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:03:41.803305996Z",
+          "seal": {
+            "by": "server",
+            "mac": "d1a9d16ecb841c99b40334fcfaaf91de9252c39c11ad74b165f4e0796e151a13"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "fill_page sets next only when an extra row exists; tests assert a full last page has none; encoding is URL_SAFE_NO_PAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5071"
+          ],
+          "recorded_at": "2026-11-29T07:04:53.021015901Z",
+          "seal": {
+            "by": "server",
+            "mac": "45d09913c8650937790a6aad628b92ae96da7f5b2868e33d8c7b0a5218090992"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:53.021015901Z",
+      "seal": {
+        "by": "server",
+        "mac": "5ad0ca307f182028562ec3d55b5fa589e00fec89d31502713af8e5c8d551a04e"
+      }
+    },
+    {
+      "id": "CLM-2933",
+      "statement": "Paging is keyset, never OFFSET, and the listing order is unchanged.",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR description: \"Cursors are keyset (never OFFSET) and the order is unchanged.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5072",
+          "kind": "analysis",
+          "locator": "git grep -n OFFSET -- src/store/keys.rs src/store/oauth/codes.rs src/http/api; src/store/keys.rs:1151-1185",
+          "summary": "No OFFSET in production code (only a test helper walk_to uses it). Key statement pages with (name,actor,created_at,id) > cursor tuple ORDER BY same tuple LIMIT; codes use created_at/id comparison with ORDER BY created_at DESC, id. Outer ORDER BY identical to the old list order. Walk tests assert paged concat equals unpaged listing.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "OFFSET",
+              "case_insensitive": true,
+              "scope": [
+                "src/http/api/keys.rs",
+                "src/http/api/me.rs",
+                "src/http/api/paging.rs",
+                "src/http/api/people.rs",
+                "src/store/keys.rs",
+                "src/store/oauth/codes.rs"
+              ],
+              "hits": 0,
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:03:42.073550953Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce5d2137748ff278d12cbe19a661813125e0cc5fb1877be85cae8e80f86d8010"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero OFFSET hits in production code; statements use tuple comparison and the old ORDER BY; walk tests match the unpaged order.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5072"
+          ],
+          "recorded_at": "2026-11-29T07:04:53.299371414Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd17e627bb5ecc168c463b95c3d2d3c5b2494311bb54d79993bb2d60fece32f8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:53.299371414Z",
+      "seal": {
+        "by": "server",
+        "mac": "201048dec576178606c851c8b70ff5c946b36c23f4bba32b0e1ae2e5c6aff85c"
+      }
+    },
+    {
+      "id": "CLM-2934",
+      "statement": "A key cursor holds (name, actor, created_at, id) and a code cursor holds (created_at, id), and a page continues after the last row shown even if that row was removed or renamed.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"A key cursor holds the whole order tuple (name, actor, created_at, id); a code cursor holds (created_at, id). A page continues after the last row shown even if that row was removed or renamed.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5073",
+          "kind": "test",
+          "locator": "src/store/keys.rs KeyCursor(String,String,i64,String); src/store/oauth/codes.rs CodeCursor(i64,String); credential_paging_tests.rs:108-150",
+          "summary": "Cursor types carry exactly the tuples named and the next page binds them as a tuple comparison, so it does not depend on the last row existing. Test revokes the last shown row and adds rows before/after between pages, asserting no repeat and no miss. Revoke is not remove/rename; a rename is not tested (by construction only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/credential_paging_tests.rs",
+              "lines": {
+                "start": 106,
+                "end": 153
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:03:42.327188007Z",
+          "seal": {
+            "by": "server",
+            "mac": "74e4a9cfe25e69c95b6ea4f7f5570b2772a06ddb824df3fa678fb60c319561a1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Cursor structs hold exactly the stated tuples and the test shows a revoked last row and concurrent additions neither repeat nor skip. Rename is covered only by construction (tuple comparison), not by a test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5073"
+          ],
+          "recorded_at": "2026-11-29T07:04:53.573703539Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ce07ceede2aa5672c9f28a2cd25538d5c849a96dc078d82c572821299d3a6e8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:53.573703539Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d460fa093e5e884604b4405f2d46af3af556d4714f50c2c9d24f2451bf6ef44"
+      }
+    },
+    {
+      "id": "CLM-2935",
+      "statement": "Reach applies on every page: the database narrows by reach, the handler's manages check still runs on every row, and a page is filled from the following rows until it holds limit rows or the table ends.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR description: \"Reach applies on every page: ... a page is filled from the following rows until it holds `limit` of them or the table ends.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/http/api/paging.rs",
+        "src/http/api/keys.rs",
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5074",
+          "kind": "test",
+          "locator": "cargo test --lib credential_paging_tests::a_scoped_admin_never_sees_an_out_of_reach_key_on_any_page and ..._key_or_code_of_a_user_on_any_page (passed); paging::tests::rows_the_check_refuses_are_skipped_and_the_page_still_fills",
+          "summary": "Scoped admin walks /keys at limit 1 and a limit-1000 page: only inside keys, each once, equal to the unpaged listing; same for a user's keys and codes. fill_page applies keep to every row and loops reading further store pages until size+1 kept or short page; handlers pass manages/manages_grants as keep and reach_names to the DB filter.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/paging.rs",
+              "lines": {
+                "start": 74,
+                "end": 105
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:03:42.578581003Z",
+          "seal": {
+            "by": "server",
+            "mac": "2eefa20083bf45927c032a737ccc780e7be21071a1e01a507f237d1e28906435"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Scoped-admin walk tests for keys and users' keys/codes pass, and fill_page applies keep to every row and refills.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5074"
+          ],
+          "recorded_at": "2026-11-29T07:04:53.920492677Z",
+          "seal": {
+            "by": "server",
+            "mac": "5627afb9659736de7525b0b6a3a45f5ca70903a53f6ec4b85b34c53a23c76cb6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:53.920492677Z",
+      "seal": {
+        "by": "server",
+        "mac": "4b39dbf73594330cda38d8d6da251a1ba4098e308171f886976bba8f71ea30f6"
+      }
+    },
+    {
+      "id": "CLM-2936",
+      "statement": "GET /users/{name} takes keys_after, codes_after, one shared limit and list=keys|codes (an unknown list is a 400 naming `list`), answers keys_next and codes_next, returns the other list empty with no cursor when list is set, and returns entitlements whole.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"Query `keys_after`, `codes_after`, one shared `limit`, and `list=keys|codes` ... the answer adds `keys_next` and `codes_next`. With `list=keys` the codes come back empty with no cursor ... Entitlements are still returned whole.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5075",
+          "kind": "test",
+          "locator": "cargo test --lib credential_paging_tests::a_users_keys_and_codes_page_on_their_own_cursors (passed); src/http/api/people.rs:722-760",
+          "summary": "UserDetailQuery has keys_after, codes_after, limit, list; list other than keys/codes returns InvalidPath path 'list' (400). Test walks list=keys (codes empty, no codes_next) and list=codes (keys empty, no keys_next), both-lists first page has both cursors, and an unknown list is asserted refused. entitlement_views is called unpaged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/people.rs",
+              "lines": {
+                "start": 722,
+                "end": 760
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:03:42.834349714Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb702ec1c579b1ca8d59f0fe8bc9c48461d4cc71cdc76a0e9609529fd455051e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Handler and test match each element: parameters, list=nope 400 naming list, empty other list without cursor, entitlements unpaged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5075"
+          ],
+          "recorded_at": "2026-11-29T07:04:54.166439360Z",
+          "seal": {
+            "by": "server",
+            "mac": "521287f558ae2e6a5e5dafd9c4ba6906937e7ffcab1145fdabdbc8eb6eb4d005"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:54.166439360Z",
+      "seal": {
+        "by": "server",
+        "mac": "9cc585fbd230f2c7fcf76d47643f0e46f041482a7de6284b7748fc12d1ad3e9b"
+      }
+    },
+    {
+      "id": "CLM-2937",
+      "statement": "Response shapes only gain next, keys_next and codes_next, and the CLI and MCP are unchanged (they read the store directly).",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR description: \"Response shapes only gain `next`, `keys_next` and `codes_next`. The CLI and MCP read the store directly and are unchanged.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/http/api/keys.rs",
+        "src/http/api/me.rs",
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5076",
+          "kind": "analysis",
+          "locator": "git diff --name-only origin/main..HEAD | grep -E '^src/(cli|mcp)' (no output); diff of keys.rs, me.rs, people.rs response structs",
+          "summary": "No file under src/cli or src/mcp changed. The only response-struct changes are added optional next (KeyList, OwnKeys, OwnGrants) and keys_next/codes_next (UserDetail), all skip_serializing_if none. Existing callers of list_filtered (oauth.rs GET /oauth/codes, keys.rs other uses) are unchanged and pass no page. Caveat: OwnKeys/OwnGrants ceiling now covers the page's rows, a documented semantic narrowing (doc comments say so).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 241,
+                "end": 266
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:02.843581539Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b4bfd4c5930c1fbb570c8841d6219204bc30fdebed8642bb2721887878564a9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No cli/mcp files changed; response structs gain only the optional cursors. Note: the ceiling in /me/keys and /me/grants now covers the page's rows (documented in the field comment, and the console merges it).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5076"
+          ],
+          "recorded_at": "2026-11-29T07:04:54.428590109Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f41ee131e23aa210f36e3a87caf63cde49771d77818ff5cef5ef18a300e8410"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:54.428590109Z",
+      "seal": {
+        "by": "server",
+        "mac": "075dc366a2329d52689aa509461376b737a58dbfcd6c611786d0e9be04643d82"
+      }
+    },
+    {
+      "id": "CLM-2938",
+      "statement": "keys::list_filtered and codes::list_filtered take an optional keyset page, selecting the next ids from an index range and joining back to the rows for the aggregate.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"`keys::list_filtered` and `codes::list_filtered` take an optional keyset page. Each page selects the next ids from an index range, then joins back to the rows for the usual aggregate.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5077",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 --lib store::keys::page_tests (4 passed); code_reads_tests (6 passed); src/store/keys.rs:1151-1185, src/store/oauth/codes.rs:430-451",
+          "summary": "KeyFilter.page: Option<KeyPage> and CodeFilter.page: Option<CodePage>; statements select ids from the base table with ORDER BY and LIMIT in a subquery (i) then JOIN back (p.id = k.id / s.id) for the existing aggregate. Walk tests (pages_walk_..._even_through_ties) reproduce the unpaged order with no gap or repeat.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1151,
+                "end": 1185
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:03.040181064Z",
+          "seal": {
+            "by": "server",
+            "mac": "205c8549049620c1d6565b1f54d12278517e2f5fec6586eda9355885f90e8445"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Statements select ids in an indexed ordered subquery and join back; store tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5077"
+          ],
+          "recorded_at": "2026-11-29T07:04:54.674043870Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a83de8d63fd3eb038a7a431c13626ccc53a2f9e197f36e2ed29376a517b2235"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:54.674043870Z",
+      "seal": {
+        "by": "server",
+        "mac": "4dad3da26886b5faa7c231dec06ed501d68f17ce0ddf4df1e74dbd49582f39d0"
+      }
+    },
+    {
+      "id": "CLM-2939",
+      "statement": "Accounts migrations 0047 (api_keys_page), 0048 (api_keys_user_page) and 0049 (sign_in_codes_user_page) are built CONCURRENTLY and registered in CONCURRENT_INDEXES.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR description: \"Accounts migrations 0047 (`api_keys_page`), 0048 (`api_keys_user_page`) and 0049 (`sign_in_codes_user_page`), built `CONCURRENTLY` ... and registered in `CONCURRENT_INDEXES`.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "migrations/accounts/0047_api_keys_page_index.sql",
+        "migrations/accounts/0048_api_keys_user_page_index.sql",
+        "migrations/accounts/0049_sign_in_codes_user_page_index.sql",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5078",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0047_api_keys_page_index.sql:1-14, 0048..., 0049...; src/db.rs:75-88",
+          "summary": "Each file starts with '-- no-transaction' and holds one CREATE INDEX CONCURRENTLY IF NOT EXISTS (api_keys_page, api_keys_user_page, sign_in_codes_user_page). db.rs CONCURRENT_INDEXES is now [&str;12] and lists all three names.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 75,
+                "end": 88
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:03.248164302Z",
+          "seal": {
+            "by": "server",
+            "mac": "103378744f8e2a8af24f1b56c56ef25a0e676ca496d722cf2e8fa2efb9e2f398"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three files are no-transaction CONCURRENTLY builds with the stated names and db.rs registers them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5078"
+          ],
+          "recorded_at": "2026-11-29T07:04:54.935541285Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1d881985057bf22598afc5baabf4644c57d096ec84ea14b7c13ec22120d7a2c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:54.935541285Z",
+      "seal": {
+        "by": "server",
+        "mac": "f630108b664622fe27aef166b5861410e466fc65b4b68fc83b3c3ff937c9b2c8"
+      }
+    },
+    {
+      "id": "CLM-2940",
+      "statement": "The migrations 0047-0049 follow the CONCURRENTLY pattern of existing migrations 0005, 0006 and 0046.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR description: \"built `CONCURRENTLY` in the pattern of 0005, 0006 and 0046\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "migrations/accounts/0005_key_names.sql",
+        "migrations/accounts/0006_maintenance.sql",
+        "migrations/accounts/0046_audit_key_assigned_index.sql"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded by CLM-2947: the PR description no longer says 0005, 0006 and 0046; its corrected statement is audited there. The refuted verdict stays in history.",
+        "retired_at": "2026-11-29T07:09:48.401573840Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5079",
+          "kind": "analysis",
+          "locator": "git grep -lc CONCURRENTLY migrations/accounts; head -3 migrations/accounts/0005_key_names.sql 0006_maintenance.sql",
+          "summary": "0005_key_names.sql and 0006_maintenance.sql are ordinary transactional migrations (no no-transaction header, no CONCURRENTLY); 0006 is an ALTER TABLE ADD COLUMN. Only 0046 (and 0025 etc.) are CONCURRENT builds, and the new migrations' own comments cite 0025 and 0046. The description's list of 0005, 0006 and 0046 is wrong.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "CONCURRENTLY",
+              "case_insensitive": true,
+              "scope": [
+                "migrations/accounts/0005_key_names.sql",
+                "migrations/accounts/0006_maintenance.sql"
+              ],
+              "hits": 0,
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:03.453546940Z",
+          "seal": {
+            "by": "server",
+            "mac": "08a9569f4643fce6ae9074b7f1460b1cc03589e7f4fad96fa813c5f1ca3b6086"
+          }
+        },
+        {
+          "id": "EVD-5088",
+          "kind": "inspection",
+          "locator": "target/i1081-logs/pr-1081-draft.md:14; migrations/accounts/0025_catalogs_member_reach.sql, 0046_audit_key_assigned_index.sql",
+          "summary": "At f39a4401 the draft says \"in the pattern of 0025 and 0046 (the migrations that already build an index concurrently; 0005 and 0006 are transactional)\". 0025 and 0046 both contain CREATE INDEX CONCURRENTLY and the 0047-0049 comments cite them. The claim as quoted (0005, 0006, 0046) is no longer what the description says; the corrected statement holds.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "CREATE INDEX CONCURRENTLY",
+              "scope": [
+                "migrations/accounts/0025_catalogs_member_reach.sql",
+                "migrations/accounts/0046_audit_key_assigned_index.sql"
+              ],
+              "hits": 2,
+              "commit": "f39a440123234aa267c3cc73e41b42afbe0e2832"
+            }
+          },
+          "recorded_at": "2026-11-29T07:09:35.261400034Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d0a4ab94b376f5f6fae8b8ebf57714311888da6c607eff4e925e9ae81cd4185"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "0005 and 0006 contain no CONCURRENTLY and are transactional migrations; the new migrations' own comments cite 0025 and 0046. Ours (PR description). Fix: change the PR description to 'in the pattern of 0025 and 0046' (drop 0005 and 0006).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5079"
+          ],
+          "recorded_at": "2026-11-29T07:04:55.191956627Z",
+          "seal": {
+            "by": "server",
+            "mac": "666bae66a9b395d52275708fd4a09b55620fad4527b349e2bb707d5a41685722"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:09:48.401573840Z",
+      "seal": {
+        "by": "server",
+        "mac": "00e27fc3eb1e7e1fcb10de8bc08b07691ab85c82778f2706e8560f61bf2a986c"
+      }
+    },
+    {
+      "id": "CLM-2941",
+      "statement": "Plan tests show each key page reads an index range of its limit with no sequential scan, for the call's values and for a forced generic plan.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"Plan tests show each page reads an index range of its limit with no sequential scan, for the call's values and for a forced generic plan.\" (keys)",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/store/keys/page_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5080",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 --lib store::keys::page_tests::each_page_reads_an_index_range_not_the_whole_table (passed); src/store/keys/page_tests.rs:333-402",
+          "summary": "For FILTERED_SQL, by-id and by-name statements and for generic in [false,true] (forced generic plan), asserts Index (Only) Scan on api_keys_page / api_keys_user_page with exactly 101 rows, no 'Seq Scan on api_keys', and a Limit node.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys/page_tests.rs",
+              "lines": {
+                "start": 333,
+                "end": 402
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:03.665820944Z",
+          "seal": {
+            "by": "server",
+            "mac": "55e9b3432ccc4f1681e53caa43e5195810fa97615257d69d37a8ab767341fb98"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Passing test asserts index scan of 101 rows, no seq scan, Limit, for all three statements in both normal and forced generic plans.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5080"
+          ],
+          "recorded_at": "2026-11-29T07:04:55.488496304Z",
+          "seal": {
+            "by": "server",
+            "mac": "87368b755b53a862050a58d8d360f0e51589d6640e537a6518ae8cdb7d6b3d3d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:55.488496304Z",
+      "seal": {
+        "by": "server",
+        "mac": "c50cf793311de0d03ddd021b6c09008a5afb427440a84824cc66074831f4ac04"
+      }
+    },
+    {
+      "id": "CLM-2942",
+      "statement": "The plan test for a code page asserts an index range of its limit with no sequential scan, for the call's values and for a forced generic plan.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"Plan tests show each page reads an index range of its limit with no sequential scan, for the call's values and for a forced generic plan.\" (codes)",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/store/oauth/code_reads_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5081",
+          "kind": "test",
+          "locator": "src/store/oauth/code_reads_tests.rs:136-205 (the_per_user_and_by_id_reads_use_an_index..., passed); git grep -n -i generic src/store/oauth/code_reads_tests.rs (0 hits)",
+          "summary": "The code plan test runs EXPLAIN ANALYZE with one set of binds only (plan_of has no generic-plan mode): it asserts sign_in_codes_user_page, no Seq Scan, and rows=101 for the 100,000-code user. There is no forced generic plan for codes, unlike the key plan test, and the generic-plan case matters because the codes statement compares created_at/id with bound parameters.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "generic|plan_cache_mode",
+              "case_insensitive": true,
+              "scope": [
+                "src/store/oauth/code_reads_tests.rs",
+                "src/store/oauth/codes.rs"
+              ],
+              "hits": 1,
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:03.913151471Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba656683ab4c2e7262b4ac228e18b49f3ec1cd0a9db2566e544300867886669c"
+          }
+        },
+        {
+          "id": "EVD-5089",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 --lib store::oauth::codes::code_reads (6 passed); src/store/oauth/code_reads_tests.rs:157-222 (generic_plan_of)",
+          "summary": "generic_plan_of sets plan_cache_mode=force_generic_plan, PREPAREs FILTERED_BY_USER_SQL with typed parameters, EXPLAIN ANALYZE EXECUTEs it for the 100,000-code user, and the test asserts it uses sign_in_codes_user_page, has no Seq Scan on sign_in_codes, and the index scan reads rows=101. The non-generic assertions remain. Test passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/code_reads_tests.rs",
+              "lines": {
+                "start": 157,
+                "end": 222
+              },
+              "commit": "f39a440123234aa267c3cc73e41b42afbe0e2832"
+            }
+          },
+          "recorded_at": "2026-11-29T07:09:35.459833571Z",
+          "seal": {
+            "by": "server",
+            "mac": "f03369da3a1e407d6896ecc20dc12aceac5a8fd0433000f735ca04a76465f2f0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The codes plan test checks one set of binds only (index, no seq scan, rows=101) and has no forced generic plan, so the description's 'for a forced generic plan' is not true of codes. Ours. Fix: either add a generic-plan variant (plan_cache_mode force_generic_plan, as page_tests.rs plan_of does) to the codes plan test in code_reads_tests.rs, or reword the PR description to say the generic plan is checked for keys only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5081"
+          ],
+          "recorded_at": "2026-11-29T07:04:55.734747299Z",
+          "seal": {
+            "by": "server",
+            "mac": "501911de1bea14e37f2a848d27f1fdfb7aa98d8fafce7229779ffd42cdc7f74d"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The codes plan test now has a forced generic plan and asserts index, no seq scan, rows=101; the test passes on head f39a4401.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5089"
+          ],
+          "recorded_at": "2026-11-29T07:09:56.513884838Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c5143f89e8282c5b2f697fa28ec9170228abbdba512cf02245638ad90b80a91"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:09:56.513884838Z",
+      "seal": {
+        "by": "server",
+        "mac": "61d119ec8a0c18524f54dc97182802757a273d8d9d72578554b26fdbb090691e"
+      }
+    },
+    {
+      "id": "CLM-2943",
+      "statement": "API keys, My keys and My grants show Load more through shared core/paged.js with numbered loads, a stale note and a failed continuation keeping its cursor; the user drawer has a Load more for its keys and one for its codes.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR description: \"API keys, My keys and My grants show Load more (shared `core/paged.js` ...). The user drawer has a Load more for its keys and one for its codes.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/paged.js",
+        "src/http/ui/js/pages/keys.js",
+        "src/http/ui/js/pages/my-keys.js",
+        "src/http/ui/js/pages/my-grants.js",
+        "src/http/ui/js/pages/users.js"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5082",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/paged.js:26-103; pages/keys.js, my-keys.js, my-grants.js (pagedList use); pages/users.js pagedItems",
+          "summary": "pagedList numbers first-page loads (loads/answered), shows a stale note on loadFailed/moreFailed, and on a failed continuation sets moreFailed and keeps the cursor. keys.js, my-keys.js and my-grants.js each build a pagedList and place its more/stale. users.js pagedItems is called for both keys and codes with ids user-keys-more and user-codes-more, each reading with its own list_after cursor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/paged.js",
+              "lines": {
+                "start": 26,
+                "end": 103
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:16.762899568Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6c74f0a24dc00b5b3b368fd31d2fad5031438225adf87c4b7ba99bf48df7da5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Read paged.js and each page: all stated behaviors and controls exist in code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5082"
+          ],
+          "recorded_at": "2026-11-29T07:04:55.986385349Z",
+          "seal": {
+            "by": "server",
+            "mac": "d47bbe21d9948f765df6c61608cd8566056d3997fcbcce2da00a594a1c91634d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:55.986385349Z",
+      "seal": {
+        "by": "server",
+        "mac": "fcd31bac3f9427e75eb7e46b45c8fdafb017dcbe9bc1357048a6bb84e602a9e4"
+      }
+    },
+    {
+      "id": "CLM-2944",
+      "statement": "My keys merges the ceiling across loaded pages and says \"At least N of M keys in use\" while more follow.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR description: \"My keys merges the ceiling across the pages it has loaded and says \\\"At least N of M keys in use\\\" while more follow.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js",
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5083",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js draw(); tests/ui_e2e/self_service.rs:1052-1067 (not run by this audit)",
+          "summary": "draw() resets keysCeiling on a first page and Object.assign-merges each page's ceiling; the note reads 'At least N of M keys in use; load more keys to count the rest.' while hasMore. The e2e journey asserts 'At least 100 of 200 keys in use' after the first page and '105 of 200 keys in use.' after load more. The browser journey was not executed by me (full gate is running); ceiling merging itself is not asserted by any test.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 1052,
+                "end": 1067
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:16.954451463Z",
+          "seal": {
+            "by": "server",
+            "mac": "33e694e5003be49a5b55db8f2613defa0b9b9781b5c571216ca6b9b74cbf1612"
+          }
+        },
+        {
+          "id": "EVD-5086",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js (draw, in the pagedList call)",
+          "summary": "Code resets keysCeiling = {} only when replace (first page) and otherwise Object.assign(keysCeiling, page.ceiling), so the ceiling is merged across loaded pages; note text is `${partial ? 'At least ' : ''}${live} of ${max} keys in use...` with partial = keys.hasMore().",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Object\\.assign\\(keysCeiling|At least",
+              "scope": [
+                "src/http/ui/js/pages/my-keys.js"
+              ],
+              "hits": 2,
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:22.861036459Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e4577a5893630a3631b408eaa00183c9c9a4e5b3f1e977649db7b2516b4d6ae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code merges ceilings and shows the 'At least' note while more follow; the e2e journey asserts the note texts (I did not execute it; the gate does).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5086"
+          ],
+          "recorded_at": "2026-11-29T07:04:56.251901062Z",
+          "seal": {
+            "by": "server",
+            "mac": "4fa00a617673698ed0740a404a252ced23d672ae20b2df9e4f62bec9068d2413"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:56.251901062Z",
+      "seal": {
+        "by": "server",
+        "mac": "57f23ec6ae9dad191b8b12bb3c5e7781f6e6033fa673297604c53b71aa7c9918"
+      }
+    },
+    {
+      "id": "CLM-2945",
+      "statement": "New ui_e2e journeys cover each Load more: API keys, My keys, My grants, and the user drawer's keys list and codes list.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR description: \"New ui_e2e journeys cover each.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/keys.rs",
+        "tests/ui_e2e/self_service.rs",
+        "tests/ui_e2e/users.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5084",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/users.rs:1070-1089 (a_users_drawer_loads_more_of_its_keys_a_page_at_a_time); git grep -n 'user-codes-more' -- tests",
+          "summary": "Journeys exist for the API keys page (keys.rs), My keys and My grants (self_service.rs) and the drawer's keys list. The drawer journey seeds no codes and only asserts '#user-codes-more' is NOT present; the only reference to user-codes-more in tests is that negative assertion. The codes list's Load more is never clicked or shown by any journey (the HTTP-level codes paging is tested, the console control is not).",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "user-codes-more",
+              "scope": [
+                "tests"
+              ],
+              "hits": 1,
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:17.180800411Z",
+          "seal": {
+            "by": "server",
+            "mac": "67d38926e2bcfea2a78619271f18d327fd3c26ac34b4320aef3f795965d016de"
+          }
+        },
+        {
+          "id": "EVD-5090",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/users.rs:1047-1100 (a_users_drawer_loads_more_of_its_keys_and_codes_a_page_at_a_time); not executed by me",
+          "summary": "The drawer journey now seeds 105 sign-in codes for alice, waits for #user-codes-more, asserts 100 code items, clicks #user-codes-more, waits for it to hide and asserts 105. Keys list journey unchanged; journeys for API keys, My keys and My grants exist from the earlier audit. By reading the code each Load more is now exercised; I did not run the browser journeys (the test-ui gate is running them).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/users.rs",
+              "lines": {
+                "start": 1047,
+                "end": 1100
+              },
+              "commit": "f39a440123234aa267c3cc73e41b42afbe0e2832"
+            }
+          },
+          "recorded_at": "2026-11-29T07:09:35.641333174Z",
+          "seal": {
+            "by": "server",
+            "mac": "c69a3ab6c42849abdfbd8c4f1c4e278e0d1d7e8e555d0fc7549a85a127c00dae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "No journey exercises the user drawer's codes Load more; the drawer journey only asserts it is absent. Ours. Fix: extend a_users_drawer_loads_more... in tests/ui_e2e/users.rs (or add a journey) to seed over 100 sign-in codes for the user and click #user-codes-more, or reword the PR description to say the codes Load more has no journey.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5084"
+          ],
+          "recorded_at": "2026-11-29T07:04:56.523170033Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bd2933c45592325b90b970e2d9a1da3997bf896cf7d7f5c8c998b141428a1e9"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "By reading the code, journeys now cover all five Load more controls, including the drawer's codes list. The browser journeys were not run by me; the author's test-ui gate decides whether they pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5090"
+          ],
+          "recorded_at": "2026-11-29T07:09:56.689900563Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe4f33c72dcc85fba12098b0b111aaf228b4792bdfc234edf44a1c312de12cd1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:09:56.689900563Z",
+      "seal": {
+        "by": "server",
+        "mac": "098edd86486897eac9bb4560f762e011788fff81b050e8ae29b7bcba0817cc51"
+      }
+    },
+    {
+      "id": "CLM-2946",
+      "statement": "GET /oauth/codes, GET /unassigned and a user's entitlements are not paged by this change.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR description: \"Not paged (out of scope): `GET /oauth/codes`, `GET /unassigned`, a user's entitlements.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/http/api/oauth.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5085",
+          "kind": "inspection",
+          "locator": "src/http/api/oauth.rs:228-245; src/http/api/people.rs list_unassigned; entitlement_views call in user_detail",
+          "summary": "oauth.rs is untouched by the diff and its list_filtered call uses Default (page None), so GET /oauth/codes remains unpaged; /unassigned route handler untouched; user_detail calls entitlement_views unpaged. None of the three gains limit/next.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 228,
+                "end": 245
+              },
+              "commit": "21ad317b09451f38da671e82210294676707cb37"
+            }
+          },
+          "recorded_at": "2026-11-29T07:04:17.411441685Z",
+          "seal": {
+            "by": "server",
+            "mac": "6862c3dccf440bf73df883f1b91b5ea3e42a5dceb9804ccb328e488ef3725a16"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The three endpoints are unchanged and unpaged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5085"
+          ],
+          "recorded_at": "2026-11-29T07:04:56.800462831Z",
+          "seal": {
+            "by": "server",
+            "mac": "8eacd3125a899ffda283105a986bf17c214ce3346751be9488854f9df8ba3cf3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:03:10.893258593Z",
+      "updated_at": "2026-11-29T07:04:56.800462831Z",
+      "seal": {
+        "by": "server",
+        "mac": "ad156057afb50b766bd81afa0b8c3b0aee65f9ca44fd4ff1fde598e6f4a67ea2"
+      }
+    },
+    {
+      "id": "CLM-2947",
+      "statement": "The migrations 0047-0049 are built CONCURRENTLY in the pattern of existing migrations 0025 and 0046, which already build an index concurrently (0005 and 0006 are transactional).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR description: \"built `CONCURRENTLY` in the pattern of 0025 and 0046 (the migrations that already build an index concurrently; 0005 and 0006 are transactional)\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "migrations/accounts/0025_catalogs_member_reach.sql",
+        "migrations/accounts/0046_audit_key_assigned_index.sql",
+        "migrations/accounts/0005_key_names.sql",
+        "migrations/accounts/0006_maintenance.sql"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5091",
+          "kind": "inspection",
+          "locator": "git grep -n \"CREATE INDEX CONCURRENTLY\" migrations/accounts/0025_catalogs_member_reach.sql migrations/accounts/0046_audit_key_assigned_index.sql",
+          "summary": "0025 and 0046 each contain a CREATE INDEX CONCURRENTLY statement (2 hits) and 0046 starts with the no-transaction header, as 0047-0049 do.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "CREATE INDEX CONCURRENTLY",
+              "scope": [
+                "migrations/accounts/0025_catalogs_member_reach.sql",
+                "migrations/accounts/0046_audit_key_assigned_index.sql"
+              ],
+              "hits": 2,
+              "commit": "f39a440123234aa267c3cc73e41b42afbe0e2832"
+            }
+          },
+          "recorded_at": "2026-11-29T07:09:48.568882332Z",
+          "seal": {
+            "by": "server",
+            "mac": "78b9c151368bb44bed03cf1a2a46fa67d25bb7b1507036bade4eb505b35961f8"
+          }
+        },
+        {
+          "id": "EVD-5092",
+          "kind": "inspection",
+          "locator": "git grep -n -i CONCURRENTLY migrations/accounts/0005_key_names.sql migrations/accounts/0006_maintenance.sql (0 hits)",
+          "summary": "0005 and 0006 have no CONCURRENTLY and no no-transaction header; they are ordinary transactional migrations, as the description now says.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "CONCURRENTLY|no-transaction",
+              "case_insensitive": true,
+              "scope": [
+                "migrations/accounts/0005_key_names.sql",
+                "migrations/accounts/0006_maintenance.sql"
+              ],
+              "hits": 0,
+              "commit": "f39a440123234aa267c3cc73e41b42afbe0e2832"
+            }
+          },
+          "recorded_at": "2026-11-29T07:09:48.749438660Z",
+          "seal": {
+            "by": "server",
+            "mac": "337a79969e25f62c0ed130ee7c4a53b09a159b2fb791c0607740d60253c355c9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "0025 and 0046 build indexes CONCURRENTLY; 0005 and 0006 do not, as the corrected description says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5091",
+            "EVD-5092"
+          ],
+          "recorded_at": "2026-11-29T07:09:56.343696932Z",
+          "seal": {
+            "by": "server",
+            "mac": "340457efb41174b7b2b77d457ec174fa36e0900d66d9fbb3de561fd6858e4b27"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T07:09:41.347644606Z",
+      "updated_at": "2026-11-29T07:09:56.343696932Z",
+      "seal": {
+        "by": "server",
+        "mac": "52d3efeec1b98f77c3d1749ddfd040366ce37d9940f5c330d9ee05a27aa7d11f"
       }
     }
   ]

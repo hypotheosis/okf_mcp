@@ -3007,4 +3007,188 @@ mod frontmatter_replay_tests {
         assert_eq!((file.stale, file.replayable), (true, false));
         assert!(matches!(error, OkfError::Conflict { .. }), "{error:?}");
     }
+
+    // Reads of a concept through a changeset (issue #1124): `get_concept`
+    // and `search` mark what the view did with a stale entry, as
+    // `read_document` does.
+
+    /// `get_concept` of the NTP concept, through `handle` if given.
+    async fn read_ntp(ctx: &ToolContext, handle: Option<&str>) -> crate::mcp::documents::Concept {
+        let params = crate::mcp::documents::GetConceptParams {
+            path: "/infra/ntp.md".to_string(),
+            catalog: None,
+            links: false,
+            raw: true,
+            section: None,
+            full: false,
+            changeset: handle.map(str::to_string),
+        };
+        crate::mcp::documents::get_concept(ctx, params)
+            .await
+            .unwrap()
+    }
+
+    /// `search` for the NTP concept, through `handle` if given.
+    async fn search_ntp(
+        ctx: &ToolContext,
+        handle: Option<&str>,
+    ) -> crate::mcp::search::SearchResult {
+        let params = crate::mcp::search::SearchParams {
+            query: "ntp".to_string(),
+            catalogs: None,
+            concept_type: None,
+            tags: Vec::new(),
+            status: None,
+            limit: None,
+            changeset: handle.map(str::to_string),
+        };
+        crate::mcp::search::run(ctx, params).await.unwrap()
+    }
+
+    /// The `id`s of a concept's `sources`.
+    fn source_ids(concept: &crate::mcp::documents::Concept) -> Vec<String> {
+        concept.frontmatter["sources"]
+            .as_array()
+            .expect("sources")
+            .iter()
+            .map(|source| source["id"].as_str().expect("id").to_string())
+            .collect()
+    }
+
+    /// A stale `stamp` in A with a stamp published by B: A's `get_concept`
+    /// shows both stamps, replayed as publish would write them, marked
+    /// `replayed`; a read without the changeset shows neither the draft nor
+    /// the mark. A fresh changeset carries neither field.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_concept_through_a_stale_stamp_shows_the_replayed_frontmatter() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        let params = StampParams {
+            path: "/infra/ntp.md".to_string(),
+            field: StampField::Generated,
+            by: Some("stamper".to_string()),
+            changeset: a.clone(),
+        };
+        stamp(&first, params).await.unwrap();
+        stamp_verified(&second, &b).await;
+        publish_as(&second, &b).await.unwrap();
+
+        let through = read_ntp(&first, Some(&a)).await;
+
+        assert!(through.replayed);
+        assert_eq!(through.replay_error, None);
+        assert_eq!(through.frontmatter["verified"][0]["by"], "other");
+        assert_eq!(through.frontmatter["generated"]["by"], "stamper");
+        // What it shows is what publish then writes.
+        publish_as(&first, &a).await.unwrap();
+        assert_eq!(
+            through.raw.as_deref(),
+            Some(published_ntp(&test).await.as_str())
+        );
+        // Published reads carry neither field, in the JSON too.
+        let published = read_ntp(&first, None).await;
+        assert!(!published.replayed && published.replay_error.is_none());
+        let json = serde_json::to_value(&published).unwrap();
+        assert!(json.get("replayed").is_none() && json.get("replay_error").is_none());
+    }
+
+    /// A changeset nothing was published over has nothing stale: no marks.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_concept_through_a_fresh_changeset_carries_neither_field() {
+        let test = pg().await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let a = open(&first).await;
+        stamp_verified(&first, &a).await;
+
+        let through = read_ntp(&first, Some(&a)).await;
+
+        assert_eq!(through.frontmatter["verified"][0]["by"], "other");
+        let json = serde_json::to_value(&through).unwrap();
+        assert!(json.get("replayed").is_none() && json.get("replay_error").is_none());
+    }
+
+    /// Both sides add source `s1`: publish cannot replay A's entry, so the
+    /// read shows A's stored text and the reason publish would refuse with.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_concept_through_an_entry_that_cannot_replay_shows_the_error_and_stored_text() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        add(&first, &a, "s1").await;
+        add(&second, &b, "s1").await;
+        publish_as(&second, &b).await.unwrap();
+
+        let through = read_ntp(&first, Some(&a)).await;
+
+        assert!(!through.replayed);
+        let reason = through.replay_error.as_deref().expect("replay_error");
+        assert!(
+            reason.contains("already has a source with id 's1'"),
+            "{reason}"
+        );
+        assert_eq!(source_ids(&through), ["s0", "s1"]);
+        let json = serde_json::to_value(&through).unwrap();
+        assert!(json.get("replayed").is_none());
+        assert_eq!(json["replay_error"], reason);
+    }
+
+    /// A `search` hit for a stale entry's concept is marked as the read is,
+    /// and the same search without the changeset is not.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn search_hits_through_a_stale_stamp_are_marked_replayed() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        add(&first, &a, "s1").await;
+        stamp_verified(&second, &b).await;
+        publish_as(&second, &b).await.unwrap();
+
+        let through = search_ntp(&first, Some(&a)).await;
+
+        assert_eq!(through.hits.len(), 1, "{:?}", through.hits);
+        let hit = &through.hits[0];
+        assert_eq!(
+            (hit.hit.hit.path.as_str(), hit.replayed),
+            ("/infra/ntp.md", true)
+        );
+        assert_eq!(hit.replay_error, None);
+        let plain = search_ntp(&first, None).await;
+        let json = serde_json::to_value(&plain.hits[0]).unwrap();
+        assert!(json.get("replayed").is_none() && json.get("replay_error").is_none());
+    }
+
+    /// A search hit whose entry cannot replay carries the `replay_error`.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn search_hits_through_an_entry_that_cannot_replay_show_the_error() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        add(&first, &a, "s1").await;
+        add(&second, &b, "s1").await;
+        publish_as(&second, &b).await.unwrap();
+
+        let through = search_ntp(&first, Some(&a)).await;
+
+        let hit = &through.hits[0];
+        assert!(!hit.replayed);
+        let reason = hit.replay_error.as_deref().expect("replay_error");
+        assert!(
+            reason.contains("already has a source with id 's1'"),
+            "{reason}"
+        );
+        let json = serde_json::to_value(hit).unwrap();
+        assert!(json.get("replayed").is_none());
+        assert_eq!(json["replay_error"], reason);
+    }
+
+    /// A fresh changeset's search hits carry neither field.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn search_hits_through_a_fresh_changeset_carry_neither_field() {
+        let test = pg().await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let a = open(&first).await;
+        stamp_verified(&first, &a).await;
+
+        let through = search_ntp(&first, Some(&a)).await;
+
+        let json = serde_json::to_value(&through.hits[0]).unwrap();
+        assert!(json.get("replayed").is_none() && json.get("replay_error").is_none());
+    }
 }

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2929,
+  "next_claim_seq": 2940,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "3d823f45daf5f4e9804a0e9e037a3ece1fef637b19274eb0741763cf2ef26f3c"
+    "mac": "69553a19a35b01bd0074daf2aa74bc245258b9c4e407b182989ae01fccfd62ce"
   },
-  "next_evidence_seq": 5069,
+  "next_evidence_seq": 5084,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a4ceeaea3844e64dc003245d26a1f97451cc1cbb2acd05b31522a55c7d432d7b"
+    "mac": "1f16741c5c5f7c46e14dfd222e7847965ba8a8e7dd44a58f2e216f3290e89a38"
   },
   "claims": [
     {
@@ -176067,7 +176067,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1124: get_concept and search now carry replayed/replay_error, so the #792 statement that they show no marker no longer describes the code.",
+        "retired_at": "2026-11-29T10:06:46.444677301Z"
       },
       "evidence": [
         {
@@ -176091,6 +176093,28 @@
             "by": "server",
             "mac": "650f5bd6137709c47bee54fe8176516b0f2de9758c439418d11892a7b7ebb211"
           }
+        },
+        {
+          "id": "EVD-5082",
+          "kind": "inspection",
+          "locator": "src/mcp/documents.rs:134-144,406; src/mcp/search.rs:87-101",
+          "summary": "At head (7ebbd7e6) Concept and LabeledHit both carry replayed/replay_error and get_concept/search set them via replay_marks, so the statement that get_concept and search get no replayed marker is false. changelog/2026-11-26T21-10-37Z-issue-792-replayed-reads.md:22 still says so (historical changelog, not edited).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 134,
+                "end": 144
+              },
+              "commit": "7ebbd7e63ab4adbde2564efd3fe16a3ec8a36338"
+            }
+          },
+          "recorded_at": "2026-11-29T10:05:59.659887716Z",
+          "seal": {
+            "by": "server",
+            "mac": "03a96f12d048b3c0d608d317cc44a876793b00332f306a1c86a255c1303f6593"
+          }
         }
       ],
       "verdicts": [
@@ -176106,13 +176130,26 @@
             "by": "server",
             "mac": "8f5582722b62251c4e0df5921cfc1ac2d9d6bf8f8eaa69a347014907d3924c83"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "This diff gives get_concept and search a replayed marker, so the claim (about the #792 PR body) no longer describes the code. It is superseded, not a defect of this PR. Fix: retire CLM-1902 with the reason that #1124 added the marks to get_concept and search (it described the #792 state).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5082"
+          ],
+          "recorded_at": "2026-11-29T10:06:22.047384576Z",
+          "seal": {
+            "by": "server",
+            "mac": "041b62d82390a10bede1c23a560ebed933341d19b0b4a11f75685849ae3bab7b"
+          }
         }
       ],
       "created_at": "2026-11-26T21:49:16.039898597Z",
-      "updated_at": "2026-11-26T21:49:28.937180904Z",
+      "updated_at": "2026-11-29T10:06:46.444677301Z",
       "seal": {
         "by": "server",
-        "mac": "c926a0349e7f119d992ce3aae47c921a793bd1525e49350278430c66dee5be8a"
+        "mac": "6a006b1eb5c3d7e5d6623236a7006f9b8ad009c17bf80559c98db127681fe657"
       }
     },
     {
@@ -255240,6 +255277,760 @@
       "seal": {
         "by": "server",
         "mac": "57c425414f54179f495b1d39e48f2429aa8ec5237b58b46b4286ea0f0df70b21"
+      }
+    },
+    {
+      "id": "CLM-2929",
+      "statement": "Issue #1124 is delivered: get_concept and search through a changeset mark replayed views (replayed / replay_error) as read_document does since #792.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1124",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/mcp/search.rs",
+        "src/overlay.rs"
+      ],
+      "tags": [
+        "from-issue:1124"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5083",
+          "kind": "analysis",
+          "locator": "children of CLM-2929",
+          "summary": "The children cover the issue: fields on both results, shared replay_marks code path, contract schema and investigator validity, descriptions/docs, tests (a)-(d), mutations, gates. All supported.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:06:02.718781860Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad45c7fb8f73428474f69c4c266d350eb190524172d92475273d30a63dc31293"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5083"
+          ],
+          "recorded_at": "2026-11-29T10:06:21.889414789Z",
+          "seal": {
+            "by": "server",
+            "mac": "7434f297fadcedc4b9e632e0204df3ff46a3152aff0717eabc97b641641d9904"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:21.889414789Z",
+      "seal": {
+        "by": "server",
+        "mac": "7b05f06da381fba7e273eaee31b082cd319b57f2ffc20b733903089b27f9dcda"
+      }
+    },
+    {
+      "id": "CLM-2930",
+      "statement": "get_concept's result (Concept) gains optional replayed (bool) and replay_error (string) with read_document's names and types, each omitted from the JSON when it does not apply.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1124 requirement; PR body: \"get_concept's result (Concept) and search's LabeledHit gain optional replayed (boolean) and replay_error (string), same names, types and meaning as read_document's. Both are left out of the JSON when they do not apply\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1124"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5069",
+          "kind": "inspection",
+          "locator": "src/mcp/documents.rs:134-144,338-339,398-408",
+          "summary": "Concept has replayed: bool (skip_serializing_if Not::not) and replay_error: Option<String> (skip if None); concept() initialises both to false/None; get_concept sets them from view.replay_marks(&path). Same attrs as Document (lines 173-178).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 134,
+                "end": 144
+              },
+              "commit": "7ebbd7e63ab4adbde2564efd3fe16a3ec8a36338"
+            }
+          },
+          "recorded_at": "2026-11-29T10:05:38.515789178Z",
+          "seal": {
+            "by": "server",
+            "mac": "742862172b98ea7afcb847847f3a46d94be06c3d941bdf6ea8cf4eda1d1cd420"
+          }
+        },
+        {
+          "id": "EVD-5070",
+          "kind": "test",
+          "locator": "target/i1124-logs/gate-test.log: PASS frontmatter_replay_tests::get_concept_through_a_stale_stamp_shows_the_replayed_frontmatter, ..._an_entry_that_cannot_replay_shows_the_error_and_stored_text, get_concept_through_a_fresh_changeset_carries_neither_field",
+          "summary": "Tests assert on serde_json::to_value that replayed/replay_error keys are absent for published and fresh reads and that replay_error equals the reason (replayed key absent) on failure; all pass in the gate log (3919/3919).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:05:38.674800849Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6e1e13cf31afdce961039dd9cf25e1f111aa658d9ac5c900a8498ef92ffb2d1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Struct fields, serde skip attrs and the get_concept call are as stated; tests assert key absence and values.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5069",
+            "EVD-5070"
+          ],
+          "recorded_at": "2026-11-29T10:06:20.397747302Z",
+          "seal": {
+            "by": "server",
+            "mac": "837847a480a7e81f90dbd8601e466e6f0cfb32bc8adb6da42d055438369746c3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:20.397747302Z",
+      "seal": {
+        "by": "server",
+        "mac": "ef18b96df63c652a355cfadd2818e1ce5e7a5c20f48852e8dfa0fb761017944d"
+      }
+    },
+    {
+      "id": "CLM-2931",
+      "statement": "Each search hit (LabeledHit) gains optional replayed (bool) and replay_error (string) with read_document's names and types, each omitted from the JSON when it does not apply, read from the view of the hit's own catalog.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1124 requirement; PR body: \"search reads each hit's marks from the view of the hit's catalog\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1124"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5071",
+          "kind": "inspection",
+          "locator": "src/mcp/search.rs:87-101,218-238",
+          "summary": "LabeledHit gains replayed/replay_error with the same serde skip attrs; run_with returns the views from the blocking closure and looks up the view whose state.name()==hit.catalog, calling replay_marks on the hit path with the leading slash trimmed; no matching view gives (false, None).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/search.rs",
+              "lines": {
+                "start": 218,
+                "end": 238
+              },
+              "commit": "7ebbd7e63ab4adbde2564efd3fe16a3ec8a36338"
+            }
+          },
+          "recorded_at": "2026-11-29T10:05:38.837720657Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b61ec84cd925ec7739f22ba28816475943ca3dd9fdb4c2f3779a7836232b867"
+          }
+        },
+        {
+          "id": "EVD-5072",
+          "kind": "test",
+          "locator": "gate-test.log: PASS search_hits_through_a_stale_stamp_are_marked_replayed, search_hits_through_an_entry_that_cannot_replay_show_the_error, search_hits_through_a_fresh_changeset_carry_neither_field",
+          "summary": "Tests assert replayed true / replay_error reason on hits, and JSON key absence otherwise; pass. Mutation m2 (search marks forced to (false,None)) turns 2 of them red.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:05:38.994424149Z",
+          "seal": {
+            "by": "server",
+            "mac": "27bb0a2d1357bae45f628aae294e62e3eb9478e9a398303978b6872cb5f1e5ce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Per-catalog view lookup and replay_marks call are in run_with; tests and a mutation confirm.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5071",
+            "EVD-5072"
+          ],
+          "recorded_at": "2026-11-29T10:06:20.555416150Z",
+          "seal": {
+            "by": "server",
+            "mac": "6096d902644f453ffd77254ef90c2ff0bedbb44c8c4527d4645c8c359a669597"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:20.555416150Z",
+      "seal": {
+        "by": "server",
+        "mac": "b6ee2a0b73caaa4dc1a47a66225e7289680e6a0df00bb9d1f831f5e3710d0fca"
+      }
+    },
+    {
+      "id": "CLM-2932",
+      "statement": "View::replay_marks is the single mapping from a view's replay state to (replayed, replay_error), and read_document, get_concept and search all call it (read_document's own match was replaced, not duplicated).",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1124 (reuse read_document's code path); PR body: \"View::replay_marks (src/overlay.rs) is the one place that turns a view's replay state into the two fields; read_document, get_concept and search all call it.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/overlay.rs",
+        "src/mcp/documents.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1124"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5073",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- src/overlay.rs src/mcp/documents.rs src/mcp/search.rs; git grep -n 'replay_state(' -- src",
+          "summary": "overlay.rs:697-716 defines replay_marks with the match formerly inline in read_document; read_document (documents.rs:550), get_concept (documents.rs:~406) and search (search.rs:~226) call it; the old inline match and the ReplayState import in documents.rs were removed, so no second copy exists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/overlay.rs",
+              "lines": {
+                "start": 697,
+                "end": 716
+              },
+              "commit": "7ebbd7e63ab4adbde2564efd3fe16a3ec8a36338"
+            }
+          },
+          "recorded_at": "2026-11-29T10:05:39.155052907Z",
+          "seal": {
+            "by": "server",
+            "mac": "2eab0c1c0883ac9372cf3ffb4637e78538267b5a603efcdc6ced06efd33323b0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff moves read_document's inline match into replay_marks and all three readers call it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5073"
+          ],
+          "recorded_at": "2026-11-29T10:06:20.716749067Z",
+          "seal": {
+            "by": "server",
+            "mac": "de6a97a70e3bb428fbcb21ae8c1e9e80097ac6ab6fef9c0a6ed1ffc5f151e77a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:20.716749067Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e49cdc95623618e09a8ac6a2debbf6a2db7eed10c6c20bc8346a2522684d7a7"
+      }
+    },
+    {
+      "id": "CLM-2933",
+      "statement": "src/investigator/contract_tools.json lists replayed and replay_error as optional (not required) properties in the output schemas of get_concept and search, and a test checks the investigator's reply validation accepts them and rejects wrongly typed ones.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1124 (update the investigator contract schema); PR body Investigator contract bullet",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/investigator/contract_tools.json",
+        "src/investigator/contract.rs"
+      ],
+      "tags": [
+        "from-issue:1124"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5074",
+          "kind": "inspection",
+          "locator": "src/investigator/contract_tools.json:299-313 (get_concept), 1593-1607 (search hit)",
+          "summary": "Both outputSchema properties lists add replayed (boolean) and replay_error (string|null); the hit's required list is untouched and get_concept adds no required entry.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract_tools.json",
+              "lines": {
+                "start": 299,
+                "end": 313
+              },
+              "commit": "7ebbd7e63ab4adbde2564efd3fe16a3ec8a36338"
+            }
+          },
+          "recorded_at": "2026-11-29T10:05:39.316983781Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a15aaceac1df06cc728ef095a9cf622bf1b0ed5e4362e1fa256de744d4957c7"
+          }
+        },
+        {
+          "id": "EVD-5075",
+          "kind": "test",
+          "locator": "gate-test.log: PASS okf_mcp investigator::contract::tests::investigator_replies_may_carry_the_optional_replay_fields (src/investigator/contract.rs:656-709)",
+          "summary": "Test builds get_concept and search replies with {}, replayed:true, replay_error string and asserts collection_result is_ok, then with replayed:\"yes\", replay_error:3 and an unknown key asserts is_err; passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 656,
+                "end": 709
+              },
+              "commit": "7ebbd7e63ab4adbde2564efd3fe16a3ec8a36338"
+            }
+          },
+          "recorded_at": "2026-11-29T10:05:39.478366072Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6841e8262bbaab3f74b54ffc3ebf44d644b498bbc1812036a69b53e0e923883"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Schema entries present and optional; the validation test passes both directions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5074",
+            "EVD-5075"
+          ],
+          "recorded_at": "2026-11-29T10:06:20.873799238Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d6348c8f6ca994e25510fda6ecab2fde611d856a330b8d0456f0118a5f4b634"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:20.873799238Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b671a507798202d2ea54b72c9c8159c9c671a3aad21710769c7bdff2e555be9"
+      }
+    },
+    {
+      "id": "CLM-2934",
+      "statement": "The get_concept and search tool descriptions and docs/reference/tools.md name the replayed marks, and the docs state only what the code does (frontmatter ops stamp, review, question, unquestion, add_source, remove_source; shown as publish would write it, or stored text with replay_error).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1124 (check tool descriptions and docs/reference/tools.md; docs must state guarantees exactly); PR body: \"The get_concept and search tool descriptions and docs/reference/tools.md (regenerated) name the marks.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "src/mcp/documents.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1124"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5076",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:207,621; src/mcp/documents.rs:589-595; src/mcp/search.rs:316-321",
+          "summary": "Both tool descriptions and the regenerated reference carry the same sentence, limited to a stale stamp/review/question/unquestion/add_source/remove_source edit (get_concept) or stale frontmatter edit (search), shown as publish would write it (replayed: true) or as stored with replay_error; these are exactly the ops recorded by the frontmatter tools. the_checked_in_tool_reference_matches_the_tool_list passes. Wording is conditional on a changeset and staleness; no overclaim found.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 207,
+                "end": 207
+              },
+              "commit": "7ebbd7e63ab4adbde2564efd3fe16a3ec8a36338"
+            }
+          },
+          "recorded_at": "2026-11-29T10:05:58.645309493Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d672fdd8395fb2a4c7b00ca5838be3da1e0f773a0d330d35ee539354b96dbd2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Wording is conditional and limited to the ops the code replays; reference matches the tool list.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5076"
+          ],
+          "recorded_at": "2026-11-29T10:06:21.030007448Z",
+          "seal": {
+            "by": "server",
+            "mac": "05c365bca82ad2a09688f1cc0e2727a6eb9da43716bf252c8224482918ab8e6d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:21.030007448Z",
+      "seal": {
+        "by": "server",
+        "mac": "6e82b972a5bbdb44f65c7d3f55559bff1fcd31a5f6568549b39a3307b3589804"
+      }
+    },
+    {
+      "id": "CLM-2935",
+      "statement": "Tests in mcp::writes::frontmatter_replay_tests cover (a) a stale stamp in changeset A plus a publish from B showing replayed frontmatter and replayed:true through get_concept, (b) a replay failure showing replay_error and stored text, (c) the same two for a search hit, (d) neither field without a changeset or with nothing stale; and they pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1124 tests (a)-(d); PR body Tests section",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/mcp/writes.rs"
+      ],
+      "tags": [
+        "from-issue:1124"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5077",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh test log target/i1124-logs/gate-test.log (3919 run, 3919 passed, 20 skipped, both store modes); src/mcp/writes.rs frontmatter_replay_tests",
+          "summary": "I read the assertions: (a) stale stamp + publish from B: replayed true, both verified/generated entries, raw equals what publish writes; (b) same source id s1 both sides: replay_error contains \\\"already has a source with id 's1'\\\", replayed key absent, source ids [s0,s1]; (c) search hit equivalents; (d) published/fresh changeset reads assert both JSON keys absent. All six new tests PASS.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/writes.rs",
+              "lines": {
+                "start": 2900,
+                "end": 3100
+              },
+              "commit": "7ebbd7e63ab4adbde2564efd3fe16a3ec8a36338"
+            }
+          },
+          "recorded_at": "2026-11-29T10:05:58.811777972Z",
+          "seal": {
+            "by": "server",
+            "mac": "83b97c809f810753caa281f5a4fcbdab189ae563451c9f53985b37c3cd52fccb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read; cases (a)-(d) all present and passing in the gate log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5077"
+          ],
+          "recorded_at": "2026-11-29T10:06:21.186067388Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb84ea9ab78e06cd7ba629b15ff0de1e0ca501874245e42f6a5c89965418616e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:21.186067388Z",
+      "seal": {
+        "by": "server",
+        "mac": "7c9d9aacfa01b752e65f0f6442a9e23eee1f7665d7f7909820d4280f47b69e30"
+      }
+    },
+    {
+      "id": "CLM-2936",
+      "statement": "Each of the three mutations (get_concept marks forced to (false, None); search marks forced to (false, None); replay_marks mapping Failed to (false, None)) makes exactly 2 of the new tests fail, as logged in target/i1124-mutations/.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"get_concept marks forced to (false, None) (2 tests fail); search marks forced to (false, None) (2 fail); replay_marks mapping Failed to (false, None) (2 fail)\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/overlay.rs"
+      ],
+      "tags": [
+        "from-issue:1124",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5078",
+          "kind": "log",
+          "locator": "target/i1124-mutations/m1-get-concept.log, m2-search.log, m3-replay-marks-failed.log (+ .diff)",
+          "summary": "Each log shows test result FAILED: 11 passed; 2 failed with the named tests (m1: two get_concept tests; m2: two search tests; m3: the get_concept and search cannot_replay tests). Diffs match the described mutations. The worktree is clean (git status empty), so reverted.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:05:58.973766090Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4860db6eb5df3b52996e363c0805c67dae2a989b5a2b813919fe1022b7a395b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Logs show 2 failures each with matching diffs; tree is clean.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5078"
+          ],
+          "recorded_at": "2026-11-29T10:06:21.339810680Z",
+          "seal": {
+            "by": "server",
+            "mac": "c649d0eb784cf2d49feb11383e2068ee77b72941e15779a4dcbaa190b08544ab"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:21.339810680Z",
+      "seal": {
+        "by": "server",
+        "mac": "06acee1fdbae04dfbd8057662f0be9610bfb4a173131a341f1d682951bf658b2"
+      }
+    },
+    {
+      "id": "CLM-2937",
+      "statement": "The gates fmt, lint, dylint, mcpjam and build-release exit 0 and test runs 3919 tests with 3919 passed and 20 skipped on this head, with no FLAKY lines.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation section",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "target/i1124-logs/gates.status"
+      ],
+      "tags": [
+        "from-issue:1124",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5079",
+          "kind": "log",
+          "locator": "target/i1124-logs/gates.status; target/i1124-logs/gate-test.log:4051,8014",
+          "summary": "gates.status: fmt, lint, dylint, test, mcpjam, build-release all exit 0. gate-test.log has two nextest summaries (same and separate store modes of one gate.sh run), each 3919 run, 3919 passed, 20 skipped; zero FLAKY lines. I did not rerun them (log evidence only); the logs predate no later commit (one commit on branch).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T10:05:59.144374600Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f00d5c5eaf8e8e2f853e428236b5ee556beaf22db4a1e21c26fdb6e4d484992"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate status and test summaries match the stated counts (from the author's logs, not rerun by me).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5079"
+          ],
+          "recorded_at": "2026-11-29T10:06:21.494322644Z",
+          "seal": {
+            "by": "server",
+            "mac": "0711c45cfdf8933f328a7a0118b673f2bcfcc940735d3a7678cf2328d185e4f8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:21.494322644Z",
+      "seal": {
+        "by": "server",
+        "mac": "1190eed6a75f7a03ad486c5f5d65fd263504f0c718e7314b77e0dfc2bf83bb9b"
+      }
+    },
+    {
+      "id": "CLM-2938",
+      "statement": "GET /search hits wrap LabeledHit so carry the fields in type, but that route reads no changeset (changeset: None), so they are never present there.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"GET /search hits wrap LabeledHit, so they carry the fields too in type, but that route reads no changeset, so they are never present there.\"",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/http/api/search.rs"
+      ],
+      "tags": [
+        "from-issue:1124",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5080",
+          "kind": "inspection",
+          "locator": "src/http/api/search.rs:52,237",
+          "summary": "The hit struct flattens LabeledHit (line 52) and the route builds SearchParams with changeset: None (237), so no pending view is read and both marks stay false/None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/search.rs",
+              "lines": {
+                "start": 230,
+                "end": 240
+              },
+              "commit": "7ebbd7e63ab4adbde2564efd3fe16a3ec8a36338"
+            }
+          },
+          "recorded_at": "2026-11-29T10:05:59.317640855Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d0494ffc5a5d2e0e05b65613ae7eccb3a5edfe1c34d2dcb2c145892db9a1e09"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The route passes changeset: None.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5080"
+          ],
+          "recorded_at": "2026-11-29T10:06:21.650444014Z",
+          "seal": {
+            "by": "server",
+            "mac": "336e09f8ce56dcee1b7013e0a67f71682e5bde19d99bc6f547d67b8ea99a4807"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:21.650444014Z",
+      "seal": {
+        "by": "server",
+        "mac": "f464a4169540c3e5f4187c513538f1978751649e381be70481ae8d0918012a8c"
+      }
+    },
+    {
+      "id": "CLM-2939",
+      "statement": "The replayed and replay_error fields do not break existing consumers: the investigator, which reads without a changeset, never receives them, and the live tool list still matches the contract fixture (contract tests pass).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1124 (make sure the investigator still works with the new optional fields)",
+      "derived_from": [
+        "CLM-2929"
+      ],
+      "artifacts": [
+        "src/investigator/contract.rs",
+        "src/investigator/contract_tools.json"
+      ],
+      "tags": [
+        "from-issue:1124"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5081",
+          "kind": "inspection",
+          "locator": "src/investigator/contract.rs:212-213; gate-test.log investigator::contract::tests::* PASS, okf_mcp::it investigator_contracts_are_closed_and_errors_have_exit_codes PASS",
+          "summary": "The investigator contract rejects any request with a non-null changeset, so its replies cannot carry the marks; contract/fixture tests and the closed-contract integration test pass with the updated schema.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 210,
+                "end": 216
+              },
+              "commit": "7ebbd7e63ab4adbde2564efd3fe16a3ec8a36338"
+            }
+          },
+          "recorded_at": "2026-11-29T10:05:59.498453039Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f58d487981482c2f4f1ac2cc302d7a034b2bee41cda04ea060b750b0a0facce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Investigator forbids changesets; contract tests pass with the updated schema.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5081"
+          ],
+          "recorded_at": "2026-11-29T10:06:25.690279250Z",
+          "seal": {
+            "by": "server",
+            "mac": "742070bb179da3b41348f20f2c438d18341748efd7f5fc0ab217c808c5be4976"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T10:05:18.926283714Z",
+      "updated_at": "2026-11-29T10:06:25.690279250Z",
+      "seal": {
+        "by": "server",
+        "mac": "5742d5d73e7da9ac630410661b5481da43561e2cdeb4d62a04a3dae7dbed1fb7"
       }
     }
   ]

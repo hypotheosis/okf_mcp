@@ -17,7 +17,7 @@ use crate::okf::outline::{Outline, OutlineHeading};
 use crate::okf::paths::{basename, escapes_root, normpath};
 use crate::okf::snapshot::{Frontmatter, Snapshot, SnapshotDoc};
 use crate::okf::yaml::Value;
-use crate::overlay::{ReplayState, View};
+use crate::overlay::View;
 
 /// `get_concept`'s arguments.
 // `Deserialize` reads them from the call's JSON; `JsonSchema` gives the tool
@@ -131,6 +131,17 @@ pub struct Concept {
     /// Backlinks (with `links`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub backlinks: Option<Vec<InboundLink>>,
+    /// With `changeset`: the frontmatter, body and `raw` are the pending
+    /// entry redone on the current published text, what publish would
+    /// write, because the entry was made on an older base. Absent otherwise.
+    /// As `read_document`'s `replayed`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub replayed: bool,
+    /// With `changeset`: publish cannot replay this stale entry, so what is
+    /// returned is its stored text, built on the old base. Absent otherwise.
+    /// As `read_document`'s `replay_error`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replay_error: Option<String>,
 }
 
 /// `read_document`'s arguments.
@@ -324,6 +335,8 @@ fn concept(
         raw: (params.raw && within).then(|| doc.raw()),
         links,
         backlinks,
+        replayed: false,
+        replay_error: None,
     })
 }
 
@@ -382,14 +395,17 @@ pub(crate) async fn get_concept(
                     .get(&path)
                     .expect("resolve_concept returns only paths the snapshot holds");
                 let limit = ctx.app().config().concept_outline_chars;
-                return concept(
+                let mut found = concept(
                     state.name(),
                     &ctx.catalog_label(state.name()).await?,
                     snapshot,
                     doc,
                     &params,
                     limit,
-                );
+                )?;
+                // As `read_document`: what the view did with a stale entry.
+                (found.replayed, found.replay_error) = view.replay_marks(&path);
+                return Ok(found);
             }
             Err(OkfError::NotFound { .. }) => {}
             // Keep looking, but report this if nothing better turns up.
@@ -531,11 +547,7 @@ pub(crate) async fn read_document(
             continue;
         };
         if let Some(doc) = view.snapshot().get(&path) {
-            let (replayed, replay_error) = match view.replay_state(&path) {
-                Some(ReplayState::Replayed) => (true, None),
-                Some(ReplayState::Failed(reason)) => (false, Some(reason.clone())),
-                None => (false, None),
-            };
+            let (replayed, replay_error) = view.replay_marks(&path);
             return Ok(Document {
                 catalog: state.name().to_string(),
                 catalog_label: ctx.catalog_label(state.name()).await?,
@@ -577,7 +589,10 @@ impl OkfServer {
                        broken) and its backlinks; with `raw`, the file verbatim, but only \
                        within the limit or with `full`. Without `catalog`, the first selected \
                        catalog that has it answers. With `changeset` (a handle from \
-                       open_changeset), its catalog reads through that changeset's drafts.",
+                       open_changeset), its catalog reads through that changeset's drafts; a concept \
+                       with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or \
+                       `remove_source` edit is shown as publish would write it (`replayed: true`), \
+                       or as stored with a `replay_error` when publish cannot replay it.",
         annotations(
             title = "Get Concept",
             read_only_hint = true,

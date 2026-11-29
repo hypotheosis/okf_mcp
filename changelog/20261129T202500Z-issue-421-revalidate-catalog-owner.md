@@ -36,11 +36,15 @@ was aborted as a deadlock (`Busy`) for `update_details`, `set_maintenance`,
   keeps. After 3 the retryable `Busy` is returned.
 - Restarted: `catalogs::{set_owner, update_details, set_maintenance, delete_on,
   recover}`, `ceiling::{change_member_access, entitle, unentitle}` (and their
-  owner forms), `unlocks::{create, end}`, `keys::{grant, ungrant}`.
+  owner forms), `unlocks::{create, end}`, `keys::{grant_with, ungrant_with}`.
 - Not restarted, `Busy` returned: `import` and `repair` (they take the catalog's
   files by value, so they cannot run twice), and the publish, discard and audited
   edit paths in `write.rs` and `mcp/changesets.rs`, whose account
   transaction belongs to their caller. Neither holds the catalog row when the
   entry's people are resolved (the entry is resolved on the account transaction
   before the store connection), so no cycle through the catalog exists there.
+- `cleanups::discard_one` (a deleted key's open changesets) resolved the entry
+  without locking its people; it now calls `audit::lock_people` first.
+- `audit::key_teams` and the sign-in code's team resolver still resolve catalog
+  owners without the `NOWAIT` check (the same class, untouched here).
 - `tools/agentic/lessons.md` names the rule.

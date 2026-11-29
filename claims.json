@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3227,
+  "next_claim_seq": 3240,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "1da8c906fac9cd44721a1e99345eff6ee7bebebe94a786bcc875cd7f9d0dad8e"
+    "mac": "ba1d903656ece558dbd8cccbd5cc29fbf402ad84bc423ec1a0e8a1c755a95f2f"
   },
-  "next_evidence_seq": 5554,
+  "next_evidence_seq": 5566,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b2bd23fd3ade0e41be1d136fc744abb31fd111ae9d8ec6d095b13d6fdec5787a"
+    "mac": "210df0e80e5b09addd0ccad2c8ba2238239af0ee16a7a906ebfca0ec2bdf15c5"
   },
   "claims": [
     {
@@ -279466,6 +279466,816 @@
       "seal": {
         "by": "server",
         "mac": "b8687696448935648d97a411205d083dac501551edb8cd03f40fe6694c55a904"
+      }
+    },
+    {
+      "id": "CLM-3227",
+      "statement": "Issue #933 is delivered: a restarted TestRedis cluster is asserted to still own all slots, and the restart test runs a keyed SET/GET through the old handle.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "hypotheosis/okf_mcp#933",
+      "derived_from": [],
+      "artifacts": [
+        "tests/support/redis.rs",
+        "tests/multi_replica.rs"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5565",
+          "kind": "analysis",
+          "locator": "children of CLM-3227",
+          "summary": "The issue's requirements (slot assertion inside start_again, clear message, bounded reused wait, keyed SET/GET via old handle, changelog) are each supported by code reading. The four not_enough_info children are PR/changelog statements about runs that could not be repeated; they do not bear on whether the code delivers the issue.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T22:40:07.812363227Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a30673220036ef29ec8be17fb6b1cf113549a4c92da055ad06135e0034af8dc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All issue requirement children supported; see roll-up evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5565"
+          ],
+          "recorded_at": "2026-11-29T22:40:17.984667891Z",
+          "seal": {
+            "by": "server",
+            "mac": "56e38d570a552ace0f6124826abdab02a53603e7ef759a96e673bd6b4171fa5b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:17.984667891Z",
+      "seal": {
+        "by": "server",
+        "mac": "4494ffb8d3fb23de9b3b43b72ba6473a06b80faedd2c6167de835d690b6b09da"
+      }
+    },
+    {
+      "id": "CLM-3228",
+      "statement": "TestRedis::start_again, for a cluster, asserts after the restart that CLUSTER INFO reports cluster_slots_assigned:16384, inside start_again itself.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "hypotheosis/okf_mcp#933: 'assert CLUSTER INFO reports cluster_slots_assigned:16384 after the restart'; 'prefer the slot assertion inside start_again for clusters'",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5554",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:325-343,412-429",
+          "summary": "start_again, in the self.cluster branch, takes the CLUSTER INFO text returned by the bounded wait and calls assert_owns_all_slots(&info), which asserts the list of slot/state lines contains exactly \"cluster_slots_assigned:16384\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 325,
+                "end": 343
+              },
+              "commit": "0514ac7c35cb60ffec9ee39643469dc475c3208d"
+            }
+          },
+          "recorded_at": "2026-11-29T22:39:30.826793379Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc50f58bd3b2b70507be362400325f36807e48da58d839ae9063d9345eb9d63f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code read: assertion is inside start_again's cluster branch.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5554"
+          ],
+          "recorded_at": "2026-11-29T22:39:59.854469307Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4b0b99914edb8345621199a4e43b7677df06940b41d2d55245451119d1c1fb7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:39:59.854469307Z",
+      "seal": {
+        "by": "server",
+        "mac": "b12475d6357a997d7f34fe0da4cfb3a1d4184f1a6dbb97c112d70abe0192035f"
+      }
+    },
+    {
+      "id": "CLM-3229",
+      "statement": "When the slot assertion fails, the panic message says what was seen (the CLUSTER INFO slot and state lines).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "hypotheosis/okf_mcp#933: 'failing with a clear message that says what it saw'",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5555",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:412-429",
+          "summary": "assert_owns_all_slots collects trimmed lines starting with cluster_slots_ or cluster_state: and panics with \"the restarted cluster does not own all 16384 slots; CLUSTER INFO says {seen:?}\", so the message lists what was seen. Also handles a missing field (assert on contains).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 412,
+                "end": 429
+              },
+              "commit": "0514ac7c35cb60ffec9ee39643469dc475c3208d"
+            }
+          },
+          "recorded_at": "2026-11-29T22:39:31.004232541Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f0ea2e482a6a0a6b96b9acbecbedd44621d7e1880fdd4acbca2bcfc0f7e49bc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Panic message interpolates the slot/state lines seen.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5555"
+          ],
+          "recorded_at": "2026-11-29T22:40:00.027003880Z",
+          "seal": {
+            "by": "server",
+            "mac": "f46eb101953979a71f78a0074eacdd271801650597d2da2aeb0f4845d640f5fe"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:00.027003880Z",
+      "seal": {
+        "by": "server",
+        "mac": "cada917879adfe9cba102de67d3c8afc4ecada8c2e86cf593aa71948c717a21b"
+      }
+    },
+    {
+      "id": "CLM-3230",
+      "statement": "The wait remains bounded and reuses the existing wait for cluster_state:ok; the change adds no new sleep or wait.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "hypotheosis/okf_mcp#933: 'any wait must be bounded and must not use sleeps as synchronisation (reuse the existing wait for cluster_state:ok)'; PR body: 'The existing 30 s bounded wait is reused; no new wait or sleep.'",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5556",
+          "kind": "inspection",
+          "locator": "git diff 65904aa7..0514ac7c -- tests/support/redis.rs; tests/support/redis.rs:331-343,398-410",
+          "summary": "The only wait is the existing wait_for_cluster loop, still inside the unchanged tokio::time::timeout(30 s). The diff adds no sleep, loop or timeout; the two sleeps in the file (lines 366, 408) are pre-existing. assert_owns_all_slots is a single check of the already-fetched reply.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 331,
+                "end": 343
+              },
+              "commit": "0514ac7c35cb60ffec9ee39643469dc475c3208d"
+            }
+          },
+          "recorded_at": "2026-11-29T22:39:31.180474566Z",
+          "seal": {
+            "by": "server",
+            "mac": "02dcab50ede8f7f666c6c7913d2dca5d6dbea416d6c5db941b72b9f123b89d2f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff adds no wait/sleep; existing 30 s timeout still wraps the reused wait loop.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5556"
+          ],
+          "recorded_at": "2026-11-29T22:40:00.196408926Z",
+          "seal": {
+            "by": "server",
+            "mac": "e490c0514c2b347a530498a274595d7feeebc6a6279812245c151a5f7e8ba385"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:00.196408926Z",
+      "seal": {
+        "by": "server",
+        "mac": "e9afeddb10ba7dd9d739a24362a1e30e28aecc5bece5cb5786f7a9441ee06d9a"
+      }
+    },
+    {
+      "id": "CLM-3231",
+      "statement": "The cluster case of the restart test (a_handle_built_before_a_restart_reaches_the_cluster_afterwards) runs a keyed SET then GET through the connection from the handle built before the restart and asserts the value read back.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "hypotheosis/okf_mcp#933: 'run one keyed SET/GET through the old handle'; PR body: 'The cluster restart test also runs a keyed SET/GET through the handle built before the restart.'",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests/multi_replica.rs"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5557",
+          "kind": "inspection",
+          "locator": "tests/multi_replica.rs:286-327,338-342",
+          "summary": "a_handle_survives_a_restart builds the handle before stop/start_again, takes connection = handle.connection() afterwards, and in the cluster branch does SET then GET on a random-prefixed key through that connection and asserts_eq the value \"after\". The cluster test at line 338 calls it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/multi_replica.rs",
+              "lines": {
+                "start": 286,
+                "end": 327
+              },
+              "commit": "0514ac7c35cb60ffec9ee39643469dc475c3208d"
+            }
+          },
+          "recorded_at": "2026-11-29T22:39:31.356549629Z",
+          "seal": {
+            "by": "server",
+            "mac": "db0929fe9da5cca16d29161c021321649ecea149ae1044dbca24f5229ec7771f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SET/GET and value assertion run on the post-restart connection of the pre-restart handle in the cluster branch.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5557"
+          ],
+          "recorded_at": "2026-11-29T22:40:00.365225879Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e0601def657776600dd94dc35bafd60a27b4c4cd3c0683feeb6ebfde3c954ea"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:00.365225879Z",
+      "seal": {
+        "by": "server",
+        "mac": "e49de87d4184f039e42492f247e47475fcbde831824df4d1766539a31d91e41e"
+      }
+    },
+    {
+      "id": "CLM-3232",
+      "statement": "A changelog entry for the change exists under changelog/ as a dated, timestamped markdown file following the existing naming convention.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "task: 'add a changelog/ entry in the repo's convention (dated, timestamped markdown)'",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "changelog/20261129T223000Z-issue-933-cluster-restart-slots.md"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5558",
+          "kind": "inspection",
+          "locator": "changelog/20261129T223000Z-issue-933-cluster-restart-slots.md; ls changelog",
+          "summary": "New file named YYYYMMDDTHHMMSSZ-issue-N-slug.md, matching sibling entries (e.g. 20261129T215300Z-issue-909-redis-acl-startup-test.md), with Cause/Change/Checks sections.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T223000Z-issue-933-cluster-restart-slots.md",
+              "commit": "0514ac7c35cb60ffec9ee39643469dc475c3208d"
+            }
+          },
+          "recorded_at": "2026-11-29T22:39:31.531225803Z",
+          "seal": {
+            "by": "server",
+            "mac": "643e1a408e0fee7c7fdc57347c304a9a904f62d41b25439923bd2a6c9ce3d2c5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Filename matches the convention of sibling entries.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5558"
+          ],
+          "recorded_at": "2026-11-29T22:40:00.534387124Z",
+          "seal": {
+            "by": "server",
+            "mac": "901d9307069a2bbbf8c85c46fc1a8e9ed69d7483fbcad97056980aa0f3704a79"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:00.534387124Z",
+      "seal": {
+        "by": "server",
+        "mac": "65d93d612bf115786f1e793aeec7d35203cb047dab34114b541e19a02edf0746"
+      }
+    },
+    {
+      "id": "CLM-3233",
+      "statement": "PR body: \"`wait_for_cluster` returns the `CLUSTER INFO` text it saw at `cluster_state:ok`; `start_again` passes it to the new `assert_owns_all_slots`, which panics unless `cluster_slots_assigned:16384` is present.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Changes bullet 1",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5559",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:334-343,398-428",
+          "summary": "wait_for_cluster now returns String (the info containing cluster_state:ok); start_again binds it to info and calls assert_owns_all_slots(&info), which asserts cluster_slots_assigned:16384. Matches the description.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 398,
+                "end": 428
+              },
+              "commit": "0514ac7c35cb60ffec9ee39643469dc475c3208d"
+            }
+          },
+          "recorded_at": "2026-11-29T22:39:31.707833370Z",
+          "seal": {
+            "by": "server",
+            "mac": "896fff087b065b600f4da3ee8a6c22d033e4e9926c7bde0810c68735276e3ce4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code matches the description exactly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5559"
+          ],
+          "recorded_at": "2026-11-29T22:40:00.704634624Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ebfdb302e6afc4390f49e2a0342b9226260839936e458a451e777f409a9efa0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:00.704634624Z",
+      "seal": {
+        "by": "server",
+        "mac": "15d8022d837daa1572045c28179288a8a1211ba2d9e99434531fa9f46221cb25"
+      }
+    },
+    {
+      "id": "CLM-3234",
+      "statement": "PR body: \"Every caller that restarts a cluster is covered\" (the only caller of TestRedis::start_again in the repository goes through the new assertion).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body, Changes bullet 1",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs",
+        "tests/multi_replica.rs"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5560",
+          "kind": "analysis",
+          "locator": "git grep -n 'start_again' -- tests src",
+          "summary": "Whole-repo search: the only call of start_again() is tests/multi_replica.rs:290 (other hits are doc comments); the assertion lives inside start_again so every cluster restart goes through it. The other restart helper wait_for_cluster at line 447 is the initial setup, not a restart.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/multi_replica.rs",
+              "lines": {
+                "start": 286,
+                "end": 291
+              },
+              "commit": "0514ac7c35cb60ffec9ee39643469dc475c3208d"
+            }
+          },
+          "recorded_at": "2026-11-29T22:39:31.883781932Z",
+          "seal": {
+            "by": "server",
+            "mac": "369d5c01f33d7995e54a36f995709764f06bbdadff5d42d1a5c92aa7310e7b23"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Single caller; assertion inside start_again covers it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5560"
+          ],
+          "recorded_at": "2026-11-29T22:40:00.874277992Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb5ac85a82fbd3566711173a459859864a117b67bff1bdcd7934714bc23e481f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:00.874277992Z",
+      "seal": {
+        "by": "server",
+        "mac": "0900b2310a2fec1a890c070290f7ee2aacbdadcf89789053ad12f677344c3b83"
+      }
+    },
+    {
+      "id": "CLM-3235",
+      "statement": "PR body: \"the change is test-only (tests/ and changelog/)\" - the diff touches no file outside tests/ and changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests",
+        "changelog"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5561",
+          "kind": "log",
+          "locator": "git diff --stat 65904aa7..0514ac7c",
+          "summary": "Three files changed: changelog/20261129T223000Z-issue-933-cluster-restart-slots.md, tests/multi_replica.rs, tests/support/redis.rs. Nothing under src/ or elsewhere.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T22:39:32.058964540Z",
+          "seal": {
+            "by": "server",
+            "mac": "a615b52ef31665b8274599916a8e6d4f5c995c4b6f58e1bb7128ce2535e0b7fb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff stat lists only tests/ and changelog/ files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5561"
+          ],
+          "recorded_at": "2026-11-29T22:40:01.045105115Z",
+          "seal": {
+            "by": "server",
+            "mac": "ecf9914f7da9eba2d9689c45e719604ad85882505230adfe622ffa10541b6b7d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:01.045105115Z",
+      "seal": {
+        "by": "server",
+        "mac": "a5d42ebb342e6ae136cd1a8311db751a054f445a052b40fc3cf16a4ed4d4ae66"
+      }
+    },
+    {
+      "id": "CLM-3236",
+      "statement": "PR body: \"`gate.sh fmt` passed; `gate.sh lint` passed. `gate.sh test`: 3991 run, 3991 passed, 20 skipped; no FLAKY lines.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Gate runs and counts cannot be repeated in this audit (no cargo/docker allowed), and no log was available. Fix: have the author attach the gate.sh test output (3991 run/3991 passed/20 skipped) for head 0514ac7c, or re-run gate.sh on that commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T22:40:01.216324821Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f264ff5b3eaa1664132770b1c70a32ea6f052c8d2ee7d39a3a9ca0b38b07d28"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:01.216324821Z",
+      "seal": {
+        "by": "server",
+        "mac": "2c609ac774729f39f46edea8c3026ef41b2b19e9f305bf1f9fc6461b4e06b3ba"
+      }
+    },
+    {
+      "id": "CLM-3237",
+      "statement": "PR body: in a throwaway edit, CONFIG SET cluster-require-full-coverage no plus CLUSTER DELSLOTSRANGE 0 99 before the wait made the cluster restart test fail with the message 'the restarted cluster does not own all 16384 slots; CLUSTER INFO says [... cluster_slots_assigned:16284 ...]'.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body, Mutation check",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5562",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:412-429",
+          "summary": "Code is consistent with the quoted message (same prefix, Vec<&str> Debug rendering gives the bracketed quoted list), but the run itself cannot be repeated here (no docker/cargo).",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 412,
+                "end": 429
+              },
+              "commit": "0514ac7c35cb60ffec9ee39643469dc475c3208d"
+            }
+          },
+          "recorded_at": "2026-11-29T22:39:32.234720621Z",
+          "seal": {
+            "by": "server",
+            "mac": "201e5cbecc54858f106ac2c6b3badea3b8770780421631c7f5a8d5b7100b3009"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The code is consistent with the quoted message, but the mutation run cannot be repeated here. Fix: paste the failing test output of the DELSLOTSRANGE mutation run, or re-run it against head with docker.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5562"
+          ],
+          "recorded_at": "2026-11-29T22:40:01.388935474Z",
+          "seal": {
+            "by": "server",
+            "mac": "068e2462dbf9ffd79cd67c56cac7a93533a694d8ae8e2248b327657eeb9c317a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:01.388935474Z",
+      "seal": {
+        "by": "server",
+        "mac": "f45894a7830dc6867976442963d2265994f22d8cdaf40becf10bcb69237c97d4"
+      }
+    },
+    {
+      "id": "CLM-3238",
+      "statement": "PR body: deleting all slots instead leaves cluster_state:fail, so the existing bounded wait times out ('recovers within 30 s') before the slot assertion runs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body, Mutation check",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5563",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:331-343,398-410",
+          "summary": "wait_for_cluster loops until cluster_state:ok and the caller's 30 s timeout expect()s \"recovers within 30 s\", so a state that stays fail would time out before the assertion. That Redis reports cluster_state:fail after deleting all slots was not run here.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 331,
+                "end": 343
+              },
+              "commit": "0514ac7c35cb60ffec9ee39643469dc475c3208d"
+            }
+          },
+          "recorded_at": "2026-11-29T22:39:32.409477936Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc53f3570b443e4bc006f93eaee1643d8c300d4b117ef6a771f829b2fa5b8ac4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Code shows the wait would time out if the state stays fail, but Redis behaviour after deleting all slots was not observed. Fix: attach the output of the all-slots-deleted run showing the 30 s timeout message.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5563"
+          ],
+          "recorded_at": "2026-11-29T22:40:01.559648977Z",
+          "seal": {
+            "by": "server",
+            "mac": "911295ff90a1fa7ed4aa523a90b85ae19515dd97c8879a107387d8bd6b00bf7d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:01.559648977Z",
+      "seal": {
+        "by": "server",
+        "mac": "2de03bb70ac61089e12a99d1eaaf7fc794c10a0c28736598051f52701662d61f"
+      }
+    },
+    {
+      "id": "CLM-3239",
+      "statement": "The changelog says the mutation 'CLUSTER RESET HARD before the assertion' makes the cluster restart test fail with the new message.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "changelog/20261129T223000Z-issue-933-cluster-restart-slots.md, Checks",
+      "derived_from": [
+        "CLM-3227"
+      ],
+      "artifacts": [
+        "changelog/20261129T223000Z-issue-933-cluster-restart-slots.md"
+      ],
+      "tags": [
+        "from-issue:933"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5564",
+          "kind": "inspection",
+          "locator": "changelog/20261129T223000Z-issue-933-cluster-restart-slots.md Checks vs PR body Mutation check",
+          "summary": "The changelog names CLUSTER RESET HARD as the mutation; the PR body names CONFIG SET cluster-require-full-coverage no plus CLUSTER DELSLOTSRANGE 0 99. The two descriptions of the mutation differ. Neither run can be repeated here.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T223000Z-issue-933-cluster-restart-slots.md",
+              "lines": {
+                "start": 22,
+                "end": 25
+              },
+              "commit": "0514ac7c35cb60ffec9ee39643469dc475c3208d"
+            }
+          },
+          "recorded_at": "2026-11-29T22:39:32.583647626Z",
+          "seal": {
+            "by": "server",
+            "mac": "07f1f944377a5604bb595f8c99b45280ddfb4fdbe6c96559f4744fb3e3c3ce88"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The run cannot be repeated, and the changelog's mutation (CLUSTER RESET HARD) differs from the one the PR body reports (CONFIG SET + DELSLOTSRANGE 0 99), so at most one describes what was run. Fix: make the changelog Checks section name the same mutation as the PR body (or whichever was actually run), with its failure message.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5564"
+          ],
+          "recorded_at": "2026-11-29T22:40:01.731189294Z",
+          "seal": {
+            "by": "server",
+            "mac": "f9eb84f76bf61961bda94749552d43a0aff99d1c49fc5af79fb0581ba2240494"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:38:58.091271009Z",
+      "updated_at": "2026-11-29T22:40:01.731189294Z",
+      "seal": {
+        "by": "server",
+        "mac": "47a49b12df9cdb3741f748aa1ae00273f8f4c6cfd839f7e0724b8ae768744792"
       }
     }
   ]

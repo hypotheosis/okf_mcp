@@ -15,3 +15,7 @@
 Rust side diverges from it on purpose. The parity goldens hold no fenced bullet, so none changes.
 
 Also: `join_hint` (src/mcp/mod.rs) got `#[tracing::instrument]`; main's dylint gate was red on it.
+
+The claims audit found a fourth single-line caller: `prose_lines` and `mask_links`
+(src/okf/analysis/links.rs), which tracked backtick fences only. `prose_lines` now takes its
+code blocks from `doc_lines`, so tilde fences, unclosed fences and indented blocks are skipped too.

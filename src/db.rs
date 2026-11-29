@@ -1024,19 +1024,39 @@ mod tests {
         })
     }
 
-    /// #1081 review: `api_keys.name` and `actor` are unbounded text, and an
-    /// older server stored what it was given. The paging indexes (0047,
-    /// 0048) must build over such rows, not fail the upgrade, and the
-    /// listing must page past them.
+    /// #1081 review: `api_keys.name`, `actor` and `id` are unbounded text,
+    /// and an older server stored what it was given, including, before 0005,
+    /// ids that were key names. The paging indexes (0047, 0048) must build
+    /// over such rows, not fail the upgrade, and the listing must page past
+    /// them.
     #[tokio::test(flavor = "multi_thread")]
     async fn migrations_0047_and_0048_build_over_names_and_actors_too_long_for_an_index_entry() {
         use crate::store::keys::{list_filtered, KeyFilter, KeyPage};
 
-        // Arrange: the schema as of 0046, with an OAuth grant whose actor is
-        // 12,800 incompressible characters (a whole-text index entry cannot
-        // hold it: "index row size exceeds btree maximum"), and a revoked key
-        // whose name is as long, and an ordinary key.
+        // Arrange: the schema as of 0004, with two legacy keys whose ids (and
+        // so, after 0005, names) are 2,600 incompressible characters: they
+        // fit the primary key, but an entry holding a whole id and the other
+        // columns does not ("index row size exceeds btree maximum"). They
+        // share their first 128 characters, actor and creation time, so only
+        // the id's digest tells their positions apart.
         let db = pg_support::TestDb::start().await;
+        MIGRATOR.run_to(4, &db.pool).await.unwrap();
+        sqlx::raw_sql(
+            "WITH shared AS (SELECT string_agg(md5(random()::text || n::text), '') AS t \
+                             FROM generate_series(1, 4) AS n)
+             INSERT INTO api_keys (id, sha256, access, all_catalogs, actor, created_at) \
+                 SELECT shared.t || left(rest.t, 2472), \
+                        decode(md5('legacy' || k) || md5('id'), 'hex'), 'read', true, 'legacy', \
+                        timestamptz '2025-06-01 00:00:00+00' \
+                 FROM shared, generate_series(1, 2) AS k \
+                 CROSS JOIN LATERAL (SELECT string_agg(md5(random()::text || n::text || k), '') \
+                                         AS t FROM generate_series(1, 78) AS n) AS rest;",
+        )
+        .execute(&db.pool)
+        .await
+        .unwrap();
+        // Then, at 0046, an OAuth grant whose actor is 12,800 incompressible
+        // characters, a revoked key whose name is as long, and an ordinary key.
         MIGRATOR.run_to(46, &db.pool).await.unwrap();
         sqlx::raw_sql(
             "INSERT INTO oauth_clients (client_id, kind, redirect_uris, metadata, created_at) \
@@ -1082,12 +1102,36 @@ mod tests {
             .unwrap();
             let Some(last) = page.last() else { break };
             after = Some(crate::store::keys::KeyCursor::of(last));
-            seen.push((last.name.len(), last.actor.len()));
+            seen.push((last.id.clone(), last.name.len(), last.actor.len()));
         }
 
         // Assert: every row, once; the cursors of the long rows were followed.
-        seen.sort_unstable();
-        assert_eq!(seen, [(8, 1), (12, 12_800), (12_800, 1)]);
+        let ids: std::collections::BTreeSet<String> =
+            sqlx::query_scalar("SELECT id FROM api_keys")
+                .fetch_all(&db.pool)
+                .await
+                .unwrap()
+                .into_iter()
+                .collect();
+        assert_eq!(ids.len(), 5);
+        assert_eq!(
+            seen.iter()
+                .map(|(id, ..)| id.clone())
+                .collect::<std::collections::BTreeSet<_>>(),
+            ids,
+            "every row is listed"
+        );
+        let mut sizes: Vec<(usize, usize)> = seen.iter().map(|(_, n, a)| (*n, *a)).collect();
+        sizes.sort_unstable();
+        assert_eq!(
+            sizes,
+            [(8, 1), (12, 12_800), (2_600, 6), (2_600, 6), (12_800, 1)],
+            "each row once"
+        );
+        assert!(
+            seen.iter().any(|(id, ..)| id.len() == 2_600),
+            "the legacy ids are the rows' own"
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]

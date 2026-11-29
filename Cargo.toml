@@ -159,6 +159,9 @@ serde = { version = "1.0.229", features = ["derive"] }
 # `preserve_order` keeps JSON object keys in insertion order (Python dict
 # order), so `Value::to_json` keeps frontmatter keys in source order.
 serde_json = { version = "1.0.154", features = ["preserve_order", "raw_value"] }
+# The last column of a key listing page's order (`store::keys::KeyCursor`):
+# `md5(id)` as Postgres spells it. A tie-breaker, not a security measure.
+md-5 = "0.11.0"
 # API keys are stored only as their SHA-256.
 sha2 = "0.11.1"
 # The bounded async caches behind `cache::Bounded` (M18): size-bounded, with

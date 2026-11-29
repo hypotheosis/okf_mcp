@@ -18,27 +18,30 @@ use serde::Serialize;
 use crate::error::OkfError;
 use crate::store::keys::PAGE_PREFIX_CHARS;
 
-/// The longest id a cursor carries, in bytes: ids are the primary key, so
-/// Postgres's B-tree limit (about 2.7 KB for an index entry) bounds them; a
-/// UUID is 36 bytes, and the ids older servers gave were key names.
-const MAX_ID_LEN: usize = 2704;
-
 /// The most JSON bytes one actor character takes, escaped (`\u00XX`). Names
-/// and ids are ASCII, one byte a character, and need no escape.
+/// and ids are ASCII (`api_keys_name_check`, and the id check of migration
+/// 0001), one byte a character, and need no escape.
 const MAX_JSON_BYTES_PER_ACTOR_CHAR: usize = 6;
 
-/// What a key's cursor holds besides text: brackets, commas, quotes and the
-/// time in microseconds (at most 20 digits), rounded up.
+/// A key id's MD5 in hex, the last part of a key's cursor.
+const ID_DIGEST_LEN: usize = 32;
+
+/// What a cursor holds besides text: brackets, commas, quotes and the time in
+/// microseconds (at most 20 digits), rounded up.
 const JSON_FRAME_LEN: usize = 64;
 
-/// The longest cursor accepted, in bytes, derived from what a cursor can hold:
-/// the name and actor prefixes ([`PAGE_PREFIX_CHARS`] characters each, the
-/// actor spelt as the longest JSON escape) and an id, as unpadded base64url.
-/// Every row an index can hold has a cursor within it (issue #1081); a longer
-/// one is no cursor this server gave.
+/// The longest cursor accepted, in bytes, derived from what a key's cursor
+/// can hold: the name, actor and id prefixes ([`PAGE_PREFIX_CHARS`]
+/// characters each, the actor spelt as the longest JSON escape) and the id's
+/// MD5, as unpadded base64url. Every key has a cursor within it, whatever the
+/// length of its name, actor or id (issue #1081); a longer one is no cursor
+/// this server gave. A code's cursor (a time and an id) is far shorter: code
+/// ids have only ever been the UUIDs Postgres makes (`sign_in_codes.id`'s
+/// default since migration 0008; nothing else writes one).
 pub(crate) const MAX_CURSOR_LEN: usize = (PAGE_PREFIX_CHARS
     + MAX_JSON_BYTES_PER_ACTOR_CHAR * PAGE_PREFIX_CHARS
-    + MAX_ID_LEN
+    + PAGE_PREFIX_CHARS
+    + ID_DIGEST_LEN
     + JSON_FRAME_LEN)
     .div_ceil(3)
     * 4;

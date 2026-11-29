@@ -229,14 +229,20 @@ fn a_cursor_round_trips_and_only_one_this_server_gave_parses() {
         "!!".to_string(),
         encode("garbage"),
         encode("[]"),
+        // The four parts cursors had before the id's digest.
+        encode("[\"a\",\"b\",1,\"c\"]"),
         // Valid, but not the one spelling this server gives.
-        encode("[ \"a\", \"b\", 1, \"c\" ]"),
+        encode(&format!("[ \"a\", \"b\", 1, \"c\", \"{DIGEST}\" ]")),
         // A NUL cannot be bound.
-        encode("[\"a\\u0000\",\"b\",1,\"c\"]"),
-        encode("[\"a\",\"b\",1,\"\\u0000\"]"),
+        encode(&format!("[\"a\\u0000\",\"b\",1,\"c\",\"{DIGEST}\"]")),
+        encode(&format!("[\"a\",\"b\",1,\"\\u0000\",\"{DIGEST}\"]")),
         // A time Postgres cannot hold.
-        encode("[\"a\",\"b\",9223372036854775807,\"c\"]"),
-        encode("[\"a\",\"b\",-62167219200000001,\"c\"]"),
+        encode(&format!("[\"a\",\"b\",9223372036854775807,\"c\",\"{DIGEST}\"]")),
+        encode(&format!("[\"a\",\"b\",-62167219200000001,\"c\",\"{DIGEST}\"]")),
+        // A digest that is not 32 lowercase hex digits.
+        encode("[\"a\",\"b\",1,\"c\",\"\"]"),
+        encode(&format!("[\"a\",\"b\",1,\"c\",\"{}\"]", DIGEST.to_uppercase())),
+        encode(&format!("[\"a\",\"b\",1,\"c\",\"{DIGEST}0\"]")),
         "A".repeat(5000),
     ];
     for text in refused {
@@ -247,6 +253,9 @@ fn a_cursor_round_trips_and_only_one_this_server_gave_parses() {
         );
     }
 }
+
+/// A digest as a cursor spells one (the MD5 of "c").
+const DIGEST: &str = "4a8a08f09d37b73795649038408b5f33";
 
 /// A key record named `name` and acted as `actor`, with the id `id`.
 fn record_of(name: &str, actor: &str, id: &str) -> KeyRecord {
@@ -277,23 +286,26 @@ fn record_of(name: &str, actor: &str, id: &str) -> KeyRecord {
 
 #[test]
 fn every_cursor_over_any_name_and_actor_size_is_accepted() {
-    // Arrange: names and actors around and far past the prefix, the actor
-    // spelt as the longest JSON escape (a control character, six bytes), the
-    // longest UTF-8 (four bytes) and ASCII, and the longest id an index takes.
-    let id = "i".repeat(2704);
-    for name_len in [1, 127, 128, 129, 5_000] {
-        let name = "n".repeat(name_len);
-        for actor_len in (0..=300).chain([5_000]) {
-            for unit in ['\u{1}', '\u{1F600}', 'a'] {
-                let actor: String = std::iter::repeat_n(unit, actor_len).collect();
-                let cursor = KeyCursor::of(&record_of(&name, &actor, &id));
+    // Arrange: names, actors and ids around and far past the prefix (a
+    // legacy id was a key's name, of any length), the actor spelt as the
+    // longest JSON escape (a control character, six bytes), the longest
+    // UTF-8 (four bytes) and ASCII.
+    for id_len in [36, 128, 129, 20_000] {
+        let id = "i".repeat(id_len);
+        for name_len in [1, 127, 128, 129, 5_000] {
+            let name = "n".repeat(name_len);
+            for actor_len in (0..=300).chain([5_000]) {
+                for unit in ['\u{1}', '\u{1F600}', 'a'] {
+                    let actor: String = std::iter::repeat_n(unit, actor_len).collect();
+                    let cursor = KeyCursor::of(&record_of(&name, &actor, &id));
 
-                // Act and assert: what the server emits is what it accepts.
-                assert_eq!(
-                    KeyCursor::parse(Some(&cursor.encode())).expect("an emitted cursor"),
-                    Some(cursor),
-                    "name {name_len}, actor {actor_len} of {unit:?}"
-                );
+                    // Act and assert: what the server emits is what it accepts.
+                    assert_eq!(
+                        KeyCursor::parse(Some(&cursor.encode())).expect("an emitted cursor"),
+                        Some(cursor),
+                        "id {id_len}, name {name_len}, actor {actor_len} of {unit:?}"
+                    );
+                }
             }
         }
     }
@@ -302,22 +314,28 @@ fn every_cursor_over_any_name_and_actor_size_is_accepted() {
 #[test]
 fn a_cursor_holding_more_than_the_prefix_is_refused_and_the_sql_spells_the_prefix() {
     let long = "n".repeat(PAGE_PREFIX_CHARS + 1);
-    let encode = |name: &str, actor: &str| {
-        URL_SAFE_NO_PAD.encode(serde_json::to_vec(&(name, actor, 0_i64, "id")).unwrap())
+    let encode = |name: &str, actor: &str, id: &str| {
+        URL_SAFE_NO_PAD.encode(serde_json::to_vec(&(name, actor, 0_i64, id, DIGEST)).unwrap())
     };
-    assert!(KeyCursor::parse(Some(&encode(&long, "a"))).is_err());
-    assert!(KeyCursor::parse(Some(&encode("a", &long))).is_err());
-    assert!(KeyCursor::parse(Some(&encode(&long[1..], "a"))).is_ok());
+    assert!(KeyCursor::parse(Some(&encode(&long, "a", "id"))).is_err());
+    assert!(KeyCursor::parse(Some(&encode("a", &long, "id"))).is_err());
+    assert!(KeyCursor::parse(Some(&encode("a", "a", &long))).is_err());
+    assert!(KeyCursor::parse(Some(&encode(&long[1..], &long[1..], &long[1..]))).is_ok());
+    // The digest is Postgres's `md5(text)` spelling.
+    assert_eq!(id_digest("c"), DIGEST);
     for sql in [
         FILTERED_SQL,
         FILTERED_BY_USER_ID_SQL,
         FILTERED_BY_USER_NAME_SQL,
     ] {
-        for column in ["i.name", "i.actor", "k.name", "k.actor"] {
+        for column in ["i.name", "i.actor", "i.id", "k.name", "k.actor", "k.id"] {
             assert!(
                 sql.contains(&format!("left({column}, {PAGE_PREFIX_CHARS})")),
                 "{column} in {sql}"
             );
+        }
+        for digest in ["md5(i.id)", "md5(k.id)"] {
+            assert!(sql.contains(digest), "{digest} in {sql}");
         }
     }
 }
@@ -382,7 +400,7 @@ async fn plan_of(
     limit: i64,
     generic: bool,
 ) -> String {
-    let KeyCursor(name, actor, micros, id) = after;
+    let KeyCursor(name, actor, micros, id, digest) = after;
     let created_at = DateTime::from_timestamp_micros(*micros).unwrap();
     let mut conn = pool.acquire().await.expect("a connection");
     if generic {
@@ -394,14 +412,14 @@ async fn plan_of(
         // (an `EXPLAIN` with bound values always plans for them). The values
         // are this test's own, so they are written into the text.
         let prepare = sqlx::AssertSqlSafe(format!(
-            "PREPARE page (text, text, text[], text, text, timestamptz, text, bigint) AS {sql}"
+            "PREPARE page (text, text, text[], text, text, timestamptz, text, text, bigint) AS {sql}"
         ));
         sqlx::query(prepare).execute(&mut *conn).await.unwrap();
         let user = user.map_or("NULL::text".to_string(), |user| format!("'{user}'"));
         let created = created_at.to_rfc3339();
         let explain = sqlx::AssertSqlSafe(format!(
             "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF) EXECUTE page \
-             ({user}, NULL, NULL, '{name}', '{actor}', '{created}', '{id}', {limit})"
+             ({user}, NULL, NULL, '{name}', '{actor}', '{created}', '{id}', '{digest}', {limit})"
         ));
         let rows = sqlx::query_scalar::<_, String>(explain)
             .fetch_all(&mut *conn)
@@ -429,6 +447,7 @@ async fn plan_of(
         .bind(actor)
         .bind(created_at)
         .bind(id)
+        .bind(digest)
         .bind(limit)
         .fetch_all(&mut *conn)
         .await
@@ -547,7 +566,7 @@ async fn a_page_deep_inside_a_group_of_equal_names_actors_and_times_does_not_res
     .await
     .unwrap();
     let created: DateTime<Utc> = "2026-01-01T00:00:00Z".parse().unwrap();
-    let deep = KeyCursor("tied".into(), actor, created.timestamp_micros(), id);
+    let deep = KeyCursor::at("tied", &actor, created.timestamp_micros(), &id);
     let user_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = 'bob'")
         .fetch_one(&db.pool)
         .await

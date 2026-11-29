@@ -272,15 +272,19 @@ struct KeyRow {
     last_activity: Option<DateTime<Utc>>,
 }
 
-/// How many characters of a key's name and of its actor the listing's order
-/// and cursor use (issue #1081): the keyset pages order by `left(name, 128)`
-/// and `left(actor, 128)`, and the indexes `api_keys_page` and
-/// `api_keys_user_page` hold those, so no row is too big for an index entry
-/// (the columns are unbounded text, and an older server stored what it was
-/// given), and a cursor's size is bounded. For any name and actor of 128
-/// characters or fewer, which is every one in use, it is the whole text.
-/// Postgres's `left` counts characters, as `chars` does. The SQL below spells
-/// the number out; a test keeps the two equal.
+/// How many characters of a key's name, actor and id the listing's order and
+/// cursor use (issue #1081): the keyset pages order by `left(name, 128)`,
+/// `left(actor, 128)`, the creation time, `left(id, 128)` and `md5(id)`, and
+/// the indexes `api_keys_page` and `api_keys_user_page` hold those, so every
+/// column of an index entry is bounded and so is a cursor. The three columns
+/// are unbounded text, and an older server stored what it was given: a name
+/// or actor of any length, and before migration 0005 an id that was the
+/// key's name. For a name, actor and id of 128 characters or fewer, which is
+/// every one in use (new ids are UUIDs), it is the whole text, so the order
+/// is the one [`list`] gives. The id's MD5 (32 hex digits) keeps two long
+/// legacy ids that share their first 128 characters apart. Postgres's `left`
+/// counts characters, as `chars` does. The SQL below spells the number out;
+/// a test keeps the two equal.
 pub const PAGE_PREFIX_CHARS: usize = 128;
 
 /// Is `name` valid under the schema's `api_keys_name_check` constraint? Sign-in
@@ -1063,12 +1067,63 @@ fn prefix(text: &str) -> String {
     text.chars().take(PAGE_PREFIX_CHARS).collect()
 }
 
+/// The MD5 of a key's id as Postgres's `md5(text)` spells it (32 lowercase
+/// hex digits of the UTF-8 bytes): the last column of a page's order, so a
+/// position stays unique when two ids share their first
+/// [`PAGE_PREFIX_CHARS`] characters. An order tie-breaker only, not a
+/// security measure.
+///
+/// # Arguments
+/// * `id` - a key's id.
+///
+/// # Returns
+/// The digest in hex.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: maps a value, no I/O"
+    )
+)]
+fn id_digest(id: &str) -> String {
+    use md5::{Digest, Md5};
+    use std::fmt::Write;
+    // `Md5::digest` returns a fixed 16-byte array; each byte is two digits.
+    Md5::digest(id.as_bytes())
+        .iter()
+        .fold(String::with_capacity(32), |mut hex, byte| {
+            // Writing to a `String` cannot fail.
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        })
+}
+
+/// Is `digest` spelt as [`id_digest`] spells one: 32 lowercase hex digits?
+///
+/// # Arguments
+/// * `digest` - a cursor's last part.
+///
+/// # Returns
+/// `true` when it is.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: checks a value, no I/O"
+    )
+)]
+fn is_id_digest(digest: &str) -> bool {
+    digest.len() == 32 && digest.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
 /// Where a keyset page of keys or grants starts: after the row it names, in
-/// the order of [`list`] (name, actor, creation time, id; the id is unique, so
-/// the position is too), with the name and actor cut to [`PAGE_PREFIX_CHARS`]. Its text ([`KeyCursor::encode`]) is the listing's `next`,
-/// spelled as the catalog listings spell theirs (issue #1081).
+/// the order of [`list`] (name, actor, creation time, id), with the name,
+/// actor and id cut to [`PAGE_PREFIX_CHARS`] and the id's MD5 last, so the
+/// position is unique and every part of it is bounded. Its text
+/// ([`KeyCursor::encode`]) is the listing's `next`, spelled as the catalog
+/// listings spell theirs (issue #1081).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct KeyCursor(String, String, i64, String);
+pub struct KeyCursor(String, String, i64, String, String);
 
 impl KeyCursor {
     /// The position of `record`: the next page starts after it.
@@ -1086,12 +1141,32 @@ impl KeyCursor {
         )
     )]
     pub fn of(record: &KeyRecord) -> Self {
-        Self(
-            prefix(&record.name),
-            prefix(&record.actor),
+        Self::at(
+            &record.name,
+            &record.actor,
             record.created_at.timestamp_micros(),
-            record.id.clone(),
+            &record.id,
         )
+    }
+
+    /// The position of a row with this name, actor, creation time (in
+    /// microseconds) and id.
+    ///
+    /// # Arguments
+    /// * `name`, `actor`, `id` - the row's, whole.
+    /// * `micros` - its creation time, in microseconds since the epoch.
+    ///
+    /// # Returns
+    /// Its position.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: maps a value, no I/O"
+        )
+    )]
+    fn at(name: &str, actor: &str, micros: i64, id: &str) -> Self {
+        Self(prefix(name), prefix(actor), micros, prefix(id), id_digest(id))
     }
 
     /// The cursor as the client sees it: opaque unpadded base64url.
@@ -1126,9 +1201,12 @@ impl KeyCursor {
             return Ok(None);
         };
         cursor::bindable(&[&position.0, &position.1, &position.3])?;
-        // No cursor of this server's holds more of a name or actor than that.
+        // No cursor of this server's holds more of a name, actor or id than
+        // that, or a digest spelt otherwise.
         if position.0.chars().count() > PAGE_PREFIX_CHARS
             || position.1.chars().count() > PAGE_PREFIX_CHARS
+            || position.3.chars().count() > PAGE_PREFIX_CHARS
+            || !is_id_digest(&position.4)
         {
             return Err(cursor::bad_cursor());
         }
@@ -1174,9 +1252,10 @@ pub struct KeyFilter<'a> {
 // the table through an index in [`list`]'s order (`api_keys_page`,
 // `api_keys_user_page`), and join and aggregate only those rows (`k`): the
 // aggregate's `GROUP BY` would otherwise hide the index order from the
-// planner and every page would read the whole table. `$4`..`$7` are the
+// planner and every page would read the whole table. `$4`..`$8` are the
 // position to continue after (the empty name sorts before every name, as the
-// schema allows none: see `FIRST_PAGE`), `$8` the page size (NULL for no limit).
+// schema allows none: see `first_position`), `$9` the page size (NULL for no
+// limit).
 //
 // The user condition is a separate statement per case, not `$1 IS NULL
 // OR ...`: a generic plan cannot use an index through the OR. The other
@@ -1185,11 +1264,11 @@ pub struct KeyFilter<'a> {
 // empty array rejects nothing, so a key with no catalogs passes, as
 // `Iterator::all` over none does in `manages`.
 //
-// The order and the position use `left(name, 128)` and `left(actor, 128)`,
-// [`PAGE_PREFIX_CHARS`] characters, as the indexes do: see there. The order
-// of the unpaged [`list`] is by the whole text; the two differ only for a
-// name or actor over 128 characters, and then only among rows sharing their
-// first 128 characters.
+// The order and the position use `left(name, 128)`, `left(actor, 128)`,
+// `left(id, 128)` ([`PAGE_PREFIX_CHARS`] characters) and `md5(id)`, as the
+// indexes do: see there. The order of the unpaged [`list`] is by the whole
+// text; the two differ only for a name, actor or id over 128 characters, and
+// then only among rows sharing their first 128 characters.
 macro_rules! filtered {
     ($user:literal) => {
         concat!(
@@ -1203,14 +1282,17 @@ macro_rules! filtered {
                          AND NOT EXISTS (SELECT 1 FROM key_catalogs x \
                              JOIN catalogs xc ON xc.id = x.catalog_id \
                              WHERE x.key_id = i.id AND xc.name <> ALL($3)))) \
-                     AND (left(i.name, 128), left(i.actor, 128), i.created_at, i.id) \
-                         > ($4::text, $5::text, $6::timestamptz, $7::text) \
-                     ORDER BY left(i.name, 128), left(i.actor, 128), i.created_at, i.id \
-                     LIMIT $8::bigint) p ON p.id = k.id"
+                     AND (left(i.name, 128), left(i.actor, 128), i.created_at, \
+                          left(i.id, 128), md5(i.id)) \
+                         > ($4::text, $5::text, $6::timestamptz, $7::text, $8::text) \
+                     ORDER BY left(i.name, 128), left(i.actor, 128), i.created_at, \
+                              left(i.id, 128), md5(i.id) \
+                     LIMIT $9::bigint) p ON p.id = k.id"
                 ),
                 ""
             ),
-            " ORDER BY left(k.name, 128), left(k.actor, 128), k.created_at, k.id"
+            " ORDER BY left(k.name, 128), left(k.actor, 128), k.created_at, \
+              left(k.id, 128), md5(k.id)"
         )
     };
 }
@@ -1235,8 +1317,14 @@ const FILTERED_SQL: &str = filtered!("$1::text IS NULL");
         reason = "trivial accessor or conversion: maps a value, no I/O"
     )
 )]
-fn first_position() -> (&'static str, &'static str, DateTime<Utc>, &'static str) {
-    ("", "", DateTime::UNIX_EPOCH, "")
+fn first_position() -> (
+    &'static str,
+    &'static str,
+    DateTime<Utc>,
+    &'static str,
+    &'static str,
+) {
+    ("", "", DateTime::UNIX_EPOCH, "", "")
 }
 
 /// The keys and grants matching `filter`, in [`list`]'s order, with their
@@ -1267,21 +1355,21 @@ pub async fn list_filtered(
         (None, None) => (FILTERED_SQL, None),
     };
     // The cursor's time was checked when it was parsed, so it binds.
-    let (name, actor, created_at, id, limit) = match filter.page {
+    let ((name, actor, created_at, id, digest), limit) = match filter.page {
         Some(KeyPage {
-            after: Some(KeyCursor(name, actor, micros, id)),
+            after: Some(KeyCursor(name, actor, micros, id, digest)),
             limit,
         }) => (
-            name.as_str(),
-            actor.as_str(),
-            DateTime::from_timestamp_micros(*micros).unwrap_or(DateTime::UNIX_EPOCH),
-            id.as_str(),
+            (
+                name.as_str(),
+                actor.as_str(),
+                DateTime::from_timestamp_micros(*micros).unwrap_or(DateTime::UNIX_EPOCH),
+                id.as_str(),
+                digest.as_str(),
+            ),
             Some(limit),
         ),
-        other => {
-            let (name, actor, created_at, id) = first_position();
-            (name, actor, created_at, id, other.map(|page| page.limit))
-        }
+        other => (first_position(), other.map(|page| page.limit)),
     };
     let rows = sqlx::query_as::<_, KeyRow>(sql)
         .bind(user)
@@ -1291,6 +1379,7 @@ pub async fn list_filtered(
         .bind(actor)
         .bind(created_at)
         .bind(id)
+        .bind(digest)
         .bind(limit)
         .fetch_all(pool)
         .await?;

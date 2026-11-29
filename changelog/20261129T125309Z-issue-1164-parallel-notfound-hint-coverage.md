@@ -18,3 +18,12 @@
 - `tests/restructure.rs`: the hint on a missing path for the three restructuring tools; no hint
   for a missing revision (`revert`) or an unknown changeset (`delete_concept`, `edit_document`).
 - Unit tests in `src/mcp/mod.rs` and `src/error.rs`.
+
+## Review round 1
+- `NotFound`'s doc comment no longer says its subject is always a document path: it says that
+  holds for catalog document operations and the write tools, and names the other subjects the
+  variant carries outside them.
+- A store with no registry row (`src/stores/registry.rs`) could reach a write tool through
+  `store_db`, and used to be a `NotFound` with the path `store`. It is now
+  `OkfError::StoreNotFound` (same kind `NotFound`, 404, message and `path`), so it gets no hint;
+  `housekeeping::open_store` matches the new variant.

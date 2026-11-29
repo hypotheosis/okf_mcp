@@ -141,6 +141,7 @@ impl AppError {
         match &self.0 {
             OkfError::NotFound { .. }
             | OkfError::RevisionNotFound { .. }
+            | OkfError::StoreNotFound
             | OkfError::CatalogNotSelected { .. }
             | OkfError::UnknownChangeset { .. }
             | OkfError::UnknownName { .. } => StatusCode::NOT_FOUND,

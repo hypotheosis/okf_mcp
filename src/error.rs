@@ -14,10 +14,13 @@ use crate::telemetry::subscriber::split_event;
 pub enum OkfError {
     /// No concept or document at the given path.
     ///
-    /// The subject is always a catalog document path: a tool's parallel-call hint
-    /// (`reply_write`, issue #1164) is added to this variant only. A missing thing that
-    /// is not a path in the catalog gets its own variant ([`OkfError::UnknownChangeset`],
-    /// [`OkfError::RevisionNotFound`]), never this one.
+    /// For a catalog document operation, and so for every write tool, the subject is a
+    /// catalog document path: a tool's parallel-call hint (`reply_write`, issue #1164) is
+    /// added to this variant only, so a missing thing a write tool can meet that is not a
+    /// document path has its own variant ([`OkfError::UnknownChangeset`],
+    /// [`OkfError::RevisionNotFound`], [`OkfError::StoreNotFound`]), never this one. Outside
+    /// the write tools the variant also names other subjects (an account key, a cursor, a
+    /// setting, a maintenance report, a linked identity); none of them reaches `reply_write`.
     #[error("{path}: no such concept or document")]
     NotFound {
         /// The path as the caller gave it (`/`-prefixed in the payload).
@@ -332,6 +335,12 @@ pub enum OkfError {
         changeset: String,
     },
 
+    /// The store a catalog lives on has no registry row (it was removed). Answered as
+    /// `NotFound` (same kind, message and `path` text as before), but a separate variant so
+    /// a write tool that meets it never tells the caller to wait for a parallel create.
+    #[error("store: no such concept or document")]
+    StoreNotFound,
+
     /// The path has no such revision in its history (a `revert` target). Answered as
     /// `NotFound` (same kind, same `path` text as before), but it is a different
     /// variant so a tool's parallel-call hint never reaches it: a revision is read from
@@ -408,7 +417,9 @@ impl OkfError {
         // a new variant fails to compile here until it is given a name.
         match self {
             // Two variants answer as `NotFound`: clients keep one name for "missing".
-            OkfError::NotFound { .. } | OkfError::RevisionNotFound { .. } => "NotFound",
+            OkfError::NotFound { .. }
+            | OkfError::RevisionNotFound { .. }
+            | OkfError::StoreNotFound => "NotFound",
             OkfError::AlreadyExists { .. } => "AlreadyExists",
             OkfError::InvalidPath { .. } => "InvalidPath",
             OkfError::FrontmatterParse { .. } => "FrontmatterParse",
@@ -560,6 +571,7 @@ impl OkfError {
                 body["noun"] = (*noun).into();
                 body["name"] = name.as_str().into();
             }
+            OkfError::StoreNotFound => body["path"] = "/store".into(),
             OkfError::RevisionNotFound { path, revision } => {
                 body["path"] = format!("{} (revision {revision})", client_path(path)).into();
             }
@@ -1188,6 +1200,22 @@ mod tests {
                 "error": "NotFound",
                 "message": "/infra/x.md (revision 7): no such concept or document",
                 "path": "/infra/x.md (revision 7)",
+            })
+        );
+    }
+
+    /// Issue #1164: a store with no row answers as `NotFound`, with the text it always had.
+    #[test]
+    fn a_missing_store_is_not_found_with_the_path_it_always_had() {
+        let body = OkfError::StoreNotFound.to_json();
+
+        assert_eq!(OkfError::StoreNotFound.kind(), "NotFound");
+        assert_eq!(
+            body,
+            serde_json::json!({
+                "error": "NotFound",
+                "message": "store: no such concept or document",
+                "path": "/store",
             })
         );
     }

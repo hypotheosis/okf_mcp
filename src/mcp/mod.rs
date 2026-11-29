@@ -873,7 +873,13 @@ mod tests {
             revision: 3,
         });
 
-        for result in [reply_write(unknown), reply_write(revision)] {
+        let store: Result<u32, OkfError> = Err(OkfError::StoreNotFound);
+
+        for result in [
+            reply_write(unknown),
+            reply_write(revision),
+            reply_write(store),
+        ] {
             let body = result.err().expect("an error result").structured_content;
             let message = body.expect("body")["message"]
                 .as_str()

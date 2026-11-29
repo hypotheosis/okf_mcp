@@ -1003,8 +1003,9 @@ two). What `[redis]` does not share:
   Only while Redis fails does each replica count on its own (the Redis
   section, "When Redis fails").
 - **The mail worker** runs on every replica, with no per-pod setting.
-  apalis takes each job with `FOR UPDATE SKIP LOCKED`, so two replicas never
-  send the same mail at once. Each process opens up to 3 connections for
+  apalis takes each job with `FOR UPDATE SKIP LOCKED`, so two replicas do not
+  normally send the same mail at once, but delivery is at-least-once (see
+  [Mail](#mail)). Each process opens up to 3 connections for
   the worker pool the mail and housekeeping workers share, so N replicas add
   `3 * N` to Postgres's `max_connections`, beside the request pools, plus
   `3 * N` more with the feedback worker on (its pool is its own). A replica that
@@ -3310,7 +3311,14 @@ server's own Postgres database (the `apalis` schema, section 4); a setup
 link and a "method added" notice are queued in the same transaction as the
 change they report. A worker in every `serve` process
 sends it, on the workers' shared pool; `user invite` and `mail test`
-on the command line only queue. Two workers never send the same mail.
+on the command line only queue.
+
+Delivery is at-least-once. A worker takes a job exclusively in normal
+operation (`FOR UPDATE SKIP LOCKED`), but a retry after an unconfirmed or
+unrecorded acceptance can send a duplicate: a timeout after the provider
+accepted the mail, or a failure to mark the job done afterwards, sends it
+again on the next try, possibly from another replica. The mail carries no
+key the provider de-duplicates on, so the recipient can then get it twice.
 
 - A provider error that may pass is retried: a network error, Postmark 401,
   429 or 5xx, an SMTP 4xx, and for SES a timeout, throttling or a sending

@@ -7,11 +7,14 @@
 //!    the rendered [`Mail`], the template's name and `queued_at`.
 //! 2. A worker in every `serve` process ([`spawn_worker`]) fetches it. apalis
 //!    takes jobs with `FOR UPDATE SKIP LOCKED` and marks them as its own, so
-//!    two workers (two replicas) never take the same job. A replica that
-//!    dies loses its job to another one after [`ORPHAN_TIMEOUT`] (one
-//!    minute); delivery is at least once. The workers share one
-//!    [`WorkerPool`] of [`WORKER_POOL_SIZE`] connections, so N replicas
-//!    open `3 * N` beside the request pools.
+//!    in normal operation two workers (two replicas) do not take the same
+//!    job. A replica that dies loses its job to another one after
+//!    [`ORPHAN_TIMEOUT`] (one minute). Delivery is at least once: a try
+//!    whose acceptance was unconfirmed (a provider timeout after it took the
+//!    mail) or unrecorded (marking the job `Done` failed) is retried, and
+//!    can send a duplicate; the providers get no de-duplication key. The
+//!    workers share one [`WorkerPool`] of [`WORKER_POOL_SIZE`] connections,
+//!    so N replicas open `3 * N` beside the request pools.
 //! 3. The handler sends once. Success: `Done`. A permanent error: an
 //!    `AbortError`, so apalis marks the job `Killed` and never fetches it
 //!    again. A retryable error within [`RETRY_WINDOW_HOURS`] of `queued_at`:

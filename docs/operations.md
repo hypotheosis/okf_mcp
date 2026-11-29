@@ -1770,11 +1770,20 @@ label names (`http.route` is `http_route`), durations are in seconds, and a
 counter ends in `_total`. A histogram is three series (`_bucket`, `_sum`,
 `_count`) with buckets from 1 ms to 60 s. Every family except
 `okf_build_info`, `okf_telemetry_export_failures_total`, `okf_mail_queue_depth`,
-`okf_changesets_open` and the gauges that read live state
+`okf_changesets_open`, the gauges that read live state
 (`db_client_connection_count`, and `okf_cache_entries` and `okf_cache_bytes`
-while their cache exists) has no series until its first event, so a scrape of an idle server lists
-fewer families than this table. Over OTLP the names are
-the dotted originals.
+while their cache exists) and the counters named next has no series until its
+first event, so a scrape of an idle server lists fewer families than this
+table. Every counter whose labels are all closed sets has every combination of
+its label values at 0 from the first scrape (since #1153), so
+`increase(<counter>{outcome="error"}[1h]) > 0` fires on the first error after a
+restart. Today that is every counter in the table below
+except `okf_telemetry_export_failures_total`, which already worked this way:
+18 counters and 171 series (167 since #1153, and the 4 of
+`okf_oauth_refreshes_total` since #887). Some series are permanent zeros: a
+replica sends mail through one provider, so the other providers'
+`okf_mail_jobs_total` series stay at 0. Over
+OTLP the names are the dotted originals.
 
 | Family | Type | Labels | Meaning |
 |---|---|---|---|

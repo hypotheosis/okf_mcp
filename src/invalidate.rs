@@ -271,6 +271,19 @@ impl Invalidation {
         Self::Store { name: name.clone() }
     }
 
+    /// Every [`Invalidation::kind`], to pre-register a series each. A test
+    /// builds one of each variant, so a kind missing here fails it.
+    pub const KINDS: [&'static str; 8] = [
+        "catalog",
+        "catalog_meta",
+        "credential",
+        "user",
+        "team",
+        "team_catalogs",
+        "settings",
+        "store",
+    ];
+
     /// The serde tag (`"catalog"`, ...), for metric labels and span fields.
     ///
     /// # Returns
@@ -1003,6 +1016,46 @@ mod tests {
             let message = Message::parse(&payload).expect("parses");
             assert_eq!(message.invalidation, invalidation);
             assert_eq!(message.sent_at_ms, 1_700_000_000_000);
+        }
+    }
+
+    /// Issue #1153: `KINDS` (which pre-registers a metric series per kind)
+    /// lists the kind of every variant, in the order `slot` gives.
+    #[test]
+    fn kinds_lists_the_kind_of_every_variant() {
+        // No `_` arm: a new variant does not compile until it gets a slot
+        // here, which sends its author to `KINDS` and to the list below.
+        let slot = |variant: &Invalidation| match variant {
+            Invalidation::Catalog { .. } => 0,
+            Invalidation::CatalogMeta { .. } => 1,
+            Invalidation::Credential { .. } => 2,
+            Invalidation::User { .. } => 3,
+            Invalidation::Team { .. } => 4,
+            Invalidation::TeamCatalogs { .. } => 5,
+            Invalidation::Settings => 6,
+            Invalidation::Store { .. } => 7,
+        };
+        let one_of_each = [
+            Invalidation::Catalog {
+                id: 1,
+                generation: 1,
+            },
+            Invalidation::CatalogMeta {
+                id: 1,
+                name: "n".into(),
+            },
+            Invalidation::Credential {
+                key_id: "k".to_owned(),
+            },
+            Invalidation::user("u"),
+            Invalidation::team("t"),
+            Invalidation::team_catalogs("t"),
+            Invalidation::Settings,
+            Invalidation::store(&crate::stores::StoreName::main()),
+        ];
+        assert_eq!(one_of_each.len(), Invalidation::KINDS.len());
+        for variant in &one_of_each {
+            assert_eq!(Invalidation::KINDS[slot(variant)], variant.kind());
         }
     }
 

@@ -38,7 +38,7 @@ use moka::future::Cache;
 use moka::notification::RemovalCause;
 
 use crate::error::OkfError;
-use crate::telemetry::metrics::{Metrics, Outcome};
+use crate::telemetry::metrics::{closed_set, Metrics, Outcome};
 
 /// How often one cache logs that it refused to keep an over-budget value.
 const OVERSIZE_WARN_EVERY: Duration = Duration::from_secs(3600);
@@ -61,6 +61,8 @@ pub enum CacheName {
     /// Labels.
     Labels,
 }
+
+closed_set!(CacheName: Catalog, Overlay, Directory, Credential, Grant, User, Labels);
 
 impl CacheName {
     /// The label value.
@@ -98,6 +100,8 @@ pub enum Lookup {
     Stale,
 }
 
+closed_set!(Lookup: Hit, Miss, Stale);
+
 impl Lookup {
     /// The label value.
     pub const fn as_str(self) -> &'static str {
@@ -119,6 +123,8 @@ pub enum Eviction {
     /// It was dropped on purpose (an invalidation).
     Invalidated,
 }
+
+closed_set!(Eviction: Size, Ttl, Invalidated);
 
 impl Eviction {
     /// The label value.

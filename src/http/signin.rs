@@ -1756,7 +1756,7 @@ mod tests {
 
         assert_eq!(limited.status, StatusCode::TOO_MANY_REQUESTS);
         let series = "okf_ratelimit_rejections_total{limiter=\"sign_in_per_ip\"}";
-        assert_eq!(sample_of(&before, series), None, "{before}");
+        assert_eq!(sample_of(&before, series), Some(0.0), "{before}");
         assert_eq!(sample_of(&after, series), Some(1.0), "{after}");
     }
 

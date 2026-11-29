@@ -963,7 +963,7 @@ mod tests {
             Some(1.0),
             "{counted}"
         );
-        assert_eq!(series("refresh_token", &counted), None, "{counted}");
+        assert_eq!(series("refresh_token", &counted), Some(0.0), "{counted}");
 
         // The refresh runs under an in-memory span exporter, on this thread.
         let observed = tokio::task::block_in_place(|| {

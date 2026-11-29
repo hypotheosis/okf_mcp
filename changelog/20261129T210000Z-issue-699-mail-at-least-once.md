@@ -7,8 +7,10 @@ workers never send the same mail, and the module doc of `src/mail/queue.rs`
 said two workers never take the same job. `FOR UPDATE SKIP LOCKED` only keeps
 two workers from fetching one job in normal operation. A try whose acceptance
 was unconfirmed (a provider timeout after it took the mail) or unrecorded
-(marking the job done failed) is retried, possibly on another replica, and can
-send a duplicate. PR #697 corrected the same sentence for feedback.
+(the job was sent but not marked done) is sent again: a timeout is retried,
+possibly on another replica, and a job held by a worker that is gone is taken
+back by another replica after the orphan timeout. PR #697 corrected the same
+sentence for feedback.
 
 ## Change
 
@@ -22,7 +24,7 @@ send a duplicate. PR #697 corrected the same sentence for feedback.
 ## What the code does and does not do
 
 None of the three providers (Postmark, SES, SMTP) sets an idempotency key
-or a stable de-duplication header: the request bodies carry only the message
+or a stable de-duplication header or Message-ID: the request bodies carry the message
 (`src/mail/postmark.rs`, `ses.rs`, `smtp.rs`), and a try builds each request
 anew. Unlike feedback (which sends its row id as `feedback_id`), a duplicate
 mail has nothing fixed the provider could de-duplicate on. The docs say so and

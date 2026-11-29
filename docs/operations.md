@@ -3315,10 +3315,12 @@ on the command line only queue.
 
 Delivery is at-least-once. A worker takes a job exclusively in normal
 operation (`FOR UPDATE SKIP LOCKED`), but a retry after an unconfirmed or
-unrecorded acceptance can send a duplicate: a timeout after the provider
-accepted the mail, or a failure to mark the job done afterwards, sends it
-again on the next try, possibly from another replica. The mail carries no
-key the provider de-duplicates on, so the recipient can then get it twice.
+unrecorded acceptance can send a duplicate. A timeout after the provider
+accepted the mail is retried, possibly on another replica. A job that was
+sent but not marked done (the update failed, or the replica died first)
+stays held by that worker, and once the worker is gone another replica takes
+it back after about a minute and sends it again. The mail carries no key
+the provider de-duplicates on, so the recipient can then get it twice.
 
 - A provider error that may pass is retried: a network error, Postmark 401,
   429 or 5xx, an SMTP 4xx, and for SES a timeout, throttling or a sending

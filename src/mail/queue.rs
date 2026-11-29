@@ -11,11 +11,13 @@
 //!    job. A replica that dies loses its job to another one after
 //!    [`ORPHAN_TIMEOUT`] (one minute). Delivery is at least once: a try
 //!    whose acceptance was unconfirmed (a provider timeout after it took the
-//!    mail) or unrecorded (marking the job `Done` failed) is retried, and
-//!    can send a duplicate; the providers get no de-duplication key. The
+//!    mail) is retried, and a job sent but not marked `Done` (the update
+//!    failed, or the replica died) stays held until its worker is gone and
+//!    another replica takes it back. Either can send a duplicate; the
+//!    providers get no de-duplication key. The
 //!    workers share one [`WorkerPool`] of [`WORKER_POOL_SIZE`] connections,
 //!    so N replicas open `3 * N` beside the request pools.
-//! 3. The handler sends once. Success: `Done`. A permanent error: an
+//! 3. Each try sends once. Success: `Done`. A permanent error: an
 //!    `AbortError`, so apalis marks the job `Killed` and never fetches it
 //!    again. A retryable error within [`RETRY_WINDOW_HOURS`] of `queued_at`:
 //!    the handler moves `run_at` to now plus the backoff and returns a plain

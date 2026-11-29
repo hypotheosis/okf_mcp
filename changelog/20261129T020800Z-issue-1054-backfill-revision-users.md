@@ -3,7 +3,7 @@
 ## Added
 - `store::revision_users::backfill`: sets `revisions.user_id` on a store's
   revisions from their changesets' key ids (resolved through the account
-  database with `changesets::opener_users`) and `session:<name>` ids (the
+  database) and `session:<name>` ids (the
   user of that name, where one exists). Only `user_id IS NULL` rows are
   touched, so it is idempotent. Key ids are resolved 200 at a time and
   revisions set 1000 per statement, each in a short bounded store
@@ -23,8 +23,8 @@
 - Chosen over a CLI subcommand because every per-store job already has the
   replica-safe once-per-slot scheduling, the bounds and the per-store failure
   isolation; a subcommand would need all three again and someone to run it.
-- A session name whose user was deleted and recreated under the same name
-  resolves to the new user (a name is all the changeset records); the
-  operations guide says so.
+- A session revision is credited only when it was made at or after the
+  `created_at` of the user now holding the name, so a deleted user's console
+  edits are never given to a later user of the same name (they stay null).
 - Main-store revisions already filled by migration 0004 are skipped
   (`user_id` is set); its session revisions are filled here.

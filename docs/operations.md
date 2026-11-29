@@ -2274,8 +2274,10 @@ application, because only the account database knows the keys and users:
   `session:<user name>`: the name is looked up in `users`, and only a user
   that exists now is used. A name that matches no user, a deleted key, a
   deleted user and an import (no changeset) keep a null `user_id`; nothing
-  is guessed. A user deleted and a new user created under the same name
-  cannot be told apart, so the name then resolves to the new user.
+  is guessed. A session's revision is credited only if it was made at or
+  after the `created_at` of the user now holding the name, so a user deleted
+  and a new one created under the same name does not inherit the first
+  one's console edits; those revisions stay null.
 
 It touches only `user_id IS NULL`, so a rerun changes nothing and it never
 overwrites a recorded person. It runs once per store and slot across the

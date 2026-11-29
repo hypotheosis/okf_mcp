@@ -8,12 +8,16 @@
 //!
 //! * the revisions of every other store, whose database has no account
 //!   table: each changeset's `key_id` is resolved to `users.id` through the
-//!   account database ([`changesets::opener_users`]), and the store's
+//!   account database, and the store's
 //!   revisions are updated from that answer;
 //! * the revisions published from a console session, whose changeset names
 //!   `session:<user name>` ([`crate::auth::SESSION_KEY_PREFIX`]) instead of a
 //!   key row: the name is looked up in `users` (a name is unique, so it can
-//!   match at most one user), and only a user that still exists is used.
+//!   match at most one user), and only a user that still exists is used, and
+//!   only for revisions made at or after the user's `created_at`. A user
+//!   deleted and a new one created under the same name must not inherit the
+//!   first one's console edits, so a revision older than the user now
+//!   holding the name keeps a null.
 //!
 //! A key id that resolves to nothing (the key or its user was deleted, the
 //! name is unknown) is left alone: the revision keeps a null `user_id`, and
@@ -34,8 +38,9 @@
 
 use std::collections::HashMap;
 
+use chrono::{DateTime, Utc};
+
 use crate::error::OkfError;
-use crate::store::changesets;
 use crate::stores::bounded::{backstop, store_tx, Limits};
 use crate::stores::{AccountDb, CatalogDb};
 
@@ -106,7 +111,7 @@ async fn next_keys(
 }
 
 /// Sets `user_id` on up to `rows` revisions of the changesets of `key_id`
-/// that have none, in one short transaction.
+/// that have none and were made at or after `owner.not_before`, in one short transaction.
 ///
 /// # Returns
 /// How many were set.
@@ -117,7 +122,7 @@ async fn next_keys(
 async fn set_batch(
     db: &CatalogDb,
     key_id: &str,
-    user_id: &str,
+    owner: &Owner,
     rows: i64,
     limits: Limits,
 ) -> Result<u64, OkfError> {
@@ -133,11 +138,13 @@ async fn set_batch(
                     SELECT v.catalog_id, v.path, v.revision \
                       FROM catalog.revisions v \
                       JOIN catalog.changesets c ON c.id = v.changeset_id \
-                     WHERE c.key_id = $1 AND v.user_id IS NULL LIMIT $3)",
+                     WHERE c.key_id = $1 AND v.user_id IS NULL \
+                       AND ($4::timestamptz IS NULL OR v.created_at >= $4) LIMIT $3)",
         )
         .bind(key_id)
-        .bind(user_id)
+        .bind(&owner.user_id)
         .bind(rows)
+        .bind(owner.not_before)
         .execute(&mut *tx)
         .await?
         .rows_affected();
@@ -147,7 +154,20 @@ async fn set_batch(
     .await
 }
 
-/// Resolves `keys` against the account database, under the backstop.
+/// The user a key id names, and the earliest revision they may be credited.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Owner {
+    /// `users.id`.
+    user_id: String,
+    /// `None` for a key (a key row is deleted with its user, so it cannot be
+    /// reused); for a console session, the user's `created_at`: an earlier
+    /// revision was made under the name by someone who no longer exists.
+    not_before: Option<DateTime<Utc>>,
+}
+
+/// Resolves `keys` against the account database, under the backstop: a key
+/// id through `api_keys`, a `session:<name>` id through `users` by name.
+/// Ids that resolve to nothing are absent from the answer.
 ///
 /// # Errors
 /// [`OkfError::Database`] or `Busy`.
@@ -156,9 +176,48 @@ async fn resolve(
     accounts: &AccountDb,
     keys: &[String],
     limits: Limits,
-) -> Result<HashMap<String, String>, OkfError> {
-    let refs: Vec<&str> = keys.iter().map(String::as_str).collect();
-    backstop(limits, changesets::opener_users(accounts, &refs)).await
+) -> Result<HashMap<String, Owner>, OkfError> {
+    backstop(limits, async {
+        let mut found: HashMap<String, Owner> = sqlx::query_as::<_, (String, String)>(
+            "SELECT id, user_id FROM api_keys WHERE id = ANY($1) AND user_id IS NOT NULL",
+        )
+        .bind(keys)
+        .fetch_all(accounts.executor())
+        .await?
+        .into_iter()
+        .map(|(key, user_id)| {
+            (
+                key,
+                Owner {
+                    user_id,
+                    not_before: None,
+                },
+            )
+        })
+        .collect();
+        let names: Vec<&str> = keys
+            .iter()
+            .filter_map(|key| key.strip_prefix(crate::auth::SESSION_KEY_PREFIX))
+            .collect();
+        if !names.is_empty() {
+            let users: Vec<(String, String, DateTime<Utc>)> =
+                sqlx::query_as("SELECT name, id, created_at FROM users WHERE name = ANY($1)")
+                    .bind(&names)
+                    .fetch_all(accounts.executor())
+                    .await?;
+            found.extend(users.into_iter().map(|(name, user_id, created)| {
+                (
+                    format!("{}{name}", crate::auth::SESSION_KEY_PREFIX),
+                    Owner {
+                        user_id,
+                        not_before: Some(created),
+                    },
+                )
+            }));
+        }
+        Ok(found)
+    })
+    .await
 }
 
 /// Backfills `revisions.user_id` on `db` for every revision whose changeset's
@@ -198,14 +257,14 @@ pub async fn backfill(
         };
         after.clone_from(last);
         let users = resolve(accounts, &keys, limits).await?;
-        for (key_id, user_id) in &users {
+        for (key_id, owner) in &users {
             loop {
-                let done = set_batch(db, key_id, user_id, batch.rows, limits).await?;
+                let done = set_batch(db, key_id, owner, batch.rows, limits).await?;
                 report.updated += done;
                 report.batches += u64::from(done > 0);
                 // `try_from`: `rows` is positive, so a short batch means
                 // the key has no more unset revisions.
-                if i64::try_from(done).map_or(false, |done| done < batch.rows) {
+                if i64::try_from(done).is_ok_and(|done| done < batch.rows) {
                     break;
                 }
             }

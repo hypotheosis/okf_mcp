@@ -213,6 +213,52 @@ async fn a_console_session_resolves_by_name_and_an_unknown_name_stays_null() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_name_reused_after_a_deletion_is_not_credited_with_the_old_users_edits() {
+    // Arrange: dave edits from the console, is deleted, and a different
+    // person is created under the name; then the new dave edits too.
+    let db = test_db().await;
+    let app = app(&db).await;
+    let (other, catalog) = second_store(&db, &app).await;
+    let display_name = DisplayName::default();
+    let new_dave = || NewUser {
+        name: "dave",
+        display_name: &display_name,
+    };
+    users::create(&db.pool, &new_dave(), &AuditActor::cli(), Utc::now())
+        .await
+        .unwrap();
+    revisions(&other, catalog, Some("session:dave"), &["rev-old"], None).await;
+    users::delete_on(
+        &db.pool,
+        "dave",
+        users::DeleteOptions::default(),
+        &AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .unwrap();
+    users::create(&db.pool, &new_dave(), &AuditActor::cli(), Utc::now())
+        .await
+        .unwrap();
+    let successor = user_id(&db.pool, "dave").await;
+    revisions(&other, catalog, Some("session:dave"), &["rev-new"], None).await;
+
+    // Act
+    backfill(&other, app.accounts(), revision_users::BATCH, LIMITS)
+        .await
+        .unwrap();
+
+    // Assert: the revision made before the successor existed stays null.
+    assert_eq!(
+        people(&other, catalog).await,
+        [
+            ("rev-new".to_string(), some(&successor)),
+            ("rev-old".to_string(), None),
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_second_run_changes_nothing() {
     // Arrange: one run has filled what it can.
     let db = test_db().await;

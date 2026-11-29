@@ -632,6 +632,7 @@ pub(crate) const PARALLEL_CALL_HINT: &str =
 ///
 /// # Returns
 /// The joined text.
+#[tracing::instrument(level = "trace", skip_all)]
 fn join_hint(message: &str, hint: &str) -> String {
     let separator = if message.ends_with(['.', '!', '?']) {
         " "

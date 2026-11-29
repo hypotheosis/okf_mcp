@@ -2050,6 +2050,53 @@ mod tests {
         assert_eq!(user_count(&test, &id).await, 1);
     }
 
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_status_route_is_exactly_404_when_oidc_is_off() {
+        // Arrange: a console session on an app with no provider configured.
+        let test = app_with(&[("main", MAIN)], login_config()).await;
+        user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::session_for(&test, "alice").await;
+        assert!(test.app.oidc().is_none(), "OIDC must be off");
+
+        // Act
+        let reply = reauth_status_of(&test, &mut browser).await;
+
+        // Assert: 404, not 403, 401 or an empty state.
+        assert_eq!(reply.status, StatusCode::NOT_FOUND, "{}", reply.text());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_proof_for_another_provider_reads_as_none_and_the_right_one_as_ready() {
+        // Arrange: two configured providers; a fresh proof made at `example`.
+        let idp = idp::start().await;
+        let mut config = oidc_config(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_PEEKPROVIDER");
+        let mut second = idp::provider(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_PEEKPROVIDER");
+        second.id = "second".to_string();
+        config.auth.oidc.push(second);
+        let test = app_with(&[("main", MAIN)], config).await;
+        let (_, mut browser) = oidc_only_alice(&test, &idp).await;
+        idp.will_authenticate(ago(5));
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        callback(&test, &mut browser, &query["state"]).await;
+
+        // Act: read it through the other provider, then through its own.
+        let other = browser
+            .send_to(
+                &test.app,
+                "GET",
+                "/api/v1/me/identities/second/reauth",
+                Payload::Empty,
+            )
+            .await;
+        let own = reauth_status_of(&test, &mut browser).await;
+
+        // Assert: the other provider sees nothing, and the read left the
+        // proof for its own provider.
+        assert_eq!(other.status, StatusCode::OK, "{}", other.text());
+        assert_eq!(other.json(), json!({"state": "none"}));
+        assert_eq!(own.json(), json!({"state": "ready"}));
+    }
+
     /// A real OAuth access token for `test`, from the authorization code
     /// flow and the token endpoint (no handler is mocked).
     async fn oauth_access_token(test: &TestApp) -> String {

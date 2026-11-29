@@ -697,7 +697,7 @@ async fn open_store(
 ) -> Result<Option<CatalogDb>, OkfError> {
     match backstop(limits, app.stores().get(store)).await {
         Ok(db) => Ok(Some(db)),
-        Err(OkfError::NotFound { .. }) => {
+        Err(OkfError::StoreNotFound) => {
             tracing::info!(
                 store = store.as_str(),
                 "a housekeeping job's store has no row; nothing to do"

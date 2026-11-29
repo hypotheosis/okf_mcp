@@ -593,3 +593,97 @@ async fn links_outside_log_md_still_refuse_a_delete() {
     paths.sort_unstable();
     assert_eq!(paths, ["/hub.md", "/index.md"], "the refusal wrote nothing");
 }
+
+/// A tool result's error JSON, asserting the result is an error.
+fn error_body(result: &rmcp::model::CallToolResult) -> Value {
+    assert_eq!(result.is_error, Some(true), "{result:?}");
+    result.structured_content.clone().expect("the error's JSON")
+}
+
+/// The parallel-call hint (issue #1162) as the tools word it.
+const HINT: &str = "retry once that call returns";
+
+/// Issue #1164: a missing path from every write tool, restructuring ones and `edit_document`
+/// alike, says to retry once a parallel create returns.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missing_path_from_a_restructuring_tool_hints_at_a_parallel_create() {
+    let server = TestServer::start(catalog(), Config::default()).await;
+    let key = writer(&server, "writer").await;
+    let client = server.client(&key, None).await.unwrap();
+    let handle = open_changeset(&client, None).await;
+
+    let moved = call(
+        &client,
+        "move_concept",
+        json!({"old": "/infra/ghost.md", "new": "/infra/g2.md", "changeset": handle}),
+    )
+    .await;
+    let split = call(
+        &client,
+        "split_concept",
+        json!({"path": "/infra/ghost.md", "section": "Ports", "to": "/infra/p.md",
+               "changeset": handle}),
+    )
+    .await;
+    let deleted = call(
+        &client,
+        "delete_concept",
+        json!({"path": "/infra/ghost.md", "changeset": handle}),
+    )
+    .await;
+    client.cancel().await.unwrap();
+
+    for result in [&moved, &split, &deleted] {
+        let body = error_body(result);
+        assert_eq!(body["error"], "NotFound", "{body}");
+        let message = body["message"].as_str().expect("a message");
+        assert!(message.contains(HINT), "{message}");
+    }
+}
+
+/// Issue #1164: a revision the path never had is not a path that may be mid-create, and a
+/// changeset the key cannot use is not a path at all: neither gets the hint, from a tool that
+/// used to have none (`delete_concept`, `revert`) or one that always had it (`edit_document`).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missing_revision_or_changeset_gets_no_parallel_create_hint() {
+    let server = TestServer::start(catalog(), Config::default()).await;
+    let key = writer(&server, "writer").await;
+    let client = server.client(&key, None).await.unwrap();
+    let handle = open_changeset(&client, None).await;
+
+    let no_revision = call(
+        &client,
+        "revert",
+        json!({"path": "/infra/time.md", "revision": 99, "changeset": handle}),
+    )
+    .await;
+    let delete_unknown = call(
+        &client,
+        "delete_concept",
+        json!({"path": "/infra/time.md", "changeset": "no-such-handle"}),
+    )
+    .await;
+    let edit_unknown = call(
+        &client,
+        "edit_document",
+        json!({"path": "/infra/time.md", "old_str": "UDP", "new_str": "TCP",
+               "changeset": "no-such-handle"}),
+    )
+    .await;
+    client.cancel().await.unwrap();
+
+    let revision = error_body(&no_revision);
+    // Still `NotFound` to clients, with the path text it always had.
+    assert_eq!(revision["error"], "NotFound", "{revision}");
+    assert_eq!(revision["path"], "/infra/time.md (revision 99)");
+    for body in [
+        &revision,
+        &error_body(&delete_unknown),
+        &error_body(&edit_unknown),
+    ] {
+        let message = body["message"].as_str().expect("a message");
+        assert!(!message.contains(HINT), "{message}");
+    }
+    assert_eq!(error_body(&delete_unknown)["error"], "UnknownChangeset");
+    assert_eq!(error_body(&edit_unknown)["error"], "UnknownChangeset");
+}

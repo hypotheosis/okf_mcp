@@ -334,7 +334,7 @@ impl Stores {
     /// The store's handle (cheap to clone).
     ///
     /// # Errors
-    /// [`OkfError::NotFound`] for a store with no row;
+    /// [`OkfError::StoreNotFound`] for a store with no row;
     /// [`OkfError::StoreUnavailable`] if its pool cannot connect within
     /// `store_connect_timeout` (the reply never names the store or its
     /// host); [`OkfError::Busy`] if the account database could not be read
@@ -390,9 +390,7 @@ impl Stores {
             self.ensure_feed(store, entry);
         }
         result.map_err(|failure| match &*failure {
-            OpenFailure::NoSuchStore => OkfError::NotFound {
-                path: "store".to_string(),
-            },
+            OpenFailure::NoSuchStore => OkfError::StoreNotFound,
             OpenFailure::Registry => OkfError::Busy {
                 reason: "the store registry could not be read".to_string(),
             },
@@ -1366,7 +1364,7 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(matches!(unknown, OkfError::NotFound { .. }), "{unknown:?}");
+        assert!(matches!(unknown, OkfError::StoreNotFound), "{unknown:?}");
         assert!(
             matches!(unset, OkfError::StoreUnavailable { .. }),
             "{unset:?}"

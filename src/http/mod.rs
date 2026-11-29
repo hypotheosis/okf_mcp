@@ -140,6 +140,8 @@ impl AppError {
         // No `_` arm: a new variant fails to compile here until it has a status.
         match &self.0 {
             OkfError::NotFound { .. }
+            | OkfError::RevisionNotFound { .. }
+            | OkfError::StoreNotFound
             | OkfError::CatalogNotSelected { .. }
             | OkfError::UnknownChangeset { .. }
             | OkfError::UnknownName { .. } => StatusCode::NOT_FOUND,

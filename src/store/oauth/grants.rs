@@ -86,7 +86,11 @@ fn grant_name(user: &str, client: &ClientRecord) -> Result<String, OkfError> {
     // `new_id` is 32 hex characters; `get(..8)` returns `None` rather than
     // panicking if it ever were shorter.
     let suffix = id.get(..8).unwrap_or(&id);
-    Ok(format!("{user}.{}-{suffix}", client_host(client)))
+    Ok(crate::store::keys::bounded_grant_name(
+        user,
+        &client_host(client),
+        suffix,
+    ))
 }
 
 /// A self-issued grant's actor: the client's name, trimmed and cut to
@@ -109,7 +113,7 @@ fn actor_for(client: &ClientRecord) -> String {
         // `chars().take(n)` cuts on character boundaries, never inside a
         // multi-byte character as a byte slice could.
         Some(name) if !name.is_empty() => name.chars().take(MAX_ACTOR_CHARS).collect(),
-        Some(_) | None => client_host(client),
+        Some(_) | None => client_host(client).chars().take(MAX_ACTOR_CHARS).collect(),
     }
 }
 

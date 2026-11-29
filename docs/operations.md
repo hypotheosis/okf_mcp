@@ -4847,7 +4847,9 @@ whether another page follows; a scoped admin's page may read further, past
 the rows it may not manage (see "Reach applies on every page").
 
 - **A key's name is at most 128 characters and its actor at most 128**
-  (a longer one is refused when the key is created or renamed, 422). The
+  (a longer one is refused when the key or sign-in code is created or the key
+  renamed, 422; an OAuth grant's name, which holds its client's host, is cut
+  to fit, and its actor too). The
   cursor carries both, so its size is bounded by these limits (a few
   kilobytes at most, unpadded base64url) and a `next` this server gives is
   always one it accepts. A key an older server stored with a longer name or

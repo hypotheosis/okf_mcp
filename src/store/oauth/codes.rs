@@ -316,6 +316,8 @@ pub async fn create(
             new.name
         ));
     }
+    // The grant a redeemed code makes records this actor on a key row.
+    crate::store::keys::check_actor(new.actor)?;
     if new.access == Access::Admin {
         return refuse("a sign-in code grants read or write access, never admin".to_string());
     }
@@ -954,7 +956,7 @@ pub async fn redeem(
 fn grant_name(code_name: &str, client: &ClientRecord, code_id: &str) -> String {
     // `get(..8)` is `None` for a shorter id instead of panicking.
     let suffix = code_id.get(..8).unwrap_or(code_id);
-    format!("{code_name}.{}-{suffix}", client_host(client))
+    crate::store::keys::bounded_grant_name(code_name, &client_host(client), suffix)
 }
 
 /// The client's host for a grant name: the CIMD document URL's host, or a
@@ -1723,6 +1725,20 @@ mod tests {
         assert_eq!(grant_name("laptop", &empty, id), "laptop.client-1a2b3c4d");
         assert_eq!(grant_name("laptop", &empty, "abc"), "laptop.client-abc");
         assert!(is_valid_name(&grant_name("laptop", &ipv6, id)));
+        // A host as long as a redirect URI may be is cut: the name and the
+        // fallback actor stay within the cursor's limits (issue #1081).
+        let long = client(
+            "abc",
+            ClientKind::Dcr,
+            &format!("https://{}/cb", "h".repeat(1500)),
+        );
+        let name = grant_name("laptop", &long, id);
+        assert!(
+            name.len() <= crate::store::keys::MAX_NAME_LEN,
+            "{}",
+            name.len()
+        );
+        assert!(name.ends_with("-1a2b3c4d") && is_valid_name(&name));
     }
 
     #[test]

@@ -301,6 +301,35 @@ pub(crate) fn is_valid_name(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 
+/// An OAuth grant's name, `<lead>.<host>-<suffix>`, cut to [`MAX_NAME_LEN`]
+/// bytes: the host (which a client's URL may make as long as it likes) is cut
+/// first, so the random suffix that tells two grants apart stays; a lead too
+/// long to leave room is cut as well. Every part is in the key name charset
+/// (ASCII), so a cut never lands inside a character.
+///
+/// # Arguments
+/// * `lead` - the user's or sign-in code's name.
+/// * `host` - the client's host, as [`client_host`](crate::store::oauth::codes::client_host) maps it.
+/// * `suffix` - the random suffix.
+///
+/// # Returns
+/// A name of at most [`MAX_NAME_LEN`] bytes.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial conversion: pure arithmetic or formatting on its arguments, no I/O"
+    )
+)]
+pub(crate) fn bounded_grant_name(lead: &str, host: &str, suffix: &str) -> String {
+    let lead = lead
+        .get(..MAX_NAME_LEN.saturating_sub(suffix.len() + 2))
+        .unwrap_or(lead);
+    let room = MAX_NAME_LEN.saturating_sub(lead.len() + suffix.len() + 2);
+    let host = host.get(..room).unwrap_or(host);
+    format!("{lead}.{host}-{suffix}")
+}
+
 /// Refuses an actor longer than [`MAX_ACTOR_CHARS`], as a 422 naming the
 /// limit.
 ///
@@ -319,7 +348,7 @@ pub(crate) fn is_valid_name(name: &str) -> bool {
         reason = "trivial accessor or conversion: validates a value, no I/O"
     )
 )]
-fn check_actor(actor: &str) -> Result<(), OkfError> {
+pub(crate) fn check_actor(actor: &str) -> Result<(), OkfError> {
     if actor.chars().count() > MAX_ACTOR_CHARS {
         return Err(OkfError::Refused {
             reason: format!("a key's actor is at most {MAX_ACTOR_CHARS} characters"),

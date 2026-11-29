@@ -39,6 +39,9 @@
   when a key is created or renamed (`keys::MAX_NAME_LEN`, `MAX_ACTOR_CHARS`).
   The key cursor carries both, so its size limit (`cursor::MAX_CURSOR_LEN`) is
   derived from them: a `next` the server gives is one it accepts. Rows an
+  OAuth grant names and actors (which hold the client's host) are cut to the
+  same limits (`keys::bounded_grant_name`), and a sign-in code's actor is
+  checked as a key's. Rows an
   older server stored with longer values are not covered (no schema
   constraint, so existing rows are never rejected).
 - `directory::parse_cursor` takes its error from `store::cursor::bad_cursor`.

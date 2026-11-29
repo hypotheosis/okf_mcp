@@ -307,6 +307,26 @@ fn names_and_actors_past_the_limits_are_refused_at_creation() {
     assert!(check_actor(&"a".repeat(MAX_ACTOR_CHARS + 1)).is_err());
 }
 
+#[test]
+fn an_oauth_grant_name_is_cut_to_the_name_limit_keeping_its_suffix() {
+    let suffix = "1a2b3c4d";
+    let host = "h".repeat(1500);
+    for lead in [
+        "laptop".to_string(),
+        "l".repeat(MAX_NAME_LEN),
+        "l".repeat(MAX_NAME_LEN - 5),
+    ] {
+        let name = bounded_grant_name(&lead, &host, suffix);
+        assert!(name.len() <= MAX_NAME_LEN, "{lead:.8}: {}", name.len());
+        assert!(is_valid_name(&name));
+        assert!(name.ends_with(&format!("-{suffix}")));
+    }
+    assert_eq!(
+        bounded_grant_name("laptop", "client.example.com", suffix),
+        "laptop.client.example.com-1a2b3c4d"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_page_ending_at_the_longest_name_and_actor_continues_from_its_cursor() {
     // Arrange: a key with the longest valid name and actor, then a later one.

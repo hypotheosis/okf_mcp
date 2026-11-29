@@ -501,15 +501,27 @@ async fn staff_key(server: &TestServer, default: &str) -> String {
     .await
 }
 
-/// With `main` unlocked and selected, ends the unlock on the Unlocks page,
-/// and checks the console moved to `expected`: the switcher holds it, and
-/// Browse (which opens the selected catalog) reads it with no lock notice.
+/// Selects `before`, then unlocks and selects `main`, ends the unlock on
+/// the Unlocks page, and checks the console moved to `expected`: the
+/// switcher holds it, and Browse (which opens the selected catalog) reads it
+/// with no lock notice.
 ///
 /// # Arguments
 /// * `ui` - a page signed in as `staff`, on a page with the shell.
+/// * `before` - the readable catalog selected before `main`. Each journey
+///   passes one other than `expected`, so a console that put back the
+///   previous selection would fail.
 /// * `expected` - the catalog the selection must move to.
-fn unlock_select_and_end(ui: &Ui, expected: &str) {
+fn unlock_select_and_end(ui: &Ui, before: &str, expected: &str) {
+    assert_ne!(
+        before, expected,
+        "the journey must not expect the catalog it selected before `main`"
+    );
     ui.open("/unlocks");
+    ui.select("#catalog-select", before);
+    ui.poll_eval(&format!(
+        "() => document.querySelector('#catalog-select').value === '{before}'"
+    ));
     ui.click("#unlocks-new");
     ui.select("#unlock-form select[name=catalog]", "main");
     fill_unlock(ui, "ticket 1052");
@@ -594,13 +606,14 @@ fn unlock_select_and_end(ui: &Ui, expected: &str) {
 async fn ending_an_unlock_moves_a_selected_catalog_to_the_default_when_it_is_readable() {
     // Issue #1052: the branch of `refreshIdentity` that replaces a selected
     // catalog that stopped being readable, default-catalog arm. The default
-    // is `bravo`, not the first readable one, so only the default explains it.
+    // is `bravo`. It is neither the first readable catalog nor the one
+    // selected before `main` (`alpha`), so neither of those rules can pick it.
     let server = staff_with_two_readable_catalogs().await;
     let key = staff_key(&server, "bravo").await;
     drive(console_base(&server), move |ui| {
         ui.login(&key);
         ui.wait_text("#whoami", "staff");
-        unlock_select_and_end(ui, "bravo");
+        unlock_select_and_end(ui, "alpha", "bravo");
     })
     .await;
 }
@@ -609,13 +622,15 @@ async fn ending_an_unlock_moves_a_selected_catalog_to_the_default_when_it_is_rea
 async fn ending_an_unlock_moves_a_selected_catalog_to_the_first_readable_when_the_default_is_locked(
 ) {
     // Issue #1052, first-readable arm: the default (`main`) is the unlocked
-    // catalog that just ended, so the selection falls to `alpha`.
+    // catalog that just ended, so the selection falls to `alpha`, the first
+    // readable. The catalog selected before `main` is `bravo`, so putting
+    // back the previous selection would not pick `alpha`.
     let server = staff_with_two_readable_catalogs().await;
     let key = staff_key(&server, "main").await;
     drive(console_base(&server), move |ui| {
         ui.login(&key);
         ui.wait_text("#whoami", "staff");
-        unlock_select_and_end(ui, "alpha");
+        unlock_select_and_end(ui, "bravo", "alpha");
     })
     .await;
 }

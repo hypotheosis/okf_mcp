@@ -58,7 +58,7 @@ async fn bulk(pool: &PgPool, user: &str, name: &str, count: i32, ties: bool) {
 async fn walk(pool: &PgPool, filter: KeyFilter<'_>, limit: i64) -> Vec<KeyRecord> {
     let mut all = Vec::new();
     let mut after: Option<KeyCursor> = None;
-    loop {
+    for _ in 0..1000 {
         let page = list_filtered(
             pool,
             &KeyFilter {
@@ -78,6 +78,7 @@ async fn walk(pool: &PgPool, filter: KeyFilter<'_>, limit: i64) -> Vec<KeyRecord
             return all;
         }
     }
+    panic!("a walk that does not end");
 }
 
 #[tokio::test(flavor = "multi_thread")]

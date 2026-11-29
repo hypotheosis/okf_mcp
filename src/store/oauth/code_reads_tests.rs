@@ -224,7 +224,7 @@ async fn bulk(pool: &PgPool, user: &str, count: i32) {
 async fn walk(pool: &PgPool, filter: &CodeFilter<'_>, limit: i64) -> Vec<SignInCodeRecord> {
     let mut all = Vec::new();
     let mut after: Option<CodeCursor> = None;
-    loop {
+    for _ in 0..1000 {
         let page = list_filtered(
             pool,
             &CodeFilter {
@@ -244,6 +244,7 @@ async fn walk(pool: &PgPool, filter: &CodeFilter<'_>, limit: i64) -> Vec<SignInC
             return all;
         }
     }
+    panic!("a walk that does not end");
 }
 
 #[tokio::test(flavor = "multi_thread")]

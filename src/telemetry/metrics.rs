@@ -17,6 +17,7 @@ use crate::app::App;
 use crate::cache::bounded::{CacheName, CacheSize, Eviction, Lookup};
 use crate::config::MailProvider;
 use crate::housekeeping::Task;
+use crate::invalidate::Invalidation;
 use crate::mcp::annotations::{ADDITIVE, DESTRUCTIVE, EXTERNAL, READS, STAGED_DESTRUCTIVE};
 use crate::store::sign_in_events::{Method, Outcome as SignInOutcome};
 
@@ -26,6 +27,36 @@ pub const SECONDS_BUCKETS: [f64; 14] = [
     0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 60.0,
 ];
 
+/// Gives a fieldless enum an `ALL` constant listing every variant, from the
+/// one list that also feeds an exhaustive `match`: a variant added to the enum
+/// but not to the list fails to compile ("non-exhaustive patterns"), so
+/// `ALL` cannot miss one. [`Metrics::new`] walks these lists to pre-register
+/// every series of a closed-set counter at 0.
+///
+/// ```ignore
+/// closed_set!(Outcome: Ok, Error);
+/// ```
+macro_rules! closed_set {
+    (@unit $variant:ident) => {
+        ()
+    };
+    ($ty:ident: $($variant:ident),+ $(,)?) => {
+        impl $ty {
+            /// Every variant, in declaration order.
+            pub const ALL: [Self; <[()]>::len(&[$(closed_set!(@unit $variant)),+])] =
+                [$(Self::$variant),+];
+        }
+
+        // Never called: its `match` must name every variant, so the list
+        // above is the whole enum. (Rust novices: a `match` without a `_`
+        // arm must cover every variant, or it does not compile.)
+        const _: fn($ty) = |variant| match variant {
+            $($ty::$variant => ()),+
+        };
+    };
+}
+pub(crate) use closed_set;
+
 /// What an operation ended as: a closed set, so a label never grows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
@@ -34,6 +65,8 @@ pub enum Outcome {
     /// The operation failed.
     Error,
 }
+
+closed_set!(Outcome: Ok, Error);
 
 impl Outcome {
     /// The label value.
@@ -80,6 +113,8 @@ pub enum RedisOp {
     Decode,
 }
 
+closed_set!(RedisOp: Connect, Get, Set, Take, Update, Remove, Index, Admit, Bind, Publish, Subscribe, Counter, Limit, Decode);
+
 impl RedisOp {
     /// The label value.
     pub const fn as_str(self) -> &'static str {
@@ -119,6 +154,8 @@ pub enum AnnouncementResult {
     /// The refresh failed; the old snapshot stays and its next use retries.
     Failed,
 }
+
+closed_set!(AnnouncementResult: Applied, Current, Unknown, Failed);
 
 impl AnnouncementResult {
     /// The label value (also the `okf.announcement.result` span attribute).
@@ -316,16 +353,105 @@ impl Metrics {
     #[tracing::instrument(level = "trace", skip_all)]
     pub fn new(meter: &Meter) -> Self {
         let metrics = Self::build(meter);
-        // A closed-set counter has no series until its first record, so
-        // `increase(...)` over a rate window that saw none would be empty.
-        // Adding 0 makes every `result` series exist from the first scrape.
-        for result in RefreshResult::ALL {
-            metrics
-                .inner
-                .oauth_refreshes
-                .add(0, &[KeyValue::new("result", result.as_str())]);
-        }
+        metrics.preregister_counters();
         metrics
+    }
+
+    /// Adds 0 to every series of every counter whose labels are all closed
+    /// sets. A counter has no series until its first record, so
+    /// `increase(...)` over a window that holds only the first sample reads
+    /// 0, and an alert on the first event of a kind cannot fire. With the
+    /// series at 0 from the first scrape, that first event is an increase.
+    ///
+    /// A counter with an open label (a catalog, a route, a user) is not
+    /// listed: it has no closed set to walk. None is such today, and
+    /// `every_counter_has_its_series_before_any_record` fails for a new
+    /// counter that is neither listed here nor named there as open.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn preregister_counters(&self) {
+        let counters = &self.inner;
+        let ok_or_error = [Axis::of("outcome", &Outcome::ALL, Outcome::as_str)];
+        let limiter = [Axis::of("limiter", &Limiter::ALL, Limiter::as_str)];
+        let cache = Axis::of("cache", &CacheName::ALL, CacheName::as_str);
+        let lint_rules = LINT_RULES.iter().copied().chain(["secret", "other"]);
+        let kinds = [Axis::new("kind", Invalidation::KINDS)];
+        let series = [
+            (
+                &counters.lint_rejections,
+                vec![Axis::new("rule", lint_rules)],
+            ),
+            (
+                &counters.catalog_announcements,
+                vec![Axis::of(
+                    "result",
+                    &AnnouncementResult::ALL,
+                    AnnouncementResult::as_str,
+                )],
+            ),
+            (&counters.invalidations_queued, kinds.to_vec()),
+            (&counters.invalidations_received, kinds.to_vec()),
+            // No labels: one series.
+            (&counters.invalidations_unreadable, Vec::new()),
+            (&counters.keycache_reloads, ok_or_error.to_vec()),
+            (
+                &counters.redis_errors,
+                vec![Axis::of("operation", &RedisOp::ALL, RedisOp::as_str)],
+            ),
+            (
+                &counters.auth_attempts,
+                vec![
+                    Axis::of("method", &Method::ALL, Method::as_str),
+                    Axis::of("outcome", &SignInOutcome::ALL, SignInOutcome::as_str),
+                ],
+            ),
+            (
+                &counters.oauth_tokens_issued,
+                vec![Axis::of("grant", &Grant::ALL, Grant::as_str)],
+            ),
+            (
+                &counters.oauth_refreshes,
+                vec![Axis::of(
+                    "result",
+                    &RefreshResult::ALL,
+                    RefreshResult::as_str,
+                )],
+            ),
+            (&counters.ratelimit_rejections, limiter.to_vec()),
+            (&counters.ratelimit_fallbacks, limiter.to_vec()),
+            (
+                &counters.mail_jobs,
+                vec![
+                    Axis::of("provider", &MailProvider::ALL, MailProvider::as_str),
+                    Axis::of("outcome", &MailOutcome::ALL, MailOutcome::as_str),
+                ],
+            ),
+            (
+                &counters.housekeeping_runs,
+                vec![
+                    Axis::of("task", &Task::ALL, Task::as_str),
+                    Axis::of("outcome", &Outcome::ALL, Outcome::as_str),
+                ],
+            ),
+            (&counters.clock_checks, ok_or_error.to_vec()),
+            (
+                &counters.archive_size,
+                vec![Axis::of("direction", &Direction::ALL, Direction::as_str)],
+            ),
+            (
+                &counters.cache_requests,
+                vec![
+                    cache.clone(),
+                    Axis::of("result", &Lookup::ALL, Lookup::as_str),
+                ],
+            ),
+            (
+                &counters.cache_evictions,
+                vec![cache, Axis::of("cause", &Eviction::ALL, Eviction::as_str)],
+            ),
+        ];
+        for (counter, axes) in &series {
+            preregister(counter, axes);
+        }
     }
 
     /// Builds every instrument; [`Metrics::new`] then pre-registers series.
@@ -787,6 +913,54 @@ impl Metrics {
     }
 }
 
+/// One label key and every value it takes: a closed set.
+#[derive(Debug, Clone)]
+struct Axis {
+    key: &'static str,
+    values: Vec<&'static str>,
+}
+
+impl Axis {
+    /// An axis over `values`.
+    fn new(key: &'static str, values: impl IntoIterator<Item = &'static str>) -> Self {
+        Self {
+            key,
+            values: values.into_iter().collect(),
+        }
+    }
+
+    /// An axis over a closed enum's [`closed_set!`] list.
+    fn of<T: Copy>(key: &'static str, all: &[T], label: fn(T) -> &'static str) -> Self {
+        Self::new(key, all.iter().copied().map(label))
+    }
+}
+
+/// Adds 0 to `counter` for every combination of the axes' values (the
+/// product of the closed sets), or once with no labels for no axes.
+///
+/// # Arguments
+/// * `counter` - the counter to make present.
+/// * `axes` - its labels, each with every value it takes.
+#[tracing::instrument(level = "trace", skip_all)]
+fn preregister(counter: &Counter<u64>, axes: &[Axis]) {
+    let mut combinations: Vec<Vec<KeyValue>> = vec![Vec::new()];
+    for axis in axes {
+        combinations = combinations
+            .iter()
+            .flat_map(|prefix| {
+                axis.values.iter().map(move |value| {
+                    let mut labels = prefix.clone();
+                    labels.push(KeyValue::new(axis.key, *value));
+                    labels
+                })
+            })
+            .collect();
+    }
+    for labels in &combinations {
+        counter.add(0, labels);
+    }
+}
+
 /// A counter of events (`okf.auth.attempts` renders as
 /// `okf_auth_attempts_total`).
 #[tracing::instrument(level = "trace", skip_all)]
@@ -816,6 +990,8 @@ pub enum Limiter {
     /// OAuth consent posts.
     OauthConsent,
 }
+
+closed_set!(Limiter: SignInPerIp, ForgotPerEmail, ForgotPerIp, LinkStarts, OauthRegister, OauthToken, OauthConsent);
 
 impl Limiter {
     /// The label value.
@@ -852,6 +1028,8 @@ pub enum Grant {
     RefreshToken,
 }
 
+closed_set!(Grant: AuthorizationCode, RefreshToken);
+
 impl Grant {
     /// The label value, the grant type's own spelling.
     pub const fn as_str(self) -> &'static str {
@@ -886,10 +1064,9 @@ pub enum RefreshResult {
     Unknown,
 }
 
-impl RefreshResult {
-    /// Every result, to pre-register one series each.
-    pub const ALL: [Self; 4] = [Self::Rotated, Self::Grace, Self::Reused, Self::Unknown];
+closed_set!(RefreshResult: Rotated, Grace, Reused, Unknown);
 
+impl RefreshResult {
     /// The label value.
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -912,6 +1089,8 @@ pub enum MailOutcome {
     Failed,
 }
 
+closed_set!(MailOutcome: Sent, Retry, Failed);
+
 impl MailOutcome {
     /// The label value.
     pub const fn as_str(self) -> &'static str {
@@ -932,6 +1111,8 @@ pub enum Direction {
     /// A tarball imported into a catalog.
     Import,
 }
+
+closed_set!(Direction: Export, Import);
 
 impl Direction {
     /// The label value.
@@ -957,10 +1138,9 @@ pub enum MailStatus {
     Failed,
 }
 
-impl MailStatus {
-    /// Every status, in the order the gauge keeps them.
-    pub const ALL: [Self; 4] = [Self::Pending, Self::Sending, Self::Retrying, Self::Failed];
+closed_set!(MailStatus: Pending, Sending, Retrying, Failed);
 
+impl MailStatus {
     /// The label value, the spelling `mail::queue::list` gives.
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -1427,6 +1607,198 @@ mod tests {
         }
         for name in Metrics::FAMILIES {
             assert!(Metrics::ALL_FAMILIES.contains(name), "{name}");
+        }
+    }
+
+    /// Parses the samples of `family` in rendered Prometheus text into
+    /// `(labels, value)`.
+    fn samples_of(
+        text: &str,
+        family: &str,
+    ) -> Vec<(std::collections::BTreeMap<String, String>, f64)> {
+        let pair = regex::Regex::new(r#"(\w+)="([^"]*)""#).expect("the pattern");
+        text.lines()
+            .filter_map(|line| {
+                let rest = line.strip_prefix(family)?;
+                let (labels, value) = match rest.strip_prefix('{') {
+                    Some(rest) => rest.split_once("} ")?,
+                    None => ("", rest.strip_prefix(' ')?),
+                };
+                let labels = pair
+                    .captures_iter(labels)
+                    .map(|found| (found[1].to_string(), found[2].to_string()))
+                    .collect();
+                Some((labels, value.parse().ok()?))
+            })
+            .collect()
+    }
+
+    /// Every combination of `axes`' values, as label maps (written as a
+    /// recursion so it shares nothing with `preregister`).
+    fn product(
+        axes: &[(&str, Vec<&str>)],
+    ) -> std::collections::BTreeSet<std::collections::BTreeMap<String, String>> {
+        let Some(((key, values), rest)) = axes.split_first() else {
+            return std::iter::once(std::collections::BTreeMap::new()).collect();
+        };
+        let tails = product(rest);
+        values
+            .iter()
+            .flat_map(|value| {
+                tails.iter().map(move |tail| {
+                    let mut labels = tail.clone();
+                    labels.insert((*key).to_string(), (*value).to_string());
+                    labels
+                })
+            })
+            .collect()
+    }
+
+    fn labels_of<T: Copy>(all: &[T], label: fn(T) -> &'static str) -> Vec<&'static str> {
+        all.iter().copied().map(label).collect()
+    }
+
+    /// Issue #1153: a counter with closed labels has every series at 0 from
+    /// the first scrape, so `increase()` sees its first event.
+    #[test]
+    fn every_closed_set_counter_series_exists_at_zero_before_any_record() {
+        use crate::mcp::testing::{local_metrics, render};
+        let (_provider, _metrics, registry) = local_metrics();
+        let text = render(&registry);
+        let outcome = || labels_of(&Outcome::ALL, Outcome::as_str);
+        let limiter = || labels_of(&Limiter::ALL, Limiter::as_str);
+        let cache = || labels_of(&CacheName::ALL, CacheName::as_str);
+        let lint_rules: Vec<&str> = LINT_RULES
+            .iter()
+            .copied()
+            .chain(["secret", "other"])
+            .collect();
+        let expected: Vec<(&str, Vec<(&str, Vec<&str>)>)> = vec![
+            ("okf_lint_rejections_total", vec![("rule", lint_rules)]),
+            (
+                "okf_catalog_announcements_total",
+                vec![(
+                    "result",
+                    labels_of(&AnnouncementResult::ALL, AnnouncementResult::as_str),
+                )],
+            ),
+            (
+                "okf_invalidations_queued_total",
+                vec![("kind", Invalidation::KINDS.to_vec())],
+            ),
+            (
+                "okf_invalidations_received_total",
+                vec![("kind", Invalidation::KINDS.to_vec())],
+            ),
+            ("okf_invalidations_unreadable_total", vec![]),
+            ("okf_keycache_reloads_total", vec![("outcome", outcome())]),
+            (
+                "okf_redis_errors_total",
+                vec![("operation", labels_of(&RedisOp::ALL, RedisOp::as_str))],
+            ),
+            (
+                "okf_auth_attempts_total",
+                vec![
+                    ("method", labels_of(&Method::ALL, Method::as_str)),
+                    (
+                        "outcome",
+                        labels_of(&SignInOutcome::ALL, SignInOutcome::as_str),
+                    ),
+                ],
+            ),
+            (
+                "okf_oauth_tokens_issued_total",
+                vec![("grant", labels_of(&Grant::ALL, Grant::as_str))],
+            ),
+            (
+                "okf_oauth_refreshes_total",
+                vec![(
+                    "result",
+                    labels_of(&RefreshResult::ALL, RefreshResult::as_str),
+                )],
+            ),
+            (
+                "okf_ratelimit_rejections_total",
+                vec![("limiter", limiter())],
+            ),
+            (
+                "okf_ratelimit_fallbacks_total",
+                vec![("limiter", limiter())],
+            ),
+            (
+                "okf_mail_jobs_total",
+                vec![
+                    (
+                        "provider",
+                        labels_of(&MailProvider::ALL, MailProvider::as_str),
+                    ),
+                    ("outcome", labels_of(&MailOutcome::ALL, MailOutcome::as_str)),
+                ],
+            ),
+            (
+                "okf_housekeeping_runs_total",
+                vec![
+                    ("task", labels_of(&Task::ALL, Task::as_str)),
+                    ("outcome", outcome()),
+                ],
+            ),
+            ("okf_clock_checks_total", vec![("outcome", outcome())]),
+            (
+                "okf_archive_size_bytes_total",
+                vec![("direction", labels_of(&Direction::ALL, Direction::as_str))],
+            ),
+            (
+                "okf_cache_requests_total",
+                vec![
+                    ("cache", cache()),
+                    ("result", labels_of(&Lookup::ALL, Lookup::as_str)),
+                ],
+            ),
+            (
+                "okf_cache_evictions_total",
+                vec![
+                    ("cache", cache()),
+                    ("cause", labels_of(&Eviction::ALL, Eviction::as_str)),
+                ],
+            ),
+        ];
+
+        let mut total = 0;
+        for (family, axes) in &expected {
+            let found = samples_of(&text, family);
+            assert!(
+                found.iter().all(|(_, value)| *value == 0.0),
+                "{family}: {found:?}"
+            );
+            let found: std::collections::BTreeSet<_> =
+                found.into_iter().map(|(labels, _)| labels).collect();
+            let wanted = product(axes);
+            assert_eq!(found, wanted, "{family}\n{text}");
+            total += wanted.len();
+        }
+        // 167 series from issue #1153, and `okf_oauth_refreshes_total`'s 4.
+        assert_eq!(total, 171);
+    }
+
+    /// A counter built without a pre-registered series fails here: a new one
+    /// is listed in `preregister_counters` or named in `OPEN_LABELLED`.
+    #[test]
+    fn every_counter_has_its_series_before_any_record() {
+        use crate::mcp::testing::{local_metrics, render};
+        // Counters with an open label, which cannot be listed: none today.
+        const OPEN_LABELLED: [&str; 0] = [];
+        // Observable counters report from the first scrape on their own.
+        let (_provider, _metrics, registry) = local_metrics();
+        let text = render(&registry);
+        for family in Metrics::ALL_FAMILIES
+            .iter()
+            .filter(|name| name.ends_with("_total"))
+            .filter(|name| !OPEN_LABELLED.contains(name))
+        {
+            assert!(
+                !samples_of(&text, family).is_empty(),
+                "{family} has no series before its first record\n{text}"
+            );
         }
     }
 

@@ -88,7 +88,7 @@ use crate::store::{
 };
 use crate::stores::bounded::{account_tx, backstop, is_timeout, store_tx, Limits, LIMITS};
 use crate::stores::{AccountDb, CatalogDb, StoreName};
-use crate::telemetry::metrics::{MailStatus, Outcome};
+use crate::telemetry::metrics::{closed_set, MailStatus, Outcome};
 use crate::telemetry::subscriber::{split_event, LOCAL_ONLY};
 
 /// The apalis queue (`apalis.jobs.job_type`). Set explicitly: apalis's
@@ -182,19 +182,9 @@ pub enum Task {
     BackfillRevisionUsers,
 }
 
-impl Task {
-    /// Every task, in the order the ticker schedules them.
-    pub const ALL: [Self; 8] = [
-        Self::PruneChangesets,
-        Self::PruneOauth,
-        Self::PruneAudit,
-        Self::PruneWorkers,
-        Self::ClusterStats,
-        Self::ProvisionCatalogs,
-        Self::CleanupStores,
-        Self::BackfillRevisionUsers,
-    ];
+closed_set!(Task: PruneChangesets, PruneOauth, PruneAudit, PruneWorkers, ClusterStats, ProvisionCatalogs, CleanupStores, BackfillRevisionUsers);
 
+impl Task {
     /// The task's name: its idempotency-key prefix, its metric label and
     /// its serialized form.
     ///

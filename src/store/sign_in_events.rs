@@ -10,6 +10,7 @@ use sqlx::{PgConnection, PgPool};
 
 use crate::error::OkfError;
 use crate::store::decode_column;
+use crate::telemetry::metrics::closed_set;
 use crate::telemetry::subscriber::split_event;
 
 /// How someone tried to sign in.
@@ -25,6 +26,8 @@ pub enum Method {
     Setup,
 }
 
+closed_set!(Method: Password, Passkey, Oidc, Setup);
+
 /// How the attempt ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
@@ -35,6 +38,8 @@ pub enum Outcome {
     /// Refused because the account is locked.
     Locked,
 }
+
+closed_set!(Outcome: Ok, Failed, Locked);
 
 impl Method {
     /// The `sign_in_events.method` spelling.

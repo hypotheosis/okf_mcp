@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3011,
+  "next_claim_seq": 3020,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6e6bb533c63002f04acd18f6c12c0253de0747e2c9ab0b5372e46cc2d4f78615"
+    "mac": "a85be8dfd8f0e880bed0ba3e693ebf4ff204dadba5fae067f040a64889b7917b"
   },
-  "next_evidence_seq": 5204,
+  "next_evidence_seq": 5227,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "7c06427217ed75fe8b62e6bffb1f84eca10a894e0f6966ff375eff29990dbc92"
+    "mac": "c461d055b21f7d10f9e04a31dc73224c70e9f075eebe7a2099c85bd5f88950a6"
   },
   "claims": [
     {
@@ -260890,6 +260890,42 @@
             "by": "server",
             "mac": "320439bb0ed2b5e3d494f5de9392346f3ebbb2f69847a6297fa7ccbd1476c07d"
           }
+        },
+        {
+          "id": "EVD-5218",
+          "kind": "analysis",
+          "locator": "children of CLM-2997",
+          "summary": "Round 2: the code is correct and all code children are supported, but child CLM-3004 (PR body inventory) is refuted against the current draft, which lacks the store row. This is a description gap, not a code gap; it clears when the body is updated.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T13:28:07.073474088Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cd4e617390496b429c4bc76645b206dd2bfd0df6366e2b8343ace7ac13a9829"
+          }
+        },
+        {
+          "id": "EVD-5223",
+          "kind": "analysis",
+          "locator": "children of CLM-2997",
+          "summary": "Round 3: the inventory (CLM-3004) is now supported against draft 2 and every code child is supported. The only unsupported child is CLM-3018, a stale sentence in the PR body's Design paragraph (not a code defect).",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T13:29:27.969838449Z",
+          "seal": {
+            "by": "server",
+            "mac": "12d3860660d985a27c0844a3d8b07446919f0055bed6854d335b4f88c652b506"
+          }
+        },
+        {
+          "id": "EVD-5226",
+          "kind": "analysis",
+          "locator": "children of CLM-2997",
+          "summary": "All active children are supported: routing, variant-gated hint, changeset handling, revert, StoreNotFound (wire, no hint, doc comment, open_store, no other consumer), inventory, Design wording, tests, mutations. The only refuted child, CLM-3018, is retired as superseded by CLM-3019.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:30:13.034791449Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ca9a935f5be4bc10ab5283065a02713da8fb0c3d97d6ba73f9679021de58d7b"
+          }
         }
       ],
       "verdicts": [
@@ -260905,13 +260941,52 @@
             "by": "server",
             "mac": "0cad9d24e7b86e01681882ff15945801e9c5f80c0b2f048ac85e283f82fbece8"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Code is correct; only the PR body inventory (CLM-3004) is refuted. Ours. Fix: update the PR body inventory with the store row, then re-audit CLM-3004, CLM-3016 and this parent.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5218"
+          ],
+          "recorded_at": "2026-11-29T13:28:30.315152868Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0a371c8a41d23848af465cb5be7bb112679c854f94c388127170c414e5db2f9"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Code and inventory are correct; only child CLM-3018 (stale Design sentence in the PR body) is refuted. Ours, description only. Fix: reword that Design sentence, then re-audit CLM-3018 and this parent.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5223"
+          ],
+          "recorded_at": "2026-11-29T13:29:38.187070061Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3679cb3cf4eb717a3528817e8182dd985cba10ad5200ddbc211e25136a55dd6"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported; the earlier PR-body refutations are fixed in draft 2.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5226"
+          ],
+          "recorded_at": "2026-11-29T13:30:16.726939865Z",
+          "seal": {
+            "by": "server",
+            "mac": "13cad1736bac947cdb980ee9747387c02c4eb5c2539669e118caf0f0ce2f592f"
+          }
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T13:09:55.105034707Z",
+      "updated_at": "2026-11-29T13:30:16.726939865Z",
       "seal": {
         "by": "server",
-        "mac": "1b65e4da8e9b1973e9f571866268ee7f68854ac481a3f982fd748fecbda36afc"
+        "mac": "781876773083f4a14379af0d591fdd588bb67202dc172f1e192bbfe828e36146"
       }
     },
     {
@@ -261046,6 +261121,28 @@
             "by": "server",
             "mac": "3cf132ed6c34a113e9fde94f06a743a6967376357354eb481aa7f014deef8d58"
           }
+        },
+        {
+          "id": "EVD-5215",
+          "kind": "test",
+          "locator": "src/mcp/mod.rs:652 at 1833dead; r1-test.log; mutation2-hint-on-every-error-lib.log",
+          "summary": "Hint condition unchanged at head. The no-hint unit test now covers three non-NotFound variants (UnknownChangeset, RevisionNotFound, StoreNotFound), PASS in r1-test.log, and goes red when the hint is broadened to every error (mutation2 lib log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 650,
+                "end": 654
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:28:03.158864681Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5c2f02e6e71d9a5ec94163b6779b831a284e2e43dd5f942209606b9d5f3c409"
+          }
         }
       ],
       "verdicts": [
@@ -261061,13 +261158,26 @@
             "by": "server",
             "mac": "33eff16ff0148d1702989b10a4c15502797b60692159f6e55533a7d99eb41adb"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: still a variant-only gate, now tested over three non-NotFound variants.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5215"
+          ],
+          "recorded_at": "2026-11-29T13:28:29.833285038Z",
+          "seal": {
+            "by": "server",
+            "mac": "1147f6f6f2caf40cdac82defc2e77c3eb1f33647d841cb32285f06eb1ecd4081"
+          }
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T13:09:45.419356657Z",
+      "updated_at": "2026-11-29T13:28:29.833285038Z",
       "seal": {
         "by": "server",
-        "mac": "fa527a7a0a271809de405bc4a5abd4cbf451c8af7fc007db70f46dde27611304"
+        "mac": "0755adc0b25db251982516c642b9f09948143ad5ed661c4a2e906446d336909f"
       }
     },
     {
@@ -261268,6 +261378,28 @@
             "by": "server",
             "mac": "2602e9291a859145320406be3b06cde30c190a6e45f66ec0582ce5e784199703"
           }
+        },
+        {
+          "id": "EVD-5214",
+          "kind": "analysis",
+          "locator": "src/error.rs:337-355 at 1833dead (RevisionNotFound after StoreNotFound insertion); r1-test.log",
+          "summary": "The anchored lines of EVD-5191 changed only because StoreNotFound was inserted above RevisionNotFound; RevisionNotFound's definition, kind(), to_json arm and 404 arm are textually unchanged (git diff 2da474b3..1833dead shows only additions around them). Its unit and integration tests PASS in r1-test.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 344,
+                "end": 355
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:28:02.980008561Z",
+          "seal": {
+            "by": "server",
+            "mac": "92cb5eb29c3cf596d8fdc6dd29559d6c9bc503bcdd4c5a132630d87c1cd4ba51"
+          }
         }
       ],
       "verdicts": [
@@ -261284,13 +261416,26 @@
             "by": "server",
             "mac": "659913f48f9ed199a545c9fe620f1cb2277419b016fd320039e33d77efdc3519"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged: the changed anchor is only a line shift from the inserted StoreNotFound; RevisionNotFound is untouched and its tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5214"
+          ],
+          "recorded_at": "2026-11-29T13:28:29.672760324Z",
+          "seal": {
+            "by": "server",
+            "mac": "f707d3b8f47e8243c64f027df971f3893fe1c3882f4b716cbebf91e02ae1a41d"
+          }
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T13:09:45.902859771Z",
+      "updated_at": "2026-11-29T13:28:29.672760324Z",
       "seal": {
         "by": "server",
-        "mac": "cb63d54dd51cd1b7701d6cc4fd10c3ee5373653a885b34dbcf76266c647dac4f"
+        "mac": "11724b82772b97c9ac108013be0128b3073a096fb949159ed0bb7d854ff06ecf"
       }
     },
     {
@@ -261436,6 +261581,30 @@
             "by": "server",
             "mac": "ca51b7999db2814e1080a86add839f70fa46bfb3218c49dc90880b780bec36bb"
           }
+        },
+        {
+          "id": "EVD-5211",
+          "kind": "inspection",
+          "locator": "target/i1164-logs/pr-1164-body-draft.md vs src/stores/registry.rs:393, src/error.rs:338-343 at 1833dead",
+          "summary": "At head, a store with no registry row (StoreNotFound, formerly NotFound{path:\"store\"}) can reach write tools through store_db (e.g. revert at changesets.rs:952, changesets.rs:864). The current draft inventory has no row for it, so the inventory is incomplete and its Design claim ('the one non-path NotFound that reaches a write tool is revert's') is false against the code.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T13:28:02.477487499Z",
+          "seal": {
+            "by": "server",
+            "mac": "45da20efafab0eb0e02bd47d11e2354c6114e6d8d8d34fd911095199b1cbe7b8"
+          }
+        },
+        {
+          "id": "EVD-5220",
+          "kind": "analysis",
+          "locator": "target/i1164-logs/pr-1164-body-draft2.md inventory vs EVD-5207 classification of every NotFound in src at 1833dead",
+          "summary": "The new draft's inventory now has the store row (registry.rs:393, StoreNotFound, no hint), the log_index.rs:620 citation, and the key/cursor row, and the Design text names both RevisionNotFound and StoreNotFound. Every row matches my full classification of NotFound constructions in src. Remaining rows (workspace, paths, replay/log_index, moves/delete/split, snapshot, revision, changeset handle, closed changeset, HTTP-only) re-checked and unchanged.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:29:25.072096324Z",
+          "seal": {
+            "by": "server",
+            "mac": "812d8af1d655f17fe364e14bf05013da0fbda541e51ade89a5e7ac7b8351ecb2"
+          }
         }
       ],
       "verdicts": [
@@ -261452,13 +261621,40 @@
             "by": "server",
             "mac": "49b4588db1df55c194294c776226e253dcd46604551d1173b045140672e00ac4"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "At head the inventory omits the store-with-no-row NotFound that reaches write tools. Ours (PR description; the code is fine). Fix: add the store row to the PR body inventory and re-run this audit on the new body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5211"
+          ],
+          "recorded_at": "2026-11-29T13:28:29.187137969Z",
+          "seal": {
+            "by": "server",
+            "mac": "f462dbff729b2b68c6487e177fb6502aa9c8a828d895daf54d7e6dfc3024da71"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Draft 2's inventory matches my classification of every NotFound construction; it includes the store row and the key/cursor row.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5220",
+            "EVD-5195"
+          ],
+          "recorded_at": "2026-11-29T13:29:37.705087258Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6e61cec6c821457150a027709ab1746da787d444cbc6cb785ad43f99ce3563d"
+          }
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T13:09:47.185152060Z",
+      "updated_at": "2026-11-29T13:29:37.705087258Z",
       "seal": {
         "by": "server",
-        "mac": "b93986b17102f2349960faf5cc6c8467d31b80942c6d96f13d55a6a7403a3be7"
+        "mac": "4d2aa73918fc807fb1fe050b84ccfecdb60bd6a4f2e23071c60dc1dc67dc508d"
       }
     },
     {
@@ -261505,6 +261701,28 @@
             "by": "server",
             "mac": "b12157c1ff0571b89effedc2a2a8788133ff757262d66193b71896006b646c51"
           }
+        },
+        {
+          "id": "EVD-5212",
+          "kind": "analysis",
+          "locator": "git diff 2da474b3..1833dead -- src | grep reply_write(; git grep reply_write( 1833dead -- src",
+          "summary": "At 1833dead reply_write( matches 20 lines (was 18); all 4 added/removed lines are in the src/mcp/mod.rs unit test (the loop over three results). Non-test callers are unchanged: writes.rs, restructure.rs, changesets.rs:1321. History cursor, HTTP and maintenance NotFounds still do not reach reply_write; the new store row is a separate matter (it does reach write tools and is handled by StoreNotFound).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 1314,
+                "end": 1322
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:28:02.643305161Z",
+          "seal": {
+            "by": "server",
+            "mac": "806145b92f50aff93e6929c118783f01cc076a979c0da68132513b438b093829"
+          }
         }
       ],
       "verdicts": [
@@ -261520,13 +261738,26 @@
             "by": "server",
             "mac": "4c327f4227105550626673f112689360020a85db5e03806bd2ddca0a41fc7350"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1833dead: only test lines changed among reply_write( matches; non-test callers are unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5212"
+          ],
+          "recorded_at": "2026-11-29T13:28:29.351098857Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ffd8ddc7e04387384391b3b85495c204771dcd068fd900a17063d068ddd5082"
+          }
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T13:09:46.228179746Z",
+      "updated_at": "2026-11-29T13:28:29.351098857Z",
       "seal": {
         "by": "server",
-        "mac": "a6522851ceac017bb72e7c47642ca46cd73343e0cdfc042130aeba69daa52503"
+        "mac": "8c0114f52419ac1f7ece4e12db96068947470626c3f5a121e1d92f9f606fd3e4"
       }
     },
     {
@@ -261571,6 +261802,18 @@
             "by": "server",
             "mac": "5a8027b068df29490e9ed7b2a6099079be601740dbebe88214ca282921675544"
           }
+        },
+        {
+          "id": "EVD-5216",
+          "kind": "test",
+          "locator": "target/i1164-logs/r1-test.log: okf_mcp::it restructure::a_missing_path_from_a_restructuring_tool_hints_at_a_parallel_create PASS",
+          "summary": "At head 1833dead the move/split/delete hint test passes in both store-mode runs (3936 tests run, 3936 passed, 20 skipped); test file untouched since 2da474b3.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:28:03.320117380Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb56777b5f7a3c9e4da14b35d9abc1d167e3d70389075cf637040ade297874f5"
+          }
         }
       ],
       "verdicts": [
@@ -261586,13 +261829,26 @@
             "by": "server",
             "mac": "f39c606043f43513380e8e7fc7f19012fe66bdab7d55db985ee664f37126e6f8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: hint test for move, split and delete still passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5216"
+          ],
+          "recorded_at": "2026-11-29T13:28:29.994015261Z",
+          "seal": {
+            "by": "server",
+            "mac": "37ce460393072a07936d2b23fc9c3ca1a1a31f398f5d401466654d39d3fad33a"
+          }
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T13:09:46.388208600Z",
+      "updated_at": "2026-11-29T13:28:29.994015261Z",
       "seal": {
         "by": "server",
-        "mac": "76660f6f6df80dd47476df4cea2d1d7128ae83212ead87c664b19a32fc9c9653"
+        "mac": "de1911bc3138a6ededa6132d15d8d2e833fca6ed7dec35691cf9134c142e40fe"
       }
     },
     {
@@ -261704,6 +261960,28 @@
             "by": "server",
             "mac": "615960923339d9d698dbf0a3e7c3eb4b8b8970d82b9510127b6765bdc2d2be2d"
           }
+        },
+        {
+          "id": "EVD-5217",
+          "kind": "test",
+          "locator": "target/i1164-logs/r1-test.log: mcp::tests::a_write_tools_not_found_hints_at_a_parallel_create PASS; src/mcp/mod.rs:892-916",
+          "summary": "The #1162 test is textually unchanged (anchor only moved from 886-910 to 892-916) and passes at head in r1-test.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 892,
+                "end": 916
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:28:03.496060652Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ab6fb194a318531801251e43602eb71b98e1796ccc1c40e8eb229eb407f8c7d"
+          }
         }
       ],
       "verdicts": [
@@ -261719,13 +261997,26 @@
             "by": "server",
             "mac": "3a178d3c25197c4956469ab7b08952e0b9ed530a9b1411eb9ea233a7a428d3c3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: the #1162 test is unchanged and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5217"
+          ],
+          "recorded_at": "2026-11-29T13:28:30.154410265Z",
+          "seal": {
+            "by": "server",
+            "mac": "1beae58d022606e950d4522eceb923b3fc0f9e43bf4be270a530cbcd6653fd6c"
+          }
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T13:09:46.706872663Z",
+      "updated_at": "2026-11-29T13:28:30.154410265Z",
       "seal": {
         "by": "server",
-        "mac": "0bc77ab5e649ddeb0c1db1da2ff627b1b82aea327b882af7c07a4505e9ddfe7e"
+        "mac": "7c0d59c15c36f7fb0b8253e4612ad7b959bdb10ff246f9d93ae683270133c615"
       }
     },
     {
@@ -261826,6 +262117,18 @@
             "by": "server",
             "mac": "8df8f59f4f15add9721ce5cabbe0eb1e24c21af2f8f1311260498e901b562b72"
           }
+        },
+        {
+          "id": "EVD-5213",
+          "kind": "log",
+          "locator": "target/i1164-logs/mutation1-delete-concept-reply.log; mutation2-hint-on-every-error-it.log; mutation2-hint-on-every-error-lib.log; git status --short (clean)",
+          "summary": "mutation1: with delete_concept on reply, a_missing_path_from_a_restructuring_tool_hints_at_a_parallel_create FAILED at tests/restructure.rs:640 with message '/infra/ghost.md: no such concept or document' (no hint); the other test passed. mutation2: hint on every error: restructure::a_missing_revision_or_changeset_gets_no_parallel_create_hint FAILED at restructure.rs:685 (message '/infra/time.md (revision 99) ... retry once that call returns') and lib mcp::tests::a_missing_changeset_or_revision_gets_no_parallel_create_hint FAILED at mod.rs:884 (unknown changeset message with the hint). Failure reasons match the described mutations. Reverts: git status clean at head and src/mcp/restructure.rs:208-266 and mod.rs:652 hold the correct code. The runs were not repeated by me.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:28:02.815536522Z",
+          "seal": {
+            "by": "server",
+            "mac": "3732934a24f9c679092b75b7c5eb7e7e00134b8fa4e21477f5d13bccca338621"
+          }
         }
       ],
       "verdicts": [
@@ -261839,13 +262142,704 @@
             "by": "server",
             "mac": "30a225be4f90aa8a60498f0206facf06b4d5dde5e9c0e4fd6288d0e46dfc3be4"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The kept logs show each mutation making the named tests fail for the described reason, and the tree is clean with the correct code at head. I did not repeat the runs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5213"
+          ],
+          "recorded_at": "2026-11-29T13:28:29.512133640Z",
+          "seal": {
+            "by": "server",
+            "mac": "aac28a465362eece6822813a151c1a27a68668b43101e23c020a90cf88e925d8"
+          }
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T13:09:47.025440407Z",
+      "updated_at": "2026-11-29T13:28:29.512133640Z",
       "seal": {
         "by": "server",
-        "mac": "2ec2a4ca2e88b8161ea164a6a5b4b67bf403faa9caccc0f50ac45e5a02ee4218"
+        "mac": "382908d75f827ffc5606374796b7b8fd28dd0bc32fffa2eaaef64664ab5e1716"
+      }
+    },
+    {
+      "id": "CLM-3011",
+      "statement": "OkfError::StoreNotFound answers a store with no registry row with the same kind (NotFound), HTTP status (404), message text and path text as the old NotFound{path:\"store\"} on origin/main",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Re-audit request (review round 1): 'new OkfError::StoreNotFound (kind NotFound, 404, same message/path text \"store: no such concept or document\" / \"/store\")'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/error.rs",
+        "src/http/mod.rs",
+        "src/stores/registry.rs"
+      ],
+      "tags": [
+        "from-issue:1164",
+        "round:2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5204",
+          "kind": "analysis",
+          "locator": "git show 2da474b3:src/stores/registry.rs (NoSuchStore => NotFound{path:\"store\"}) vs src/error.rs:338-343,420-422,574; src/http/mod.rs:144",
+          "summary": "Old: NotFound{path:\"store\"}: message \"store: no such concept or document\", to_json path client_path(\"store\") = \"/store\", kind NotFound, 404. New: #[error(\"store: no such concept or document\")] StoreNotFound, to_json sets path \"/store\", kind() lists it under \"NotFound\", AppError status arm gives 404. All four outputs identical.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 338,
+                "end": 343
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:27:39.086622050Z",
+          "seal": {
+            "by": "server",
+            "mac": "279fd68b2912f773ce7a56de9140a8d43460a2ea97c79d5b94771fdb6b64c760"
+          }
+        },
+        {
+          "id": "EVD-5205",
+          "kind": "test",
+          "locator": "src/error.rs a_missing_store_is_not_found_with_the_path_it_always_had; src/stores/registry.rs:1353-1372; target/i1164-logs/r1-test.log",
+          "summary": "The unit test asserts kind \"NotFound\" and the exact JSON {error, message \"store: no such concept or document\", path \"/store\"}. The registry test asserts a store with no row yields StoreNotFound. Both PASS in r1-test.log (3936 run, 3936 passed, 20 skipped, both store modes). 404 status is by code reading only (no new test).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 1207,
+                "end": 1221
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:27:39.254008647Z",
+          "seal": {
+            "by": "server",
+            "mac": "e96845377b8b358033ed5912f9c531c6a9fa2c10df32e4aad593aa014b985221"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Old and new construction give identical kind, 404, message and path; unit test pins kind and JSON.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5204",
+            "EVD-5205"
+          ],
+          "recorded_at": "2026-11-29T13:28:28.221168373Z",
+          "seal": {
+            "by": "server",
+            "mac": "f0596af852f8410011c17012332202a4bcecf2fd4e266bd954b07ddf6eb07feb"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:27:18.277399913Z",
+      "updated_at": "2026-11-29T13:28:28.221168373Z",
+      "seal": {
+        "by": "server",
+        "mac": "09fb1946e3ad8fa3f7a6549574f53c8542f7139708450223dea4ca50ccee49cf"
+      }
+    },
+    {
+      "id": "CLM-3012",
+      "statement": "A StoreNotFound reaching reply_write gets no parallel-call hint, because the hint is added only for the NotFound variant and a unit test asserts it",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Re-audit request (review round 1): 'StoreNotFound ... unable to get the hint'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1164",
+        "round:2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5206",
+          "kind": "test",
+          "locator": "src/mcp/mod.rs:867-890 a_missing_changeset_or_revision_gets_no_parallel_create_hint; src/mcp/mod.rs:652; r1-test.log PASS",
+          "summary": "The test now runs reply_write over UnknownChangeset, RevisionNotFound and StoreNotFound and asserts none of the messages contains \"retry\". The hint site is `if let (OkfError::NotFound{..}, Some(hint))`, a different variant than StoreNotFound. PASS in r1-test.log; mutation2 lib log shows the test fails when the hint goes on every error.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 865,
+                "end": 892
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:27:39.421056003Z",
+          "seal": {
+            "by": "server",
+            "mac": "3fbecee93759366248e78a77aebb9e7854e89b1275e16c34e4a79b037ae9466f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Hint is variant-gated and the unit test asserts no hint for StoreNotFound.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5206"
+          ],
+          "recorded_at": "2026-11-29T13:28:28.384352104Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c1b1d11405253a7c373d400ac8f1e8d309b3a4e779313570e462186b56b59bd"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:27:18.277399913Z",
+      "updated_at": "2026-11-29T13:28:28.384352104Z",
+      "seal": {
+        "by": "server",
+        "mac": "0ba63127ce0380bda19d2916b8de80895b22f7667b88f6fdbb67fa36595adece"
+      }
+    },
+    {
+      "id": "CLM-3013",
+      "statement": "The corrected OkfError::NotFound doc comment is true: every OkfError::NotFound construction in src/ that can reach a write tool (reply_write) names a catalog document path, and every other subject it names is outside the write tools",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "src/error.rs:14-23 doc comment on OkfError::NotFound; re-audit request (review round 1)",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1164",
+        "round:2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5207",
+          "kind": "analysis",
+          "locator": "git grep NotFound 1833dead -- src (86 non-test, non-comment lines classified); git grep reply_write( 1833dead -- src",
+          "summary": "Write tools (reply_write callers: writes.rs, restructure.rs, changesets.rs:1321) reach NotFound only via: workspace.rs (io NotFound :401, :842, :934), paths.rs:313, snapshot.rs:503, replay.rs:364,372, log_index.rs:620 (all document paths), changesets.rs:958 (RevisionNotFound), registry.rs:393 (StoreNotFound), context.rs (UnknownChangeset/Refused). Everything else is read tools or HTTP/CLI: documents.rs:426,565, sprawl.rs:376, history.rs:373 and store/history.rs:251,396 (cursors; history/recent_changes use reply); mcp/maintenance (reply) and store/maintenance reports/runs; store/keys.rs:1885, identities.rs:201,506, passkeys.rs:385, unlocks.rs:638,746, oauth/codes.rs:637, sign_in_methods.rs:32; oidc.rs:120; http/** sites. unlocks::tally in app.rs:471 is not a NotFound. Nit: the doc's parenthetical list of outside subjects (key, cursor, setting, report, identity) omits unlock, passkey, OIDC provider, sign-in code, user; it is not worded as exhaustive, so not false.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 14,
+                "end": 24
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:27:39.587972259Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a064d9c9f7ab5bba5b7ada56d72803b367c6ed9377eaff6812b7377f7041a27"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I classified every NotFound construction in src; those reachable from reply_write tools are document paths, and the others are read/HTTP/CLI. Nit: the parenthetical list of outside subjects is not exhaustive.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5207"
+          ],
+          "recorded_at": "2026-11-29T13:28:28.545548298Z",
+          "seal": {
+            "by": "server",
+            "mac": "849e38108c87479938390505a6a2a3f86f21ebf16c55668c0eda80c3c414c4a5"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:27:18.277399913Z",
+      "updated_at": "2026-11-29T13:28:28.545548298Z",
+      "seal": {
+        "by": "server",
+        "mac": "f5def3e481ac893405cd225640db5fb3d4c9699af7457cb692a061e97dc72f7c"
+      }
+    },
+    {
+      "id": "CLM-3014",
+      "statement": "housekeeping::open_store still treats a store with no registry row as 'nothing to do' (Ok(None), logged at info), by matching OkfError::StoreNotFound",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Re-audit request (review round 1): 'housekeeping::open_store matches the new variant'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/stores/registry.rs"
+      ],
+      "tags": [
+        "from-issue:1164",
+        "round:2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5208",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:690-710; src/stores/registry.rs:393,1353-1372",
+          "summary": "open_store matches Err(OkfError::StoreNotFound) and returns Ok(None) after an info log 'a housekeeping job's store has no row; nothing to do'; other errors propagate. Stores::get returns StoreNotFound for NoSuchStore (registry test asserts it, PASS in r1-test.log). No test drives open_store's missing-row branch directly; the behavior follows from the two pieces.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 690,
+                "end": 710
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:27:39.753660421Z",
+          "seal": {
+            "by": "server",
+            "mac": "e015f84818953ef3e9d52c07fd5a4de092194c892c00bc63bf462994d63717b6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "open_store matches StoreNotFound and returns Ok(None); the registry returns that variant (tested). No direct test of the branch.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5208"
+          ],
+          "recorded_at": "2026-11-29T13:28:28.705722378Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2036b44db120eaae2103f19b1f93c8419e4d057289b614f5bfdd2d39765f2a2"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:27:18.277399913Z",
+      "updated_at": "2026-11-29T13:28:28.705722378Z",
+      "seal": {
+        "by": "server",
+        "mac": "9a39eebce2963c48becb5ccc493a251acf35422bf97ddd23d6109e6e016165c1"
+      }
+    },
+    {
+      "id": "CLM-3015",
+      "statement": "No other code matched OkfError::NotFound to detect a missing store, so retyping the registry's missing-store error to StoreNotFound changes no other behavior",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR statement: 'same kind, message and path'; re-audit request",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/stores/registry.rs",
+        "src/mcp/documents.rs",
+        "src/http/oidc.rs"
+      ],
+      "tags": [
+        "from-issue:1164",
+        "round:2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5209",
+          "kind": "analysis",
+          "locator": "git grep -n 'Err(OkfError::NotFound' 1833dead -- src (match sites); git grep store_db / stores().get callers",
+          "summary": "Code that matches Err(OkfError::NotFound{..}) outside tests: documents.rs:410 (result of snapshot.resolve_concept, a pure path lookup), http/oidc.rs:287 (OIDC provider), identities.rs:518 and passkeys.rs:434 (user and credential rows), sprawl.rs:514/log_index.rs:327 (document lookups), housekeeping.rs (the one store site, updated). None of them wraps a store_db / stores().get call, so none could have seen the store NotFound. Other store_db callers just propagate with ?.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Err\\(OkfError::NotFound",
+              "scope": [
+                "src/app.rs",
+                "src/housekeeping.rs",
+                "src/mcp/context.rs",
+                "src/stores"
+              ],
+              "hits": 0,
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:27:39.923169964Z",
+          "seal": {
+            "by": "server",
+            "mac": "6454af7531052a97bedb0316bf496848a2b71fe3b5fe740d69ba4dd46cc1db2c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every other Err(NotFound) match site wraps a non-store lookup.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5209"
+          ],
+          "recorded_at": "2026-11-29T13:28:28.865139573Z",
+          "seal": {
+            "by": "server",
+            "mac": "40d0265f6ddd45bd00b63cd98afb3cab325e866ce330f8d58b49682c6a98e12f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:27:18.277399913Z",
+      "updated_at": "2026-11-29T13:28:28.865139573Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e3db59cef63030f326fc574fe1aedbde77b406b3586a1f7d075c3b8871ad49b"
+      }
+    },
+    {
+      "id": "CLM-3016",
+      "statement": "The PR body inventory has a row for the store-with-no-registry-row NotFound (now StoreNotFound), classified not-a-path and no hint",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Re-audit request: 'The inventory in the PR body will gain that row'",
+      "derived_from": [
+        "CLM-3004"
+      ],
+      "artifacts": [
+        "target/i1164-logs/pr-1164-body-draft.md"
+      ],
+      "tags": [
+        "from-issue:1164",
+        "round:2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5210",
+          "kind": "inspection",
+          "locator": "target/i1164-logs/pr-1164-body-draft.md (mtime 08:10, before commit 1833dead); grep -inE 'StoreNotFound|registry row|store with no' -> 0 hits",
+          "summary": "The draft body's inventory table has no store row, and its Design text still names revert's RevisionNotFound as the only non-path NotFound that reaches a write tool. The changelog was updated (Review round 1); the body was not yet.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T13:28:02.313177290Z",
+          "seal": {
+            "by": "server",
+            "mac": "542acaa379a01ba2762ed3c8a6fc4c8fa75bbf87fa204df96c77df8eeb3f7045"
+          }
+        },
+        {
+          "id": "EVD-5221",
+          "kind": "inspection",
+          "locator": "target/i1164-logs/pr-1164-body-draft2.md, inventory row 'src/stores/registry.rs:393'",
+          "summary": "Draft 2 has the row: 'src/stores/registry.rs:393 (store with no registry row, via store_db) | store | not a path | no: StoreNotFound (was NotFound{path:\"store\"})'. Matches registry.rs:393 at head.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:29:25.233813583Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f80ad4b85b5685996a3f2165e30ee27578861c074897984a859b3a929a1e378"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The current draft body has no store row. Ours (PR description). Fix: add an inventory row for src/stores/registry.rs (store with no registry row, reachable via store_db, now OkfError::StoreNotFound, not a path, no hint) and update the Design sentence that says revert's revision is the only non-path NotFound reaching a write tool.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5210"
+          ],
+          "recorded_at": "2026-11-29T13:28:29.026123486Z",
+          "seal": {
+            "by": "server",
+            "mac": "0343e2264949d3ed519fc5b24f9ac527a666e148c2f851cdee69f440e79a5905"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Draft 2 has the store row, correctly classified.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5221"
+          ],
+          "recorded_at": "2026-11-29T13:29:37.865329291Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ae6385a87152fa703bf19be97e6efbe08d2d031060799abae9fa2008b624953"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:27:18.277399913Z",
+      "updated_at": "2026-11-29T13:29:37.865329291Z",
+      "seal": {
+        "by": "server",
+        "mac": "8fd1a5d81448dd7649719759cb300da437d0f7d0591edb3de49b96a95d9d2214"
+      }
+    },
+    {
+      "id": "CLM-3017",
+      "statement": "The PR body's inventory row for store/keys.rs:1885 (assign_user_by_id) and store/history.rs:251,396 (cursors) is correct: they are not document paths and never reach a write tool (keys only from admin HTTP and the CLI; cursors only from history and recent_changes, which reply through reply)",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "pr-1164-body-draft2.md inventory: 'store/keys.rs:1885 (assign_user_by_id), store/history.rs:251,396 (cursors, only history and recent_changes, which use reply) | key, cursor | not path | never reach a write tool'",
+      "derived_from": [
+        "CLM-3004"
+      ],
+      "artifacts": [
+        "target/i1164-logs/pr-1164-body-draft2.md"
+      ],
+      "tags": [
+        "from-issue:1164",
+        "round:3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5219",
+          "kind": "analysis",
+          "locator": "git grep assign_user_by_id -- src; src/mcp/history.rs:457; src/http/api/browse.rs:564; src/store/history.rs:236-252,366-396",
+          "summary": "assign_user_by_id (store/keys.rs:1874) is called from src/http/api/keys.rs:589 and the CLI key-assign path; no MCP tool calls it. RecentCursor::parse (history.rs:251) and the cursor lookup (:396) are called from mcp/history.rs:457 (recent_changes, replies via reply) and http/api/browse.rs:564. Subjects are 'keys/<id>' and 'recent changes after ...' / 'path (revision N)' cursor text, not catalog document paths. Revert uses history::content_at, not these.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "assign_user_by_id\\(",
+              "scope": [
+                "src/app.rs",
+                "src/mcp",
+                "src/write.rs"
+              ],
+              "hits": 0,
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:29:24.908062937Z",
+          "seal": {
+            "by": "server",
+            "mac": "63ec23801a8a91bc2e26d551fd34d8d011590c2431d166d6f210f8471fdfce80"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Neither site is called from an MCP write tool.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5219"
+          ],
+          "recorded_at": "2026-11-29T13:29:37.541685875Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a849c82bad3403be4b8b719db9b0f9ac49dd216dd7762a5f53be854287dfb68"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:29:14.438241112Z",
+      "updated_at": "2026-11-29T13:29:37.541685875Z",
+      "seal": {
+        "by": "server",
+        "mac": "76ec9f6ab24d687b1f5372b18edbb0f1638b77fc39ddb4814618b8f2cdf09306"
+      }
+    },
+    {
+      "id": "CLM-3018",
+      "statement": "The PR body's Design paragraph says NotFound's doc comment 'now says its subject is always a catalog document path', and the doc comment at head says that",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "pr-1164-body-draft2.md Design: 'NotFound's doc comment now says its subject is always a catalog document path'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "target/i1164-logs/pr-1164-body-draft2.md",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1164",
+        "round:3"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Refuted against draft 2's earlier wording ('always a catalog document path'); the author replaced that sentence. Superseded by a claim about the corrected wording. The refutation and the Fix remain in its verdict history.",
+        "retired_at": "2026-11-29T13:30:05.675016068Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5222",
+          "kind": "inspection",
+          "locator": "src/error.rs:14-23 at 1833dead vs pr-1164-body-draft2.md Design paragraph",
+          "summary": "The doc comment at head no longer says 'always': it says the subject is a document path 'for a catalog document operation, and so for every write tool' and that outside the write tools the variant names other subjects. The Design paragraph's first claim ('now says its subject is always a catalog document path') is the round-1 wording and contradicts the later sentence in the same paragraph and the code.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 14,
+                "end": 24
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:29:25.397768690Z",
+          "seal": {
+            "by": "server",
+            "mac": "5853f66fede7704dc3c0bec1bb8cece92deb22f19450f496684890c562f7bf91"
+          }
+        },
+        {
+          "id": "EVD-5224",
+          "kind": "inspection",
+          "locator": "target/i1164-logs/pr-1164-body-draft2.md line 5 vs src/error.rs:14-23",
+          "summary": "The Design paragraph now says the doc comment scopes the document-path guarantee to catalog document operations and the write tools, with other-subject variants for non-path things; this matches src/error.rs:14-23. The word \"always\" is gone. (The claim's literal wording about 'always' is superseded; the paragraph is now accurate.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 14,
+                "end": 24
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:29:58.117956095Z",
+          "seal": {
+            "by": "server",
+            "mac": "fde06fddc9ffdd29365023bd249802b98146dd43c05008651471fc0aa4bab855"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The stale 'always a catalog document path' wording contradicts the code and the next sentence. Ours (PR description). Fix: in the Design paragraph replace \"NotFound's doc comment now says its subject is always a catalog document path; a missing thing that is not one gets its own variant.\" with a sentence saying the doc comment scopes the document-path guarantee to catalog document operations and write tools, and that a missing thing a write tool can meet that is not a path gets its own variant.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5222"
+          ],
+          "recorded_at": "2026-11-29T13:29:38.025590784Z",
+          "seal": {
+            "by": "server",
+            "mac": "d61c19248b2766b7b2a51c222d08fa88a27bab69778761f6c2dadd15e895fe96"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:29:14.438241112Z",
+      "updated_at": "2026-11-29T13:30:05.675016068Z",
+      "seal": {
+        "by": "server",
+        "mac": "e8e841d7eada6c312a0be63cd95c8dcaf65120cc9375eb17475bb5ab91c7b1df"
+      }
+    },
+    {
+      "id": "CLM-3019",
+      "statement": "The PR body's Design paragraph describes NotFound's doc comment as scoping the document-path guarantee to catalog document operations and the write tools, and src/error.rs:14-23 says exactly that",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "pr-1164-body-draft2.md Design: 'NotFound's doc comment scopes the document-path guarantee to catalog document operations and the write tools'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1164",
+        "round:4"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5225",
+          "kind": "inspection",
+          "locator": "target/i1164-logs/pr-1164-body-draft2.md line 5; src/error.rs:14-23",
+          "summary": "Body: \"doc comment scopes the document-path guarantee to catalog document operations and the write tools\". Code doc: \"For a catalog document operation, and so for every write tool, the subject is a catalog document path ... Outside the write tools the variant also names other subjects\". The two agree; no 'always' remains in the body paragraph.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 14,
+                "end": 24
+              },
+              "commit": "1833dead284e357b491a8c27712e3f0b37ff8744"
+            }
+          },
+          "recorded_at": "2026-11-29T13:30:08.838446113Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8f21a3c265fd6918640eb3408af8192f0c56c89d509ae4d3dd5cac89ac006ca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Body wording matches the doc comment.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5225"
+          ],
+          "recorded_at": "2026-11-29T13:30:12.870595554Z",
+          "seal": {
+            "by": "server",
+            "mac": "fde27e5823789c4d5629e9acb3082272482635b722efd15df8d67e09239bb7c1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:30:05.836308015Z",
+      "updated_at": "2026-11-29T13:30:12.870595554Z",
+      "seal": {
+        "by": "server",
+        "mac": "392306f623332926c2679c20b3a15658c4462092926e0a7241ccfa22ff002715"
       }
     }
   ]

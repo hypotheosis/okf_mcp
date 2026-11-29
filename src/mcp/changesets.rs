@@ -495,7 +495,7 @@ pub(crate) async fn open_changeset(
         now,
     )
     .await?;
-    tx.commit().await.map_err(|error| db.classify(error))?;
+    tx.commit().await?;
     account_tx.commit().await?;
     Ok(Opened {
         changeset: opened.handle,

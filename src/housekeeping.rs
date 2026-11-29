@@ -768,8 +768,8 @@ async fn prune_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Re
     let older_than = now - TimeDelta::hours(EMPTY_CHANGESET_HOURS);
     let pruned = backstop(limits, async {
         let mut tx = store_tx(db, limits.wait).await?;
-        let pruned = changesets::prune_empty(&mut *tx, older_than, now).await?;
-        tx.commit().await.map_err(|error| db.classify(error))?;
+        let pruned = changesets::prune_empty(&mut tx, older_than, now).await?;
+        tx.commit().await?;
         Ok(pruned)
     })
     .await;
@@ -1169,8 +1169,8 @@ async fn cluster_stats(app: &App) -> Result<(), OkfError> {
 async fn count_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Result<(), OkfError> {
     let open = backstop(limits, async {
         let mut tx = store_tx(db, limits.wait).await?;
-        let open = changesets::open_total(&mut *tx).await?;
-        tx.commit().await.map_err(|error| db.classify(error))?;
+        let open = changesets::open_total(&mut tx).await?;
+        tx.commit().await?;
         Ok(open)
     })
     .await?;

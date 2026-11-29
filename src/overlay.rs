@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgExecutor};
+use sqlx::PgExecutor;
 
 use crate::cache::catalogs::weight;
 use crate::cache::{Bounded, CacheName, Limit};
@@ -571,12 +571,16 @@ impl Overlays {
     /// # Errors
     /// [`OkfError::Database`] reading the entries; as [`build_overlay`].
     #[tracing::instrument(level = "debug", skip_all)]
-    pub async fn get_in(
+    pub async fn get_in<C>(
         &self,
-        conn: &mut PgConnection,
+        conn: &mut C,
         state: &CatalogState,
         changeset: &ChangesetRow,
-    ) -> Result<Arc<Overlay>, OkfError> {
+    ) -> Result<Arc<Overlay>, OkfError>
+    where
+        C: Send,
+        for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+    {
         self.lookup_or_build(conn, state, changeset).await
     }
 
@@ -1239,7 +1243,7 @@ mod tests {
         // waiting on the read's build lock would run the read into.
         let written = tokio::time::timeout(
             Duration::from_secs(10),
-            test.app.overlays().get_in(&mut tx, &state, &row),
+            test.app.overlays().get_in(&mut *tx, &state, &row),
         )
         .await;
         drop(tx);

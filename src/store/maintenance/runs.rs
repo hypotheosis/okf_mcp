@@ -105,12 +105,10 @@ pub(super) fn not_found() -> OkfError {
 }
 
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "runs.snapshot"))]
-pub(super) async fn snapshot(
-    db: &CatalogDb,
-) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, OkfError> {
+pub(super) async fn snapshot(db: &CatalogDb) -> Result<crate::stores::StoreTx, OkfError> {
     let mut tx = db.begin().await?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        .execute(&mut *tx)
+        .execute(&mut tx)
         .await?;
     Ok(tx)
 }
@@ -164,13 +162,17 @@ const FINDINGS_PAGE: &str = concat!(
 /// `Refused` for a limit outside 1..=200, `NotFound` for an unknown cursor,
 /// or a database error.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "runs.page_ids"))]
-pub(super) async fn page_ids(
-    conn: &mut sqlx::PgConnection,
+pub(super) async fn page_ids<C>(
+    conn: &mut C,
     catalog: i64,
     after: Option<&str>,
     limit: u32,
     listing: Listing,
-) -> Result<Page<String>, OkfError> {
+) -> Result<Page<String>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     if !(1..=200).contains(&limit) {
         return Err(refused(
             "maintenance page size must be 1..=200 (default 20)",
@@ -280,20 +282,20 @@ pub async fn get_run(db: &CatalogDb, catalog_id: i64, run_id: &str) -> Result<Ru
     )
     .bind(catalog_id)
     .bind(run_id)
-    .fetch_one(&mut *tx)
+    .fetch_one(&mut tx)
     .await?;
     if !exists {
         return Err(not_found());
     }
     let run = summary(&mut tx, catalog_id, run_id).await?;
     let rows = sqlx::query("SELECT id,path,revision,lanes,outcome,assessment,summary FROM maintenance_work WHERE catalog_id=$1 AND run_id=$2 ORDER BY attempted_at,id")
-        .bind(catalog_id).bind(run_id).fetch_all(&mut *tx).await?;
+        .bind(catalog_id).bind(run_id).fetch_all(&mut tx).await?;
     let mut work = Vec::with_capacity(rows.len());
     for row in rows {
         let id: String = row.try_get("id")?;
         let evidence = super::reports::load_evidence(&mut tx, catalog_id, &id, None).await?;
         let finding_ids = sqlx::query_scalar("SELECT id FROM maintenance_findings WHERE catalog_id=$1 AND work_id=$2 ORDER BY created_at,id")
-            .bind(catalog_id).bind(&id).fetch_all(&mut *tx).await?;
+            .bind(catalog_id).bind(&id).fetch_all(&mut tx).await?;
         work.push(WorkReport {
             id,
             pin: RevisionPin {
@@ -339,26 +341,34 @@ pub struct RunSummary {
 }
 
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "runs.complete_if_terminal"))]
-pub(super) async fn complete_if_terminal(
-    conn: &mut sqlx::PgConnection,
+pub(super) async fn complete_if_terminal<C>(
+    conn: &mut C,
     catalog: i64,
     run: &str,
     now: DateTime<Utc>,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query("UPDATE maintenance_runs SET state='completed',ended_at=$3 WHERE catalog_id=$1 AND id=$2 AND state='running' AND NOT EXISTS (SELECT 1 FROM maintenance_work WHERE catalog_id=$1 AND run_id=$2 AND outcome IS NULL)")
         .bind(catalog).bind(run).bind(now).execute(conn).await?;
     Ok(())
 }
 
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "runs.expire_submission"))]
-pub(super) async fn expire_submission(
-    conn: &mut sqlx::PgConnection,
+pub(super) async fn expire_submission<C>(
+    conn: &mut C,
     catalog: i64,
     run: &str,
     work: &str,
     now: DateTime<Utc>,
     budget_exhausted: bool,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query("UPDATE maintenance_work SET outcome='failed',assessment='not_assessed',reason='lease_expired',ended_at=$4 WHERE catalog_id=$1 AND run_id=$2 AND outcome IS NULL AND ($5 OR id=$3)")
         .bind(catalog).bind(run).bind(work).bind(now).bind(budget_exhausted).execute(&mut *conn).await?;
     if budget_exhausted {
@@ -388,11 +398,11 @@ fn state(text: &str) -> RunState {
 }
 
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "runs.summary"))]
-async fn summary(
-    conn: &mut sqlx::PgConnection,
-    catalog: i64,
-    id: &str,
-) -> Result<RunSummary, OkfError> {
+async fn summary<C>(conn: &mut C, catalog: i64, id: &str) -> Result<RunSummary, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let row = sqlx::query("SELECT actor,state,created_at,deadline,ended_at,end_reason,primary_count FROM maintenance_runs WHERE catalog_id=$1 AND id=$2")
         .bind(catalog).bind(id).fetch_one(&mut *conn).await?;
     let counts = sqlx::query("SELECT count(*) FILTER (WHERE outcome='completed') AS completed, count(*) FILTER (WHERE outcome='failed') AS failed, count(*) FILTER (WHERE outcome='inconclusive') AS inconclusive, count(*) FILTER (WHERE outcome='superseded') AS superseded FROM maintenance_work WHERE catalog_id=$1 AND run_id=$2")
@@ -490,7 +500,7 @@ pub async fn claim(
     let cursors = candidates::cursors(&mut tx, catalog_id).await?;
     // Load once after locking: deprecated/machinery exclusions are not source changes.
     let locked: Vec<(String, i32)> = sqlx::query_as("SELECT path,revision FROM documents WHERE catalog_id=$1 AND deleted_at IS NULL AND kind='concept' ORDER BY path FOR SHARE")
-        .bind(catalog_id).fetch_all(&mut *tx).await?;
+        .bind(catalog_id).fetch_all(&mut tx).await?;
     let locked: HashSet<_> = locked.into_iter().collect();
     let mut rows = candidates::load(&mut tx, catalog_id, now).await?;
     // Defer inserts absent from the lock statement snapshot, never lock out of order.
@@ -502,7 +512,7 @@ pub async fn claim(
         .bind(&id).bind(catalog_id).bind(&recorded_key).bind(&actor.key_id).bind(&actor.actor)
         .bind(if selection.items.is_empty() { "completed" } else { "running" })
         .bind(deadline).bind(now).bind(selection.items.is_empty().then_some(now)).bind(selection.items.len() as i32)
-        .execute(&mut *tx).await?;
+        .execute(&mut tx).await?;
     let mut leases = Vec::new();
     for selected in &selection.items {
         let work_id = new_id()?;
@@ -522,7 +532,7 @@ pub async fn claim(
         });
         sqlx::query("INSERT INTO maintenance_work (id,run_id,catalog_id,path,revision,lanes,aging_group,lease_token,lease_expires_at,attempted_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)")
             .bind(&work_id).bind(&id).bind(catalog_id).bind(&selected.pin.path).bind(selected.pin.revision)
-            .bind(&lanes).bind(group).bind(&token).bind(expiry).bind(now).execute(&mut *tx).await?;
+            .bind(&lanes).bind(group).bind(&token).bind(expiry).bind(now).execute(&mut tx).await?;
         leases.push(Lease {
             run_id: id.clone(),
             work_id,
@@ -574,7 +584,7 @@ pub async fn renew(
     let watch = RunWatch::open(&mut tx, catalog_id, target).await?;
     // Ownership is checked before replay; old tokens must not cross credential boundaries.
     let row = sqlx::query("SELECT w.run_id,w.path,w.revision,w.lanes,w.lease_token,w.lease_expires_at,w.outcome,r.credential_id,r.state,r.deadline FROM maintenance_work w JOIN maintenance_runs r ON r.catalog_id=w.catalog_id AND r.id=w.run_id WHERE w.catalog_id=$1 AND w.id=$2 FOR UPDATE OF r,w")
-        .bind(catalog_id).bind(work_id).fetch_optional(&mut *tx).await?;
+        .bind(catalog_id).bind(work_id).fetch_optional(&mut tx).await?;
     let Some(row) = row else {
         return Err(refused("no such maintenance lease"));
     };
@@ -600,7 +610,7 @@ pub async fn renew(
         sqlx::query_scalar("SELECT outcome FROM maintenance_work WHERE catalog_id=$1 AND id=$2")
             .bind(catalog_id)
             .bind(work_id)
-            .fetch_one(&mut *tx)
+            .fetch_one(&mut tx)
             .await?;
     let expiry: DateTime<Utc> = row.try_get("lease_expires_at")?;
     let deadline: DateTime<Utc> = row.try_get("deadline")?;
@@ -617,14 +627,14 @@ pub async fn renew(
     )
     .bind(catalog_id)
     .bind(row.try_get::<String, _>("path")?)
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&mut tx)
     .await?;
     if current != Some(row.try_get("revision")?) {
         sqlx::query("UPDATE maintenance_work SET outcome='superseded', reason='source_changed', ended_at=$3 WHERE catalog_id=$1 AND id=$2 AND outcome IS NULL")
-            .bind(catalog_id).bind(work_id).bind(now).execute(&mut *tx).await?;
+            .bind(catalog_id).bind(work_id).bind(now).execute(&mut tx).await?;
         let run_id: String = row.try_get("run_id")?;
         sqlx::query("UPDATE maintenance_runs SET state='completed', ended_at=$3 WHERE catalog_id=$1 AND id=$2 AND state='running' AND NOT EXISTS (SELECT 1 FROM maintenance_work WHERE catalog_id=$1 AND run_id=$2 AND outcome IS NULL)")
-            .bind(catalog_id).bind(&run_id).bind(now).execute(&mut *tx).await?;
+            .bind(catalog_id).bind(&run_id).bind(now).execute(&mut tx).await?;
         watch.commit(tx, None).await?;
         return Err(refused("maintenance source changed"));
     }
@@ -633,7 +643,7 @@ pub async fn renew(
         .bind(catalog_id)
         .bind(work_id)
         .bind(renewed)
-        .execute(&mut *tx)
+        .execute(&mut tx)
         .await?;
     let lanes: Vec<String> = row.try_get("lanes")?;
     let result = Lease {
@@ -708,7 +718,7 @@ pub async fn close(
     )
     .bind(catalog_id)
     .bind(run_id)
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&mut tx)
     .await?;
     let Some(owner) = owner else {
         return Err(refused("no such maintenance run"));
@@ -733,19 +743,19 @@ pub async fn close(
         sqlx::query("SELECT state,deadline FROM maintenance_runs WHERE catalog_id=$1 AND id=$2")
             .bind(catalog_id)
             .bind(run_id)
-            .fetch_one(&mut *tx)
+            .fetch_one(&mut tx)
             .await?;
     let status: String = row.try_get("state")?;
     if status == "running" {
         let remaining: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_work WHERE catalog_id=$1 AND run_id=$2 AND outcome IS NULL")
-            .bind(catalog_id).bind(run_id).fetch_one(&mut *tx).await?;
+            .bind(catalog_id).bind(run_id).fetch_one(&mut tx).await?;
         if desired == RunState::Completed && remaining > 0 {
             watch.commit(tx, None).await?;
             return Err(refused("cannot complete a run with active work"));
         }
         if remaining > 0 {
             sqlx::query("UPDATE maintenance_work SET outcome='failed', assessment='not_assessed', reason='run_closed', ended_at=$3 WHERE catalog_id=$1 AND run_id=$2 AND outcome IS NULL")
-                .bind(catalog_id).bind(run_id).bind(now).execute(&mut *tx).await?;
+                .bind(catalog_id).bind(run_id).bind(now).execute(&mut tx).await?;
         }
         let target = match desired {
             RunState::Completed => "completed",
@@ -754,7 +764,7 @@ pub async fn close(
             RunState::Running => unreachable!(),
         };
         sqlx::query("UPDATE maintenance_runs SET state=$3, ended_at=$4, end_reason=$5 WHERE catalog_id=$1 AND id=$2")
-            .bind(catalog_id).bind(run_id).bind(target).bind(now).bind(rationale).execute(&mut *tx).await?;
+            .bind(catalog_id).bind(run_id).bind(target).bind(now).bind(rationale).execute(&mut tx).await?;
     } else if !(desired == RunState::Failed
         || status == "completed" && desired == RunState::Completed)
         && (status != "failed" || now < row.try_get::<DateTime<Utc>, _>("deadline")?)

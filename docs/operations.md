@@ -685,11 +685,14 @@ A query run through the store's executor (`CatalogDb::executor()`, which
 every store-layer read takes) classifies its own driver errors (issue #995):
 a pool timeout, a closed pool, a transport or TLS failure and a refused login
 are `StoreUnavailable` wherever in the query they happen, while a constraint
-violation or a bad statement stays a `Database` error (HTTP 500). The
-exception is a statement on a connection taken from the pool (`acquire`) or
-inside a transaction (`CatalogDb::begin`): the code that takes the connection
-classifies its errors itself, and a path that does not can still report a
-lost store as `Database`.
+violation or a bad statement stays a `Database` error (HTTP 500). A
+statement in a transaction (`CatalogDb::begin`, which returns a `StoreTx`), its
+commit and rollback, and a statement on an acquired connection
+(`CatalogDb::acquire`, a `StoreConn`) classify the same way (issue #1200):
+a store lost mid-transaction answers `unavailable` (HTTP 503), not `Database`.
+The exceptions are the store's own startup and administration paths, which
+use the raw pool (`CatalogDb::pool`): opening a store, its schema migration
+and the add-a-store ownership check.
 
 A call probes a lost store once (issue #1017). The stores a call has found
 down are kept for that call only, never across requests, and a later read in

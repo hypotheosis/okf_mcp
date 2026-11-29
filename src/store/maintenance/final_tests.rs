@@ -49,7 +49,7 @@ async fn maintenance_final_candidate_queries_are_constant_with_growth() {
         .fetch_one(&mut *tx)
         .await
         .unwrap();
-        let rows = candidates::load(&mut tx, catalog, t0()).await.unwrap();
+        let rows = candidates::load(&mut *tx, catalog, t0()).await.unwrap();
         assert_eq!(rows.len(), size);
         assert!(rows.iter().all(|r| r.legacy_verified.is_none()
             && r.last_attempt == Some(t0())
@@ -361,7 +361,7 @@ async fn maintenance_final_recreated_hint_skips_null_history() {
     .await
     .unwrap();
     assert_eq!(result.leases.len(), 2);
-    let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, t0())
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, t0())
         .await
         .unwrap();
     assert_eq!(
@@ -372,7 +372,7 @@ async fn maintenance_final_recreated_hint_skips_null_history() {
         Some(t0())
     );
     revision(&db.pool, catalog, "a.md", 4, t0(), text).await;
-    let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, t0())
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, t0())
         .await
         .unwrap();
     assert_eq!(
@@ -435,7 +435,7 @@ async fn maintenance_final_edits_preserve_attempt_fairness() {
         )
         .await;
         let mut conn = db.store().acquire().await.unwrap();
-        let rows = candidates::load(&mut conn, catalog, t0() + Duration::days(2))
+        let rows = candidates::load(&mut *conn, catalog, t0() + Duration::days(2))
             .await
             .unwrap();
         let edited = rows.iter().find(|c| c.pin.path == "a.md").unwrap();
@@ -445,7 +445,7 @@ async fn maintenance_final_edits_preserve_attempt_fairness() {
         assert_eq!(edited.reported_supported, None);
         let selection = select(
             &rows,
-            &candidates::cursors(&mut conn, catalog).await.unwrap(),
+            &candidates::cursors(&mut *conn, catalog).await.unwrap(),
             t0() + Duration::days(2),
             Duration::days(30),
             1,
@@ -655,7 +655,7 @@ async fn an_ended_runs_entry_survives_the_catalogs_deletion_before_it_is_written
         details: serde_json::json!({"run": run.id, "state": run.state, "findings": run.findings}),
     };
     let mut conn = store.pool().acquire().await.unwrap();
-    crate::store::audit::record_catalog(&mut conn, &resolved, &entry, run.at)
+    crate::store::audit::record_catalog(&mut *conn, &resolved, &entry, run.at)
         .await
         .unwrap();
 

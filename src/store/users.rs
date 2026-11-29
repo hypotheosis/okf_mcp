@@ -291,7 +291,7 @@ pub async fn create_with_email(
         None => false,
     };
     invalidate(
-        &mut tx,
+        &mut *tx,
         &[Invalidation::user(&user_id), Invalidation::team(&team_id)],
     )
     .await?;
@@ -869,7 +869,7 @@ pub async fn set_email(
             .await?;
         // The user cache holds the email for console sessions, so a change
         // drops its entry.
-        invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+        invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
         record_email_change(&mut tx, &user_id, email.is_none(), actor, now).await?;
     }
     tx.commit().await?;
@@ -928,7 +928,7 @@ pub async fn set_display_name(
         // Dropping `tx` rolls back the `UPDATE`, which wrote the same text.
         return Ok(());
     }
-    invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     // The length in characters, never the text (spec "People in entries").
     let details = json!({ "length": display_name.as_str().chars().count() });
     audit::record(
@@ -1021,7 +1021,7 @@ pub async fn set_admin(
         .await?;
     // The session store owns its SQL; `&mut *tx` runs it in this transaction.
     user_sessions::revoke_all(&mut *tx, &user_id, None).await?;
-    invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     let details = json!({ "from": previous, "to": on });
     audit::record(
         &mut tx,
@@ -1697,7 +1697,7 @@ async fn delete_in(
         .chain(keys.iter().map(|key| Invalidation::credential(key)))
         .chain(member_of.iter().map(|team| Invalidation::team(team)))
         .collect();
-    invalidate(&mut tx, &invalidations).await?;
+    invalidate(&mut *tx, &invalidations).await?;
     tx.commit().await?;
     Ok(deleted)
 }

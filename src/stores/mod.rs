@@ -25,6 +25,7 @@ mod credentials;
 mod executor;
 pub mod placement;
 mod registry;
+mod tx;
 
 pub(crate) use credentials::{is_auth_failure, signal_auth_refused};
 
@@ -32,6 +33,7 @@ pub use executor::StoreExecutor;
 #[cfg(test)]
 pub(crate) use registry::same_database;
 pub use registry::{PoolSettings, Stores, STORE_SEARCH_PATH};
+pub use tx::{StoreConn, StoreTx};
 
 use crate::error::OkfError;
 
@@ -400,16 +402,18 @@ impl CatalogDb {
     /// login (`CatalogDb::retrying`).
     ///
     /// # Returns
-    /// The connection, which goes back to the pool when dropped.
+    /// The connection, a [`StoreConn`] that classifies its statements as
+    /// [`StoreTx`] does. It goes back to the pool when dropped.
     ///
     /// # Errors
     /// [`OkfError::StoreUnavailable`] when no connection can be had within
     /// `store_connect_timeout`, or the login stays refused;
     /// [`OkfError::Database`] or `Busy` otherwise.
     #[tracing::instrument(level = "trace", skip_all)]
-    pub async fn acquire(&self) -> Result<PoolConnection<Postgres>, OkfError> {
+    pub async fn acquire(&self) -> Result<StoreConn, OkfError> {
         self.acquire_raw()
             .await
+            .map(|conn| StoreConn::new(conn, self.store.clone()))
             .map_err(|error| self.classify(error))
     }
 
@@ -428,12 +432,10 @@ impl CatalogDb {
     /// # Arguments
     /// * `statement` - the `BEGIN` statement, from the code, never from input.
     #[tracing::instrument(level = "trace", skip_all)]
-    pub async fn begin_with(
-        &self,
-        statement: &'static str,
-    ) -> Result<Transaction<'static, Postgres>, OkfError> {
+    pub async fn begin_with(&self, statement: &'static str) -> Result<StoreTx, OkfError> {
         self.retrying(|| self.pool.begin_with(statement))
             .await
+            .map(|tx| StoreTx::new(tx, self.store.clone()))
             .map_err(|error| self.classify(error))
     }
 
@@ -471,16 +473,21 @@ impl CatalogDb {
     /// commits first, then the account transaction (issue #970).
     ///
     /// # Returns
-    /// The transaction, which owns its connection (`'static`).
+    /// The transaction, which owns its connection (`'static`). It is a
+    /// [`StoreTx`]: pass `&mut tx` where a statement takes an executor, and a
+    /// driver error that means the store cannot be reached comes back as
+    /// [`OkfError::StoreUnavailable`] from the statement, the commit and the
+    /// rollback alike (issue #1200).
     ///
     /// # Errors
     /// [`OkfError::StoreUnavailable`] when no connection can be had within
     /// `store_connect_timeout` (the pool is exhausted, or the store cannot be
     /// reached to open another, or refuses the login); [`OkfError::Database`] or `Busy` otherwise.
     #[tracing::instrument(level = "trace", skip_all)]
-    pub async fn begin(&self) -> Result<Transaction<'static, Postgres>, OkfError> {
+    pub async fn begin(&self) -> Result<StoreTx, OkfError> {
         self.retrying(|| self.pool.begin())
             .await
+            .map(|tx| StoreTx::new(tx, self.store.clone()))
             .map_err(|error| self.classify(error))
     }
 
@@ -507,8 +514,10 @@ impl CatalogDb {
     /// leaves a query on it already as [`OkfError::StoreUnavailable`]
     /// once `?` converts it, so no call site classifies (issue #995). Any
     /// other error, a constraint violation or a bad statement, is the
-    /// driver's, as before. For a pool-level call (`begin`, `acquire`,
-    /// `close`, its options) use [`CatalogDb::pool`].
+    /// driver's, as before. A transaction ([`CatalogDb::begin`]) and an
+    /// acquired connection ([`CatalogDb::acquire`]) do the same (issue
+    /// #1200). For a pool-level call (`close`, its options) use
+    /// [`CatalogDb::pool`].
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(uninstrumented_fn, reason = "one-line accessor")
@@ -518,9 +527,12 @@ impl CatalogDb {
     }
 
     /// The raw pool, for what an executor cannot do: close it, read its
-    /// options, take a connection. An error from the pool itself is the
-    /// caller's to classify with [`CatalogDb::classify`]; queries go
-    /// through [`CatalogDb::executor`], which does it for them.
+    /// options, share it with a task that owns its own connections. An error
+    /// from the pool itself is the caller's to classify with
+    /// [`CatalogDb::classify`]. Queries go through [`CatalogDb::executor`], a
+    /// transaction through [`CatalogDb::begin`] and a connection through
+    /// [`CatalogDb::acquire`], which classify for the caller: a statement
+    /// run on a connection taken from this pool is not classified.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(uninstrumented_fn, reason = "one-line accessor")

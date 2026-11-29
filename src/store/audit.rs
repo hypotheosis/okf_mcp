@@ -786,12 +786,16 @@ pub async fn resolve_run(
 /// [`OkfError::Refused`] for an action that is not a catalog event, before
 /// any SQL; [`OkfError::Database`], which fails the caller's change with it.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "audit.record_catalog"))]
-pub async fn record_catalog(
-    conn: &mut PgConnection,
+pub async fn record_catalog<C>(
+    conn: &mut C,
     actor: &ResolvedActor,
     entry: &CatalogEntry<'_>,
     now: DateTime<Utc>,
-) -> Result<i64, OkfError> {
+) -> Result<i64, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     if !entry.action.is_catalog_event() {
         return Err(OkfError::Refused {
             reason: format!(
@@ -1278,14 +1282,14 @@ pub async fn prune_catalog(
     // `set_config(.., true)` is `SET LOCAL` with a bindable value.
     sqlx::query("SELECT set_config('okf.audit_retention_days', $1, true)")
         .bind(retention_days.to_string())
-        .execute(&mut *tx)
+        .execute(&mut tx)
         .await?;
     let removed = sqlx::query("DELETE FROM catalog_audit_entries WHERE at < $1")
         .bind(before)
-        .execute(&mut *tx)
+        .execute(&mut tx)
         .await?
         .rows_affected();
-    tx.commit().await.map_err(|error| store.classify(error))?;
+    tx.commit().await?;
     Ok(removed)
 }
 

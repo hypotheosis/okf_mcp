@@ -490,13 +490,10 @@ impl Attempt<'_> {
         let mut store = store_tx(self.db, self.wait).await?;
         sqlx::query("DELETE FROM catalog_state WHERE id = $1")
             .bind(catalog_id)
-            .execute(&mut *store)
+            .execute(&mut store)
             .await
             .map_err(|error| self.db.classify(error))?;
-        store
-            .commit()
-            .await
-            .map_err(|error| self.db.classify(error))?;
+        store.commit().await?;
         let mut tx = account_tx(self.db.accounts(), self.wait).await?;
         // The keys whose default this catalog is, which the delete clears
         // (`ON DELETE SET NULL`), in id order, as `catalogs::delete_on` did.
@@ -533,10 +530,10 @@ impl Attempt<'_> {
             )
             .bind(key_id)
             .bind(KEY_CLEAR_BATCH)
-            .fetch_all(&mut *tx)
+            .fetch_all(&mut tx)
             .await
             .map_err(|error| self.db.classify(error))?;
-            tx.commit().await.map_err(|error| self.db.classify(error))?;
+            tx.commit().await?;
             if open.is_empty() {
                 break;
             }
@@ -551,11 +548,11 @@ impl Attempt<'_> {
                 let cleared = sqlx::query(sql)
                     .bind(key_id)
                     .bind(KEY_CLEAR_BATCH)
-                    .execute(&mut *tx)
+                    .execute(&mut tx)
                     .await
                     .map_err(|error| self.db.classify(error))?
                     .rows_affected();
-                tx.commit().await.map_err(|error| self.db.classify(error))?;
+                tx.commit().await?;
                 if cleared == 0 {
                     break;
                 }
@@ -598,7 +595,7 @@ impl Attempt<'_> {
         )
         .bind(id)
         .bind(key_id)
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut tx)
         .await?;
         let Some(files) = files else {
             return Ok(());
@@ -624,7 +621,7 @@ impl Attempt<'_> {
             )
             .await?;
         }
-        tx.commit().await.map_err(|error| self.db.classify(error))?;
+        tx.commit().await?;
         account_tx.commit().await?;
         Ok(())
     }

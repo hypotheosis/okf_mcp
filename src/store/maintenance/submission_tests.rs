@@ -150,7 +150,7 @@ async fn maintenance_submit_is_atomic_and_idempotent() {
     let counts: (i64,i64,String) = sqlx::query_as("SELECT (SELECT count(*) FROM catalog.maintenance_findings WHERE catalog_id=$1),(SELECT count(*) FROM catalog.maintenance_evidence WHERE catalog_id=$1),(SELECT state FROM catalog.maintenance_runs WHERE id=$2)")
         .bind(catalog).bind(&lease.run_id).fetch_one(&crate::db::store_pool(&db.pool)).await.unwrap();
     assert_eq!(counts, (2, 3, "completed".into()));
-    let cursors = candidates::cursors(&mut db.store().acquire().await.unwrap(), catalog)
+    let cursors = candidates::cursors(&mut *db.store().acquire().await.unwrap(), catalog)
         .await
         .unwrap();
     assert_eq!(cursors.changed, "a.md");
@@ -186,7 +186,7 @@ async fn maintenance_inconclusive_never_refreshes_support() {
         )
         .await
         .unwrap();
-        let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, at)
+        let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, at)
             .await
             .unwrap();
         assert_eq!(rows[0].reported_supported, Some((1, t0())));
@@ -201,7 +201,7 @@ async fn maintenance_historical_report_does_not_cover_new_revision() {
     let catalog = setup(&db.pool, &["a.md"]).await;
     let lease = claim(&db.pool, catalog, "first", t0()).await;
     revision(&db.pool, catalog, "a.md", 2, t0(), "Body revised").await;
-    let cursors_before = candidates::cursors(&mut db.store().acquire().await.unwrap(), catalog)
+    let cursors_before = candidates::cursors(&mut *db.store().acquire().await.unwrap(), catalog)
         .await
         .unwrap();
     let result = submit(
@@ -241,12 +241,12 @@ async fn maintenance_historical_report_does_not_cover_new_revision() {
         serde_json::to_value(report(&lease)).unwrap()
     );
     assert_eq!(
-        candidates::cursors(&mut db.store().acquire().await.unwrap(), catalog)
+        candidates::cursors(&mut *db.store().acquire().await.unwrap(), catalog)
             .await
             .unwrap(),
         cursors_before
     );
-    let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, t0())
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, t0())
         .await
         .unwrap();
     assert!(!rows[0].changed_done);
@@ -310,12 +310,12 @@ async fn maintenance_submit_all_evidence_controls_effective_support() {
     submit(&db.pool, catalog, &lease, "support", &input, t0())
         .await
         .unwrap();
-    let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, t0())
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, t0())
         .await
         .unwrap();
     assert_eq!(rows[0].reported_supported, Some((1, t0())));
     revision(&db.pool, catalog, "b.md", 2, t0(), "Body revised").await;
-    let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, t0())
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, t0())
         .await
         .unwrap();
     assert_eq!(rows[0].reported_supported, None);
@@ -337,7 +337,7 @@ async fn maintenance_submit_all_evidence_controls_effective_support() {
         .unwrap();
     assert_eq!(result.outcome, WorkOutcome::Completed);
     assert!(result.outdated);
-    let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, later)
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, later)
         .await
         .unwrap();
     assert_eq!(rows[0].reported_supported, None);
@@ -349,7 +349,7 @@ async fn maintenance_submit_all_evidence_controls_effective_support() {
         .execute(&crate::db::store_pool(&db.pool))
         .await
         .unwrap();
-    let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, later)
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, later)
         .await
         .unwrap();
     assert_eq!(rows[0].reported_supported, None);
@@ -574,7 +574,7 @@ async fn maintenance_submit_waits_for_source_pins_and_observes_winning_revision(
     let receipt = submission.await.unwrap().unwrap();
     assert_eq!(receipt.outcome, WorkOutcome::Completed);
     assert!(receipt.outdated);
-    let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, t0())
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, t0())
         .await
         .unwrap();
     assert_eq!(rows[0].reported_supported, None);
@@ -632,7 +632,7 @@ async fn maintenance_submit_cursors_preserve_other_completed_lanes() {
             .await
             .unwrap();
     assert_eq!(state, "running");
-    let before = candidates::cursors(&mut db.store().acquire().await.unwrap(), catalog)
+    let before = candidates::cursors(&mut *db.store().acquire().await.unwrap(), catalog)
         .await
         .unwrap();
     assert_eq!(before.expiry, "a.md");
@@ -640,7 +640,7 @@ async fn maintenance_submit_cursors_preserve_other_completed_lanes() {
     let mut rc = report(c);
     rc.assessment = Assessment::NotAssessed;
     submit(&db.pool, catalog, c, "c", &rc, t0()).await.unwrap();
-    let after = candidates::cursors(&mut db.store().acquire().await.unwrap(), catalog)
+    let after = candidates::cursors(&mut *db.store().acquire().await.unwrap(), catalog)
         .await
         .unwrap();
     assert_eq!(after.expiry, before.expiry);
@@ -684,7 +684,7 @@ async fn maintenance_submit_assessment_pins_and_outdated_findings_never_certify_
     submit(&db.pool, catalog, b, "b", &input, t0())
         .await
         .unwrap();
-    let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, t0())
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, t0())
         .await
         .unwrap();
     assert_eq!(rows[0].reported_supported, Some((1, t0())));
@@ -695,7 +695,7 @@ async fn maintenance_submit_assessment_pins_and_outdated_findings_never_certify_
         .execute(&crate::db::store_pool(&db.pool))
         .await
         .unwrap();
-    let rows = candidates::load(&mut db.store().acquire().await.unwrap(), catalog, t0())
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, t0())
         .await
         .unwrap();
     assert_eq!(rows[0].reported_supported, None);

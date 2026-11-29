@@ -474,7 +474,7 @@ pub async fn create_provisioner(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     tx.commit().await?;
     Ok(CreatedKey { id, key })
 }
@@ -533,7 +533,7 @@ pub async fn create_with_id(
     lock_new_key(&mut tx, new, audit, audit::RowLock::KeyShare).await?;
     let created = insert_key(&mut tx, new, now).await?;
     record_created(&mut tx, &created.id, new, audit, now).await?;
-    invalidate(&mut tx, &[Invalidation::credential(&created.id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&created.id)]).await?;
     tx.commit().await?;
     Ok(created)
 }
@@ -733,7 +733,7 @@ pub async fn create_self_issued(
     }
     let created = insert_key(&mut tx, new, now).await?;
     record_created(&mut tx, &created.id, new, audit, now).await?;
-    invalidate(&mut tx, &[Invalidation::credential(&created.id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&created.id)]).await?;
     tx.commit().await?;
     Ok(created)
 }
@@ -1334,7 +1334,7 @@ async fn set_maintenance_report_with(
             now,
         )
         .await?;
-        invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+        invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     } else {
         // `resolve_active` accepts an exact generated id even if revoked.
         let active: bool = sqlx::query_scalar(
@@ -1716,7 +1716,7 @@ async fn grant_with(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     tx.commit().await?;
     Ok(id)
 }
@@ -1837,7 +1837,7 @@ async fn ungrant_with(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     tx.commit().await?;
     Ok(id)
 }

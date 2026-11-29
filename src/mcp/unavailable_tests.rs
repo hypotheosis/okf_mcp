@@ -576,6 +576,220 @@ async fn the_history_route_on_a_store_that_went_away_answers_unavailable() {
     assert_eq!(body["error"], "StoreUnavailable", "{body}");
 }
 
+/// Waits until a backend of `store`'s database waits on a lock, so a
+/// statement is in flight on a connection that is up (a real wait, bounded).
+///
+/// # Panics
+/// If none waits within ten seconds.
+async fn wait_for_a_lock_waiter(test: &TestApp, store: &crate::stores::StoreName) {
+    let waited = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            let waiting: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM pg_stat_activity \
+                 WHERE wait_event_type = 'Lock' \
+                 AND datname = (SELECT database FROM stores WHERE name = $1)",
+            )
+            .bind(store.as_str())
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .expect("read pg_stat_activity");
+            if waiting > 0 {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+    assert!(waited.is_ok(), "no statement ever waited on the lock");
+}
+
+/// The store `app_with_a_loaded_store_behind_a_proxy` puts `remote` on.
+fn the_proxied_store() -> crate::stores::StoreName {
+    crate::stores::StoreName::parse("store-b").expect("a valid name")
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_write_whose_transaction_loses_the_store_is_unavailable_not_a_database_error() {
+    let (test, proxy) = app_with_a_loaded_store_behind_a_proxy().await;
+    let store = the_proxied_store();
+    let id = test.app.catalog_row("remote").await.unwrap().unwrap().id;
+    let ctx = std::sync::Arc::new(writer(&test, "writer", "remote").await);
+    // A holder on the catalog's row: the write's transaction begins, then
+    // its first statement waits on a connection that is up.
+    let db = test.app.stores().get(&store).await.unwrap();
+    let mut holder = db.pool().begin().await.unwrap();
+    sqlx::query("SELECT id FROM catalog_state WHERE id = $1 FOR UPDATE")
+        .bind(id)
+        .fetch_one(&mut *holder)
+        .await
+        .unwrap();
+    let writing = {
+        let ctx = std::sync::Arc::clone(&ctx);
+        tokio::spawn(async move {
+            open_changeset(
+                &ctx,
+                OpenParams {
+                    catalog: Some("remote".to_string()),
+                },
+            )
+            .await
+        })
+    };
+    wait_for_a_lock_waiter(&test, &store).await;
+
+    proxy.stop().await;
+    let opened = bounded(writing).await.expect("the task ran");
+
+    assert!(
+        matches!(opened, Err(OkfError::StoreUnavailable { .. })),
+        "{opened:?}"
+    );
+    drop(holder);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_discard_route_whose_transaction_loses_the_store_answers_unavailable() {
+    use crate::http::api::testing::{every_catalog_admin, send};
+    let (test, proxy) = app_with_a_loaded_store_behind_a_proxy().await;
+    let store = the_proxied_store();
+    let id = test.app.catalog_row("remote").await.unwrap().unwrap().id;
+    let ctx = writer(&test, "writer", "remote").await;
+    let handle = crate::mcp::testing::open(&ctx).await;
+    let key = every_catalog_admin(&test).await;
+    // Another writer holds the catalog's lock: the discard's transaction
+    // begins, then its first statement waits on a connection that is up.
+    let db = test.app.stores().get(&store).await.unwrap();
+    let mut holder = db.pool().begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock($1, $2::int4)")
+        .bind(crate::store::catalogs::CATALOG_LOCK_NAMESPACE)
+        .bind(id)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let test = std::sync::Arc::new(test);
+    let discarding = {
+        let test = std::sync::Arc::clone(&test);
+        let uri = format!("/api/v1/changesets/{handle}");
+        tokio::spawn(async move { send(&test, "DELETE", &uri, Some(&key), None).await })
+    };
+    wait_for_a_lock_waiter(&test, &store).await;
+
+    proxy.stop().await;
+    let (status, body) = bounded(discarding).await.expect("the task ran");
+
+    assert_eq!(
+        status,
+        axum::http::StatusCode::SERVICE_UNAVAILABLE,
+        "{body}"
+    );
+    assert_eq!(body["error"], "StoreUnavailable", "{body}");
+    drop(holder);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_commit_on_a_store_that_went_away_is_unavailable_not_a_database_error() {
+    let (test, proxy) = app_with_a_loaded_store_behind_a_proxy().await;
+    let db = test.app.stores().get(&the_proxied_store()).await.unwrap();
+    let mut tx = db.begin().await.unwrap();
+    sqlx::query("SELECT 1").execute(&mut tx).await.unwrap();
+    proxy.stop().await;
+
+    let statement = sqlx::query("SELECT 1")
+        .execute(&mut tx)
+        .await
+        .map_err(OkfError::from);
+    let committed = bounded(tx.commit()).await;
+
+    assert!(
+        matches!(statement, Err(OkfError::StoreUnavailable { .. })),
+        "{statement:?}"
+    );
+    assert!(
+        matches!(committed, Err(OkfError::StoreUnavailable { .. })),
+        "{committed:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_statement_on_an_acquired_connection_to_a_store_that_went_away_is_unavailable() {
+    let (test, proxy) = app_with_a_loaded_store_behind_a_proxy().await;
+    let db = test.app.stores().get(&the_proxied_store()).await.unwrap();
+    let mut conn = db.acquire().await.unwrap();
+    sqlx::query("SELECT 1").execute(&mut conn).await.unwrap();
+    proxy.stop().await;
+
+    let statement = sqlx::query("SELECT 1")
+        .execute(&mut conn)
+        .await
+        .map_err(OkfError::from);
+
+    assert!(
+        matches!(statement, Err(OkfError::StoreUnavailable { .. })),
+        "{statement:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn evidence_read_on_a_store_lost_mid_query_is_unavailable_not_a_database_error() {
+    let (test, proxy) = app_with_a_loaded_store_behind_a_proxy().await;
+    let store = the_proxied_store();
+    let id = test.app.catalog_row("remote").await.unwrap().unwrap().id;
+    let db = test.app.stores().get(&store).await.unwrap();
+    // A lock on the revisions the read selects from: its query waits on a
+    // connection that is up.
+    let mut holder = db.pool().begin().await.unwrap();
+    sqlx::query("LOCK TABLE revisions IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let reading = {
+        let db = db.clone();
+        tokio::spawn(async move {
+            crate::store::maintenance::evidence::read(
+                &db,
+                id,
+                &crate::maintenance::types::RevisionPin {
+                    path: "note.md".to_string(),
+                    revision: 1,
+                },
+            )
+            .await
+        })
+    };
+    wait_for_a_lock_waiter(&test, &store).await;
+
+    proxy.stop().await;
+    let read = bounded(reading).await.expect("the task ran");
+
+    assert!(
+        matches!(read, Err(OkfError::StoreUnavailable { .. })),
+        "{read:?}"
+    );
+    drop(holder);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn evidence_read_on_a_closed_store_pool_is_unavailable() {
+    let (test, _proxy) = app_with_a_loaded_store_behind_a_proxy().await;
+    let db = test.app.stores().get(&the_proxied_store()).await.unwrap();
+    db.pool().close().await;
+
+    let read = bounded(crate::store::maintenance::evidence::read(
+        &db,
+        1,
+        &crate::maintenance::types::RevisionPin {
+            path: "note.md".to_string(),
+            revision: 1,
+        },
+    ))
+    .await;
+
+    assert!(
+        matches!(read, Err(OkfError::StoreUnavailable { .. })),
+        "{read:?}"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_store_whose_query_stalls_is_unavailable_within_the_bound() {
     let test = app_with(

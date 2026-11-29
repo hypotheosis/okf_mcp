@@ -2100,18 +2100,37 @@ stall_git() {
     chmod +x "$fx/bin/git"
 }
 
-test_gate_test_runs_the_release_suite_when_a_git_listing_stalls() {
+# stalled_git_runs_the_suite <subcommand> <what>: with that git subcommand
+# stalled, gate.sh test stops it at AGENTIC_CALL_TIMEOUT, says so and runs the
+# suite, well inside the test's own bound.
+stalled_git_runs_the_suite() {
     new_fixtures; fake_just_logging 'exit 0'
     touch_in_repo src/lib.rs
-    stall_git diff
+    stall_git "$1"
     start=$SECONDS
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 30 "$tools/gate.sh" test 2>&1)
     rc=$?
     want_rc 0
     [ $((SECONDS - start)) -lt 15 ] || die "the gate took $((SECONDS - start)) s with a stalled git"
-    want_out "git did not answer in time to list the changes, so running it to be safe"
+    want_out "git did not answer in time to $2, so running it to be safe"
     [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
         || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
+test_gate_test_runs_the_release_suite_when_the_root_lookup_stalls() {
+    stalled_git_runs_the_suite rev-parse "find the repository root"
+}
+
+test_gate_test_runs_the_release_suite_when_the_merge_base_lookup_stalls() {
+    stalled_git_runs_the_suite merge-base "find the merge base"
+}
+
+test_gate_test_runs_the_release_suite_when_a_git_listing_stalls() {
+    stalled_git_runs_the_suite diff "list the changes"
+}
+
+test_gate_test_runs_the_release_suite_when_the_untracked_listing_stalls() {
+    stalled_git_runs_the_suite ls-files "list the changes"
 }
 
 test_gate_test_runs_the_release_suite_when_the_merge_base_is_missing() {

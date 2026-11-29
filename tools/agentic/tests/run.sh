@@ -1462,12 +1462,14 @@ test_a_group_wide_signal_does_not_leak_the_file_mktemp_just_made() {
     local sig status
     for sig in INT TERM; do
         new_fixtures; mkdir -p "$fx/tmp" "$fx/bin"
+        # shellcheck disable=SC2016 # the stub's source, written as it is
         printf '%s\n' '#!/usr/bin/env bash' 'f=$(command -p mktemp "$@")' \
             "kill -$sig 0" 'echo "$f"' >"$fx/bin/mktemp"
         chmod +x "$fx/bin/mktemp"
         status=130
         [ "$sig" = TERM ] && status=143
         rc=0
+        # shellcheck disable=SC2016 # $1 is for the inner bash
         out=$(PATH="$fx/bin:$PATH" TMPDIR="$fx/tmp" setsid --wait bash -c 'set -u
             source "$1/lib.sh"; trap "echo handled" INT TERM
             agentic_run_captured 5 true; echo "rc=$?"' _ "$tools" 2>&1) || rc=$?

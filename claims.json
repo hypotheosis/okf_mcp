@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2816,
+  "next_claim_seq": 2826,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "dcefe8c413ada5295192871f524cd6cfd9eb83c65a5288e2480ca14763b8ce03"
+    "mac": "d53097073242b85de0402d9eee32a232d38380b3e22a2774c8264bd6aefd484c"
   },
-  "next_evidence_seq": 4875,
+  "next_evidence_seq": 4889,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "676ca1be041c19e128471077d6abeff681d748bf2422a1ef60318f32b5592f08"
+    "mac": "1d040fb29716587780860cb5a66787cec1871fdb5877aa4b20234d73e078c5b8"
   },
   "claims": [
     {
@@ -136237,6 +136237,50 @@
             "by": "server",
             "mac": "bb415f6fb866859b70e78b3f96bf0740f354ebd400c58b0790b2dbef522634d5"
           }
+        },
+        {
+          "id": "EVD-4886",
+          "kind": "inspection",
+          "locator": "src/http/api/readable_listing_tests.rs:100-112",
+          "summary": "Read at head: GET /api/v1/catalogs/main/tree with the staff key (main hidden from the listing) asserts status != OK and error == UnlockRequired, with the comment 'Hiding is not the boundary'. Server half of the claim holds in code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/readable_listing_tests.rs",
+              "lines": {
+                "start": 100,
+                "end": 112
+              },
+              "commit": "7a9bfeea1338c619d394fbacdeb56d494c755a74"
+            }
+          },
+          "recorded_at": "2026-11-29T00:04:38.692464612Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe7728cc96302ba3092f39097a9bcd8c8140b7c08ad70646c4b44c6b573145a3"
+          }
+        },
+        {
+          "id": "EVD-4887",
+          "kind": "test",
+          "locator": "tests/ui_e2e/unlocks.rs:510-583 vs src/http/ui/js/core/shell.js:37-39; target/i1052-logs/narrow1.log, mut1.log, mut2.log",
+          "summary": "The previously missing test now exists: with the selected catalog leaving the list while alpha and bravo stay, the default-arm journey asserts the selector moves to the default (bravo, not first) and the first-readable journey asserts it moves to alpha. Both pass on head (narrow1.log) and fail when the shell.js replacement is disabled (mut1.log); the default-ignoring variant fails only the default arm (mut2.log). shell.js:37-39 is unchanged in this PR and still the branch described.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/shell.js",
+              "lines": {
+                "start": 37,
+                "end": 39
+              },
+              "commit": "7a9bfeea1338c619d394fbacdeb56d494c755a74"
+            }
+          },
+          "recorded_at": "2026-11-29T00:04:38.914303707Z",
+          "seal": {
+            "by": "server",
+            "mac": "627e61f9abad05b2295bfbc44b2742e6a494cbacadcecceb3b4106d3d5ad78ec"
+          }
         }
       ],
       "verdicts": [
@@ -136252,13 +136296,27 @@
             "by": "server",
             "mac": "6efd7a45d1239ea245c19eb786d35b739cf16d900aca22419c6e578b8fdae110"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The gap named in the earlier verdict (no test of the replace branch with a non-empty remaining list) is closed: two ui_e2e journeys drive shell.js:37-39 for both the default and first-readable outcomes, pass at head and fail under mutation. The server half (UnlockRequired on a hidden catalog) is asserted at readable_listing_tests.rs:100-112. I did not rerun that server test (gate in progress).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4886",
+            "EVD-4887"
+          ],
+          "recorded_at": "2026-11-29T00:05:00.353933064Z",
+          "seal": {
+            "by": "server",
+            "mac": "78b447b271ba830dc1f39a40fcab2798c3d127843a9dfa61ed5392879abf6bdd"
+          }
         }
       ],
       "created_at": "2026-11-25T10:19:06.728801431Z",
-      "updated_at": "2026-11-25T10:20:25.165866511Z",
+      "updated_at": "2026-11-29T00:05:00.353933064Z",
       "seal": {
         "by": "server",
-        "mac": "750b4516aaa75fddf902064e7436824fa927be5d944a6e5b4c73e9a4cc356061"
+        "mac": "a72fc8ff1c74281aa8b9ec52da47569c562de42565a919f5797c4147cf49c3bb"
       }
     },
     {
@@ -245749,6 +245807,653 @@
       "seal": {
         "by": "server",
         "mac": "62068c8c7df59e0e29ca0d2183480b3c96320e45386f31e3d44c689afa71c1e0"
+      }
+    },
+    {
+      "id": "CLM-2816",
+      "statement": "ui_e2e has journeys that prove refreshIdentity replaces a selected catalog that stopped being readable while another readable catalog remains, and fail if the replacement is broken.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1052: ui_e2e: no journey proves the console replaces a selected catalog that stopped being readable",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs",
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4888",
+          "kind": "analysis",
+          "locator": "children of CLM-2816",
+          "summary": "Both arms are covered by journeys that assert the selector and the page read, wait by polling, and were shown to fail when the replacement is disabled or the default ignored; no src/ change, changelog present.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T00:05:00.634482524Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab1d21904911c4beb8eb82980dd44676fd98214ea7129123d59f75d553cafa00"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All nine children are supported; together they cover both arms, the page read, polling waits, and failure under mutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4888"
+          ],
+          "recorded_at": "2026-11-29T00:05:04.091065103Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e121b48939a5db0a115164c77d7483ce0ae0c1ccdf3bcf37876b897f060d3cd"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:03:58.179164107Z",
+      "updated_at": "2026-11-29T00:05:04.091065103Z",
+      "seal": {
+        "by": "server",
+        "mac": "195ade39bd21f47bd6994767d0cd2b906ebd6c0c4496b3e581960b1578dbf637"
+      }
+    },
+    {
+      "id": "CLM-2817",
+      "statement": "tests/ui_e2e/unlocks.rs has a journey where an admin with a readable catalog unlocks another team's catalog, selects it, ends the unlock, and asserts #catalog-select holds the key's default catalog (default arm).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1052 fix; task: cover both arms (default catalog); PR: \"Default arm: the key's default catalog is `bravo` (not the first readable); the selection must move to `bravo`.\"",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4875",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:482-500,510-538,556-568",
+          "summary": "Default-arm journey: staff (admin, own team owns alpha+bravo; main/other another team's) gets a key with default_catalog bravo, unlocks main, selects it, ends the unlock, then poll_evals #catalog-select.value === 'bravo' (expected arg \"bravo\"). bravo is not first in the sorted list (alpha is), so only the default explains it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 510,
+                "end": 568
+              },
+              "commit": "7a9bfeea1338c619d394fbacdeb56d494c755a74"
+            }
+          },
+          "recorded_at": "2026-11-29T00:04:28.910528899Z",
+          "seal": {
+            "by": "server",
+            "mac": "9aa457c49e1dfb1df50b5cd3ee3de2b36b68fa8c47c5a9b2efb391da1f89e435"
+          }
+        },
+        {
+          "id": "EVD-4876",
+          "kind": "test",
+          "locator": "target/i1052-logs/narrow1.log: ui_e2e::unlocks::ending_an_unlock_moves_a_selected_catalog_to_the_default_when_it_is_readable ... ok (2 passed, 0 failed)",
+          "summary": "The narrow gate run of the two new journeys on the head tests shows the default-arm journey passing.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T00:04:29.194782514Z",
+          "seal": {
+            "by": "server",
+            "mac": "abb564b0919876ec7a7f74d3bf3568f3c856dfe63c4b798280916a05411b56d3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows the default-arm journey with a default that is not first readable, asserting the selector value; the narrow run passes it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4875",
+            "EVD-4876"
+          ],
+          "recorded_at": "2026-11-29T00:04:58.470140942Z",
+          "seal": {
+            "by": "server",
+            "mac": "91d67feeb3a58d3542cf6b54dfbcff978a6ebe8e9715c0c7258fd0a402201a9a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:03:58.179164107Z",
+      "updated_at": "2026-11-29T00:04:58.470140942Z",
+      "seal": {
+        "by": "server",
+        "mac": "8e602f93e9324f796345b2edcd9805516b259baa81015c72b76f3ad9e6fc1e04"
+      }
+    },
+    {
+      "id": "CLM-2818",
+      "statement": "tests/ui_e2e/unlocks.rs has a journey, with the key's default catalog no longer readable, asserting #catalog-select moves to the first readable catalog (first-readable arm).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Task: cover both arms (first readable when default not readable); PR: \"First-readable arm: the key's default is `main` (just locked again); the selection must move to `alpha`.\"",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4877",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:570-583 with 482-500",
+          "summary": "First-readable journey: key default_catalog is main (the catalog whose unlock ends, so no longer in me.catalogs); the journey expects #catalog-select to settle on alpha, the first of the name-sorted readable list (identity.rs sorts by name).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 570,
+                "end": 583
+              },
+              "commit": "7a9bfeea1338c619d394fbacdeb56d494c755a74"
+            }
+          },
+          "recorded_at": "2026-11-29T00:04:29.505490437Z",
+          "seal": {
+            "by": "server",
+            "mac": "fbef541f808b96af39bb037d48d2d001b942a81295119492a0ad4022c95cc6d6"
+          }
+        },
+        {
+          "id": "EVD-4878",
+          "kind": "test",
+          "locator": "target/i1052-logs/narrow1.log: ...to_the_first_readable_when_the_default_is_locked ... ok",
+          "summary": "The narrow run shows the first-readable journey passing.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T00:04:29.784341896Z",
+          "seal": {
+            "by": "server",
+            "mac": "b61966ccfe53cd4a3bdf6e5ad2cfce2be1486dc0a5ab1bcd601c988cf32f43ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Journey with default main (no longer readable) asserts the selector lands on alpha; the narrow run passes it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4877",
+            "EVD-4878"
+          ],
+          "recorded_at": "2026-11-29T00:04:58.661065118Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bdcc7ac21c1a14da2f77c9408e91213075a62f80a91958781f5168d10d96ffc"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:03:58.179164107Z",
+      "updated_at": "2026-11-29T00:04:58.661065118Z",
+      "seal": {
+        "by": "server",
+        "mac": "06b085e6015076caec7ce7d2d29931e508a761ac670043c045cb796592ec72b1"
+      }
+    },
+    {
+      "id": "CLM-2819",
+      "statement": "Each journey asserts the page reads the replacement catalog: /browse draws its tree with no #browse-locked notice and no \"needs an unlock\" toast.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1052: \"the page reads it without an UnlockRequired error\"; PR: \"`/browse` ... draws its tree with no `#browse-locked` notice and no \\\"needs an unlock\\\" toast.\"",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4879",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:538-554; src/http/ui/js/pages/browse.js:103",
+          "summary": "After the selector settles, the shared helper opens /browse, poll_evals for no #browse-locked and a drawn .browse-tree without 'Loading', then asserts #browse-locked absent and zero 'needs an unlock' occurrences in #toasts. browse.js:103 is the only producer of #browse-locked; api.js builds the 'needs an unlock' toast. Caveat: the final two asserts are one-shot absence reads taken after the positive tree poll.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 538,
+                "end": 554
+              },
+              "commit": "7a9bfeea1338c619d394fbacdeb56d494c755a74"
+            }
+          },
+          "recorded_at": "2026-11-29T00:04:30.086915760Z",
+          "seal": {
+            "by": "server",
+            "mac": "d620dd5bfc2a912a0ded8133cfc52e8e5db1cbe061cbfcbb9c6a3447e610c3be"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The helper polls for a drawn tree and no lock notice, then asserts both absences; the narrow run passes. The final absence reads are one-shot but follow a positive poll.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4879"
+          ],
+          "recorded_at": "2026-11-29T00:04:58.850477567Z",
+          "seal": {
+            "by": "server",
+            "mac": "4d78791e2a4acdcb7af70d486a35ceb225be7b40425b49de9afda0ab2af17dc9"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:03:58.179164107Z",
+      "updated_at": "2026-11-29T00:04:58.850477567Z",
+      "seal": {
+        "by": "server",
+        "mac": "88d6f769c41e1769f6f78e23f8abb344d16d3b8c3904a468ff5cd2173123aec3"
+      }
+    },
+    {
+      "id": "CLM-2820",
+      "statement": "Each journey asserts the switcher holds exactly alpha and bravo after the unlock ends.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR: \"Each asserts the switcher holds exactly `alpha` and `bravo`\"",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4880",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:537 (assert_eq!(switcher(ui), [\\\"alpha\\\", \\\"bravo\\\"])); tests/ui_e2e/catalogs.rs:63-70",
+          "summary": "switcher() returns the option values of #catalog-select in order; the shared helper asserts them equal [alpha, bravo] after polling that main is gone, for both journeys.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 530,
+                "end": 537
+              },
+              "commit": "7a9bfeea1338c619d394fbacdeb56d494c755a74"
+            }
+          },
+          "recorded_at": "2026-11-29T00:04:30.348659097Z",
+          "seal": {
+            "by": "server",
+            "mac": "62fdc112c3a26abe1579e2aff38788eb89bb19005f1977b937584190b177c091"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "assert_eq on switcher(ui) against [alpha, bravo] is in the shared helper used by both journeys.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4880"
+          ],
+          "recorded_at": "2026-11-29T00:04:59.042841819Z",
+          "seal": {
+            "by": "server",
+            "mac": "f9b1c9e50d04b1b66594a23f6da76285781f3fa302e0728760e97aa343b73709"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:03:58.179164107Z",
+      "updated_at": "2026-11-29T00:04:59.042841819Z",
+      "seal": {
+        "by": "server",
+        "mac": "ddeba7196484127031e2eb32ae742d4dd939d0d67f015954db94ded1b129d5a7"
+      }
+    },
+    {
+      "id": "CLM-2821",
+      "statement": "The journeys wait with poll_eval/wait_text and contain no sleeps, so the replacement is not checked by a one-shot read.",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Task: avoid sleeps/one-shot reads; PR: \"waits use `poll_eval`/`wait_text`, never one-shot reads\"",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4881",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:510-554; git grep -n sleep tests/ui_e2e/unlocks.rs (0 hits)",
+          "summary": "Every state transition (identity refresh offering main, selection of main, main leaving the switcher, selector settling, browse tree drawn) is waited on with poll_eval/wait_text (harness.rs:529,867 retry until true). No sleep in the file. The only one-shot reads are switcher() and the two absence asserts at the end, each placed after a poll proving the state settled.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 510,
+                "end": 554
+              },
+              "commit": "7a9bfeea1338c619d394fbacdeb56d494c755a74"
+            }
+          },
+          "recorded_at": "2026-11-29T00:04:30.588432069Z",
+          "seal": {
+            "by": "server",
+            "mac": "e733742fe719bff4138afb509bf9d20f01be6c5749341d47f038ce1358c419c5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No sleep in the file and each transition is polled; the few one-shot reads follow a settling poll, so the claim holds as written (the PR's 'never one-shot reads' is slightly loose, but the substance is met).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4881"
+          ],
+          "recorded_at": "2026-11-29T00:04:59.230811023Z",
+          "seal": {
+            "by": "server",
+            "mac": "83e1808b878cdc38d1ec6f6ab6be2756d9590670869f4dbfe82dd5eed0598043"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:03:58.179164107Z",
+      "updated_at": "2026-11-29T00:04:59.230811023Z",
+      "seal": {
+        "by": "server",
+        "mac": "78e4fb0513882f6da3a39e80b00f41449a6b9be7196b6e6c691b7c9d4beb7655"
+      }
+    },
+    {
+      "id": "CLM-2822",
+      "statement": "With the replacement condition in shell.js forced false, both new journeys fail on #catalog-select.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: \"With the replacement's condition temporarily forced false, both journeys time out on `#catalog-select`.\"",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs",
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4882",
+          "kind": "log",
+          "locator": "target/i1052-logs/mut1.log:9-21,28-33",
+          "summary": "Mutation run of the two journeys: both FAILED, each with 'timed out waiting for () => document.querySelector(\\'#catalog-select\\').value === ...' ('alpha' and 'bravo'). Consistent with shell.js:37 replacement being disabled (store.catalog would stay main, absent from the options). The log does not record the mutation diff itself, and I did not rerun it.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T00:04:30.808335406Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dc83a2c901ca2f7d27271c147b1d204d438015702fd8dfeab840847dd88affb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mut1.log shows both journeys failing with a timeout on the #catalog-select value, which is what a disabled replacement would produce. The mutation diff is not captured and I did not rerun it, so this rests on the log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4882"
+          ],
+          "recorded_at": "2026-11-29T00:04:59.430647106Z",
+          "seal": {
+            "by": "server",
+            "mac": "324029a640fd37174f9c1c5bc78e9dc358375e5c3e89f33dfee70333e897f065"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:03:58.179164107Z",
+      "updated_at": "2026-11-29T00:04:59.430647106Z",
+      "seal": {
+        "by": "server",
+        "mac": "4adab1d627a6a5957c37f77beb23b3f20ee1f6b2f6d4282ce7682db6541df18c"
+      }
+    },
+    {
+      "id": "CLM-2823",
+      "statement": "With the default ignored (always the first readable), only the default-arm journey fails.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: \"With the default ignored (always the first readable), only the default-arm journey fails.\"",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs",
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4883",
+          "kind": "log",
+          "locator": "target/i1052-logs/mut2.log:7-21",
+          "summary": "Second mutation run: the first-readable journey passed (ok) and the default-arm journey FAILED timing out on '#catalog-select value === bravo'. Matches a shell.js:38 change that ignores default_catalog (alpha is first readable). Mutation diff not recorded in the log; not rerun by me.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T00:04:31.074959027Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f742a186ff9870f7b78fd643fcc86ddf1389763ce7e1fea3bbcaf807494142a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mut2.log shows the first-readable journey ok and only the default-arm journey failing, as the claim says. Mutation diff not captured; rests on the log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4883"
+          ],
+          "recorded_at": "2026-11-29T00:04:59.652996653Z",
+          "seal": {
+            "by": "server",
+            "mac": "a030e1d0b2d8f4ec1993d19d8a019c25ea6aa691bfc1032d764412755465effa"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:03:58.179164107Z",
+      "updated_at": "2026-11-29T00:04:59.652996653Z",
+      "seal": {
+        "by": "server",
+        "mac": "fc9ddaaec5f3d3b685b36da20ba7d6c90847e3c40eb229f2fdcae323519155fe"
+      }
+    },
+    {
+      "id": "CLM-2824",
+      "statement": "The PR changes no file under src/.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"No `src/` file changes.\"",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4884",
+          "kind": "inspection",
+          "locator": "git diff --name-only origin/main..HEAD",
+          "summary": "Output lists only changelog/20261128T235600Z-issue-1052-replace-unreadable-catalog-journeys.md and tests/ui_e2e/unlocks.rs; nothing under src/.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T00:04:31.390730474Z",
+          "seal": {
+            "by": "server",
+            "mac": "637436d002e221c6f97d4b00a1e3dfa9ad1f4443b509601b7eaed12aa2a5b105"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff file list has no src/ path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4884"
+          ],
+          "recorded_at": "2026-11-29T00:04:59.862111585Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e5549f35c482e9c2293128205482944b29a412420a68c1c6b4eaf498c7b965a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:03:58.179164107Z",
+      "updated_at": "2026-11-29T00:04:59.862111585Z",
+      "seal": {
+        "by": "server",
+        "mac": "d703dd806ebb6ab6021f8d234d91eb4ad075c63f301d3f28758dc6e2963844a2"
+      }
+    },
+    {
+      "id": "CLM-2825",
+      "statement": "A changelog entry for the change exists under changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"A changelog entry.\"",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "changelog/20261128T235600Z-issue-1052-replace-unreadable-catalog-journeys.md"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4885",
+          "kind": "inspection",
+          "locator": "changelog/20261128T235600Z-issue-1052-replace-unreadable-catalog-journeys.md:1-27",
+          "summary": "New dated changelog file describing the two journeys, 'Changed: Nothing in src/', and the mutation notes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261128T235600Z-issue-1052-replace-unreadable-catalog-journeys.md",
+              "lines": {
+                "start": 1,
+                "end": 27
+              },
+              "commit": "7a9bfeea1338c619d394fbacdeb56d494c755a74"
+            }
+          },
+          "recorded_at": "2026-11-29T00:04:31.714619670Z",
+          "seal": {
+            "by": "server",
+            "mac": "5aca939e87e02021444df954f8193f335012aab78f72e7bf9d72bc360b534d2f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The changelog file is in the diff and describes the change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4885"
+          ],
+          "recorded_at": "2026-11-29T00:05:00.061837577Z",
+          "seal": {
+            "by": "server",
+            "mac": "1fc0ba747c88119a849dae5d37c490e8b4a2a59630c91df4a58944a18e6f9e91"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:03:58.179164107Z",
+      "updated_at": "2026-11-29T00:05:00.061837577Z",
+      "seal": {
+        "by": "server",
+        "mac": "d2c460e757e25154c4d4be1c67287cb1308c0467bcb546f9f80585ac34f5b241"
       }
     }
   ]

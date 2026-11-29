@@ -79,7 +79,10 @@ fn names(body: &Value, field: &str) -> Vec<String> {
 async fn walk(test: &TestApp, key: &str, uri: &str, field: &str, limit: u32) -> Vec<Vec<String>> {
     let mut pages = Vec::new();
     let mut after: Option<String> = None;
+    let mut rounds = 0;
     loop {
+        rounds += 1;
+        assert!(rounds < 200, "a walk that does not end");
         let cursor = after
             .as_deref()
             .map_or(String::new(), |c| format!("&after={c}"));
@@ -361,7 +364,10 @@ async fn my_keys_and_my_grants_page_with_a_cursor_and_cover_each_row_once() {
         let mut seen = Vec::new();
         let mut after = String::new();
         let mut pages = 0;
+        let mut rounds = 0;
         loop {
+            rounds += 1;
+            assert!(rounds < 200, "a walk that does not end");
             let (status, page) = browser
                 .send(
                     &test,
@@ -412,7 +418,10 @@ async fn a_users_keys_and_codes_page_on_their_own_cursors() {
     // Act: the keys alone, then the codes alone.
     let mut keys_seen = Vec::new();
     let mut after = String::new();
+    let mut rounds = 0;
     loop {
+        rounds += 1;
+        assert!(rounds < 200, "a walk that does not end");
         let (status, page) = send(
             &test,
             "GET",
@@ -432,7 +441,10 @@ async fn a_users_keys_and_codes_page_on_their_own_cursors() {
     }
     let mut codes_seen = Vec::new();
     let mut after = String::new();
+    let mut rounds = 0;
     loop {
+        rounds += 1;
+        assert!(rounds < 200, "a walk that does not end");
         let (status, page) = send(
             &test,
             "GET",
@@ -493,7 +505,10 @@ async fn a_scoped_admin_never_sees_an_out_of_reach_key_or_code_of_a_user_on_any_
         ("codes", "codes", "codes_after", &mut seen_codes),
     ] {
         let mut after = String::new();
+        let mut rounds = 0;
         loop {
+            rounds += 1;
+            assert!(rounds < 200, "a walk that does not end");
             let (status, page) = send(
                 &test,
                 "GET",

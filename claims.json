@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3024,
+  "next_claim_seq": 3032,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "d6092ff93163e7b3498e67e4185c6b54845a9634c4c60cae78d1af3e1c7db161"
+    "mac": "b29297dfe8111936432be0c77867aea5b4dc3fe6fbca9ad1e7361db609b842df"
   },
-  "next_evidence_seq": 5236,
+  "next_evidence_seq": 5244,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "7a4a5701b80049eb1a0c76999b9809772677cd6d86b4b01ed617748ef6221a22"
+    "mac": "b2fc924fb58f1a46a26d3d7a05418d8716e6aed3a5d431fa175c05c282b08b14"
   },
   "claims": [
     {
@@ -263188,6 +263188,501 @@
       "seal": {
         "by": "server",
         "mac": "853134c25e7634c7a3d2617ef56f3907fa2edc2a2175a404468ff2f4cbe4f128"
+      }
+    },
+    {
+      "id": "CLM-3024",
+      "statement": "examples/grafana/okf-mcp.json has a template variable named datasource, of type datasource with query prometheus, as the first entry of templating.list.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "Issue #1176 proposed change",
+      "derived_from": [],
+      "artifacts": [
+        "examples/grafana/okf-mcp.json"
+      ],
+      "tags": [
+        "issue-1176"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5236",
+          "kind": "inspection",
+          "locator": "python3 -I parse of examples/grafana/okf-mcp.json; templating.list[0]",
+          "summary": "templating.list[0] is name=datasource, type=datasource, query=prometheus; list order is datasource, job, tool.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "examples/grafana/okf-mcp.json",
+              "lines": {
+                "start": 52,
+                "end": 62
+              },
+              "commit": "5e66ca0d335c9d406350dd62cd71f09257c31aa6"
+            }
+          },
+          "recorded_at": "2026-11-29T14:18:38.560791118Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d5faf35587a332290f8ee9fd50bd7db4bb7b88afd6f1ea86d8dcda736a9dd31"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Parsed JSON shows the variable first with the required type and query.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5236"
+          ],
+          "recorded_at": "2026-11-29T14:18:50.970724946Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee0cb8ca2b81a3158fc4e3e3d847cb16d821eb23a67b3e5e64f4af2b79a0b1ab"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:17:49.814857821Z",
+      "updated_at": "2026-11-29T14:18:50.970724946Z",
+      "seal": {
+        "by": "server",
+        "mac": "94590ac8344f9b6ccc342a5f7d5626897722ad598981a3602bfd98ded0255f7b"
+      }
+    },
+    {
+      "id": "CLM-3025",
+      "statement": "Every datasource field anywhere in examples/grafana/okf-mcp.json (panels, targets, nested rows, the job and tool variables) is {\"type\":\"prometheus\",\"uid\":\"${datasource}\"}.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "Issue #1176 proposed change",
+      "derived_from": [],
+      "artifacts": [
+        "examples/grafana/okf-mcp.json"
+      ],
+      "tags": [
+        "issue-1176"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5237",
+          "kind": "analysis",
+          "locator": "python3 -I recursive walk of examples/grafana/okf-mcp.json for every key named datasource",
+          "summary": "124 datasource keys found across panels, targets, nested rows, annotations and variables; all 124 equal {\"type\":\"prometheus\",\"uid\":\"${datasource}\"}; 0 deviations. On origin/main the single value was ${DS_PROMETHEUS}.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "DS_PROMETHEUS",
+              "scope": [
+                "examples/grafana"
+              ],
+              "hits": 0,
+              "commit": "5e66ca0d335c9d406350dd62cd71f09257c31aa6"
+            }
+          },
+          "recorded_at": "2026-11-29T14:18:38.734951156Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f0c3db5aee928778f74072cbffc1828e62000cdc7863f9899073bd8ab27130e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Recursive walk: 124 of 124 datasource keys match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5237"
+          ],
+          "recorded_at": "2026-11-29T14:18:51.138128372Z",
+          "seal": {
+            "by": "server",
+            "mac": "8fb8457f124c4e4d45f7242accd4d6d949e3e26127181dc71b0a3762e35126fb"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:17:49.814857821Z",
+      "updated_at": "2026-11-29T14:18:51.138128372Z",
+      "seal": {
+        "by": "server",
+        "mac": "144223691e9cc9bc3a76df1baf27128eadf05a0ac4a88bbc7b431f407362c449"
+      }
+    },
+    {
+      "id": "CLM-3026",
+      "statement": "examples/grafana/okf-mcp.json has no __inputs key and contains no DS_PROMETHEUS or ${DS_ text.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "Issue #1176 proposed change",
+      "derived_from": [],
+      "artifacts": [
+        "examples/grafana/okf-mcp.json"
+      ],
+      "tags": [
+        "issue-1176"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5238",
+          "kind": "analysis",
+          "locator": "git grep -E '__inputs|DS_' HEAD -- examples/grafana; python3 -I check",
+          "summary": "Zero hits for __inputs or DS_ in examples/grafana at HEAD; parsed JSON has no __inputs top-level key.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "__inputs|DS_",
+              "scope": [
+                "examples/grafana"
+              ],
+              "hits": 0,
+              "commit": "5e66ca0d335c9d406350dd62cd71f09257c31aa6"
+            }
+          },
+          "recorded_at": "2026-11-29T14:18:38.905502613Z",
+          "seal": {
+            "by": "server",
+            "mac": "af9e60b01231454e2cb8c093864f83bee25c8010aa3f9f30f66055c3a3427a41"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search and parsed JSON check.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5238"
+          ],
+          "recorded_at": "2026-11-29T14:18:51.299960729Z",
+          "seal": {
+            "by": "server",
+            "mac": "675f1fbcf2d4aeb2d3eadef747b2d674a8ae45a51825765c0eee4fe66cf56f5b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:17:49.814857821Z",
+      "updated_at": "2026-11-29T14:18:51.299960729Z",
+      "seal": {
+        "by": "server",
+        "mac": "d6f2ebfc1d06d393d2757d7cdedfc965c0d8b79e045b6541fca9e5b054361a94"
+      }
+    },
+    {
+      "id": "CLM-3027",
+      "statement": "Apart from the datasource variable, the removed __inputs and the datasource uid values, the dashboard JSON is unchanged from origin/main (same panels, expressions and variables).",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source": "Brief: keep the JSON otherwise unchanged",
+      "derived_from": [],
+      "artifacts": [
+        "examples/grafana/okf-mcp.json"
+      ],
+      "tags": [
+        "issue-1176"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5239",
+          "kind": "analysis",
+          "locator": "python3 -I structural diff: origin/main:examples/grafana/okf-mcp.json vs HEAD, ignoring datasource keys, __inputs and templating.list[0]",
+          "summary": "Recursive diff of the two parsed documents printed no differences (no key, length or value change) after removing datasource keys, __inputs and the new first variable; the only old datasource value was ${DS_PROMETHEUS}.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T14:18:39.068985876Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8238f958cf2298f5bd0b7a0cded845f5c01cfd9bb0f327bc4124b32ab836088"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Normalized structural diff against origin/main is empty.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5239"
+          ],
+          "recorded_at": "2026-11-29T14:18:51.474777110Z",
+          "seal": {
+            "by": "server",
+            "mac": "da430987753b6df2683b84794b581267523ac05eec383e5bbca2b2a0e9b01bf7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:17:49.814857821Z",
+      "updated_at": "2026-11-29T14:18:51.474777110Z",
+      "seal": {
+        "by": "server",
+        "mac": "b16ee69888f5e7cf45c227b048af5e8e0bde31d36ba33f6930b2246981493ed8"
+      }
+    },
+    {
+      "id": "CLM-3028",
+      "statement": "tests/grafana_dashboard.rs asserts recursively that every datasource key in the dashboard equals the prometheus ${datasource} object, that the datasource variable is first with query prometheus, and that there is no __inputs and no ${DS_; the first of these fails if one panel hard-codes a uid.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "Issue #1176 acceptance",
+      "derived_from": [],
+      "artifacts": [
+        "tests/grafana_dashboard.rs"
+      ],
+      "tags": [
+        "issue-1176"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5240",
+          "kind": "inspection",
+          "locator": "tests/grafana_dashboard.rs:457-511",
+          "summary": "datasources() walks objects and arrays recursively collecting every datasource key; every_datasource_follows_the_datasource_variable asserts each equals the prometheus ${datasource} object (and count >= 20, actual 124), so one hard-coded uid fails assert_eq. Variable test asserts list[0] name/type/query. Third test asserts no __inputs key, no \"${DS_\" and no \"__inputs\" text. Mutation not rerun by me; logic is direct equality per found key.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/grafana_dashboard.rs",
+              "lines": {
+                "start": 457,
+                "end": 511
+              },
+              "commit": "5e66ca0d335c9d406350dd62cd71f09257c31aa6"
+            }
+          },
+          "recorded_at": "2026-11-29T14:18:39.238214008Z",
+          "seal": {
+            "by": "server",
+            "mac": "9495567c4d4ee2fd29d0baa2592f626e8ac3fdce206aa1d573ced11bdd1020d1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test code asserts each listed property; the per-key equality assertion fails on any hard-coded uid. I read the assertions but did not run or mutate the tests (the author's changelog says it did).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5240"
+          ],
+          "recorded_at": "2026-11-29T14:18:51.648493047Z",
+          "seal": {
+            "by": "server",
+            "mac": "2df0961b440984e89a81d43bed5a3bf8e882a4aea0d0b14e59dfc21107fd7a28"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:17:49.814857821Z",
+      "updated_at": "2026-11-29T14:18:51.648493047Z",
+      "seal": {
+        "by": "server",
+        "mac": "bf29cbf6ae73bc4151e2d364a0bbb4df12264b94740a894b90d3b0ca398a0e35"
+      }
+    },
+    {
+      "id": "CLM-3029",
+      "statement": "docs/operations.md tells the deployer to choose the data source with the dashboard's datasource variable, says any Prometheus-compatible data source works, names the job and tool variables (not catalog), and says a dashboard imported from before v0.33.0 must be re-imported from the current examples/grafana/okf-mcp.json.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "Issue #1176 proposed change",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "issue-1176"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5241",
+          "kind": "inspection",
+          "locator": "docs/operations.md:1637-1650",
+          "summary": "Text says pick the source from the dashboard's `datasource` variable, any Prometheus-compatible source works, the `job` and `tool` variables narrow panels (catalog no longer in that sentence), and a dashboard imported before v0.33.0 filters on the removed catalog label and must be re-imported from the current examples/grafana/okf-mcp.json.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 1637,
+                "end": 1650
+              },
+              "commit": "5e66ca0d335c9d406350dd62cd71f09257c31aa6"
+            }
+          },
+          "recorded_at": "2026-11-29T14:18:39.407697031Z",
+          "seal": {
+            "by": "server",
+            "mac": "6da9eba85da13cd525b15c8e75c0f30e226e1178b81298522c38b4c0ff491272"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four doc statements present at the cited lines.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5241"
+          ],
+          "recorded_at": "2026-11-29T14:18:51.813286795Z",
+          "seal": {
+            "by": "server",
+            "mac": "211c676fce2a48757ccb552c3e2ca46be5bcf55c62159f9aa9d2569a65e70434"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:17:49.814857821Z",
+      "updated_at": "2026-11-29T14:18:51.813286795Z",
+      "seal": {
+        "by": "server",
+        "mac": "13d279f468f883a2ac3cc0e5be5d93dbde74b7585cb70b8f22f35f43a24b66eb"
+      }
+    },
+    {
+      "id": "CLM-3030",
+      "statement": "A changelog entry for issue 1176 exists under changelog/ with Added, Changed and Notes sections.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "Issue #1176 proposed change",
+      "derived_from": [],
+      "artifacts": [
+        "changelog/"
+      ],
+      "tags": [
+        "issue-1176"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5242",
+          "kind": "inspection",
+          "locator": "changelog/20261129T140620Z-issue-1176-grafana-datasource-variable.md",
+          "summary": "New dated changelog file titled Issue 1176 with ## Added, ## Changed and ## Notes headings.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T140620Z-issue-1176-grafana-datasource-variable.md",
+              "lines": {
+                "start": 1,
+                "end": 21
+              },
+              "commit": "5e66ca0d335c9d406350dd62cd71f09257c31aa6"
+            }
+          },
+          "recorded_at": "2026-11-29T14:18:39.575498019Z",
+          "seal": {
+            "by": "server",
+            "mac": "b19d29ead5e5028066b7c2d04d84d7ee887df9dba377986abe953c6d45235088"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File exists with the three headings.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5242"
+          ],
+          "recorded_at": "2026-11-29T14:18:51.988426377Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4229b89ab28dc7e5664f998e1f65cb19a07362497e78c66f19f2d03a7fe7866"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:17:49.814857821Z",
+      "updated_at": "2026-11-29T14:18:51.988426377Z",
+      "seal": {
+        "by": "server",
+        "mac": "d44d6aa02e60c05131ce7bd76d110c5cb7b94225b6b144cee6441e6b181d20f4"
+      }
+    },
+    {
+      "id": "CLM-3031",
+      "statement": "Because the dashboard has no __inputs and every datasource is the ${datasource} variable, a UI import asks no data-source question and a file-provisioned copy needs no editing; this is ensured structurally by the tests, not by a manual Grafana import.",
+      "kind": "non_functional",
+      "level": "software",
+      "verification_method": "analysis",
+      "source": "Issue #1176 acceptance",
+      "derived_from": [],
+      "artifacts": [
+        "examples/grafana/okf-mcp.json",
+        "tests/grafana_dashboard.rs"
+      ],
+      "tags": [
+        "issue-1176"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5243",
+          "kind": "analysis",
+          "locator": "examples/grafana/okf-mcp.json (no __inputs, 124/124 datasource = ${datasource}) plus tests/grafana_dashboard.rs:480-511",
+          "summary": "The structural preconditions hold (no __inputs, no ${DS_, all datasource fields the variable) and the tests assert them. The claim itself only says this is ensured structurally, not by a manual import; the PR draft says the same and that no Grafana was run. Actual Grafana behaviour was not observed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/grafana_dashboard.rs",
+              "lines": {
+                "start": 480,
+                "end": 511
+              },
+              "commit": "5e66ca0d335c9d406350dd62cd71f09257c31aa6"
+            }
+          },
+          "recorded_at": "2026-11-29T14:18:39.744830721Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cfe9b2e7266ccf670269c31d79479af74599d5617da6a4bf486a7ab90b079bb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The claim is scoped to structural assurance, which holds. Real Grafana import and provisioning remain unobserved, as the claim and draft both state.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5243"
+          ],
+          "recorded_at": "2026-11-29T14:18:52.165797226Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ef04b71768b7f5d7fcf7ad24eab761508ef83bef1953bec8b7a5cfe24851f59"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:17:49.814857821Z",
+      "updated_at": "2026-11-29T14:18:52.165797226Z",
+      "seal": {
+        "by": "server",
+        "mac": "cfa091fbf507fb2bb9ea42f66a64220440442c986f6afb60c5d512bc0d95f2fe"
       }
     }
   ]

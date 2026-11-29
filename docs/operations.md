@@ -1635,13 +1635,19 @@ selects it (path `/metrics`, every 30 seconds; add the label your Prometheus
 selects ServiceMonitors by, often `release: <name>`). A NetworkPolicy that
 admits only the Prometheus pods to port 9464 is a sensible addition.
 [`examples/grafana/okf-mcp.json`](../examples/grafana/okf-mcp.json) is an
-example Grafana dashboard (import it, and pick the Prometheus data source;
-it needs Grafana 10.4 or later). It has a panel for every family the server
+example Grafana dashboard (it needs Grafana 10.4 or later;
+import it in the UI, provision it from a file or post it to the HTTP API, and pick the data
+source from the dashboard's `datasource` variable. Any Prometheus-compatible
+data source works: Prometheus, Thanos Query, Mimir or VictoriaMetrics). It has a panel for every family the server
 exports, grouped in rows (overview, HTTP, MCP tools, publish, catalogs and
 change propagation, auth, mail, archives, platform), and shows each of the six duration
 histograms as a heatmap of the server's own buckets, next to p50/p95/p99
-lines. The `catalog` and `tool` variables narrow the panels that carry those
+lines. The `job` and `tool` variables narrow the panels that carry those
 labels; the tool-duration heatmap follows `tool`.
+A dashboard imported from a release before v0.33.0 still filters on the
+`catalog` label, which #1159 removed from the duration, publish, lint and
+archive metrics, so its panels go blank once the old samples age out;
+re-import it from the current `examples/grafana/okf-mcp.json`.
 Every query is scoped with `{job=~"$job"}`, because names such as
 `http_server_request_duration_seconds` are standard and other services (or
 another okf-mcp installation) in the same Prometheus would otherwise be merged

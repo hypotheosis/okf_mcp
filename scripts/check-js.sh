@@ -12,7 +12,8 @@
 # prints the file name and node's message, and the exit status is 1 after every
 # file has been tried. A missing node is a failure, not a skip: unlike
 # `just test-worker`, this check is part of lint, and lint must not pass
-# without having looked.
+# without having looked. A directory that cannot be listed (missing or
+# unreadable) fails too: the check fails closed when discovery is incomplete.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -24,6 +25,14 @@ command -v node >/dev/null 2>&1 || {
 dirs=("$@")
 [ "${#dirs[@]}" -gt 0 ] || dirs=(src/http/ui src/http/read)
 
+# Discovery goes to a file first: a failure of find inside a process
+# substitution would be lost, and the check would pass over files it never saw.
+listing=$(mktemp)
+trap 'rm -f "$listing"' EXIT
+find "${dirs[@]}" -type f -name '*.js' -print0 >"$listing" \
+    || { echo "check-js: could not list every .js file under ${dirs[*]}" >&2; exit 1; }
+sort -z -o "$listing" "$listing"
+
 status=0
 count=0
 while IFS= read -r -d '' file; do
@@ -34,7 +43,7 @@ while IFS= read -r -d '' file; do
         sed 's/^\[stdin\]/'"$(printf '%s' "$file" | sed 's/[&/\]/\\&/g')"'/' <<<"$message" | head -6 >&2
         status=1
     fi
-done < <(find "${dirs[@]}" -type f -name '*.js' -print0 | sort -z)
+done <"$listing"
 [ "$count" -gt 0 ] || { echo "check-js: no .js files under ${dirs[*]}" >&2; exit 1; }
 [ "$status" -eq 0 ] && echo "check-js: $count files parse"
 exit "$status"

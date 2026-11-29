@@ -1957,6 +1957,26 @@ test_check_js_fails_on_a_tree_with_no_js() {
     want_out "no .js files"
 }
 
+test_check_js_fails_when_a_directory_cannot_be_listed() {
+    new_fixtures; mkdir -p "$fx/js"
+    printf "export const ok = 1;\n" >"$fx/js/ok.js"
+    check_js "$fx/js" "$fx/missing"
+    want_rc 1
+    want_out "could not list every .js file"
+    want_no_out "files parse"
+}
+
+test_check_js_tries_every_file_when_several_are_broken() {
+    new_fixtures; mkdir -p "$fx/js/core" "$fx/js/pages"
+    printf "export const bad = 'it's';\n" >"$fx/js/core/one.js"
+    printf "export const ok = 1;\n" >"$fx/js/core/ok.js"
+    printf "const bad = (;\n" >"$fx/js/pages/two.js"
+    check_js "$fx/js"
+    want_rc 1
+    want_out "syntax error in $fx/js/core/one.js"
+    want_out "syntax error in $fx/js/pages/two.js"
+}
+
 test_gate_worker_runs_the_just_recipe() {
     new_fixtures; fake_just 'printf "%s\n" "$*" >"$GH_FIXTURES/just_args"; exit 0'
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" worker 2>&1)

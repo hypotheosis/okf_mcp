@@ -244,7 +244,7 @@ See how a note has changed. A document's revisions, newest first: revision, op (
 
 **Add Index Entry** (destructive)
 
-List a note in its folder. List a concept in its folder's index.md as `* [Title](name.md) - summary`, in the changeset `changeset` names (open one with open_changeset); if it is already linked, only its summary is set to `summary` (a name with a space, `)`, `#` or `:` is written percent-encoded, e.g. `a%20b.md`; an older raw bullet for it counts as linked, with a note; repair_indexes rewrites it). Replayed at publish onto an index.md that changed meanwhile, unless a free edit of that index.md follows. With a folder `path` (`/infra/`), sets the summary of its listing in the parent's index.md instead, replayed the same way. Write access.
+List a note in its folder. List a concept in its folder's index.md as `* [Title](name.md) - summary`, in the changeset `changeset` names (open one with open_changeset); if it is already linked, only its summary is set to `summary` (a name with a space, `)`, `#` or `:` is written percent-encoded, e.g. `a%20b.md`; an older raw bullet for it counts as linked, with a note; repair_indexes rewrites it). Replayed at publish onto an index.md that changed meanwhile, unless a free edit of that index.md follows. With a folder `path` (`/infra/`), sets the summary of its listing in the parent's index.md instead, replayed the same way; when the parent lists the folder nowhere, the listing is added with `summary`. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

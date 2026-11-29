@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "d6092ff93163e7b3498e67e4185c6b54845a9634c4c60cae78d1af3e1c7db161"
   },
-  "next_evidence_seq": 5227,
+  "next_evidence_seq": 5236,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c461d055b21f7d10f9e04a31dc73224c70e9f075eebe7a2099c85bd5f88950a6"
+    "mac": "7a4a5701b80049eb1a0c76999b9809772677cd6d86b4b01ed617748ef6221a22"
   },
   "claims": [
     {
@@ -200064,6 +200064,28 @@
             "by": "server",
             "mac": "3e3b09acb836e4e2f3f950f97eb04e89a56487e7dc4eacf40a6f4e03233ddf09"
           }
+        },
+        {
+          "id": "EVD-5235",
+          "kind": "test",
+          "locator": "tests/ui_e2e/read.rs:1372 an_offline_account_open_keeps_the_session_for_the_by_me_filter; target/i1166-logs/mutation-clear-session.log",
+          "summary": "The new journey covers the \"leaves state.session unchanged\" part: after an offline Account open (#account-offline shown) the by-me filter still lists the user's changes; it passes on real code and goes red (wait timeout on #recent) when checkSession clears state.session offline. The reduced-view elements (message, appearance, delete offline) were already asserted by the existing journey (EVD-3921).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/read.rs",
+              "lines": {
+                "start": 1372,
+                "end": 1399
+              },
+              "commit": "8d5981ded4cb9ce3d7fe526b4a54382180421229"
+            }
+          },
+          "recorded_at": "2026-11-29T13:48:05.204248676Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5bc9041007e5a1fdca7aafc0f577548deed01c6ddf7e751e937b51d2ef32ef3"
+          }
         }
       ],
       "verdicts": [
@@ -200079,13 +200101,27 @@
             "by": "server",
             "mac": "49eecce1cbfdd6a10b2f8193de10626235e9ff35a680c3f4921b1f6158758276"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Reduced view asserted by the existing journey; the unchanged-state.session part is now tested by the new by-me journey (red when state.session is cleared).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5235",
+            "EVD-3921"
+          ],
+          "recorded_at": "2026-11-29T13:48:20.560942228Z",
+          "seal": {
+            "by": "server",
+            "mac": "76c8c98c5d4982cf47ce5888cd8dbf90973e2f8f1636fbcde1fa14a34948eadf"
+          }
         }
       ],
       "created_at": "2026-11-27T15:48:25.237510364Z",
-      "updated_at": "2026-11-27T15:49:08.866200843Z",
+      "updated_at": "2026-11-29T13:48:20.560942228Z",
       "seal": {
         "by": "server",
-        "mac": "78677d5b9628f6118f5f077ca543eab0546dd63e8109adb3ca86a94eeb98c894"
+        "mac": "e27db793855034da5ea9a65943af736bc5aada50f27f4a06a4d1cc05781a751e"
       }
     },
     {
@@ -200131,6 +200167,28 @@
             "by": "server",
             "mac": "eedfcc54d4e2c24521a9b4019954acca342fd82b3f0b68e1f13aa28222c13c33"
           }
+        },
+        {
+          "id": "EVD-5234",
+          "kind": "test",
+          "locator": "tests/ui_e2e/read.rs:1354 account_opened_after_the_session_ended_shows_sign_in; target/i1166-logs/mutation-401.log",
+          "summary": "The new journey opens Account after the server ended the session and asserts #signed-out-signin visible and no #account-user/#account-offline (Account drew nothing). It passes on real code (narrow2.log) and times out on #signed-out-signin when checkSession ignores the 401 (mutation-401.log). The claim is now supported by test, not code reading only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/read.rs",
+              "lines": {
+                "start": 1354,
+                "end": 1370
+              },
+              "commit": "8d5981ded4cb9ce3d7fe526b4a54382180421229"
+            }
+          },
+          "recorded_at": "2026-11-29T13:48:04.969467725Z",
+          "seal": {
+            "by": "server",
+            "mac": "551b51b64c3ad964e2a43746839c704e0c7f4e249aa51149f3b7fbdf4fec9c3b"
+          }
         }
       ],
       "verdicts": [
@@ -200146,13 +200204,27 @@
             "by": "server",
             "mac": "aeb985af62461446059c25f627a5bf0eff36a71214ee8d37d47e6134b6c93e51"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Now backed by a journey that fails when the 401 is ignored, in addition to the code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5234",
+            "EVD-3922"
+          ],
+          "recorded_at": "2026-11-29T13:48:20.332500469Z",
+          "seal": {
+            "by": "server",
+            "mac": "b43cb8dc31e9c8a0d24735275014b60fde85da3df7fce11da2d8f35053f142a6"
+          }
         }
       ],
       "created_at": "2026-11-27T15:48:25.237510364Z",
-      "updated_at": "2026-11-27T15:49:08.996533648Z",
+      "updated_at": "2026-11-29T13:48:20.332500469Z",
       "seal": {
         "by": "server",
-        "mac": "951025f705b27ea51972643fc06d2e1ae719076f9ccb282a66ce4cbc91735df6"
+        "mac": "648ca9a75d6aedd36ce506010f09fda2d627e16b250a0397b70117f9555dc560"
       }
     },
     {
@@ -262860,13 +262932,63 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-5227",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/read.rs:1354-1370",
+          "summary": "Journey signs in, waits for home, revokes the user's sessions in the DB via user_sessions::revoke_all (read.rs:1833), clicks #tab-me in the same page, waits for #signed-out-signin (rendered by main.js:112), asserts #account-user and #account-offline absent, and runs assert_no_offline_copies (read-content/meta/owner caches absent). Each element of the claim is asserted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/read.rs",
+              "lines": {
+                "start": 1354,
+                "end": 1370
+              },
+              "commit": "8d5981ded4cb9ce3d7fe526b4a54382180421229"
+            }
+          },
+          "recorded_at": "2026-11-29T13:48:03.417798696Z",
+          "seal": {
+            "by": "server",
+            "mac": "947183abae887d7107f2db59adb2e6a56681cb14377c8a58b67f0e9c66f644d9"
+          }
+        },
+        {
+          "id": "EVD-5228",
+          "kind": "log",
+          "locator": "target/i1166-logs/narrow2.log (worktree)",
+          "summary": "Implementer's run of the journey: \"account_opened_after_the_session_ended_shows_sign_in ... ok\", 3 passed 0 failed. Read from the log, not rerun (heavy UI test).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:48:03.642007354Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f5d29f6d8ff6acb7ba2c7184290d5bcc92261dac05907a7769514854a6c41e2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts every element; passes per narrow2.log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5227",
+            "EVD-5228"
+          ],
+          "recorded_at": "2026-11-29T13:48:19.332931945Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d1d12cc23930c6e8406a89e54584a1f0c4cd847760fb0d1ab156b4a575a5e71"
+          }
+        }
+      ],
       "created_at": "2026-11-29T13:43:53.434677420Z",
-      "updated_at": "2026-11-29T13:43:53.434677420Z",
+      "updated_at": "2026-11-29T13:48:19.332931945Z",
       "seal": {
         "by": "server",
-        "mac": "673242721d4a4314df593116bac3f256f084eebaf09df5350f83cf63b8fe6bd8"
+        "mac": "4849a4ecdd9ab3cfbd4e5b838d134546605003a50744f497a13380ae49d75a23"
       }
     },
     {
@@ -262887,13 +263009,63 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-5229",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/read.rs:1372-1399",
+          "summary": "Journey signs in as the fixture owner, loads home, checks the online \"By me\" baseline lists \"imported 6 pages\", goes offline, clicks #tab-me and waits #account-offline (asserts #account-user absent), clicks #tab-home in the same page, toggles all then mine, waits for \"imported 6 pages\" in #recent and asserts #recent-empty absent. home.js:106 derives \"me\" from ctx.state.session?.user, so this exercises the stored session. Matches the claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/read.rs",
+              "lines": {
+                "start": 1372,
+                "end": 1399
+              },
+              "commit": "8d5981ded4cb9ce3d7fe526b4a54382180421229"
+            }
+          },
+          "recorded_at": "2026-11-29T13:48:03.836442838Z",
+          "seal": {
+            "by": "server",
+            "mac": "4715f84ee6a6841b0fb0b2f50c232d1c9252349723ea484bcea7f87ea6948bf0"
+          }
+        },
+        {
+          "id": "EVD-5230",
+          "kind": "log",
+          "locator": "target/i1166-logs/narrow2.log (worktree)",
+          "summary": "Implementer's run: \"an_offline_account_open_keeps_the_session_for_the_by_me_filter ... ok\" (3 passed, 0 failed). Read from the log, not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:48:04.062356124Z",
+          "seal": {
+            "by": "server",
+            "mac": "29cab7cf057ba3eb2c81698eb09c10942b4bf0099dd9af99ab7c77fc3b2d67c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Journey drives offline Account open then home by-me filter with an online baseline; passes per narrow2.log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5229",
+            "EVD-5230"
+          ],
+          "recorded_at": "2026-11-29T13:48:19.601942761Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ea8a8a183fc639918051a09fb4685954e67da37dff54a0dbc22b649547a31e1"
+          }
+        }
+      ],
       "created_at": "2026-11-29T13:43:53.434677420Z",
-      "updated_at": "2026-11-29T13:43:53.434677420Z",
+      "updated_at": "2026-11-29T13:48:19.601942761Z",
       "seal": {
         "by": "server",
-        "mac": "1037f4f4c0161a6caa997c73465abd96e169d1ab6203a97b52b69e411ba36084"
+        "mac": "6637a0d65f55262583a3b992a3a9b0572abb6a403c0566bacc1857d115d9ef51"
       }
     },
     {
@@ -262915,13 +263087,53 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-5231",
+          "kind": "log",
+          "locator": "target/i1166-logs/mutation-401.log; target/i1166-logs/mutation-clear-session.log (worktree)",
+          "summary": "Both logs show the test compiled and ran (Finished, \"running 1 test\"), then FAILED at harness.rs:497 on a wait timeout: mutation-401 \"timed out waiting for #signed-out-signin\" (the signed-out journey); mutation-clear-session \"timed out waiting for #recent containing \\\"imported 6 pages\\\"\" (the by-me journey, after going home). Not compile errors. The mutation diffs themselves are not in the logs, so what was edited rests on the implementer's account; failure mode is consistent with the stated mutations.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:48:04.294975544Z",
+          "seal": {
+            "by": "server",
+            "mac": "61e5fd11a7cba815f26a3396bb9c1d45b034f769ca15c728e3ad7bfa12aa4485"
+          }
+        },
+        {
+          "id": "EVD-5232",
+          "kind": "analysis",
+          "locator": "git diff --name-only origin/main..HEAD",
+          "summary": "Diff touches no src/ file, so main.js is unchanged at head (the mutations were reverted); narrow2.log shows both journeys green on the real code.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:48:04.507245720Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b54f2689c283c2e63099df8c808145f19806f9b34ce6a6ab8cabc44953dc937"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mutation logs fail on wait timeouts for the expected elements, not compile errors; src unchanged at head. Caveat: the mutation edits are not captured in the logs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5231",
+            "EVD-5232"
+          ],
+          "recorded_at": "2026-11-29T13:48:19.866168723Z",
+          "seal": {
+            "by": "server",
+            "mac": "04fb2210e8dcae548fffc3205d26afcb8c0541dac561077cdbc4a71225911d0c"
+          }
+        }
+      ],
       "created_at": "2026-11-29T13:43:53.434677420Z",
-      "updated_at": "2026-11-29T13:43:53.434677420Z",
+      "updated_at": "2026-11-29T13:48:19.866168723Z",
       "seal": {
         "by": "server",
-        "mac": "df54452c9dfa3fdfcdacd351db6155f91f48913bc10cba7960b09976d596268a"
+        "mac": "ce19dea10f09c69a6bae39126c0e241025eab89e33f8087037683d0b42f1f144"
       }
     },
     {
@@ -262942,13 +263154,40 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-5233",
+          "kind": "inspection",
+          "locator": "git diff --name-only origin/main..HEAD",
+          "summary": "Output is exactly three paths: changelog/20261129T134034Z-issue-1166-reader-account-journeys.md, claims.json, tests/ui_e2e/read.rs. git diff --stat -- src is empty.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:48:04.735720459Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffe343d9eb14cb436ebb41cb58e26eed3b9e60e9b9e85b70f615491369aa490e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --name-only lists exactly the three stated paths.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5233"
+          ],
+          "recorded_at": "2026-11-29T13:48:20.112012291Z",
+          "seal": {
+            "by": "server",
+            "mac": "0946cae2b1bdbdda04117964873b10b8f898f91ceb9434b59174cb101c266e4f"
+          }
+        }
+      ],
       "created_at": "2026-11-29T13:43:53.434677420Z",
-      "updated_at": "2026-11-29T13:43:53.434677420Z",
+      "updated_at": "2026-11-29T13:48:20.112012291Z",
       "seal": {
         "by": "server",
-        "mac": "e6ec513cb5b695cccb24b2c22b19186d9a3878ebb7c7a608ed2b8266183101f9"
+        "mac": "853134c25e7634c7a3d2617ef56f3907fa2edc2a2175a404468ff2f4cbe4f128"
       }
     }
   ]

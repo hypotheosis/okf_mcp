@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3127,
+  "next_claim_seq": 3131,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "822959646b4260a0f74cea3b5795b77dc290d5b8d8d7d3e70af3b7bda11dc3d4"
+    "mac": "d7596fda76827a840540da98c0e6bfec1dfb56142dde1be86165b0dbf230adb5"
   },
-  "next_evidence_seq": 5423,
+  "next_evidence_seq": 5428,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "96d8c4cb7a2513193a89fe058fd9ddf213f12a7f31e699f09d32aaed076ffa09"
+    "mac": "2460215909ec98fec64a69ce0333ce37375c2290637c524d0991a788df783b2b"
   },
   "claims": [
     {
@@ -272127,6 +272127,275 @@
       "seal": {
         "by": "server",
         "mac": "2f2bae9a5bfeef51006299bbee2d8076a72ed032287663b0f01e9d49107149b8"
+      }
+    },
+    {
+      "id": "CLM-3127",
+      "statement": "A team owner reading the audit log never sees the before and after catalog lists of key.catalogs_changed, key.catalog_granted or key.catalog_ungranted entries, on the listing or the export, because those keys are in OWNER_REDACTED.",
+      "kind": "security",
+      "level": "component",
+      "verification_method": "test",
+      "source": "Brooke review 6104271328 on PR 1268",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/audit.rs",
+        "src/store/oauth/grant_edit_tests.rs"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5423",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:2166-2181 (OWNER_REDACTED), :2905-2916 (into_record), :2331, :2642 (export_lines calls list)",
+          "summary": "OWNER_REDACTED has before and after for key.catalogs_changed, key.catalog_granted and key.catalog_ungranted. into_record removes those keys from details when the viewer is an owner. The listing and the export share that path: export_lines calls list, and list maps rows through into_record(scope.owner).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 2166,
+                "end": 2181
+              },
+              "commit": "63b6dcfa3cd4bfc5cff20876d8f84a0a4120aa2e"
+            }
+          },
+          "recorded_at": "2026-11-29T19:00:44.764750243Z",
+          "seal": {
+            "by": "server",
+            "mac": "860cf01cc73b7e1aa15d1d375e6bfe50ca37a935c16671932ef184dc54d8976f"
+          }
+        },
+        {
+          "id": "EVD-5424",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- snapshots_for_owners (2 passed); target/i267-logs/audit-snapshots_for_owners.log",
+          "summary": "Both tests passed on my run at 63b6dcfa. For each of two unrelated owner teams the listing and the export (parsed JSON lines) are serialized and must contain no 'before', 'after', 'beta-secret' or 'main' text, while the entry itself is still listed. Covers all three actions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit_tests.rs",
+              "lines": {
+                "start": 842,
+                "end": 928
+              },
+              "commit": "63b6dcfa3cd4bfc5cff20876d8f84a0a4120aa2e"
+            }
+          },
+          "recorded_at": "2026-11-29T19:00:44.946253515Z",
+          "seal": {
+            "by": "server",
+            "mac": "dae5b813dbba1cdccbebd9e0fde399c3510e92bdc12ec1b4586dc65a80253954"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code redacts the keys for owners on the shared list path, and passing tests check listing and export for two owner teams.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5423",
+            "EVD-5424"
+          ],
+          "recorded_at": "2026-11-29T19:00:52.936665445Z",
+          "seal": {
+            "by": "server",
+            "mac": "708eae5a958f006cc47601d570861c6a40623ecfe08988a09a4d99135bf9ed50"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:00:05.167898965Z",
+      "updated_at": "2026-11-29T19:00:52.936665445Z",
+      "seal": {
+        "by": "server",
+        "mac": "63fd7836418d6c16059a649610ec3597087e2d97e93036444c9c454f97b2958b"
+      }
+    },
+    {
+      "id": "CLM-3128",
+      "statement": "An every-catalog admin still sees the full before and after lists of those entries on the listing and the export.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source": "Brooke review 6104271328 on PR 1268",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/audit.rs",
+        "src/store/oauth/grant_edit_tests.rs"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5425",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- snapshots_for_owners (2 passed): grant_edit_tests.rs:843 and :888",
+          "summary": "With Viewer::Admin the self-service entry's details before equals [beta-secret read, main read] and after equals [main read], on both the listing and the export. For the admin grant and ungrant entries, before is an array in the listing and after is an array in the export. Redaction applies only when scope.owner is true (Viewer::Owner), so admin and CLI views keep the lists. The tests do not run the CLI viewer and do not compare full contents for the admin grant and ungrant entries.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit_tests.rs",
+              "lines": {
+                "start": 842,
+                "end": 928
+              },
+              "commit": "63b6dcfa3cd4bfc5cff20876d8f84a0a4120aa2e"
+            }
+          },
+          "recorded_at": "2026-11-29T19:00:45.133951745Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bbdc6dfc21f98d92164995007876a2da8896db37a851aca0299494441b63e7f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Admin listing and export keep the exact lists in the self-service test and arrays in the admin grant/ungrant test; redaction applies only for owners (into_record, scope.owner).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5425"
+          ],
+          "recorded_at": "2026-11-29T19:01:02.055746387Z",
+          "seal": {
+            "by": "server",
+            "mac": "75dd38ecb9bca180a9accacbfbe6812077e2ee5eae3d0672116f210ba07f223c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:00:05.167898965Z",
+      "updated_at": "2026-11-29T19:01:02.055746387Z",
+      "seal": {
+        "by": "server",
+        "mac": "b0eb505516d23bfd58df03aeb7d099cea2a03aa4564fb249d5176f8bcbb1d95e"
+      }
+    },
+    {
+      "id": "CLM-3129",
+      "statement": "Regression tests with catalogs owned by two unrelated teams cover the self-service edit entry and the admin grant and ungrant entries for each owner and an admin, and fail when the OWNER_REDACTED rules are removed.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "Brooke review 6104271328 on PR 1268",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/oauth/grant_edit_tests.rs"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5426",
+          "kind": "test",
+          "locator": "grant_edit_tests.rs mod snapshots_for_owners (:731-928); target/i267-logs/mut-redaction.log",
+          "summary": "two_teams() makes catalogs main (TEST_TEAM) and beta-secret (beta). The tests cover the self-service entry for both owners and an admin, and the admin grant and ungrant entries for the beta owner and an admin. The mutation log shows both tests FAILED with the OWNER_REDACTED rules removed (output shows the entry leaking details; 0 passed, 2 failed). I did not rerun the mutation, since I may not edit source. Gap: the admin grant/ungrant entries are checked for the beta owner only, because the entry is scoped to the changed catalog's team.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit_tests.rs",
+              "lines": {
+                "start": 731,
+                "end": 928
+              },
+              "commit": "63b6dcfa3cd4bfc5cff20876d8f84a0a4120aa2e"
+            }
+          },
+          "recorded_at": "2026-11-29T19:00:45.326751138Z",
+          "seal": {
+            "by": "server",
+            "mac": "7562ae67b8dc2be0093fbcee47ce4b9a7b852d906338a2065693e9ea9075aece"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two-team fixtures cover all three entries for owners and an admin; the author's mutation log shows both tests fail without the rules.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5426"
+          ],
+          "recorded_at": "2026-11-29T19:00:53.193513502Z",
+          "seal": {
+            "by": "server",
+            "mac": "5508df5a38b669f28a39ddc95f4034f13bcf884ba5af5b2ff6f1a8b60ff175d7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:00:05.167898965Z",
+      "updated_at": "2026-11-29T19:00:53.193513502Z",
+      "seal": {
+        "by": "server",
+        "mac": "156bdd090ee149993979fae4075bccc0fff849736c58b7a88fd313cbd1df7e55"
+      }
+    },
+    {
+      "id": "CLM-3130",
+      "statement": "docs/operations.md says team owners do not see the before and after lists of the catalog edit audit entries while admins and the CLI do.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "Brooke review 6104271328 on PR 1268",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5427",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2756, :2757, :4647-4655; changelog entry",
+          "summary": "Lines 2756 and 2757 say team owners do not see before and after; the owner-view section (~4650) says they leave details and that an every-catalog admin and the CLI still read them, and that the export is the same view. The changelog has a matching Review fix line.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2756,
+                "end": 2757
+              },
+              "commit": "63b6dcfa3cd4bfc5cff20876d8f84a0a4120aa2e"
+            }
+          },
+          "recorded_at": "2026-11-29T19:00:45.513692554Z",
+          "seal": {
+            "by": "server",
+            "mac": "8862f753e9dee304f9dc0c4df72f6550447b1eb80c57ec56cb11ede445658471"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The docs state the owner redaction and the admin and CLI exception.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5427"
+          ],
+          "recorded_at": "2026-11-29T19:00:53.362559706Z",
+          "seal": {
+            "by": "server",
+            "mac": "93a8bb126eb382b9a8c179e86ad0c66688bbb8407ec77644ccf19ca53f37772a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:00:05.167898965Z",
+      "updated_at": "2026-11-29T19:00:53.362559706Z",
+      "seal": {
+        "by": "server",
+        "mac": "e27ddf289d822de7a2ad43d6b0b07105e0ea845a5df01ea94afe5adbddadd0bd"
       }
     }
   ]

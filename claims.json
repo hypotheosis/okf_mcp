@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3210,
+  "next_claim_seq": 3227,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "3e9fd5b9464f88cb41d103ec28959e6c31bd1d14562f4ee4e63e85c17c2667aa"
+    "mac": "1da8c906fac9cd44721a1e99345eff6ee7bebebe94a786bcc875cd7f9d0dad8e"
   },
-  "next_evidence_seq": 5537,
+  "next_evidence_seq": 5554,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "80f795cb6f31c297bde1b9791119bfb71fd495c50faf7b1c64f0d67b07e2b642"
+    "mac": "b2bd23fd3ade0e41be1d136fc744abb31fd111ae9d8ec6d095b13d6fdec5787a"
   },
   "claims": [
     {
@@ -213748,7 +213748,9 @@
         "from-issue:1186"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Point-in-time claim from #1186 (\"exactly\" five targets) made stale by #909, which adds the redis_acl_startup target; replaced by a new claim.",
+        "retired_at": "2026-11-29T22:16:41.385729124Z"
       },
       "evidence": [
         {
@@ -213772,6 +213774,28 @@
             "by": "server",
             "mac": "6e45aacdfc6d05eecd458938056a5aa7a5a9a729e79ed6239f9389c1ddc8c4c1"
           }
+        },
+        {
+          "id": "EVD-5550",
+          "kind": "inspection",
+          "locator": "Cargo.toml:32-34",
+          "summary": "At head Cargo.toml declares a further [[test]] redis_acl_startup, so the integration-test targets are it, telemetry_install, telemetry_sdk_disabled, cimd_no_proxy, redis_acl_startup and snapshot_weight, not 'exactly' the five the claim lists.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "Cargo.toml",
+              "lines": {
+                "start": 32,
+                "end": 34
+              },
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:15:48.108514484Z",
+          "seal": {
+            "by": "server",
+            "mac": "5648121fbb1724e844db0f1b97ba1db866f7cb79ec7caf6da802e0fdc3a4471a"
+          }
         }
       ],
       "verdicts": [
@@ -213787,13 +213811,26 @@
             "by": "server",
             "mac": "d49975fcb8cab8c1dee2391c5eab223aa3b068875ceea4b157994636fc82bb66"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "This diff added a sixth integration-test target, so 'exactly' the listed targets no longer holds. Fix: retire this claim and add one that lists the targets including redis_acl_startup (it, telemetry_install, telemetry_sdk_disabled, cimd_no_proxy, redis_acl_startup, snapshot_weight), or state it without 'exactly'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5550"
+          ],
+          "recorded_at": "2026-11-29T22:15:54.259940807Z",
+          "seal": {
+            "by": "server",
+            "mac": "78481f0425c97327da362302076b9c152b902022f5f79d0d355244aea28b437d"
+          }
         }
       ],
       "created_at": "2026-11-28T01:24:30.592263032Z",
-      "updated_at": "2026-11-28T01:24:57.277563025Z",
+      "updated_at": "2026-11-29T22:16:41.385729124Z",
       "seal": {
         "by": "server",
-        "mac": "71f755af187bbe7cbd4f3b64769c988cabb3b982d53f86804f039bfc2a2956ad"
+        "mac": "00a109f0b2fdf9f6335f834d0b30fbb372f042a3241eeb66b298c6ee32703dd5"
       }
     },
     {
@@ -213815,7 +213852,9 @@
         "from-issue:1186"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Point-in-time nextest suite counts from #1186 made stale by #909, which adds the redis_acl_startup suite; replaced by a new claim.",
+        "retired_at": "2026-11-29T22:16:41.553293347Z"
       },
       "evidence": [
         {
@@ -213828,6 +213867,18 @@
           "seal": {
             "by": "server",
             "mac": "f1c4c8e2b56ded213767ff783badbe0cd22499e6238e0f2165b9972207f217c5"
+          }
+        },
+        {
+          "id": "EVD-5551",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test redis_acl_startup --jobs 4",
+          "summary": "The new redis_acl_startup binary runs support::redis::tests::random_prefixes_have_the_documented_shape_and_never_repeat (2 tests ran), so that test now appears in four integration suites, not exactly three, and nextest lists a sixth suite.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-29T22:15:48.281754896Z",
+          "seal": {
+            "by": "server",
+            "mac": "0015d14b26cae19b08c9d1bc8f326f6a77f9374a307ff7c5235d1aff49f3a39f"
           }
         }
       ],
@@ -213844,13 +213895,26 @@
             "by": "server",
             "mac": "650d0442414427256022d72f9e55424249b7d55089fa895926b22f0aecfa5e18"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The new binary adds a suite and a fourth copy of the support random-prefix test, falsifying the suite list and the 'exactly three' count. Fix: retire this claim and re-state it with the redis_acl_startup suite (the support test then appears in four suites) after rerunning cargo nextest list.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5551"
+          ],
+          "recorded_at": "2026-11-29T22:15:54.427195581Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e5dbc2985fe8132dead1fe2ac68627cc56a850e8e91008c60ed1a0d6b373b42"
+          }
         }
       ],
       "created_at": "2026-11-28T01:24:30.592263032Z",
-      "updated_at": "2026-11-28T01:24:57.489511712Z",
+      "updated_at": "2026-11-29T22:16:41.553293347Z",
       "seal": {
         "by": "server",
-        "mac": "8200673555916852b3431f7b386a3b07e4a2f33a434345502525e4c97029dbd0"
+        "mac": "fff38a8c7303e86af5d26ce9de274f28e0c2758547378e1e276a73210da7c883"
       }
     },
     {
@@ -278341,6 +278405,1067 @@
       "seal": {
         "by": "server",
         "mac": "b3d9b6078b7f66217da37d61b20733c93c54551ac5ea46e93d7d7b5786735841"
+      }
+    },
+    {
+      "id": "CLM-3210",
+      "statement": "The change delivers issue #909: an end-to-end test of the start-up Redis ACL check, with changelog entry.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "GitHub issue #909",
+      "derived_from": [],
+      "artifacts": [
+        "tests/redis_acl_startup.rs"
+      ],
+      "tags": [
+        "from-issue:909"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5549",
+          "kind": "analysis",
+          "locator": "children of CLM-3210",
+          "summary": "The five issue requirements (ACL reuse, degraded start-up with 200, logged error, grant then shared, no sleeps) and the changelog are each supported, and the test passes on head. Two PR-body gate-result claims remain not_enough_info because their logs were unavailable; they are not issue requirements.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T22:15:15.021426506Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a4d358f6e6b09beee934cf131905278cd3ab10b4477502f20b0ca63cb9576ce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All issue requirements are supported by tests and inspection.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5549"
+          ],
+          "recorded_at": "2026-11-29T22:15:21.363870273Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e85eaafa85fa8863215f9fcf934739f35db9e86eaa6bd14428af9160edc8a89"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:21.363870273Z",
+      "seal": {
+        "by": "server",
+        "mac": "831a063ff0e742a93f2955fbd875b59f079d8648b4b9d87ae37bc8c4952977a1"
+      }
+    },
+    {
+      "id": "CLM-3211",
+      "statement": "The integration test creates a Redis user with TestRedis::url_for_user using the PRODUCTION_ACL constant (the production ACL string, without +time) rather than a copied string.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #909 requirement 1",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "tests/redis_acl_startup.rs",
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:909"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5537",
+          "kind": "inspection",
+          "locator": "tests/redis_acl_startup.rs:72; tests/support/redis.rs:30-35",
+          "summary": "Test calls redis.url_for_user(PRODUCTION_ACL), importing the constant (line 24) defined once in tests/support/redis.rs; the string has no +time. git grep finds only that one copy of the ACL string in .rs files.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/redis_acl_startup.rs",
+              "lines": {
+                "start": 72,
+                "end": 72
+              },
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:37.912160967Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa6b2090469b5e66b3dfae32a3ca5380fe793e1d303760685ff53a2f26e15911"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Single shared constant used at the call site.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5537"
+          ],
+          "recorded_at": "2026-11-29T22:15:12.676508574Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e6a44fe07874e48e9fcc76028c66127b976483750d1d3478ce955182dd7698c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:12.676508574Z",
+      "seal": {
+        "by": "server",
+        "mac": "8117dcb1a766f70bbe7fecdad6895a1762c0838d6ad62f37ba503f8dad90ac5b"
+      }
+    },
+    {
+      "id": "CLM-3212",
+      "statement": "The test loads the app via App::load_with_metrics (which calls shared::limits::check) with that [redis] user and asserts /healthz returns HTTP 200 with \"rate_limits\" equal to \"degraded\".",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #909 requirement 2",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "tests/redis_acl_startup.rs",
+        "src/app.rs"
+      ],
+      "tags": [
+        "from-issue:909"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5538",
+          "kind": "inspection",
+          "locator": "tests/redis_acl_startup.rs:96-103,120-123; src/app.rs:285",
+          "summary": "Test calls App::load_with_metrics, which at src/app.rs:285 calls shared::limits::check; asserts status 200 and body[\\\"rate_limits\\\"] == \\\"degraded\\\". The test passed on the head commit (see CLM-3217).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/redis_acl_startup.rs",
+              "lines": {
+                "start": 96,
+                "end": 123
+              },
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:38.084149555Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b4b11e31b2bd5dba4a79a68e2add385378f6d14760b22bd51c2f84dfb920ff6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read and the test passed on head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5538"
+          ],
+          "recorded_at": "2026-11-29T22:15:12.846344563Z",
+          "seal": {
+            "by": "server",
+            "mac": "5374108100a1cad3c1331b1347c8490e25ba1357a7851bcd9857c358611988c1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:12.846344563Z",
+      "seal": {
+        "by": "server",
+        "mac": "fe0fb477f6488a8a824b63297d46b09a0ec873d3467686c88240e08382063395"
+      }
+    },
+    {
+      "id": "CLM-3213",
+      "statement": "The test asserts the start-up error (the shared rate limiter's script cannot run on Redis) is logged during the load.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #909 requirement 2",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "tests/redis_acl_startup.rs",
+        "src/shared/limits.rs"
+      ],
+      "tags": [
+        "from-issue:909"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5539",
+          "kind": "inspection",
+          "locator": "tests/redis_acl_startup.rs:87-111; src/shared/limits.rs:236-240",
+          "summary": "Thread-local capture subscriber is set around the load; the assertion checks the captured text contains the exact message that check() emits via split_event!(error, ...) at limits.rs:236-240. Test passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/redis_acl_startup.rs",
+              "lines": {
+                "start": 87,
+                "end": 111
+              },
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:38.255742641Z",
+          "seal": {
+            "by": "server",
+            "mac": "f659af1418a53e7241141c03d5d2c60a8ef7ffdab03ceb7cf5f8e75438ea3f28"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log capture assertion matches the message emitted by check(); test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5539"
+          ],
+          "recorded_at": "2026-11-29T22:15:13.014137674Z",
+          "seal": {
+            "by": "server",
+            "mac": "43700518d7d879cd1ad4564bf2d920e9c48f68dfa6dbf2edf0b564a262adcd17"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:13.014137674Z",
+      "seal": {
+        "by": "server",
+        "mac": "cc86458e889c49b657d95476a3c3a23b3bab30d27140a503808301279f68fda1"
+      }
+    },
+    {
+      "id": "CLM-3214",
+      "statement": "The test grants +time to the user, makes a request through a shared rate limiter (POST /signin/forgot), and asserts /healthz then reports \"rate_limits\": \"shared\".",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #909 requirement 3",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "tests/redis_acl_startup.rs"
+      ],
+      "tags": [
+        "from-issue:909"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5540",
+          "kind": "inspection",
+          "locator": "tests/redis_acl_startup.rs:125-143; tests/support/redis.rs grant()",
+          "summary": "redis.grant(&user_url, \\\"+time\\\") then POST /signin/forgot (route at src/http/signin.rs:121), asserts not 429, then /healthz 200 and rate_limits == \\\"shared\\\". Test passed, so the flag really flipped.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/redis_acl_startup.rs",
+              "lines": {
+                "start": 125,
+                "end": 143
+              },
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:38.429669497Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac079cef5e44a85031fd4f89f231f1362e5eb605d684030ba778f76de7ead2b2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Grant, limiter request and final shared assertion all present; test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5540"
+          ],
+          "recorded_at": "2026-11-29T22:15:13.181053061Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1e49222aefa7934fe8ec3bb5695779cfb0db2d3a57eb49594d3c51ea8074300"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:13.181053061Z",
+      "seal": {
+        "by": "server",
+        "mac": "126b7214a2885c1272e6793721f55c523fc63c52919c6e6856391736569f524a"
+      }
+    },
+    {
+      "id": "CLM-3215",
+      "statement": "The new test uses no sleeps as synchronisation.",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #909 requirement 4",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "tests/redis_acl_startup.rs"
+      ],
+      "tags": [
+        "from-issue:909"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5541",
+          "kind": "inspection",
+          "locator": "git grep -inE 'sleep|timeout|interval' tests/redis_acl_startup.rs (0 hits)",
+          "summary": "No sleep in the test file; ordering is by awaiting the load, the grant, and the request before the next /healthz.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "sleep|tokio::time|std::thread::park",
+              "case_insensitive": true,
+              "scope": [
+                "tests/redis_acl_startup.rs"
+              ],
+              "hits": 0,
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:38.603475072Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c63834b6c6fe4474212631b42c638718129f9f2dff52b88f0efe1ee24dda3f2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search for sleeps in the file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5541"
+          ],
+          "recorded_at": "2026-11-29T22:15:13.348124389Z",
+          "seal": {
+            "by": "server",
+            "mac": "67bbdedbdac8007b8834bd62c56ea6e7859fa9497615a8fa33487e5b76385012"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:13.348124389Z",
+      "seal": {
+        "by": "server",
+        "mac": "d56a51444d632be83eeea20432d7550d2b8f124b5ec8e274b1e3ab21ea58eeb6"
+      }
+    },
+    {
+      "id": "CLM-3216",
+      "statement": "A timestamped changelog markdown file for issue 909 exists under changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #909 requirement 5 / repo convention (.claude/CLAUDE.md)",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "changelog/20261129T215300Z-issue-909-redis-acl-startup-test.md"
+      ],
+      "tags": [
+        "from-issue:909"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5542",
+          "kind": "inspection",
+          "locator": "changelog/20261129T215300Z-issue-909-redis-acl-startup-test.md",
+          "summary": "File exists, added by the change commit, named with a UTC timestamp like its siblings (e.g. 20261129T213000Z-issue-891-...), describing cause, change and checks.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T215300Z-issue-909-redis-acl-startup-test.md",
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:38.777224536Z",
+          "seal": {
+            "by": "server",
+            "mac": "1714db55415b7384dc29c81535d44570046e13d189deadbd940d9db59479b361"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File present with the repo's timestamped naming.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5542"
+          ],
+          "recorded_at": "2026-11-29T22:15:13.514397203Z",
+          "seal": {
+            "by": "server",
+            "mac": "7704a2ee480bb88c9cb9876e23692c5874b811c132545366cc2950b32cc97ffe"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:13.514397203Z",
+      "seal": {
+        "by": "server",
+        "mac": "8afc5b4dce5b256a7d16abfbe47112f63b2913c1e6cfc099ce83325750a8e32c"
+      }
+    },
+    {
+      "id": "CLM-3217",
+      "statement": "The new test passes when run with tools/agentic/gate.sh narrow --test redis_acl_startup --jobs 4 on the head commit.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Audit rerun",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "tests/redis_acl_startup.rs"
+      ],
+      "tags": [
+        "from-issue:909"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5543",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test redis_acl_startup --jobs 4",
+          "summary": "Ran in the scratch copy at e97d1cfa: 2 passed; 0 failed (the new test and support::redis::tests::random_prefixes...); gate exit 0.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T22:14:38.946253452Z",
+          "seal": {
+            "by": "server",
+            "mac": "99fb72d2432145afa207ce336824fe1215223c11e787ac3765187c19a73c9e36"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran the narrow gate: 2 passed, exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5543"
+          ],
+          "recorded_at": "2026-11-29T22:15:13.680822328Z",
+          "seal": {
+            "by": "server",
+            "mac": "16752f28d2736129b11d6e6a82d253e177300c031c584cc7958acc8b06ce0ac0"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:13.680822328Z",
+      "seal": {
+        "by": "server",
+        "mac": "c9a839299864bf397ff89dff6051d97a18dc5a8c450f9b6a4a8f4e7dc81753f1"
+      }
+    },
+    {
+      "id": "CLM-3218",
+      "statement": "PR body: \"`tools/agentic/gate.sh fmt`, `lint`, `test`, `dylint` (`Checking okf_mcp` in the log), `build-release`: all exit 0.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body, Validation section",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:909",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Gate results come from logs the auditor does not have; only the narrow gate was permitted to be run. Fix: the author reruns tools/agentic/gate.sh fmt, lint, test, dylint and build-release on the final head and pastes each exit status.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T22:15:13.848160897Z",
+          "seal": {
+            "by": "server",
+            "mac": "248024f57c58aea74450641c6fd1ddd3ca6b563b18b17a9f44f171f76dc9b40e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:13.848160897Z",
+      "seal": {
+        "by": "server",
+        "mac": "b2fafa0fed3dfc099fffd811c39157c272bf5154429914e301557bcf4902850d"
+      }
+    },
+    {
+      "id": "CLM-3219",
+      "statement": "PR body: \"`gate.sh test`: 3991 tests run, 3991 passed, 20 skipped; no FLAKY lines; doctests 30 passed.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body, Validation section",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:909",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Full-suite counts (3991/20/30) come from a log the auditor does not have, and the full gate was not permitted. Fix: the author attaches the gate.sh test summary lines for the final head commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T22:15:14.015367295Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6522c569a91a076e4d2fb9c7839859f8601655309e06b19d6b17af3a1f001f5"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:14.015367295Z",
+      "seal": {
+        "by": "server",
+        "mac": "f1b4ee0e0d07b1fc39d4f8169ae8542a9c17932f715f74d7c1a5e952dd766ae2"
+      }
+    },
+    {
+      "id": "CLM-3220",
+      "statement": "PR body: \"`src/` changed only inside the `#[cfg(test)]` module of `src/shared/limits.rs`.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body, Validation section",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "src/shared/limits.rs"
+      ],
+      "tags": [
+        "from-issue:909",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5544",
+          "kind": "inspection",
+          "locator": "git diff main-base..HEAD -- src",
+          "summary": "Only src/shared/limits.rs changed in src/: the import hunk at line 372 and the removed const at ~654, both inside `mod tests` (opened after #[cfg(test)] at line 369).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/shared/limits.rs",
+              "lines": {
+                "start": 369,
+                "end": 373
+              },
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:39.118644732Z",
+          "seal": {
+            "by": "server",
+            "mac": "53d4385e1c4ec5d96c5a761486a0fe423477c53cc076dbbf3d49158ee2be9f80"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff of src/ touches only test-module lines.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5544"
+          ],
+          "recorded_at": "2026-11-29T22:15:14.182292802Z",
+          "seal": {
+            "by": "server",
+            "mac": "d42cc31ec74f4f7e18efc0e57017e3401e3d0aa20d3641e26785ab29fe7327f9"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:14.182292802Z",
+      "seal": {
+        "by": "server",
+        "mac": "284a8c7e05d87fb3012c2f568db47537dc21eba7566b713faaab79ef70650fd8"
+      }
+    },
+    {
+      "id": "CLM-3221",
+      "statement": "PR body: PRODUCTION_ACL was moved to tests/support/redis.rs from the src/shared/limits.rs test module so there is one copy and both use it.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body, Changes section",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs",
+        "src/shared/limits.rs"
+      ],
+      "tags": [
+        "from-issue:909",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5545",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:30-35; src/shared/limits.rs:372,668,697",
+          "summary": "The constant is defined once (git grep of the ACL string in *.rs finds only tests/support/redis.rs); limits.rs tests import it (line 372, used at 668 and 697) and the new test imports it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 30,
+                "end": 35
+              },
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:39.292319986Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c7cda36a3b61c133ff180eba318a61dcb34a2226f515030a921fc649f041d14"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One definition, three users.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5545"
+          ],
+          "recorded_at": "2026-11-29T22:15:14.351720910Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7602812411d376f6e238d60b832685c888f08e49f4a2afb4a7306786acafb7c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:14.351720910Z",
+      "seal": {
+        "by": "server",
+        "mac": "5af703188d4efcfa1d18ec7ee6a160a6ae16716d1c7d0eba215b17432a25b4a1"
+      }
+    },
+    {
+      "id": "CLM-3222",
+      "statement": "PR body: README.md and tests/it.rs name the new redis_acl_startup binary beside the other separate binaries.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Changes section",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "README.md",
+        "tests/it.rs"
+      ],
+      "tags": [
+        "from-issue:909",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5546",
+          "kind": "inspection",
+          "locator": "README.md:771-772; tests/it.rs:7-12; Cargo.toml [[test]] redis_acl_startup",
+          "summary": "README lists redis_acl_startup as the fourth own-binary test and tests/it.rs names it in the module doc; Cargo.toml registers the target. Cosmetic: the it.rs doc line 10 now runs long (over 100 columns) after the edit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 771,
+                "end": 772
+              },
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:39.468934912Z",
+          "seal": {
+            "by": "server",
+            "mac": "d18f5307b2698d7b1d3cf880a9a82baea721c28d919520dcec06f2a5fb83490e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both files name the binary.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5546"
+          ],
+          "recorded_at": "2026-11-29T22:15:14.519325899Z",
+          "seal": {
+            "by": "server",
+            "mac": "301449b19ca66b6d8e64383d38a54fb4a271497946a64a1770ee41b24b8391f9"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:14.519325899Z",
+      "seal": {
+        "by": "server",
+        "mac": "ef721a52a273e1c8fd4e435b869f9382d4a15876350c8dfcc96f8f20258f1a05"
+      }
+    },
+    {
+      "id": "CLM-3223",
+      "statement": "PR body: commenting out `shared::limits::check(&redis).await` in `App::load_with_metrics` makes the new test fail on the logged-error assertion.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body, Mutation checks",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "src/app.rs",
+        "tests/redis_acl_startup.rs"
+      ],
+      "tags": [
+        "from-issue:909",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5547",
+          "kind": "analysis",
+          "locator": "src/app.rs:285; tests/redis_acl_startup.rs:106-111",
+          "summary": "Line 285 is the sole call of shared::limits::check in src (git grep). Without it nothing logs the message (emitted only in check, limits.rs:236) and the first assertion after the load (line 106) fails, before the healthz assertions. Reasoned, not rerun.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 285,
+                "end": 285
+              },
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:39.644033473Z",
+          "seal": {
+            "by": "server",
+            "mac": "788c6d2b6505e2e55c8a4e70fda18d9235a2f9667d535cc41aa031411cd61727"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By code reasoning the log assertion is first to fail without the check call (not rerun).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5547"
+          ],
+          "recorded_at": "2026-11-29T22:15:14.686883589Z",
+          "seal": {
+            "by": "server",
+            "mac": "01f1aa0ba8fed9a2a8ea68466212a7144eeb613dcdeb173b0d070c77df856b6b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:14.686883589Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a2f5e733aa799c52a7f45ddcf5c76cb8c4c67155ace101b586583f332d21a41"
+      }
+    },
+    {
+      "id": "CLM-3224",
+      "statement": "PR body: commenting out `set_limits_degraded(false)` in the limiter's success path makes the new test fail on the final \"shared\" assertion (/healthz still \"degraded\").",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body, Mutation checks",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "src/shared/limits.rs",
+        "tests/redis_acl_startup.rs"
+      ],
+      "tags": [
+        "from-issue:909",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5548",
+          "kind": "analysis",
+          "locator": "src/shared/limits.rs:183; tests/redis_acl_startup.rs:143",
+          "summary": "set_limits_degraded(false) occurs only at limits.rs:183 (take_or success) and :229 (check success, which fails here at start-up). With line 183 removed, the flag stays true after the successful forgot request, so /healthz says \\\"degraded\\\" and line 143 fails. Earlier assertions are unaffected. Reasoned, not rerun.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/shared/limits.rs",
+              "lines": {
+                "start": 181,
+                "end": 184
+              },
+              "commit": "e97d1cfa5fc9976eccfca6cf0ac3c73cd029d32a"
+            }
+          },
+          "recorded_at": "2026-11-29T22:14:39.816116101Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2ceed21d9c1bf0554f37a5c651dced6f708932ae2833a85fd6c2191de929bff"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By code reasoning the final shared assertion fails with the flag left degraded (not rerun).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5548"
+          ],
+          "recorded_at": "2026-11-29T22:15:14.853717186Z",
+          "seal": {
+            "by": "server",
+            "mac": "cbc63db22bc29a4c0588ebaeee07ac8592660db5e6e021cb122d30612f2faeab"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:14:03.514437801Z",
+      "updated_at": "2026-11-29T22:15:14.853717186Z",
+      "seal": {
+        "by": "server",
+        "mac": "01da903b8891a7586b22fbc867dbb5aed6c5dcb8dc904eedcd611e893ba77846"
+      }
+    },
+    {
+      "id": "CLM-3225",
+      "statement": "Cargo.toml's [[test]] targets are exactly it, telemetry_install, telemetry_sdk_disabled, cimd_no_proxy, redis_acl_startup and snapshot_weight.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Replaces CLM-2397 after issue #909",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "Cargo.toml"
+      ],
+      "tags": [
+        "from-issue:909"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5552",
+          "kind": "inspection",
+          "locator": "Cargo.toml:6,14-40 at cd1ff67f",
+          "summary": "autotests = false (line 6); [[test]] entries are it (14), telemetry_install (20), telemetry_sdk_disabled (24), cimd_no_proxy (28), redis_acl_startup (32), snapshot_weight (38): six, no others.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "Cargo.toml",
+              "lines": {
+                "start": 14,
+                "end": 40
+              },
+              "commit": "cd1ff67f186ee42cdfb846581a533877fd32838f"
+            }
+          },
+          "recorded_at": "2026-11-29T22:16:52.876918711Z",
+          "seal": {
+            "by": "server",
+            "mac": "111fc2859022b4372bfde96e797a31ecc39dc152f53f5556a83c9d1b47b00b39"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Six explicit targets with autotests off.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5552"
+          ],
+          "recorded_at": "2026-11-29T22:17:00.556270267Z",
+          "seal": {
+            "by": "server",
+            "mac": "633d788c921a35f5e5578a17cdff214cbe77af85d095d732bb9c31a79b950bce"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:16:41.720943930Z",
+      "updated_at": "2026-11-29T22:17:00.556270267Z",
+      "seal": {
+        "by": "server",
+        "mac": "2323c2705f90465d09bbc00e7926af042b6e23bf986b8805275c997569f9df5b"
+      }
+    },
+    {
+      "id": "CLM-3226",
+      "statement": "The support module's test random_prefixes_have_the_documented_shape_and_never_repeat is compiled into exactly four integration-test binaries: it, snapshot_weight, telemetry_install and redis_acl_startup.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Replaces CLM-2398 after issue #909",
+      "derived_from": [
+        "CLM-3210"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs",
+        "tests/it.rs",
+        "tests/snapshot_weight.rs",
+        "tests/telemetry_install.rs",
+        "tests/redis_acl_startup.rs"
+      ],
+      "tags": [
+        "from-issue:909"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5553",
+          "kind": "analysis",
+          "locator": "git grep -n 'mod support' tests/*.rs; tests/support/mod.rs:7; tests/support/redis.rs:428-433",
+          "summary": "`mod support;` appears in exactly four files, each a [[test]] target: tests/it.rs:51, snapshot_weight.rs:19, redis_acl_startup.rs:11, telemetry_install.rs:7. support/mod.rs:7 has `pub mod redis;`, whose #[cfg(test)] mod tests holds the test at redis.rs:433. telemetry_sdk_disabled and cimd_no_proxy do not include support; tests/investigator.rs only #[path]-includes other support files. Cross-check: my earlier narrow run of redis_acl_startup executed this test (2 tests ran).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "^mod support;",
+              "scope": [
+                "tests"
+              ],
+              "hits": 4,
+              "commit": "cd1ff67f186ee42cdfb846581a533877fd32838f"
+            }
+          },
+          "recorded_at": "2026-11-29T22:16:53.058261489Z",
+          "seal": {
+            "by": "server",
+            "mac": "24eaa282ca0f05ed599148c7305eaf2f95bd706d1f7e83ce29cb4675c319be33"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exactly four test targets declare mod support; reasoned from includes plus one run (nextest list not run).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5553"
+          ],
+          "recorded_at": "2026-11-29T22:17:00.725653336Z",
+          "seal": {
+            "by": "server",
+            "mac": "002935460c5a4e949139a4920abad142a4c6afc4c31dd92a9da3ce50933122c3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T22:16:41.720943930Z",
+      "updated_at": "2026-11-29T22:17:00.725653336Z",
+      "seal": {
+        "by": "server",
+        "mac": "b8687696448935648d97a411205d083dac501551edb8cd03f40fe6694c55a904"
       }
     }
   ]

@@ -768,8 +768,8 @@ one module per former test file, so `writes::` selects `tests/writes.rs`. A
 `cargo test` filter matches a substring of the test's path, so `parity::` also
 selects the `admin_parity::` tests and `smoke::` the `ui_e2e::smoke::` ones;
 the `--ignored` commands above are not affected, because those are not
-`#[ignore]`. Three tests that set process-wide state (`telemetry_install`,
-`telemetry_sdk_disabled`, `cimd_no_proxy`) are binaries of their own:
+`#[ignore]`. Four tests that set process-wide state (`telemetry_install`,
+`telemetry_sdk_disabled`, `cimd_no_proxy`, `redis_acl_startup`) are binaries of their own:
 `cargo test --test telemetry_install`. So is `snapshot_weight`, whose counting
 `#[global_allocator]` would otherwise instrument every test in `it`:
 `cargo test --release --test snapshot_weight -- --ignored --nocapture`.

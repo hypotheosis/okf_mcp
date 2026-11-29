@@ -4,13 +4,13 @@
 //! dependency are linked once instead of 25 times and `tests/support/` is compiled once. Select a
 //! former binary with a module filter: `cargo test --test it writes::`.
 //!
-//! Three tests stay their own `[[test]]` targets in `Cargo.toml`, because they change
+//! Four tests stay their own `[[test]]` targets in `Cargo.toml`, because they change
 //! process-wide state (the global tracing subscriber, the global meter provider, environment
-//! variables): `telemetry_install`, `telemetry_sdk_disabled` and `cimd_no_proxy`. nextest runs
-//! every test in a process of its own, so they would be safe under `just test`, but plain
-//! `cargo test` runs a binary's tests as threads of one process. Run together with
-//! `telemetry_privacy` in one process, the three made six of its tests fail (issue #1186), so they
-//! keep the isolation of a process each.
+//! variables): `telemetry_install`, `telemetry_sdk_disabled`, `cimd_no_proxy` and
+//! `redis_acl_startup`. nextest runs every test in a process of its own, so they would be safe
+//! under `just test`, but plain `cargo test` runs a binary's tests as threads of one process. Run
+//! together with `telemetry_privacy` in one process, the first three made six of its tests fail
+//! (issue #1186), so they keep the isolation of a process each.
 //!
 //! `snapshot_weight` is a target of its own as well: it installs a counting `#[global_allocator]`,
 //! which as a module here would instrument every allocation of every test in this binary.

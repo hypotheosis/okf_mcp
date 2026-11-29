@@ -27,6 +27,13 @@ pub const CLUSTER_URL_VAR: &str = "TEST_REDIS_CLUSTER_URL";
 /// The variable a test's `[redis] url_env` names; [`TestRedis::env`] answers it.
 pub const URL_VAR: &str = "OKF_TEST_REDIS_URL";
 
+/// The production Redis user's access string (issue #832), plus `~*` (a user
+/// needs key access to do anything) and `&*` (channels). It has no `+time`:
+/// the rate limiter's script calls `TIME`, which no category here grants.
+/// `docs/operations.md` (Redis) is the operator-facing form.
+pub const PRODUCTION_ACL: &str = "-@all +@read +@write +@keyspace +@connection \
+    +@transaction +@scripting +@pubsub -@dangerous ~* &*";
+
 /// A key prefix no other [`TestRedis`] shares, even on a persistent
 /// `TEST_REDIS_URL` server: `okftest:<pid>-<n>-<16 random hex digits>:`. The
 /// pid and counter only help a person reading the keys; the random part is
@@ -239,17 +246,42 @@ impl TestRedis {
         let name: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
         let password = format!("pw{name}");
         let user = format!("okftest{name}");
+        self.acl_setuser(&user, &format!("on >{password} {rules}"))
+            .await;
+        let rest = self
+            .url
+            .strip_prefix("redis://")
+            .expect("a redis:// test URL");
+        format!("redis://{user}:{password}@{rest}")
+    }
+
+    /// Adds `rules` to the user a [`TestRedis::url_for_user`] URL signs in
+    /// as, effective at once for its open connections.
+    ///
+    /// # Arguments
+    /// * `user_url` - a URL [`TestRedis::url_for_user`] returned.
+    /// * `rules` - more `ACL SETUSER` rules, for example `+time`.
+    ///
+    /// # Panics
+    /// If the URL names no user, or the server refuses `ACL SETUSER`.
+    pub async fn grant(&self, user_url: &str, rules: &str) {
+        let user = user_url
+            .strip_prefix("redis://")
+            .and_then(|rest| rest.split_once(':'))
+            .map(|(user, _)| user)
+            .expect("a URL url_for_user returned");
+        self.acl_setuser(user, rules).await;
+    }
+
+    /// Runs `ACL SETUSER <user> <rules>` as the default user.
+    async fn acl_setuser(&self, user: &str, rules: &str) {
         let client = redis::Client::open(self.url.as_str()).expect("a redis URL");
         let mut connection = client
             .get_multiplexed_async_connection()
             .await
             .expect("connect as the default user");
         let mut command = redis::cmd("ACL");
-        command
-            .arg("SETUSER")
-            .arg(&user)
-            .arg("on")
-            .arg(format!(">{password}"));
+        command.arg("SETUSER").arg(user);
         for rule in rules.split_whitespace() {
             command.arg(rule);
         }
@@ -257,11 +289,6 @@ impl TestRedis {
             .query_async(&mut connection)
             .await
             .expect("ACL SETUSER");
-        let rest = self
-            .url
-            .strip_prefix("redis://")
-            .expect("a redis:// test URL");
-        format!("redis://{user}:{password}@{rest}")
     }
 
     /// An `env` reader for `Redis::connect` that knows only [`URL_VAR`].

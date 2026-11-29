@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2826,
+  "next_claim_seq": 2827,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "d53097073242b85de0402d9eee32a232d38380b3e22a2774c8264bd6aefd484c"
+    "mac": "1aa8b291e521f452c3e873724b09e2167c96c60e66a727a6e1773c2791d82cea"
   },
-  "next_evidence_seq": 4889,
+  "next_evidence_seq": 4898,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1d040fb29716587780860cb5a66787cec1871fdb5877aa4b20234d73e078c5b8"
+    "mac": "331ca31e131ac8cc69ca7be54f2f2859e360466ad7bf7fc18334263ef252743c"
   },
   "claims": [
     {
@@ -245840,6 +245840,18 @@
             "by": "server",
             "mac": "ab1d21904911c4beb8eb82980dd44676fd98214ea7129123d59f75d553cafa00"
           }
+        },
+        {
+          "id": "EVD-4894",
+          "kind": "analysis",
+          "locator": "children of CLM-2816",
+          "summary": "At HEAD 7d8f968f both journeys share unlock_select_and_end, which moves the selection off an unlocked catalog by ending the unlock and then proves the replacement via switcher value, switcher contents, Browse tree with no lock notice, and a recorded-toast assertion that no 'needs an unlock' toast appeared (CLM-2817..2821 re-supported); mutation runs show breakage fails the journeys (CLM-2822, CLM-2823, and the Browse mutation in the new claim).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T00:24:00.876671008Z",
+          "seal": {
+            "by": "server",
+            "mac": "173ce4149d320e80a123d64ebffcec186928cb11fd9f83f33a33e51b82af2b1a"
+          }
         }
       ],
       "verdicts": [
@@ -245855,13 +245867,26 @@
             "by": "server",
             "mac": "7e121b48939a5db0a115164c77d7483ce0ae0c1ccdf3bcf37876b897f060d3cd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child (CLM-2817 to CLM-2826) is supported at HEAD; together they show both arms asserted, the replacement's contents, the Browse read, and that mutations of shell.js, the default and Browse each fail the journeys.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4894"
+          ],
+          "recorded_at": "2026-11-29T00:24:26.258268236Z",
+          "seal": {
+            "by": "server",
+            "mac": "7adc8b119b3a01de5890af34291ffb6ba3c1a97ff92bf16088f3401584e31bfc"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:05:04.091065103Z",
+      "updated_at": "2026-11-29T00:24:26.258268236Z",
       "seal": {
         "by": "server",
-        "mac": "195ade39bd21f47bd6994767d0cd2b906ebd6c0c4496b3e581960b1578dbf637"
+        "mac": "dbc6a57a66adad5421855765f427cdfe1d8c591174dbc0a0a2ec5661a5ef2c67"
       }
     },
     {
@@ -245918,6 +245943,28 @@
             "by": "server",
             "mac": "abb564b0919876ec7a7f74d3bf3568f3c856dfe63c4b798280916a05411b56d3"
           }
+        },
+        {
+          "id": "EVD-4893",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:510-584 at HEAD 7d8f968f",
+          "summary": "The default-arm journey (key default 'bravo', staff has alpha and bravo) logs in, calls unlock_select_and_end(ui, \"bravo\"): unlocks main, selects it, ends the unlock, polls #catalog-select.value === 'bravo' and asserts the switcher is [alpha, bravo]. Default 'bravo' is not the first readable, so only the default explains it. The round-1 change only added the toast recording after these steps.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 510,
+                "end": 584
+              },
+              "commit": "7d8f968fd9d95b72bd9ce488332c3d661b2af0d8"
+            }
+          },
+          "recorded_at": "2026-11-29T00:24:00.710854513Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f6f13014bcb02a5d5822e64506a754fb7a86588371dcc53e3b49421cbd2667f"
+          }
         }
       ],
       "verdicts": [
@@ -245934,13 +245981,26 @@
             "by": "server",
             "mac": "91d67feeb3a58d3542cf6b54dfbcff978a6ebe8e9715c0c7258fd0a402201a9a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Its anchor changed with the round-1 edit; re-read at HEAD and the default-arm journey still asserts the switcher moves to 'bravo' (the non-first default).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4893"
+          ],
+          "recorded_at": "2026-11-29T00:24:22.864568832Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd4cc56963107326637f2faf4913fd8553b2fc583d0b8d764d0143aa583b43ba"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:04:58.470140942Z",
+      "updated_at": "2026-11-29T00:24:22.864568832Z",
       "seal": {
         "by": "server",
-        "mac": "8e602f93e9324f796345b2edcd9805516b259baa81015c72b76f3ad9e6fc1e04"
+        "mac": "7daf9e39ddc492f605661e94bd1af3fea82d9571452704d014cb0454b5a8d70c"
       }
     },
     {
@@ -246064,6 +246124,40 @@
             "by": "server",
             "mac": "d620dd5bfc2a912a0ded8133cfc52e8e5db1cbe061cbfcbb9c6a3447e610c3be"
           }
+        },
+        {
+          "id": "EVD-4889",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:538-568 (unlock_select_and_end, HEAD 7d8f968f)",
+          "summary": "Before ui.open(\"/browse\") a MutationObserver on #toasts pushes every added node's text to window.__toastLog. open() is a hash-route goto on /ui/#/browse (harness.rs:219-226), a same-document navigation, so the observer survives (mut3.log confirms it records). poll_eval then waits for no #browse-locked and a .browse-tree without 'Loading'; then asserts !ui.present(\"#browse-locked\") and that the stringified __toastLog does not contain \"needs an unlock\". #browse-locked is the id browse.js:103 draws. Both journeys call this helper (lines 573-599).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 538,
+                "end": 568
+              },
+              "commit": "7d8f968fd9d95b72bd9ce488332c3d661b2af0d8"
+            }
+          },
+          "recorded_at": "2026-11-29T00:23:53.605621980Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f7c72b11ec9a23e3d8ac17c8f6fefb8066992dddeb9ba007bd244ba46d3303b"
+          }
+        },
+        {
+          "id": "EVD-4890",
+          "kind": "log",
+          "locator": "target/i1052-logs/mut3.log:7-27",
+          "summary": "With Browse mutated to read locked `main`, both journeys fail at unlocks.rs:564 with the toast text 'catalog \"main\" needs an unlock for operator access...' captured in __toastLog, showing the recorded-toast assertion detects the toast even though the tree still draws.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T00:23:53.783961723Z",
+          "seal": {
+            "by": "server",
+            "mac": "7314e40053c2471cecfa070711e5294ac31254a70b047c896320b125f5206ccf"
+          }
         }
       ],
       "verdicts": [
@@ -246079,13 +246173,27 @@
             "by": "server",
             "mac": "4d78791e2a4acdcb7af70d486a35ceb225be7b40425b49de9afda0ab2af17dc9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At HEAD the helper records every toast from before Browse is opened and asserts, after the tree is drawn, that none says 'needs an unlock', alongside the #browse-locked absence check; mut3.log shows the assertion fires when such a toast is raised.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4889",
+            "EVD-4890"
+          ],
+          "recorded_at": "2026-11-29T00:24:22.524661891Z",
+          "seal": {
+            "by": "server",
+            "mac": "70af9c26876db5bc2f3db1054b046fda1e895d6ab795bf77b09b041394ebbf02"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:04:58.850477567Z",
+      "updated_at": "2026-11-29T00:24:22.524661891Z",
       "seal": {
         "by": "server",
-        "mac": "88d6f769c41e1769f6f78e23f8abb344d16d3b8c3904a468ff5cd2173123aec3"
+        "mac": "fd58881b9312cfe1a5f44ed33f5c51700a1de4499d4ff1f45e4bd9dcf58a0e7c"
       }
     },
     {
@@ -246196,6 +246304,51 @@
             "by": "server",
             "mac": "e733742fe719bff4138afb509bf9d20f01be6c5749341d47f038ce1358c419c5"
           }
+        },
+        {
+          "id": "EVD-4891",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/unlocks.rs:510-568 and git grep -c sleep",
+          "summary": "The helper waits with ui.wait_text and ui.poll_eval (catalog-select value, option membership, Browse tree). The toast check is a record taken by an observer installed before Browse loads, read once after the tree is drawn, so it does not depend on a toast still being on screen. grep for 'sleep' in tests/ui_e2e/unlocks.rs finds 0 lines.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 510,
+                "end": 568
+              },
+              "commit": "7d8f968fd9d95b72bd9ce488332c3d661b2af0d8"
+            }
+          },
+          "recorded_at": "2026-11-29T00:23:53.979835993Z",
+          "seal": {
+            "by": "server",
+            "mac": "60cc84977cafe9626a95117dffec213b0f6fdd0651ee7727bcf0b692fdcb6d97"
+          }
+        },
+        {
+          "id": "EVD-4892",
+          "kind": "analysis",
+          "locator": "git grep -iE sleep -- tests/ui_e2e/unlocks.rs",
+          "summary": "Zero sleeps in the file.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "sleep",
+              "case_insensitive": true,
+              "scope": [
+                "tests/ui_e2e/unlocks.rs"
+              ],
+              "hits": 0,
+              "commit": "7d8f968fd9d95b72bd9ce488332c3d661b2af0d8"
+            }
+          },
+          "recorded_at": "2026-11-29T00:23:54.147332444Z",
+          "seal": {
+            "by": "server",
+            "mac": "89eb8a827cf3555dc02e33dfe20368f9c4e5a348ab0303d06bf8ebd537d5533a"
+          }
         }
       ],
       "verdicts": [
@@ -246211,13 +246364,27 @@
             "by": "server",
             "mac": "83e1808b878cdc38d1ec6f6ab6be2756d9590670869f4dbfe82dd5eed0598043"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All waits are poll_eval/wait_text, zero sleeps, and the toast check reads an observer-built record rather than a toast that may have vanished.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4891",
+            "EVD-4892"
+          ],
+          "recorded_at": "2026-11-29T00:24:22.684823364Z",
+          "seal": {
+            "by": "server",
+            "mac": "efb8cab4d1f77974e55e3b71d706556ad8aad44cc92dbb5ad3a550864d2c4013"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:04:59.230811023Z",
+      "updated_at": "2026-11-29T00:24:22.684823364Z",
       "seal": {
         "by": "server",
-        "mac": "78e4fb0513882f6da3a39e80b00f41449a6b9be7196b6e6c691b7c9d4beb7655"
+        "mac": "fd3625d49540b180b302341e85eb4c4e20e37d4681145213a71c46d5cefbbf6b"
       }
     },
     {
@@ -246454,6 +246621,99 @@
       "seal": {
         "by": "server",
         "mac": "d2c460e757e25154c4d4be1c67287cb1308c0467bcb546f9f80585ac34f5b241"
+      }
+    },
+    {
+      "id": "CLM-2826",
+      "statement": "A temporary mutation in src/http/ui/js/pages/browse.js that makes Browse also read the locked catalog `main` (raising an UnlockRequired toast while the tree still draws) fails both journeys at the recorded-toast assertion, and the edit was reverted.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR #1238 review round 1 (commit 7d8f968f)",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs",
+        "src/http/ui/js/pages/browse.js"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4895",
+          "kind": "log",
+          "locator": "target/i1052-logs/mut3.log:7-34",
+          "summary": "Both journeys FAILED (2 failed, 0 passed). Each panic is at tests/ui_e2e/unlocks.rs:564:5, the toast assert!, with message 'a toast raised while Browse loaded the replacement catalog said it needs an unlock' and __toastLog holding 'catalog \"main\" needs an unlock for operator access'. Not at the #catalog-select or #browse-locked checks, so the tree drew. I did not see the mutation diff itself (the file is not kept); only the observed failure site and toast text indicate a Browse read of main.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T00:24:13.062025972Z",
+          "seal": {
+            "by": "server",
+            "mac": "77e604e4b1bf8f0dda0ea526221982e06a33c2253eb623d2416f552e27eec77b"
+          }
+        },
+        {
+          "id": "EVD-4896",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src; git status --short",
+          "summary": "The diff against origin/main under src/ is empty (0 bytes), the branch diff names only the changelog entry, claims.json and tests/ui_e2e/unlocks.rs, and the working tree is clean, so browse.js carries no leftover mutation.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T00:24:13.236427079Z",
+          "seal": {
+            "by": "server",
+            "mac": "73bedf6bcb413ebab07e0fff9f522ed3e70f4fb4762036fdc566a4b012e1024c"
+          }
+        },
+        {
+          "id": "EVD-4897",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:563-568",
+          "summary": "Line 564 is the assert! that the recorded toast log lacks 'needs an unlock', and its message says what it guards: a toast raised while Browse loaded the replacement catalog said it needs an unlock (an UnlockRequired read), with the log printed. The text matches the mechanism (observer from before navigation until tree drawn, UnlockRequired toast).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 563,
+                "end": 568
+              },
+              "commit": "7d8f968fd9d95b72bd9ce488332c3d661b2af0d8"
+            }
+          },
+          "recorded_at": "2026-11-29T00:24:13.412941425Z",
+          "seal": {
+            "by": "server",
+            "mac": "a92574e57c677fb5ef9dfbe7560b51102280b5de28c5eb4684c43b0967885582"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mut3.log shows both journeys failing at the toast assert (line 564) with an UnlockRequired toast text while earlier checks passed, and src/ is identical to origin/main with a clean tree. Caveat: the mutation diff itself was not retained, so that it targeted browse.js is inferred from the failure signature.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4895",
+            "EVD-4896",
+            "EVD-4897"
+          ],
+          "recorded_at": "2026-11-29T00:24:23.024580105Z",
+          "seal": {
+            "by": "server",
+            "mac": "efd14e55102f9b9d7d3dc7dad6b6b9a26880a42d4a797fcb1004e9b36794e98f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T00:24:04.751458013Z",
+      "updated_at": "2026-11-29T00:24:23.024580105Z",
+      "seal": {
+        "by": "server",
+        "mac": "bad05d5fc0946d8ab03d7e2c765b7544231b57999c638d7efb758fa34a32a0ca"
       }
     }
   ]

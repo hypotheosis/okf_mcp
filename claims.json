@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2970,
+  "next_claim_seq": 2975,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "cda581a47e3fcc339c104b2c3fcb4bbc436114164d9cc88fbb9e7683bcf28628"
+    "mac": "0be22e10f210c4fb23e309ada52c8fac447696ff240b486b049e96275c0283b8"
   },
-  "next_evidence_seq": 5143,
+  "next_evidence_seq": 5148,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "78008a8f0d1de013b5eb0f218fa028345f67f5851480726744193d3f08643fe6"
+    "mac": "e87dfe4b744f091d393b6b63fcdb1a942ec8aa4642d42b14abf756aef8a3c46b"
   },
   "claims": [
     {
@@ -259098,6 +259098,387 @@
       "seal": {
         "by": "server",
         "mac": "65cdadd516b6a27966d5f404b901df86120804dc749462b2c588b0ecad64bbab"
+      }
+    },
+    {
+      "id": "CLM-2970",
+      "statement": "In core/paged.js, a continuation (Load more) that fails keeps the rows drawn and the cursor A it was asked from, shows the stale note and the Load more button again, and a retry sends cursor A again; tests/read_worker/paged.test.mjs 'a failed continuation keeps the rows and their cursor, and a retry sends it again' asserts this and goes red when loadMore clears the cursor before its read.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102060801 on PR #1250 (core/paged.js case 1)",
+      "source_anchor": {
+        "path": "tests/read_worker/paged.test.mjs",
+        "lines": {
+          "start": 42,
+          "end": 71
+        },
+        "commit": "96dea0e12de683c2b5b4fbcdac2e5b1acd9429f7"
+      },
+      "derived_from": [
+        "CLM-2943"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/paged.js",
+        "tests/read_worker/paged.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5143",
+          "kind": "test",
+          "locator": "node --test tests/read_worker/paged.test.mjs (8 pass); mutation: `cursor = null` after `continuing = mine` in loadMore",
+          "summary": "Test at 42-71 asserts: after fail, drawn stays 1 with rows [a,b], hasMore true, more.hidden false, stale.hidden false, retry sends calls[2].after === 'A', then appends c and clears the note. Code (paged.js 83-90) keeps cursor/rows on catch and sets moreFailed. With the cursor cleared before the read, this test fails (2 tests red in total). Baseline 8 pass / 0 fail.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/paged.test.mjs",
+              "lines": {
+                "start": 42,
+                "end": 71
+              },
+              "commit": "96dea0e12de683c2b5b4fbcdac2e5b1acd9429f7"
+            }
+          },
+          "recorded_at": "2026-11-29T08:24:48.828760177Z",
+          "seal": {
+            "by": "server",
+            "mac": "e28721e696365e781aad292734fbea20cea70c1edeeb84c0e7a0779200c53ab4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the behaviour and goes red when the cursor is cleared before the read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5143"
+          ],
+          "recorded_at": "2026-11-29T08:24:56.759465324Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9907a81ecba78a233f99792c095dbbac720eea2444341b013d062cbd50e2fe3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:24:07.088081976Z",
+      "updated_at": "2026-11-29T08:24:56.759465324Z",
+      "seal": {
+        "by": "server",
+        "mac": "6d5639c3f1557f12c8a68b860acb35116cd5edd623095677749c51ebabe3eb32"
+      }
+    },
+    {
+      "id": "CLM-2971",
+      "statement": "In core/paged.js, a continuation overtaken by a newer first-page load neither appends its rows nor replaces the newer page's cursor when it later resolves, and when it later fails it shows no stale note; the tests 'a continuation overtaken by a newer first page neither appends nor moves the cursor' and 'an overtaken continuation that fails leaves the newer rows unmarked' assert this and go red when loadMore's `mine !== loads` checks are removed.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102060801 on PR #1250 (core/paged.js case 2)",
+      "source_anchor": {
+        "path": "tests/read_worker/paged.test.mjs",
+        "lines": {
+          "start": 73,
+          "end": 102
+        },
+        "commit": "96dea0e12de683c2b5b4fbcdac2e5b1acd9429f7"
+      },
+      "derived_from": [
+        "CLM-2943"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/paged.js",
+        "tests/read_worker/paged.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5144",
+          "kind": "test",
+          "locator": "node --test tests/read_worker/paged.test.mjs; mutation: remove `mine !== loads ||` at both loadMore checks (paged.js 86, 92)",
+          "summary": "Tests at 73-89 (late success: no draw, cursor stays B, next click sends after 'B', appends z) and 91-102 (late failure: stale hidden, more shown, retry from B) assert the claim. Code guards at paged.js 86 and 92. With both `mine !== loads` checks removed, exactly these two tests fail; the other 6 pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/paged.test.mjs",
+              "lines": {
+                "start": 73,
+                "end": 102
+              },
+              "commit": "96dea0e12de683c2b5b4fbcdac2e5b1acd9429f7"
+            }
+          },
+          "recorded_at": "2026-11-29T08:24:49.003506336Z",
+          "seal": {
+            "by": "server",
+            "mac": "988e953a343d88a397cc216143dc0acdcadc57d4012915a2baa170c99ba31c00"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both named tests assert it and both fail when the mine !== loads checks are removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5144"
+          ],
+          "recorded_at": "2026-11-29T08:24:56.925976234Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e4e239361391b6af05a3768184852607187efe2967f30d9ffd7590922a0486a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:24:07.088081976Z",
+      "updated_at": "2026-11-29T08:24:56.925976234Z",
+      "seal": {
+        "by": "server",
+        "mac": "6fb44dacdcc048901920d2c91a47bb059dcef32d4d7a946a044145265a4ce08c"
+      }
+    },
+    {
+      "id": "CLM-2972",
+      "statement": "In core/paged.js, a continuation that resolves or fails after its view is no longer connected (the page was left) draws nothing and marks nothing; the tests 'a continuation that answers after the page was left is ignored' and 'a continuation that fails after the page was left marks nothing' assert this and go red when loadMore's `!view.isConnected` checks are removed.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102060801 on PR #1250 (core/paged.js case 3)",
+      "source_anchor": {
+        "path": "tests/read_worker/paged.test.mjs",
+        "lines": {
+          "start": 104,
+          "end": 122
+        },
+        "commit": "96dea0e12de683c2b5b4fbcdac2e5b1acd9429f7"
+      },
+      "derived_from": [
+        "CLM-2943"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/paged.js",
+        "tests/read_worker/paged.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5145",
+          "kind": "test",
+          "locator": "node --test tests/read_worker/paged.test.mjs; mutation: remove `|| !view.isConnected` at both loadMore checks (paged.js 86, 92)",
+          "summary": "Tests at 104-122 set view.isConnected=false then answer or fail the pending continuation; they assert nothing drawn (drawn.length 1) and stale stays hidden. With both isConnected checks removed in loadMore, exactly these two tests fail; the other 6 pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/paged.test.mjs",
+              "lines": {
+                "start": 104,
+                "end": 122
+              },
+              "commit": "96dea0e12de683c2b5b4fbcdac2e5b1acd9429f7"
+            }
+          },
+          "recorded_at": "2026-11-29T08:24:49.169755216Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a94a3b2cbafcf3d6d7b008c91b3acc1fbbc0c7f21724bed4a6007786b00b7a1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both named tests assert it and both fail when the isConnected checks are removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5145"
+          ],
+          "recorded_at": "2026-11-29T08:24:57.088315015Z",
+          "seal": {
+            "by": "server",
+            "mac": "24349b8452ef651f961ea261c0ef6eab4bc9d25fc96456e26d3325c449a32888"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:24:07.088081976Z",
+      "updated_at": "2026-11-29T08:24:57.088315015Z",
+      "seal": {
+        "by": "server",
+        "mac": "ce457922b6c18ab328fcdfa097b69ad3716205814a647e0e5f7dfeef7941b003"
+      }
+    },
+    {
+      "id": "CLM-2973",
+      "statement": "In core/paged.js, a second Load more click while a continuation is pending sends no second read (the test 'a failed continuation keeps the rows ...' asserts one read and goes red when the `continuing === mine` guard is removed).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102060801 on PR #1250",
+      "source_anchor": {
+        "path": "tests/read_worker/paged.test.mjs",
+        "lines": {
+          "start": 46,
+          "end": 51
+        },
+        "commit": "96dea0e12de683c2b5b4fbcdac2e5b1acd9429f7"
+      },
+      "derived_from": [
+        "CLM-2943"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/paged.js",
+        "tests/read_worker/paged.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5146",
+          "kind": "test",
+          "locator": "node --test tests/read_worker/paged.test.mjs; mutation: remove `|| continuing === mine` at paged.js:79",
+          "summary": "Test lines 48-52 click twice and assert calls.length === 2 ('a second click while pending sends nothing'). Guard is paged.js:79. With it removed, that test fails (1 red, 7 pass), so the test does detect the guard.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/paged.test.mjs",
+              "lines": {
+                "start": 46,
+                "end": 52
+              },
+              "commit": "96dea0e12de683c2b5b4fbcdac2e5b1acd9429f7"
+            }
+          },
+          "recorded_at": "2026-11-29T08:24:49.343036962Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d34ec4c936ee14c2989934a2372bf5ab56e55c0c1f9e9a37dec2c850a048e1f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts a single read after two clicks and fails when the continuing guard is removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5146"
+          ],
+          "recorded_at": "2026-11-29T08:24:57.248219340Z",
+          "seal": {
+            "by": "server",
+            "mac": "607c56f05b9ab14e647e9bcd78705d8ca4c02dd21dad0a61ed37c50d6d124cfe"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:24:07.088081976Z",
+      "updated_at": "2026-11-29T08:24:57.248219340Z",
+      "seal": {
+        "by": "server",
+        "mac": "000d89f6d0812fd3dd2a3463bc4205336a721182daf7cde83836e22684becc2f"
+      }
+    },
+    {
+      "id": "CLM-2974",
+      "statement": "tests/read_worker/paged.test.mjs runs under `just test-worker` (node --test tests/read_worker/*.test.mjs, also run first by `just test`): esm-hooks.mjs loads src/http/ui/js/core/ modules as ES modules and maps paged.js's ./dom.js to the tree-doubles fake DOM when loaded with ?doubles, with no change to paged.js.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Review 6102060801 on PR #1250",
+      "source_anchor": {
+        "path": "tests/read_worker/esm-hooks.mjs",
+        "lines": {
+          "start": 10,
+          "end": 39
+        },
+        "commit": "96dea0e12de683c2b5b4fbcdac2e5b1acd9429f7"
+      },
+      "derived_from": [
+        "CLM-2943"
+      ],
+      "artifacts": [
+        "tests/read_worker/esm-hooks.mjs",
+        "tests/read_worker/page.mjs",
+        "justfile"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5147",
+          "kind": "inspection",
+          "locator": "tests/read_worker/esm-hooks.mjs:10-39; tests/read_worker/page.mjs:12-15; justfile:32,42-55; src/http/ui/js/core/paged.js:26",
+          "summary": "esm-hooks.mjs load() forces format 'module' for URLs under src/http/ui/js/core/; resolve() maps './dom.js' to tree-doubles/dom.mjs when the parent is under core/ and ends with '?doubles'. page.mjs consoleModule() imports core/<name> with the query and registers the hooks. paged.js only has plain `import { h } from './dom.js'` (unchanged, no test-specific code). justfile test-worker runs `node --test tests/read_worker/*.test.mjs` (with node-version skips), and `test: test-worker` makes it run first. paged.test.mjs imports consoleModule('paged.js','?doubles') and runs 8 passing tests, which confirms the mapping works.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/esm-hooks.mjs",
+              "lines": {
+                "start": 10,
+                "end": 39
+              },
+              "commit": "96dea0e12de683c2b5b4fbcdac2e5b1acd9429f7"
+            }
+          },
+          "recorded_at": "2026-11-29T08:24:49.518225112Z",
+          "seal": {
+            "by": "server",
+            "mac": "92d0dc49776389543f8cbcf942dd6a2354101dfef5ccd2a82644742baa7dab5a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Hooks, page.mjs and the justfile recipe do what is claimed, paged.js is unmodified for tests, and the suite runs green.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5147"
+          ],
+          "recorded_at": "2026-11-29T08:24:57.408948727Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd1be71513f013e0b314a2543002514b2d9c3de587d22fb93046838817de9570"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T08:24:07.088081976Z",
+      "updated_at": "2026-11-29T08:24:57.408948727Z",
+      "seal": {
+        "by": "server",
+        "mac": "56a5b1f938460837d1b86509d93a1fba6459c641b61f25fbc614b028ed2fcddd"
       }
     }
   ]

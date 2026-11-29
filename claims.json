@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2886,
+  "next_claim_seq": 2887,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6902c75e5be864331ea780ca90fd2fd738ba5100926744fb2c4487fdb78e0afc"
+    "mac": "fe5dabc9c50e00900c177a4f0906e2916e485f036d9db2059758111a5a241c0d"
   },
-  "next_evidence_seq": 4997,
+  "next_evidence_seq": 5003,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "928d5b263a4af0e7ec6bd78a53fe4c6b3ef72d1215c3feb6324113738be8f6fe"
+    "mac": "12bfb9eaedcd41f520a2e23b4352400b813cbcca9c0083ae22a9c67fd8a0ce35"
   },
   "claims": [
     {
@@ -251211,6 +251211,28 @@
             "by": "server",
             "mac": "6de7041d4bef1d04d1fcd1156b333dbba3c808893ea67e9b241fcb26d2a0365b"
           }
+        },
+        {
+          "id": "EVD-4997",
+          "kind": "demonstration",
+          "locator": "scripts/check-js.sh (no args) at 7a03668d; find src/http/ui src/http/read -type f -name '*.js' | wc -l",
+          "summary": "Re-ran on head after the discovery rewrite: \"check-js: 72 files parse\", rc=0, 0.97s. Discovery still uses find -type f -name '*.js' recursively over both default dirs (lines 25-34); the count matches the earlier 72.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/check-js.sh",
+              "lines": {
+                "start": 25,
+                "end": 34
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:27.473045789Z",
+          "seal": {
+            "by": "server",
+            "mac": "567faed03ef2db4b8d99f91389c4f238dd935be2cb466262a0d5b04ff5a94db9"
+          }
         }
       ],
       "verdicts": [
@@ -251226,13 +251248,26 @@
             "by": "server",
             "mac": "541f8095a30332734831b4c905e7ecd7c4ab7766e2bdb98ea706c0002d6f31dc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 7a03668d: still 72 files parsed via recursive find after the discovery rewrite.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4997"
+          ],
+          "recorded_at": "2026-11-29T04:16:37.152433829Z",
+          "seal": {
+            "by": "server",
+            "mac": "75965607b67fe8adcbea03e7bfa48e84a4a7fdba60d3353cb5ee08993489f58f"
+          }
         }
       ],
       "created_at": "2026-11-29T04:10:19.739855943Z",
-      "updated_at": "2026-11-29T04:10:59.084413926Z",
+      "updated_at": "2026-11-29T04:16:37.152433829Z",
       "seal": {
         "by": "server",
-        "mac": "932341349d111511829d766c46f15ba0106babbc5e611db51012c7134f1aadbb"
+        "mac": "6c70eeb5f550f8ed73c3e9dba4813d122d252f4ff80ab2ad1efa00a334310ba2"
       }
     },
     {
@@ -251412,6 +251447,28 @@
             "by": "server",
             "mac": "ea2537a7c6a9717789bcf4cecc710fbe85da2ca3bbcca95e4e24ce8a7c7bb770"
           }
+        },
+        {
+          "id": "EVD-4998",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh check_js -> test_check_js_tries_every_file_when_several_are_broken; scripts/check-js.sh /tmp scratch bad/ (two broken files)",
+          "summary": "Scratch dir with two broken files (b.js, c.js): output had \"check-js: syntax error in <path>\" for both with node's caret and \"SyntaxError: Invalid or unexpected token\", rc=1. The new test (broken one.js and two.js, ok.js between) asserts rc 1 and both file names, closing the earlier gap that no test had several broken files. 6 passed, 0 failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1969,
+                "end": 1977
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:27.630894181Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e4a8e8fc71beefd6c8ce91d87ec095e19b69f0c86b6e07c35a2abcc6c8b1b6d"
+          }
         }
       ],
       "verdicts": [
@@ -251427,13 +251484,26 @@
             "by": "server",
             "mac": "fbb8ffa6b4022ff96914fc7bb753ea8827c94c453c1df0ad58d8c3cd975693f4"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 7a03668d: broken files give path plus SyntaxError and rc 1; a scratch run with two broken files and the new test show every file is tried.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4998"
+          ],
+          "recorded_at": "2026-11-29T04:16:37.309614159Z",
+          "seal": {
+            "by": "server",
+            "mac": "d80f5aa77f224ed765ea829b3f956e8c0ae5b0c9272f30a1eb70421fe491153e"
+          }
         }
       ],
       "created_at": "2026-11-29T04:10:19.739855943Z",
-      "updated_at": "2026-11-29T04:10:59.547226451Z",
+      "updated_at": "2026-11-29T04:16:37.309614159Z",
       "seal": {
         "by": "server",
-        "mac": "e3aef9b39d746ff466624afebb56390ec229004b51312d2868f05572a63ef46f"
+        "mac": "9203ff363f5ce7288331aa1c4a40dee8d33dc953ff31ac0f91bf70baa9395469"
       }
     },
     {
@@ -251479,6 +251549,28 @@
             "by": "server",
             "mac": "ef0ef11eac92b268d3837f5f518a990cbcc330b75c43e096697605b5f17f47d7"
           }
+        },
+        {
+          "id": "EVD-5002",
+          "kind": "inspection",
+          "locator": "scripts/check-js.sh:20-23; test_check_js_fails_when_node_is_missing (ok at 7a03668d)",
+          "summary": "The node check is unchanged by 7a03668d (only moved down 1 line); the node-missing test still passes with the PATH stub (find, sort, sed, head, dirname linked) and asserts rc 1 and \"node is not installed\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/check-js.sh",
+              "lines": {
+                "start": 20,
+                "end": 23
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:28.263179270Z",
+          "seal": {
+            "by": "server",
+            "mac": "a122518e5e11bed39231c64892cefd4a66281871a3e4411be7ee4732d86b694e"
+          }
         }
       ],
       "verdicts": [
@@ -251494,13 +251586,26 @@
             "by": "server",
             "mac": "662b3352c695250c99a72d9c55f6fea4d8f854f07f4b58b210afebd8900e7418"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited because its anchor moved with 7a03668d: node check unchanged and its test still passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5002"
+          ],
+          "recorded_at": "2026-11-29T04:16:37.769250873Z",
+          "seal": {
+            "by": "server",
+            "mac": "a41a510e58b643a3760ae1000cc0ed689c6243d3e78ca1883d32bba6e537f054"
+          }
         }
       ],
       "created_at": "2026-11-29T04:10:19.739855943Z",
-      "updated_at": "2026-11-29T04:10:59.700787157Z",
+      "updated_at": "2026-11-29T04:16:37.769250873Z",
       "seal": {
         "by": "server",
-        "mac": "dd201d587da4a2ca9270749cb1faa9ada09a92f09267593886beda1dd60c7d15"
+        "mac": "8b5b607f2e49b465ca8b707f710bbd50a29b97373d8e45cbee64a4a29fedd662"
       }
     },
     {
@@ -251629,7 +251734,7 @@
     },
     {
       "id": "CLM-2883",
-      "statement": "tools/agentic/tests/run.sh has four check_js tests (modules in subdirectories, broken string names the file, missing node, tree with no js) and they pass; scripts/test_release.py stubs check-js.sh in its fixture and still passes.",
+      "statement": "tools/agentic/tests/run.sh has six check_js tests (modules in subdirectories, broken string names the file, missing node, tree with no js, a directory that cannot be listed, several broken files) and they pass; scripts/test_release.py stubs check-js.sh in its fixture and still passes.",
       "kind": "functional",
       "level": "component",
       "integrity_level": 2,
@@ -251670,6 +251775,28 @@
             "by": "server",
             "mac": "d890ba5c48f3a0fba71339263503858ee4628ef002dfe5476fd29e028e1706a1"
           }
+        },
+        {
+          "id": "EVD-4999",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh check_js; python3 scripts/test_release.py (at 7a03668d)",
+          "summary": "check_js printed \"6 passed, 0 failed\": passes_modules_in_subdirectories, names_the_file_with_a_broken_string, fails_when_node_is_missing, fails_on_a_tree_with_no_js, fails_when_a_directory_cannot_be_listed, tries_every_file_when_several_are_broken. test_release.py: \"Ran 35 tests ... OK\". The updated statement (six) matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1921,
+                "end": 1977
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:27.788572842Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee75afddba642fe01e00f0df9b2241a8c373193c8deb7ec91b81152ad8631481"
+          }
         }
       ],
       "verdicts": [
@@ -251685,13 +251812,26 @@
             "by": "server",
             "mac": "74ecb3f726b479e74a1ee94d38ead10fba8a804b9d569578751c571317b21395"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Statement updated from four to six tests; six check_js tests pass and test_release.py runs 35 OK on 7a03668d.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4999"
+          ],
+          "recorded_at": "2026-11-29T04:16:37.467128630Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ec5ba2cee62e56e8fd9be4b565e321dd47752809a68e6ff7f8325aee6fbf7bd"
+          }
         }
       ],
       "created_at": "2026-11-29T04:10:19.739855943Z",
-      "updated_at": "2026-11-29T04:11:00.162756169Z",
+      "updated_at": "2026-11-29T04:16:37.467128630Z",
       "seal": {
         "by": "server",
-        "mac": "72eefec7cc6430d69c2e4906f4efb2edb2e7d94f7d1250dda676e67eafd36a75"
+        "mac": "6f1067287746b0b2c0f3b7ea3d6a21d1178002911f896ac259f957df4a8d95ca"
       }
     },
     {
@@ -251817,6 +251957,104 @@
       "seal": {
         "by": "server",
         "mac": "d8e23060c2d1197ee53b60ac20888437afc4ce1cc864bf6381976c076a0c5a92"
+      }
+    },
+    {
+      "id": "CLM-2886",
+      "statement": "scripts/check-js.sh fails closed when a directory cannot be listed: with a valid directory and a missing one it exits 1, prints 'could not list every .js file', and prints no 'files parse' line.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review feedback on the PR for #1057 (brooke-reviews): \"The exit status of find ... | sort -z is lost inside process substitution\"; commit 7a03668d",
+      "source_anchor": {
+        "path": "scripts/check-js.sh",
+        "lines": {
+          "start": 28,
+          "end": 34
+        },
+        "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+      },
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "scripts/check-js.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5000",
+          "kind": "demonstration",
+          "locator": "scripts/check-js.sh <scratch>/ok <scratch>/nodir (scratch under the session scratchpad)",
+          "summary": "With one valid dir (one parseable .js) and one missing dir: find printed \"No such file or directory\", then \"check-js: could not list every .js file under ...\", rc=1, and no \"files parse\" line. The valid dir alone gives \"1 files parse\", rc=0, so the failure comes from the missing dir. Code: find ... >\"$listing\" || { echo ...; exit 1; } at lines 32-33.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/check-js.sh",
+              "lines": {
+                "start": 28,
+                "end": 34
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:27.946663524Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd528d13e1f84723f1c84173f02260332e94e4f6c378ab8b46caef530abec0e0"
+          }
+        },
+        {
+          "id": "EVD-5001",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh check_js -> test_check_js_fails_when_a_directory_cannot_be_listed",
+          "summary": "The test builds a valid dir with ok.js plus a missing sibling, runs check_js on both, and asserts rc 1, output contains \"could not list every .js file\", and output lacks \"files parse\". Passed in the run (6 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1960,
+                "end": 1967
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:28.105088238Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e6b79f020ebdd5d129cf4aa8d33caceab2d6153ff4abcdd3f660b7ba5e64802"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Direct run (valid plus missing dir: rc 1, message, no \"files parse\") and the dedicated test both show the failure-closed behavior; the valid-only run passes, isolating the cause.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5000",
+            "EVD-5001"
+          ],
+          "recorded_at": "2026-11-29T04:16:37.619244354Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d520691911f30cedcf3812f8712941c86216f835cfca6f80b30a99ef4a8e75a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:16:13.898058139Z",
+      "updated_at": "2026-11-29T04:16:37.619244354Z",
+      "seal": {
+        "by": "server",
+        "mac": "c86e0489e148f0535b992a04fcca1c719891e7e644f256e7ccf901eac0faab0d"
       }
     }
   ]

@@ -118,25 +118,37 @@ release_paths=(
 )
 
 # release_suite_needed: succeeds when the release suite must run before `test`.
-# It fails closed: when the merge base with origin/main cannot be computed, or
-# git cannot list the changes, it says so and runs the suite. Sets
-# release_reason to the line gate.sh prints.
+# It fails closed: when the repository root or the merge base with origin/main
+# cannot be found, git cannot list the changes, or a git call does not answer
+# within AGENTIC_CALL_TIMEOUT (60 s each), it says so and runs the suite. Every
+# git call is bounded and captured to files (agentic_git, #1191): a bare
+# `$(git ...)` would hang gate.sh on a stalled filesystem before any bounded step
+# started. Sets release_reason to the line gate.sh prints.
 release_suite_needed() {
-    local top base changed untracked
+    local top base changed untracked status=0
     # The pathspecs are relative to the repository root, whatever the caller's
     # directory (just finds the justfile from a subdirectory too).
-    if ! top=$(git rev-parse --show-toplevel 2>/dev/null) || [ -z "$top" ]; then
-        release_reason="not in a git work tree, so running it to be safe"
+    top=$(agentic_git rev-parse --show-toplevel 2>/dev/null) || status=$?
+    if [ "$status" != 0 ] || [ -z "$top" ]; then
+        release_git_failed "$status" "find the repository root"
         return 0
     fi
-    if ! base=$(git merge-base HEAD origin/main 2>/dev/null) || [ -z "$base" ]; then
-        release_reason="no merge base with origin/main, so running it to be safe"
+    base=$(agentic_git merge-base HEAD origin/main 2>/dev/null) || status=$?
+    if [ "$status" != 0 ] || [ -z "$base" ]; then
+        if [ "$status" = 124 ]; then
+            release_git_failed "$status" "find the merge base"
+        else
+            release_reason="no merge base with origin/main, so running it to be safe"
+        fi
         return 0
     fi
     # Committed, staged and unstaged changes against the merge base, then new files.
-    if ! changed=$(git -C "$top" diff --name-only "$base" -- "${release_paths[@]}" 2>/dev/null) \
-        || ! untracked=$(git -C "$top" ls-files --others --exclude-standard -- "${release_paths[@]}" 2>/dev/null); then
-        release_reason="git could not list the changes, so running it to be safe"
+    changed=$(agentic_git -C "$top" diff --name-only "$base" -- "${release_paths[@]}" 2>/dev/null) || status=$?
+    if [ "$status" = 0 ]; then
+        untracked=$(agentic_git -C "$top" ls-files --others --exclude-standard -- "${release_paths[@]}" 2>/dev/null) || status=$?
+    fi
+    if [ "$status" != 0 ]; then
+        release_git_failed "$status" "list the changes"
         return 0
     fi
     if [ -n "$changed$untracked" ]; then
@@ -145,6 +157,16 @@ release_suite_needed() {
     fi
     release_reason="no justfile, Cargo.toml, release or operations guide change against origin/main"
     return 1
+}
+
+# release_git_failed <status> <what>: release_reason for a git call that failed
+# (status 124: it did not answer in time).
+release_git_failed() {
+    if [ "$1" = 124 ]; then
+        release_reason="git did not answer in time to $2, so running it to be safe"
+    else
+        release_reason="git could not $2, so running it to be safe"
+    fi
 }
 
 # A new worktree has no cargo build dir, so its first build compiles every

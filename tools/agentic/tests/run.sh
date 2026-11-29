@@ -2088,6 +2088,32 @@ test_gate_test_stops_a_release_suite_that_hangs_with_exit_124() {
     [ "$(cat "$fx/recipes")" = test-release ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test-release"
 }
 
+# A git call that stalls must not hang gate.sh before its bounded steps: the
+# call is stopped at AGENTIC_CALL_TIMEOUT and the suite runs (fail closed).
+# stall_git <subcommand>: a `git` first on PATH that sleeps for that subcommand
+# and runs the real git otherwise.
+stall_git() {
+    real_git=$(command -v git)
+    mkdir -p "$fx/bin"
+    printf '#!/usr/bin/env bash\nfor arg in "$@"; do\n    [ "$arg" != %s ] || exec sleep 30\ndone\nexec %s "$@"\n' \
+        "$1" "$real_git" >"$fx/bin/git"
+    chmod +x "$fx/bin/git"
+}
+
+test_gate_test_runs_the_release_suite_when_a_git_listing_stalls() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo src/lib.rs
+    stall_git diff
+    start=$SECONDS
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 30 "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    [ $((SECONDS - start)) -lt 15 ] || die "the gate took $((SECONDS - start)) s with a stalled git"
+    want_out "git did not answer in time to list the changes, so running it to be safe"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
 test_gate_test_runs_the_release_suite_when_the_merge_base_is_missing() {
     new_fixtures; fake_just_logging 'exit 0'
     git -C "$repo" update-ref -d refs/remotes/origin/main

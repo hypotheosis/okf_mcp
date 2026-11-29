@@ -13,12 +13,16 @@
   fails, the suite runs.
 - `tools/agentic/brief-common.md` lists `gate.sh release` and explains the
   automatic run; AGENTS.md and `tools/agentic/README.md` mention it.
-- Nine tests in `tools/agentic/tests/run.sh`: a touched justfile runs the suite
+- Ten tests in `tools/agentic/tests/run.sh`: a touched justfile runs the suite
   before `test`; a new untracked `scripts/release-*` file runs it; an untouched
   tree skips it; a touched `Cargo.toml` runs it; a root justfile change
   is found when `gate.sh test` runs from a subdirectory; a failing suite fails
   `test` and `test` does not run; a suite that hangs ends in exit 124 without
-  starting `test`; a missing merge base runs it; `lint` never runs it.
+  starting `test`; a missing merge base runs it; a stalled `git diff` is stopped at `AGENTIC_CALL_TIMEOUT` and the suite runs; `lint` never runs it.
+- Every git call of the change check (repository root, merge base, both
+  listings) goes through `agentic_git`, bounded by `AGENTIC_CALL_TIMEOUT` and
+  captured to files (#1191), so a stalled git cannot hang `gate.sh test` before
+  a bounded step starts; a timeout runs the suite and says so.
 - Both git listings run from the repository root (`git -C <top>`), so the
   pathspecs do not depend on the caller's directory.
 

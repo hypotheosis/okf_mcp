@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3170,
+  "next_claim_seq": 3193,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "7662edcbc7ded4ee3e2ce27f875c1ca8881e1f6cb6e4935d296c20590e673838"
+    "mac": "a92be7f8de87ee855f67867f97d2eeeb2b9f708469472ce0a3b02dbab07d5d1f"
   },
-  "next_evidence_seq": 5482,
+  "next_evidence_seq": 5518,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "41c49b84447fbf08b64d9bb81dfec0f436c9cca8b13bb2e9ed5bc87c77254288"
+    "mac": "dabcfdfb51c7360db366a6a43a0563f9a4997b18ccb0b7e8d5f7d88afe8ec342"
   },
   "claims": [
     {
@@ -275335,6 +275335,2000 @@
       "seal": {
         "by": "server",
         "mac": "e3d2a82e26dc8426e1643c40267a4792e2687ac97dfe5142b7450291227556be"
+      }
+    },
+    {
+      "id": "CLM-3170",
+      "statement": "Issue #699 is delivered: docs/operations.md and src/mail/queue.rs no longer claim two workers never send or take the same mail, each is reworded as PR #697 did for feedback (exclusive fetch in normal operation, at-least-once delivery) without overstating either way, no other such claim remains, a changelog entry exists and no ledger claim asserts the old wording.",
+      "kind": "documentation",
+      "level": "system",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "hypotheosis/okf_mcp#699 'Docs: mail delivery is at-least-once, not \"two workers never send the same mail\"'",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md",
+        "src/mail/queue.rs",
+        "changelog"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5517",
+          "kind": "analysis",
+          "locator": "children of CLM-3170",
+          "summary": "All active children are supported except CLM-3185 (author-run gates, not_enough_info, not an issue requirement). Together they cover the issue: exclusive fetch only in normal operation (3171, 3172), duplicates after a retried timeout or a held-then-taken-back job (3173, 3174, 3186, 3187), no idempotency key (3177), no leftover claims (3178), link and changelog (3179, 3180), no ledger claim to retire (3181), and accurate body statements (3182, 3188, 3190-3192).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:21:40.887771474Z",
+          "seal": {
+            "by": "server",
+            "mac": "c09c4fe75252f298da76e991e680b8f5c2100a5b5230bdd131f718e04d352c5b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Every requirement is met except that the ack-failure sentences in operations.md and queue.rs (CLM-3175, CLM-3176) are not shown by code or tests and may overstate; gate results unverified (CLM-3185). Fix: reword or test the unrecorded-acceptance case as in CLM-3175, then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T21:08:01.152850169Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e728c303f904f9ce561b7f793228b1a97297b339122f874a43b94ee368d3c9b"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The files now meet every requirement: wording is exact, no leftover exclusive claims, changelog present, no ledger claim to retire. Remaining open items are only in the PR body draft (CLM-3189 refuted, CLM-3182) and the unreported gates (CLM-3185). Fix: update the PR body as in CLM-3189 and CLM-3182, then re-audit the body claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T21:11:27.410633891Z",
+          "seal": {
+            "by": "server",
+            "mac": "431d1c2aef552fcf89b865a577f3c1666b4c582322a17f133547de9435f92e70"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every issue requirement is met at 16323813 and the body is accurate; see the roll-up evidence. Only the author's gate results (CLM-3185) are not independently confirmed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5517"
+          ],
+          "recorded_at": "2026-11-29T21:21:43.821024009Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b3d53c05e0e561be74eaa895eecf4153936eba30aa173c674de836b13acea9f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:21:43.821024009Z",
+      "seal": {
+        "by": "server",
+        "mac": "5ae6173cb747a4f1726c6e6d87922a1720cadd33e46f62ca5bee396955674a22"
+      }
+    },
+    {
+      "id": "CLM-3171",
+      "statement": "docs/operations.md's Replicas bullet says two replicas 'do not normally send the same mail at once', and that is true: apalis fetches jobs with FOR UPDATE SKIP LOCKED, so a live job is held by one worker.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR diff docs/operations.md:1006-1008 'apalis takes each job with `FOR UPDATE SKIP LOCKED`, so two replicas do not normally send the same mail at once, but delivery is at-least-once (see [Mail](#mail))'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 1005,
+          "end": 1009
+        },
+        "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5482",
+          "kind": "inspection",
+          "locator": "~/.cargo/registry/src/*/apalis-postgres-1.1.0/migrations/20260902075949_remove_pl_in_get_jobs.sql:25 (Cargo.lock: apalis-postgres 1.1.0)",
+          "summary": "The registry crate's get_jobs query selects due Pending/Failed rows ORDER BY priority, run_at ... LIMIT ... FOR UPDATE SKIP LOCKED, so a row locked by one fetching transaction is skipped by another. The wording 'do not normally' matches: the exclusion is of fetching, not of delivery.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:06:15.704314104Z",
+          "seal": {
+            "by": "server",
+            "mac": "abc0c929060fdfe0f053a8adf7488c479550024e186a603869695a99f425caf6"
+          }
+        },
+        {
+          "id": "EVD-5483",
+          "kind": "test",
+          "locator": "src/mail/queue.rs:1596 two_workers_never_send_the_same_mail_twice (read, not run)",
+          "summary": "The test queues 30 mails to two live workers and checks each is sent once; it covers only the normal-operation case the reworded text states.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 1595,
+                "end": 1602
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:06:15.881265765Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0f2f71eec737dd4c7aab375fb84a595c1fdad661a57e4cf355d36d3712477cb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Fetch SQL uses FOR UPDATE SKIP LOCKED; 'do not normally' does not overstate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5482",
+            "EVD-5483"
+          ],
+          "recorded_at": "2026-11-29T21:07:58.647506139Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f86ae3aa34bab4a8724633f597bb3edc82138d83edbe42d51593c12c3787dec"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "operations.md:1006-1008 is unchanged by the follow-up commit (diff only touches 3316-3324); earlier evidence EVD-5482 and EVD-5483 still apply.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5482",
+            "EVD-5483"
+          ],
+          "recorded_at": "2026-11-29T21:11:25.584274369Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd473da7c0efc857be2935ced0e9f6ca0144d4185d989003eff4e9ad9dfbee81"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:11:25.584274369Z",
+      "seal": {
+        "by": "server",
+        "mac": "0514d8093718742034353cf8cdd11c020376635ed29461bf5c2c2805e4b358a1"
+      }
+    },
+    {
+      "id": "CLM-3172",
+      "statement": "The module doc of src/mail/queue.rs says 'in normal operation two workers (two replicas) do not take the same job', and that is true: apalis-postgres's fetch SQL uses FOR UPDATE SKIP LOCKED.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR diff src/mail/queue.rs:8-11",
+      "source_anchor": {
+        "path": "src/mail/queue.rs",
+        "lines": {
+          "start": 8,
+          "end": 11
+        },
+        "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "src/mail/queue.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5484",
+          "kind": "inspection",
+          "locator": "apalis-postgres-1.1.0 migrations/20260902075949_remove_pl_in_get_jobs.sql:25 and queries/backend/reenqueue_orphaned.sql",
+          "summary": "Fetch uses FOR UPDATE SKIP LOCKED; the queue.rs text 'in normal operation ... do not take the same job' matches, and the following sentence on orphan recovery after ORPHAN_TIMEOUT (queue.rs:84-88, six missed 10 s heartbeats) is the abnormal case.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 8,
+                "end": 12
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:06:16.049854656Z",
+          "seal": {
+            "by": "server",
+            "mac": "efa52d55089ef593c57e1aea32ce15e1c421cdf9831ae1b2c1918ed14011e1e1"
+          }
+        },
+        {
+          "id": "EVD-5508",
+          "kind": "inspection",
+          "locator": "src/mail/queue.rs:8-12 at 16323813",
+          "summary": "Lines 8-11 ('in normal operation two workers (two replicas) do not take the same job') are unchanged by the follow-up commit; still scoped to normal operation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 8,
+                "end": 11
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:10:42.615386839Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7e267f502a1ce1f8cb4b82fbe105af8979ae5627b711e284fe6f6ef6ee2d9a5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Same SQL evidence; wording scoped to normal operation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5484"
+          ],
+          "recorded_at": "2026-11-29T21:07:58.815111112Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd274880b5462e6969bfa6ce445daffd976180cc82baa77e8f1fa42953150b26"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Lines unchanged by the follow-up; re-evidenced at the new head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5484",
+            "EVD-5508"
+          ],
+          "recorded_at": "2026-11-29T21:11:25.842438078Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d63b8cac2ad4f8425c2172be0f294a03175af4aa3299eaa63de474e34b34804"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:11:25.842438078Z",
+      "seal": {
+        "by": "server",
+        "mac": "ba0e1c968d1c4863d860a06dcf108d9e667bc6a81b4f35f2e77d274742c54a7f"
+      }
+    },
+    {
+      "id": "CLM-3173",
+      "statement": "docs/operations.md's new Mail paragraph says a timeout after the provider accepted the mail sends it again on the next try, possibly from another replica; a provider timeout is classified retryable by all three providers and the handler reschedules the job, so a duplicate can result.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR diff docs/operations.md:3316-3322 'a timeout after the provider accepted the mail ... sends it again on the next try, possibly from another replica'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 3316,
+          "end": 3322
+        },
+        "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/mail/queue.rs",
+        "src/mail/postmark.rs",
+        "src/mail/ses.rs",
+        "src/mail/smtp.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5485",
+          "kind": "inspection",
+          "locator": "src/mail/queue.rs:624-690 deliver; src/mail/postmark.rs:132-141; src/mail/ses.rs:143-146,581-586; src/mail/smtp.rs:75,128-136",
+          "summary": "Postmark maps every send error (incl. its 30 s timeout) to Retryable (postmark.rs:141); SES has a 30 s operation timeout, tested to be Retryable (ses.rs:581-586); SMTP classify returns Retryable for anything but a 5xx (smtp.rs:130-135). deliver then reschedules (run_at = now + backoff) and returns a plain error, so apalis fetches the job again, on any replica, and sends the mail anew. A timeout can occur after the provider accepted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 646,
+                "end": 684
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:06:16.225674252Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a49174b36f46be5d6f111984177db89bbc6b94672789000c6815037db096250"
+          }
+        },
+        {
+          "id": "EVD-5486",
+          "kind": "inspection",
+          "locator": "src/mail/postmark.rs:141; src/mail/smtp.rs:128-136",
+          "summary": "Provider classification: Postmark send error is Retryable; SMTP non-5xx (including timeout) Retryable.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/smtp.rs",
+              "lines": {
+                "start": 127,
+                "end": 136
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:06:16.400221321Z",
+          "seal": {
+            "by": "server",
+            "mac": "594936a9ac71c681d7f5b12ee49da4ca35fe465f8b0658c2be7b6c7010993aa4"
+          }
+        },
+        {
+          "id": "EVD-5507",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3316-3324 at 16323813; src/mail/queue.rs:651-684",
+          "summary": "Reworded text now says only 'A timeout after the provider accepted the mail is retried, possibly on another replica', which the unchanged deliver path (Retryable reschedule, any worker refetches) supports. The claim's own statement still says 'sends it again on the next try'; the new text is narrower and still true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3316,
+                "end": 3324
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:10:42.356248134Z",
+          "seal": {
+            "by": "server",
+            "mac": "402e31b5ab4f68d649f36fb8a2fecec3f8fe9258d22b696a473555a3daa03961"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three providers classify a timeout as Retryable and deliver reschedules, so a resend is possible after acceptance. The 'possibly from another replica' holds since any worker fetches the rescheduled row.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5485",
+            "EVD-5486"
+          ],
+          "recorded_at": "2026-11-29T21:07:58.981559544Z",
+          "seal": {
+            "by": "server",
+            "mac": "80df2f0bfd1a5d39c3e85199a2e40c538274328ba2231c40583fc49d560c9d8a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The reworded text claims only that a timeout after acceptance is retried, possibly on another replica; the deliver path supports it. The claim's statement wording ('sends it again on the next try') is the old phrasing; the new text is narrower and true.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5485",
+            "EVD-5486",
+            "EVD-5507"
+          ],
+          "recorded_at": "2026-11-29T21:11:26.082837818Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bfe68d7faf5d8f7b635f0b916e900294e5f5adc4ab056840daac9520b28b464"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:11:26.082837818Z",
+      "seal": {
+        "by": "server",
+        "mac": "24e9c1f39ea68b21f2c88fae036e5fce5b2e21526e681a437f30aa6280cd7868"
+      }
+    },
+    {
+      "id": "CLM-3174",
+      "statement": "The queue.rs module doc says a try whose acceptance was unconfirmed (a provider timeout after it took the mail) is retried and can send a duplicate; true for the same reason.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR diff src/mail/queue.rs:12-16",
+      "source_anchor": {
+        "path": "src/mail/queue.rs",
+        "lines": {
+          "start": 12,
+          "end": 16
+        },
+        "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "src/mail/queue.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5487",
+          "kind": "inspection",
+          "locator": "src/mail/queue.rs:646-684",
+          "summary": "Same code path as the operations.md claim: a Retryable error within the 24 h window reschedules the job and apalis fetches it again; a timeout after acceptance reaches this path. 'the providers get no de-duplication key' is covered separately.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 646,
+                "end": 684
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:06:16.575172203Z",
+          "seal": {
+            "by": "server",
+            "mac": "12c8e405b0c4c9d36f18d876eeb94ada9154361676f7be407669d2b4f53025ac"
+          }
+        },
+        {
+          "id": "EVD-5509",
+          "kind": "inspection",
+          "locator": "src/mail/queue.rs:12-17 at 16323813; src/mail/queue.rs:651-684",
+          "summary": "Reworded: 'a try whose acceptance was unconfirmed (a provider timeout after it took the mail) is retried'. The sentence is narrower than before and still matches the deliver retry path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 12,
+                "end": 17
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:10:42.875081947Z",
+          "seal": {
+            "by": "server",
+            "mac": "40ef35e353a48dc90a5dfbc6c3c69eb83174e59294fa79a297c17515106d6a2f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Same path as the docs claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5487"
+          ],
+          "recorded_at": "2026-11-29T21:07:59.147801186Z",
+          "seal": {
+            "by": "server",
+            "mac": "de9d4383815a37eb4a641f6c83d96323fa4aa4c479ea2f955336912c32dd8fef"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Reworded sentence matches the deliver retry path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5487",
+            "EVD-5509"
+          ],
+          "recorded_at": "2026-11-29T21:11:26.347509695Z",
+          "seal": {
+            "by": "server",
+            "mac": "236d8c07d3de38da480473cc9a84f8e50565c328bda781df0aa2dfe3ab509de1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:11:26.347509695Z",
+      "seal": {
+        "by": "server",
+        "mac": "d93e8686bdf3cbc66b143460a91c38067a1b978c41d0b143268278d3b9d1dde8"
+      }
+    },
+    {
+      "id": "CLM-3175",
+      "statement": "docs/operations.md says a failure to mark the job done after an accepted send 'sends it again on the next try, possibly from another replica'; the repo's code and tests show that such a job is retried that way.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR diff docs/operations.md:3318-3320 'or a failure to mark the job done afterwards, sends it again on the next try'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 3316,
+          "end": 3322
+        },
+        "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded: the sentence it audits ('a failure to mark the job done ... sends it again on the next try') was reworded in 16323813; replaced by a claim on the new text.",
+        "retired_at": "2026-11-29T21:10:06.133225886Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5488",
+          "kind": "analysis",
+          "locator": "apalis-postgres-1.1.0 queries/task/handle_result.sql, src/persistence.rs:111-129, queries/backend/reenqueue_orphaned.sql",
+          "summary": "The ack is a SQL update (status Done) on a row where lock_by is this worker. If it fails the row stays Running under that worker. The only re-enqueue for Running rows in the readable source is reenqueue_orphaned (workers.last_seen older than the orphan timeout) and, at shutdown, buffered-but-unstarted tasks. So with a live, heartbeating worker no 'next try' follows; the resend comes only once that worker is judged dead. Nothing in src/mail tests or code exercises a failed ack (queue.rs:1697 comment is a kill, not an ack failure). 'On the next try' therefore may overstate; I cannot show what apalis-core does on an ack error.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T21:06:39.420537Z",
+          "seal": {
+            "by": "server",
+            "mac": "f501a2a00b505e84a64ba8271edb7371f7e235c7af8e36a280f9e0f8c18d75ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "A failed ack leaves the row Running under the worker's lock; the readable apalis-postgres SQL re-enqueues Running rows only when the owning worker stops heartbeating (orphan timeout) or for buffered tasks at shutdown. So 'sends it again on the next try' is unproven, and likely overstates for a live worker; no repo test makes the ack fail. The sentence is not shown false either (a worker that dies or restarts later does resend). Fix: either reword to 'a job whose completion was not recorded stays held by its worker and is sent again only once another replica takes it back, after the orphan timeout, if that worker stops', or add a test that fails the ack (e.g. revoke UPDATE on apalis.jobs or kill the pool connection mid-send) and asserts what happens, then cite it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5488"
+          ],
+          "recorded_at": "2026-11-29T21:07:59.314076578Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8f538f25e91d676d5fb8646d15b89de8a669893414c9211e4cc64c4b32fd977"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:10:06.133225886Z",
+      "seal": {
+        "by": "server",
+        "mac": "37d67719e882f8be8a9cb529b562c9366daa0ca49d1e5af4c9d79f8d7f745617"
+      }
+    },
+    {
+      "id": "CLM-3176",
+      "statement": "The queue.rs module doc says a try whose acceptance was unrecorded (marking the job Done failed) 'is retried, and can send a duplicate'; the repo's code and tests show that.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR diff src/mail/queue.rs:13-16",
+      "source_anchor": {
+        "path": "src/mail/queue.rs",
+        "lines": {
+          "start": 12,
+          "end": 16
+        },
+        "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "src/mail/queue.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded: the queue.rs sentence it audits ('unrecorded (marking the job Done failed) is retried') was reworded in 16323813; replaced by a claim on the new text.",
+        "retired_at": "2026-11-29T21:10:06.302662522Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5489",
+          "kind": "analysis",
+          "locator": "src/mail/queue.rs:1697 and apalis-postgres-1.1.0 queries/task/handle_result.sql",
+          "summary": "Only the orphan test (kill: no ack, no heartbeat) exercises recovery (queue.rs:1669-1718); it shows a dead worker's job is taken by another after the orphan timeout and ends Done. No test makes the ack itself fail while the worker lives. 'Marking the job Done failed ... is retried' is unproven for a live worker.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 1694,
+                "end": 1718
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:06:39.590355677Z",
+          "seal": {
+            "by": "server",
+            "mac": "d92f13c19474b58a76997ad7e7fc5d94b21f4b1ac1c33b9c9770aa38366e03a7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Same as the docs claim: only a killed worker's recovery is tested; a failed ack on a live worker has no code or test showing a retry. Fix: in the queue.rs module doc, say 'unrecorded (marking the job Done failed): the job stays held by its worker and another replica sends it again only after ORPHAN_TIMEOUT if that worker stops', or add a test that fails the ack and cite it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5489"
+          ],
+          "recorded_at": "2026-11-29T21:07:59.481991902Z",
+          "seal": {
+            "by": "server",
+            "mac": "3fce4f2399430d11588e4745320848012b32b35e61f90b795cda264c1c3c8fa8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:10:06.302662522Z",
+      "seal": {
+        "by": "server",
+        "mac": "4f6082f87d70dc07a13267c8cb9057abe858a564f2e0265835ae96ba45ddc3f8"
+      }
+    },
+    {
+      "id": "CLM-3177",
+      "statement": "None of src/mail/postmark.rs, ses.rs or smtp.rs sends an idempotency key or stable de-duplication id, so 'the mail carries no key the provider de-duplicates on' (operations.md) and 'the providers get no de-duplication key' (queue.rs) are true.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR diff docs/operations.md:3321-3322 and src/mail/queue.rs:15-16; issue: 'If the providers have or could use an idempotency key, the PR body must say what is true'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 3321,
+          "end": 3322
+        },
+        "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/mail/queue.rs",
+        "src/mail/postmark.rs",
+        "src/mail/ses.rs",
+        "src/mail/smtp.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5490",
+          "kind": "inspection",
+          "locator": "src/mail/postmark.rs:120-141 (Postmark request)",
+          "summary": "Postmark request: JSON Body {from, to, subject, text_body, html_body, message_stream}; headers Accept, the token header and injected trace headers (propagation::inject). No idempotency or per-mail id.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/postmark.rs",
+              "lines": {
+                "start": 120,
+                "end": 141
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:06:39.864765546Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a4c845bf6ab1884e4fca5c0e436cde4d0449e3742694134211a5b6b4259e8a6"
+          }
+        },
+        {
+          "id": "EVD-5491",
+          "kind": "inspection",
+          "locator": "src/mail/ses.rs:255-273; ~/.cargo/registry/src/*/aws-sdk-sesv2-1.147.0/src/operation/send_email/builders.rs",
+          "summary": "SES: send_email with from_email_address, destination and simple content only; no client token set, and grep of the SDK's send_email builders for client_token/idempot finds nothing, so SESv2 SendEmail has no idempotency parameter to set (it could not be used without a different API).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/ses.rs",
+              "lines": {
+                "start": 255,
+                "end": 273
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:06:40.048406825Z",
+          "seal": {
+            "by": "server",
+            "mac": "03ba2b1576a43b0bab62c91720b126d3532fa9a621c9cb882dde5249a39273d9"
+          }
+        },
+        {
+          "id": "EVD-5492",
+          "kind": "inspection",
+          "locator": "src/mail/smtp.rs:108-125; ~/.cargo/registry/src/*/lettre-0.11.23/src/message/mod.rs:333-356,412-425",
+          "summary": "SMTP: Message::builder().from().to().subject().multipart(); message_id(...) is never called and lettre's build() only inserts a Date header if missing, so no Message-ID is added by the repo or by lettre 0.11.23's builder (a random one is made only if message_id(None) is called). A relaying SMTP server may add its own. The message carries only a Date that differs per try.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/smtp.rs",
+              "lines": {
+                "start": 108,
+                "end": 125
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:06:40.231031945Z",
+          "seal": {
+            "by": "server",
+            "mac": "84e04308d65d10f2ea35bb1b86a4a2d5efa0c6548d8ef611d83d1878f4383927"
+          }
+        },
+        {
+          "id": "EVD-5493",
+          "kind": "analysis",
+          "locator": "git grep -n -i -E 'idempot|client_token|\\.message_id\\(|X-Entity-Ref|Message-ID|Feedback-ID' -- src/mail/postmark.rs src/mail/ses.rs src/mail/smtp.rs",
+          "summary": "Zero hits in the three providers (an earlier looser pattern matched only ses.rs:244 'InvalidClientTokenId', an AWS credential error code, unrelated).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "idempot|client_token|\\.message_id\\(|X-Entity-Ref|Message-ID|Feedback-ID",
+              "case_insensitive": true,
+              "scope": [
+                "src/mail/postmark.rs",
+                "src/mail/ses.rs",
+                "src/mail/smtp.rs"
+              ],
+              "hits": 0,
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:07:13.930549418Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a3b45ce27517c10b9fdd073b5a21fcd41791f82b5c02ebf1bd5495c4dd44496"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search plus the three request builders show no idempotency key or stable id. lettre 0.11.23 adds no Message-ID unless message_id() is called, which the repo never does.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5493",
+            "EVD-5490",
+            "EVD-5491",
+            "EVD-5492"
+          ],
+          "recorded_at": "2026-11-29T21:07:59.646513621Z",
+          "seal": {
+            "by": "server",
+            "mac": "d608d0c81e981752afa94d812ca7f1618b4dd5caab7052f57e0f21bc45a0de16"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:07:59.646513621Z",
+      "seal": {
+        "by": "server",
+        "mac": "895e2d00f777c8ef47d297593e0db47709d9971c1e6424d4365c320d694d5994"
+      }
+    },
+    {
+      "id": "CLM-3178",
+      "statement": "No other non-plan doc or src text claims mail is sent exactly once, or that two workers never send or take the same mail or job.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #699: 'other places claiming exclusive or exactly-once mail sending must be found and fixed'",
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "docs",
+        "src",
+        "README.md"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5494",
+          "kind": "analysis",
+          "locator": "git grep -n -i -E 'never (send|sends|sent|take|takes)[^.]{0,30}(same|mail|job)|same (mail|job)|exactly.once|SKIP LOCKED|at.least.once' -- docs src README.md AGENTS.md skills ':!docs/superpowers' ':!changelog'",
+          "summary": "Whole-repo search at head (docs, src, README, AGENTS.md, skills; plans and changelog excluded) finds the mail hits only in docs/operations.md (1006-1007, 1014, 3316-3317, plus the feedback 1025 and 3486-3487) and src/mail/queue.rs, src/mail/feedback.rs, src/housekeeping.rs:28, all now at-least-once or unrelated. Also read: src/mail/mod.rs:78 'Sends one message, once' (per call, true); queue.rs:18 'The handler sends once' (per try, true; unchanged); test name two_workers_never_send_the_same_mail_twice (a name, normal-operation test). The earlier broad hits (exactly once in tools.md, edit_document and others) concern other subjects. Remaining wart: queue.rs step 3 'The handler sends once' sits next to the at-least-once sentence and is only true per try.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:07:14.105943716Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb92e70edeb0053d963703acc59523b914642478545c9a2bc742c17f9cb00265"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Repo-wide search found no remaining exclusive or exactly-once mail claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5494"
+          ],
+          "recorded_at": "2026-11-29T21:07:59.813202314Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec64aaaebecc6e330f3a6dfe8d58df7759e8364e1720172a08d65bdf46af4e38"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:07:59.813202314Z",
+      "seal": {
+        "by": "server",
+        "mac": "bbd1939e7f16943664867e563e2cb380e090abe3209572a1d33e6716c869d676"
+      }
+    },
+    {
+      "id": "CLM-3179",
+      "statement": "The link [Mail](#mail) in docs/operations.md resolves to the heading '### Mail'.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR diff docs/operations.md:1007-1008 '(see [Mail](#mail))'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 1007,
+          "end": 1008
+        },
+        "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5495",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3291 '### Mail'",
+          "summary": "Exactly one heading is titled Mail (### Mail at line 3291), so the GitHub slug #mail resolves to it and no 'mail-1' duplicate exists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3291,
+                "end": 3291
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:07:14.289692522Z",
+          "seal": {
+            "by": "server",
+            "mac": "851e9a30977fb6d220aaebaf98480d6ad44910482db3ed42ae24c620e6e80190"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One '### Mail' heading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5495"
+          ],
+          "recorded_at": "2026-11-29T21:07:59.983149270Z",
+          "seal": {
+            "by": "server",
+            "mac": "1af82036359862241e82dcf2f724dffde6334a73d94f77d707624b157a50b5ca"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:07:59.983149270Z",
+      "seal": {
+        "by": "server",
+        "mac": "8cc30fc8123663d793d5a57c4b8af6588352ca915ffaba63b957ce4833b0813e"
+      }
+    },
+    {
+      "id": "CLM-3180",
+      "statement": "A dated changelog/ entry for the change exists, and its statements that no code changed and that the providers set no idempotency key or de-duplication header hold.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #699: 'a changelog/ entry is added'; changelog/20261129T210000Z-issue-699-mail-at-least-once.md",
+      "source_anchor": {
+        "path": "changelog/20261129T210000Z-issue-699-mail-at-least-once.md",
+        "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "changelog/20261129T210000Z-issue-699-mail-at-least-once.md"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5496",
+          "kind": "inspection",
+          "locator": "changelog/20261129T210000Z-issue-699-mail-at-least-once.md; git diff --stat origin/main..HEAD",
+          "summary": "Entry exists with a timestamped name; the diff touches only docs, one //! module doc comment in queue.rs and the changelog (no code). Its claims about no idempotency key match the provider evidence. It says 'request bodies carry only the message', slightly loose (Postmark also sends from and message_stream) but not wrong about keys. The changelog's 'Replicas list' wording matches the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T210000Z-issue-699-mail-at-least-once.md",
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:07:14.472729465Z",
+          "seal": {
+            "by": "server",
+            "mac": "46eee5f84c3826f75f8e3a407b9da9a8c0af8c3d1aa02d4a21f57123d91ed2e5"
+          }
+        },
+        {
+          "id": "EVD-5510",
+          "kind": "inspection",
+          "locator": "changelog/20261129T210000Z-issue-699-mail-at-least-once.md at 16323813",
+          "summary": "The Cause paragraph now says an unrecorded job is 'sent again' because a held job is 'taken back by another replica after the orphan timeout', and timeouts are 'retried, possibly on another replica'; the provider paragraph adds 'or Message-ID' and drops 'only' from 'carry the message'. All match the code. Diff since e7ee6b18 touches docs, a //! comment and the changelog only (no code).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T210000Z-issue-699-mail-at-least-once.md",
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:10:47.839742530Z",
+          "seal": {
+            "by": "server",
+            "mac": "364653628d0327143718ab4fba63b7f53f2e1f7fa1b7296a4c21b7f2eff10e48"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Entry exists; no code changed; key statement true. (Its sentence repeating the ack-failure wording shares the CLM-3175 caveat.)",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5496"
+          ],
+          "recorded_at": "2026-11-29T21:08:00.153355577Z",
+          "seal": {
+            "by": "server",
+            "mac": "530e0c09e7460367d527fbae4838a42f8d9b7d48da39d5f11a8c3732ce5babc0"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Changelog at the new head matches the docs and code; the ack-failure caveat is resolved.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5510"
+          ],
+          "recorded_at": "2026-11-29T21:11:26.615802751Z",
+          "seal": {
+            "by": "server",
+            "mac": "56f773c5e61980e9e15686630322cb03320768bda2bceeb670c336c971a5537e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:11:26.615802751Z",
+      "seal": {
+        "by": "server",
+        "mac": "537b98aa53b5d3e9342e71e273b39dc9ad00595386d8d65b699d3200242267d6"
+      }
+    },
+    {
+      "id": "CLM-3181",
+      "statement": "The ledger holds no active claim that asserts the old wording (two workers never send or take the same mail), and no claim anchor on a line this diff changed went stale.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #699: 'if the ledger has an existing claim asserting the old wording it must be retired or superseded'",
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5497",
+          "kind": "analysis",
+          "locator": "python scan of claims.json statements for SKIP LOCKED / at-least-once / never send|take / same mail|job / two workers|replicas / exactly once; list_claims text=mail, artifact=src/mail/queue.rs, artifact=docs/operations.md; recheck",
+          "summary": "No active claim asserts the old wording (the scan's hits are unrelated replica/store claims). Claims on queue.rs (CLM-0268 EVD-3216, CLM-1253 EVD-1848, CLM-2350) only 'moved' (+3 lines), unchanged. CLM-0268/0276 and CLM-0728 source anchors on other operations.md lines are unchanged or only moved. Whole-document anchors on operations.md (CLM-0006..0009) report 'changed' but that drift predates this PR (anchors at old commits). recheck at e7ee6b18: 4677 checked, 1197 changed, 8 overturned (none about mail wording), none in this PR's hunks that need re-audit.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:07:14.649030357Z",
+          "seal": {
+            "by": "server",
+            "mac": "fbabda2b29c9d8546874c73fd158725da8f55c317f82fc7821efa58a74155d47"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No claim asserts the old wording; the recheck shows only moves on anchors in touched files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5497"
+          ],
+          "recorded_at": "2026-11-29T21:08:00.322966032Z",
+          "seal": {
+            "by": "server",
+            "mac": "1140a487aac539c4f89196d2c94978f6673cb6a628adf663f11c9bf5ecff6801"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:08:00.322966032Z",
+      "seal": {
+        "by": "server",
+        "mac": "88f9bbc86d44cf7dcd851164658e2a05d5e5de072fd6392a2a070d6942e27c07"
+      }
+    },
+    {
+      "id": "CLM-3182",
+      "statement": "PR body: 'None of Postmark, SES or SMTP sends an idempotency key or a stable de-duplication header in this code (the request bodies carry only the message, and each try builds its request anew)'.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body '## Idempotency key'",
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "src/mail/postmark.rs",
+        "src/mail/ses.rs",
+        "src/mail/smtp.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5498",
+          "kind": "inspection",
+          "locator": "src/mail/postmark.rs:120-141; src/mail/ses.rs:255-273; src/mail/smtp.rs:108-125",
+          "summary": "No key or stable id in any provider (see the provider evidence on the idempotency claim). 'Request bodies carry only the message': Postmark's body also has from and message_stream, and the request carries trace headers, but none is a de-duplication key; each try rebuilds the request from job.mail. Statement holds in substance. Not stated in the draft: SMTP's lettre builder adds no Message-ID at all (random one only if message_id(None) is called), the question put to the audit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/postmark.rs",
+              "lines": {
+                "start": 120,
+                "end": 141
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:07:14.829820449Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab2a012dc486c5a58042e63b517eeb2aae56773b8e12c7c0c4cfe6f07d717afb"
+          }
+        },
+        {
+          "id": "EVD-5516",
+          "kind": "inspection",
+          "locator": "src/mail/smtp.rs:108-125; lettre-0.11.23 src/message/mod.rs:333-356,412-425; git grep -E '\\.message_id\\(' -- src (0 hits for src/mail)",
+          "summary": "The SMTP message is built with from/to/subject/multipart only; lettre inserts a Message-ID only inside message_id(), which the repo never calls (zero-hit search over the three providers, EVD-5493 on CLM-3177). Postmark's body has from, to, subject, text_body, html_body and message_stream, so 'carry the message' is accurate; the request is rebuilt from job.mail every try.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\.message_id\\(|idempot|X-Entity-Ref|Message-ID",
+              "case_insensitive": true,
+              "scope": [
+                "src/mail/postmark.rs",
+                "src/mail/ses.rs",
+                "src/mail/smtp.rs"
+              ],
+              "hits": 0,
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:21:21.483660633Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ac5aea67a93747acf939ea6a7134439067929e93fc7782c571722a7299c1b1f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "True in substance (no key), though 'only the message' is loose (Postmark also sends from, message_stream, trace headers).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5498"
+          ],
+          "recorded_at": "2026-11-29T21:08:00.490105415Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d66198af5254f88f3aacb293872677134bd1ecceb2bd00dfcb9db876722b300"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The substance (no key) is supported, but the draft body still says 'the request bodies carry only the message', which the changelog dropped as loose (Postmark also sends from and message_stream), and it omits that lettre's builder sets no Message-ID. As written it is neither exact nor refuting the no-key finding. Fix: change the body to 'carry the message' and add 'or Message-ID'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5498"
+          ],
+          "recorded_at": "2026-11-29T21:11:26.879300924Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b83cfc42d98987fc2dde087c171088912e3237f5f5a80decf63b73e5e140417"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The rewritten body's idempotency paragraph (message carried, no Message-ID because the repo never asks, request rebuilt per try, no key) matches the providers' code and lettre's builder.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5516",
+            "EVD-5498"
+          ],
+          "recorded_at": "2026-11-29T21:21:36.262516860Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e7a52f9f6bb40881b131e582ffa4fbbfc39597cc5676ce83725d6e0945356b6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:21:36.262516860Z",
+      "seal": {
+        "by": "server",
+        "mac": "62bdbd60ccf948bbde0fbc4ee40b79c15b2fc53b65ac324a0ed5e84c2414f728"
+      }
+    },
+    {
+      "id": "CLM-3183",
+      "statement": "PR body: the test two_workers_never_send_the_same_mail_twice keeps its name and checks the normal-operation case (30 mails, two live workers).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body '## Idempotency key' last paragraph",
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "src/mail/queue.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5499",
+          "kind": "inspection",
+          "locator": "src/mail/queue.rs:1595-1602",
+          "summary": "The test is still named two_workers_never_send_the_same_mail_twice (name unchanged by the diff), uses 30 recipients and two workers registered together; it asserts each is sent once, the normal-operation case.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 1595,
+                "end": 1602
+              },
+              "commit": "e7ee6b182ca3ba3971e040d295b8d0623ead447e"
+            }
+          },
+          "recorded_at": "2026-11-29T21:07:15.009240195Z",
+          "seal": {
+            "by": "server",
+            "mac": "192f3ace8f1a14ae941c108f43f7d9c090bdba00f118cabf45fd6543c066000d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test name and shape as stated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5499"
+          ],
+          "recorded_at": "2026-11-29T21:08:00.656343927Z",
+          "seal": {
+            "by": "server",
+            "mac": "59cc6e4df22b372cd9646a46cd629e7854caf5a701cca7f710e58667b3fe3315"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:08:00.656343927Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e757bf8722993daf5a338ad18546c9d426905d722d897395b3dd82bbc41962a"
+      }
+    },
+    {
+      "id": "CLM-3184",
+      "statement": "PR body: on main the wording was at operations.md:1007 and :3313, and the other git grep hits for 'exactly once' and 'never send' are unrelated.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body '## Changes' last bullet",
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5500",
+          "kind": "inspection",
+          "locator": "git grep -n 'Two workers never\\|never send the same mail' origin/main -- docs src; git show origin/main:docs/operations.md | sed -n 1005,1008p",
+          "summary": "On main the Mail wording is at operations.md:3313 (confirmed). The Replicas wording is split over lines 1006-1007 ('never' / 'send the same mail'); the grep found only :3313 because of the line break, but the diff hunk starts at main line 1003 and the changed sentence is at 1006-1007, so 'at :1007' is right to within a line. Other hits reviewed in step 3: unrelated.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:07:15.183777689Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac9f5f4f3874316a626238beba1068a12c35568df47c3b6becb0d3758bbd4ca7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lines confirmed on main.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5500"
+          ],
+          "recorded_at": "2026-11-29T21:08:00.822596789Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a0d5744e61fa6755739ff054ddd45d6db2270a1345766cdd893fe0438aa7555"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:08:00.822596789Z",
+      "seal": {
+        "by": "server",
+        "mac": "65366099758865a3387ffdbd72b556fa009458a9b71237573d3443b1fa5ea3da"
+      }
+    },
+    {
+      "id": "CLM-3185",
+      "statement": "PR body Validation: gate.sh fmt, lint and test pass (3989 passed, 1 flaky, 20 skipped).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body '## Validation' (author-reported)",
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5515",
+          "kind": "log",
+          "locator": "okf-mcp-699/target/i699-logs/r2-fmt.log:2, r2-lint.log:12, r2-test.log:8251, r2-dylint.log:9, r2.status",
+          "summary": "Author logs for head 16323813 show gate.sh fmt, lint, test and dylint each exit 0; test: 3989 run, 3989 passed (1 flaky), 20 skipped; the release suite passed first. Build-release at e7ee6b18 is in dl.log:959 (exit 0). These are the author's logs, not my rerun; the commands were not repeated here.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T21:21:16.657790889Z",
+          "seal": {
+            "by": "server",
+            "mac": "9cddb03b5ecafb942f38f4ba23843d7759207cfa806df9bf8170b55f7647c8f8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Author-reported gate results; not rerun (told not to run cargo). Fix: the author's gate.sh logs for fmt, lint and test on this head, or a rerun by the author.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T21:08:00.987733629Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0f2141ad0b566291a7a972df9457d2c76ef39f30ba81a3d7cf9e7419895f5bb"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Gate results are the author's and refer to an older head; not rerun. Fix: report the gate.sh results for head 16323813 in the body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T21:11:27.147057768Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2f98505b5d4d4ff5acd82a373c2b68771d58bcef4e0e49d5e643f87180ab445"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The author's logs for 16323813 agree with the body (all gates exit 0, 3989 passed, 1 flaky, 20 skipped), but I did not rerun the gates, so they are not independently confirmed. Fix: a rerun of gate.sh fmt, lint, test and dylint on the final head by someone other than the author, or accept the author's logs as the record.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T21:21:36.946155466Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c189df594b88264b51ab2db7b1e9ae576d20e591fd878dfe7d5b39476e32b06"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:05:55.327544233Z",
+      "updated_at": "2026-11-29T21:21:36.946155466Z",
+      "seal": {
+        "by": "server",
+        "mac": "3adf2380c39ba4bf6a64e75a2da7d79348a01577088c37a3bad3b9d17979e8b9"
+      }
+    },
+    {
+      "id": "CLM-3186",
+      "statement": "docs/operations.md says a job sent but not marked done (the update failed, or the replica died first) stays held by that worker, and once the worker is gone another replica takes it back after about a minute and sends it again; the code does this.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR diff 16323813 docs/operations.md:3320-3324 'A job that was sent but not marked done (the update failed, or the replica died first) stays held by that worker, and once the worker is gone another replica takes it back after about a minute and sends it again.'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 3316,
+          "end": 3324
+        },
+        "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/mail/queue.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5501",
+          "kind": "analysis",
+          "locator": "apalis-postgres-1.1.0 src/persistence.rs:111-129 and queries/task/handle_result.sql; apalis-core-1.2.0 src/backend/persistence/mod.rs:247-254",
+          "summary": "The ack runs in a transaction (persistence.rs:111-129, `?` on error) and updates the row only where lock_by is this worker. If it fails, the row stays Running with lock_by this worker ('stays held by that worker'). apalis-core then sets the backend Dead ('ProcessEvents failed -> Dead') and returns the error, so the worker stream ends with an error.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:10:40.658098774Z",
+          "seal": {
+            "by": "server",
+            "mac": "3076e02a5bc0f05bd2f116117f90eaee1a0eba7d72e2dd1d019c85bec1b4639f"
+          }
+        },
+        {
+          "id": "EVD-5502",
+          "kind": "inspection",
+          "locator": "src/mail/queue.rs:849-861 run_worker",
+          "summary": "When a worker stops on a backend error, run_worker restarts it under a new registered name `<name>-<restarts>` (a new apalis.workers row), so the old row's last_seen stops advancing: the original worker is 'gone' and the job it held is a stale-worker job.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 849,
+                "end": 861
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:10:40.952261576Z",
+          "seal": {
+            "by": "server",
+            "mac": "e98d2c6203db701c2424b0d82d57d1aef38484fbac9f8c5991d82e859fd87f24"
+          }
+        },
+        {
+          "id": "EVD-5503",
+          "kind": "inspection",
+          "locator": "apalis-postgres-1.1.0 queries/backend/reenqueue_orphaned.sql; src/mail/queue.rs:82-90 (ORPHAN_TIMEOUT = 10 s x 6)",
+          "summary": "reenqueue_orphaned sets Running/Queued jobs back to Pending (attempts + 1) when the owning worker's last_seen is older than the interval; with heartbeat 10 s and 6 missed heartbeats that is the 60 s ORPHAN_TIMEOUT, and the job is then fetched by any live worker, so it is sent again. 'About a minute' matches (also CLM-0276). Nuance, no overstatement: the taker may also be the same replica's restarted worker, not only 'another replica'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 86,
+                "end": 90
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:10:41.221578311Z",
+          "seal": {
+            "by": "server",
+            "mac": "f07b069608ed9575bf9e38d9101a9de4c1a0f1250e646e7bc00156665169c0ef"
+          }
+        },
+        {
+          "id": "EVD-5504",
+          "kind": "test",
+          "locator": "src/mail/queue.rs:1669-1720 (orphan test, read not run); src/mail/queue.rs:1926 after_losing_the_database_the_worker_restarts_and_sends",
+          "summary": "The kill test (no ack, no heartbeat; queue.rs:1699) shows a dead replica's job is taken by another worker after the shortened orphan timeout and ends Done, i.e. 'the replica died first'. The database-loss test shows a restarted worker (new name) sends afterwards. No test fails the ack with a live worker; that half rests on the code reading above.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 1696,
+                "end": 1720
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:10:41.505401612Z",
+          "seal": {
+            "by": "server",
+            "mac": "7fd804979302773ac8aeafa51b32ab20f5ba199997b7c1ca2559b951cd878b44"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A failed ack leaves the row Running under that worker (persistence.rs, handle_result.sql); apalis-core marks the backend Dead and the worker errors; run_worker restarts under a new name, so the old row goes stale and reenqueue_orphaned returns the job to Pending after the 60 s orphan timeout, to be sent again. A dead replica takes the same path (kill test). Not overstated: 'once the worker is gone' correctly gates the resend. Minor nuance: the taker may be the same replica's restarted worker, so 'another replica' is slightly narrower than possible, not an overclaim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5501",
+            "EVD-5502",
+            "EVD-5503",
+            "EVD-5504"
+          ],
+          "recorded_at": "2026-11-29T21:11:24.757704123Z",
+          "seal": {
+            "by": "server",
+            "mac": "adf5214f6a9161177022104242f4ad4c3398c1dfa23588e8b68dd2ad477fb8c9"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:10:06.488906788Z",
+      "updated_at": "2026-11-29T21:11:24.757704123Z",
+      "seal": {
+        "by": "server",
+        "mac": "17bfad36d4ea879b940e3f518092ed5d3db3a1491008d11868852cbd556c2b4a"
+      }
+    },
+    {
+      "id": "CLM-3187",
+      "statement": "The queue.rs module doc says a job sent but not marked Done (the update failed, or the replica died) stays held until its worker is gone and another replica takes it back, and that either this or a timeout retry can send a duplicate; the code does this.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR diff 16323813 src/mail/queue.rs:12-17",
+      "source_anchor": {
+        "path": "src/mail/queue.rs",
+        "lines": {
+          "start": 12,
+          "end": 17
+        },
+        "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "src/mail/queue.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5505",
+          "kind": "analysis",
+          "locator": "src/mail/queue.rs:8-23 against the evidence on the operations.md claim (persistence.rs:111-129, apalis-core mod.rs:247-254, queue.rs:849-861, reenqueue_orphaned.sql)",
+          "summary": "The module doc says the same as operations.md and makes no stronger claim: 'stays held until its worker is gone and another replica takes it back'; 'either can send a duplicate'; providers get no de-dup key. The timeout half is the deliver path (queue.rs:651-684). Same nuance: the taker could be the same replica's restarted worker.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 8,
+                "end": 18
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:10:41.782183696Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa088ca55319de6c4247155b6222839ca15271d5ea6d73e168cd5222298dd856"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Same evidence as the operations.md claim; the module doc says no more than the code shows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5505"
+          ],
+          "recorded_at": "2026-11-29T21:11:25.025298877Z",
+          "seal": {
+            "by": "server",
+            "mac": "704429a60e091170c842475cdc2535b4a66792165761d7429403e78606386008"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:10:06.488906788Z",
+      "updated_at": "2026-11-29T21:11:25.025298877Z",
+      "seal": {
+        "by": "server",
+        "mac": "30c4278c2fe108deca6a7b315937a3c78cd4052463a1eb6074e8474dc9cfbe21"
+      }
+    },
+    {
+      "id": "CLM-3188",
+      "statement": "queue.rs step 3 now says 'Each try sends once', which is true: deliver calls mailer.send once per call and the retry path only reschedules.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR diff 16323813 src/mail/queue.rs:20",
+      "source_anchor": {
+        "path": "src/mail/queue.rs",
+        "lines": {
+          "start": 20,
+          "end": 20
+        },
+        "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "src/mail/queue.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5506",
+          "kind": "inspection",
+          "locator": "src/mail/queue.rs:626-690",
+          "summary": "deliver calls context.mailer.send once (line 632); every error branch returns without calling send again (Permanent aborts; Retryable reschedules and returns an error). So each try sends once.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 626,
+                "end": 690
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:10:42.047279625Z",
+          "seal": {
+            "by": "server",
+            "mac": "2903a54a6ee02171d9ab070a305b0f37c13d47b87c5d06e7ee644eaf5c7b9291"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One send call per deliver.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5506"
+          ],
+          "recorded_at": "2026-11-29T21:11:25.311720742Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe698d2fb2f296f7cc5e0c16cb1e306247ce903d032eb0676a89f63629599412"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:10:06.488906788Z",
+      "updated_at": "2026-11-29T21:11:25.311720742Z",
+      "seal": {
+        "by": "server",
+        "mac": "ea94aa51ce95273e2889cabd03b81888bd9f7395942dd8d3ef45ac388db7af46"
+      }
+    },
+    {
+      "id": "CLM-3189",
+      "statement": "PR body draft, Changes bullet 2: the new Mail paragraph says 'a timeout after the provider accepted the mail, or a failure to mark the job done afterwards, sends it again on the next try, possibly from another replica'; this describes the paragraph in docs/operations.md at head.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body draft (pr-699-body-draft.md) '## Changes', second bullet",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 3316,
+          "end": 3324
+        },
+        "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded: the draft PR body was rewritten; the sentence it quoted no longer exists. Replaced by a claim on the new Changes bullet.",
+        "retired_at": "2026-11-29T21:20:57.308599160Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5511",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3316-3324 at 16323813 vs pr-699-body-draft.md Changes bullet 2",
+          "summary": "The docs paragraph no longer says 'a failure to mark the job done ... sends it again on the next try'; it says a sent-but-unmarked job stays held by its worker and is sent again only after the worker is gone, about a minute later. The draft body still carries the old sentence (and 'carry only the message' in the Idempotency section).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3316,
+                "end": 3324
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:10:57.800414283Z",
+          "seal": {
+            "by": "server",
+            "mac": "010f34d773138281bf23d87870a08b0422b78c524235cbc691fd1c2790b8dfc5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The draft body's description of the Mail paragraph no longer matches the docs and repeats the sentence the follow-up commit removed as overstated. Fix: rewrite Changes bullet 2 to say a timeout after acceptance is retried (possibly on another replica) and a job sent but not marked done stays held by its worker and is sent again by another replica about a minute after the worker is gone; and change 'carry only the message' to 'carry the message' in the Idempotency section.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5511"
+          ],
+          "recorded_at": "2026-11-29T21:11:24.499956825Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bce3a39216fab3d65b44c2b9741d431569586d1930cdbf921926ec497525586"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:10:53.997132621Z",
+      "updated_at": "2026-11-29T21:20:57.308599160Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ff74438ebf0a082ae6f237c279d964230fffb2d319606cf5e37239e84747c0e"
+      }
+    },
+    {
+      "id": "CLM-3190",
+      "statement": "PR body Changes bullet 2: the Mail section paragraph says a timeout after the provider accepted the mail is retried, possibly on another replica; a job sent but not marked done (the update failed, or the replica died first) stays held by its worker and, once that worker is gone, another replica takes it back after about a minute and sends it again; the mail carries no key the provider de-duplicates on. This describes docs/operations.md at head.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body draft '## Changes', second bullet (rewritten)",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 3316,
+          "end": 3324
+        },
+        "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5512",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3316-3324 at 16323813 vs pr-699-body-draft.md Changes bullet 2",
+          "summary": "The body bullet restates the docs paragraph in the same terms (timeout retried, possibly on another replica; sent-but-unmarked job stays held until its worker is gone, then taken back after about a minute; no de-dup key). Each part is separately supported by the CLM-3173, CLM-3186 and CLM-3177 evidence.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3316,
+                "end": 3324
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:21:16.151737382Z",
+          "seal": {
+            "by": "server",
+            "mac": "c50d9136bf7a71657826fe37fe66a07d5d7dba32c9b1302992fd19be506b043d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Body bullet matches the docs paragraph and the code evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5512"
+          ],
+          "recorded_at": "2026-11-29T21:21:36.434741619Z",
+          "seal": {
+            "by": "server",
+            "mac": "56c1f793f7e5737a15178c3f80ea98151bc956bee1129c661ac2b8c933653ec1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:20:57.494547097Z",
+      "updated_at": "2026-11-29T21:21:36.434741619Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b4209c3b6da0ef905866731ce744d2b2cbcf39ae803c8ebcf1da44aae0b2057"
+      }
+    },
+    {
+      "id": "CLM-3191",
+      "statement": "PR body Changes bullet 3: in queue.rs 'The handler sends once' becomes 'Each try sends once', and the change is comment-only with no code changed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body draft '## Changes', third bullet",
+      "source_anchor": {
+        "path": "src/mail/queue.rs",
+        "lines": {
+          "start": 20,
+          "end": 20
+        },
+        "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+      },
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "src/mail/queue.rs"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5513",
+          "kind": "inspection",
+          "locator": "src/mail/queue.rs:6-23 at 16323813; git diff origin/main..HEAD -- src/mail/queue.rs",
+          "summary": "Line 20 reads '3. Each try sends once.'; every changed line of queue.rs in the range is a //! doc comment, so nothing but comments changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/queue.rs",
+              "lines": {
+                "start": 8,
+                "end": 21
+              },
+              "commit": "16323813980fb12cf2106c6099e7975304a19a29"
+            }
+          },
+          "recorded_at": "2026-11-29T21:21:16.324490224Z",
+          "seal": {
+            "by": "server",
+            "mac": "27d420846e4cfdcf5262044f719fd8cc3edc365d0a2c5420177cb845a87cf6da"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line 20 says 'Each try sends once' and queue.rs changes are comment-only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5513"
+          ],
+          "recorded_at": "2026-11-29T21:21:36.608075804Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e1742fc6bf94284e03a2c941770a15fbda2fb5e6359deaa87bf8af172697e7e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:20:57.494547097Z",
+      "updated_at": "2026-11-29T21:21:36.608075804Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa041cf1ea0d6d443dc4fd8991c3ec2435cac0ca9cd447337e10acb357fed36a"
+      }
+    },
+    {
+      "id": "CLM-3192",
+      "statement": "PR body Validation: the flaky tests were ui_e2e::signin::the_sign_in_report_names_the_refusal_the_page_shows and tls::verify_full_connects_encrypted_to_a_server_its_ca_signed at head 16323813 and cache::directory::tests::a_reader_that_joins_an_overtaken_read_does_not_remember_its_absence at e7ee6b18, each failing try 1 and passing its retry, and none touches mail.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body draft '## Validation' (author-reported)",
+      "derived_from": [
+        "CLM-3170"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:699"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5514",
+          "kind": "log",
+          "locator": "okf-mcp-699/target/i699-logs/r2-test.log:4041,4155,7809,8211; test.log:4326,8182; tests/ui_e2e/signin.rs:596; tests/tls.rs:206",
+          "summary": "r2-test.log (head 16323813) shows TRY 1 FAIL for signin::the_sign_in_report_names_the_refusal_the_page_shows (line 4041) and tls::verify_full_connects_encrypted_to_a_server_its_ca_signed (7809), each run ending '3989 passed (1 flaky), 20 skipped'. test.log (e7ee6b18) shows TRY 1 FAIL for cache::directory::tests::a_reader_that_joins_an_overtaken_read... (4326), ending the same. Both fn names exist. The signin test only fills an email field and the tls test has no mail; I did not rerun them.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:21:16.492609030Z",
+          "seal": {
+            "by": "server",
+            "mac": "c365d709335ca9073383e00c8cce0bd454fb293ccf3f73e488554ac7e8b664c9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The author's logs show exactly these three tests failing try 1 at the stated heads and the runs passing; the test names exist and the two at this head do not involve mail. Evidence is the log content, not a rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5514"
+          ],
+          "recorded_at": "2026-11-29T21:21:36.777627288Z",
+          "seal": {
+            "by": "server",
+            "mac": "f31cf8c65f90ceaf6492660aa70f8daabcc2921e6f8df36e6cbb28e052322aac"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:20:57.494547097Z",
+      "updated_at": "2026-11-29T21:21:36.777627288Z",
+      "seal": {
+        "by": "server",
+        "mac": "2911500b2afca74f15ac3bf62d710bc8d613d41fdb3f492eb5d4e99545dd9dcf"
       }
     }
   ]

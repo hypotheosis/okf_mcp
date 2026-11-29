@@ -13,6 +13,7 @@ use okf_mcp::store::catalogs::NewCatalog;
 use okf_mcp::store::keys::{self, Access, Grants, NewKey};
 use okf_mcp::store::settings::{self, SettingKey};
 use okf_mcp::store::users::{self, AdminChange, NewUser};
+use serde_json::json;
 
 use crate::support::server::TestServer;
 use crate::support::stores::create_catalog;
@@ -535,6 +536,19 @@ fn unlock_select_and_end(ui: &Ui, expected: &str) {
         "() => document.querySelector('#catalog-select').value === '{expected}'"
     ));
     assert_eq!(switcher(ui), ["alpha", "bravo"]);
+    // Toasts are short-lived, so a read's failure toast could vanish before
+    // any one-shot check. Record every toast added from here on, before
+    // Browse loads, and look at the record once the tree is drawn.
+    ui.eval(
+        "() => { window.__toastLog = []; \
+         new MutationObserver(records => { \
+             for (const record of records) { \
+                 for (const node of record.addedNodes) window.__toastLog.push(node.textContent); \
+             } \
+         }).observe(document.getElementById('toasts'), { childList: true, subtree: true }); \
+         return true; }",
+        json!(null),
+    );
     // The page reads the replacement: no lock notice, and its tree drawn.
     ui.open("/browse");
     ui.poll_eval(
@@ -546,10 +560,11 @@ fn unlock_select_and_end(ui: &Ui, expected: &str) {
         !ui.present("#browse-locked"),
         "the console kept a locked catalog"
     );
-    assert_eq!(
-        ui.text("#toasts").matches("needs an unlock").count(),
-        0,
-        "a read failed with UnlockRequired"
+    let toasts = ui.eval("() => window.__toastLog", json!(null));
+    assert!(
+        !toasts.to_string().contains("needs an unlock"),
+        "a toast raised while Browse loaded the replacement catalog said it needs an \
+         unlock (an UnlockRequired read): {toasts}"
     );
 }
 

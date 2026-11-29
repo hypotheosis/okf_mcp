@@ -2054,6 +2054,16 @@ test_gate_test_fails_when_the_release_suite_fails() {
     [ "$(cat "$fx/recipes")" = test-release ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test-release"
 }
 
+test_gate_test_stops_a_release_suite_that_hangs_with_exit_124() {
+    new_fixtures; fake_just_logging 'exec sleep 30'
+    touch_in_repo justfile
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_TIMEOUT_RELEASE=1s "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 124
+    want_out "the release suite failed (exit 124), so test did not run"
+    [ "$(cat "$fx/recipes")" = test-release ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test-release"
+}
+
 test_gate_test_runs_the_release_suite_when_the_merge_base_is_missing() {
     new_fixtures; fake_just_logging 'exit 0'
     git -C "$repo" update-ref -d refs/remotes/origin/main

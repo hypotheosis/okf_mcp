@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2828,
+  "next_claim_seq": 2831,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "60130743bfd0303a4779f70a45c6ab7d6c6470bddbbc5efb7280994e600c4dbc"
+    "mac": "00123faadb0e56d06bc17fa2d96daa1588fb5fd399a6c4a1f4f29414dae71980"
   },
-  "next_evidence_seq": 4906,
+  "next_evidence_seq": 4918,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "ed359889a000164e6619e38d2ec5e4ae0e4219ca08c9ff6a0441e50d03f1f9bf"
+    "mac": "e32170e15b7fe2e1fd989ed6f1beac9997a643a431e53aceacb7689db4c21819"
   },
   "claims": [
     {
@@ -245852,6 +245852,18 @@
             "by": "server",
             "mac": "173ce4149d320e80a123d64ebffcec186928cb11fd9f83f33a33e51b82af2b1a"
           }
+        },
+        {
+          "id": "EVD-4917",
+          "kind": "analysis",
+          "locator": "children of CLM-2816",
+          "summary": "At HEAD aa647460 every active child is supported: both arms (default, first readable), switcher contents, the Browse read with a recorded toast and #browse-locked observer (which now fails under the 50 ms lock-notice mutation and the locked-main-read mutation), polling waits, an observer that is disconnected before reinstall, no src/ change, changelog present. Mutation runs (shell.js condition, default ignored, Browse tied to catalog, toast, lock notice) each fail the journeys, and r3-narrow.log passes both unmutated.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T01:12:10.238394719Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb7149d33b77ce5e10cee3dbbef3498fd394b38fbae6f9acef7ec95be9639d04"
+          }
         }
       ],
       "verdicts": [
@@ -245880,13 +245892,26 @@
             "by": "server",
             "mac": "7adc8b119b3a01de5890af34291ffb6ba3c1a97ff92bf16088f3401584e31bfc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All fourteen active children (CLM-2817 to CLM-2830) are supported at HEAD aa647460; together they cover both arms, the replacement's contents, the Browse read, polled waits, and failure under mutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4917"
+          ],
+          "recorded_at": "2026-11-29T01:12:13.206428927Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb93c3064254dae03cff743abe30e1215a2d45f95996735a04bcf354a7eea20b"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:24:26.258268236Z",
+      "updated_at": "2026-11-29T01:12:13.206428927Z",
       "seal": {
         "by": "server",
-        "mac": "dbc6a57a66adad5421855765f427cdfe1d8c591174dbc0a0a2ec5661a5ef2c67"
+        "mac": "c4bb91af22ab902294ca18b192c5d019f8c19032fb474d4f593d9c6a843d5fa4"
       }
     },
     {
@@ -245987,6 +246012,28 @@
             "by": "server",
             "mac": "b4991c24c95c77a72b968893b48809c93964bd32e6e38e7b0a50caaa101f8b8e"
           }
+        },
+        {
+          "id": "EVD-4915",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:511-538,593-606; target/i1052-logs/r3-narrow.log:7-10",
+          "summary": "At HEAD the default-arm journey uses staff_key(..., \"bravo\"), logs in and calls unlock_select_and_end(ui, \"bravo\"): unlocks main, selects it, ends the unlock, polls #catalog-select.value === 'bravo' and asserts the switcher is [alpha, bravo]. bravo is not first (alpha is). r3-narrow.log: both journeys ok.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 511,
+                "end": 606
+              },
+              "commit": "aa647460ef610d9c6ef5415bc13a5fac4df02b32"
+            }
+          },
+          "recorded_at": "2026-11-29T01:11:46.362148845Z",
+          "seal": {
+            "by": "server",
+            "mac": "df96de675431fa1e2cc722431472f762fb813fa9ef2084195b8e341b084dcc57"
+          }
         }
       ],
       "verdicts": [
@@ -246029,13 +246076,26 @@
             "by": "server",
             "mac": "b694cc263129dd5ab835ddde7832bc7b059ac7ef6e662b4cff47adfd233c78ce"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Default-arm journey at HEAD still unlocks, selects, ends, and asserts the selector moves to the non-first default bravo; narrow run passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4915"
+          ],
+          "recorded_at": "2026-11-29T01:12:02.574309664Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3e074b3a761ec37ac4ddad31f6a534363a42cd565bd4641fe74c0715aa126bf"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:48:04.884816936Z",
+      "updated_at": "2026-11-29T01:12:02.574309664Z",
       "seal": {
         "by": "server",
-        "mac": "76c3670ce06757efbf9185e446a5109924ed2ea176a20eadbecddc8d2b807464"
+        "mac": "9f5f21b4708352a36e5b013d9dd3dd034c2b0af4e62dfeef519dc371ec29991a"
       }
     },
     {
@@ -246250,6 +246310,28 @@
             "by": "server",
             "mac": "7afdc04790481252f524051bc172d64a0d88d06590102af01bbc1d5b832e1ba0"
           }
+        },
+        {
+          "id": "EVD-4913",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:563-590; target/i1052-logs/r3-narrow.log:7-10",
+          "summary": "At HEAD, after ui.open(\"/browse\"), poll_eval waits for no #browse-locked, the page-head slug equal to expected and every tree link under #/browse/<expected>/. Then assert_eq locked == false (579) from an observer that records any inserted #browse-locked, and assert! the recorded toasts lack \"needs an unlock\" (586). Both journeys call the helper (603, and the other journey), and r3-narrow.log shows both pass. The r3-mutation5 and r3-mutation3 logs show the two assertions fire at 579 and 586.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 563,
+                "end": 590
+              },
+              "commit": "aa647460ef610d9c6ef5415bc13a5fac4df02b32"
+            }
+          },
+          "recorded_at": "2026-11-29T01:11:45.857293304Z",
+          "seal": {
+            "by": "server",
+            "mac": "c7122ce20b71b215c5da1035996eb8b635651f49f30d637090f3734c894c45a7"
+          }
         }
       ],
       "verdicts": [
@@ -246292,13 +246374,26 @@
             "by": "server",
             "mac": "9b52afe026725800b81d6a11407a4f8f447f3bd426cd6cdecc36e7308c7a75c7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At HEAD both journeys assert no #browse-locked ever inserted and no \"needs an unlock\" toast recorded, after a polled tree check; narrow run passes and both mutations trip the assertions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4913"
+          ],
+          "recorded_at": "2026-11-29T01:12:01.823368269Z",
+          "seal": {
+            "by": "server",
+            "mac": "7fdd5634f06703af1020ba9e5022d7eeb6516d96de1ec7a7a386eef7b99ee9ba"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:48:04.718981857Z",
+      "updated_at": "2026-11-29T01:12:01.823368269Z",
       "seal": {
         "by": "server",
-        "mac": "6b4860be9f8e95f2b1c1ff4de952a9ccaa3a35a8e92291d24c59af69ff203799"
+        "mac": "c240ffdd4721ff92629074243bf55dc45b24e78f293965cb3513c1ac82097453"
       }
     },
     {
@@ -246511,6 +246606,28 @@
             "by": "server",
             "mac": "bb88806467562f5a40b1060fd74cb4e0fb1851fe766bfd1a96625a17a7dcf18c"
           }
+        },
+        {
+          "id": "EVD-4914",
+          "kind": "analysis",
+          "locator": "git grep -inE 'sleep|setTimeout' tests/ui_e2e/unlocks.rs; tests/ui_e2e/unlocks.rs:511-591",
+          "summary": "Zero hits for sleep or setTimeout in tests/ui_e2e/unlocks.rs at HEAD (the 50 ms setTimeout exists only in the reverted r3-mutation5.diff). Waits in unlock_select_and_end are wait_text and poll_eval (517-537, 568-574). The only one-shot evals are installing the observer (545) and reading the record (575), after the polled tree check, and the switcher() assert at 538 after a poll; the observer record does not depend on timing of a toast.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 511,
+                "end": 591
+              },
+              "commit": "aa647460ef610d9c6ef5415bc13a5fac4df02b32"
+            }
+          },
+          "recorded_at": "2026-11-29T01:11:46.093462171Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5f4ff053aecc70d8828ab74eac217c548290c6e3b1d80124b991365f51b2fc0"
+          }
         }
       ],
       "verdicts": [
@@ -246553,13 +246670,26 @@
             "by": "server",
             "mac": "27a2278de21d03b0c2694a0c41ffb89d37711fbe20f88a0fe55ce88a4367683a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "No sleep or setTimeout in the test file at HEAD; waits are poll_eval/wait_text, and the one-shot evals follow a polled settle or read an observer record.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4914"
+          ],
+          "recorded_at": "2026-11-29T01:12:02.183065394Z",
+          "seal": {
+            "by": "server",
+            "mac": "e13e5b54651a465b619982d11f87b271cfc5b2a8cb5be4185db26eed2d5ad521"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:48:05.423946531Z",
+      "updated_at": "2026-11-29T01:12:02.183065394Z",
       "seal": {
         "by": "server",
-        "mac": "3205cef68d4a32c866164309f24fb5d4a596d503daa0f8095cc643dc9cfe4426"
+        "mac": "d1c5ab4936ffd153e8a9e6865d3ac6dcc444bec9914eb739b0cab0f51b092dd9"
       }
     },
     {
@@ -246792,6 +246922,24 @@
             "by": "server",
             "mac": "3d5e9cd8733f1010bf8f452b226cdfe5023cc9cf4870d06c7ee6c4df144c902c"
           }
+        },
+        {
+          "id": "EVD-4916",
+          "kind": "inspection",
+          "locator": "changelog/20261128T235600Z-issue-1052-replace-unreadable-catalog-journeys.md",
+          "summary": "The changelog entry exists at HEAD (44 lines) and matches the round-3 test: it describes the observer kept on window and disconnected first, and five mutation checks including the 50 ms lock-notice one.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261128T235600Z-issue-1052-replace-unreadable-catalog-journeys.md",
+              "commit": "aa647460ef610d9c6ef5415bc13a5fac4df02b32"
+            }
+          },
+          "recorded_at": "2026-11-29T01:11:46.612318843Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c4d66d03a8f0add1548b8c7f75dc9bbcb29be0f7f459010532633383571f7f4"
+          }
         }
       ],
       "verdicts": [
@@ -246820,13 +246968,26 @@
             "by": "server",
             "mac": "d2b431f037f8d717509d998c0f4878a40e47653fbbc0aa928e002521ea898c11"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Changelog entry exists at HEAD and reflects the round-3 change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4916"
+          ],
+          "recorded_at": "2026-11-29T01:12:02.972135637Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c8c7b294159c2debc5f71ea59afb00ef3d3211f825c95b4d8b6a4ee3e1b648b"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:48:05.588172163Z",
+      "updated_at": "2026-11-29T01:12:02.972135637Z",
       "seal": {
         "by": "server",
-        "mac": "fc3204993067178d4b96e6961eb65e84fd16943b10b8ddb5c39f0f7a71f7ff2c"
+        "mac": "d79616b338db8e7a139aa8790a8a390464a822d2809fd3cebdd59449550652a5"
       }
     },
     {
@@ -246896,6 +247057,40 @@
             "by": "server",
             "mac": "a92574e57c677fb5ef9dfbe7560b51102280b5de28c5eb4684c43b0967885582"
           }
+        },
+        {
+          "id": "EVD-4911",
+          "kind": "log",
+          "locator": "target/i1052-logs/r3-mutation3.diff; target/i1052-logs/r3-mutation3.log:7-34",
+          "summary": "The retained diff adds `await api.get('/catalogs/main/tree').catch(() => {});` in browse.js render() before the tree draws (an UnlockRequired read of locked main). The log shows 0 passed, 2 failed; both panic at tests/ui_e2e/unlocks.rs:586:5, which at HEAD is the `!toasts.to_string().contains(\"needs an unlock\")` assert!, with the toast log holding 'catalog \"main\" needs an unlock for operator access'. Fails at the toast assertion, not the earlier locked assert (579), so the tree drew. The diff is now retained, which closes the earlier caveat. Run was at head aa647460.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 585,
+                "end": 590
+              },
+              "commit": "aa647460ef610d9c6ef5415bc13a5fac4df02b32"
+            }
+          },
+          "recorded_at": "2026-11-29T01:11:45.380725035Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b77804904191c3aac7cc9074f898236d4dc021e6672b14256833e3dcb64fabc"
+          }
+        },
+        {
+          "id": "EVD-4912",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD --stat -- src (empty); git status --porcelain",
+          "summary": "At HEAD aa647460 the diff against origin/main under src/ is empty and nothing under src/ or tests/ is modified (only claims.json), so browse.js carries no leftover mutation.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T01:11:45.618214276Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0f01659fcc5d52d2892ba0d3ef5c9c513876915c23956585f70625ec9a1da26"
+          }
         }
       ],
       "verdicts": [
@@ -246913,13 +247108,27 @@
             "by": "server",
             "mac": "efd14e55102f9b9d7d3dc7dad6b6b9a26880a42d4a797fcb1004e9b36794e98f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-run at HEAD with the retained diff: both journeys fail at unlocks.rs:586, the toast assert, with an UnlockRequired toast, and not at the earlier locked assert; src/ is clean against origin/main.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4911",
+            "EVD-4912"
+          ],
+          "recorded_at": "2026-11-29T01:12:01.489031216Z",
+          "seal": {
+            "by": "server",
+            "mac": "57e723b03240e06e7521d9f203b8de9fab6792e512e9eef4ea4830276f313806"
+          }
         }
       ],
       "created_at": "2026-11-29T00:24:04.751458013Z",
-      "updated_at": "2026-11-29T00:24:23.024580105Z",
+      "updated_at": "2026-11-29T01:12:01.489031216Z",
       "seal": {
         "by": "server",
-        "mac": "bad05d5fc0946d8ab03d7e2c765b7544231b57999c638d7efb758fa34a32a0ca"
+        "mac": "6d097f2725f12cd0ddbc25dd9493f0e50241770abce07498003419f7f51e6c80"
       }
     },
     {
@@ -247000,6 +247209,221 @@
       "seal": {
         "by": "server",
         "mac": "b0d40a58531b83bbb139ef3a8d64514bb16b61ade9f80898f57f55f0c3559c47"
+      }
+    },
+    {
+      "id": "CLM-2828",
+      "statement": "unlock_select_and_end in tests/ui_e2e/unlocks.rs keeps its MutationObserver on window.__browseWatch and disconnects any earlier one before installing a new one, so a second call on the same page never records an entry twice.",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR #1238 review round 3 (review 6100843437), comment on the observer never being disconnected",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4906",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:545-562",
+          "summary": "The eval first runs window.__browseWatch?.observer.disconnect(), then builds a fresh watch with a new MutationObserver, observes document.body, and stores it on window.__browseWatch. So a prior observer on the same page is disconnected before a new one is installed and only one is live at a time. ui.open is a hash-route goto (harness.rs:219-226), a same-document navigation, so window state persists across it. Inspection only: no test calls the helper twice on one page.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 545,
+                "end": 562
+              },
+              "commit": "aa647460ef610d9c6ef5415bc13a5fac4df02b32"
+            }
+          },
+          "recorded_at": "2026-11-29T01:11:43.756931324Z",
+          "seal": {
+            "by": "server",
+            "mac": "8257a0778f587181f07beef0d4b341400f8cc7c47061d5703b3f1f84a8e5ffd9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code at 545-562 disconnects any prior window.__browseWatch observer before installing and storing a new one. Inspection only (level 1), no double-call test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4906"
+          ],
+          "recorded_at": "2026-11-29T01:12:00.331951658Z",
+          "seal": {
+            "by": "server",
+            "mac": "c790b833b5a4e89a8d8c61a40babc428ce5759ec39be91db2da9927a8e7e0108"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T01:10:24.254458439Z",
+      "updated_at": "2026-11-29T01:12:00.331951658Z",
+      "seal": {
+        "by": "server",
+        "mac": "751ef584211c217e2323fada669bbe7a8b65072bd9a8b9fe20d6fc10e2b74759"
+      }
+    },
+    {
+      "id": "CLM-2829",
+      "statement": "The journeys assert that `#browse-locked` was never inserted while Browse loaded the replacement catalog: the observer installed before Browse opens records any inserted element that is or contains #browse-locked, and the journey asserts that record is false after the Browse poll.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR #1238 review round 3 (review 6100843437), comment on the always-true #browse-locked assert",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4907",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:545-590",
+          "summary": "The observer is installed (line 545-562) before ui.open(\"/browse\") (567); for every added element node it sets watch.locked when node.matches('#browse-locked') or node.querySelector('#browse-locked') (553-554). After the Browse poll (568-574) the journey reads watch and assert_eq!s locked == false (579-584). Matches the claim wording, including elements that contain the notice.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 545,
+                "end": 590
+              },
+              "commit": "aa647460ef610d9c6ef5415bc13a5fac4df02b32"
+            }
+          },
+          "recorded_at": "2026-11-29T01:11:44.123237283Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca628792f1980c8e7d681855a5bf2457f0073afc88d2a626a4fe8f1a2ffb9ae3"
+          }
+        },
+        {
+          "id": "EVD-4908",
+          "kind": "log",
+          "locator": "target/i1052-logs/r3-mutation5.log:14-31; r3-narrow.log:7-10",
+          "summary": "With the 50 ms lock-notice mutation, both journeys panic at tests/ui_e2e/unlocks.rs:579:5 (the locked == false assert_eq, matching HEAD line 579) with {\"toasts\":[],\"locked\":true}, so the assertion is not always-true. Unmutated r3-narrow.log: 2 passed, 0 failed. The run was at head aa647460 (r3-head.txt).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T01:11:44.454473454Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0c4494f4903522aaf906819b95697d899931873e823865654bf89806156f9e9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code records inserted #browse-locked (or ancestors containing it) from before Browse opens and asserts false after the poll; the 50 ms mutation run fails exactly at that assert (579) with locked:true, and the unmutated run passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4907",
+            "EVD-4908"
+          ],
+          "recorded_at": "2026-11-29T01:12:00.799125673Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e6c26f3deb3a2a09dcda122e283a12092401f5e2c1bec20d3bf0f790b044a84"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T01:10:24.254458439Z",
+      "updated_at": "2026-11-29T01:12:00.799125673Z",
+      "seal": {
+        "by": "server",
+        "mac": "d699c42a6313233ee9592c8dc0e8f528ec97829f0a20daa882b5bb74fda7ab85"
+      }
+    },
+    {
+      "id": "CLM-2830",
+      "statement": "A temporary edit in src/http/ui/js/pages/browse.js that draws the lock notice (showLocked) for 50 ms and clears it before Browse reads the tree fails both journeys at the assertion that #browse-locked was never inserted (after the Browse poll passed), and the edit was reverted.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR #1238 review round 3 (review 6100843437)",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs",
+        "src/http/ui/js/pages/browse.js"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4909",
+          "kind": "log",
+          "locator": "target/i1052-logs/r3-mutation5.diff; target/i1052-logs/r3-mutation5.log:7-40",
+          "summary": "The diff adds, in browse.js render() before `let listing` (the tree read), `showLocked(view, where.catalog, {message:'mutation'}); await new Promise(r => setTimeout(r, 50)); clear(view);`, i.e. the notice for 50 ms then cleared. The log shows 0 passed, 2 failed; both panic at unlocks.rs:579:5 (assert_eq locked == false) with locked:true, which is after the Browse poll (568-574) at HEAD. showLocked builds #browse-locked (browse.js:102-103).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T01:11:44.756473980Z",
+          "seal": {
+            "by": "server",
+            "mac": "c43eabbde63cfdcbd7f1973a023f6a47729b00eed97fa7a4366c6c011e9b94cc"
+          }
+        },
+        {
+          "id": "EVD-4910",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD --stat -- src (empty); git diff HEAD -- src tests (empty); git status --porcelain",
+          "summary": "At HEAD aa647460 the diff against origin/main under src/ is empty, there are no uncommitted changes under src/ or tests/, and the only status entry is claims.json (ledger writes). The branch diff names only the changelog, claims.json and tests/ui_e2e/unlocks.rs, so the mutation was reverted. browse.js:70,102-103 has no leftover setTimeout edit.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T01:11:45.097521207Z",
+          "seal": {
+            "by": "server",
+            "mac": "d73b829c7fb00a4956843d61ddea214b1c8f218e6fdd21a54b942a3186954a04"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The retained diff matches the claim (notice for 50 ms, cleared before the tree read); both journeys fail at line 579 after the Browse poll; src/ is identical to origin/main at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4909",
+            "EVD-4910"
+          ],
+          "recorded_at": "2026-11-29T01:12:01.157318463Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4a0a651f6598c7611b881e32491096239b6bacfe5f1918bf4b725f255e2bc0d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T01:10:24.254458439Z",
+      "updated_at": "2026-11-29T01:12:01.157318463Z",
+      "seal": {
+        "by": "server",
+        "mac": "861b1a5e8003275673bd0d0094a6678e5e7577f14922010ac80d42b389a6d3b2"
       }
     }
   ]

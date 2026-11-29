@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3032,
+  "next_claim_seq": 3042,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b29297dfe8111936432be0c77867aea5b4dc3fe6fbca9ad1e7361db609b842df"
+    "mac": "e1f52b91bae171f57f2cfe1d8e2931230d5ecdc20f5827157c55c8b5b413bab9"
   },
-  "next_evidence_seq": 5244,
+  "next_evidence_seq": 5259,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b2fc924fb58f1a46a26d3d7a05418d8716e6aed3a5d431fa175c05c282b08b14"
+    "mac": "bd8e9a000c291b491da75b1e62c4d72970332b55f88976c1c7f896161d1b4fb3"
   },
   "claims": [
     {
@@ -199805,6 +199805,28 @@
             "by": "server",
             "mac": "9c1fdc8dfbf18905f0b1fb78cd26b59749d4052466013a29d6b14c59e0e65d52"
           }
+        },
+        {
+          "id": "EVD-5256",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:759-763 and 911-936 at fefa15f9",
+          "summary": "reply_write unchanged (maps Err through tool_error_with_hint with PARALLEL_CALL_HINT); the unit test still asserts the hinted vs plain message, now with exact text. Anchor drift is line shift only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 756,
+                "end": 763
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:13.473429267Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8244279d4c7ed1d57b516fb5f0dda63f42df79dcc3792d940e2a285b220e89d"
+          }
         }
       ],
       "verdicts": [
@@ -199820,13 +199842,26 @@
             "by": "server",
             "mac": "b3e1a83b4071ea436d1f290f7b6909eacf0cb6b7d31df33e06eb9890c7af9d23"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at fefa15f9: reply_write unchanged, test strengthened.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5256"
+          ],
+          "recorded_at": "2026-11-29T14:37:31.301070223Z",
+          "seal": {
+            "by": "server",
+            "mac": "96a4045c4669eb17b9c9195359a4b5abeef6e18862ad2d3a3f5b89afe4395615"
+          }
         }
       ],
       "created_at": "2026-11-27T15:42:30.458724855Z",
-      "updated_at": "2026-11-27T15:43:53.465153847Z",
+      "updated_at": "2026-11-29T14:37:31.301070223Z",
       "seal": {
         "by": "server",
-        "mac": "0ac25c0fbe96f54030a2dedd60b908d6591d3c62dd1efa2f31dc2858837b0b6e"
+        "mac": "ee5f55931be2065f5df920cda43143c73bfb93e70f609fdeb2dc6ab390397d44"
       }
     },
     {
@@ -261215,6 +261250,28 @@
             "by": "server",
             "mac": "f5c2f02e6e71d9a5ec94163b6779b831a284e2e43dd5f942209606b9d5f3c409"
           }
+        },
+        {
+          "id": "EVD-5255",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:668-672 at fefa15f9",
+          "summary": "Hint still applied only inside if let (OkfError::NotFound { .. }, Some(hint)) = (error, hint): variant match, not message text. Only the join expression changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 668,
+                "end": 672
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:13.265077691Z",
+          "seal": {
+            "by": "server",
+            "mac": "6769ec34825cdb516088ecc4fc46e589a33e82886a6f0a9ca146f3d7781e6fe3"
+          }
         }
       ],
       "verdicts": [
@@ -261243,13 +261300,26 @@
             "by": "server",
             "mac": "1147f6f6f2caf40cdac82defc2e77c3eb1f33647d841cb32285f06eb1ecd4081"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at fefa15f9 after anchor drift: guard unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5255"
+          ],
+          "recorded_at": "2026-11-29T14:37:31.037653189Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb2a355a53f093ba8843c50bbaa73d333a293e5fe7aefc5bcd182c6f88b46bbc"
+          }
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T13:28:29.833285038Z",
+      "updated_at": "2026-11-29T14:37:31.037653189Z",
       "seal": {
         "by": "server",
-        "mac": "0755adc0b25db251982516c642b9f09948143ad5ed661c4a2e906446d336909f"
+        "mac": "97be4d827a933d1af93c169f8f3299d711335720184816e58b97a62aaf2348b1"
       }
     },
     {
@@ -262054,6 +262124,28 @@
             "by": "server",
             "mac": "4ab6fb194a318531801251e43602eb71b98e1796ccc1c40e8eb229eb407f8c7d"
           }
+        },
+        {
+          "id": "EVD-5257",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- src/mcp/mod.rs, hunk @@ -907,7 +925,10",
+          "summary": "This diff modifies a_write_tools_not_found_hints_at_a_parallel_create (contains -> exact assert_eq!). The claim's wording \"unchanged by the diff\" described the earlier #1164 diff, not this one; the test is strengthened, not weakened. Whether it passes at this head was not run by me.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 911,
+                "end": 936
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:13.744776631Z",
+          "seal": {
+            "by": "server",
+            "mac": "e05607fed41593e4228485dc243d3b210cf82571e2a12355cb5ec0ccc74e4b8f"
+          }
         }
       ],
       "verdicts": [
@@ -262082,13 +262174,24 @@
             "by": "server",
             "mac": "1beae58d022606e950d4522eceb923b3fc0f9e43bf4be270a530cbcd6653fd6c"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The test is now modified by this diff (exact assert_eq!), so \"unchanged by the diff\" no longer describes the head, and a pass at this head was not run by the auditor. Fix: run cargo test --lib mcp::tests::a_write_tools_not_found_hints_at_a_parallel_create at head, then retire this claim and add one stating the test passes with its exact-text assertion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T14:37:31.568911280Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4b6a261b6d56568b01f0943b76f746f2d53cd89dd6f215bd6f373051af91ea6"
+          }
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T13:28:30.154410265Z",
+      "updated_at": "2026-11-29T14:37:31.568911280Z",
       "seal": {
         "by": "server",
-        "mac": "7c0d59c15c36f7fb0b8253e4612ad7b959bdb10ff246f9d93ae683270133c615"
+        "mac": "5fd2575462d6b608001de8771c335609ac8447825a0cc616416e3ca6f9fc8aa4"
       }
     },
     {
@@ -263683,6 +263786,699 @@
       "seal": {
         "by": "server",
         "mac": "cfa091fbf507fb2bb9ea42f66a64220440442c986f6afb60c5d512bc0d95f2fe"
+      }
+    },
+    {
+      "id": "CLM-3032",
+      "statement": "Issue #1179 is resolved: the NotFound parallel-call hint is joined to the error message with a full stop, without changing OkfError's Display text, and tests pin it.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "hypotheosis/okf_mcp#1179 'NotFound parallel-call hint is joined to the error without a full stop'",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1179"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5258",
+          "kind": "analysis",
+          "locator": "children of CLM-3032",
+          "summary": "The join helper, its single call site, the unchanged Display text, the no-double-stop test, the exact-text hint test and the absence of old text in tests/ are all supported; together they cover the issue and the requester's extra requirements. Test execution and a mutation run were not performed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T14:37:34.425907359Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1675f69e6b0f488792fb2c73a5a9b66282af5891cb324e0196ebff04f6f96f7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5258"
+          ],
+          "recorded_at": "2026-11-29T14:37:37.738475225Z",
+          "seal": {
+            "by": "server",
+            "mac": "8723129cd08e7c9e1169c2d06ac756baa7765115ce61fd0245c6292a5002345d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:36:37.341390786Z",
+      "updated_at": "2026-11-29T14:37:37.738475225Z",
+      "seal": {
+        "by": "server",
+        "mac": "e866982ec63525355dfe7f2fb289697c7630f6b1707f3df6e6e2d0c5728992c9"
+      }
+    },
+    {
+      "id": "CLM-3033",
+      "statement": "join_hint(message, hint) returns \"{message}. {hint}\" when message does not end in '.', '!' or '?', and \"{message} {hint}\" (no second stop) when it does.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1179 fix: 'join with \". \" when the message doesn't already end in sentence punctuation'; PR body: 'inserts \". \" when the message does not already end in `.`, `!` or `?`, and a plain space when it does'",
+      "derived_from": [
+        "CLM-3032"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1179"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5244",
+          "kind": "analysis",
+          "locator": "src/mcp/mod.rs:626-642 (join_hint)",
+          "summary": "separator is \" \" when message.ends_with(['.', '!', '?']) else \". \"; result format!(\"{message}{separator}{hint}\"). Matches both branches of the claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 626,
+                "end": 642
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:04.443620239Z",
+          "seal": {
+            "by": "server",
+            "mac": "957d4dca80375fb810f067bd820de7bb88c7ee59d08bc3286b5adbf863b83db7"
+          }
+        },
+        {
+          "id": "EVD-5245",
+          "kind": "analysis",
+          "locator": "src/mcp/mod.rs:941-946 (join_hint_adds_a_full_stop_only_when_missing)",
+          "summary": "Four assert_eq! cases: \"gone\"->\"gone. Retry.\", \"gone.\"->\"gone. Retry.\", \"gone?\"->\"gone? Retry.\", \"gone!\"->\"gone! Retry.\"; each matches the code's expected output by reading. Not executed by me (no builds requested).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 941,
+                "end": 946
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:04.622623640Z",
+          "seal": {
+            "by": "server",
+            "mac": "19fc1f2197102350fc673c9f023ed74a6a10bc2b4adabf375193d9b50e22943e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code branches match the claim and the test asserts all four cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5244",
+            "EVD-5245"
+          ],
+          "recorded_at": "2026-11-29T14:37:29.241035815Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ff8402b01c6c711b7d9cf021541f26464f84b20732ca015718bc30e5f7a0101"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:36:37.341390786Z",
+      "updated_at": "2026-11-29T14:37:29.241035815Z",
+      "seal": {
+        "by": "server",
+        "mac": "eca3977e8fb66e3c7f91e8663d6813f535e258b34b87af64882fdf3950f711a9"
+      }
+    },
+    {
+      "id": "CLM-3034",
+      "statement": "tool_error_with_hint builds the NotFound body's message with join_hint(&error.to_string(), hint), replacing format!(\"{error} {hint}\"), and only for OkfError::NotFound with a hint.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1179 body: 'tool_error_with_hint joined the NotFound message and the hint with format!(\"{error} {hint}\")'",
+      "derived_from": [
+        "CLM-3032"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1179"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5246",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:668-672",
+          "summary": "Guarded by if let (OkfError::NotFound{..}, Some(hint)) = (error, hint); body[\"message\"] = join_hint(&error.to_string(), hint). No other format!(\"{error} {hint}\") remains in src (grep: only unrelated ses.rs/credentials.rs debug formats). reply_write passes PARALLEL_CALL_HINT at :761.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 668,
+                "end": 672
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:04.796346879Z",
+          "seal": {
+            "by": "server",
+            "mac": "8325d4f593626fcf2263c6a3741d70088484d34e14a678f403e5c0bffc7df397"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The only join site uses join_hint under the NotFound+hint guard.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5246"
+          ],
+          "recorded_at": "2026-11-29T14:37:29.410919278Z",
+          "seal": {
+            "by": "server",
+            "mac": "57883ff815f18c709306848ea1f34bb3bdefa4208550aa45a28e238651fd36d2"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:36:37.341390786Z",
+      "updated_at": "2026-11-29T14:37:29.410919278Z",
+      "seal": {
+        "by": "server",
+        "mac": "b5c09b559ede41c45e169ed71bf9d1a24f005aa8c9e552c66c0dbc67549660b9"
+      }
+    },
+    {
+      "id": "CLM-3035",
+      "statement": "OkfError's Display messages are unchanged by the change: no hunk touches src/error.rs or any #[error(...)] text.",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Requester: 'OkfError's Display messages must not change'; PR body: 'OkfError's Display text is unchanged.'",
+      "derived_from": [
+        "CLM-3032"
+      ],
+      "artifacts": [
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1179"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5247",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD --name-only; git diff origin/main..HEAD -- src/error.rs | wc -l",
+          "summary": "Diff touches only src/mcp/mod.rs and a changelog file; the src/error.rs diff is 0 lines, so every #[error(...)] Display string is untouched. The join happens in tool_error_with_hint on error.to_string().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 22,
+                "end": 26
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:04.982232610Z",
+          "seal": {
+            "by": "server",
+            "mac": "8899bcb2ee09488e0149b3835ad5f1df54d8d7c4846192ca3c8f55ae45d9e8a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "src/error.rs is not in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5247"
+          ],
+          "recorded_at": "2026-11-29T14:37:29.581143463Z",
+          "seal": {
+            "by": "server",
+            "mac": "7dcd25847b48e09493b11fd35f567cfe40703123c19ce835ce33e532e29230a1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:36:37.341390786Z",
+      "updated_at": "2026-11-29T14:37:29.581143463Z",
+      "seal": {
+        "by": "server",
+        "mac": "f12067361070591c7b4e7308b6eb9ce71f700c01443a94fecf32279ad43d24f8"
+      }
+    },
+    {
+      "id": "CLM-3036",
+      "statement": "A unit test asserts join_hint on a message already ending in '.' yields a single stop (\"gone.\" + \"Retry.\" -> \"gone. Retry.\"), with no double stop.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Requester: 'a unit test must cover a message already ending in \".\" (no double stop)'",
+      "derived_from": [
+        "CLM-3032"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1179"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5248",
+          "kind": "analysis",
+          "locator": "src/mcp/mod.rs:943",
+          "summary": "assert_eq!(join_hint(\"gone.\", \"Retry.\"), \"gone. Retry.\") in a #[test]: input ends in \".\" and expected output has exactly one stop (a double stop would be \"gone.. Retry.\"). Real assertion, not just a name.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 939,
+                "end": 946
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:05.155989139Z",
+          "seal": {
+            "by": "server",
+            "mac": "c514576edbf588888fab9b6568c29e1d3bcedec3e160e22ea2997d1abd33a70f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line 943 asserts the single-stop output for a message ending in a period.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5248"
+          ],
+          "recorded_at": "2026-11-29T14:37:29.763481284Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bd1cd5afaaa306a165409e786cbfe39ab525b57fa62796939daf9fa5613666c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:36:37.341390786Z",
+      "updated_at": "2026-11-29T14:37:29.763481284Z",
+      "seal": {
+        "by": "server",
+        "mac": "1f44db32af1e43748a1e39dbb31941d866b6ed069dfe9edee610dfa5602e39b5"
+      }
+    },
+    {
+      "id": "CLM-3037",
+      "statement": "The existing hint test a_write_tools_not_found_hints_at_a_parallel_create asserts the exact joined text \"/x.md: no such concept or document. {PARALLEL_CALL_HINT}\" with assert_eq!, and that assertion fails if the join is reverted to format!(\"{error} {hint}\").",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1179: 'assert the exact joined text in the existing hint test'; requester: 'the exact-text test must go red if the join is reverted'; PR body: 'The existing hint test asserts the exact joined text'",
+      "derived_from": [
+        "CLM-3032"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1179"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5249",
+          "kind": "analysis",
+          "locator": "src/mcp/mod.rs:911-936 (a_write_tools_not_found_hints_at_a_parallel_create), git diff hunk @@ -907",
+          "summary": "The old contains() assertion is replaced by assert_eq!(message(&hinted), format!(\"/x.md: no such concept or document. {PARALLEL_CALL_HINT}\")). NotFound Display is \"{path}: no such concept or document\" (src/error.rs:24). With the old join the message would be \"/x.md: no such concept or document If this path...\" (no stop), which differs from the expected text, so assert_eq! would fail on revert. Reasoned, not executed (no mutation run).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 911,
+                "end": 936
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:05.357935938Z",
+          "seal": {
+            "by": "server",
+            "mac": "51ec43ab4dd90c53a3adfc877c18dc4a49e0781b6952af73a174712c091f3bdd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exact assert_eq! on the joined text; by reasoning from the old format the revert yields no stop and fails the equality. Reasoned from code, not by running a mutation; a mutation run (revert join, expect red) would turn this into a measurement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5249"
+          ],
+          "recorded_at": "2026-11-29T14:37:29.931965866Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb7db3c612d00798f10ebff7f5f7a84ccf24b0fe7ed9cda4dac4a4a97a259ae3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:36:37.341390786Z",
+      "updated_at": "2026-11-29T14:37:29.931965866Z",
+      "seal": {
+        "by": "server",
+        "mac": "dceb3b134302eb65bbd2c94626eeee7f00ecb277ae3a7dc8cf5fa21f7e7cc221"
+      }
+    },
+    {
+      "id": "CLM-3038",
+      "statement": "No golden or contract snapshot (tests/, including tests/golden and tests/mcpjam) holds the old run-on text \"no such concept or document If\".",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Requester: 'no golden/contract snapshot (tests/, mcpjam scenarios) may hold the old run-on text \"no such concept or document If\"'",
+      "derived_from": [
+        "CLM-3032"
+      ],
+      "artifacts": [
+        "tests/golden",
+        "tests/mcpjam"
+      ],
+      "tags": [
+        "from-issue:1179"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5250",
+          "kind": "analysis",
+          "locator": "git grep -E \"document If\" -- tests src docs (0 hits); git grep -n \"no such concept\" -- tests (0 hits)",
+          "summary": "The run-on text appears nowhere in tests/ (goldens, mcpjam scenarios, parity). Only tests/restructure.rs:640,685 use the hint, via contains(\"retry once that call returns\"), which is independent of the join.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "no such concept or document If",
+              "scope": [
+                "docs",
+                "src",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:05.557480077Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce44d024bcb09f9e8b66dc7e8cc5b6d804642c9f96236262fc995ffa2f7e4383"
+          }
+        },
+        {
+          "id": "EVD-5251",
+          "kind": "analysis",
+          "locator": "tests/restructure.rs:604,640,685",
+          "summary": "The only tests/ consumer of the hint matches the substring \"retry once that call returns\", which the new join keeps; no exact-message snapshot depends on the old text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/restructure.rs",
+              "lines": {
+                "start": 602,
+                "end": 606
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:05.745962438Z",
+          "seal": {
+            "by": "server",
+            "mac": "a381c75a3f4d33e06d226318d2f82c1eb98ba00e9bc2ed483fd174a654931ac9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search over tests, src and docs; the only tests consumer matches a substring that survives the change. Generated goldens produced at test time are not covered (none contain the phrase).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5250",
+            "EVD-5251"
+          ],
+          "recorded_at": "2026-11-29T14:37:30.149528851Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e637055fdb3317b29d21d2370591514f2c7d36df94dce204f0cf8c449aa6be6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:36:37.341390786Z",
+      "updated_at": "2026-11-29T14:37:30.149528851Z",
+      "seal": {
+        "by": "server",
+        "mac": "4ab0db167c2e161e12245cd9d971ece12e57cbf2ea8d47240009b75af06d2590"
+      }
+    },
+    {
+      "id": "CLM-3039",
+      "statement": "PR body: join_hint is a new private function (no pub) used by tool_error_with_hint.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'src/mcp/mod.rs: new private `join_hint`, used by `tool_error_with_hint`.'",
+      "derived_from": [
+        "CLM-3032"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1179"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5252",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:635,671",
+          "summary": "\"fn join_hint(\" at line 635 has no pub qualifier; its one non-test call is in tool_error_with_hint at line 671.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 635,
+                "end": 642
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:05.924805929Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a1e47bc6086f30c5e86ad698f9dd1370d323ca43f081cae7219fe707c84e66e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No pub on join_hint; used at line 671.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5252"
+          ],
+          "recorded_at": "2026-11-29T14:37:30.355788784Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cdb5e09d8a560024f3c24227d07cea1cdb48f36da553bb596e43f9356bad48c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:36:37.341390786Z",
+      "updated_at": "2026-11-29T14:37:30.355788784Z",
+      "seal": {
+        "by": "server",
+        "mac": "f862f777acd99a5accb25f07ce3ab49b4ddc44828ba0a827613e413166634b86"
+      }
+    },
+    {
+      "id": "CLM-3040",
+      "statement": "PR body: the new unit test covers messages ending in '.', '?', '!' and none.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'a new unit test covers messages ending in `.`, `?`, `!` and none.'",
+      "derived_from": [
+        "CLM-3032"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1179"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5253",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:941-946",
+          "summary": "The test has cases ending in none (\"gone\"), '.', '?' and '!'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 941,
+                "end": 946
+              },
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:06.103144638Z",
+          "seal": {
+            "by": "server",
+            "mac": "70766179a9492b5a3048b7d4c0a97f43ecda2445fda8bb245f7901e84e06c5e2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four cases present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5253"
+          ],
+          "recorded_at": "2026-11-29T14:37:30.597229661Z",
+          "seal": {
+            "by": "server",
+            "mac": "03c993207cb5ea9461bb2503a34ec27eed90941351ebba29e9f45a1ed9128ad6"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:36:37.341390786Z",
+      "updated_at": "2026-11-29T14:37:30.597229661Z",
+      "seal": {
+        "by": "server",
+        "mac": "0765b96bcd771a34216b27a14c67b1782b50e07f2eb21c5d73074f7e03a353bd"
+      }
+    },
+    {
+      "id": "CLM-3041",
+      "statement": "PR body: a changelog entry for the change exists under changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: '- Changelog entry.'",
+      "derived_from": [
+        "CLM-3032"
+      ],
+      "artifacts": [
+        "changelog/20261129T142421Z-issue-1179-hint-full-stop.md"
+      ],
+      "tags": [
+        "from-issue:1179"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5254",
+          "kind": "inspection",
+          "locator": "changelog/20261129T142421Z-issue-1179-hint-full-stop.md",
+          "summary": "File added by the diff; describes join_hint, the changed join and the stronger test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T142421Z-issue-1179-hint-full-stop.md",
+              "commit": "fefa15f9fe6bf2902dca5e9bfc36c2937d7bd948"
+            }
+          },
+          "recorded_at": "2026-11-29T14:37:06.290401124Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca699818580f21146ae9644454483e5f1d8b80565e23ddfe66e1aa29264c87a2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog file exists in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5254"
+          ],
+          "recorded_at": "2026-11-29T14:37:30.811134989Z",
+          "seal": {
+            "by": "server",
+            "mac": "c463b0f5a23d33e1e418863a4d672b82dcd3b36a417addc1e7366062abb0ed44"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T14:36:37.341390786Z",
+      "updated_at": "2026-11-29T14:37:30.811134989Z",
+      "seal": {
+        "by": "server",
+        "mac": "4568437dc80eb751410fe38cea6b3962e41323d6791ce7bfcc609463dad41445"
       }
     }
   ]

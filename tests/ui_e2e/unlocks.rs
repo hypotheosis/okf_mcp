@@ -549,13 +549,18 @@ fn unlock_select_and_end(ui: &Ui, expected: &str) {
          return true; }",
         json!(null),
     );
-    // The page reads the replacement: no lock notice, and its tree drawn.
+    // The page reads the replacement: no lock notice, and Browse shows
+    // `expected`, not merely some tree. `alpha` and `bravo` hold the same
+    // seeded files, so the catalog's slug under the page title and its
+    // links in the tree are what tell them apart.
     ui.open("/browse");
-    ui.poll_eval(
+    ui.poll_eval(&format!(
         "() => !document.querySelector('#browse-locked') \
-         && !!document.querySelector('.browse-tree') \
-         && !document.querySelector('.browse-tree').textContent.includes('Loading')",
-    );
+         && document.querySelector('.browse-view .page-head .mono')?.textContent === '{expected}' \
+         && (links => links.length > 0 \
+             && links.every(link => link.getAttribute('href').startsWith('#/browse/{expected}/')))( \
+             [...document.querySelectorAll('#catalog-tree a.tree-link')])"
+    ));
     assert!(
         !ui.present("#browse-locked"),
         "the console kept a locked catalog"

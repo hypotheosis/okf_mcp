@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2997,
+  "next_claim_seq": 3011,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6d8da7e028bc17f87d4407b34b2c1aeb1a951e77591a395471096d13247349de"
+    "mac": "6e6bb533c63002f04acd18f6c12c0253de0747e2c9ab0b5372e46cc2d4f78615"
   },
-  "next_evidence_seq": 5186,
+  "next_evidence_seq": 5204,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6a052b2a9369d05629d65629dcc71c09c3fc63248e8845d3c26daefd0f2caea1"
+    "mac": "7c06427217ed75fe8b62e6bffb1f84eca10a894e0f6966ff375eff29990dbc92"
   },
   "claims": [
     {
@@ -260855,6 +260855,997 @@
       "seal": {
         "by": "server",
         "mac": "5e75b217d69b51d8d50c48d6f4fe20aba4b2423af1946788dc1ed2d8fc9d152b"
+      }
+    },
+    {
+      "id": "CLM-2997",
+      "statement": "Issue #1164 is met: the parallel-call NotFound hint covers move_concept, split_concept, delete_concept and revert, and is skipped for a missing changeset",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1164",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/restructure.rs",
+        "src/mcp/changesets.rs",
+        "src/mcp/mod.rs",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5203",
+          "kind": "analysis",
+          "locator": "children of CLM-2997",
+          "summary": "Every issue requirement is covered by a supported child: routing (CLM-2998), variant-based hint (CLM-2999), changeset handling (CLM-3000, CLM-3001), revert (CLM-3002, CLM-3003), inventory (CLM-3004), tests (CLM-3006, CLM-3007, CLM-3008). The one non-supported child (CLM-3010, mutation runs in the PR body) is a PR-description statement outside the issue's requirements.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:09:51.495643316Z",
+          "seal": {
+            "by": "server",
+            "mac": "320439bb0ed2b5e3d494f5de9392346f3ebbb2f69847a6297fa7ccbd1476c07d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All issue-requirement children are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5203"
+          ],
+          "recorded_at": "2026-11-29T13:09:55.105034707Z",
+          "seal": {
+            "by": "server",
+            "mac": "0cad9d24e7b86e01681882ff15945801e9c5f80c0b2f048ac85e283f82fbece8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:55.105034707Z",
+      "seal": {
+        "by": "server",
+        "mac": "1b65e4da8e9b1973e9f571866268ee7f68854ac481a3f982fd748fecbda36afc"
+      }
+    },
+    {
+      "id": "CLM-2998",
+      "statement": "The move_concept, split_concept, delete_concept and revert tool handlers reply through reply_write instead of reply",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1164: 'Route move_concept, split_concept, delete_concept and revert through reply_write'; PR body: 'the four tools use reply_write'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/mcp/restructure.rs",
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5186",
+          "kind": "inspection",
+          "locator": "src/mcp/restructure.rs:208,235,266; src/mcp/changesets.rs:1321",
+          "summary": "The four handlers end in reply_write(...); git diff origin/main..HEAD shows each was reply(...) before. No other reply( call remains in restructure.rs handlers.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/restructure.rs",
+              "lines": {
+                "start": 205,
+                "end": 267
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:08:41.563219578Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee9b3a1b75692225a318e9926996b390c1abe9f7002b09c32cb6b09509278074"
+          }
+        },
+        {
+          "id": "EVD-5187",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:1321",
+          "summary": "revert handler: reply_write(revert(&ctx, params).await).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 1314,
+                "end": 1322
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:08:41.721151454Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0912dc644e065a63833e9aa002211a0044a4893b1039680d82c217e361966c2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four handlers call reply_write at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5186",
+            "EVD-5187"
+          ],
+          "recorded_at": "2026-11-29T13:09:45.248953339Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6431b7780ce78c3c0290a64b4402a887a84cf223801f4953907d1478cb70f32"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:45.248953339Z",
+      "seal": {
+        "by": "server",
+        "mac": "8d6465ad22ca131698b30d8596c7adb36baf4f79732470db10da043342e1cc2d"
+      }
+    },
+    {
+      "id": "CLM-2999",
+      "statement": "tool_error_with_hint appends the hint only for the OkfError::NotFound variant, selected by variant match and not by message text",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1164: 'distinct variant/field, not message matching'; PR body: 'The hint is added in tool_error_with_hint to the OkfError::NotFound variant only'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5188",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:652",
+          "summary": "The hint is appended under `if let (OkfError::NotFound { .. }, Some(hint)) = (error, hint)`: a variant pattern, no message inspection. error.rs:15-20 documents NotFound's subject as always a document path and says other missing things get their own variant. Unit test mod.rs:867 (reply_write on UnknownChangeset and RevisionNotFound has no 'retry') passed in target/i1164-logs/test.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 650,
+                "end": 654
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:08:41.878468018Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cf132ed6c34a113e9fde94f06a743a6967376357354eb481aa7f014deef8d58"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The hint condition is a variant pattern on NotFound; the other two missing-thing variants are distinct and tested.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5188"
+          ],
+          "recorded_at": "2026-11-29T13:09:45.419356657Z",
+          "seal": {
+            "by": "server",
+            "mac": "33eff16ff0148d1702989b10a4c15502797b60692159f6e55533a7d99eb41adb"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:45.419356657Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa527a7a0a271809de405bc4a5abd4cbf451c8af7fc007db70f46dde27611304"
+      }
+    },
+    {
+      "id": "CLM-3000",
+      "statement": "An unknown handle (and a foreign or unreachable one) was already OkfError::UnknownChangeset (kind UnknownChangeset), never NotFound, on origin/main, so it never got the hint in code",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: 'A missing changeset was already its own variant, UnknownChangeset (kind UnknownChangeset, not NotFound)'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/mcp/context.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5189",
+          "kind": "inspection",
+          "locator": "git show origin/main:src/mcp/context.rs (resolve_changeset, line 1147); src/mcp/context.rs:1147-1190",
+          "summary": "On origin/main resolve_changeset already returns UnknownChangeset (via `unknown` closure) for: no such handle, catalog gone or not generation-matching, wrong store, catalog not selected, not offered by connection, and not owner/non-admin. The context.rs file is not in the diff. error.rs kind() maps it to \"UnknownChangeset\", distinct from \"NotFound\". No NotFound is built anywhere in context.rs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1145,
+                "end": 1195
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:08:42.048927367Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bd43b9c32e6646e623d9b4b10303e663c90ced886672a67e7e332a1b20be8c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "context.rs is untouched by the diff and builds UnknownChangeset for every unknown/foreign/unreachable handle.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5189"
+          ],
+          "recorded_at": "2026-11-29T13:09:45.582361601Z",
+          "seal": {
+            "by": "server",
+            "mac": "e955d4d1341d065118acb36d02f39b6a51bf2a6ae60a48448af78ca096584246"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:45.582361601Z",
+      "seal": {
+        "by": "server",
+        "mac": "50e2b4b3e22645b463e43286e983483b95f9af846ef16701b6f6b5f0f9921bdd"
+      }
+    },
+    {
+      "id": "CLM-3001",
+      "statement": "A closed (published or discarded) changeset is answered with OkfError::Refused, not NotFound, so it gets no hint",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body inventory: 'closed or expired changeset | Refused, not NotFound'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/mcp/context.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5190",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1195-1210",
+          "summary": "For a Published or Discarded changeset, resolve_changeset returns OkfError::Refused with 'changeset {handle} is {state}; open a new one...' (24-hour prune hint for discarded). Not NotFound.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1195,
+                "end": 1210
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:08:42.218202132Z",
+          "seal": {
+            "by": "server",
+            "mac": "18569ccb372e7e848f09c9326b567719e12ae4c632b57f4aa26ba00437aded6b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Closed states return Refused.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5190"
+          ],
+          "recorded_at": "2026-11-29T13:09:45.741475152Z",
+          "seal": {
+            "by": "server",
+            "mac": "682ab9c79a988090d68cd63f99457eb2cbaaeff8eb2381deb8459a6a23e2fc45"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:45.741475152Z",
+      "seal": {
+        "by": "server",
+        "mac": "c30622da7351ed90c62a7b3b285336ec7095a36e4ba621de2880594b17d5244c"
+      }
+    },
+    {
+      "id": "CLM-3002",
+      "statement": "OkfError::RevisionNotFound answers revert's missing revision with the same kind (NotFound), HTTP status (404), message text and path text as the old NotFound on origin/main",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: 'It still answers with kind NotFound, status 404, and the same message and path text as before, so no client sees a change'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/error.rs",
+        "src/http/mod.rs",
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5191",
+          "kind": "analysis",
+          "locator": "git show origin/main:src/mcp/changesets.rs:956 vs src/error.rs:337-345,411,563; src/http/mod.rs:143",
+          "summary": "Old: NotFound{path:\"/p (revision N)\"}, message '{path}: no such concept or document' = '/p (revision N): no such concept or document'; JSON path = client_path(that) = unchanged (already '/'-prefixed); kind NotFound; AppError status 404. New: RevisionNotFound{path:\"/p\",revision:N}, #[error(\"{path} (revision {revision}): no such concept or document\")] gives identical message; to_json path = format!(\"{} (revision {revision})\", client_path(path)) identical; kind() maps to \"NotFound\"; http status arm 404. Revert's old handler used reply (no hint) and still gets none, so message identical on the wire.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 331,
+                "end": 346
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:08:52.794065866Z",
+          "seal": {
+            "by": "server",
+            "mac": "14faf8cd9cf522892b35536b2bb85d025f7d31c04f2d806a6b157ab9bad97281"
+          }
+        },
+        {
+          "id": "EVD-5192",
+          "kind": "test",
+          "locator": "tests/restructure.rs:648 a_missing_revision_or_changeset_gets_no_parallel_create_hint; src/error.rs:1177 a_missing_revision_is_not_found_with_the_revision_in_its_path",
+          "summary": "The integration test asserts revert's error is NotFound with path '/infra/time.md (revision 99)'; the unit test asserts kind NotFound and the full JSON (message and path). Both PASS in target/i1164-logs/test.log (test.log lines for error::tests and okf_mcp::it restructure). Neither compares to origin/main by execution; equivalence rests on the code reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 1176,
+                "end": 1193
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:08:52.962657849Z",
+          "seal": {
+            "by": "server",
+            "mac": "2602e9291a859145320406be3b06cde30c190a6e45f66ec0582ce5e784199703"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Side-by-side reading of old and new construction, Display text, to_json path, kind and status gives identical wire output; unit and integration tests pin kind and path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5191",
+            "EVD-5192"
+          ],
+          "recorded_at": "2026-11-29T13:09:45.902859771Z",
+          "seal": {
+            "by": "server",
+            "mac": "659913f48f9ed199a545c9fe620f1cb2277419b016fd320039e33d77efdc3519"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:45.902859771Z",
+      "seal": {
+        "by": "server",
+        "mac": "cb63d54dd51cd1b7701d6cc4fd10c3ee5373653a885b34dbcf76266c647dac4f"
+      }
+    },
+    {
+      "id": "CLM-3003",
+      "statement": "revert has no NotFound for a missing document path: its only NotFound-kind error is the missing revision, now RevisionNotFound, so revert never gets the hint",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: 'revert has no path-missing NotFound of its own (it reads published history), so its only NotFound gets no hint'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5193",
+          "kind": "analysis",
+          "locator": "src/mcp/changesets.rs:931-1000 (revert); grep NotFound in changesets.rs, history::content_at",
+          "summary": "revert's steps: rules::check_path (InvalidPath), ctx.changeset (UnknownChangeset/Refused/Forbidden), history::content_at (None -> RevisionNotFound; the only NotFound-kind construction in the function), UTF-8 check (Refused), then apply with a write op whose delete case is refused when the view lacks the path. A path that does not exist in the working view is not an error for revert (it recreates it). No other NotFound is built in changesets.rs.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "NotFound",
+              "scope": [
+                "src/mcp/changesets.rs"
+              ],
+              "hits": 3,
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:08:53.131479922Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d14fe68814bbc77a11d1b308aabbaa467171bf3e942e285b8f796807d5f934d"
+          }
+        },
+        {
+          "id": "EVD-5194",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:985-996",
+          "summary": "The apply closure only does ws.write_atomic or ws.remove; a remove of an absent path is turned into OkfError::Refused ('already absent'), not NotFound. So no document-path NotFound arises from revert's own closure.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 985,
+                "end": 996
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:09:16.656570592Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c191f217fc2da96963a2b3cf2f626b1f5b57726b3d91306fe00e3dd3886286d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only one NotFound construction in changesets.rs (RevisionNotFound); the apply closure uses Refused for absent removal.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5193",
+            "EVD-5194"
+          ],
+          "recorded_at": "2026-11-29T13:09:46.067284259Z",
+          "seal": {
+            "by": "server",
+            "mac": "115c8fb93a2fc57baeb2d82899834c2c09843760409b275a7e6e947aaaf117ff"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:46.067284259Z",
+      "seal": {
+        "by": "server",
+        "mac": "bf2c98cbd453117632362733ea8247d9f77b18b31f3f0079d2051e1792dceea0"
+      }
+    },
+    {
+      "id": "CLM-3004",
+      "statement": "The PR body's NotFound inventory lists every OkfError::NotFound construction that can reach the write tools, classified correctly as path or not-path",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1164: 'the PR body must contain an inventory of NotFound constructions reaching the write tools, classified path/not-path'; PR body table",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "target/i1164-logs/pr-1164-body-draft.md"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5195",
+          "kind": "analysis",
+          "locator": "grep -rn 'OkfError::NotFound {' src (non-test); target/i1164-logs/pr-1164-body-draft.md inventory",
+          "summary": "Path-subject NotFound sources reachable by write ops, each confirmed: workspace.rs:401 (read), :842 (move source), :934 (delete); paths.rs:313; replay.rs:364,372; snapshot.rs:503; also log_index.rs:620 (missing index.md target, '/{target}') which the table does not name explicitly but which is the same class (machinery document path, covered by the replay.rs row's 'index ops' wording). revert's RevisionNotFound and the unknown-handle UnknownChangeset rows are correct. Closed changeset is Refused. Table rows match the code; the log_index.rs site is a small omission of an explicit citation, not a misclassification.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/log_index.rs",
+              "lines": {
+                "start": 612,
+                "end": 624
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:09:16.825794428Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c0bbf54a87d7a8c5e015ab00ee00120df42d5410bd887a3c77faeacb935fe32"
+          }
+        },
+        {
+          "id": "EVD-5202",
+          "kind": "analysis",
+          "locator": "children of CLM-3004",
+          "summary": "The child shows non-write-tool NotFound sites are unreachable from write tools; with the path-source confirmation, the inventory is complete and correctly classified.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T13:09:25.448613758Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca51b7999db2814e1080a86add839f70fa46bfb3218c49dc90880b780bec36bb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Inventory rows match code. Minor: log_index.rs:620 (missing index.md target, path class) is not named explicitly in the table.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5195",
+            "EVD-5202"
+          ],
+          "recorded_at": "2026-11-29T13:09:47.185152060Z",
+          "seal": {
+            "by": "server",
+            "mac": "49b4588db1df55c194294c776226e253dcd46604551d1173b045140672e00ac4"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:47.185152060Z",
+      "seal": {
+        "by": "server",
+        "mac": "b93986b17102f2349960faf5cc6c8467d31b80942c6d96f13d55a6a7403a3be7"
+      }
+    },
+    {
+      "id": "CLM-3005",
+      "statement": "The HTTP-only NotFound constructions (oidc, passkeys, keys, settings, me, unlocks, oauth, health, identities, sign_in_methods), history cursors and maintenance reports are not reachable from tools that reply through reply_write",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body inventory last row: 'never reach a write tool (they are not routed through reply_write)'",
+      "derived_from": [
+        "CLM-3004"
+      ],
+      "artifacts": [
+        "src/http",
+        "src/store",
+        "src/mcp/history.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5196",
+          "kind": "analysis",
+          "locator": "grep -rn reply_write src (callers); src/store/history.rs:251,396",
+          "summary": "reply_write is called only from src/mcp/writes.rs, restructure.rs and changesets.rs:1321 (revert); src/http/** builds NotFound for HTTP handlers that never go through tool replies. History cursor NotFound (store/history.rs:251,396) is used by the history/recent_changes tools, which use reply, not reply_write; revert calls history::content_at (not the cursor code). Maintenance reports (store/maintenance) are served by maintenance_* tools via reply.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "reply_write\\(",
+              "scope": [
+                "src"
+              ],
+              "hits": 18,
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:09:17.001295970Z",
+          "seal": {
+            "by": "server",
+            "mac": "b12157c1ff0571b89effedc2a2a8788133ff757262d66193b71896006b646c51"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "reply_write has only the write-tool callers; HTTP, history and maintenance tools do not use it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5196"
+          ],
+          "recorded_at": "2026-11-29T13:09:46.228179746Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c327f4227105550626673f112689360020a85db5e03806bd2ddca0a41fc7350"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:46.228179746Z",
+      "seal": {
+        "by": "server",
+        "mac": "a6522851ceac017bb72e7c47642ca46cd73343e0cdfc042130aeba69daa52503"
+      }
+    },
+    {
+      "id": "CLM-3006",
+      "statement": "Tests assert the hint is present for a missing path from move_concept, split_concept and delete_concept (one assertion each)",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1164 tests: 'one per newly covered tool asserting the hint for a missing path'; PR body: 'a_missing_path_from_a_restructuring_tool_hints_at_a_parallel_create (move, split, delete: hint present)'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "tests/restructure.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5197",
+          "kind": "test",
+          "locator": "tests/restructure.rs:609-645 (a_missing_path_from_a_restructuring_tool_hints_at_a_parallel_create); target/i1164-logs/test.log PASS",
+          "summary": "The test calls move_concept (old /infra/ghost.md), split_concept (path /infra/ghost.md) and delete_concept (/infra/ghost.md) on a missing path with a valid open changeset, then for each of the three results asserts is_error, error == \"NotFound\" and message contains the hint text. It passed in test.log (3494/3935). I read the assertions, not just the name.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/restructure.rs",
+              "lines": {
+                "start": 607,
+                "end": 645
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:09:17.179577227Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a8027b068df29490e9ed7b2a6099079be601740dbebe88214ca282921675544"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test exercises all three tools and asserts the hint in each message. (Note: the test never shows a hint for revert, which is by design.)",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5197"
+          ],
+          "recorded_at": "2026-11-29T13:09:46.388208600Z",
+          "seal": {
+            "by": "server",
+            "mac": "f39c606043f43513380e8e7fc7f19012fe66bdab7d55db985ee664f37126e6f8"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:46.388208600Z",
+      "seal": {
+        "by": "server",
+        "mac": "76660f6f6df80dd47476df4cea2d1d7128ae83212ead87c664b19a32fc9c9653"
+      }
+    },
+    {
+      "id": "CLM-3007",
+      "statement": "Tests assert no hint for a missing/unknown changeset on at least one existing write tool (edit_document) and one newly covered tool (delete_concept), and for a missing revision on revert",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1164 tests: 'a missing/expired changeset test asserting no hint on at least one old tool and one newly covered tool'; PR body Tests section",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "tests/restructure.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5198",
+          "kind": "test",
+          "locator": "tests/restructure.rs:648-689; src/mcp/mod.rs:867-885; test.log PASS",
+          "summary": "Integration test sends revert (revision 99), delete_concept and edit_document with changeset \"no-such-handle\"; asserts all three messages lack the hint and the two unknown-handle results have kind UnknownChangeset. Unit test covers reply_write on UnknownChangeset and RevisionNotFound. Both pass. Limitation: only an unknown handle is exercised; an expired/closed handle (Refused) has no test, though it is not NotFound in code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/restructure.rs",
+              "lines": {
+                "start": 644,
+                "end": 689
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:09:17.352714853Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ed63098f0615cfb0a920d832315824ad87295fa20e3d51a06f080c04f1eb107"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unknown-handle no-hint asserted on delete_concept (new) and edit_document (old); revert revision no-hint asserted. Expired handle is not tested but is Refused in code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5198"
+          ],
+          "recorded_at": "2026-11-29T13:09:46.547564812Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e1cf7ae50fb653b4831ea99c39035889acdc45d24e4ffc08cc0b02f6a5ebbe3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:46.547564812Z",
+      "seal": {
+        "by": "server",
+        "mac": "69fa1fb350edd9a4f092b8efb72dbe74378d53aea1f662d50e6f9f2ba6b858b3"
+      }
+    },
+    {
+      "id": "CLM-3008",
+      "statement": "The existing #1162 test a_write_tools_not_found_hints_at_a_parallel_create is unchanged by the diff and passes at head",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1164: 'existing #1162 tests still pass'; PR body: 'The #1162 test is unchanged and passes'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5199",
+          "kind": "test",
+          "locator": "src/mcp/mod.rs:886-910; git diff origin/main..HEAD (no hunk touches it); target/i1164-logs/test.log PASS mcp::tests::a_write_tools_not_found_hints_at_a_parallel_create",
+          "summary": "The diff's mod.rs hunk only adds a new test above it; the #1162 test body is untouched. test.log shows it PASS (both store modes). I did not rerun it myself (rule: no cargo test in the worktree); relies on the gate log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 886,
+                "end": 910
+              },
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:09:17.530406910Z",
+          "seal": {
+            "by": "server",
+            "mac": "615960923339d9d698dbf0a3e7c3eb4b8b8970d82b9510127b6765bdc2d2be2d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test body untouched by the diff and PASS in the gate log (not rerun by me).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5199"
+          ],
+          "recorded_at": "2026-11-29T13:09:46.706872663Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a178d3c25197c4956469ab7b08952e0b9ed530a9b1411eb9ea233a7a428d3c3"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:46.706872663Z",
+      "seal": {
+        "by": "server",
+        "mac": "0bc77ab5e649ddeb0c1db1da2ff627b1b82aea327b882af7c07a4505e9ddfe7e"
+      }
+    },
+    {
+      "id": "CLM-3009",
+      "statement": "No tool description or documentation names a new error kind: RevisionNotFound appears only in src, tests and the changelog",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'No tool description or contract output changes ... docs name no new kind'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [
+        "README.md",
+        "docs"
+      ],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5201",
+          "kind": "analysis",
+          "locator": "git grep RevisionNotFound -- README.md docs",
+          "summary": "No hit in README.md or docs/. Only src, tests and the new changelog mention RevisionNotFound. It answers as kind NotFound, so no documented wire kind changes.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "RevisionNotFound",
+              "scope": [
+                "README.md",
+                "docs"
+              ],
+              "hits": 0,
+              "commit": "2da474b3e952cc9359254b64e6ae5de11d8cf1b6"
+            }
+          },
+          "recorded_at": "2026-11-29T13:09:21.961341845Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bfc40eb9233482e7e06982b7be06ae9c9a2d2cac3e85990fcf00d6b11147e4a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero hits in README.md and docs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5201"
+          ],
+          "recorded_at": "2026-11-29T13:09:46.866432396Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff4e14befc9b200b68fbc84423ec9f88622f50a8cc4cb911d966b8af50f70c52"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:46.866432396Z",
+      "seal": {
+        "by": "server",
+        "mac": "d6d4a0e88a65799009a56e7bda722e742308ca1ddb19142b1717f16947fb9422"
+      }
+    },
+    {
+      "id": "CLM-3010",
+      "statement": "The mutations described in the PR body (delete_concept back to reply turned the hint test red; broadening the hint to every error turned both no-hint tests red) were run and each was reverted",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body: 'Mutations, each reverted'",
+      "derived_from": [
+        "CLM-2997"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1164"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5200",
+          "kind": "analysis",
+          "locator": "target/i1164-logs/pr-1164-body-draft.md Tests section",
+          "summary": "Past mutation runs are not recorded in any gate log and cannot be repeated without building in a scratch copy; by code reading the tests would fail under those mutations, but that is not the claim.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T13:09:17.791932913Z",
+          "seal": {
+            "by": "server",
+            "mac": "8df8f59f4f15add9721ce5cabbe0eb1e24c21af2f8f1311260498e901b562b72"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The mutation runs are not recorded in any log and were not repeated by the auditor. Fix: either drop the 'Mutations' bullet from the PR body or have the author attach the failing-test output of each mutation run (or repeat them in a scratch copy).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T13:09:47.025440407Z",
+          "seal": {
+            "by": "server",
+            "mac": "30a225be4f90aa8a60498f0206facf06b4d5dde5e9c0e4fd6288d0e46dfc3be4"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T13:08:24.949422610Z",
+      "updated_at": "2026-11-29T13:09:47.025440407Z",
+      "seal": {
+        "by": "server",
+        "mac": "2ec2a4ca2e88b8161ea164a6a5b4b67bf403faa9caccc0f50ac45e5a02ee4218"
       }
     }
   ]

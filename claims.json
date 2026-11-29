@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2831,
+  "next_claim_seq": 2833,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "00123faadb0e56d06bc17fa2d96daa1588fb5fd399a6c4a1f4f29414dae71980"
+    "mac": "39017d9d806b7172880d48a8d9842ff5f0d4d40c07924b6506e6f0a9e182043e"
   },
-  "next_evidence_seq": 4918,
+  "next_evidence_seq": 4934,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "e32170e15b7fe2e1fd989ed6f1beac9997a643a431e53aceacb7689db4c21819"
+    "mac": "4678aacec29b439459a6e60f379ba525d200576b3c49de0c16672bea3378fa3b"
   },
   "claims": [
     {
@@ -245864,6 +245864,18 @@
             "by": "server",
             "mac": "cb7149d33b77ce5e10cee3dbbef3498fd394b38fbae6f9acef7ec95be9639d04"
           }
+        },
+        {
+          "id": "EVD-4933",
+          "kind": "analysis",
+          "locator": "children of CLM-2816 at ea212ee4",
+          "summary": "All 16 active children supported at ea212ee4: both arms now with a distinct `before` selection (CLM-2831), six mutations (shell.js false, default ignored, extra main read, locate other catalog, 50 ms lock notice, restore previous) each fail the journeys at the stated point; src/ diff empty; changelog lists six checks. Limit: proves the listed regressions fail, not every possible one; mutation logs are local untracked artifacts.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T01:40:58.758983710Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b6acbeb68d292c5e3010e5b89d303bf4aac0ddc19d82ba19c4e347f0c16783f"
+          }
         }
       ],
       "verdicts": [
@@ -245905,13 +245917,26 @@
             "by": "server",
             "mac": "cb93c3064254dae03cff743abe30e1215a2d45f95996735a04bcf354a7eea20b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All sixteen active children (CLM-2817 to CLM-2832) are supported at ea212ee4; both arms use a distinct before-selection and six mutations each fail the journeys at the stated points.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4933"
+          ],
+          "recorded_at": "2026-11-29T01:41:02.180860101Z",
+          "seal": {
+            "by": "server",
+            "mac": "232db3a28a717d19eaef8f0f9de75dab14c9c1e571d118c0f1839dc3b76ac558"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T01:12:13.206428927Z",
+      "updated_at": "2026-11-29T01:41:02.180860101Z",
       "seal": {
         "by": "server",
-        "mac": "c4bb91af22ab902294ca18b192c5d019f8c19032fb474d4f593d9c6a843d5fa4"
+        "mac": "43e34b6219f157c854058b3f7e5d5c8159f9b1a8b04deeb599454b58b0365988"
       }
     },
     {
@@ -246034,6 +246059,28 @@
             "by": "server",
             "mac": "df96de675431fa1e2cc722431472f762fb813fa9ef2084195b8e341b084dcc57"
           }
+        },
+        {
+          "id": "EVD-4925",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:515-552,606-620; r4-narrow.log:7-10",
+          "summary": "Default-arm journey: staff_key(server,\"bravo\") makes bravo the default; staff selects alpha first, unlocks and selects main (other team's), ends the unlock, and polls #catalog-select === 'bravo'. bravo is neither before (alpha) nor first readable (alpha), so only the default rule yields it; mut2 and mut6 fail it. Passes unmutated (r4-narrow.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 515,
+                "end": 552
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:28.742277622Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba8be640dd4aac16fa84413373a97fa72aaf5a272f62b96bfc4723e3b5f8f03d"
+          }
         }
       ],
       "verdicts": [
@@ -246089,13 +246136,26 @@
             "by": "server",
             "mac": "c3e074b3a761ec37ac4ddad31f6a534363a42cd565bd4641fe74c0715aa126bf"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Default arm still holds with alpha selected before main; bravo is only reachable via the default rule.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4925"
+          ],
+          "recorded_at": "2026-11-29T01:40:56.771335422Z",
+          "seal": {
+            "by": "server",
+            "mac": "0aea8986a04ddb59ae67c357971ee12542f558128558b47d2edde5a5f998d211"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T01:12:02.574309664Z",
+      "updated_at": "2026-11-29T01:40:56.771335422Z",
       "seal": {
         "by": "server",
-        "mac": "9f5f21b4708352a36e5b013d9dd3dd034c2b0af4e62dfeef519dc371ec29991a"
+        "mac": "ccb72d6dc5144edb555b8cb5305984e613d9c8726c82343be0db6bec336fa34d"
       }
     },
     {
@@ -246174,6 +246234,28 @@
             "by": "server",
             "mac": "f9e4e0666dbab54ee6fea18a20e7095270dec96d310e71deb58698a144d04973"
           }
+        },
+        {
+          "id": "EVD-4926",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:622-636; r4-narrow.log:7-10",
+          "summary": "First-readable journey: key default is main (locked once the unlock ends), staff selects bravo first, then main, ends the unlock, and expects #catalog-select === 'alpha'. alpha is neither the previous selection (bravo) nor the default, so only the first-readable rule yields it; mut6 (restore previous) fails it. Passes unmutated.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 622,
+                "end": 636
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:28.987616008Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b626d58f96bf1bc3143c8cf89cbfe61b84809f532cc1b83577b2724850aa1f9"
+          }
         }
       ],
       "verdicts": [
@@ -246203,13 +246285,26 @@
             "by": "server",
             "mac": "a92a50b1cfca816036ab3e2142c9e28553a97788b38a4880a1fc0e43fecc7873"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "First-readable arm still holds with bravo selected before main and default main locked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4926"
+          ],
+          "recorded_at": "2026-11-29T01:40:57.006815981Z",
+          "seal": {
+            "by": "server",
+            "mac": "15a92049714b0b7ca82bdda6b95aeaf3c84cdbcd61687dadc3fa6bf4a9ebf110"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:48:05.082382806Z",
+      "updated_at": "2026-11-29T01:40:57.006815981Z",
       "seal": {
         "by": "server",
-        "mac": "e56d2eec7e53635e8fc4ad10dc9120e5d74bb0c7fc97ba86cf73a4035fd5f80e"
+        "mac": "f342bc06964fe52e2e82cc995394074ebf0bf79bb013b28da72669e8d44c697e"
       }
     },
     {
@@ -246332,6 +246427,28 @@
             "by": "server",
             "mac": "c7122ce20b71b215c5da1035996eb8b635651f49f30d637090f3734c894c45a7"
           }
+        },
+        {
+          "id": "EVD-4927",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:553-602",
+          "summary": "Observer installed before ui.open(\"/browse\") records toasts and #browse-locked insertions; after the tree poll the test asserts locked == false (591) and no 'needs an unlock' toast (598). mut3 and mut5 fail those asserts (r4-mut3.log, r4-mut5.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 553,
+                "end": 602
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:29.244520106Z",
+          "seal": {
+            "by": "server",
+            "mac": "739def209194675b7269b2712bb5602255f4243063c99877e85e4f4d60264cfe"
+          }
         }
       ],
       "verdicts": [
@@ -246387,13 +246504,26 @@
             "by": "server",
             "mac": "7fdd5634f06703af1020ba9e5022d7eeb6516d96de1ec7a7a386eef7b99ee9ba"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Observer plus asserts at 591 and 598, and mutations 3 and 5 trip them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4927"
+          ],
+          "recorded_at": "2026-11-29T01:40:57.273772567Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3e77a08d023e1e35610fbbc0d6b63435cb0749b52e5e82f5165638bc79192cd"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T01:12:01.823368269Z",
+      "updated_at": "2026-11-29T01:40:57.273772567Z",
       "seal": {
         "by": "server",
-        "mac": "c240ffdd4721ff92629074243bf55dc45b24e78f293965cb3513c1ac82097453"
+        "mac": "68b9af843a10b150c4c7f493c2324c32787481f0f67be158a1493d38ad35e248"
       }
     },
     {
@@ -246460,6 +246590,28 @@
             "by": "server",
             "mac": "9ef58a7f79f608d9f71105c063902c7d3b2100070c68ea83f5495fe0ffc9ad96"
           }
+        },
+        {
+          "id": "EVD-4928",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:550",
+          "summary": "assert_eq!(switcher(ui), [\"alpha\", \"bravo\"]) after the unlock ends, in the shared helper both journeys call.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 550,
+                "end": 550
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:29.501702736Z",
+          "seal": {
+            "by": "server",
+            "mac": "a55882a2b502a48efd2eb58d1cb5dbb82a7928b25077e7b9245ec4a0ee7fb816"
+          }
         }
       ],
       "verdicts": [
@@ -246488,13 +246640,26 @@
             "by": "server",
             "mac": "1f8f0a502099ab5cb0b32778d77969c817bdf35b4ea68915674ae9ba4fad0a45"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Line 550 asserts the switcher is exactly alpha, bravo.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4928"
+          ],
+          "recorded_at": "2026-11-29T01:40:57.614521239Z",
+          "seal": {
+            "by": "server",
+            "mac": "40e47cad4b6adc878a9e3d2dfc4cf20b05df45f27b80bea1a50190d6e9a331e7"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:48:05.256776738Z",
+      "updated_at": "2026-11-29T01:40:57.614521239Z",
       "seal": {
         "by": "server",
-        "mac": "f5fbf708fdcc77eed1b5909f1acf50a9a5544e12b088137cee559dabfd32f54a"
+        "mac": "47b70cc306cce859cb74e841c9d706ffa997f58241cc11f0fcafdcf32dca9680"
       }
     },
     {
@@ -246628,6 +246793,28 @@
             "by": "server",
             "mac": "e5f4ff053aecc70d8828ab74eac217c548290c6e3b1d80124b991365f51b2fc0"
           }
+        },
+        {
+          "id": "EVD-4929",
+          "kind": "analysis",
+          "locator": "git grep -nE 'sleep|setTimeout' tests/ui_e2e/unlocks.rs (0 hits at ea212ee4); tests/ui_e2e/unlocks.rs:515-602",
+          "summary": "No sleep/setTimeout in unlocks.rs; every wait in unlock_select_and_end is poll_eval or wait_text (the new before-selection poll included). The one-shot eval at 583-ish reads an observer record only after the Browse poll.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "sleep|setTimeout",
+              "scope": [
+                "tests/ui_e2e/unlocks.rs"
+              ],
+              "hits": 0,
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:29.788394126Z",
+          "seal": {
+            "by": "server",
+            "mac": "c80b97ad97a6158562f34ba568420aff6b6622fdb6a231dad990d289c505eae2"
+          }
         }
       ],
       "verdicts": [
@@ -246683,13 +246870,26 @@
             "by": "server",
             "mac": "e13e5b54651a465b619982d11f87b271cfc5b2a8cb5be4185db26eed2d5ad521"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Zero sleep/setTimeout hits; waits are polls.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4929"
+          ],
+          "recorded_at": "2026-11-29T01:40:57.889894236Z",
+          "seal": {
+            "by": "server",
+            "mac": "02e60b237a986befdd09c54a82b287d2d74e7f2b783a0f9d9b46e6d34e3777f3"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T01:12:02.183065394Z",
+      "updated_at": "2026-11-29T01:40:57.889894236Z",
       "seal": {
         "by": "server",
-        "mac": "d1c5ab4936ffd153e8a9e6865d3ac6dcc444bec9914eb739b0cab0f51b092dd9"
+        "mac": "70dd1831690e02951b49f0306057d37cbabcad47174209b099bce60bde0feaae"
       }
     },
     {
@@ -246725,6 +246925,28 @@
             "by": "server",
             "mac": "8dc83a2c901ca2f7d27271c147b1d204d438015702fd8dfeab840847dd88affb"
           }
+        },
+        {
+          "id": "EVD-4919",
+          "kind": "log",
+          "locator": "target/i1052-logs/r4-mut1.diff; r4-mut1.log:9-29",
+          "summary": "At ea212ee4 test code, `if (false && ...)` in shell.js: both journeys FAILED, harness.rs:497 timed out on #catalog-select value === 'alpha' / 'bravo' (the expected values). Unmutated r4-narrow.log: 2 passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 549,
+                "end": 552
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:05.636629857Z",
+          "seal": {
+            "by": "server",
+            "mac": "45d39315166a69332db553be962a441ac09b94c8731c70d79ccecb485d18de2a"
+          }
         }
       ],
       "verdicts": [
@@ -246740,13 +246962,26 @@
             "by": "server",
             "mac": "324029a640fd37174f9c1c5bc78e9dc358375e5c3e89f33dfee70333e897f065"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "r4-mut1 both journeys fail on #catalog-select polls for the expected values.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4919"
+          ],
+          "recorded_at": "2026-11-29T01:40:55.760381699Z",
+          "seal": {
+            "by": "server",
+            "mac": "f461dce8b288492f9a0731f0e8a672e5dc631a9794b586f286490c55deaff6b9"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:04:59.430647106Z",
+      "updated_at": "2026-11-29T01:40:55.760381699Z",
       "seal": {
         "by": "server",
-        "mac": "4adab1d627a6a5957c37f77beb23b3f20ee1f6b2f6d4282ce7682db6541df18c"
+        "mac": "d4bfa4c835ff1ff3a76c008af7fdc17bf4bbf45f01527dba175e9599fdd23034"
       }
     },
     {
@@ -246782,6 +247017,28 @@
             "by": "server",
             "mac": "1f742a186ff9870f7b78fd643fcc86ddf1389763ce7e1fea3bbcaf807494142a"
           }
+        },
+        {
+          "id": "EVD-4920",
+          "kind": "log",
+          "locator": "target/i1052-logs/r4-mut2.diff; r4-mut2.log:7-26",
+          "summary": "Replacement changed to me.catalogs[0]: first-readable journey ok, default journey FAILED at harness.rs:497 timing out on #catalog-select === 'bravo'; test result 1 passed, 1 failed. Matches 'only the default-arm journey fails'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 549,
+                "end": 552
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:05.896637375Z",
+          "seal": {
+            "by": "server",
+            "mac": "8874d74937cdbe4f2adfacdb29e9159f7a7e6db16389bc0683f09e158d447dba"
+          }
         }
       ],
       "verdicts": [
@@ -246797,13 +247054,26 @@
             "by": "server",
             "mac": "a030e1d0b2d8f4ec1993d19d8a019c25ea6aa691bfc1032d764412755465effa"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "r4-mut2: 1 passed (first-readable), 1 failed (default, bravo poll).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4920"
+          ],
+          "recorded_at": "2026-11-29T01:40:55.948038969Z",
+          "seal": {
+            "by": "server",
+            "mac": "5fe734fbe2faba3ee31709d627b44ae13e91380dfad7a886c8a1c71ea6887ce1"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T00:04:59.652996653Z",
+      "updated_at": "2026-11-29T01:40:55.948038969Z",
       "seal": {
         "by": "server",
-        "mac": "fc9ddaaec5f3d3b685b36da20ba7d6c90847e3c40eb229f2fdcae323519155fe"
+        "mac": "4895e195016d77d89611472a45ed37af1d2727bb6910c6b7c94e7f7419d089c6"
       }
     },
     {
@@ -246940,6 +247210,24 @@
             "by": "server",
             "mac": "6c4d66d03a8f0add1548b8c7f75dc9bbcb29be0f7f459010532633383571f7f4"
           }
+        },
+        {
+          "id": "EVD-4932",
+          "kind": "inspection",
+          "locator": "changelog/20261128T235600Z-issue-1052-replace-unreadable-catalog-journeys.md",
+          "summary": "Changelog under changelog/ with a dated name; Notes list six numbered mutation checks (shell.js false, default ignored, extra main read, locate other catalog, 50 ms lock notice, restore previous selection), each matching its r4 log. The 're-run' sentence is gone, and item 5 ends at 'after the Browse poll passed'. States 'Nothing in src/'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261128T235600Z-issue-1052-replace-unreadable-catalog-journeys.md",
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:30.592202986Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4979c9685ddaf53edf4b1ac446adb0c6870b46a6984e5d60b367b19596731a2"
+          }
         }
       ],
       "verdicts": [
@@ -246981,13 +247269,26 @@
             "by": "server",
             "mac": "7c8c7b294159c2debc5f71ea59afb00ef3d3211f825c95b4d8b6a4ee3e1b648b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Changelog exists; six checks listed; re-run sentence removed; each item matches its r4 log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4932"
+          ],
+          "recorded_at": "2026-11-29T01:40:58.560803590Z",
+          "seal": {
+            "by": "server",
+            "mac": "c51f1df8bc46dc825dda7caf8b0a4dc23e0135fee2548743e4abfa15ecb0f407"
+          }
         }
       ],
       "created_at": "2026-11-29T00:03:58.179164107Z",
-      "updated_at": "2026-11-29T01:12:02.972135637Z",
+      "updated_at": "2026-11-29T01:40:58.560803590Z",
       "seal": {
         "by": "server",
-        "mac": "d79616b338db8e7a139aa8790a8a390464a822d2809fd3cebdd59449550652a5"
+        "mac": "bffdd5d238c6f32886beb652e3b1ecbe6d5d9e74febdac8dc67b41216260446c"
       }
     },
     {
@@ -247091,6 +247392,28 @@
             "by": "server",
             "mac": "a0f01659fcc5d52d2892ba0d3ef5c9c513876915c23956585f70625ec9a1da26"
           }
+        },
+        {
+          "id": "EVD-4921",
+          "kind": "log",
+          "locator": "target/i1052-logs/r4-mut3.diff; r4-mut3.log:14-34; tests/ui_e2e/unlocks.rs:598",
+          "summary": "browse.js extra read of /catalogs/main/tree: both journeys panicked at tests/ui_e2e/unlocks.rs:598:5, the toast assertion ('needs an unlock' toast for main); 0 passed, 2 failed. Line 598 at HEAD is assert!(!toasts...contains(\"needs an unlock\")). Reverted: git diff origin/main -- src empty.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 596,
+                "end": 602
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:06.171600995Z",
+          "seal": {
+            "by": "server",
+            "mac": "97d7bbc7ab37dc3d13ffab6f52e0dd1fe50193744b6594a54310988244c1408e"
+          }
         }
       ],
       "verdicts": [
@@ -247122,13 +247445,26 @@
             "by": "server",
             "mac": "57e723b03240e06e7521d9f203b8de9fab6792e512e9eef4ea4830276f313806"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "r4-mut3 both journeys panic at unlocks.rs:598, the toast assert; reverted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4921"
+          ],
+          "recorded_at": "2026-11-29T01:40:56.114432940Z",
+          "seal": {
+            "by": "server",
+            "mac": "426201648eb25d458c8b14f5df4305cca7d53f2f628346c8a44b843e845f484a"
+          }
         }
       ],
       "created_at": "2026-11-29T00:24:04.751458013Z",
-      "updated_at": "2026-11-29T01:12:01.489031216Z",
+      "updated_at": "2026-11-29T01:40:56.114432940Z",
       "seal": {
         "by": "server",
-        "mac": "6d097f2725f12cd0ddbc25dd9493f0e50241770abce07498003419f7f51e6c80"
+        "mac": "92117fbd2c18fb97bb3cb15bc7ef3205b5c0d706868d1c1b7477a9edfa2daff1"
       }
     },
     {
@@ -247186,6 +247522,28 @@
             "by": "server",
             "mac": "d496e6eba141a0eacdbaa8bcc88429b685b1d7eb3673f7f0e76d753055cd5732"
           }
+        },
+        {
+          "id": "EVD-4922",
+          "kind": "log",
+          "locator": "target/i1052-logs/r4-mut4.diff; r4-mut4.log:16-29",
+          "summary": "locate picks the other readable catalog when no route catalog: both journeys FAILED at harness.rs:497 timing out on the Browse poll (page-head slug === 'alpha'/'bravo' and every tree link under #/browse/<expected>/). Matches the claim; reverted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 575,
+                "end": 584
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:06.421478957Z",
+          "seal": {
+            "by": "server",
+            "mac": "51f34548ee80fa897da08c671fe95368c4c93f194d3c4bf0219b3f6f5cc74c05"
+          }
         }
       ],
       "verdicts": [
@@ -247202,13 +247560,26 @@
             "by": "server",
             "mac": "c1e68262a9b7896079ed50adb28762a76143e1261f8747c9491cbab45a57d4e0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "r4-mut4 both journeys time out on the Browse slug/tree-link poll; reverted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4922"
+          ],
+          "recorded_at": "2026-11-29T01:40:56.304650080Z",
+          "seal": {
+            "by": "server",
+            "mac": "2baecb0ba1e2db00b544b7826bc7c8384c21908ea11ab15d523ba032e3ffdf7a"
+          }
         }
       ],
       "created_at": "2026-11-29T00:47:46.737550504Z",
-      "updated_at": "2026-11-29T00:48:04.548063609Z",
+      "updated_at": "2026-11-29T01:40:56.304650080Z",
       "seal": {
         "by": "server",
-        "mac": "b0d40a58531b83bbb139ef3a8d64514bb16b61ade9f80898f57f55f0c3559c47"
+        "mac": "430649e2dd27ab4ec2343fa6affd6c4f53508ebaaad161196313dfc9b2092f55"
       }
     },
     {
@@ -247253,6 +247624,28 @@
             "by": "server",
             "mac": "8257a0778f587181f07beef0d4b341400f8cc7c47061d5703b3f1f84a8e5ffd9"
           }
+        },
+        {
+          "id": "EVD-4930",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:557-574",
+          "summary": "Observer script begins with window.__browseWatch?.observer.disconnect() and stores the new watch on window.__browseWatch; text unchanged since the earlier anchor, only moved.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 557,
+                "end": 574
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:30.091596388Z",
+          "seal": {
+            "by": "server",
+            "mac": "1554932edba1880a6fd9d601fca0247ed213d15e35eb911f3423abd54a826511"
+          }
         }
       ],
       "verdicts": [
@@ -247268,13 +247661,26 @@
             "by": "server",
             "mac": "c790b833b5a4e89a8d8c61a40babc428ce5759ec39be91db2da9927a8e7e0108"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Observer disconnects the earlier watch before installing a new one.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4930"
+          ],
+          "recorded_at": "2026-11-29T01:40:58.136283316Z",
+          "seal": {
+            "by": "server",
+            "mac": "400d50fd522d41a46505ffbe20d7054e4a5bd6cb4aadba35461e9880cedd9505"
+          }
         }
       ],
       "created_at": "2026-11-29T01:10:24.254458439Z",
-      "updated_at": "2026-11-29T01:12:00.331951658Z",
+      "updated_at": "2026-11-29T01:40:58.136283316Z",
       "seal": {
         "by": "server",
-        "mac": "751ef584211c217e2323fada669bbe7a8b65072bd9a8b9fe20d6fc10e2b74759"
+        "mac": "80ac52def8c3805e852b9540412d88f0ca8b631cafa09b3f470c7757fa794d0e"
       }
     },
     {
@@ -247331,6 +247737,28 @@
             "by": "server",
             "mac": "b0c4494f4903522aaf906819b95697d899931873e823865654bf89806156f9e9"
           }
+        },
+        {
+          "id": "EVD-4931",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:557-596; r4-mut5.log:14-38",
+          "summary": "Observer sets locked when an added node matches or contains #browse-locked; after the Browse poll the test asserts locked == false (line 591). The 50 ms mutation made this assertion fail in both journeys.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 557,
+                "end": 596
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:30.352338671Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d732c8111b39e4658fa03c49c87084eafc06f7dbdf6bf24dbf722e73c55c975"
+          }
         }
       ],
       "verdicts": [
@@ -247347,13 +247775,26 @@
             "by": "server",
             "mac": "0e6c26f3deb3a2a09dcda122e283a12092401f5e2c1bec20d3bf0f790b044a84"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Observer flags #browse-locked and line 591 asserts false after the Browse poll; mutation 5 trips it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4931"
+          ],
+          "recorded_at": "2026-11-29T01:40:58.358646106Z",
+          "seal": {
+            "by": "server",
+            "mac": "38a9f40c24f09bacda2a396858f4524cb87d6677a70dbbb73f7b168a8a6d2a8d"
+          }
         }
       ],
       "created_at": "2026-11-29T01:10:24.254458439Z",
-      "updated_at": "2026-11-29T01:12:00.799125673Z",
+      "updated_at": "2026-11-29T01:40:58.358646106Z",
       "seal": {
         "by": "server",
-        "mac": "d699c42a6313233ee9592c8dc0e8f528ec97829f0a20daa882b5bb74fda7ab85"
+        "mac": "228a2166f4f51438f8843c855b9dc5f6be600b2e98bad9fc872d660c930b605c"
       }
     },
     {
@@ -247401,6 +247842,28 @@
             "by": "server",
             "mac": "d73b829c7fb00a4956843d61ddea214b1c8f218e6fdd21a54b942a3186954a04"
           }
+        },
+        {
+          "id": "EVD-4923",
+          "kind": "log",
+          "locator": "target/i1052-logs/r4-mut5.diff; r4-mut5.log:14-38; tests/ui_e2e/unlocks.rs:591",
+          "summary": "showLocked drawn 50 ms then cleared: both journeys panicked at unlocks.rs:591:5 (assert_eq locked == false; got {\"toasts\":[],\"locked\":true}) after the Browse poll at 575-584 passed; 0 passed, 2 failed. Reverted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 586,
+                "end": 596
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:06.726279833Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c278adcb837da551a42e281a000e99d69716df485d759bb9c4ae9f0baf37c09"
+          }
         }
       ],
       "verdicts": [
@@ -247417,13 +247880,160 @@
             "by": "server",
             "mac": "c4a0a651f6598c7611b881e32491096239b6bacfe5f1918bf4b725f255e2bc0d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "r4-mut5 both journeys panic at unlocks.rs:591 (locked true) after the Browse poll passed; reverted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4923"
+          ],
+          "recorded_at": "2026-11-29T01:40:56.526193957Z",
+          "seal": {
+            "by": "server",
+            "mac": "f0bc68d592d44635654ffae3aeb8c55bb8095506a222ad3263039934e1071302"
+          }
         }
       ],
       "created_at": "2026-11-29T01:10:24.254458439Z",
-      "updated_at": "2026-11-29T01:12:01.157318463Z",
+      "updated_at": "2026-11-29T01:40:56.526193957Z",
       "seal": {
         "by": "server",
-        "mac": "861b1a5e8003275673bd0d0094a6678e5e7577f14922010ac80d42b389a6d3b2"
+        "mac": "2f67c5138e9c66b0abeef1a8b9e9958dfd4eef6b93ac95381e05f9bf701edfa7"
+      }
+    },
+    {
+      "id": "CLM-2831",
+      "statement": "Each journey selects a readable catalog other than the expected one before it selects `main` (`alpha` in the default arm, whose expected catalog is `bravo`; `bravo` in the first-readable arm, whose expected catalog is `alpha`), and unlock_select_and_end asserts `before != expected`, so the expected catalog is never the selection that `main` replaced.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR #1238 review round 4 (review 6100909424): the expected catalog was also the previous selection",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4924",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/unlocks.rs:515-521,605-635",
+          "summary": "At ea212ee4 unlock_select_and_end(ui, before, expected) starts with assert_ne!(before, expected) then selects `before` and polls the switcher for it; the default journey calls it with (\"alpha\",\"bravo\") (line 616) and the first-readable journey with (\"bravo\",\"alpha\") (line 633), so expected is never the selection `main` replaced.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 515,
+                "end": 636
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:28.464948497Z",
+          "seal": {
+            "by": "server",
+            "mac": "626ee0ae7d71b118e57231bf8f3c4ff8d7716e3d25ff06a0f69cbc19171285d8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Calls pass (alpha,bravo) and (bravo,alpha) and the helper asserts before != expected.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4924"
+          ],
+          "recorded_at": "2026-11-29T01:40:55.406149787Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6bebdbeee7ddc51aabf05bcb1530e66c5c6dfeda0a6590c91f1fe1dc0a4d3ef"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T01:38:56.294561374Z",
+      "updated_at": "2026-11-29T01:40:55.406149787Z",
+      "seal": {
+        "by": "server",
+        "mac": "95dc826d576d7e9f5740fc025ded20cd81e36038c2f08997fad72c0e764a63ab"
+      }
+    },
+    {
+      "id": "CLM-2832",
+      "statement": "A temporary edit in src/http/ui/js (store.js records the catalog a selection replaced; shell.js's replacement puts that previous catalog back when it is readable) fails both journeys, each timing out on the poll for its expected #catalog-select value, and the edit was reverted.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR #1238 review round 4 (review 6100909424)",
+      "derived_from": [
+        "CLM-2816"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/unlocks.rs",
+        "src/http/ui/js/core/shell.js",
+        "src/http/ui/js/core/store.js"
+      ],
+      "tags": [
+        "from-issue:1052"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4918",
+          "kind": "log",
+          "locator": "target/i1052-logs/r4-mut6.diff; target/i1052-logs/r4-mut6.log:16-29",
+          "summary": "Diff edits store.js (setter records window.__previousCatalog) and shell.js (replacement uses it when readable). Log: both journeys FAIL; harness.rs:497 timed out waiting for #catalog-select value === 'alpha' (first-readable) and === 'bravo' (default), i.e. the expected values, not the before polls. r4-narrow.log shows both pass unmutated; r4-head.txt = ea212ee4; git diff origin/main -- src is empty now. Caveat: the mutation is one model of the regression (previous selection restored), not all.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/unlocks.rs",
+              "lines": {
+                "start": 549,
+                "end": 552
+              },
+              "commit": "ea212ee4108f1ecd35510089b083037cae014e28"
+            }
+          },
+          "recorded_at": "2026-11-29T01:40:05.378365666Z",
+          "seal": {
+            "by": "server",
+            "mac": "74105b80d246089e12f642109ca4fcbf60a56c656eecb80ccdb705a1fddb9a58"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "r4-mut6 diff matches the statement and both journeys timed out on the expected #catalog-select value; unmutated run passes; src reverted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4918"
+          ],
+          "recorded_at": "2026-11-29T01:40:55.577961328Z",
+          "seal": {
+            "by": "server",
+            "mac": "7644a7c0dac4618b78d2e879cc687756eea992fe80c67875663ae416c12c0f64"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T01:38:56.294561374Z",
+      "updated_at": "2026-11-29T01:40:55.577961328Z",
+      "seal": {
+        "by": "server",
+        "mac": "1fd1d3afab4115cdb8fe36472c1ca760c916edee4f2d157e9349f7aadc15a27c"
       }
     }
   ]

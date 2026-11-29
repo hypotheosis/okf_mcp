@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# signal-sweep.sh <tools> <log> <region> <points> <call> [<target>]: the driver of
+# signal-sweep.sh <tools> <log> <region> <points> <call> [<target> [<signal>]]: the driver of
 # run.sh's signal sweep (#1193). Checks lib.sh's "Signals" invariant, that a
 # signal lets at most the one statement it lands before run, by sending TERM
-# before one statement of a helper and recording every external command and
-# every echo that runs after it.
+# (or INT, #1219) before one statement of a helper and recording every external
+# command, every echo and printf (a printf -v only assigns, so it is not
+# recorded) and every redirect that runs after it.
 #
 # It sources lib.sh, watchdog.sh's bounded_capture and remove-worktree.sh's
 # clean_build_output_steps, puts wrappers in front of the external commands
@@ -24,10 +25,14 @@
 #     ran after the signal has an <n>
 #     above the injected one; run.sh allows only the undoing (agentic_stop_group
 #     and agentic_cap_finish).
-# Ends with "rc=<status of call>" and the caller's TERM trap on stdout.
+# <signal> is TERM (the default) or INT. A bare redirect cannot be wrapped, so
+# after the signal a statement whose source line has one (`>file`, `>>file`, not
+# `>&2` or `>/dev/null`) is recorded as "<n> redirect <function>"; the line is the statement's
+# first, so this is exact for one-line statements only.
+# Ends with "rc=<status of call>" and the caller's INT and TERM traps on stdout.
 set -u
 sweep_tools=$1 sweep_log=$2 sweep_region=$3 sweep_points=$4 sweep_call=$5
-sweep_target=${6:-}
+sweep_target=${6:-} sweep_sig=${7:-TERM}
 # shellcheck source=/dev/null # the files are found (and cut) at run time
 source "$sweep_tools/lib.sh"
 # shellcheck source=/dev/null
@@ -48,7 +53,7 @@ clean_build_output() {
 sweep_seq=0 sweep_done=0 sweep_main=$BASHPID
 sweep_note() {
     [ -n "$sweep_target" ] || return 0
-    printf '%s %s %s\n' "$sweep_seq" "$1" "${FUNCNAME[2]:-main}" >>"$sweep_log"
+    builtin printf '%s %s %s\n' "$sweep_seq" "$1" "${FUNCNAME[2]:-main}" >>"$sweep_log"
 }
 # The wrappers. setsid and the timer's sleep always run in the background
 # (`... &`), so they exec: the job's pid stays the command's.
@@ -61,35 +66,48 @@ sleep() {
     case "$1" in 0.*) command sleep 0.01 ;; *) exec sleep "$@" ;; esac
 }
 echo() { sweep_note echo; builtin echo "$@"; }
+printf() {
+    [ "$1" = -v ] || sweep_note printf
+    # shellcheck disable=SC2059 # the wrapper passes the caller's format on
+    builtin printf "$@"
+}
 
-# sweep_debug <line> <functions> <statement>: the DEBUG trap's work.
+# sweep_debug <line> <functions> <statement> <source>: the DEBUG trap's work.
 sweep_debug() {
     [ "$BASHPID" = "$sweep_main" ] || return 0
     case " $2 " in *" $sweep_region "*) ;; *) return 0 ;; esac
     case "${2%% *}" in
-        cat | sed | tail | mktemp | rm | date | setsid | sleep | echo | sweep_note) return 0 ;;
+        cat | sed | tail | mktemp | rm | date | setsid | sleep | echo | printf | sweep_note) return 0 ;;
     esac
     sweep_seq=$((sweep_seq + 1))
     # After the signal, each statement too: a background job (`... &`) can be
     # ended before its wrapper writes its line.
-    [ "$sweep_done" = 0 ] \
-        || printf '%s %s %s\n' "$sweep_seq" "${3%% *}" "${2%% *}" >>"$sweep_log"
+    if [ "$sweep_done" != 0 ]; then
+        case "$3" in
+            "printf -v "*) ;; # only assigns a variable
+            *) builtin printf '%s %s %s\n' "$sweep_seq" "${3%% *}" "${2%% *}" >>"$sweep_log" ;;
+        esac
+        # shellcheck disable=SC2016 # the pattern is a regular expression
+        command sed -n "${1}p" "$4" | command sed -E 's|[0-9]*>>? */dev/null||g' \
+            | command grep -Eq '(^|[^0-9&>])[0-9]*>>?[^&]' \
+            && builtin printf '%s redirect %s\n' "$sweep_seq" "${2%% *}" >>"$sweep_log"
+    fi
     if [ -z "$sweep_target" ]; then
         case " $sweep_points " in
-            *" ${2%% *} "*) printf '%s\n' "${2%% *}:$1" >>"$sweep_log" ;;
+            *" ${2%% *} "*) builtin printf '%s\n' "${2%% *}:$1" >>"$sweep_log" ;;
         esac
     elif [ "$sweep_done" = 0 ] && [ "${2%% *}:$1" = "$sweep_target" ]; then
         sweep_done=1
-        printf 'INJECT %s %s\n' "$sweep_seq" "$3" >>"$sweep_log"
-        kill -TERM "$BASHPID"
+        builtin printf 'INJECT %s %s\n' "$sweep_seq" "$3" >>"$sweep_log"
+        kill -"$sweep_sig" "$BASHPID"
     fi
 }
 
-trap 'printf "handled\n"' TERM
+trap 'builtin printf "handled\n"' TERM INT
 set -T
-trap 'sweep_debug "$LINENO" "${FUNCNAME[*]:-}" "$BASH_COMMAND"' DEBUG
+trap 'sweep_debug "$LINENO" "${FUNCNAME[*]:-}" "$BASH_COMMAND" "${BASH_SOURCE[0]}"' DEBUG
 eval "$sweep_call"
 sweep_rc=$?
 trap - DEBUG
-printf 'rc=%s\n' "$sweep_rc"
-trap -p TERM
+builtin printf 'rc=%s\n' "$sweep_rc"
+trap -p TERM INT

@@ -1332,20 +1332,22 @@ test_an_int_with_a_returning_handler_gives_130() {
 # sweep <region> <points> <call>: the signal sweep of lib.sh's "Signals"
 # invariant (#1193) over one helper, through tests/signal-sweep.sh: a first
 # run of <call> lists the statements of the functions in <points> that run,
-# then one run per statement sends TERM right before it. Each run must give
-# 143 with the caller's handler run and kept, leave no temp file, and run no
-# wrapped command (an external one, or echo; as a statement or from one) after
-# the statement the signal landed before, except the undoing
+# then one run per statement sends $sweep_sig (TERM or INT, #1219) right
+# before it. Each run must give 143 (TERM) or 130 (INT) with the caller's
+# handlers run and kept, leave no temp file, and run no wrapped command (an
+# external one, echo, or a printf that writes) and no statement with a bare
+# redirect after the statement the signal landed before, except the undoing
 # (agentic_stop_group, agentic_cap_finish).
 # A statement a run does not reach (the timing changed the path) is skipped.
 # What ran after a signal is added to sweep_bad, so one run lists every gap.
 sweep() {
-    local point log hit=0 bad
+    local point log hit=0 bad want_rc=143
+    [ "$sweep_sig" = INT ] && want_rc=130
     mkdir -p "$fx/bin" "$fx/tmp"
     sweep_run() {
         PATH="$fx/bin:$PATH" TMPDIR="$fx/tmp" AGENTIC_TICKS_PER_SEC=10 \
             bash "$tools/tests/signal-sweep.sh" \
-            "$tools" "$1" "$region" "$points" "$call" "${2:-}" 2>&1
+            "$tools" "$1" "$region" "$points" "$call" "${2:-}" "$sweep_sig" 2>&1
     }
     local region=$1 points=$2 call=$3
     out=$(sweep_run "$fx/points")
@@ -1356,24 +1358,26 @@ sweep() {
         out=$(sweep_run "$log" "$point")
         grep -q '^INJECT' "$log" || continue
         hit=$((hit + 1))
-        want_out "handled"; want_out "rc=143"; want_out "trap -- 'printf \"handled\\n\"' SIGTERM"
-        [ -z "$(ls -A "$fx/tmp")" ] || die "TERM before $point left $(ls -A "$fx/tmp")"
+        want_out "handled"; want_out "rc=$want_rc"
+        want_out "trap -- 'builtin printf \"handled\\n\"' SIGINT"
+        want_out "trap -- 'builtin printf \"handled\\n\"' SIGTERM"
+        [ -z "$(ls -A "$fx/tmp")" ] || die "$sweep_sig before $point left $(ls -A "$fx/tmp")"
         bad=$(awk '/^INJECT/ { n = $2; next }
-            n != "" && $1 > n && $2 ~ /^(cat|sed|tail|mktemp|rm|date|setsid|sleep|echo)$/ \
+            n != "" && $1 > n && $2 ~ /^(cat|sed|tail|mktemp|rm|date|setsid|sleep|echo|printf|redirect)$/ \
                 && $3 != "agentic_stop_group" && $3 != "agentic_cap_finish"' "$log")
-        [ -z "$bad" ] || sweep_bad+="TERM before $point ($(grep '^INJECT' "$log")) let these run:
+        [ -z "$bad" ] || sweep_bad+="$sweep_sig before $point ($(grep '^INJECT' "$log")) let these run:
 $bad
 "
     done
     [ "$hit" -gt 0 ] || die "the sweep of $region reached no statement"
 }
 
-test_a_term_before_any_statement_lets_only_that_statement_run() {
-    # #1193 (review round 4): the invariant statement by statement, for each
-    # helper on each path that writes: a leftover and a failure, a timeout, the
-    # budget's clock, and remove-worktree.sh's clean, failed and not.
+# sweep_captures: sweep over the captured calls on each path that writes: a
+# leftover and a failure, a timeout, the budget's clock, and bounded_capture's
+# -q and -i. (The sweeps are split in two functions, and each of those runs
+# once per signal as its own test, so run.sh's jobs share the time, #1216.)
+sweep_captures() {
     local left='bash -c "(trap \"\" TERM; exec sleep 5) & exit 3"'
-    local bounded="agentic_run_bounded agentic_run_bounded_steps agentic_bounded_warn" clean
     local capture="agentic_cap_live agentic_cap_mktemp agentic_cap_say agentic_capture_supervise"
     sweep_bad=""
     new_fixtures
@@ -1387,6 +1391,22 @@ test_a_term_before_any_statement_lets_only_that_statement_run() {
     sweep bounded_capture_steps bounded_capture_steps \
         "AGENTIC_CALL_TIMEOUT=1 bounded_capture result sleep 5"
     new_fixtures
+    sweep bounded_capture_steps bounded_capture_steps "bounded_capture -q result $left"
+    new_fixtures
+    : >"$fx/stdin"
+    sweep bounded_capture_steps bounded_capture_steps \
+        "bounded_capture -i $fx/stdin result cat"
+    out=""
+    [ -z "$sweep_bad" ] || die "$sweep_bad"
+}
+
+# sweep_bounded_and_clean: the rest: the bounded call and run, remove-worktree.sh's
+# clean (failed and not), and a failing mktemp.
+sweep_bounded_and_clean() {
+    local left='bash -c "(trap \"\" TERM; exec sleep 5) & exit 3"'
+    local bounded="agentic_run_bounded agentic_run_bounded_steps agentic_bounded_warn" clean
+    sweep_bad=""
+    new_fixtures
     sweep agentic_bounded_call_steps agentic_bounded_call_steps \
         "agentic_deadline=\$((\$(date +%s) + 100)); agentic_bounded_call $left"
     new_fixtures
@@ -1399,8 +1419,61 @@ test_a_term_before_any_statement_lets_only_that_statement_run() {
         sweep clean_build_output_steps "clean_build_output_steps $bounded" \
             "wt=$fx; clean_build_output"
     done
+    # mktemp fails: the paths that report it and return.
+    new_fixtures
+    mkdir -p "$fx/bin"
+    printf '%s\n' '#!/usr/bin/env bash' 'exit 1' >"$fx/bin/mktemp"
+    chmod +x "$fx/bin/mktemp"
+    sweep agentic_run_captured_steps agentic_run_captured_steps "agentic_run_captured 5 true"
+    sweep bounded_capture_steps bounded_capture_steps "bounded_capture result true"
+    sweep clean_build_output_steps clean_build_output_steps "wt=$fx; clean_build_output"
     out=""
     [ -z "$sweep_bad" ] || die "$sweep_bad"
+}
+
+test_a_term_before_any_statement_lets_only_that_statement_run() {
+    # #1193 (review round 4): the invariant statement by statement.
+    sweep_sig=TERM
+    sweep_captures
+}
+
+test_a_term_before_any_statement_lets_only_that_statement_run_bounded_and_clean() {
+    sweep_sig=TERM
+    sweep_bounded_and_clean
+}
+
+test_an_int_before_any_statement_lets_only_that_statement_run() {
+    # #1219: the same with INT, which a Ctrl-C sends to the whole group.
+    sweep_sig=INT
+    sweep_captures
+}
+
+test_an_int_before_any_statement_lets_only_that_statement_run_bounded_and_clean() {
+    sweep_sig=INT
+    sweep_bounded_and_clean
+}
+
+test_a_group_wide_signal_does_not_leak_the_file_mktemp_just_made() {
+    # #1219: Ctrl-C signals the whole process group, the `$(mktemp ...)` subshell
+    # included. A mktemp that creates the file and then gets the signal before it
+    # prints the name used to leave an unregistered file. The stub does just that,
+    # in a session of its own (so `kill 0` stays inside it): a caller whose
+    # handler returns must get 130 or 143, with no file left and the handler run.
+    local sig status
+    for sig in INT TERM; do
+        new_fixtures; mkdir -p "$fx/tmp" "$fx/bin"
+        printf '%s\n' '#!/usr/bin/env bash' 'f=$(command -p mktemp "$@")' \
+            "kill -$sig 0" 'echo "$f"' >"$fx/bin/mktemp"
+        chmod +x "$fx/bin/mktemp"
+        status=130
+        [ "$sig" = TERM ] && status=143
+        rc=0
+        out=$(PATH="$fx/bin:$PATH" TMPDIR="$fx/tmp" setsid --wait bash -c 'set -u
+            source "$1/lib.sh"; trap "echo handled" INT TERM
+            agentic_run_captured 5 true; echo "rc=$?"' _ "$tools" 2>&1) || rc=$?
+        want_out "handled"; want_out "rc=$status"
+        [ -z "$(ls -A "$fx/tmp")" ] || die "$sig left a temp file: $(ls -A "$fx/tmp")"
+    done
 }
 
 test_run_bounded_aborts_when_the_callers_term_handler_returns() {

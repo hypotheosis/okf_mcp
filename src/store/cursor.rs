@@ -16,10 +16,29 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 
 use crate::error::OkfError;
+use crate::store::keys::{MAX_ACTOR_CHARS, MAX_NAME_LEN};
 
-/// The longest cursor accepted, in bytes; a longer one is no cursor this
-/// server gave (a key's name, actor and id are short).
-const MAX_CURSOR_LEN: usize = 2048;
+/// The longest id a cursor carries, in bytes: a key's or code's id is a UUID
+/// (36 bytes); the ids older servers gave were key names, which were as short.
+const MAX_ID_LEN: usize = MAX_NAME_LEN;
+
+/// The most JSON bytes one actor character takes, escaped (`\u00XX`). Names
+/// and ids are ASCII, one byte a character, and need no escape.
+const MAX_JSON_BYTES_PER_ACTOR_CHAR: usize = 6;
+
+/// What a key's cursor holds besides text: brackets, commas, quotes and the
+/// time in microseconds (at most 20 digits), rounded up.
+const JSON_FRAME_LEN: usize = 64;
+
+/// The longest cursor accepted, in bytes, derived from what a cursor can hold:
+/// the name, actor and id limits of a key (the largest cursor), the actor
+/// spelt as the longest JSON escape, as unpadded base64url. A cursor this
+/// server gives for any row within those limits is therefore one it accepts
+/// (issue #1081); a longer one is no cursor this server gave.
+pub(crate) const MAX_CURSOR_LEN: usize =
+    (MAX_NAME_LEN + MAX_JSON_BYTES_PER_ACTOR_CHAR * MAX_ACTOR_CHARS + MAX_ID_LEN + JSON_FRAME_LEN)
+        .div_ceil(3)
+        * 4;
 
 /// The refusal for a cursor this server did not give: a 400 naming `after`,
 /// the same one the catalog listings answer.

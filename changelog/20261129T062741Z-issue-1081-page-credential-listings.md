@@ -11,7 +11,10 @@
 - `store::cursor`: the keyset-cursor helpers the key and code cursors share.
 - `keys::KeyCursor` / `KeyPage` and `codes::CodeCursor` / `CodePage`: keyset
   pages of `keys::list_filtered` and `codes::list_filtered`. A page is the
-  next ids from an index range, joined back to the rows.
+  next ids from an index seek to the cursor's position, joined back to the
+  rows. Codes, whose order mixes directions, read two ranges (the ties after
+  the id, then the older codes) and take the page from their union, so a page
+  inside a large group of equal creation times does not rescan the group.
 - Accounts migrations 0047 (`api_keys_page`), 0048 (`api_keys_user_page`)
   and 0049 (`sign_in_codes_user_page`), built `CONCURRENTLY`.
 - `http::api::paging::fill_page`: reads store pages until the caller's own
@@ -20,8 +23,9 @@
   on API keys, My keys and My grants, and for the keys and the codes in a
   user's drawer.
 - Tests: store walks (ties, every limit, kind and reach filters, cursor
-  parsing), query-plan tests (each page is an index range of its limit, also
-  with a generic plan), HTTP tests (walks through additions and removals,
+  parsing), query-plan tests (each page seeks the index and reads a page of rows,
+  also with a generic plan, and a page deep inside a group of ties removes no
+  row by a filter and touches a page of buffers), HTTP tests (walks through additions and removals,
   limit default and cap, bad cursors and `list`, scoped admin on every page),
   and ui_e2e journeys for each page.
 
@@ -31,6 +35,12 @@
   `next`, `keys_next` and `codes_next` are added.
 - My keys says "At least N of M keys in use" while more keys follow, and
   merges the `ceiling` of every page it has loaded.
+- A key's name is at most 128 characters and its actor at most 128, enforced
+  when a key is created or renamed (`keys::MAX_NAME_LEN`, `MAX_ACTOR_CHARS`).
+  The key cursor carries both, so its size limit (`cursor::MAX_CURSOR_LEN`) is
+  derived from them: a `next` the server gives is one it accepts. Rows an
+  older server stored with longer values are not covered (no schema
+  constraint, so existing rows are never rejected).
 - `directory::parse_cursor` takes its error from `store::cursor::bad_cursor`.
 
 ## Notes

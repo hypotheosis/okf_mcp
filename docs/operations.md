@@ -4839,9 +4839,19 @@ listings do (`after`, `limit` and `next`; see
 [Catalog listings are paginated](#catalog-listings-are-paginated)): `limit`
 is 100 when absent or 0 and at most 1000, `next` is set while more follow and
 absent on the last page, and a malformed `after` is a 400 naming `after`.
-Each page reads an index range (accounts migrations 0047 to 0049), never
-more rows than the page asks for plus those the caller may not manage.
+Each page seeks an index (accounts migrations 0047 to 0049) to the cursor's
+position and reads forward from there, so its cost does not grow with the
+rows before the cursor, even inside a large group of keys or codes with the
+same creation time. It reads the page's `limit` rows, plus one more to learn
+whether another page follows; a scoped admin's page may read further, past
+the rows it may not manage (see "Reach applies on every page").
 
+- **A key's name is at most 128 characters and its actor at most 128**
+  (a longer one is refused when the key is created or renamed, 422). The
+  cursor carries both, so its size is bounded by these limits (a few
+  kilobytes at most, unpadded base64url) and a `next` this server gives is
+  always one it accepts. A key an older server stored with a longer name or
+  actor cannot be continued from: its `next` is refused as a bad `after`.
 - **Order is unchanged.** Keys come by name, actor, creation time and id;
   codes newest first, then id. The cursor holds the whole position of the
   last row shown, so a page continues after it even when that row was

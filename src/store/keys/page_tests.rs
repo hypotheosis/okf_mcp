@@ -248,6 +248,117 @@ fn a_cursor_round_trips_and_only_one_this_server_gave_parses() {
     }
 }
 
+/// A key record named `name` and acted as `actor`, with the id `id`.
+fn record_of(name: &str, actor: &str, id: &str) -> KeyRecord {
+    KeyRecord {
+        id: id.into(),
+        name: name.into(),
+        sha256: None,
+        access: Access::Read,
+        provisioner: false,
+        maintenance_report: false,
+        all_catalogs: true,
+        catalogs: Vec::new(),
+        catalog_access: BTreeMap::new(),
+        default_catalog: None,
+        actor: actor.into(),
+        created_at: "2026-11-18T12:00:00.123456Z".parse().unwrap(),
+        revoked_at: None,
+        expires_at: None,
+        kind: KeyKind::Key,
+        client_id: None,
+        client_name: None,
+        user: None,
+        user_id: None,
+        self_issued: false,
+        last_activity: None,
+    }
+}
+
+#[test]
+fn every_cursor_over_the_valid_name_and_actor_sizes_is_accepted() {
+    // Arrange: every name length, with the actor spelt as the longest JSON
+    // escape (a control character, six bytes) and as the longest UTF-8
+    // (four bytes), at every length, and a longest id.
+    let id = "i".repeat(MAX_NAME_LEN);
+    for name_len in 1..=MAX_NAME_LEN {
+        let name = "n".repeat(name_len);
+        for actor_len in 0..=MAX_ACTOR_CHARS {
+            for unit in ['\u{1}', '\u{1F600}', 'a'] {
+                let actor: String = std::iter::repeat_n(unit, actor_len).collect();
+                let cursor = KeyCursor::of(&record_of(&name, &actor, &id));
+
+                // Act and assert: what the server emits is what it accepts.
+                assert_eq!(
+                    KeyCursor::parse(Some(&cursor.encode())).expect("an emitted cursor"),
+                    Some(cursor),
+                    "name {name_len}, actor {actor_len} of {unit:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn names_and_actors_past_the_limits_are_refused_at_creation() {
+    assert!(is_valid_name(&"n".repeat(MAX_NAME_LEN)));
+    assert!(!is_valid_name(&"n".repeat(MAX_NAME_LEN + 1)));
+    assert!(check_actor(&"\u{1F600}".repeat(MAX_ACTOR_CHARS)).is_ok());
+    assert!(check_actor(&"a".repeat(MAX_ACTOR_CHARS + 1)).is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_ending_at_the_longest_name_and_actor_continues_from_its_cursor() {
+    // Arrange: a key with the longest valid name and actor, then a later one.
+    let db = with_catalogs().await;
+    seed_user(&db.pool, "alice", None).await;
+    let long_name = "a".repeat(MAX_NAME_LEN);
+    let long_actor = "\u{1}".repeat(MAX_ACTOR_CHARS);
+    for (name, actor, n) in [(long_name.as_str(), long_actor.as_str(), 1), ("b", "x", 2)] {
+        sqlx::query(
+            "INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at, \
+                                  revoked_at, user_id) \
+             VALUES ($1, decode(md5($3::text) || md5($1), 'hex'), 'read', true, $2, now(), now(), \
+                     (SELECT id FROM users WHERE name = 'alice'))",
+        )
+        .bind(name)
+        .bind(actor)
+        .bind(n)
+        .execute(&db.pool)
+        .await
+        .expect("insert a key");
+    }
+    let page = |after: Option<KeyCursor>| {
+        let pool = db.pool.clone();
+        async move {
+            list_filtered(
+                &pool,
+                &KeyFilter {
+                    page: Some(KeyPage {
+                        after: after.as_ref(),
+                        limit: 1,
+                    }),
+                    ..Default::default()
+                },
+            )
+            .await
+            .expect("a page")
+        }
+    };
+
+    // Act: the first page ends at the long key; follow the text it emits.
+    let first = page(None).await;
+    let emitted = KeyCursor::of(&first[0]).encode();
+    let followed = KeyCursor::parse(Some(&emitted)).expect("the emitted cursor is accepted");
+    let second = page(followed).await;
+
+    // Assert
+    assert_eq!(first[0].name, long_name);
+    assert_eq!(first[0].actor, long_actor);
+    assert_eq!(second.len(), 1);
+    assert_eq!(second[0].name, "b");
+}
+
 /// The statement as `list_filtered` binds it, explained with `ANALYZE`, on a
 /// connection that plans it as the pool's cached statements do after their
 /// fifth use (`generic`), or as this call's values give it.
@@ -277,7 +388,7 @@ async fn plan_of(
         let user = user.map_or("NULL::text".to_string(), |user| format!("'{user}'"));
         let created = created_at.to_rfc3339();
         let explain = sqlx::AssertSqlSafe(format!(
-            "EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE page \
+            "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF) EXECUTE page \
              ({user}, NULL, NULL, '{name}', '{actor}', '{created}', '{id}', {limit})"
         ));
         let rows = sqlx::query_scalar::<_, String>(explain)
@@ -295,7 +406,9 @@ async fn plan_of(
             .unwrap();
         return rows.join("\n");
     }
-    let explain = sqlx::AssertSqlSafe(format!("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) {sql}"));
+    let explain = sqlx::AssertSqlSafe(format!(
+        "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF) {sql}"
+    ));
     let rows = sqlx::query_scalar::<_, String>(explain)
         .bind(user)
         .bind(None::<&str>)
@@ -398,6 +511,73 @@ async fn each_page_reads_an_index_range_not_the_whole_table() {
             assert!(plan.contains("Limit"), "generic {generic}: {plan}");
         }
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_deep_inside_a_group_of_equal_names_actors_and_times_does_not_rescan_it() {
+    // Arrange: 30,000 keys of one user sharing a name and a creation time, in
+    // seven actors, and the cursor deep inside one actor's group of ties.
+    let db = with_catalogs().await;
+    for user in ["alice", "bob"] {
+        seed_user(&db.pool, user, None).await;
+    }
+    bulk(&db.pool, "bob", "tied", 30_000, true).await;
+    bulk(&db.pool, "alice", "mine", 12, false).await;
+    sqlx::query("ANALYZE api_keys")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let (actor, id): (String, String) = sqlx::query_as(
+        "SELECT actor, id FROM api_keys WHERE actor = 'a3' AND name = 'tied' \
+         ORDER BY id OFFSET 2000 LIMIT 1",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let created: DateTime<Utc> = "2026-01-01T00:00:00Z".parse().unwrap();
+    let deep = KeyCursor("tied".into(), actor, created.timestamp_micros(), id);
+    let user_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = 'bob'")
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+
+    for generic in [false, true] {
+        // Act
+        let everyone = plan_of(&db.pool, FILTERED_SQL, None, &deep, 101, generic).await;
+        let by_id = plan_of(
+            &db.pool,
+            FILTERED_BY_USER_ID_SQL,
+            Some(&user_id),
+            &deep,
+            101,
+            generic,
+        )
+        .await;
+
+        // Assert: the row comparison is one index condition, so nothing is
+        // read and thrown away, and the pages touched stay a page's worth.
+        for plan in [&everyone, &by_id] {
+            assert!(!plan.contains("Rows Removed by Filter"), "{plan}");
+            assert!(!plan.contains("Seq Scan on api_keys"), "{plan}");
+            assert!(buffers_of(plan) < 1_500, "generic {generic}: {plan}");
+        }
+    }
+}
+
+/// The buffers (hit and read) the whole of an `EXPLAIN (BUFFERS)` plan
+/// touched: its first `Buffers:` line is the root node's.
+fn buffers_of(plan: &str) -> u64 {
+    let line = plan
+        .lines()
+        .find(|line| line.trim_start().starts_with("Buffers:"))
+        .unwrap_or_else(|| panic!("no buffers in\n{plan}"));
+    line.split_whitespace()
+        .filter_map(|word| {
+            word.strip_prefix("hit=")
+                .or_else(|| word.strip_prefix("read="))
+        })
+        .map(|count| count.parse::<u64>().expect("a buffer count"))
+        .sum()
 }
 
 /// The position of the `skip`th key of the whole listing, or of `user`'s.

@@ -133,17 +133,24 @@ async fn a_code_by_id_is_found_unknown_ids_and_nul_ids_are_none() {
 
 /// The plan of `sql` with the given binds, sequential scans left on. A
 /// filtered read binds the user, the reach, a position and a limit.
-async fn plan_of(pool: &PgPool, sql: &'static str, user: Option<&str>) -> String {
+async fn plan_of(
+    pool: &PgPool,
+    sql: &'static str,
+    user: Option<&str>,
+    position: (DateTime<Utc>, &str),
+) -> String {
     // `AssertSqlSafe`: the text is a constant of this module.
-    let explain = sqlx::AssertSqlSafe(format!("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) {sql}"));
+    let explain = sqlx::AssertSqlSafe(format!(
+        "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF) {sql}"
+    ));
     let query = sqlx::query_scalar::<_, String>(explain).bind(user);
     let rows = if sql == BY_ID_SQL {
         query.fetch_all(pool).await
     } else {
         query
             .bind(None::<Vec<String>>)
-            .bind(DateTime::from_timestamp(END_OF_TIME, 0).unwrap())
-            .bind("")
+            .bind(position.0)
+            .bind(position.1)
             .bind(Some(101_i64))
             .fetch_all(pool)
             .await
@@ -154,7 +161,7 @@ async fn plan_of(pool: &PgPool, sql: &'static str, user: Option<&str>) -> String
 /// [`plan_of`] for `FILTERED_BY_USER_SQL` as a generic plan, the one a pooled
 /// connection's cached statement uses after its fifth run: prepared, with
 /// `plan_cache_mode` forced, then explained through `EXECUTE`.
-async fn generic_plan_of(pool: &PgPool, user: &str) -> String {
+async fn generic_plan_of(pool: &PgPool, user: &str, position: (DateTime<Utc>, &str)) -> String {
     let mut conn = pool.acquire().await.expect("a connection");
     sqlx::query("SET plan_cache_mode = force_generic_plan")
         .execute(&mut *conn)
@@ -166,8 +173,10 @@ async fn generic_plan_of(pool: &PgPool, user: &str) -> String {
     sqlx::query(prepare).execute(&mut *conn).await.unwrap();
     // The user is this test's own constant, so it is written into the text.
     let explain = sqlx::AssertSqlSafe(format!(
-        "EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE page \
-         ('{user}', NULL, '9999-12-31 23:59:59+00', '', 101)"
+        "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF) EXECUTE page \
+         ('{user}', NULL, '{}', '{}', 101)",
+        position.0.to_rfc3339(),
+        position.1
     ));
     let rows = sqlx::query_scalar::<_, String>(explain)
         .fetch_all(&mut *conn)
@@ -207,10 +216,11 @@ async fn the_per_user_and_by_id_reads_use_an_index_not_a_scan_of_every_code() {
         .unwrap();
 
     // Act
-    let by_user = plan_of(&db.pool, FILTERED_BY_USER_SQL, Some("alice")).await;
-    let by_bob = plan_of(&db.pool, FILTERED_BY_USER_SQL, Some("bob")).await;
-    let by_id = plan_of(&db.pool, BY_ID_SQL, Some("some-id")).await;
-    let generic = generic_plan_of(&db.pool, "bob").await;
+    let first = (DateTime::from_timestamp(END_OF_TIME, 0).unwrap(), "");
+    let by_user = plan_of(&db.pool, FILTERED_BY_USER_SQL, Some("alice"), first).await;
+    let by_bob = plan_of(&db.pool, FILTERED_BY_USER_SQL, Some("bob"), first).await;
+    let by_id = plan_of(&db.pool, BY_ID_SQL, Some("some-id"), first).await;
+    let generic = generic_plan_of(&db.pool, "bob", first).await;
     let found = list_filtered(
         &db.pool,
         &CodeFilter {
@@ -229,24 +239,120 @@ async fn the_per_user_and_by_id_reads_use_an_index_not_a_scan_of_every_code() {
     // A page of the 100,000 reads 101 index rows and stops.
     assert!(by_bob.contains("sign_in_codes_user_page"), "{by_bob}");
     assert!(!by_bob.contains("Seq Scan on sign_in_codes"), "{by_bob}");
-    let scan = by_bob
+    let most = by_bob
         .lines()
-        .find(|line| line.contains("using sign_in_codes_user_page"))
-        .expect("the index scan");
-    assert!(scan.contains("rows=101 "), "{by_bob}");
+        .filter(|line| line.contains("using sign_in_codes_user_page"))
+        .map(rows_scanned)
+        .max()
+        .expect("the index scans");
+    assert_eq!(most, 101, "{by_bob}");
     // The generic plan, made before any value is known, does the same.
     assert!(
         generic.contains("using sign_in_codes_user_page"),
         "{generic}"
     );
     assert!(!generic.contains("Seq Scan on sign_in_codes"), "{generic}");
-    let scan = generic
+    let most = generic
         .lines()
-        .find(|line| line.contains("using sign_in_codes_user_page"))
-        .expect("the index scan");
-    assert!(scan.contains("rows=101 "), "{generic}");
+        .filter(|line| line.contains("using sign_in_codes_user_page"))
+        .map(rows_scanned)
+        .max()
+        .expect("the index scans");
+    assert_eq!(most, 101, "{generic}");
     assert!(by_id.contains("sign_in_codes_pkey"), "{by_id}");
     assert!(!by_id.contains("Seq Scan on sign_in_codes"), "{by_id}");
+}
+
+/// Inserts `count` codes of `user` straight into the table, all made at the
+/// one instant 2026-01-01 00:00:00 UTC.
+async fn bulk_tied(pool: &PgPool, user: &str, count: i32) {
+    sqlx::query(
+        "INSERT INTO sign_in_codes (name, sha256, access, all_catalogs, actor, created_at, \
+                                    expires_at, user_id) \
+         SELECT 'tied', decode(md5('tied' || $1 || n::text) || md5(n::text || $1 || 'tied'), 'hex'), 'read', true, \
+                'a', timestamptz '2026-01-01 00:00:00+00', \
+                now() + interval '1 hour', (SELECT id FROM users WHERE name = $1) \
+         FROM generate_series(1, $2) AS n",
+    )
+    .bind(user)
+    .bind(count)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+/// The buffers (hit and read) the whole of an `EXPLAIN (BUFFERS)` plan touched:
+/// its first `Buffers:` line is the root node's.
+fn buffers_of(plan: &str) -> u64 {
+    let line = plan
+        .lines()
+        .find(|line| line.trim_start().starts_with("Buffers:"))
+        .unwrap_or_else(|| panic!("no buffers in\n{plan}"));
+    line.split_whitespace()
+        .filter_map(|word| {
+            word.strip_prefix("hit=")
+                .or_else(|| word.strip_prefix("read="))
+        })
+        .map(|count| count.parse::<u64>().expect("a buffer count"))
+        .sum()
+}
+
+/// #1081 review: a page deep inside a large group of codes made at one instant
+/// seeks the index to its place, not scanning the group from its start and
+/// filtering: no row is removed by a filter and the pages touched stay a
+/// page's worth.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_deep_inside_a_group_of_equal_creation_times_does_not_rescan_the_group() {
+    // Arrange: 100,000 codes of one user made at one instant, the cursor at
+    // the 50,000th by id, and a few older codes after the group.
+    let db = with_catalogs().await;
+    seed_user(&db.pool, "bob", None).await;
+    bulk_tied(&db.pool, "bob", 100_000).await;
+    bulk(&db.pool, "bob", 20).await;
+    sqlx::query("ANALYZE sign_in_codes")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let deep: String = sqlx::query_scalar(
+        "SELECT id FROM sign_in_codes WHERE name = 'tied' ORDER BY id OFFSET 50000 LIMIT 1",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let tied_at: DateTime<Utc> = "2026-01-01T00:00:00Z".parse().unwrap();
+    let position = (tied_at, deep.as_str());
+
+    // Act
+    let called = plan_of(&db.pool, FILTERED_BY_USER_SQL, Some("bob"), position).await;
+    let generic = generic_plan_of(&db.pool, "bob", position).await;
+
+    // Assert: the same for the values-known plan and the generic plan.
+    for plan in [&called, &generic] {
+        assert!(plan.contains("using sign_in_codes_user_page"), "{plan}");
+        assert!(!plan.contains("Seq Scan on sign_in_codes"), "{plan}");
+        assert!(!plan.contains("Rows Removed by Filter"), "{plan}");
+        for scan in plan
+            .lines()
+            .filter(|line| line.contains("using sign_in_codes_user_page"))
+        {
+            assert!(
+                rows_scanned(scan) <= 101,
+                "an index scan read more than a page:\n{plan}"
+            );
+        }
+        // About a page of index and table pages, not the tens of thousands of
+        // the group before the cursor.
+        assert!(buffers_of(plan) < 1_500, "{plan}");
+    }
+}
+
+/// The rows an `EXPLAIN ANALYZE` node line reports (`rows=N `).
+fn rows_scanned(line: &str) -> u64 {
+    line.split("rows=")
+        .nth(1)
+        .and_then(|rest| rest.split(|c: char| !c.is_ascii_digit()).next())
+        .and_then(|digits| digits.parse().ok())
+        .expect("a rows count")
 }
 
 /// Inserts `count` codes of `user` straight into the table, one second apart.

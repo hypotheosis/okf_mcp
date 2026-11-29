@@ -413,32 +413,59 @@ pub async fn list(pool: &PgPool) -> Result<Vec<SignInCodeRecord>, OkfError> {
     rows.into_iter().map(SignInCodeRecord::try_from).collect()
 }
 
-// The filtered statements pick one keyset page of code ids first (`i`), from
-// the table through an index in [`list`]'s order (`sign_in_codes_user_page`), and join and aggregate only those rows (`s`),
-// as the key statements do (`store::keys`, issue #1081). `$3` and `$4` are the
-// position to continue after, `$5` the page size (NULL for no limit). The
-// order is newest first, then id, so the position is not one row comparison:
-// the first condition on `created_at` bounds the index range, the second
-// decides among codes made at the same time.
+// The filtered statements pick one keyset page of code ids first (`u`), from
+// the table through an index in [`list`]'s order (`sign_in_codes_user_page`),
+// and join and aggregate only those rows (`s`), as the key statements do
+// (`store::keys`, issue #1081). `$3` and `$4` are the position to continue
+// after, `$5` the page size (NULL for no limit).
+//
+// The order is newest first, then id: its directions are mixed, so the
+// position is not one row comparison, and written as an `OR` it would be a
+// filter on the index scan, rescanning every code made at the same instant on
+// each page. It is two ranges instead, each of which seeks the index and
+// stops at the page size: the codes made at the position's instant with a
+// later id, then the codes made before it; `UNION ALL` joins them and the
+// outer `ORDER BY ... LIMIT` takes the page.
 //
 // The user condition is a separate statement per case, not `$1 IS NULL OR
 // ...`: a generic plan cannot use an index through the OR.
 // `<> ALL` over the reached names finds a granted catalog outside them; an
 // empty array rejects nothing, so a code with no catalogs passes, as
 // `Iterator::all` over none does in `manages_grants`.
+macro_rules! code_ids_in {
+    ($user:literal, $range:literal, $order:literal) => {
+        concat!(
+            "(SELECT i.id, i.created_at FROM sign_in_codes i WHERE ",
+            $user,
+            " AND ($2::text[] IS NULL OR (NOT i.all_catalogs \
+                 AND NOT EXISTS (SELECT 1 FROM sign_in_code_catalogs x \
+                     JOIN catalogs xc ON xc.id = x.catalog_id \
+                     WHERE x.code_id = i.id AND xc.name <> ALL($2)))) AND ",
+            $range,
+            " ORDER BY ",
+            $order,
+            " LIMIT $5::bigint)"
+        )
+    };
+}
+
 macro_rules! filtered_codes {
     ($user:literal) => {
         concat!(
             select_codes_from!(concat!(
-                "sign_in_codes s JOIN (SELECT i.id FROM sign_in_codes i WHERE ",
-                $user,
-                " AND ($2::text[] IS NULL OR (NOT i.all_catalogs \
-                     AND NOT EXISTS (SELECT 1 FROM sign_in_code_catalogs x \
-                         JOIN catalogs xc ON xc.id = x.catalog_id \
-                         WHERE x.code_id = i.id AND xc.name <> ALL($2)))) \
-                 AND i.created_at <= $3::timestamptz \
-                 AND (i.created_at < $3::timestamptz OR i.id > $4::text) \
-                 ORDER BY i.created_at DESC, i.id LIMIT $5::bigint) p ON p.id = s.id"
+                "sign_in_codes s JOIN (SELECT u.id FROM (",
+                code_ids_in!(
+                    $user,
+                    "i.created_at = $3::timestamptz AND i.id > $4::text",
+                    "i.id"
+                ),
+                " UNION ALL ",
+                code_ids_in!(
+                    $user,
+                    "i.created_at < $3::timestamptz",
+                    "i.created_at DESC, i.id"
+                ),
+                ") u ORDER BY u.created_at DESC, u.id LIMIT $5::bigint) p ON p.id = s.id"
             )),
             " GROUP BY s.id, d.name, u.name ORDER BY s.created_at DESC, s.id"
         )
@@ -552,8 +579,9 @@ pub struct CodeFilter<'a> {
 
 /// The codes matching `filter`, in [`list`]'s order: the sign-in code routes
 /// use it instead of listing every code and filtering in memory (issue #1080),
-/// and with `filter.page` one keyset page of them, each page an index range of
-/// the table, not the whole of it (issue #1081).
+/// and with `filter.page` one keyset page of them, each page a seek of
+/// the table's index to the cursor's position, reading forward from there
+/// (issue #1081).
 ///
 /// # Arguments
 /// * `pool` - the database.

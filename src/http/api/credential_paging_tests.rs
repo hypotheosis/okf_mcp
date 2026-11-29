@@ -153,6 +153,30 @@ async fn pages_of_keys_walk_the_whole_listing_in_order_through_additions_and_rem
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_cursor_ending_at_the_longest_name_and_actor_is_followed_to_the_next_page() {
+    // Arrange: a key with the longest valid name (also its actor), then a
+    // later one.
+    let test = app().await;
+    let root = every_catalog_admin(&test).await;
+    let longest = "a".repeat(crate::store::keys::MAX_NAME_LEN);
+    make_key(&test, &longest, &["main"]).await;
+    make_key(&test, "z", &["main"]).await;
+
+    // Act: a page of one, and the page the `next` it gave leads to.
+    let pages = walk(&test, &root, "/api/v1/keys?", "keys", 1).await;
+
+    // Assert: the cursor of the long key was followed, not refused.
+    assert_eq!(
+        pages,
+        vec![
+            vec![longest],
+            vec!["root".to_string()],
+            vec!["z".to_string()]
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_scoped_admin_never_sees_an_out_of_reach_key_on_any_page() {
     // Arrange: the main-only admin, keys inside its reach, and keys beyond it
     // (on `other`, on both, on every catalog) between them.

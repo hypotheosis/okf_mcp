@@ -272,6 +272,17 @@ struct KeyRow {
     last_activity: Option<DateTime<Utc>>,
 }
 
+/// The longest key or sign-in code name, in bytes (names are ASCII). With
+/// [`MAX_ACTOR_CHARS`] it bounds the keyset cursor of the credential listings
+/// (`store::cursor`), so a cursor this server gives is always one it accepts
+/// (issue #1081). Creation and renaming enforce both; the schema does not, so
+/// a row an older server stored may be longer (its listing cursor is then
+/// refused).
+pub const MAX_NAME_LEN: usize = 128;
+
+/// The longest key actor, in characters; see [`MAX_NAME_LEN`].
+pub const MAX_ACTOR_CHARS: usize = 128;
+
 /// Is `name` valid under the schema's `api_keys_name_check` constraint? Sign-in
 /// codes use the same rule for their names (`store::oauth::codes`).
 ///
@@ -279,13 +290,42 @@ struct KeyRow {
 /// * `name` - a key or sign-in code name.
 ///
 /// # Returns
-/// `true` for a non-empty name of letters, digits, `.`, `_` and `-`.
+/// `true` for a non-empty name of letters, digits, `.`, `_` and `-`, at most
+/// [`MAX_NAME_LEN`] bytes.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) fn is_valid_name(name: &str) -> bool {
     !name.is_empty()
+        && name.len() <= MAX_NAME_LEN
         && name
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// Refuses an actor longer than [`MAX_ACTOR_CHARS`], as a 422 naming the
+/// limit.
+///
+/// # Arguments
+/// * `actor` - the actor a new key records its writes as.
+///
+/// # Returns
+/// `Ok(())` for an actor within the limit.
+///
+/// # Errors
+/// [`OkfError::Refused`] for a longer one.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: validates a value, no I/O"
+    )
+)]
+fn check_actor(actor: &str) -> Result<(), OkfError> {
+    if actor.chars().count() > MAX_ACTOR_CHARS {
+        return Err(OkfError::Refused {
+            reason: format!("a key's actor is at most {MAX_ACTOR_CHARS} characters"),
+        });
+    }
+    Ok(())
 }
 
 /// Refuses a self-issued key that breaks Decision 3's rules, as a 422
@@ -430,11 +470,12 @@ pub async fn create_provisioner(
     if !is_valid_name(new.name) {
         return Err(OkfError::Refused {
             reason: format!(
-                "key name {:?} must be letters, digits, '.', '_' and '-'",
+                "key name {:?} must be up to {MAX_NAME_LEN} letters, digits, '.', '_' and '-'",
                 new.name
             ),
         });
     }
+    check_actor(new.actor)?;
     let mut tx = pool.begin().await?;
     let user_id = audit::lock_people(
         &mut tx,
@@ -613,11 +654,12 @@ async fn insert_key(
     if !is_valid_name(new.name) {
         return Err(OkfError::Refused {
             reason: format!(
-                "key name {:?} must be letters, digits, '.', '_' and '-'",
+                "key name {:?} must be up to {MAX_NAME_LEN} letters, digits, '.', '_' and '-'",
                 new.name
             ),
         });
     }
+    check_actor(new.actor)?;
     check_self_issued(new)?;
     let levels = catalog_levels(new)?;
     if new.expires_at.is_some_and(|expires_at| expires_at <= now) {
@@ -758,7 +800,9 @@ pub async fn create_self_issued(
 pub async fn rename_by_id(pool: &PgPool, id: &str, name: &str) -> Result<(), OkfError> {
     if !is_valid_name(name) {
         return Err(OkfError::Refused {
-            reason: format!("key name {name:?} must be letters, digits, '.', '_' and '-'"),
+            reason: format!(
+                "key name {name:?} must be up to {MAX_NAME_LEN} letters, digits, '.', '_' and '-'"
+            ),
         });
     }
     let renamed = sqlx::query(
@@ -1201,7 +1245,8 @@ fn first_position() -> (&'static str, &'static str, DateTime<Utc>, &'static str)
 /// granted catalogs: the per-action reads of `/me`, `/keys` and
 /// `/users/{name}` use it instead of listing every key and filtering in
 /// memory (issue #741), and with `filter.page` one keyset page of them, each
-/// page an index range of the table, not the whole of it (issue #1081).
+/// page a seek of the table's index to the cursor's position, reading forward
+/// from there (issue #1081).
 ///
 /// # Arguments
 /// * `pool` - the database.

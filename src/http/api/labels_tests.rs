@@ -477,7 +477,7 @@ async fn patch_catalog_owner_session_may_rename_its_teams_catalog() {
         .iter()
         .find(|c| c["name"] == "acme-notes")
         .unwrap();
-    assert_eq!(acme["label"], "Acme wiki", "polled at once");
+    assert_eq!(acme["label"], "Acme wiki", "visible at once");
     assert_eq!(acme["display_name"], "Acme wiki");
 }
 

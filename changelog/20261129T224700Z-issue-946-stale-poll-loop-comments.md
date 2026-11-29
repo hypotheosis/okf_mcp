@@ -28,3 +28,9 @@ past-tense mentions (`src/app.rs`, `src/housekeeping.rs`, `src/invalidate.rs`)
 and the `timing.poll` worker intervals in housekeeping and mail (real, current
 polling of the job queue) are unchanged, as are the plans under
 `docs/superpowers/plans/`.
+
+The claims audit found more comments in the same class, also reworded:
+`src/cli/admin.rs` (settings writes reach a running server through the change
+feed), `src/mcp/maintenance/work.rs` and `src/http/api/me.rs` (the test helpers
+apply the change messages), and the "polled at once" remarks in
+`src/http/api/catalogs.rs` and `src/http/api/labels_tests.rs`.

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3193,
+  "next_claim_seq": 3210,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "a92be7f8de87ee855f67867f97d2eeeb2b9f708469472ce0a3b02dbab07d5d1f"
+    "mac": "3e9fd5b9464f88cb41d103ec28959e6c31bd1d14562f4ee4e63e85c17c2667aa"
   },
-  "next_evidence_seq": 5518,
+  "next_evidence_seq": 5537,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "dabcfdfb51c7360db366a6a43a0563f9a4997b18ccb0b7e8d5f7d88afe8ec342"
+    "mac": "80f795cb6f31c297bde1b9791119bfb71fd495c50faf7b1c64f0d67b07e2b642"
   },
   "claims": [
     {
@@ -1616,7 +1616,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: the docs sentence (\"six duration histograms\") was rewritten without a count; replaced by a claim on the new wording.",
+        "retired_at": "2026-11-29T21:33:38.677615869Z"
       },
       "evidence": [
         {
@@ -1739,10 +1741,10 @@
         }
       ],
       "created_at": "2026-11-21T19:06:29.655947925Z",
-      "updated_at": "2026-11-26T13:07:03.292274540Z",
+      "updated_at": "2026-11-29T21:33:38.677615869Z",
       "seal": {
         "by": "server",
-        "mac": "715ff761470a659ce43454bd52b0fccfe51dadc60fe3a6a9a95998eb95839550"
+        "mac": "4f1067f769455f105eef7ab08f7a35449749b172e991c51439f8b407f1d63e05"
       }
     },
     {
@@ -4068,7 +4070,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: statement describes the old AGENTS.md gate list (gate.sh also accepts worker, release, build-release, mcpjam); AGENTS.md row rewritten. Replaced by a claim on the new row.",
+        "retired_at": "2026-11-29T21:33:51.508250488Z"
       },
       "evidence": [
         {
@@ -4180,10 +4184,10 @@
         }
       ],
       "created_at": "2026-11-21T19:06:36.900182326Z",
-      "updated_at": "2026-11-26T13:11:58.247670417Z",
+      "updated_at": "2026-11-29T21:33:51.508250488Z",
       "seal": {
         "by": "server",
-        "mac": "a90cb38bd592b732cf0d05c20ee7063fce2228f8af97a66115141bd4e01be045"
+        "mac": "9a3a0f9978430edf856dd4d4a4e2b973b3c9eb55af45eafc51ac90f949cd69e8"
       }
     },
     {
@@ -4214,7 +4218,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: statement describes the old AGENTS.md lock claim; the row now says which gates take the lock. Replaced by claims on the new row.",
+        "retired_at": "2026-11-29T21:33:51.788623268Z"
       },
       "evidence": [
         {
@@ -4326,10 +4332,10 @@
         }
       ],
       "created_at": "2026-11-21T19:06:36.900182326Z",
-      "updated_at": "2026-11-26T13:11:58.349174886Z",
+      "updated_at": "2026-11-29T21:33:51.788623268Z",
       "seal": {
         "by": "server",
-        "mac": "300a9b4ebeb4a5c4214b644373169e3db31307339f4b43ac3216e90abbd919e3"
+        "mac": "52aec0b2a1774837900c133f60f55e81072126f23e85f7cae47850a4e79dc14e"
       }
     },
     {
@@ -4883,7 +4889,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: docs/maintenance-kubernetes.md no longer describes a v0.10.1 / unpublished 0.10.2 prerequisite; replaced by claims on the new Publication section.",
+        "retired_at": "2026-11-29T21:33:38.944006532Z"
       },
       "evidence": [
         {
@@ -4995,10 +5003,10 @@
         }
       ],
       "created_at": "2026-11-21T19:06:36.900182326Z",
-      "updated_at": "2026-11-26T13:03:38.830609272Z",
+      "updated_at": "2026-11-29T21:33:38.944006532Z",
       "seal": {
         "by": "server",
-        "mac": "18418b7e34afe6a6675b8ffa8cb8e04eb0afb944c83b31818e34b037ad7ce5ef"
+        "mac": "5d1a3f5e43d2fcc7137d6728148ed1a6e34f05f5b6a557ff8505fcf3763eee72"
       }
     },
     {
@@ -13851,7 +13859,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: the unconditional \"in memory\" wording was replaced; new claims state the with/without [redis] behaviour.",
+        "retired_at": "2026-11-29T21:33:39.204638694Z"
       },
       "evidence": [
         {
@@ -13915,10 +13925,10 @@
         }
       ],
       "created_at": "2026-11-21T19:06:57.634988013Z",
-      "updated_at": "2026-11-21T19:44:06.572140261Z",
+      "updated_at": "2026-11-29T21:33:39.204638694Z",
       "seal": {
         "by": "server",
-        "mac": "b0bef1e42125406863399f5be0fb32f617bca3527c433d110433061ef1853ffe"
+        "mac": "ccfab9d7f97d9381888bc122240d7c64e014e631a4f850c193f03556d034212b"
       }
     },
     {
@@ -15835,7 +15845,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: \"read only max_import_bytes\" was replaced by the four settings the subcommands use; new claim on the new wording.",
+        "retired_at": "2026-11-29T21:33:39.475444851Z"
       },
       "evidence": [
         {
@@ -15877,10 +15889,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:06.412184286Z",
-      "updated_at": "2026-11-21T20:07:33.016631882Z",
+      "updated_at": "2026-11-29T21:33:39.475444851Z",
       "seal": {
         "by": "server",
-        "mac": "40b54595e7a6e41c3f83e5a61f5c833733adb02556945a2d041400bab08869d2"
+        "mac": "cd63be939218c2f8625217c024fd7057dbaf5e7dc0ad1c35e0702feab8de269b"
       }
     },
     {
@@ -17757,6 +17769,18 @@
             "by": "server",
             "mac": "f1057d416118278e1e8d0a5464b0daf72bd5458daeda0f2ec75f92408ee4a300"
           }
+        },
+        {
+          "id": "EVD-5534",
+          "kind": "inspection",
+          "locator": "examples/maintenance/config.toml:8-9; README.md:184-186",
+          "summary": "allow_model_upload and acknowledge_inflight_budget_overshoot are false in the example; service and timer examples sit beside it; README now names both flags.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:42.178585854Z",
+          "seal": {
+            "by": "server",
+            "mac": "3806e0848c6d9259374c9656802a55eceb0eb6d69b95918446eb840cf99f566d"
+          }
         }
       ],
       "verdicts": [
@@ -17786,13 +17810,26 @@
             "by": "server",
             "mac": "0d7a1061794bae95a8bd07338c9ecbec1491b6a37bab6a21ba5dd2cfd9340616"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged against new README text.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5534"
+          ],
+          "recorded_at": "2026-11-29T21:35:13.744747063Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d0629aea02c7909fc902787d0bef3cb3ad08b9850a5332843954b28d65d32e8"
+          }
         }
       ],
       "created_at": "2026-11-21T19:07:06.412184286Z",
-      "updated_at": "2026-11-21T22:58:07.400542474Z",
+      "updated_at": "2026-11-29T21:35:13.744747063Z",
       "seal": {
         "by": "server",
-        "mac": "2de1f7e011cbbb06afa128644b73514df85d11a957a47c9c31c59da8016bd7de"
+        "mac": "6e74a5c2b9478f03d86b505646e4cae11d4a9698a3778ac78df916c75ed24b9e"
       }
     },
     {
@@ -17898,7 +17935,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: \"unknown keys are ignored\" was split into top-level (ignored) and three tables (refused); new claims on the new wording.",
+        "retired_at": "2026-11-29T21:33:39.766786190Z"
       },
       "evidence": [
         {
@@ -17940,10 +17979,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:06.412184286Z",
-      "updated_at": "2026-11-21T19:59:11.484044891Z",
+      "updated_at": "2026-11-29T21:33:39.766786190Z",
       "seal": {
         "by": "server",
-        "mac": "23da4ab1f7a484640be3cbc4825af500be6283f2b756ac41ef00699e19240bcf"
+        "mac": "de0d13bf3f272a57b9e444c5448fc2ab702839775b21c4a7ae5ab2953b7f2628"
       }
     },
     {
@@ -19417,7 +19456,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: the README Routes row now says cached_catalogs; the old `catalogs` key wording no longer applies. Replaced.",
+        "retired_at": "2026-11-29T21:33:52.044284022Z"
       },
       "evidence": [
         {
@@ -19517,10 +19558,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:17.608189865Z",
-      "updated_at": "2026-11-26T13:14:55.347938343Z",
+      "updated_at": "2026-11-29T21:33:52.044284022Z",
       "seal": {
         "by": "server",
-        "mac": "27843a1e0e75251afb42042958df9ab84b27734d8e7b23f87480ac442819209b"
+        "mac": "043bea95e48bbd15aac4ea03a3babed3e2c209a95e6d9b0875bdd2d9da74a95d"
       }
     },
     {
@@ -20096,7 +20137,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: the README import-order sentence was rewritten to match the code; old wording no longer applies. Replaced.",
+        "retired_at": "2026-11-29T21:33:52.305554358Z"
       },
       "evidence": [
         {
@@ -20138,10 +20181,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:17.608189865Z",
-      "updated_at": "2026-11-21T20:05:30.149774463Z",
+      "updated_at": "2026-11-29T21:33:52.305554358Z",
       "seal": {
         "by": "server",
-        "mac": "dbf045e5225fdd12a190d82cf8cc583dcb196bf7f82d610a7d8039154e886e8c"
+        "mac": "c67ee0e95c592e9684d9963085691ae58f98e5faebea2be55768435b64185aed"
       }
     },
     {
@@ -21004,7 +21047,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: the Routes row was split (GET /signin always, rest with public_url); new claims on the new wording.",
+        "retired_at": "2026-11-29T21:33:40.547739650Z"
       },
       "evidence": [
         {
@@ -21046,10 +21091,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:17.608189865Z",
-      "updated_at": "2026-11-21T20:06:22.198566614Z",
+      "updated_at": "2026-11-29T21:33:40.547739650Z",
       "seal": {
         "by": "server",
-        "mac": "857f4a482eeed7e1272989a6505cdf5cd61c98e77100fd41dec76bdfaf954e80"
+        "mac": "9ce7eb90845de1e50c500727aba3e5c9f86bbe7c71b40b83ee88e006e9aa2762"
       }
     },
     {
@@ -25613,7 +25658,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: the image tag/trigger text was rewritten; replaced by claims on the new wording.",
+        "retired_at": "2026-11-29T21:33:40.841319332Z"
       },
       "evidence": [
         {
@@ -25725,10 +25772,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:50.360239770Z",
-      "updated_at": "2026-11-26T13:14:34.611876353Z",
+      "updated_at": "2026-11-29T21:33:40.841319332Z",
       "seal": {
         "by": "server",
-        "mac": "f2f7e852b81e7c080262d60b0c7cfe58c4bfa3dbe05b93ab33b1e0acd6071f8d"
+        "mac": "cbf528e8dff5ba0cf8933ea8c7f1234f134f6bdd36abc696b7166629f5580dbb"
       }
     },
     {
@@ -25760,7 +25807,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: the image trigger text was rewritten; replaced by claims on the new wording.",
+        "retired_at": "2026-11-29T21:33:41.124451136Z"
       },
       "evidence": [
         {
@@ -25872,10 +25921,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:50.360239770Z",
-      "updated_at": "2026-11-26T13:14:34.724125029Z",
+      "updated_at": "2026-11-29T21:33:41.124451136Z",
       "seal": {
         "by": "server",
-        "mac": "2c8d768c5aeef0d89844c27ac0432bdf0a4e29eb5de151e63f7b95fb4be58f72"
+        "mac": "91370208267c4b92c365fd3d13b24b7ba56442274b86fc88fd8242e6d73178d1"
       }
     },
     {
@@ -27910,7 +27959,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: the start-up sentence no longer says \"loading its keys\"; replaced by claims on the new wording.",
+        "retired_at": "2026-11-29T21:33:41.416460879Z"
       },
       "evidence": [
         {
@@ -27987,10 +28038,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:50.360239770Z",
-      "updated_at": "2026-11-26T13:10:26.685007186Z",
+      "updated_at": "2026-11-29T21:33:41.416460879Z",
       "seal": {
         "by": "server",
-        "mac": "afd768a516d73d07f8cd2816daf310fbc02704fb225a86e8c93daf838d4826da"
+        "mac": "a6afbb7b8bb49f29122f08a560c0062dada20c0cbbaec46f6a8a340865c35f0e"
       }
     },
     {
@@ -28021,7 +28072,9 @@
         "issue:891"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #891: the \"0.20.0 above\" phrases were removed; replaced by a claim on the 0.21.0 minimum.",
+        "retired_at": "2026-11-29T21:33:41.685487556Z"
       },
       "evidence": [
         {
@@ -28063,10 +28116,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:50.360239770Z",
-      "updated_at": "2026-11-21T21:16:35.958846852Z",
+      "updated_at": "2026-11-29T21:33:41.685487556Z",
       "seal": {
         "by": "server",
-        "mac": "745a5efc22c27877d116159dd8efe7775c0c8fd1f9ba4a07ce1a4c5d1513c704"
+        "mac": "533dcdee0edae1114c45f5cac559440a841eff538014db14d45ff25eb15509a0"
       }
     },
     {
@@ -30846,6 +30899,18 @@
             "by": "server",
             "mac": "640f6d7a05a6c7b3a0e6048b7faa9856590521307bb28abb88024531efc6f0e4"
           }
+        },
+        {
+          "id": "EVD-5535",
+          "kind": "test",
+          "locator": "src/store/changesets.rs:925-932,1459; src/housekeeping.rs:122,771",
+          "summary": "prune_empty selects open changesets with no entries and updated_at past the cutoff (24 h); test prune_discards_only_empty_changesets_idle_past_the_cutoff. README now says \"still empty 24 hours after its last change\".",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:42.388369250Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a3f902c8e1992de5156cdea3f5e9bce153d1d97d21b87b78ecbe8400601489e"
+          }
         }
       ],
       "verdicts": [
@@ -30889,13 +30954,26 @@
             "by": "server",
             "mac": "9954d4b4483ed8c3acd76550fd9c26983ebbe617a22073a426ab26d312d0bb43"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged against new README text.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5535"
+          ],
+          "recorded_at": "2026-11-29T21:35:13.945942520Z",
+          "seal": {
+            "by": "server",
+            "mac": "79fc83d05dcd6a8f1ac889df42787707c863a8453815f40f64c16a7fda9332fd"
+          }
         }
       ],
       "created_at": "2026-11-21T20:00:50.368228186Z",
-      "updated_at": "2026-11-26T13:15:41.724628655Z",
+      "updated_at": "2026-11-29T21:35:13.945942520Z",
       "seal": {
         "by": "server",
-        "mac": "2c0f46abe0234278ac937ad219a829f106c2ad1aba0704c84bb683374e699b4b"
+        "mac": "3abb8b9ae98244a49319d575317d486b08689c8985ccdbdd8578fb05ef9b924b"
       }
     },
     {
@@ -35940,6 +36018,18 @@
             "by": "server",
             "mac": "1a776dbc41286f4ec3f6ca59808356f089b8b00db8f2a8ee53ed2ce864f566ac"
           }
+        },
+        {
+          "id": "EVD-5536",
+          "kind": "inspection",
+          "locator": "src/shared/mod.rs:173,425",
+          "summary": "Both redis:// and rediss:// are accepted in either mode; cluster_builder takes TLS from the URL and enforces none. README now words the rediss:// need as ElastiCache's.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:42.621840617Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb997480b76ec34e5f238745e88626f9b2adef6a8d6ec7fde76fb317bbb17c4b"
+          }
         }
       ],
       "verdicts": [
@@ -35956,13 +36046,26 @@
             "by": "server",
             "mac": "0bbfe119ac7cbbbc6e3607e476db77cf3ef834f9ea11a9d3ba99874c11c35a96"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged against new README text.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5536"
+          ],
+          "recorded_at": "2026-11-29T21:35:14.138741173Z",
+          "seal": {
+            "by": "server",
+            "mac": "1df9e9e99435b8a3569a8c17048ab48d0fac4c9cee7386b82bb17255a022ce82"
+          }
         }
       ],
       "created_at": "2026-11-21T22:58:07.454845613Z",
-      "updated_at": "2026-11-21T22:58:32.764774923Z",
+      "updated_at": "2026-11-29T21:35:14.138741173Z",
       "seal": {
         "by": "server",
-        "mac": "bb3f0901401224cd669607bcb7696dc3291e8efbf9c8eab693ed493bdfa0adb2"
+        "mac": "00eb48ce2611f98f33872758d0793dea3d3171225989583cddf0368454f0b0c8"
       }
     },
     {
@@ -277329,6 +277432,915 @@
       "seal": {
         "by": "server",
         "mac": "2911500b2afca74f15ac3bf62d710bc8d613d41fdb3f492eb5d4e99545dd9dcf"
+      }
+    },
+    {
+      "id": "CLM-3193",
+      "statement": "docs/operations.md says the example Grafana dashboard shows each histogram the server exports as a heatmap of its own buckets next to p50/p95/p99 lines, and tests/grafana_dashboard.rs checks that none is missing.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md",
+        "examples/grafana/okf-mcp.json",
+        "tests/grafana_dashboard.rs"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0020"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5518",
+          "kind": "test",
+          "locator": "tests/grafana_dashboard.rs:143-185; src/telemetry/metrics.rs:474-601",
+          "summary": "Test pins 8 heatmap families equal to every exported histogram family and requires a histogram_quantile view for each; docs/operations.md sentence says exactly that.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:38.382610562Z",
+          "seal": {
+            "by": "server",
+            "mac": "eeb627307907ff013f1245d81752745ad50949a80c5895daf6a28a3de7dbf9d8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test pins heatmap per exported histogram plus quantile view; the doc says so.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5518"
+          ],
+          "recorded_at": "2026-11-29T21:35:10.327503094Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8d1807fd0ea11c57d5d2bb6d41b2c54dcf69f53d478ee3b77bb53a1cdbb0a20"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:10.327503094Z",
+      "seal": {
+        "by": "server",
+        "mac": "d9b930eb10d6037e6618b30e42629982ccc3731e93bf88d0b5dcd529b1176904"
+      }
+    },
+    {
+      "id": "CLM-3194",
+      "statement": "AGENTS.md's tools row lists every gate gate.sh accepts (fmt, lint, test, test-ui, dylint, worker, build-release, release, mcpjam, narrow) and describes worker as the reader's Node tests.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "AGENTS.md",
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0043"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5519",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:61,73-99; AGENTS.md:15",
+          "summary": "gate.sh accepts exactly ten gates (usage line and case arms); AGENTS.md row names all ten, worker as the reader's Node tests (gate.sh:79 just test-worker).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:38.624073080Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a0897e498d7d6e01d2792263ed818d95b72e628830584843e3c017ee3deba21"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All ten gates listed; worker described correctly.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5519"
+          ],
+          "recorded_at": "2026-11-29T21:35:10.531127251Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f3d4f62a3c271a72d07151a5bdd9ab0eb56a11f6f0c66aa4b13389644a7093d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:10.531127251Z",
+      "seal": {
+        "by": "server",
+        "mac": "3831fe6ff187ce8b6786b30f7dd91c2f1dde93c120b67bf081e92fa2a7fa79bc"
+      }
+    },
+    {
+      "id": "CLM-3195",
+      "statement": "AGENTS.md says lint, test, test-ui and dylint take the shared cross-worktree lock while fmt, worker and narrow do not, and that every gate has a hard timeout where exit 124 means a hang.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "AGENTS.md",
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0044"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5520",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:53,74-79,98,251-261",
+          "summary": "lint, test, test-ui, dylint set locked=1 (flock); fmt, worker, narrow set locked=0; every gate runs bounded with a timeout, 124 on timeout.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:38.918801638Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dc071bbd5f095b1b8eafcfde7324affcca32ad2d40cfda7365a280aafad2ebf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lock split and timeout match gate.sh.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5520"
+          ],
+          "recorded_at": "2026-11-29T21:35:10.748306406Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bfc539c20432e7a980f9afcff0de1f62965e33c4f947e326259303b4904756a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:10.748306406Z",
+      "seal": {
+        "by": "server",
+        "mac": "c77498f1b898fb2cff2c6987565a9641b5984af3840d0bb6b340e53127302d7e"
+      }
+    },
+    {
+      "id": "CLM-3196",
+      "statement": "docs/maintenance-kubernetes.md says each v* release publishes ghcr.io/hypotheosis/okf-maintenance:<version> for linux/amd64 only, and that every push to main and every manual dispatch publishes only sha-<full commit SHA>, never latest, with sha-only images deleted after 30 days by image-cleanup.yml.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "docs/maintenance-kubernetes.md",
+        ".github/workflows/maintenance-image.yml",
+        ".github/workflows/image-cleanup.yml"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0051"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5521",
+          "kind": "inspection",
+          "locator": ".github/workflows/maintenance-image.yml:5-9,36-45,76; .github/workflows/image-cleanup.yml:28-33",
+          "summary": "semver tag only on v* tag pushes; type=sha,format=long on all runs; latest=false; platforms linux/amd64; cleanup deletes sha-* older than 30 days for okf-mcp,okf-maintenance, excluding versions.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:39.227160378Z",
+          "seal": {
+            "by": "server",
+            "mac": "83c561d73c92672d6fd04ab41c54c51c460b4f7b69a98b77bcf45378f7a56701"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Workflow and cleanup config match the page.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5521"
+          ],
+          "recorded_at": "2026-11-29T21:35:10.975305241Z",
+          "seal": {
+            "by": "server",
+            "mac": "9cd6fea954414b66cad31f40d3d73db2fb32538628d305ea7bd4c1198a366d5e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:10.975305241Z",
+      "seal": {
+        "by": "server",
+        "mac": "3d9f86446131d8d128c0c7f12d5ccc9145250863e6ebbac1f26be42272c635b0"
+      }
+    },
+    {
+      "id": "CLM-3197",
+      "statement": "docs/maintenance-kubernetes.md says the okf-maintenance tags published on GHCR start at 0.13.0.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "demonstration",
+      "derived_from": [],
+      "artifacts": [
+        "docs/maintenance-kubernetes.md"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0051"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5522",
+          "kind": "demonstration",
+          "locator": "GET https://ghcr.io/v2/hypotheosis/okf-maintenance/tags/list (anonymous pull token), 2026-11-29",
+          "summary": "Non-sha tags listed: 0.13.0 0.13.1 0.14.0 ... 0.35.1; the lowest is 0.13.0 (248 tags in all, the rest sha-). The independent auditor could not read GHCR (403 on the authenticated packages API), so this evidence is the implementer's.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:39.515926603Z",
+          "seal": {
+            "by": "server",
+            "mac": "eae5feca1b6035dd076d1231f56c6cc624856112479d26723fb08a807ca320c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Anonymous registry tag list shows 0.13.0 as the first versioned tag. The auditor rated it not_enough_info because it could not read GHCR; this evidence is the implementer's.",
+          "auditor": "claude-sonnet-5-5 (implementer evidence)",
+          "evidence_ids": [
+            "EVD-5522"
+          ],
+          "recorded_at": "2026-11-29T21:35:11.183623428Z",
+          "seal": {
+            "by": "server",
+            "mac": "91049be2a544f7fa7425ddfc307ca24e0133d6cd7a8e4e487798362151260ec7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:11.183623428Z",
+      "seal": {
+        "by": "server",
+        "mac": "b39bca15c4578dbc75b3fe54f4bacba8a942770aa9916289924635f758e87c22"
+      }
+    },
+    {
+      "id": "CLM-3198",
+      "statement": "docs/operations.md says a passkey ceremony waits at most 5 minutes, keyed by the okf_passkey cookie (SameSite=Strict), in memory without [redis] (a restart or another replica ends it) and in Redis with [redis].",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md",
+        "src/http/passkeys.rs"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0137"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5523",
+          "kind": "inspection",
+          "locator": "src/http/passkeys.rs:79-82,96-99",
+          "summary": "CEREMONY_TTL 5 minutes, cookie okf_passkey SameSite=Strict, ceremonies in Ephemeral<Ceremony>: in memory without [redis], in Redis with it.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:39.750458950Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b83e238581a65b4bd507ef75cb2147697b0447c2fb7234fbfd1a81375600f02"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code matches.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5523"
+          ],
+          "recorded_at": "2026-11-29T21:35:11.376404181Z",
+          "seal": {
+            "by": "server",
+            "mac": "01a38242656208b9b83b83834924b163bd377b26b81e565ef8abf6256b0c8d5a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:11.376404181Z",
+      "seal": {
+        "by": "server",
+        "mac": "e2856eb3248ac701f9e92467c57059b2e86fb62a53082c59cc923135a0edd612"
+      }
+    },
+    {
+      "id": "CLM-3199",
+      "statement": "README.md says the non-serve subcommands use max_import_bytes, database_max_connections, telemetry.stderr and [redis] (to announce changes to running servers), and that a file that fails validation fails every subcommand.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "README.md",
+        "src/cli.rs"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0157"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5524",
+          "kind": "inspection",
+          "locator": "src/cli.rs:972,1001,1072,1151,1203,2023; src/telemetry/config.rs:35",
+          "summary": "Subcommands read max_import_bytes (import), database_max_connections (connect), telemetry.stderr (telemetry::install) and announce_from_cli uses [redis]; the config is loaded and validated before dispatch.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:39.990375042Z",
+          "seal": {
+            "by": "server",
+            "mac": "576aa3b448588df8c48cc75d2ca2310d3c8ff2dddb4c20860bd28433c43d8d99"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each setting is used by the subcommands.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5524"
+          ],
+          "recorded_at": "2026-11-29T21:35:11.574680557Z",
+          "seal": {
+            "by": "server",
+            "mac": "3fc5c255e570b93eec2e240acc0b2674e984bf3a596c1be0222456f2d2ce300d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:11.574680557Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb692b13283b554c8798ce3b5f5f56198d01eddb993243b32c9da04b9973e98f"
+      }
+    },
+    {
+      "id": "CLM-3200",
+      "statement": "README.md and docs/operations.md say unknown top-level config keys are ignored while the [redis], [feedback] and [[auth.oidc]] tables refuse unknown keys.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "README.md",
+        "docs/operations.md",
+        "src/config.rs"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0178"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5525",
+          "kind": "inspection",
+          "locator": "src/config.rs:257,773,937,1001-1005",
+          "summary": "Config has no deny_unknown_fields; OIDC (257), feedback (773) and redis (937) tables have it.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:40.220716974Z",
+          "seal": {
+            "by": "server",
+            "mac": "a43cbbe2e2ce4dad5b1bee182fefe2bd41676093b99f5b3c2dec9a8ad35b01d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "deny_unknown_fields exactly on the three tables.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5525"
+          ],
+          "recorded_at": "2026-11-29T21:35:11.770483662Z",
+          "seal": {
+            "by": "server",
+            "mac": "4345c6cc1ccb03c620f35ae4644b7081cf242daad89086b350f5adbd5b790044"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:11.770483662Z",
+      "seal": {
+        "by": "server",
+        "mac": "f9509a251d1f85a086d5446b7d6eb11819d4c108e406354465dd79712e82a0f4"
+      }
+    },
+    {
+      "id": "CLM-3201",
+      "statement": "README.md's Tools section says openWorldHint is true only for send_feedback and idempotentHint only for the read tools, and its kind lists (read-only, additive, destructive including the staged ones, and send_feedback) match src/mcp/annotations.rs, with no tool counts.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "README.md",
+        "src/mcp/annotations.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0193",
+        "replaces:CLM-0194",
+        "replaces:CLM-0195"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5526",
+          "kind": "inspection",
+          "locator": "src/mcp/annotations.rs:15-125; docs/reference/tools.md:54-71",
+          "summary": "READS idempotent only; EXTERNAL = send_feedback is the only open_world; ADDITIVE (9), STAGED_DESTRUCTIVE (12), DESTRUCTIVE (publish, discard, delete_concept, maintenance_close) match the README lists; tools.md has a kind per tool.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:40.462950212Z",
+          "seal": {
+            "by": "server",
+            "mac": "0de221eaccbaed8d7a5916745f6271b4c157505d77dafd9b150f884cda32fcf1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lists and hint rules match annotations.rs.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5526"
+          ],
+          "recorded_at": "2026-11-29T21:35:11.964939272Z",
+          "seal": {
+            "by": "server",
+            "mac": "04cbb42bca293f6acc97766548ffa5d25260138bc288e035681bafd72205d809"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:11.964939272Z",
+      "seal": {
+        "by": "server",
+        "mac": "691828e5f6f8cbc3a367205a6225db8a2a25456c38f8403272fb513984363a78"
+      }
+    },
+    {
+      "id": "CLM-3202",
+      "statement": "README.md's Routes table says GET /healthz returns a body with database, cached_catalogs (how many catalogs this replica has cached, not how many exist), clock and redis.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "README.md",
+        "src/http/mod.rs",
+        "tests/server.rs"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0197"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5527",
+          "kind": "test",
+          "locator": "src/http/mod.rs:208-250; tests/server.rs:55",
+          "summary": "Body carries database, cached_catalogs, clock, redis (and rate_limits, not shown in the README row, which elides with ...); cached_catalogs is the replica's cache count.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:40.696549170Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a0c7b9e7c4841ad8d298dbcf0a7e9de312603591c956a9397eff5cfe0d8bf21"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Holds; the row omits the rate_limits key (candidate follow-up, not part of this claim).",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5527"
+          ],
+          "recorded_at": "2026-11-29T21:35:12.161041398Z",
+          "seal": {
+            "by": "server",
+            "mac": "917b96aee8eaacec873816007123bbd449780b02b13ae3b7d611a76fce095555"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:12.161041398Z",
+      "seal": {
+        "by": "server",
+        "mac": "cacab7ed313217eaf545488d6eb2993c0713df90746f601671fee4e85eb447d1"
+      }
+    },
+    {
+      "id": "CLM-3203",
+      "statement": "README.md says the import checks the key, looks the catalog up (404), and checks the access level (403), suspension and any unlock, all before it reads the upload, and then reads and checks the tarball (400); an upload one of those checks refuses is never read.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "README.md",
+        "src/http/archives.rs"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0204"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5528",
+          "kind": "inspection",
+          "locator": "src/http/archives.rs:495-523; tests/server.rs:340-352",
+          "summary": "reached_row (404), require (403/suspension), admission (unlock) all run before Bytes::from_request reads the body; the README wording was narrowed after the audit found that an admin skips the suspension check.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:40.929601483Z",
+          "seal": {
+            "by": "server",
+            "mac": "0038fb28350c49f0b7c06d3983b24a6b7d8be36acfd7dfb5797aab12606c75b1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Order matches code. The auditor's first pass refuted an overclaim (admins skip the suspension check); the README sentence was narrowed in 3c1f12ac and the claim worded to the narrowed text.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5528"
+          ],
+          "recorded_at": "2026-11-29T21:35:12.357640827Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ae8c6fe365ecb7a965fadb950c1e400ccbf089049785a19967af39cc76c1c56"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:12.357640827Z",
+      "seal": {
+        "by": "server",
+        "mac": "fdf508dad7b9a298c74500ac588e84788d296bf75acd456678891eeddf7aaf8b"
+      }
+    },
+    {
+      "id": "CLM-3204",
+      "statement": "README.md's Routes table says GET /signin is always served and without public_url offers only API-key sign-in, and that POST /signin and the rest of the sign-in routes exist only with public_url set (POST /signin answers 404 without it).",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "README.md",
+        "src/http/signin.rs"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0216"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5529",
+          "kind": "test",
+          "locator": "src/http/signin.rs:117-131,1828-1850",
+          "summary": "Without public_url only GET /signin (post answers 404) is routed; the test shows the API-key option present and the form absent.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:41.156422763Z",
+          "seal": {
+            "by": "server",
+            "mac": "454a3f41b097928805767190f9e1ba694a79fbf965b5afae8cebdf19ae63ec3d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Routing and test match.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5529"
+          ],
+          "recorded_at": "2026-11-29T21:35:12.578704437Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f32123058f987e9d8d74a8b785d838f8aad111448d37cbb4a2788fcd81ca379"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:12.578704437Z",
+      "seal": {
+        "by": "server",
+        "mac": "054f1a956c3082c1ad95e99f4be185e65f005b76ab6501636228e57351b1dcfd"
+      }
+    },
+    {
+      "id": "CLM-3205",
+      "statement": "docs/operations.md says every push to main publishes :sha-<full commit sha> of the server image, a v* tag adds :<version>, a manual dispatch builds the current ref, there is no :latest, and sha-only images (okf-mcp and okf-maintenance) are deleted after 30 days while versioned ones are kept.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md",
+        ".github/workflows/image.yml",
+        ".github/workflows/image-cleanup.yml"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0261",
+        "replaces:CLM-0262"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5530",
+          "kind": "inspection",
+          "locator": ".github/workflows/image.yml:6-13,38-45; .github/workflows/image-cleanup.yml:28-33",
+          "summary": "Triggers push main, v* tags, dispatch; tags semver + sha long; latest=false; cleanup deletes sha-* after 30 days for both packages, keeping versions.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:41.379957467Z",
+          "seal": {
+            "by": "server",
+            "mac": "844bbaae7e1cdf9f982a74a19d1fa9f3870a364f9678dab3d3e16d64924388d4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Workflows match.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5530"
+          ],
+          "recorded_at": "2026-11-29T21:35:12.770316475Z",
+          "seal": {
+            "by": "server",
+            "mac": "03b9587a8fad911c5a9134e702148b334216baac023c50e950abd10bc30b716c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:12.770316475Z",
+      "seal": {
+        "by": "server",
+        "mac": "9e3cd34dec56b770a60d3ff7f26d2a8a1b585039e8c0e58dc0df691ac929cfbc"
+      }
+    },
+    {
+      "id": "CLM-3206",
+      "statement": "docs/operations.md says the server opens its port only after running the migrations and reading its settings, and that keys, users and catalogs load on first use.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md",
+        "src/app.rs",
+        "src/cli.rs"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0279"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5531",
+          "kind": "inspection",
+          "locator": "src/cli.rs:918-921,2021-2026; src/app.rs:316-355",
+          "summary": "serve migrates (connect), runs App::load (reads settings, builds empty caches) and only then binds the listener; keys, users, catalogs load lazily.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:41.571825147Z",
+          "seal": {
+            "by": "server",
+            "mac": "576d24de40426a6a611d0c8980f91d6b1874f14db159231419a138cf97874e79"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Start-up order and lazy loads match.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5531"
+          ],
+          "recorded_at": "2026-11-29T21:35:12.958820610Z",
+          "seal": {
+            "by": "server",
+            "mac": "af4cf859fe58a2c794b0cd5bc6420b251cba66eb26f9f613ae4b9600b11bc9d1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:12.958820610Z",
+      "seal": {
+        "by": "server",
+        "mac": "ac3b8b94ee127158f6bc32a5629e74232c94182640600f3cdf96a50c8c42b69e"
+      }
+    },
+    {
+      "id": "CLM-3207",
+      "statement": "docs/operations.md says [redis] needs 0.21.0 or later (milestone 16), the first release with multi-replica serve.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0280"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5532",
+          "kind": "analysis",
+          "locator": "git tag --contains a237dd0 | sort -V",
+          "summary": "The first tag containing the multi-replica commit is v0.21.0; v0.20.0 lacks src/shared/ephemeral.rs.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:41.779289546Z",
+          "seal": {
+            "by": "server",
+            "mac": "703561f0f7401b5ae1f990beaf851cb0a3116e18891917091457db575fee5d2b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "v0.21.0 is the first tag with multi-replica serve.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5532"
+          ],
+          "recorded_at": "2026-11-29T21:35:13.142665746Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f4bbe74ac73b24a6a59c29641b12b15ebe4788f92a6ea0b602a6fc7151a9efc"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:13.142665746Z",
+      "seal": {
+        "by": "server",
+        "mac": "ca4a57b6baab44230d0b7f694c9b135c5b1d18e7acb78ce9de7ca502cc70ed12"
+      }
+    },
+    {
+      "id": "CLM-3208",
+      "statement": "README.md says ElastiCache Serverless accepts only TLS, so use a rediss:// URL.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "derived_from": [],
+      "artifacts": [
+        "README.md"
+      ],
+      "tags": [
+        "issue:891"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The repo cannot prove ElastiCache Serverless's TLS-only behaviour; it is consistent with docs/operations.md:426-431 and the issue's own statement. Would be decided by AWS documentation.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T21:35:13.337341576Z",
+          "seal": {
+            "by": "server",
+            "mac": "e38db3f93aea3f3ffa47dffcaed6ac95a452eebaa02d37e4b24734ce8a113f05"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:13.337341576Z",
+      "seal": {
+        "by": "server",
+        "mac": "a782c6196ff0c341ba0fe103f0a824f13f9ae53ed5959d980069d426eb3a1370"
+      }
+    },
+    {
+      "id": "CLM-3209",
+      "statement": "src/cli.rs gives the App::load error in serve the context \"load the settings\".",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "src/cli.rs",
+        "src/app.rs"
+      ],
+      "tags": [
+        "issue:891",
+        "replaces:CLM-0279"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5533",
+          "kind": "inspection",
+          "locator": "src/cli.rs:918-920; src/app.rs:278-373",
+          "summary": "The context string is \"load the settings\". Weak: App::load also connects [redis] and builds mail/passkeys/OIDC, but the issue decided this string; it is still more accurate than \"load the catalogs\".",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T21:34:41.984213466Z",
+          "seal": {
+            "by": "server",
+            "mac": "585a2287eab1821d1e410b0165415f7710de859551c0e47c71f02fba28e410b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The string is in place; the auditor notes it is weak, as App::load also connects Redis.",
+          "auditor": "claude-sonnet-5-5 (independent auditor; recorded by implementer)",
+          "evidence_ids": [
+            "EVD-5533"
+          ],
+          "recorded_at": "2026-11-29T21:35:13.545790924Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c088a5a80b49b5672841fed8458ff6fa3f2ebb24b9908ea5ddd99c5b5c1089e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T21:34:07.382247469Z",
+      "updated_at": "2026-11-29T21:35:13.545790924Z",
+      "seal": {
+        "by": "server",
+        "mac": "b3d9b6078b7f66217da37d61b20733c93c54551ac5ea46e93d7d7b5786735841"
       }
     }
   ]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2990,
+  "next_claim_seq": 2997,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "95a650bc2654941bbcf4a23443c032c9ab84ccb9701ad4a44816b5c55644ce6f"
+    "mac": "6d8da7e028bc17f87d4407b34b2c1aeb1a951e77591a395471096d13247349de"
   },
-  "next_evidence_seq": 5177,
+  "next_evidence_seq": 5186,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "7ef6e8e8867f696fe6daa1e22a4f47cee509d8a3c8d7a60077a9822bad3a9a64"
+    "mac": "6a052b2a9369d05629d65629dcc71c09c3fc63248e8845d3c26daefd0f2caea1"
   },
   "claims": [
     {
@@ -260398,6 +260398,463 @@
       "seal": {
         "by": "server",
         "mac": "784e45c7c670f14ddfcdd6daa9eec7b43cdda7b12e099c4638b28ab9b2da43cd"
+      }
+    },
+    {
+      "id": "CLM-2990",
+      "statement": "Issue #1161: index on an existing folder that its parent index.md does not list adds the listing with the given summary instead of refusing.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1161",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "pr-1161"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5182",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 -- index_on_a_folder_whose_listing two_sessions_that_discard (run on HEAD, via the 6-test mutation run's complement) and index_on_an_unlisted_folder",
+          "summary": "Behavior confirmed by unit and MCP-level tests passing at HEAD: unlisted folder is listed with the summary at /index.md, no refusal; the single-session MCP test asserts published root contains '* [Learning](learning/) - All about learning.'. Old refusal text no longer exists in src.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "no bullet there starts with a link to it",
+              "scope": [
+                "docs",
+                "src",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "bc37318367e477e923a09b211c3dc5e4d92921cf"
+            }
+          },
+          "recorded_at": "2026-11-29T12:46:38.367405699Z",
+          "seal": {
+            "by": "server",
+            "mac": "02a5ba1d4fe7e1a6eb1b83a82e3bdc4766bbc620264ed5a9a3e47ae2e1cd8d84"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Old refusal text is gone (0-hit search) and the unit and MCP-level tests run at HEAD assert the folder is listed with the summary instead of refusal; mutation restoring the refusal makes them fail.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5182"
+          ],
+          "recorded_at": "2026-11-29T12:47:20.699779883Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f6f022c042cc8d828819228595e5e67e6c04817edbe6bea734390919d3f0c16"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T12:41:11.195671834Z",
+      "updated_at": "2026-11-29T12:47:20.699779883Z",
+      "seal": {
+        "by": "server",
+        "mac": "10f927fecd43b5731cdf16555ff0357053c3f431e30b164517fe9d7493326608"
+      }
+    },
+    {
+      "id": "CLM-2991",
+      "statement": "describe_folder adds the missing listing through insert_folder_listing, recording a replayable ReplayOp::ListBullet (the op ensure_index records) for the parent index.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/ops/log_index.rs"
+      ],
+      "tags": [
+        "pr-1161"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5177",
+          "kind": "inspection",
+          "locator": "src/okf/ops/log_index.rs:627-645",
+          "summary": "When set_listing_summary_text finds no listing and first_raw_listing is None, describe_folder calls insert_folder_listing(workspace, folder, Some(&summary), ...) and returns its outcome. Unit test index_on_an_unlisted_folder_adds_its_listing_as_a_replayable_bullet asserts outcome.replay[\"index.md\"] == [ReplayOp::ListBullet{target, bullet, section Some(SECTIONS), create_section true}]; ran: 4 passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/log_index.rs",
+              "lines": {
+                "start": 627,
+                "end": 645
+              },
+              "commit": "bc37318367e477e923a09b211c3dc5e4d92921cf"
+            }
+          },
+          "recorded_at": "2026-11-29T12:46:37.559723204Z",
+          "seal": {
+            "by": "server",
+            "mac": "542f0d67ce5edce3a5c9dd245ca48ff53fa4900598cd792f26e2c61798f29663"
+          }
+        },
+        {
+          "id": "EVD-5178",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 index_on_an_unlisted_folder",
+          "summary": "4 passed, 0 failed at HEAD bc373183 (adds_its_listing_as_a_replayable_bullet, creates_the_sections_heading_and_follows_absolute_bullets, replays_onto_a_parent_that_changed_meanwhile, still_needs_the_folder_to_exist).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T12:46:37.715176225Z",
+          "seal": {
+            "by": "server",
+            "mac": "d904dc1fff04322316eb98223a9f3e92fca501c464137ca07b85713e848ae5cf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code calls insert_folder_listing and the test asserts the recorded replay op is ReplayOp::ListBullet; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5177",
+            "EVD-5178"
+          ],
+          "recorded_at": "2026-11-29T12:47:20.857463882Z",
+          "seal": {
+            "by": "server",
+            "mac": "8de2fb6c70c3d86ba3ca7400b0c9fccdbc12375334a85e26d87de5fda6a93881"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T12:41:11.195671834Z",
+      "updated_at": "2026-11-29T12:47:20.857463882Z",
+      "seal": {
+        "by": "server",
+        "mac": "203f966f26b3cae526649699c18c287e0e469a862d61e46b9644c5dfc695d9af"
+      }
+    },
+    {
+      "id": "CLM-2992",
+      "statement": "describe_folder still refuses, pointing to repair_indexes, when the parent lists the folder with a link that does not resolve; it still refuses the root; and it still returns NotFound for a folder with no index.md.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/ops/log_index.rs"
+      ],
+      "tags": [
+        "pr-1161"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5179",
+          "kind": "inspection",
+          "locator": "src/okf/ops/log_index.rs:627-636 and :2819-2848",
+          "summary": "first_raw_listing branch still returns Refused \"...its listing's link does not resolve; run repair_indexes first\"; root/NotFound paths untouched. Retained test index_on_a_folder_refuses_what_it_cannot_describe asserts the raw-link refusal text, root refusal, NotFound /nowhere/index.md, nothing written.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/log_index.rs",
+              "lines": {
+                "start": 2817,
+                "end": 2848
+              },
+              "commit": "bc37318367e477e923a09b211c3dc5e4d92921cf"
+            }
+          },
+          "recorded_at": "2026-11-29T12:46:37.875298416Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed1771bc42d388d065d98d10dadb86a5ad5eea8e6b2abf9477cbdce17299e906"
+          }
+        },
+        {
+          "id": "EVD-5180",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 -- index_on_a_folder_refuses_what_it_cannot_describe; ... index_on_an_unlisted_folder_still_needs_the_folder_to_exist",
+          "summary": "Both pass (1 passed; and the still_needs_the_folder_to_exist test in the 4-passed run): raw link refused with repair_indexes, root refused, missing folder NotFound.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T12:46:38.034258435Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2957569666111d83a359f54a9dd09e88cd5dd70d2609dbe55bbfae494a450e7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The first_raw_listing refusal branch is unchanged in effect, and the retained test asserting it, the root refusal and NotFound passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5179",
+            "EVD-5180"
+          ],
+          "recorded_at": "2026-11-29T12:47:21.012375231Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f6f0c4c48e196465329b020f3ea3516c5d74d78156eedc4a98aace074cbfda1"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T12:41:11.195671834Z",
+      "updated_at": "2026-11-29T12:47:21.012375231Z",
+      "seal": {
+        "by": "server",
+        "mac": "3af451f2de1cb020b7995cfa29ebd7b87dba1dc475fe11960ad4555fc1070896"
+      }
+    },
+    {
+      "id": "CLM-2993",
+      "statement": "Two changesets that each create a new folder, discard /index.md and call index on the folder with a summary both publish without Conflict, and the root index lists both folders with their summaries.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/writes.rs"
+      ],
+      "tags": [
+        "pr-1161"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5181",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 discard_and_describe (mcp::writes::folder_summary_tests::two_sessions_that_discard_and_describe_new_folders_both_publish)",
+          "summary": "1 passed. Test creates two folders in two changesets, discards /index.md in each, calls index with summary, publishes a then b; asserts both published, b replayed /index.md, and root contains both '* [Learning](learning/) - All about learning.' and '* [Preferences](preferences/) - ...'. Read src/mcp/writes.rs test body (anchored).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/writes.rs",
+              "lines": {
+                "start": 2331,
+                "end": 2398
+              },
+              "commit": "bc37318367e477e923a09b211c3dc5e4d92921cf"
+            }
+          },
+          "recorded_at": "2026-11-29T12:46:38.195130599Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bee4b7aae61333b91c9aac2c4fe079b5d30e0e21983fa94929fb2922e8c2e7c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The two-session test passes and asserts both publish, the second replays /index.md, and root has both bullets with summaries.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5181"
+          ],
+          "recorded_at": "2026-11-29T12:47:21.166505728Z",
+          "seal": {
+            "by": "server",
+            "mac": "34b4f23574105a5974e494d6a222a2dfa5a7bfbb22574b2f49a97b2c8ab909ef"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T12:41:11.195671834Z",
+      "updated_at": "2026-11-29T12:47:21.166505728Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b7d5780308fc2701294314ae7e0ddca6ecd8d1d67cec8443fd08336dfd1bd31"
+      }
+    },
+    {
+      "id": "CLM-2994",
+      "statement": "A tests/mcpjam scenario creates a concept in a new folder, discards the parent index from the changeset, calls index on the folder with a summary, publishes, and checks the parent index lists it.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "tests/mcpjam/scenarios/careful-fact-curator.test.ts"
+      ],
+      "tags": [
+        "pr-1161"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5183",
+          "kind": "inspection",
+          "locator": "tests/mcpjam/scenarios/careful-fact-curator.test.ts:191-217",
+          "summary": "Scenario creates paths.at(\"relisted/first\"), discards the parent index (`${paths.folder}/index.md`) from the changeset, asserts it no longer lists (relisted/), calls index on the folder with summary, publishes, then waits for the parent index to contain '* [Relisted](relisted/) - Relisted things.'. Helpers (session().call, document(path, changeset), vi import) exist in src/okf.ts. NOT executed: needs a live server and node deps (not present); no tsc run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/mcpjam/scenarios/careful-fact-curator.test.ts",
+              "lines": {
+                "start": 191,
+                "end": 217
+              },
+              "commit": "bc37318367e477e923a09b211c3dc5e4d92921cf"
+            }
+          },
+          "recorded_at": "2026-11-29T12:46:38.526382908Z",
+          "seal": {
+            "by": "server",
+            "mac": "e33a03e07b4338a55f8b894b7a0d9c8e8ac23a9c55e6c88d6db5f39c2720195b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The scenario text does exactly the described steps with helpers that exist and a vi.waitFor on the post-publish read. It was not executed (needs a live server), so this rests on inspection, which fits the integrity-1 level.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5183"
+          ],
+          "recorded_at": "2026-11-29T12:47:21.321036077Z",
+          "seal": {
+            "by": "server",
+            "mac": "893e08343511b0f8b37937ce03ef60d7bb9129febcf1f175333d42de1793615d"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T12:41:11.195671834Z",
+      "updated_at": "2026-11-29T12:47:21.321036077Z",
+      "seal": {
+        "by": "server",
+        "mac": "06b15032d58fa33181f184d9c21dfab430e197fdfa1b44a18dea17d43ec1e815"
+      }
+    },
+    {
+      "id": "CLM-2995",
+      "statement": "The index tool description in src/mcp/writes.rs and docs/reference/tools.md both say that when the parent lists the folder nowhere, the listing is added with the summary, and the two texts agree.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/writes.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "pr-1161"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5184",
+          "kind": "inspection",
+          "locator": "src/mcp/writes.rs:940-946 vs docs/reference/tools.md:247",
+          "summary": "Both add the same clause 'when the parent lists the folder nowhere, the listing is added with `summary`'. cargo test --lib mcp::reference: 4 passed, including the_checked_in_tool_reference_matches_the_tool_list, which proves tools.md is generated-equal to the tool description.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 247,
+                "end": 247
+              },
+              "commit": "bc37318367e477e923a09b211c3dc5e4d92921cf"
+            }
+          },
+          "recorded_at": "2026-11-29T12:46:38.685535338Z",
+          "seal": {
+            "by": "server",
+            "mac": "045c5f801b988533b3207792ec1dcbd0fee5ae91180a1b9fb61c7d40e983714b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both texts carry the same added clause and the generated-reference test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5184"
+          ],
+          "recorded_at": "2026-11-29T12:47:21.475808026Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f35f3394aaccee8520424bf657c6d8e0ff26c93c41bf5c4390cc9365569faaa"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T12:41:11.195671834Z",
+      "updated_at": "2026-11-29T12:47:21.475808026Z",
+      "seal": {
+        "by": "server",
+        "mac": "5e48dbf81f589c153988e9d19eed3530a1d490b3d80a61a34c6ceb830c23af2c"
+      }
+    },
+    {
+      "id": "CLM-2996",
+      "statement": "The new tests index_on_an_unlisted_folder_* (3 of 4 in log_index.rs) and the two discard_and_describe tests in writes.rs fail when describe_folder's old refusal is restored.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "pr-1161"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5185",
+          "kind": "demonstration",
+          "locator": "Mutation: replaced the insert_folder_listing branch in describe_folder with the old Refused(...no bullet there starts with a link to it...); cargo test --lib --jobs 4 -- index_on_an_unlisted_folder index_on_a_folder_whose_listing two_sessions_that_discard",
+          "summary": "Result: 5 FAILED, 1 passed (3 of 4 unit tests fail; the still_needs_the_folder_to_exist test passes; both writes.rs MCP tests fail). File restored with git checkout. Naming nit: only one writes.rs test name contains 'discard_and_describe'; the other is index_on_a_folder_whose_listing_was_discarded_lists_it_at_publish.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T12:46:38.842990903Z",
+          "seal": {
+            "by": "server",
+            "mac": "be3ebecc976b68d2ea84edbe21895494dd990e5b392d9b3adc6d7547b4a0e0bb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mutation run: restoring the refusal fails 3 of 4 unit tests and both writes.rs tests, as claimed. Minor naming nit: only one writes.rs test name contains discard_and_describe.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5185"
+          ],
+          "recorded_at": "2026-11-29T12:47:21.630376904Z",
+          "seal": {
+            "by": "server",
+            "mac": "1205203d51fffa3a2854683ec3aae873ccad0fcb6ed813d8ea8ee32ba295be72"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T12:41:11.195671834Z",
+      "updated_at": "2026-11-29T12:47:21.630376904Z",
+      "seal": {
+        "by": "server",
+        "mac": "5e75b217d69b51d8d50c48d6f4fe20aba4b2423af1946788dc1ed2d8fc9d152b"
       }
     }
   ]

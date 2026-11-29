@@ -10,6 +10,7 @@ use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
 use crate::store::audit::{self, Action, AuditActor, Entry, Target};
 use crate::store::catalogs::{self, is_unique_violation};
+use crate::store::cursor;
 use crate::store::decode_column;
 use crate::store::users;
 
@@ -917,11 +918,12 @@ pub(crate) async fn resolve_grants(
 
 // The key-record SELECT, shared by `list`, `record_by_hash` and
 // `record_by_id` (a macro so `concat!` can add each query's extra columns
-// and put its `WHERE` before the shared `GROUP BY` at compile time). `levels` is aggregated in the same
-// order as `catalogs`, so the two arrays pair up; `COALESCE(g.access,
-// k.access)` resolves a NULL level to the key's own.
-macro_rules! select_key_records {
-    ($extra:literal, $filter:expr) => {
+// and put its `WHERE` before the shared `GROUP BY` at compile time). `levels`
+// is aggregated in the same order as `catalogs`, so the two arrays pair up;
+// `COALESCE(g.access, k.access)` resolves a NULL level to the key's own.
+// `$source` is the table (`api_keys k`) or a subquery of it named `k`.
+macro_rules! select_key_records_from {
+    ($extra:literal, $source:expr, $filter:expr) => {
         concat!(
             "SELECT ",
             $extra,
@@ -936,7 +938,9 @@ macro_rules! select_key_records {
                     COALESCE(array_agg(COALESCE(g.access, k.access) ORDER BY c.name) \
                                  FILTER (WHERE c.name IS NOT NULL), \
                              '{}'::text[]) AS levels \
-             FROM api_keys k \
+             FROM ",
+            $source,
+            " \
              LEFT JOIN catalogs d ON d.id = k.default_catalog_id \
              LEFT JOIN oauth_clients oc ON oc.client_id = k.client_id \
              LEFT JOIN users u ON u.id = k.user_id \
@@ -945,6 +949,13 @@ macro_rules! select_key_records {
             $filter,
             " GROUP BY k.id, d.name, oc.client_name, u.name"
         )
+    };
+}
+
+// [`select_key_records_from`] over the whole `api_keys` table.
+macro_rules! select_key_records {
+    ($extra:literal, $filter:expr) => {
+        select_key_records_from!($extra, "api_keys k", $filter)
     };
 }
 
@@ -1022,6 +1033,84 @@ pub async fn list(pool: &PgPool) -> Result<Vec<KeyRecord>, OkfError> {
     rows.into_iter().map(KeyRecord::try_from).collect()
 }
 
+/// Where a keyset page of keys or grants starts: after the row it names, in
+/// [`list`]'s order (name, actor, creation time, id; the id is unique, so the
+/// position is too). Its text ([`KeyCursor::encode`]) is the listing's `next`,
+/// spelled as the catalog listings spell theirs (issue #1081).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct KeyCursor(String, String, i64, String);
+
+impl KeyCursor {
+    /// The position of `record`: the next page starts after it.
+    ///
+    /// # Arguments
+    /// * `record` - the last row of a page.
+    ///
+    /// # Returns
+    /// Its position.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: maps a value, no I/O"
+        )
+    )]
+    pub fn of(record: &KeyRecord) -> Self {
+        Self(
+            record.name.clone(),
+            record.actor.clone(),
+            record.created_at.timestamp_micros(),
+            record.id.clone(),
+        )
+    }
+
+    /// The cursor as the client sees it: opaque unpadded base64url.
+    ///
+    /// # Returns
+    /// The text to send back as `after`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: maps a value, no I/O"
+        )
+    )]
+    pub fn encode(&self) -> String {
+        cursor::encode(self)
+    }
+
+    /// Reads a client's `after`.
+    ///
+    /// # Arguments
+    /// * `after` - the client's value, if any.
+    ///
+    /// # Returns
+    /// The position, or `None` for the first page.
+    ///
+    /// # Errors
+    /// [`OkfError::InvalidPath`] (400, naming `after`) for a value this
+    /// server did not give, before any query runs.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn parse(after: Option<&str>) -> Result<Option<Self>, OkfError> {
+        let Some(position) = cursor::decode::<Self>(after)? else {
+            return Ok(None);
+        };
+        cursor::bindable(&[&position.0, &position.1, &position.3])?;
+        cursor::time_of(position.2)?;
+        Ok(Some(position))
+    }
+}
+
+/// One keyset page of [`list_filtered`].
+#[derive(Debug, Clone, Copy)]
+pub struct KeyPage<'a> {
+    /// The last row of the previous page; `None` for the first.
+    pub after: Option<&'a KeyCursor>,
+    /// The most rows to read (a caller that wants to know whether more
+    /// follow asks for one more than it shows).
+    pub limit: i64,
+}
+
 /// Which keys and grants [`list_filtered`] reads: each field set narrows the
 /// answer, and the default (every field `None`) is [`list`].
 ///
@@ -1041,19 +1130,86 @@ pub struct KeyFilter<'a> {
     /// among these. `None` leaves the reach out (a caller reaching every
     /// catalog).
     pub reaching: Option<&'a [String]>,
+    /// One keyset page of the answer (issue #1081); `None` reads it all.
+    pub page: Option<KeyPage<'a>>,
+}
+
+// The filtered statements pick one keyset page of key ids first (`i`), from
+// the table through an index in [`list`]'s order (`api_keys_page`,
+// `api_keys_user_page`), and join and aggregate only those rows (`k`): the
+// aggregate's `GROUP BY` would otherwise hide the index order from the
+// planner and every page would read the whole table. `$4`..`$7` are the
+// position to continue after (the empty name sorts before every name, as the
+// schema allows none: see `FIRST_PAGE`), `$8` the page size (NULL for no limit).
+//
+// The user condition is a separate statement per case, not `$1 IS NULL
+// OR ...`: a generic plan cannot use an index through the OR. The other
+// conditions only narrow rows already found, so a NULL bind leaves them out.
+// `<> ALL` over the reached names finds a granted catalog outside them; an
+// empty array rejects nothing, so a key with no catalogs passes, as
+// `Iterator::all` over none does in `manages`.
+macro_rules! filtered {
+    ($user:literal) => {
+        concat!(
+            select_key_records_from!(
+                "",
+                concat!(
+                    "api_keys k JOIN (SELECT i.id FROM api_keys i WHERE ",
+                    $user,
+                    " AND ($2::text IS NULL OR i.kind = $2) \
+                     AND ($3::text[] IS NULL OR (NOT i.provisioner AND NOT i.all_catalogs \
+                         AND NOT EXISTS (SELECT 1 FROM key_catalogs x \
+                             JOIN catalogs xc ON xc.id = x.catalog_id \
+                             WHERE x.key_id = i.id AND xc.name <> ALL($3)))) \
+                     AND (i.name, i.actor, i.created_at, i.id) \
+                         > ($4::text, $5::text, $6::timestamptz, $7::text) \
+                     ORDER BY i.name, i.actor, i.created_at, i.id LIMIT $8::bigint) p \
+                     ON p.id = k.id"
+                ),
+                ""
+            ),
+            " ORDER BY k.name, k.actor, k.created_at, k.id"
+        )
+    };
+}
+
+/// [`list_filtered`]'s statement for one user by id (`$1`).
+const FILTERED_BY_USER_ID_SQL: &str = filtered!("i.user_id = $1");
+
+/// [`list_filtered`]'s statement for one user by name (`$1`); an unknown name
+/// matches nothing.
+const FILTERED_BY_USER_NAME_SQL: &str =
+    filtered!("i.user_id = (SELECT u0.id FROM users u0 WHERE u0.name = $1)");
+
+/// [`list_filtered`]'s statement for every user (`$1` is NULL).
+const FILTERED_SQL: &str = filtered!("$1::text IS NULL");
+
+/// The position before every key: no name is empty (`api_keys_name_check`),
+/// so the tuple comparison is decided by the name alone.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: maps a value, no I/O"
+    )
+)]
+fn first_position() -> (&'static str, &'static str, DateTime<Utc>, &'static str) {
+    ("", "", DateTime::UNIX_EPOCH, "")
 }
 
 /// The keys and grants matching `filter`, in [`list`]'s order, with their
 /// granted catalogs: the per-action reads of `/me`, `/keys` and
 /// `/users/{name}` use it instead of listing every key and filtering in
-/// memory (issue #741).
+/// memory (issue #741), and with `filter.page` one keyset page of them, each
+/// page an index range of the table, not the whole of it (issue #1081).
 ///
 /// # Arguments
 /// * `pool` - the database.
 /// * `filter` - what to keep.
 ///
 /// # Returns
-/// The records, ordered as [`list`] orders them, revoked ones included.
+/// The records, ordered as [`list`] orders them, revoked ones included; at
+/// most the page's `limit` of them after its `after`.
 ///
 /// # Errors
 /// [`OkfError::Database`].
@@ -1062,40 +1218,37 @@ pub async fn list_filtered(
     pool: &PgPool,
     filter: &KeyFilter<'_>,
 ) -> Result<Vec<KeyRecord>, OkfError> {
-    // The user condition is a separate statement per case, not `$1 IS NULL
-    // OR ...`: a generic plan cannot use `api_keys_user_id` through the
-    // OR. The other conditions only narrow rows already found, so a NULL
-    // bind leaves them out. `<> ALL` over the reached names finds a granted
-    // catalog outside them; an empty array rejects nothing, so a key with no
-    // catalogs passes, as `Iterator::all` over none does in `manages`.
-    macro_rules! filtered {
-        ($user:literal) => {
-            concat!(
-                select_key_records!(
-                    "",
-                    concat!(
-                        "WHERE ",
-                        $user,
-                        " AND ($2::text IS NULL OR k.kind = $2) \
-                         AND ($3::text[] IS NULL OR (NOT k.provisioner AND NOT k.all_catalogs \
-                             AND NOT EXISTS (SELECT 1 FROM key_catalogs x \
-                                 JOIN catalogs xc ON xc.id = x.catalog_id \
-                                 WHERE x.key_id = k.id AND xc.name <> ALL($3))))"
-                    )
-                ),
-                " ORDER BY k.name, k.actor, k.created_at, k.id"
-            )
-        };
-    }
     let (sql, user) = match (filter.user_id, filter.user_name) {
-        (Some(id), _) => (filtered!("k.user_id = $1"), Some(id)),
-        (None, Some(name)) => (filtered!("u.name = $1"), Some(name)),
-        (None, None) => (filtered!("$1::text IS NULL"), None),
+        (Some(id), _) => (FILTERED_BY_USER_ID_SQL, Some(id)),
+        (None, Some(name)) => (FILTERED_BY_USER_NAME_SQL, Some(name)),
+        (None, None) => (FILTERED_SQL, None),
+    };
+    // The cursor's time was checked when it was parsed, so it binds.
+    let (name, actor, created_at, id, limit) = match filter.page {
+        Some(KeyPage {
+            after: Some(KeyCursor(name, actor, micros, id)),
+            limit,
+        }) => (
+            name.as_str(),
+            actor.as_str(),
+            DateTime::from_timestamp_micros(*micros).unwrap_or(DateTime::UNIX_EPOCH),
+            id.as_str(),
+            Some(limit),
+        ),
+        other => {
+            let (name, actor, created_at, id) = first_position();
+            (name, actor, created_at, id, other.map(|page| page.limit))
+        }
     };
     let rows = sqlx::query_as::<_, KeyRow>(sql)
         .bind(user)
         .bind(filter.kind.map(KeyKind::as_str))
         .bind(filter.reaching)
+        .bind(name)
+        .bind(actor)
+        .bind(created_at)
+        .bind(id)
+        .bind(limit)
         .fetch_all(pool)
         .await?;
     rows.into_iter().map(KeyRecord::try_from).collect()
@@ -2222,6 +2375,9 @@ mod audit_tests;
 #[cfg(test)]
 #[path = "keys/idle_tests.rs"]
 mod idle_tests;
+#[cfg(test)]
+#[path = "keys/page_tests.rs"]
+mod page_tests;
 
 #[cfg(test)]
 mod tests {

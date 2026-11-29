@@ -34,6 +34,8 @@ mod audit;
 mod browse;
 mod catalogs;
 mod changesets;
+#[cfg(test)]
+mod credential_paging_tests;
 pub(crate) mod feedback;
 mod health;
 mod identity;
@@ -51,6 +53,7 @@ mod me;
 mod oauth;
 #[cfg(test)]
 mod owner_access_tests;
+mod paging;
 mod people;
 #[cfg(test)]
 mod provisioner_tests;

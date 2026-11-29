@@ -1157,7 +1157,7 @@ first use.
   background sweep.
 - **Lists are queries.** `GET /api/v1/catalogs`, `/whoami`, `/labels` and MCP
   `list_catalogs` page through the directory by name (`after`, `limit`),
-  rather than scanning memory; `GET /api/v1/search` refuses to search more
+  rather than scanning memory, and `GET /api/v1/keys`, `/me/keys`, `/me/grants` and a user's keys and codes page through the credentials the same way (`after`, `limit`); `GET /api/v1/search` refuses to search more
   than `search_fanout_max` catalogs unless it is told which, and refuses to be told more than that many. See the
   [API reference](#api-reference).
 - **Optional: ingress hashing on `Mcp-Session-Id`.** A session works on any
@@ -4398,7 +4398,7 @@ ones included, has Assign (unassigned) or Change user.
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/keys` | admin | The keys the caller manages, revoked ones included: `id`, `name`, `actor`, `access`, `kind` (`key` or `oauth`), `client_name`, `maintenance_report`, `all_catalogs`, `catalogs`, `catalog_access` (each catalog's level), `default_catalog`, `created_at`, `revoked_at`, `expires_at` (`null`: never), `self_issued`, `user` (`null` when unassigned). Never a secret or hash |
+| `GET /api/v1/keys?after=&limit=` | admin | One page of the keys the caller manages (see [Credential listings are paginated](#credential-listings-are-paginated)), as `{keys, next}`, revoked ones included: `id`, `name`, `actor`, `access`, `kind` (`key` or `oauth`), `client_name`, `maintenance_report`, `all_catalogs`, `catalogs`, `catalog_access` (each catalog's level), `default_catalog`, `created_at`, `revoked_at`, `expires_at` (`null`: never), `self_issued`, `user` (`null` when unassigned). Never a secret or hash |
 | `POST /api/v1/keys` | admin | Body `{name, user, access: "read"\|"write"\|"admin", all, catalogs, default_catalog, actor, maintenance_report, provisioner}` (`user` required; `actor` defaults to `name`). `access` is required unless `provisioner: true`; a provisioner needs an every-catalog admin and refuses any supplied access, all, catalogs, default or reporting option (409). The returned key includes `provisioner`. Answers `{key, secret}`. 400 for a bad `access`, 403 for `all` from a scoped caller, 404 for an unreached catalog or an unknown user, 409 for a bad or taken name, no catalogs, or `all` with `catalogs`, 422 for an unknown field or a missing `user` |
 | `PATCH /api/v1/keys/{id}` | admin | Body `{maintenance_report: bool}`. 409 for a revoked key, or for enabling reporting on an OAuth grant |
 | `PUT /api/v1/keys/{id}/user` | admin | Body `{user}`. Gives the key or OAuth grant (live or revoked) that user, or changes it; access is unchanged. Answers its view, and its next request runs as that user. 404 for an unmanaged key or an unknown user, 422 without `user` |
@@ -4462,7 +4462,7 @@ admin). Every change takes effect at once. A refusal under the
 |---|---|---|
 | `GET /api/v1/users` | admin | `?email=` (optional) answers only the user with that email, in any letter case: zero or one, in the same view; text that cannot be an address finds none, and an unknown parameter is 400. `{users}`, by name: `name`, `display_name`, `label` (what people are shown: the display name, else the email's local part, else "Unnamed user"), `created_at`, `credentials` (keys, grants and codes naming it, whoever manages them), `teams`, `email` (`null` when unset), `is_admin`, `has_password` (never the password or its hash) |
 | `POST /api/v1/users` | admin, every catalog, or a provisioner | Body `{name, display_name, email}` (`display_name` optional: trimmed, at most 80 characters, no control characters or line breaks; the personal team gets it too; `email` optional, `null` or absent leaves it unset). Creates the user and its personal team, and sets the email in the same transaction, so a refused address creates nothing; 201 with the user. 409 for an invalid or taken name, or `Another user has this email` for an address another user has (in any letter case): the same status and body whoever holds it, an admin included, and it names no account. 422 without `name`, for a refused `display_name` or for an address that is not one. The email needs no more than `PUT /api/v1/users/{name}/email` does |
-| `GET /api/v1/users/{name}` | admin | `{user, keys, codes, entitlements}`: the user, the keys, grants and codes naming it that the caller manages, and its entitlements (`[{catalog, access, created_at}]`, by catalog) |
+| `GET /api/v1/users/{name}?keys_after=&codes_after=&limit=&list=` | admin | `{user, keys, keys_next, codes, codes_next, entitlements}`: the user, one page of the keys and grants and one page of the codes naming it that the caller manages (each list has its own cursor; see [Credential listings are paginated](#credential-listings-are-paginated)), and its entitlements (`[{catalog, access, created_at}]`, by catalog; all of them) |
 | `PATCH /api/v1/users/{name}` | admin, every catalog | Body `{display_name}` (`deny_unknown_fields`; empty clears it). Answers the user. 422 (`limit: "display_name"`) for one over 80 characters or holding a control character or line break. The CLI is `user update` |
 | `DELETE /api/v1/users/{name}` | admin, every catalog | Deletes the user with its credentials, sessions and personal team (see "Deletion rules"); 204. Optional query `?unless_shared_member=true`: delete nothing and answer 409 while the user is a member, in any role, of any team other than its own personal team (suspended teams included); the check runs under the delete's own locks, so a membership committed concurrently is never removed silently. A client tells this 409 from the others by the `message`: it starts `the user is a member of shared team(s): ` and then the quoted team names, while every other deletion refusal starts `user "<name>" cannot be deleted`. It wins over every other refusal, the last-owner one included. Optional query `?unless_has_email=true`: delete nothing and answer 409 while the user has an email address; the message is `the user has an email address`, it names no address or other user, and the check runs under the user's row lock, which `PUT /api/v1/users/{name}/email` takes too, so an email set concurrently is never lost with the account. The shared-team refusal still comes first when both apply, and this one wins over the others. `false` or no parameter: unchanged. 400 for another query parameter or a non-boolean value. Otherwise 409 for a personal team that owns catalogs, the last owner of a shared team, or the last admin user |
 | `PUT /api/v1/users/{name}/admin` | admin, every catalog | Body `{admin: bool}`. Answers `{name, previous, admin}`. A change signs the user out of every console session (they sign in again with the new flag). 409 for clearing the last admin user (only the CLI may), 422 without `admin` |
@@ -4503,12 +4503,12 @@ does. Limits are in [Signing in and self-service](#signing-in-and-self-service).
 |---|---|---|
 | `GET /api/v1/me` | console session, or a key that belongs to a user | `{user, display_name, email, admin, has_password, teams, owned_teams, ceiling_access, session, password_sign_in, limits}`: `owned_teams` are the teams the user owns, sorted, its personal team included (whose audit log its console session can read); `ceiling_access` is the ceiling's highest level (`read` or `write`, `null` when it reaches no catalog; the ceiling itself is paged by `GET /api/v1/me/ceiling`), `session` says whether a console session asked, and `limits` is `{max_keys_per_user, max_key_lifetime_secs}` (`null` for no lifetime limit). 404 for a key without a user |
 | `GET /api/v1/me/ceiling` | console session, or a key that belongs to a user | `?prefix=&after=&limit=`: one page of the user's ceiling, `{ceiling: [{catalog, access}], next}`, by catalog name in byte order; `prefix` (trimmed, lowercased) keeps the names that start with it, and one no name can start with finds nothing; `next` is present when more follow (send it back as `after`); `limit` is 100 by default, at most 1000. Each page is one bounded read: no request reads the whole ceiling. 400 for a malformed `after`, 404 for a key without a user |
-| `GET /api/v1/me/keys` | console session | `{keys, ceiling}`: the user's keys, revoked and expired ones included, as `GET /api/v1/keys` shows them (with `catalog_access`, `expires_at`, `self_issued`), and the ceiling on the catalogs its live self-issued keys name (`{catalog: "read"\|"write"}`; a catalog left out is outside it) |
+| `GET /api/v1/me/keys?after=&limit=` | console session | `{keys, ceiling, next}`: one page of the user's keys (see [Credential listings are paginated](#credential-listings-are-paginated)), revoked and expired ones included, as `GET /api/v1/keys` shows them (with `catalog_access`, `expires_at`, `self_issued`), and the ceiling on the catalogs of this page's live self-issued keys (`{catalog: "read"\|"write"}`; a catalog left out is outside it, or is named by a key on another page) |
 | `POST /api/v1/me/keys` | console session | Body `{name, catalogs: [{catalog, access}], default_catalog, actor, expires_at}` (`actor` defaults to `name`; `expires_at` RFC 3339, and absent means the lifetime limit, or none). Answers `{key, secret}`, the secret once. 400 for no catalogs, a repeated catalog, an unknown level, or a malformed or past expiry; 409 for a bad or taken name or a default that is not one of `catalogs`; 422 above the ceiling (`admin` included), past the key limit or the lifetime limit (`limit` is `ceiling`, `max_keys_per_user` or `max_key_lifetime`), or for an unknown field such as `all`, `user` or `maintenance_report` |
 | `DELETE /api/v1/me` | console session | Deletes your own account ([Deleting your own account](#deleting-your-own-account)). Body `{password}`, `{passkey}` (the browser's answer to `POST /api/v1/me/passkeys/confirm/start`) or `{oidc_reauth: true}` (the provider re-authentication `POST /api/v1/me/identities/{provider}/reauth` and its callback finished for this session, single use, 5 minutes; its ID token needed an `auth_time` within 5 minutes of the callback), exactly one. 204, clearing the session cookie and any `okf_passkey` ceremony cookie, whichever proof was used. 400 for none or more than one; 403 for a key or token, a wrong password, a locked account, a passkey that does not verify, another session's ceremony or re-authentication, `"error": "ReauthStale"` when the provider's `auth_time` was missing or not fresh (the message tells the person to sign out of the provider, sign back in and try again), or a password, passkey or linked identity changed meanwhile (never 401, which the console reads as signed out); 401 once this session has ended; 404 for a passkey while passkeys are off, or a re-authentication while OIDC is off; 409 for a refusal of the deletion rules (the last admin user, a personal team owning a catalog, the only owner of a shared team); 410 for an expired or used passkey ceremony, or a provider re-authentication that was never finished, expired or was used |
 | `PATCH /api/v1/me/keys/{id}` | console session | Body `{name}`. Renames a live key; answers its view. 409 for a bad or taken name or a revoked key |
 | `DELETE /api/v1/me/keys/{id}` | console session | Revokes it (the row stays, revoked); answers its view. 409 if already revoked |
-| `GET /api/v1/me/grants` | console session | `{grants, ceiling}`: the user's OAuth grants, revoked ones included, as key views (`client_name`, `catalog_access`, `self_issued`, `revoked_at`, ...), and the ceiling on the catalogs its live self-issued grants name, as for `/me/keys` |
+| `GET /api/v1/me/grants?after=&limit=` | console session | `{grants, ceiling, next}`: one page of the user's OAuth grants (see [Credential listings are paginated](#credential-listings-are-paginated)), revoked ones included, as key views (`client_name`, `catalog_access`, `self_issued`, `revoked_at`, ...), and the ceiling on the catalogs of this page's live self-issued grants, as for `/me/keys` |
 | `DELETE /api/v1/me/grants/{id}` | console session | Revokes the grant and every token it holds; its client is refused from its next request. Answers its view; 409 if already revoked |
 | `PUT /api/v1/me/password` | console session | Body `{current_password, new_password, keep_sessions}` (`current_password` required while the user has a password). 204. 403 for a wrong current password, a locked account or a password changed meanwhile (never 401, which the console would read as signed out); 401 once this session has ended; 422 for the policy (`limit: "password"`). Signs the other sessions out unless `keep_sessions`, and queues the notice, in the same transaction |
 | `GET /api/v1/me/passkeys` | console session | `{passkeys}`, oldest first: `id` (unpadded base64url), `name`, `created_at`, `last_used_at` |
@@ -4830,6 +4830,43 @@ curl -s -H "Authorization: Bearer $OKF_MCP_KEY" \
 | `DELETE /api/v1/catalogs/{catalog}[?force=true]` | admin | Deletes the catalog with its documents, history, changesets and grants; answers `{name}` once the deletion has committed. The answer does not wait for the data to go: the request marks the catalog deleted and owes the store cleanup ([Store cleanup](#store-cleanup)), so its time does not grow with the catalog's documents and history. 409 while an open changeset holds unpublished changes, unless `force=true` |
 | `GET /api/v1/catalogs/{catalog}/export` | read | The same handler and 120 s timeout as `/catalogs/{name}/export` |
 | `POST /api/v1/catalogs/{catalog}/import[?replace=true&only_machinery=true&expect_generation=N]` | write | The same handler, body cap and upload deadline as `/catalogs/{name}/import` |
+
+#### Credential listings are paginated
+
+`GET /api/v1/keys`, `GET /api/v1/me/keys`, `GET /api/v1/me/grants` and the
+keys and codes of `GET /api/v1/users/{name}` page exactly as the catalog
+listings do (`after`, `limit` and `next`; see
+[Catalog listings are paginated](#catalog-listings-are-paginated)): `limit`
+is 100 when absent or 0 and at most 1000, `next` is set while more follow and
+absent on the last page, and a malformed `after` is a 400 naming `after`.
+Each page reads an index range (accounts migrations 0047 to 0049), never
+more rows than the page asks for plus those the caller may not manage.
+
+- **Order is unchanged.** Keys come by name, actor, creation time and id;
+  codes newest first, then id. The cursor holds the whole position of the
+  last row shown, so a page continues after it even when that row was
+  revoked, renamed or deleted since. Rows added or removed between pages are
+  never repeated and never skipped, except that a key renamed between pages
+  is shown, or missed, once, by the position it now has.
+- **Reach applies on every page.** A scoped admin sees on each page only the
+  keys and codes it manages, and a page is filled from the next rows until it
+  holds `limit` of them or the table ends, so a page is short only on the
+  last page.
+- **`GET /users/{name}`** has two lists, so it takes two cursors and one
+  `limit`: `keys_after` and `codes_after`, answered by `keys_next` and
+  `codes_next`. `list=keys` or `list=codes` reads one list only (the other
+  comes back empty with no cursor), so a client following one cursor does not
+  read the other; an unknown `list` is a 400 naming `list`. Entitlements are
+  not paged.
+- **`/me/keys` and `/me/grants`** give `ceiling` for the catalogs of the
+  page's live self-issued rows only; a client holding several pages merges
+  them. The console's My keys counts the keys it has loaded and says "At
+  least N" until the rest are loaded.
+- Not paged (out of scope): `GET /api/v1/oauth/codes` and `GET
+  /api/v1/unassigned`.
+
+The console shows Load more on API keys, My keys and My grants, and in a
+user's drawer for each of its keys and codes.
 
 #### Catalog listings are paginated
 

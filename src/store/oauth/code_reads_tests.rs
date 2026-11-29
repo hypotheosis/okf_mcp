@@ -79,6 +79,7 @@ async fn a_filtered_read_answers_what_listing_every_code_and_filtering_did() {
                 &CodeFilter {
                     user_name,
                     reaching,
+                    page: None,
                 },
             )
             .await
@@ -97,6 +98,7 @@ async fn a_filtered_read_answers_what_listing_every_code_and_filtering_did() {
         &CodeFilter {
             user_name: Some("alice"),
             reaching: Some(&reached),
+            page: None,
         },
     )
     .await
@@ -129,37 +131,38 @@ async fn a_code_by_id_is_found_unknown_ids_and_nul_ids_are_none() {
     assert!(nul.is_none());
 }
 
-/// The plan of `sql` with the given binds, sequential scans left on.
+/// The plan of `sql` with the given binds, sequential scans left on. A
+/// filtered read binds the user, the reach, a position and a limit.
 async fn plan_of(pool: &PgPool, sql: &'static str, user: Option<&str>) -> String {
     // `AssertSqlSafe`: the text is a constant of this module.
-    let explain = sqlx::AssertSqlSafe(format!("EXPLAIN {sql}"));
+    let explain = sqlx::AssertSqlSafe(format!("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) {sql}"));
     let query = sqlx::query_scalar::<_, String>(explain).bind(user);
     let rows = if sql == BY_ID_SQL {
         query.fetch_all(pool).await
     } else {
-        query.bind(None::<Vec<String>>).fetch_all(pool).await
+        query
+            .bind(None::<Vec<String>>)
+            .bind(DateTime::from_timestamp(END_OF_TIME, 0).unwrap())
+            .bind("")
+            .bind(Some(101_i64))
+            .fetch_all(pool)
+            .await
     };
     rows.unwrap().join("\n")
 }
 
 /// Issue #1080: with many codes of other users, one user's codes and one
-/// code by id are read through an index, not by scanning every code.
+/// code by id are read through an index, not by scanning every code. Issue
+/// #1081: and a page of them reads its rows from the index in the listing's
+/// order, in no more rows than the page, not all of the user's.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_per_user_and_by_id_reads_use_an_index_not_a_scan_of_every_code() {
-    // Arrange: 20,000 codes of one user, 3 of another.
+    // Arrange: 100,000 codes of one user (a table where reading a page of the
+    // codes by their ids beats scanning it), 3 of another.
     let db = with_catalogs().await;
-    let alice = seed_user(&db.pool, "alice", None).await;
+    seed_user(&db.pool, "alice", None).await;
     seed_user(&db.pool, "bob", None).await;
-    sqlx::query(
-        "INSERT INTO sign_in_codes (name, sha256, access, all_catalogs, actor, created_at, \
-                                    expires_at, user_id) \
-         SELECT 'bulk', decode(md5(n::text) || md5(n::text), 'hex'), 'read', true, 'a', now(), \
-                now() + interval '1 hour', (SELECT id FROM users WHERE name = 'bob') \
-         FROM generate_series(1, 20000) AS n",
-    )
-    .execute(&db.pool)
-    .await
-    .unwrap();
+    bulk(&db.pool, "bob", 100_000).await;
     let main = ["main".to_string()];
     for name in ["one", "two", "three"] {
         mint(&db.pool, name, "alice", Grants::Catalogs(&main)).await;
@@ -168,16 +171,17 @@ async fn the_per_user_and_by_id_reads_use_an_index_not_a_scan_of_every_code() {
         .execute(&db.pool)
         .await
         .unwrap();
-    let _ = alice;
 
     // Act
     let by_user = plan_of(&db.pool, FILTERED_BY_USER_SQL, Some("alice")).await;
+    let by_bob = plan_of(&db.pool, FILTERED_BY_USER_SQL, Some("bob")).await;
     let by_id = plan_of(&db.pool, BY_ID_SQL, Some("some-id")).await;
     let found = list_filtered(
         &db.pool,
         &CodeFilter {
             user_name: Some("alice"),
             reaching: None,
+            page: None,
         },
     )
     .await
@@ -185,8 +189,161 @@ async fn the_per_user_and_by_id_reads_use_an_index_not_a_scan_of_every_code() {
 
     // Assert
     assert_eq!(found.len(), 3);
-    assert!(by_user.contains("sign_in_codes_user_id"), "{by_user}");
+    assert!(by_user.contains("sign_in_codes_user_page"), "{by_user}");
     assert!(!by_user.contains("Seq Scan on sign_in_codes"), "{by_user}");
+    // A page of the 100,000 reads 101 index rows and stops.
+    assert!(by_bob.contains("sign_in_codes_user_page"), "{by_bob}");
+    assert!(!by_bob.contains("Seq Scan on sign_in_codes"), "{by_bob}");
+    let scan = by_bob
+        .lines()
+        .find(|line| line.contains("using sign_in_codes_user_page"))
+        .expect("the index scan");
+    assert!(scan.contains("rows=101 "), "{by_bob}");
     assert!(by_id.contains("sign_in_codes_pkey"), "{by_id}");
     assert!(!by_id.contains("Seq Scan on sign_in_codes"), "{by_id}");
+}
+
+/// Inserts `count` codes of `user` straight into the table, one second apart.
+async fn bulk(pool: &PgPool, user: &str, count: i32) {
+    sqlx::query(
+        "INSERT INTO sign_in_codes (name, sha256, access, all_catalogs, actor, created_at, \
+                                    expires_at, user_id) \
+         SELECT 'bulk', decode(md5($1 || n::text) || md5(n::text || $1), 'hex'), 'read', true, \
+                'a', timestamptz '2026-01-01 00:00:00+00' + n * interval '1 second', \
+                now() + interval '1 hour', (SELECT id FROM users WHERE name = $1) \
+         FROM generate_series(1, $2) AS n",
+    )
+    .bind(user)
+    .bind(count)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+/// Walks `filter` a page of `limit` at a time, as the routes do.
+async fn walk(pool: &PgPool, filter: &CodeFilter<'_>, limit: i64) -> Vec<SignInCodeRecord> {
+    let mut all = Vec::new();
+    let mut after: Option<CodeCursor> = None;
+    loop {
+        let page = list_filtered(
+            pool,
+            &CodeFilter {
+                page: Some(CodePage {
+                    after: after.as_ref(),
+                    limit,
+                }),
+                ..*filter
+            },
+        )
+        .await
+        .unwrap();
+        let more = page.len() as i64 == limit;
+        after = page.last().map(CodeCursor::of);
+        all.extend(page);
+        if !more {
+            return all;
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pages_walk_the_order_of_a_whole_read_with_no_gap_or_repeat_even_through_ties() {
+    // Arrange: codes of one user, many of them at one instant.
+    let db = with_catalogs().await;
+    seed_user(&db.pool, "alice", None).await;
+    seed_user(&db.pool, "bob", None).await;
+    bulk(&db.pool, "alice", 30).await;
+    bulk(&db.pool, "bob", 10).await;
+    sqlx::query("UPDATE sign_in_codes SET created_at = timestamptz '2026-02-01 00:00:00+00' WHERE (extract(epoch FROM created_at))::bigint % 3 = 0")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let filter = CodeFilter {
+        user_name: Some("alice"),
+        reaching: None,
+        page: None,
+    };
+    let whole = list_filtered(&db.pool, &filter).await.unwrap();
+    let everyone = list_filtered(&db.pool, &CodeFilter::default())
+        .await
+        .unwrap();
+
+    // Act and assert: every page size gives the whole read.
+    for limit in [1, 4, 30, 31, 100] {
+        assert_eq!(walk(&db.pool, &filter, limit).await, whole, "limit {limit}");
+        assert_eq!(
+            walk(&db.pool, &CodeFilter::default(), limit).await,
+            everyone,
+            "limit {limit}"
+        );
+    }
+    assert_eq!(whole.len(), 30);
+    assert_eq!(everyone.len(), 40);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_keeps_the_reach_filter() {
+    // Arrange: codes inside and beyond reach.
+    let db = with_catalogs().await;
+    seed_user(&db.pool, "alice", None).await;
+    let main = ["main".to_string()];
+    let both = ["main".to_string(), "other".to_string()];
+    for index in 0..5 {
+        mint(
+            &db.pool,
+            &format!("in-{index}"),
+            "alice",
+            Grants::Catalogs(&main),
+        )
+        .await;
+        mint(
+            &db.pool,
+            &format!("out-{index}"),
+            "alice",
+            Grants::Catalogs(&both),
+        )
+        .await;
+    }
+
+    // Act
+    let walked = walk(
+        &db.pool,
+        &CodeFilter {
+            user_name: Some("alice"),
+            reaching: Some(&main),
+            page: None,
+        },
+        2,
+    )
+    .await;
+
+    // Assert
+    assert_eq!(walked.len(), 5);
+    assert!(walked.iter().all(|code| code.name.starts_with("in-")));
+}
+
+#[test]
+fn a_cursor_round_trips_and_only_one_this_server_gave_parses() {
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use base64::Engine;
+    let cursor = CodeCursor(1_700_000_000_123_456, "id-1".to_string());
+    let text = cursor.encode();
+    assert_eq!(CodeCursor::parse(Some(&text)).unwrap(), Some(cursor));
+    assert_eq!(CodeCursor::parse(None).unwrap(), None);
+    assert_eq!(CodeCursor::parse(Some("")).unwrap(), None);
+    let encode = |json: &str| URL_SAFE_NO_PAD.encode(json);
+    for bad in [
+        "not a cursor".to_string(),
+        encode("[1]"),
+        encode("[ 1, \"a\" ]"),
+        encode("[1,\"a\\u0000\"]"),
+        encode("[9223372036854775807,\"a\"]"),
+        "A".repeat(5000),
+    ] {
+        let error = CodeCursor::parse(Some(&bad)).expect_err("a bad cursor");
+        assert!(
+            matches!(&error, OkfError::InvalidPath { path, .. } if path == "after"),
+            "{error:?}"
+        );
+    }
 }

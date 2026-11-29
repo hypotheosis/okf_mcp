@@ -72,7 +72,7 @@ pub async fn connect(url: &str, max_connections: u32) -> Result<PgPool, OkfError
 /// migrations). A build that fails part-way leaves the index behind,
 /// marked INVALID, and its migration unrecorded; `CREATE INDEX ... IF NOT
 /// EXISTS` on the retry would then keep the invalid index for good.
-const CONCURRENT_INDEXES: [&str; 9] = [
+const CONCURRENT_INDEXES: [&str; 12] = [
     "catalogs_member_reach",
     "catalogs_member_write",
     "catalogs_member_reach_bytes",
@@ -82,6 +82,9 @@ const CONCURRENT_INDEXES: [&str; 9] = [
     "teams_store",
     "catalogs_store",
     "audit_entries_key_assigned",
+    "api_keys_page",
+    "api_keys_user_page",
+    "sign_in_codes_user_page",
 ];
 
 /// The indexes the catalog migrations (`migrations/catalog/`) build

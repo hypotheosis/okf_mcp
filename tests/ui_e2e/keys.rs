@@ -1334,3 +1334,54 @@ async fn a_revoke_that_finishes_after_navigating_away_updates_the_list_shown() {
     })
     .await;
 }
+
+/// Issue #1081: the keys page reads a page of keys, shows Load more while
+/// more follow, and a click appends the rest once, with no key twice.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_keys_page_loads_more_keys_a_page_at_a_time() {
+    // `bulk-000` to `bulk-119` sort before `console-root`: the first page
+    // ends at `bulk-099`, the second holds the other twenty and the root key.
+    let server = server().await;
+    let root = server
+        .key("console-root", Access::Admin, &[], Some("main"))
+        .await;
+    sqlx::query(
+        "INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at, user_id) \
+         SELECT 'bulk-' || lpad(n::text, 3, '0'), \
+                decode(md5(n::text) || md5('x' || n::text), 'hex'), 'read', true, 'bulk', now(), \
+                (SELECT id FROM users WHERE name = $1) \
+         FROM generate_series(0, 119) AS n",
+    )
+    .bind(OWNER)
+    .execute(&server.db.pool)
+    .await
+    .expect("insert keys");
+    drive(server.base.clone(), move |ui| {
+        let count = || {
+            ui.eval(
+                "() => document.querySelectorAll('span[data-test^=key-bulk-]').length",
+                json!(null),
+            )
+        };
+        ui.login(&root);
+        ui.open("/keys");
+        ui.wait_visible("[data-test=key-bulk-000]");
+        ui.wait_visible("#keys-more");
+        assert_eq!(count(), json!(100), "one page drawn");
+        assert!(!ui.present("[data-test=key-bulk-100]"));
+        assert!(!ui.present("[data-test=key-console-root]"));
+
+        ui.click("#keys-more");
+        ui.wait_visible("[data-test=key-console-root]");
+        ui.wait_hidden("#keys-more");
+        assert_eq!(count(), json!(120), "the rest appended once");
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelectorAll('[data-test=key-bulk-099]').length",
+                json!(null)
+            ),
+            json!(1)
+        );
+    })
+    .await;
+}

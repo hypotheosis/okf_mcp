@@ -1040,3 +1040,50 @@ async fn a_user_delete_that_finishes_after_navigating_away_updates_the_list_show
     }
     assert!(users::find(&server.db.pool, "alice").await.is_err());
 }
+
+/// Issue #1081: a user's drawer lists its keys a page at a time, each list
+/// with its own Load more.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_users_drawer_loads_more_of_its_keys_a_page_at_a_time() {
+    let server = server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let alice = NewUser {
+        name: "alice",
+        display_name: &okf_mcp::labels::DisplayName::default(),
+    };
+    users::create(&server.db.pool, &alice, &AuditActor::cli(), Utc::now())
+        .await
+        .expect("create alice");
+    sqlx::query(
+        "INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at, user_id) \
+         SELECT 'k' || lpad(n::text, 3, '0'), \
+                decode(md5(n::text) || md5('x' || n::text), 'hex'), 'read', true, 'a', now(), \
+                (SELECT id FROM users WHERE name = 'alice') \
+         FROM generate_series(0, 104) AS n",
+    )
+    .execute(&server.db.pool)
+    .await
+    .expect("insert keys");
+    drive(server.base.clone(), move |ui| {
+        let items = || {
+            ui.eval(
+                "() => document.querySelectorAll('#user-keys li code').length",
+                serde_json::json!(null),
+            )
+        };
+        ui.login(&admin);
+        ui.open("/users");
+        ui.click("[data-test=user-alice]");
+        ui.wait_text("#user-keys", "k000");
+        ui.wait_visible("#user-keys-more");
+        assert_eq!(items(), serde_json::json!(100), "one page drawn");
+        // No codes: that list has nothing to load.
+        assert!(!ui.present("#user-codes-more:not([hidden])"));
+
+        ui.click("#user-keys-more");
+        ui.wait_text("#user-keys", "k104");
+        ui.wait_hidden("#user-keys-more");
+        assert_eq!(items(), serde_json::json!(105), "the rest appended once");
+    })
+    .await;
+}

@@ -164,6 +164,34 @@ export async function render(main, rest) {
         const { detail, personal, account, stale } = loaded;
         shown.last = { detail, personal, account };
         const { user, keys, codes } = detail;
+        // One of the user's lists (`keys` or `codes`): its first page, and a
+        // Load more for the pages after, each read with the list's own cursor
+        // (issue #1081). A page that arrives after the drawer was drawn again
+        // or closed is dropped; a write redraws the drawer from a first page.
+        const pagedItems = ({ list, rows, next, item }) => {
+            let cursor = next ?? null;
+            const seen = new Set(rows.map(row => row.id));
+            const ul = h('ul', { class: 'grant-list', id: `user-${list}` }, rows.length
+                ? rows.map(item) : h('li', { class: 'muted' }, 'None that this key manages.'));
+            const button = h('button', { type: 'button', id: `user-${list}-more`, class: 'secondary',
+                                         hidden: cursor === null }, 'Load more');
+            button.addEventListener('click', async () => {
+                // One continuation at a time: a second click would append it twice.
+                button.disabled = true;
+                try {
+                    const query = new URLSearchParams({ list, [`${list}_after`]: cursor });
+                    const page = await api.get(`/users/${enc(name)}?${query}`);
+                    if (read !== reads || !ticket.current()) return;
+                    const fresh = page[list].filter(row => !seen.has(row.id));
+                    for (const row of fresh) seen.add(row.id);
+                    ul.append(...fresh.map(item));
+                    cursor = page[`${list}_next`] ?? null;
+                } catch { /* toasted; the button stays for another try */ }
+                button.disabled = false;
+                button.hidden = cursor === null;
+            });
+            return h('div', {}, ul, button);
+        };
         const reason = deleteReason(personal);
         // The save of the display-name field below (a pending write like
         // the account actions, so a second click cannot send it twice).
@@ -228,14 +256,12 @@ export async function render(main, rest) {
                     h('dt', {}, 'Created'), h('dd', {}, when(user.created_at))),
                 accountSections({ detail, account, manager, refusal, changed }),
                 h('h3', {}, 'Keys and grants'),
-                h('ul', { class: 'grant-list', id: 'user-keys' }, keys.length
-                    ? keys.map(key => h('li', {}, h('code', {}, key.name), ` ${key.kind}, ${key.access}`,
-                        key.revoked_at ? [' ', pill('revoked', 'error')] : null))
-                    : h('li', { class: 'muted' }, 'None that this key manages.')),
+                pagedItems({ list: 'keys', rows: keys, next: detail.keys_next,
+                    item: key => h('li', {}, h('code', {}, key.name), ` ${key.kind}, ${key.access}`,
+                        key.revoked_at ? [' ', pill('revoked', 'error')] : null) }),
                 h('h3', {}, 'Sign-in codes'),
-                h('ul', { class: 'grant-list', id: 'user-codes' }, codes.length
-                    ? codes.map(code => h('li', {}, h('code', {}, code.name), ' ', pill(code.state)))
-                    : h('li', { class: 'muted' }, 'None that this key manages.')),
+                pagedItems({ list: 'codes', rows: codes, next: detail.codes_next,
+                    item: code => h('li', {}, h('code', {}, code.name), ' ', pill(code.state)) }),
                 h('section', { class: 'danger-zone' },
                     h('h3', {}, 'Delete'),
                     remove,

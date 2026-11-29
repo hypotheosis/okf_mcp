@@ -1026,3 +1026,82 @@ async fn an_older_list_read_that_answers_late_never_redraws_the_my_grants_table(
     })
     .await;
 }
+
+/// Issue #1081: My keys pages its keys, says how many it has counted while
+/// more follow, and counts them all once the rest are loaded.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn my_keys_loads_more_and_counts_what_it_has_loaded() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    settings::set(
+        &server.db.pool,
+        SettingKey::MaxKeysPerUser,
+        "200",
+        &AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .expect("raise the key limit");
+    for index in 0..105 {
+        alices_key(&server, &format!("k{index:03}")).await;
+    }
+    drive(console_base(&server), |ui| {
+        let count = || {
+            ui.eval(
+                "() => document.querySelectorAll('[data-test^=my-key-k]').length",
+                json!(null),
+            )
+        };
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.wait_text("[data-test=my-key-k000]", "k000");
+        ui.wait_visible("#my-keys-more");
+        assert_eq!(count(), json!(100), "one page drawn");
+        ui.wait_text("#my-keys-note", "At least 100 of 200 keys in use");
+
+        ui.click("#my-keys-more");
+        ui.wait_text("[data-test=my-key-k104]", "k104");
+        ui.wait_hidden("#my-keys-more");
+        assert_eq!(count(), json!(105), "the rest appended once");
+        ui.wait_text("#my-keys-note", "105 of 200 keys in use.");
+    })
+    .await;
+}
+
+/// Issue #1081: My grants pages its grants the same way.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn my_grants_loads_more_grants_a_page_at_a_time() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    // One grant makes the client; the rest are rows of that client.
+    alices_grant_for(&server, "Example Client", "g000").await;
+    sqlx::query(
+        "INSERT INTO api_keys \
+             (name, access, all_catalogs, actor, created_at, kind, client_id, user_id) \
+         SELECT 'g' || lpad(n::text, 3, '0'), 'read', false, 'Example Client', now(), 'oauth', \
+                g.client_id, g.user_id \
+         FROM api_keys g, generate_series(1, 104) AS n WHERE g.name = 'g000'",
+    )
+    .execute(&server.db.pool)
+    .await
+    .expect("insert grants");
+    drive(console_base(&server), |ui| {
+        let count = || {
+            ui.eval(
+                "() => document.querySelectorAll('[data-test^=my-grant-g]').length",
+                json!(null),
+            )
+        };
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.wait_text("[data-test=my-grant-g000]", "Example Client");
+        ui.wait_visible("#my-grants-more");
+        assert_eq!(count(), json!(100), "one page drawn");
+
+        ui.click("#my-grants-more");
+        ui.wait_visible("[data-test=my-grant-g104]");
+        ui.wait_hidden("#my-grants-more");
+        assert_eq!(count(), json!(105), "the rest appended once");
+    })
+    .await;
+}

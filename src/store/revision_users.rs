@@ -15,7 +15,7 @@
 //!   the key was assigned to its current user (it had none, or another)
 //!   stays null. A key with no such entry has had its user since before the
 //!   oldest audit entry kept, so its revisions from that entry on are
-//!   credited and older ones stay null (see [`Owner::not_before`]);
+//!   credited and older ones stay null (see `Owner::not_before`);
 //! * the revisions published from a console session, whose changeset names
 //!   `session:<user name>` ([`crate::auth::SESSION_KEY_PREFIX`]) instead of a
 //!   key row: the name is looked up in `users` (a name is unique, so it can

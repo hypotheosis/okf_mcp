@@ -1055,11 +1055,16 @@ mod tests {
         .execute(&db.pool)
         .await
         .unwrap();
-        // Then, at 0046, an OAuth grant whose actor is 12,800 incompressible
-        // characters, a revoked key whose name is as long, and an ordinary key.
+        // Then, at 0046, the legacy keys given to a user (so 0048's partial
+        // index holds them too), an OAuth grant whose actor is 12,800
+        // incompressible characters, a revoked key whose name is as long, and
+        // an ordinary key.
         MIGRATOR.run_to(46, &db.pool).await.unwrap();
         sqlx::raw_sql(
-            "INSERT INTO oauth_clients (client_id, kind, redirect_uris, metadata, created_at) \
+            "INSERT INTO users (name, created_at) VALUES ('legacy-owner', now());
+             UPDATE api_keys SET user_id = (SELECT id FROM users WHERE name = 'legacy-owner') \
+                 WHERE actor = 'legacy';
+             INSERT INTO oauth_clients (client_id, kind, redirect_uris, metadata, created_at) \
                  VALUES ('legacy-client', 'dcr', ARRAY['https://example.com/cb'], '{}', now());
              INSERT INTO api_keys (name, kind, client_id, access, all_catalogs, actor, created_at) \
                  SELECT 'legacy-grant', 'oauth', 'legacy-client', 'read', true, \
@@ -1085,25 +1090,34 @@ mod tests {
             .run(&db.pool)
             .await
             .expect("the migrations build the indexes");
-        let mut seen = Vec::new();
-        let mut after = None;
-        for _ in 0..10 {
-            let page = list_filtered(
-                &db.pool,
-                &KeyFilter {
-                    page: Some(KeyPage {
-                        after: after.as_ref(),
-                        limit: 1,
-                    }),
-                    ..Default::default()
-                },
-            )
-            .await
-            .unwrap();
-            let Some(last) = page.last() else { break };
-            after = Some(crate::store::keys::KeyCursor::of(last));
-            seen.push((last.id.clone(), last.name.len(), last.actor.len()));
-        }
+        let walk = |user_name: Option<&'static str>| {
+            let pool = db.pool.clone();
+            async move {
+                let mut seen = Vec::new();
+                let mut after = None;
+                for _ in 0..10 {
+                    let page = list_filtered(
+                        &pool,
+                        &KeyFilter {
+                            user_name,
+                            page: Some(KeyPage {
+                                after: after.as_ref(),
+                                limit: 1,
+                            }),
+                            ..Default::default()
+                        },
+                    )
+                    .await
+                    .unwrap();
+                    let Some(last) = page.last() else { break };
+                    after = Some(crate::store::keys::KeyCursor::of(last));
+                    seen.push((last.id.clone(), last.name.len(), last.actor.len()));
+                }
+                seen
+            }
+        };
+        let seen = walk(None).await;
+        let owners = walk(Some("legacy-owner")).await;
 
         // Assert: every row, once; the cursors of the long rows were followed.
         let ids: std::collections::BTreeSet<String> =
@@ -1132,6 +1146,10 @@ mod tests {
             seen.iter().any(|(id, ..)| id.len() == 2_600),
             "the legacy ids are the rows' own"
         );
+        // The user's listing (0048's index) walks both legacy keys, once each.
+        assert_eq!(owners.len(), 2, "{owners:?}");
+        assert_ne!(owners[0].0, owners[1].0);
+        assert!(owners.iter().all(|(id, ..)| id.len() == 2_600));
     }
 
     #[tokio::test(flavor = "multi_thread")]

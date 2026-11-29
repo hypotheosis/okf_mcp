@@ -2520,7 +2520,7 @@ mod tests {
         assert_eq!(listed_off, StatusCode::OK);
         assert_eq!(
             listing_off["catalogs"][0]["maintenance"], "off",
-            "polled at once"
+            "visible at once"
         );
         assert_eq!(refused.status, StatusCode::FORBIDDEN);
         assert_eq!(refused.json()["error"], "Forbidden");

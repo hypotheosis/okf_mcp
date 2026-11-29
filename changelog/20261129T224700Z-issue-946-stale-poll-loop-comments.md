@@ -4,7 +4,8 @@
 
 Milestone 18 removed the poll loop (`src/app.rs` says so), but some comments
 still named it as the thing that prunes OAuth rows or that makes a write visible
-to the caches. Comment-only change; no code differs.
+to the caches. Comments only, plus two assertion message strings (`"visible at once"` in
+`src/http/api/catalogs.rs` and `labels_tests.rs`); no behaviour differs.
 
 ## Change
 
@@ -33,4 +34,6 @@ The claims audit found more comments in the same class, also reworded:
 `src/cli/admin.rs` (settings writes reach a running server through the change
 feed), `src/mcp/maintenance/work.rs` and `src/http/api/me.rs` (the test helpers
 apply the change messages), and the "polled at once" remarks in
-`src/http/api/catalogs.rs` and `src/http/api/labels_tests.rs`.
+`src/http/api/catalogs.rs` and `src/http/api/labels_tests.rs`, and the same in `src/http/api/people.rs`
+(two test comments), `labels_tests.rs` (the `put` helper doc) and `catalogs.rs`
+(an assertion message).

@@ -15,7 +15,7 @@ async fn post(test: &TestApp, root: &str, uri: &str, body: Value) -> (StatusCode
     send(test, "POST", uri, Some(root), Some(body)).await
 }
 
-/// PUTs `body` as `root`, polling happens in the handler.
+/// PUTs `body` as `root`; the handler applies the write's own change messages.
 async fn put(test: &TestApp, root: &str, uri: &str, body: Value) {
     let (status, answer) = send(test, "PUT", uri, Some(root), Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{uri}: {answer}");

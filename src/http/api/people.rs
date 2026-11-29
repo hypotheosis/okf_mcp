@@ -699,16 +699,22 @@ async fn user_detail(
     .map(KeyView::from)
     .collect();
     let now = app.clock().now();
-    let codes = codes::list(app.accounts().executor())
-        .await?
-        .into_iter()
-        .filter(|code| {
-            !principal.provisioner
-                && named(code.user.as_deref())
-                && manages_grants(&principal, code.all_catalogs, &code.catalogs)
-        })
-        .map(|code| SignInCodeView::new(code, now))
-        .collect();
+    let codes = codes::list_filtered(
+        app.accounts().executor(),
+        &codes::CodeFilter {
+            user_name: Some(&name),
+            reaching: reaching.as_deref(),
+        },
+    )
+    .await?
+    .into_iter()
+    .filter(|code| {
+        !principal.provisioner
+            && named(code.user.as_deref())
+            && manages_grants(&principal, code.all_catalogs, &code.catalogs)
+    })
+    .map(|code| SignInCodeView::new(code, now))
+    .collect();
     Ok(Json(UserDetail {
         user: user.into(),
         keys,
@@ -3184,6 +3190,75 @@ mod tests {
         assert_eq!(names(&everything, "codes"), ["code-main", "code-other"]);
         // The fixture user's own keys never show under alice.
         assert!(!names(&everything, "keys").contains(&"admin".to_string()));
+    }
+
+    /// Issue #1080: a user's detail reads that user's codes only, and a code
+    /// of another user, of no user, or beyond the caller's reach never shows.
+    #[tokio::test]
+    async fn a_users_detail_lists_only_that_users_codes_inside_the_callers_reach() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        user(&test, &root, "alice").await;
+        user(&test, &root, "bob").await;
+        let both = ["main".to_string(), "other".to_string()];
+        let main = ["main".to_string()];
+        for (name, owner, grants) in [
+            ("a-main", "alice", Grants::Catalogs(&main)),
+            ("a-all", "alice", Grants::All),
+            ("a-wider", "alice", Grants::Catalogs(&both)),
+            ("b-main", "bob", Grants::Catalogs(&main)),
+        ] {
+            codes::create(
+                test.app.accounts().executor(),
+                &NewSignInCode {
+                    name,
+                    access: Access::Read,
+                    grants,
+                    default_catalog: None,
+                    actor: "",
+                    expires_at: Utc::now() + TimeDelta::hours(1),
+                    user: owner,
+                },
+                &crate::store::audit::AuditActor::cli(),
+                Utc::now(),
+            )
+            .await
+            .expect("mint a code");
+        }
+        let names = |detail: &serde_json::Value| -> Vec<String> {
+            let mut names: Vec<String> = detail["codes"]
+                .as_array()
+                .expect("a list")
+                .iter()
+                .filter_map(|row| row["name"].as_str().map(str::to_string))
+                .collect();
+            names.sort();
+            names
+        };
+
+        let (_, scoped) = send(&test, "GET", "/api/v1/users/alice", Some(&keys.admin), None).await;
+        let (_, stranger) = send(
+            &test,
+            "GET",
+            "/api/v1/users/alice",
+            Some(&keys.stranger),
+            None,
+        )
+        .await;
+        let (_, everything) = send(&test, "GET", "/api/v1/users/alice", Some(&root), None).await;
+        let (_, bob) = send(&test, "GET", "/api/v1/users/bob", Some(&root), None).await;
+
+        assert_eq!(names(&scoped), ["a-main"]);
+        assert!(names(&stranger).is_empty(), "{stranger}");
+        assert_eq!(names(&everything), ["a-all", "a-main", "a-wider"]);
+        assert_eq!(names(&bob), ["b-main"]);
+        let first = &everything["codes"][0];
+        assert_eq!(first["user"], "alice");
+        assert!(
+            first["id"].is_string() && first["state"] == "live",
+            "{first}"
+        );
     }
 
     #[tokio::test]

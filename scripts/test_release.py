@@ -113,6 +113,11 @@ class Releases(unittest.TestCase):
             stub = self.repo / "scripts" / name
             stub.write_text('#!/bin/sh\n[ "$1" = run ] && shift\nexec "$@"\n')
             stub.chmod(0o755)
+        # `just lint` parses the console's JavaScript (scripts/check-js.sh, #1057); the fixture
+        # has none, so a stub stands in for it.
+        check_js = self.repo / "scripts/check-js.sh"
+        check_js.write_text("#!/bin/sh\nexit 0\n")
+        check_js.chmod(0o755)
         (self.repo / "src").mkdir()
         (self.repo / "src/lib.rs").write_text("pub fn example() {}\n")
         (self.repo / "changelog").mkdir()

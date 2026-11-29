@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2875,
+  "next_claim_seq": 2887,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "9847506ec39953a94fb0df41956d1dd82620745589a82373e240e706dab485eb"
+    "mac": "fe5dabc9c50e00900c177a4f0906e2916e485f036d9db2059758111a5a241c0d"
   },
-  "next_evidence_seq": 4983,
+  "next_evidence_seq": 5003,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "593bb18c9b6b82203c704c415bc4f678ee2324eb03d9fad33f52107482426a27"
+    "mac": "12bfb9eaedcd41f520a2e23b4352400b813cbcca9c0083ae22a9c67fd8a0ce35"
   },
   "claims": [
     {
@@ -133409,6 +133409,28 @@
             "by": "server",
             "mac": "9be9cb8154a379aed8be706d573281ddc4022dc033f4439b96375811ebc9833e"
           }
+        },
+        {
+          "id": "EVD-4994",
+          "kind": "inspection",
+          "locator": "tools/agentic/README.md:10 at 1762a915",
+          "summary": "The diff edits only the `lint` entry in the gate.sh row; the #948 abandoned-process exception text is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/README.md",
+              "lines": {
+                "start": 10,
+                "end": 10
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:11:31.482031920Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5e24e9999b3c6bc4b3ccaef76e59a7d7d21ddad0df059db2a83b0454c2160ea"
+          }
         }
       ],
       "verdicts": [
@@ -133450,13 +133472,26 @@
             "by": "server",
             "mac": "343b2ce091319c5ce63c7ba7a0a6a397cf2efe0bf2a3ef442a13c00fac100c7b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: exception text intact.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4994"
+          ],
+          "recorded_at": "2026-11-29T04:11:36.233538099Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3b58d1cb735ec503d6a9100aa31c5a275cce5e5b6e7f8eb658c5b60b47272be"
+          }
         }
       ],
       "created_at": "2026-11-25T05:36:00.054387141Z",
-      "updated_at": "2026-11-28T03:40:05.354637389Z",
+      "updated_at": "2026-11-29T04:11:36.233538099Z",
       "seal": {
         "by": "server",
-        "mac": "6501162a20d8aa108530b74542ba2e5e2f7735c0208520725ce683aca10f2547"
+        "mac": "81643495b2657501ef54b678500477b296eca6439e59a5569ff17d6b7ff48742"
       }
     },
     {
@@ -183410,6 +183445,28 @@
             "by": "server",
             "mac": "c3372779891512eb23baa47163af8870b1dd9c366003dc1b5d71de7d605e10d4"
           }
+        },
+        {
+          "id": "EVD-4996",
+          "kind": "test",
+          "locator": "python3 scripts/test_release.py (Ran 35 tests, OK); justfile:13-16",
+          "summary": "The lint recipe's new first command is scripts/check-js.sh, not a cargo subcommand; the fixture stubs it, so the cargo subcommand coverage is unchanged and the suite passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "justfile",
+              "lines": {
+                "start": 12,
+                "end": 16
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:11:31.835531912Z",
+          "seal": {
+            "by": "server",
+            "mac": "95e393e14f6fbb228d58a37398421fba11f404b0d29c495465237069f9cefeae"
+          }
         }
       ],
       "verdicts": [
@@ -183425,13 +183482,26 @@
             "by": "server",
             "mac": "0749e8da03529cab1ea4804d9daa8f7cd595e7d0ddcfcfce714f0b48c50a428f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: still holds with the check-js stub.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4996"
+          ],
+          "recorded_at": "2026-11-29T04:11:36.572183405Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f8e80ea0ea04d6e4443adc681601bc800a01871ea7e7c9553b924e8f50c5f8a"
+          }
         }
       ],
       "created_at": "2026-11-27T02:10:02.093877578Z",
-      "updated_at": "2026-11-27T02:10:45.562388004Z",
+      "updated_at": "2026-11-29T04:11:36.572183405Z",
       "seal": {
         "by": "server",
-        "mac": "cd7626dd11afb6d65d211c99d0573b604ba4cfb1449615122a21f1e2a9d126a7"
+        "mac": "daecb5f1d3486bd095dbf7f04ca761430fd4b6eb7f224e695023468b5969f306"
       }
     },
     {
@@ -238174,6 +238244,28 @@
             "by": "server",
             "mac": "30b820df6b5be2e81a83a246f71540cba829f34723bd2c10d31cf54f578f23e4"
           }
+        },
+        {
+          "id": "EVD-4995",
+          "kind": "inspection",
+          "locator": "tools/agentic/brief-common.md:32-40 at 1762a915",
+          "summary": "The diff only inserts the lint bullet at line 37; the build-release input list and exclusions are unchanged and still match.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 32,
+                "end": 40
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:11:31.646390222Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae405eab8cd96dc80cc1aa72358bbe9e2199289e17a7f2ce66cce2c93351d4ee"
+          }
         }
       ],
       "verdicts": [
@@ -238202,13 +238294,26 @@
             "by": "server",
             "mac": "aaa283eb3f80709f0a3d1c83d6e584f6b43a2bae916dcd40910eb1be39cec25f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: build-release rule text unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4995"
+          ],
+          "recorded_at": "2026-11-29T04:11:36.390403868Z",
+          "seal": {
+            "by": "server",
+            "mac": "2648f387fef6f94763cd4fb50cb82cfa6665643e1430fd1279f070031e97d2a3"
+          }
         }
       ],
       "created_at": "2026-11-28T18:56:10.907017703Z",
-      "updated_at": "2026-11-28T18:58:33.186415096Z",
+      "updated_at": "2026-11-29T04:11:36.390403868Z",
       "seal": {
         "by": "server",
-        "mac": "fef44580e40610f452ac6a71fd6e3b94370972b0ebea474ebca83d2773343888"
+        "mac": "2ff0277aa82a4193604a3913516cd45f5d9af3aa4ce9040c53635c40e571aa0a"
       }
     },
     {
@@ -251007,6 +251112,949 @@
       "seal": {
         "by": "server",
         "mac": "2d5fcb317550f908a0624bc9b8530a4e7d2476cf3c93b3a720f44e52d45ea870"
+      }
+    },
+    {
+      "id": "CLM-2875",
+      "statement": "Issue #1057 is delivered: the fast lint gate syntax-checks the embedded console JS so a broken string fails before test-ui.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "demonstration",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1057",
+      "derived_from": [],
+      "artifacts": [
+        "scripts/check-js.sh",
+        "justfile"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4993",
+          "kind": "analysis",
+          "locator": "children of CLM-2875",
+          "summary": "Children cover recursion, all embedded trees, module parsing, failure naming file and message, missing node failing, wiring into lint, speed, tests and docs.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:11:00.646349810Z",
+          "seal": {
+            "by": "server",
+            "mac": "549ccafbf7ec19ebfd75acc3b6ce8e0be60177380276fc00606658cdc35dd45a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All ten children supported; the gate runs in just lint and fails on a broken string.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4993"
+          ],
+          "recorded_at": "2026-11-29T04:11:03.740659423Z",
+          "seal": {
+            "by": "server",
+            "mac": "3be451ad69d9488440fa95cfe5039c4b3490a2d70280b35be733bedd21cc0181"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:11:03.740659423Z",
+      "seal": {
+        "by": "server",
+        "mac": "60a6d874630591f7d990ba0a3a2ce5a962935655a2df762c44e35ea6bc4b5f7e"
+      }
+    },
+    {
+      "id": "CLM-2876",
+      "statement": "scripts/check-js.sh parses every .js file under src/http/ui/ and src/http/read/ recursively (72 files, including js/core, js/pages, js/components, js/signin and vendor).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "demonstration",
+      "source": "PR body: \"parses every `.js` file under `src/http/ui/` and `src/http/read/` ... recursively\"; \"72 files\"",
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "scripts/check-js.sh"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4983",
+          "kind": "demonstration",
+          "locator": "scripts/check-js.sh (run at 1762a915): \"check-js: 72 files parse\"; find src/http/ui src/http/read -name '*.js' | wc -l = 72",
+          "summary": "Ran the script on head; it parsed 72 files, equal to the find count; find recurses (ui/js has components, core, pages, signin subdirs; vendor holds only a css file).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/check-js.sh",
+              "lines": {
+                "start": 20,
+                "end": 40
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:10:41.569808693Z",
+          "seal": {
+            "by": "server",
+            "mac": "6de7041d4bef1d04d1fcd1156b333dbba3c808893ea67e9b241fcb26d2a0365b"
+          }
+        },
+        {
+          "id": "EVD-4997",
+          "kind": "demonstration",
+          "locator": "scripts/check-js.sh (no args) at 7a03668d; find src/http/ui src/http/read -type f -name '*.js' | wc -l",
+          "summary": "Re-ran on head after the discovery rewrite: \"check-js: 72 files parse\", rc=0, 0.97s. Discovery still uses find -type f -name '*.js' recursively over both default dirs (lines 25-34); the count matches the earlier 72.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/check-js.sh",
+              "lines": {
+                "start": 25,
+                "end": 34
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:27.473045789Z",
+          "seal": {
+            "by": "server",
+            "mac": "567faed03ef2db4b8d99f91389c4f238dd935be2cb466262a0d5b04ff5a94db9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Run on head parsed 72 files, equal to the recursive find count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4983"
+          ],
+          "recorded_at": "2026-11-29T04:10:59.084413926Z",
+          "seal": {
+            "by": "server",
+            "mac": "541f8095a30332734831b4c905e7ecd7c4ab7766e2bdb98ea706c0002d6f31dc"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 7a03668d: still 72 files parsed via recursive find after the discovery rewrite.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4997"
+          ],
+          "recorded_at": "2026-11-29T04:16:37.152433829Z",
+          "seal": {
+            "by": "server",
+            "mac": "75965607b67fe8adcbea03e7bfa48e84a4a7fdba60d3353cb5ee08993489f58f"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:16:37.152433829Z",
+      "seal": {
+        "by": "server",
+        "mac": "6c70eeb5f550f8ed73c3e9dba4813d122d252f4ff80ab2ad1efa00a334310ba2"
+      }
+    },
+    {
+      "id": "CLM-2877",
+      "statement": "src/http/ui and src/http/read are the only trees build.rs embeds, and no other shipped JS exists (the only script tags in the two index.html files are src= references to files inside those trees).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"(the two trees build.rs embeds)\"",
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "build.rs",
+        "scripts/check-js.sh"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4984",
+          "kind": "inspection",
+          "locator": "build.rs:14-31; grep '<script' src/http/ui/index.html src/http/read/index.html",
+          "summary": "build.rs calls embed() for exactly src/http/ui and src/http/read. File extensions under them: 72 js, no .mjs/.cjs. The only script tags are src= references (ui/js/main.js, read/js/theme.js, names.js, main.js); no inline script bodies. git ls-files shows other .mjs only under tests/ (not shipped).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "build.rs",
+              "lines": {
+                "start": 14,
+                "end": 31
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:10:41.735427518Z",
+          "seal": {
+            "by": "server",
+            "mac": "3701af7734571cb4bd7c08acbbfc0f5263dd6e7858fdd8996806a7e27fb704a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "build.rs embeds exactly the two trees; no inline scripts or other JS extensions are shipped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4984"
+          ],
+          "recorded_at": "2026-11-29T04:10:59.238677685Z",
+          "seal": {
+            "by": "server",
+            "mac": "b56e2a4d637dce0bb8cdb46f9ba0b964680f93a12a26fc88b05df69b1eee7d66"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:10:59.238677685Z",
+      "seal": {
+        "by": "server",
+        "mac": "dffdcc84b9b6970722f88d6f405f9ef25cb83ce2246063d1294005ec8a6b21d0"
+      }
+    },
+    {
+      "id": "CLM-2878",
+      "statement": "Files are parsed as ES modules: a file with import/export passes, and a classic script (sw.js, theme.js, names.js) also passes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"as an ES module via `node --input-type=module --check`\"",
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "scripts/check-js.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4985",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh check_js -> test_check_js_passes_modules_in_subdirectories (ok); scripts/check-js.sh on all 72 files incl. sw.js, theme.js, names.js",
+          "summary": "Test writes a file with import and export in a subdirectory and the script exits 0 (\"1 files parse\"). I also ran it on a scratch copy with import/export under js/core: rc=0. The real tree, with the classic scripts, parses (72 files, rc=0).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1924,
+                "end": 1930
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:10:41.900523100Z",
+          "seal": {
+            "by": "server",
+            "mac": "a009ced6c56d0245c262f65e99ee9ac5730ea06b3fbb20c99a4151aabd148d17"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test and my own scratch run show import/export files pass; the real tree incl. classic scripts passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4985"
+          ],
+          "recorded_at": "2026-11-29T04:10:59.393379194Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e6cb423aada8a8154b42795140a99eedaa9cd7f53538f5f7c1cf65a5fba8423"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:10:59.393379194Z",
+      "seal": {
+        "by": "server",
+        "mac": "8624d2e201196507241a2238e63b9714d24872bfcbd86a865a2bb8bc16b321be"
+      }
+    },
+    {
+      "id": "CLM-2879",
+      "statement": "A file with a broken string makes check-js.sh exit 1 and print the file's path and node's SyntaxError message; it tries every file before exiting.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"On error it prints the file name and node's message, tries every file, and exits 1.\"",
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "scripts/check-js.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4986",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh check_js -> test_check_js_names_the_file_with_a_broken_string (ok); scratch copy with export const x = 'it's'; run",
+          "summary": "Scratch run printed \"check-js: syntax error in <path>/js/core/bad.js\", the line with caret and \"SyntaxError: Unexpected identifier 's'\", rc=1. Test asserts rc 1, the file path, \"SyntaxError\", and that the passing ok.js is not named. The loop sets status=1 and continues over all files (lines 31-38); no test has two broken files, but the code does not break out of the loop.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/check-js.sh",
+              "lines": {
+                "start": 29,
+                "end": 40
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:10:42.063846817Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea2537a7c6a9717789bcf4cecc710fbe85da2ca3bbcca95e4e24ce8a7c7bb770"
+          }
+        },
+        {
+          "id": "EVD-4998",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh check_js -> test_check_js_tries_every_file_when_several_are_broken; scripts/check-js.sh /tmp scratch bad/ (two broken files)",
+          "summary": "Scratch dir with two broken files (b.js, c.js): output had \"check-js: syntax error in <path>\" for both with node's caret and \"SyntaxError: Invalid or unexpected token\", rc=1. The new test (broken one.js and two.js, ok.js between) asserts rc 1 and both file names, closing the earlier gap that no test had several broken files. 6 passed, 0 failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1969,
+                "end": 1977
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:27.630894181Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e4a8e8fc71beefd6c8ce91d87ec095e19b69f0c86b6e07c35a2abcc6c8b1b6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Broken-string file fails with path and SyntaxError message; the loop continues after a failure.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4986"
+          ],
+          "recorded_at": "2026-11-29T04:10:59.547226451Z",
+          "seal": {
+            "by": "server",
+            "mac": "fbb8ffa6b4022ff96914fc7bb753ea8827c94c453c1df0ad58d8c3cd975693f4"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 7a03668d: broken files give path plus SyntaxError and rc 1; a scratch run with two broken files and the new test show every file is tried.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4998"
+          ],
+          "recorded_at": "2026-11-29T04:16:37.309614159Z",
+          "seal": {
+            "by": "server",
+            "mac": "d80f5aa77f224ed765ea829b3f956e8c0ae5b0c9272f30a1eb70421fe491153e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:16:37.309614159Z",
+      "seal": {
+        "by": "server",
+        "mac": "9203ff363f5ce7288331aa1c4a40dee8d33dc953ff31ac0f91bf70baa9395469"
+      }
+    },
+    {
+      "id": "CLM-2880",
+      "statement": "A missing node makes check-js.sh fail (exit 1) with a message, while just test-worker still skips without node.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"A missing node fails the step; `just test-worker` still skips.\"",
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "scripts/check-js.sh",
+        "justfile"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4987",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh check_js -> test_check_js_fails_when_node_is_missing (ok); env -i PATH=/nonexistent bash scripts/check-js.sh; justfile:42-47",
+          "summary": "With node off PATH the script prints \"node is not installed; lint parses the console's JavaScript with it\" and exits 1 (test asserts rc 1 and the message; I reproduced with an empty PATH). just test-worker prints \"skipped, node is not installed\" and exits 0 (justfile:45-47, unchanged).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/check-js.sh",
+              "lines": {
+                "start": 19,
+                "end": 22
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:10:42.227415095Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef0ef11eac92b268d3837f5f518a990cbcc330b75c43e096697605b5f17f47d7"
+          }
+        },
+        {
+          "id": "EVD-5002",
+          "kind": "inspection",
+          "locator": "scripts/check-js.sh:20-23; test_check_js_fails_when_node_is_missing (ok at 7a03668d)",
+          "summary": "The node check is unchanged by 7a03668d (only moved down 1 line); the node-missing test still passes with the PATH stub (find, sort, sed, head, dirname linked) and asserts rc 1 and \"node is not installed\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/check-js.sh",
+              "lines": {
+                "start": 20,
+                "end": 23
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:28.263179270Z",
+          "seal": {
+            "by": "server",
+            "mac": "a122518e5e11bed39231c64892cefd4a66281871a3e4411be7ee4732d86b694e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Missing node exits 1 with a message; test-worker's skip is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4987"
+          ],
+          "recorded_at": "2026-11-29T04:10:59.700787157Z",
+          "seal": {
+            "by": "server",
+            "mac": "662b3352c695250c99a72d9c55f6fea4d8f854f07f4b58b210afebd8900e7418"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited because its anchor moved with 7a03668d: node check unchanged and its test still passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5002"
+          ],
+          "recorded_at": "2026-11-29T04:16:37.769250873Z",
+          "seal": {
+            "by": "server",
+            "mac": "a41a510e58b643a3760ae1000cc0ed689c6243d3e78ca1883d32bba6e537f054"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:16:37.769250873Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b5b607f2e49b465ca8b707f710bbd50a29b97373d8e45cbee64a4a29fedd662"
+      }
+    },
+    {
+      "id": "CLM-2881",
+      "statement": "The justfile lint recipe runs scripts/check-js.sh first, and tools/agentic/gate.sh lint and release.py's checks both run `just lint`.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"The justfile `lint` recipe runs it first, so `tools/agentic/gate.sh lint` and any other `just lint` path run it.\"",
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "justfile",
+        "tools/agentic/gate.sh",
+        "scripts/release.py"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4988",
+          "kind": "inspection",
+          "locator": "justfile:13-16; tools/agentic/gate.sh:73; scripts/release.py:61-62",
+          "summary": "The lint recipe's first command is scripts/check-js.sh; gate.sh lint runs `just lint`; release.py checks() runs `just lint`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "justfile",
+              "lines": {
+                "start": 12,
+                "end": 16
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:10:42.391717405Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1f95673833b011e0d13c32eaba65afed93831297b94b9e1e431b8b2c1a97ff0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Wiring read in justfile, gate.sh, release.py.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4988"
+          ],
+          "recorded_at": "2026-11-29T04:10:59.853983752Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee0ec6f962881832ccaabd9d14829e06a3844ce49f483da0d3ac032827abc3ab"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:10:59.853983752Z",
+      "seal": {
+        "by": "server",
+        "mac": "b93d986988b99bf26e62fd66fd8547b4409b014eaab3cbefb11d370b54719b68"
+      }
+    },
+    {
+      "id": "CLM-2882",
+      "statement": "The check takes about one second for the 72 files.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body: \"The check takes about one second for the 72 files.\"",
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "scripts/check-js.sh"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4989",
+          "kind": "demonstration",
+          "locator": "time scripts/check-js.sh",
+          "summary": "real 0.926 s, user 0.694 s for 72 files, on this machine.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:10:42.550900669Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f769887d58cb8634af7f96586080ec953052421277b0188bcf21320e25de1e9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Measured 0.93 s wall.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4989"
+          ],
+          "recorded_at": "2026-11-29T04:11:00.008143590Z",
+          "seal": {
+            "by": "server",
+            "mac": "a45228690c32e3b7032bea46b289a116fb3d5865e5d9a445a14d9e540a34d5ed"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:11:00.008143590Z",
+      "seal": {
+        "by": "server",
+        "mac": "9238cce7fcedba6c17e87485ae61e4c6d37696c5f0a64519caf0570ca7728b5a"
+      }
+    },
+    {
+      "id": "CLM-2883",
+      "statement": "tools/agentic/tests/run.sh has six check_js tests (modules in subdirectories, broken string names the file, missing node, tree with no js, a directory that cannot be listed, several broken files) and they pass; scripts/test_release.py stubs check-js.sh in its fixture and still passes.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Four tests in `tools/agentic/tests/run.sh`; `scripts/test_release.py` stubs the script in its fixture.\"",
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh",
+        "scripts/test_release.py"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4990",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh check_js; python3 scripts/test_release.py",
+          "summary": "check_js: \"4 passed, 0 failed\" (the four named tests). test_release.py: \"Ran 35 tests ... OK\"; the diff adds the check-js.sh stub in its fixture setup.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1921,
+                "end": 1958
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:10:42.723095744Z",
+          "seal": {
+            "by": "server",
+            "mac": "d890ba5c48f3a0fba71339263503858ee4628ef002dfe5476fd29e028e1706a1"
+          }
+        },
+        {
+          "id": "EVD-4999",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh check_js; python3 scripts/test_release.py (at 7a03668d)",
+          "summary": "check_js printed \"6 passed, 0 failed\": passes_modules_in_subdirectories, names_the_file_with_a_broken_string, fails_when_node_is_missing, fails_on_a_tree_with_no_js, fails_when_a_directory_cannot_be_listed, tries_every_file_when_several_are_broken. test_release.py: \"Ran 35 tests ... OK\". The updated statement (six) matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1921,
+                "end": 1977
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:27.788572842Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee75afddba642fe01e00f0df9b2241a8c373193c8deb7ec91b81152ad8631481"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "4 check_js tests pass; test_release.py 35 OK.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4990"
+          ],
+          "recorded_at": "2026-11-29T04:11:00.162756169Z",
+          "seal": {
+            "by": "server",
+            "mac": "74ecb3f726b479e74a1ee94d38ead10fba8a804b9d569578751c571317b21395"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Statement updated from four to six tests; six check_js tests pass and test_release.py runs 35 OK on 7a03668d.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4999"
+          ],
+          "recorded_at": "2026-11-29T04:16:37.467128630Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ec5ba2cee62e56e8fd9be4b565e321dd47752809a68e6ff7f8325aee6fbf7bd"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:16:37.467128630Z",
+      "seal": {
+        "by": "server",
+        "mac": "6f1067287746b0b2c0f3b7ea3d6a21d1178002911f896ac259f957df4a8d95ca"
+      }
+    },
+    {
+      "id": "CLM-2884",
+      "statement": "AGENTS.md, tools/agentic/README.md, brief-common.md and lessons.md each describe the lint gate's JS syntax check, and a changelog entry exists.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Docs: AGENTS.md, tools/agentic/README.md, brief-common.md, lessons.md, a changelog entry.\"",
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "AGENTS.md",
+        "tools/agentic/README.md",
+        "tools/agentic/brief-common.md",
+        "tools/agentic/lessons.md"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4991",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD: AGENTS.md:15, tools/agentic/README.md:10, brief-common.md:37, lessons.md:82, changelog/20261129T040906Z-issue-1057-js-syntax-gate.md",
+          "summary": "Each of the four docs gains a lint/JS-syntax-check mention and the changelog entry exists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 37,
+                "end": 37
+              },
+              "commit": "1762a915bdaca1102210f81aff4849b075353074"
+            }
+          },
+          "recorded_at": "2026-11-29T04:10:42.887675835Z",
+          "seal": {
+            "by": "server",
+            "mac": "9025c1e72e6588004ac32024386231f3731c4ed8c268f90ebb2989841431689c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four docs and the changelog changed as stated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4991"
+          ],
+          "recorded_at": "2026-11-29T04:11:00.317279528Z",
+          "seal": {
+            "by": "server",
+            "mac": "fecf1c683507fbd34f7e3443b0164c03d46b680c6fb520562537b45d4e78d967"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:11:00.317279528Z",
+      "seal": {
+        "by": "server",
+        "mac": "759b216b337e1fe59eda78ffc8a0cebdff7b8ba28b981785cfdf4156e67d22a4"
+      }
+    },
+    {
+      "id": "CLM-2885",
+      "statement": "lessons.md's account that an unescaped apostrophe in src/http/ui/js/pages/settings.js broke the Settings page matches the repository history.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "tools/agentic/lessons.md:82",
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "tools/agentic/lessons.md"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4992",
+          "kind": "inspection",
+          "locator": "git show 0c5ce184 (2026-11-25, fix: escape the apostrophe in the billing_url description)",
+          "summary": "The commit message says the unescaped apostrophe broke the settings module's parse so the Settings page failed to load, and it changes src/http/ui/js/pages/settings.js. The lesson's \"treated as needing no run\" cannot be verified from history, but is not a factual claim in the PR body.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:10:43.046190626Z",
+          "seal": {
+            "by": "server",
+            "mac": "857b169903a74522cace6a44ed15e44aefe0985f6ceae0c6f14fcbbd128fb787"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "History matches the incident.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4992"
+          ],
+          "recorded_at": "2026-11-29T04:11:00.480134054Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee77510f1e95fd3671cf5e600206284546e576d408f23fba55ceda51ca281298"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:10:19.739855943Z",
+      "updated_at": "2026-11-29T04:11:00.480134054Z",
+      "seal": {
+        "by": "server",
+        "mac": "d8e23060c2d1197ee53b60ac20888437afc4ce1cc864bf6381976c076a0c5a92"
+      }
+    },
+    {
+      "id": "CLM-2886",
+      "statement": "scripts/check-js.sh fails closed when a directory cannot be listed: with a valid directory and a missing one it exits 1, prints 'could not list every .js file', and prints no 'files parse' line.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review feedback on the PR for #1057 (brooke-reviews): \"The exit status of find ... | sort -z is lost inside process substitution\"; commit 7a03668d",
+      "source_anchor": {
+        "path": "scripts/check-js.sh",
+        "lines": {
+          "start": 28,
+          "end": 34
+        },
+        "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+      },
+      "derived_from": [
+        "CLM-2875"
+      ],
+      "artifacts": [
+        "scripts/check-js.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1057"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5000",
+          "kind": "demonstration",
+          "locator": "scripts/check-js.sh <scratch>/ok <scratch>/nodir (scratch under the session scratchpad)",
+          "summary": "With one valid dir (one parseable .js) and one missing dir: find printed \"No such file or directory\", then \"check-js: could not list every .js file under ...\", rc=1, and no \"files parse\" line. The valid dir alone gives \"1 files parse\", rc=0, so the failure comes from the missing dir. Code: find ... >\"$listing\" || { echo ...; exit 1; } at lines 32-33.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/check-js.sh",
+              "lines": {
+                "start": 28,
+                "end": 34
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:27.946663524Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd528d13e1f84723f1c84173f02260332e94e4f6c378ab8b46caef530abec0e0"
+          }
+        },
+        {
+          "id": "EVD-5001",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh check_js -> test_check_js_fails_when_a_directory_cannot_be_listed",
+          "summary": "The test builds a valid dir with ok.js plus a missing sibling, runs check_js on both, and asserts rc 1, output contains \"could not list every .js file\", and output lacks \"files parse\". Passed in the run (6 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1960,
+                "end": 1967
+              },
+              "commit": "7a03668df2f727164fc3a727d7fecb1a2007dc03"
+            }
+          },
+          "recorded_at": "2026-11-29T04:16:28.105088238Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e6b79f020ebdd5d129cf4aa8d33caceab2d6153ff4abcdd3f660b7ba5e64802"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Direct run (valid plus missing dir: rc 1, message, no \"files parse\") and the dedicated test both show the failure-closed behavior; the valid-only run passes, isolating the cause.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5000",
+            "EVD-5001"
+          ],
+          "recorded_at": "2026-11-29T04:16:37.619244354Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d520691911f30cedcf3812f8712941c86216f835cfca6f80b30a99ef4a8e75a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T04:16:13.898058139Z",
+      "updated_at": "2026-11-29T04:16:37.619244354Z",
+      "seal": {
+        "by": "server",
+        "mac": "c86e0489e148f0535b992a04fcca1c719891e7e644f256e7ccf901eac0faab0d"
       }
     }
   ]

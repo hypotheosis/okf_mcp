@@ -416,8 +416,8 @@ contents without a live unlock gets 403 `UnlockRequired` (naming the
 The import checks the key, looks the catalog up (404 if the key does not reach
 it), and checks the access level (403), suspension and any unlock, all before
 it reads the upload. Then it reads and checks the tarball (400 with every
-problem for an unreadable or rule-breaking archive), so an upload to a catalog
-that is unknown, suspended or locked is never read or decompressed. It answers 409
+problem for an unreadable or rule-breaking archive), so an upload that one of those
+checks refuses is never read or decompressed. It answers 409
 for a non-empty catalog without `?replace=true` (the message says to add it;
 a new catalog that has had no publish or import yet counts as empty, so its
 starter files are replaced),

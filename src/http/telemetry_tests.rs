@@ -947,6 +947,143 @@ async fn a_response_has_no_trace_id_header_without_a_trace() {
     }
 }
 
+/// Whether a response must carry `X-Trace-Id`, and whose trace it names.
+#[derive(Clone, Copy)]
+enum TraceHeader {
+    /// The header equals the trace id of the exported span of this name.
+    Matches(&'static str),
+    /// No header (an embedded static file, or an unmatched route).
+    Absent,
+}
+
+/// One request through the whole router, with the headers and body of
+/// `request` and a bound on the wait (an MCP answer is a stream).
+async fn answer(
+    test: &TestApp,
+    request: Request<Body>,
+) -> (StatusCode, axum::http::HeaderMap, String) {
+    let response = router(Arc::clone(&test.app), &CancellationToken::new())
+        .oneshot(request)
+        .await
+        .expect("the router answers");
+    let (parts, body) = response.into_parts();
+    let bytes = tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        axum::body::to_bytes(body, usize::MAX),
+    )
+    .await
+    .expect("the body ends in time")
+    .expect("the body");
+    (
+        parts.status,
+        parts.headers,
+        String::from_utf8_lossy(&bytes).into_owned(),
+    )
+}
+
+/// Issue #1111: `X-Trace-Id` on a successful MCP answer, a token answer, an
+/// authorize page and a console JSON route equals the exported request
+/// span's trace id; a reader page (marked `StaticFile`) and an unmatched
+/// route's 404 carry none.
+#[tokio::test]
+async fn trace_id_header_on_mcp_oauth_console_reader_and_unmatched_routes() {
+    let test = crate::oauth::testing::oauth_app().await;
+    let key = every_catalog_admin(&test).await;
+    let initialize = serde_json::json!({
+        "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {"protocolVersion": "2025-03-26", "capabilities": {},
+                   "clientInfo": {"name": "probe", "version": "1"}},
+    });
+    let authorize = format!(
+        "/oauth/authorize?{}",
+        crate::oauth::testing::authorize_query()
+    );
+    for filter in FILTERS {
+        // An authorization code is spent by its exchange: one per filter,
+        // minted outside the observed block.
+        let code = crate::oauth::testing::authorization_code(&test).await;
+        let token_form = crate::oauth::testing::form(&[
+            ("grant_type", "authorization_code"),
+            ("code", &code),
+            ("client_id", crate::oauth::testing::CLIENT_ID),
+            ("redirect_uri", crate::oauth::testing::REDIRECT_URI),
+            ("code_verifier", crate::oauth::testing::VERIFIER),
+            ("resource", crate::oauth::testing::RESOURCE),
+        ]);
+        let mut answers = Vec::new();
+        let observed = observed(filter, async {
+            let mcp = Request::post("/mcp")
+                .header("host", "okf.example.com")
+                .header("authorization", format!("Bearer {key}"))
+                .header("content-type", "application/json")
+                .header("accept", "application/json, text/event-stream")
+                .body(Body::from(initialize.to_string()))
+                .expect("request");
+            answers.push((
+                "POST /mcp",
+                answer(&test, mcp).await,
+                TraceHeader::Matches("POST /mcp"),
+            ));
+            let token = Request::post("/oauth/token")
+                .header("content-type", "application/x-www-form-urlencoded")
+                .body(Body::from(token_form.clone()))
+                .expect("request");
+            answers.push((
+                "POST /oauth/token",
+                answer(&test, token).await,
+                TraceHeader::Matches("POST /oauth/token"),
+            ));
+            for (uri, expect) in [
+                (
+                    authorize.as_str(),
+                    TraceHeader::Matches("GET /oauth/authorize"),
+                ),
+                (
+                    "/ui/manifest.json",
+                    TraceHeader::Matches("GET /ui/manifest.json"),
+                ),
+                ("/read/", TraceHeader::Absent),
+                ("/read/manifest.webmanifest", TraceHeader::Absent),
+                ("/no/such/path", TraceHeader::Absent),
+            ] {
+                let request = Request::get(uri).body(Body::empty()).expect("request");
+                answers.push((uri, answer(&test, request).await, expect));
+            }
+        })
+        .await;
+
+        for (label, (status, headers, body), expect) in &answers {
+            let want = if *label == "/no/such/path" {
+                StatusCode::NOT_FOUND
+            } else {
+                StatusCode::OK
+            };
+            assert_eq!(*status, want, "{filter} {label}: {body}");
+            match expect {
+                TraceHeader::Absent => assert!(
+                    !headers.contains_key("x-trace-id"),
+                    "{filter} {label}: no trace id expected"
+                ),
+                TraceHeader::Matches(name) => {
+                    let spans = observed.spans_named(name);
+                    let span = spans
+                        .first()
+                        .unwrap_or_else(|| panic!("{filter} {label}: a span"));
+                    let header = headers
+                        .get("x-trace-id")
+                        .unwrap_or_else(|| panic!("{filter} {label}: no trace id header"));
+                    assert_eq!(
+                        header.to_str().expect("ascii"),
+                        span.span_context.trace_id().to_string(),
+                        "{filter} {label}"
+                    );
+                    assert_ne!(*header, "0".repeat(32), "{filter} {label}");
+                }
+            }
+        }
+    }
+}
+
 // --- Issue #1012: why a bearer credential was refused ---
 
 /// One request through the whole router, with the given headers.

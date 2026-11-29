@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2864,
+  "next_claim_seq": 2875,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "156667cdf420df4e5f2b30506ac12717cab7c14df80fcbf33e509e36f5b413dd"
+    "mac": "9847506ec39953a94fb0df41956d1dd82620745589a82373e240e706dab485eb"
   },
-  "next_evidence_seq": 4963,
+  "next_evidence_seq": 4983,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6e12770e1f84cc5f21a6b39fb318776b7ef49601f4b1e12e72cfb6ac6cd4f95d"
+    "mac": "593bb18c9b6b82203c704c415bc4f678ee2324eb03d9fad33f52107482426a27"
   },
   "claims": [
     {
@@ -138365,6 +138365,28 @@
             "by": "server",
             "mac": "641d89f680755633bc282616daf82fd95820441aad259af696989f91b9a04f5c"
           }
+        },
+        {
+          "id": "EVD-4979",
+          "kind": "test",
+          "locator": "src/store/history.rs:1076-1218; target/i1055-logs/g-test.log (store::history::tests both PASS)",
+          "summary": "At head the seeding is a shared helper (long_history_by_ten_people) used by the original plan test, which still asserts the same plans, and the new a_later_page_filtered_by_since... test plans RECENT_AFTER_SQL and RECENT_USER_AFTER_SQL with a non-null since: closing the gap noted in the earlier verdict. Both pass in the full run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/history.rs",
+              "lines": {
+                "start": 1076,
+                "end": 1218
+              },
+              "commit": "682058ae708ab87fd6d5ae84ac402eaa1b54a63c"
+            }
+          },
+          "recorded_at": "2026-11-29T03:59:34.670519382Z",
+          "seal": {
+            "by": "server",
+            "mac": "4afbafa627650c71eed26bfbaa61d07d338593b4c023fdbdd8d620fb53ef57e2"
+          }
         }
       ],
       "verdicts": [
@@ -138380,13 +138402,26 @@
             "by": "server",
             "mac": "7c1bfe690b6857caba44a76cebc97b7772cee7e39b275ea55d5e0b82739b7c35"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 682058ae after the diff touched the anchored lines: plan tests still pass and now cover the later since page too.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4979"
+          ],
+          "recorded_at": "2026-11-29T03:59:39.437979508Z",
+          "seal": {
+            "by": "server",
+            "mac": "b543dad47db5434ccf7b26d18d3d4e06fb15bf21a461012971ab26ad9ca7ba77"
+          }
         }
       ],
       "created_at": "2026-11-25T12:52:23.376028669Z",
-      "updated_at": "2026-11-25T13:00:44.087740416Z",
+      "updated_at": "2026-11-29T03:59:39.437979508Z",
       "seal": {
         "by": "server",
-        "mac": "9d27a2c5d1e809f86b3fce9396ca5e3949a02000f3dc980216cfc6ab444c9dbb"
+        "mac": "0f5e15f59647cf278ddade221a8d17f1da3c8a95dfabc23158c4dda2bf933670"
       }
     },
     {
@@ -138453,6 +138488,28 @@
             "by": "server",
             "mac": "9af5bc86c958175026c8fbdf45963a9a9bdcb5865b935230e3fceb69c77912ee"
           }
+        },
+        {
+          "id": "EVD-4980",
+          "kind": "test",
+          "locator": "src/http/api/browse.rs:1503-1520; target/i1055-logs/g-test.log (PASS)",
+          "summary": "The route test is edited only to strengthen its first-row assertion (user == TEST_USER, user_label a string); the nobody/future/since/409 assertions are unchanged and the test passes at head, so the claim still holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 1503,
+                "end": 1520
+              },
+              "commit": "682058ae708ab87fd6d5ae84ac402eaa1b54a63c"
+            }
+          },
+          "recorded_at": "2026-11-29T03:59:34.844615922Z",
+          "seal": {
+            "by": "server",
+            "mac": "94a46a4860f2ae6f2a8678668b6262420890991b500b71c5ff96fb45d657668f"
+          }
         }
       ],
       "verdicts": [
@@ -138481,13 +138538,26 @@
             "by": "server",
             "mac": "6fe56b8aff06be88006b7980fd66aa61a3e8cf8f41a572d619178dd02c393ac8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 682058ae: HTTP route test passes with stronger user assertion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4980"
+          ],
+          "recorded_at": "2026-11-29T03:59:39.590589929Z",
+          "seal": {
+            "by": "server",
+            "mac": "944ff0ded27b5f8973eedb06ee8db830eb7266d4615c51459791919263146b60"
+          }
         }
       ],
       "created_at": "2026-11-25T12:52:23.376028669Z",
-      "updated_at": "2026-11-25T13:38:53.598067565Z",
+      "updated_at": "2026-11-29T03:59:39.590589929Z",
       "seal": {
         "by": "server",
-        "mac": "3c6cff63a2311ff0220be4553e6df65afd6ec9cf08ac0d32b09c8b0cbc742528"
+        "mac": "e1ad618b0ed03cc0529f1cd5e9ca10eb12c79c1e6086387c01448be2bcc4d75b"
       }
     },
     {
@@ -250142,6 +250212,801 @@
       "seal": {
         "by": "server",
         "mac": "5ae8948339a9f571399676173e18d69951ef19b0ded34c33591193aeb1500750"
+      }
+    },
+    {
+      "id": "CLM-2864",
+      "statement": "Issue #1055 is delivered: tests cover revision user recording through an OAuth grant and a console session, the recent_changes default and cap, the since+cursor page plan, the HTTP non-null user, and the repair and starter revisions.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1055",
+      "derived_from": [],
+      "artifacts": [
+        "tests/server_oauth.rs",
+        "src/http/api/changesets.rs",
+        "src/mcp/history_people_tests.rs",
+        "src/store/history.rs",
+        "src/http/api/browse.rs",
+        "src/store/repair.rs",
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4982",
+          "kind": "analysis",
+          "locator": "children of CLM-2864",
+          "summary": "Each of the issue's five bullets has a supported child test claim, and the coordinator's two extra requirements (publish-time user, no non-test code change) and the PR's statements about revert checks and gates are supported too.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:00:34.423340997Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f93056607ac4bd011350e5e3de6ffbc3a7138c104c2ddad819ecef6ae58f553"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All ten children are supported (EVD-4982).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4982"
+          ],
+          "recorded_at": "2026-11-29T04:00:37.754689222Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb02abcea2769da45d594fcc543ebf765ebf3867a3062239e52964465881d572"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T04:00:37.754689222Z",
+      "seal": {
+        "by": "server",
+        "mac": "515db059012fbd8d7c0745745288489a6ba78616cc1da4f6c66e3bc7b0de0458"
+      }
+    },
+    {
+      "id": "CLM-2865",
+      "statement": "Test a_publish_through_an_oauth_grant_records_the_grants_user publishes through a self-issued OAuth grant, then asserts the stored revisions.user_id equals the grant owner's users.id and that history shows that user as `user` with a string `user_label`.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1055: an end-to-end publish through a self-issued OAuth grant ... each asserting the recorded `user` on the revision and in history",
+      "derived_from": [
+        "CLM-2864"
+      ],
+      "artifacts": [
+        "tests/server_oauth.rs"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4963",
+          "kind": "inspection",
+          "locator": "tests/server_oauth.rs:318-366",
+          "summary": "Test signs in through the OAuth flow, publishes an edit with the grant's token, reads revisions.user_id from the store (line 361: equals the owner's users.id), and asserts history's newest revision has user == OWNER, a string user_label and the grant's actor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/server_oauth.rs",
+              "lines": {
+                "start": 318,
+                "end": 366
+              },
+              "commit": "682058ae708ab87fd6d5ae84ac402eaa1b54a63c"
+            }
+          },
+          "recorded_at": "2026-11-29T03:58:36.883538277Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3665fdc40c953929a64e92a78131c7f5afe510a73c8e6d7f9f1fa703ccf666d"
+          }
+        },
+        {
+          "id": "EVD-4964",
+          "kind": "log",
+          "locator": "target/i1055-logs/n1.log; target/i1055-logs/mA-it.log",
+          "summary": "n1.log: the test passes (1 passed). mA-it.log, with the grant's user_id set to None in src/auth.rs: the test fails at tests/server_oauth.rs:361 (assert_eq on stored user_id).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T03:58:37.047825889Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6d65460c09adb04ae38542f3ded2bdd73dcc3bcccff7c184046ceced9758506"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test reads the stored user_id after a grant publish and history's user; fails when the grant's user_id is nulled.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4963",
+            "EVD-4964"
+          ],
+          "recorded_at": "2026-11-29T03:59:10.894582233Z",
+          "seal": {
+            "by": "server",
+            "mac": "09807f7338068629b051181a709bd4faade3031406e7cabe9777adb40c78349c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T03:59:10.894582233Z",
+      "seal": {
+        "by": "server",
+        "mac": "56352c05064c0c281865c5a3887098e9b33817349f5db2f641d28df65e495d27"
+      }
+    },
+    {
+      "id": "CLM-2866",
+      "statement": "Test a_console_sessions_publish_records_the_sessions_user_not_the_openers publishes through a console session on a changeset opened by a key of another user, then asserts revisions.user_id is the session user's id (not the opener's) and history shows that user.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1055: one through a console session, each asserting the recorded `user` on the revision and in history",
+      "derived_from": [
+        "CLM-2864"
+      ],
+      "artifacts": [
+        "src/http/api/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4965",
+          "kind": "inspection",
+          "locator": "src/http/api/changesets.rs:671-747",
+          "summary": "Changeset opened with the writer key (TEST_USER), published through a console session of admin dana; asserts stored user_id == dana's id (Some), assert_ne against the opener's id (line 741), and history newest user == \"dana\" with string user_label.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/changesets.rs",
+              "lines": {
+                "start": 671,
+                "end": 747
+              },
+              "commit": "682058ae708ab87fd6d5ae84ac402eaa1b54a63c"
+            }
+          },
+          "recorded_at": "2026-11-29T03:58:37.218222359Z",
+          "seal": {
+            "by": "server",
+            "mac": "0690fdb601f9d1716dcc932e1ef111876e84353b83e56320319ce0e805d94bf9"
+          }
+        },
+        {
+          "id": "EVD-4966",
+          "kind": "log",
+          "locator": "target/i1055-logs/g-test.log; target/i1055-logs/mA-lib.log",
+          "summary": "g-test.log: the test passes in the full run. mA-lib.log, with the session principal's user_id set to None: it fails at src/http/api/changesets.rs:740 (assert_eq on stored user_id).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T03:58:37.384582684Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1c718beb80ef6c65afd1a400b5a098f592e420504e76575c378ac48092a6ad8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Asserts session user stored, differs from opener, and shown in history; fails when session user_id nulled.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4965",
+            "EVD-4966"
+          ],
+          "recorded_at": "2026-11-29T03:59:11.063327748Z",
+          "seal": {
+            "by": "server",
+            "mac": "064e0371651c48f702b29b0eb1b271cb7117eb8f0463ec8c8a1c0e9b272922b2"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T03:59:11.063327748Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb7d5e92d7d55139809a24d6763990387c348493247a151717443aba222a06a8"
+      }
+    },
+    {
+      "id": "CLM-2867",
+      "statement": "Test recent_changes_answers_50_by_default_and_never_more_than_200 asserts, at tool level, that recent_changes returns 50 rows with no limit and 200 rows for limit 1000, with a cursor to the rest.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1055: a tool-level test of `recent_changes` default of 50 and cap of 200",
+      "derived_from": [
+        "CLM-2864"
+      ],
+      "artifacts": [
+        "src/mcp/history_people_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4967",
+          "kind": "inspection",
+          "locator": "src/mcp/history_people_tests.rs:390-445",
+          "summary": "Publishes 205 revisions in one changeset; asserts by_default.changes.len()==50 with next_after Some, limit 1000 gives exactly 200 with next_after Some, and the follow-up page has existing+5 rows and next_after None. Calls the tool function recent_changes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/history_people_tests.rs",
+              "lines": {
+                "start": 390,
+                "end": 445
+              },
+              "commit": "682058ae708ab87fd6d5ae84ac402eaa1b54a63c"
+            }
+          },
+          "recorded_at": "2026-11-29T03:58:37.555030814Z",
+          "seal": {
+            "by": "server",
+            "mac": "25757c2869be05d37430b27eae8b3d0f5ccaacd69d94f25bd8b1ae1c5ed77f16"
+          }
+        },
+        {
+          "id": "EVD-4968",
+          "kind": "log",
+          "locator": "target/i1055-logs/n3.log; n2.log; mA-lib.log",
+          "summary": "n3.log: passes (1 passed) after n2.log showed an earlier version failing at line 437 (fixed before HEAD; full gate g-test.log passes at head). mA-lib.log, with RECENT_DEFAULT 51: fails at history_people_tests.rs:439 (the default-50 assertion).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T03:58:37.715787674Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f2b6e7eed120c1cf0ae64e842e9d73679232feabbfb63d3b6263ed55d65fa40"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read directly: 50 default, 200 for limit 1000; passes at head, red under RECENT_DEFAULT 51.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4967",
+            "EVD-4968"
+          ],
+          "recorded_at": "2026-11-29T03:59:11.228724524Z",
+          "seal": {
+            "by": "server",
+            "mac": "77f4cc85a41f9602f9d89fc43ba7533fc2a834df9ba0133aa5182409b331cce7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T03:59:11.228724524Z",
+      "seal": {
+        "by": "server",
+        "mac": "7d2f5697fddf98f639868e682f53be19bdfc0efee9bf8375673606f6aa03a582"
+      }
+    },
+    {
+      "id": "CLM-2868",
+      "statement": "Test a_later_page_filtered_by_since_reads_the_indexes_bounded_by_time_and_cursor EXPLAINs the cursor page statements (RECENT_AFTER_SQL and RECENT_USER_AFTER_SQL) bound with a since value and asserts a backward index scan, no Sort, no Seq Scan, and an Index Cond holding both created_at >= and the cursor row comparison.",
+      "kind": "performance",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1055: a plan test for a later (cursor) page filtered by `since` in src/store/history.rs",
+      "derived_from": [
+        "CLM-2864"
+      ],
+      "artifacts": [
+        "src/store/history.rs"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4969",
+          "kind": "inspection",
+          "locator": "src/store/history.rs:1169-1218",
+          "summary": "Binds since and cursor parameters to RECENT_AFTER_SQL and RECENT_USER_AFTER_SQL, asserts plan contains \"Index Scan Backward using <index>\", no Sort, no Seq Scan, and an Index Cond line containing both \"created_at >=\" and \"ROW(created_at, path, revision)\". The shared seeding helper is extracted without changing the older test's data.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/history.rs",
+              "lines": {
+                "start": 1169,
+                "end": 1218
+              },
+              "commit": "682058ae708ab87fd6d5ae84ac402eaa1b54a63c"
+            }
+          },
+          "recorded_at": "2026-11-29T03:58:37.881974388Z",
+          "seal": {
+            "by": "server",
+            "mac": "3110501a8104247f1f68fe6f08043cbf25b80293c972e65ccba0aa5998fedfa7"
+          }
+        },
+        {
+          "id": "EVD-4970",
+          "kind": "log",
+          "locator": "target/i1055-logs/mB.log; mC.log; n2.log",
+          "summary": "n2.log: passes. mB.log (since predicate dropped from the unfiltered cursor statement) and mC.log (dropped from the user cursor statement) each fail at src/store/history.rs:1210 (the Index Cond assertion), so both statements are covered.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T03:58:38.039130317Z",
+          "seal": {
+            "by": "server",
+            "mac": "8381f661d8178be4af19f7cdf6f8333ad4d4a1eb84376b18b7183b98662e3756"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Plan assertions read; red when the since predicate is dropped from either cursor statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4969",
+            "EVD-4970"
+          ],
+          "recorded_at": "2026-11-29T03:59:11.392766155Z",
+          "seal": {
+            "by": "server",
+            "mac": "7937e6b2c831d88db62a0373fbc6bfa01d43a6457fcfda9d2bb65fd28e802c10"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T03:59:11.392766155Z",
+      "seal": {
+        "by": "server",
+        "mac": "3ad9ff2a91a0d27a8c13d1a6219096df1e294c6448fc7c37d788b915986fca97"
+      }
+    },
+    {
+      "id": "CLM-2869",
+      "statement": "The recent-changes HTTP test in src/http/api/browse.rs asserts the newest change's `user` equals the fixture user (non-null) and `user_label` is a string, instead of only that the keys exist.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1055: the HTTP test in src/http/api/browse.rs asserts a non-null `user`",
+      "derived_from": [
+        "CLM-2864"
+      ],
+      "artifacts": [
+        "src/http/api/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4971",
+          "kind": "inspection",
+          "locator": "src/http/api/browse.rs:1506-1511",
+          "summary": "The old assert (keys exist) is replaced by assert_eq path == /systems/gamma.md, first[\"user\"] == crate::db::TEST_USER (non-null), and user_label is_string.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 1506,
+                "end": 1511
+              },
+              "commit": "682058ae708ab87fd6d5ae84ac402eaa1b54a63c"
+            }
+          },
+          "recorded_at": "2026-11-29T03:58:38.204528026Z",
+          "seal": {
+            "by": "server",
+            "mac": "8870a7ccab3e1e06239605632c598144158b130c5e1eea3cf15d08a3195b1e28"
+          }
+        },
+        {
+          "id": "EVD-4972",
+          "kind": "log",
+          "locator": "target/i1055-logs/mA-lib.log; g-test.log",
+          "summary": "g-test.log: passes. mA-lib.log, with user/user_label set to None in the response builder: fails at browse.rs:1510 showing \"user\":null.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T03:58:38.370078645Z",
+          "seal": {
+            "by": "server",
+            "mac": "2485dd4fe839c4b4509d49e2ad7bfc68341785a7b14c651ac35fb5db09d2bfe7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertion is on a non-null user equal to the fixture user; red with user None.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4971",
+            "EVD-4972"
+          ],
+          "recorded_at": "2026-11-29T03:59:11.555210101Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f595b1121b2bf7ece060742bd430eb2b2fc6bb5e5c48eac94cb7952be4f669e"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T03:59:11.555210101Z",
+      "seal": {
+        "by": "server",
+        "mac": "cea1fd0096f0ac34dd9e26db231e563db4f172115a8974e9f4e1f4aea3b70966"
+      }
+    },
+    {
+      "id": "CLM-2870",
+      "statement": "Tests assert that the revisions a repair writes and a new catalog's starter revisions have a null user_id even when the actor carries a user.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1055: repair and starter revisions record the expected `user` (or null)",
+      "derived_from": [
+        "CLM-2864"
+      ],
+      "artifacts": [
+        "src/store/repair.rs",
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4973",
+          "kind": "inspection",
+          "locator": "src/store/repair.rs:434-463; src/store/catalogs.rs:2696-2735",
+          "summary": "Both tests give the actor a real user id (AuditActor{user_id:Some(..)}) and assert user_id is None: [None, None] for the repair's index.md/log.md (repair.rs:462) and [(index.md,None),(log.md,None)] for starter revisions (catalogs.rs).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/repair.rs",
+              "lines": {
+                "start": 434,
+                "end": 463
+              },
+              "commit": "682058ae708ab87fd6d5ae84ac402eaa1b54a63c"
+            }
+          },
+          "recorded_at": "2026-11-29T03:58:38.538708764Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdf64f0cf17dbecfd12d4f97f27b6bd6febc48e64f9e2493b4de46fab7803ce8"
+          }
+        },
+        {
+          "id": "EVD-4974",
+          "kind": "log",
+          "locator": "target/i1055-logs/mA-lib.log; g-test.log",
+          "summary": "g-test.log: both pass. mA-lib.log, with repair taking the actor's user and starter revisions given a user: fails at repair.rs:462 and catalogs.rs:2731.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T03:58:38.696423956Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3d60c3472318fc2dfaee1a07887ace2c39fc44acf0162fc6787d71778a59ef6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both tests use an actor with a user and assert null; red when the code credits the actor's user.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4973",
+            "EVD-4974"
+          ],
+          "recorded_at": "2026-11-29T03:59:11.709488082Z",
+          "seal": {
+            "by": "server",
+            "mac": "91f22684fc50a09998a4c345ebe85464fc526e4ce154e05a858602bf54359e4c"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T03:59:11.709488082Z",
+      "seal": {
+        "by": "server",
+        "mac": "5553a391f29b47255e181f1eecdc889184dabd5420942b638fe5198025bfca36"
+      }
+    },
+    {
+      "id": "CLM-2871",
+      "statement": "The new tests assert the user recorded at publish time, not one the revisions.user_id backfill (issue #1054) could fill later: the test servers run no housekeeping, the backfill's SQL migration ran before the publish, and the session test opens the changeset with another user's key.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Coordinator requirement for #1055",
+      "derived_from": [
+        "CLM-2864"
+      ],
+      "artifacts": [
+        "tests/server_oauth.rs",
+        "src/http/api/changesets.rs",
+        "src/store/revision_users.rs"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4975",
+          "kind": "analysis",
+          "locator": "src/http/mod.rs:1039; tests/support/server.rs:160; src/store/revision_users.rs:1-60",
+          "summary": "The housekeeping ticker starts only when options.worker is true (mod.rs:1039); start_with/start_oauth_server pass worker=false, and the unit-test app() never runs serve. The backfill is the daily housekeeping job (and migration 0004 at schema setup, before any test publish), so nothing can fill user_id after a test's publish. The session test opens its changeset with the TEST_USER key, whose user the key-based backfill would credit, and asserts the session user instead (assert_ne at changesets.rs:741).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 1036,
+                "end": 1045
+              },
+              "commit": "682058ae708ab87fd6d5ae84ac402eaa1b54a63c"
+            }
+          },
+          "recorded_at": "2026-11-29T03:58:53.154673112Z",
+          "seal": {
+            "by": "server",
+            "mac": "55c1324d698a42c1c898a9224ad2d21a93d5eea9b4a0d9834455826f6171cf79"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No housekeeping runs in the test servers, and the session test would distinguish a backfill (opener's user) from the publish.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4975"
+          ],
+          "recorded_at": "2026-11-29T03:59:11.880615424Z",
+          "seal": {
+            "by": "server",
+            "mac": "64f4fb5ea65851665db3ac79c1fa233736f7410b05d394bc8affa19a499c7407"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T03:59:11.880615424Z",
+      "seal": {
+        "by": "server",
+        "mac": "d067f2ab53ceb9312b6300e3acd9fc3192e310f0941424afac6d52e9d5994e98"
+      }
+    },
+    {
+      "id": "CLM-2872",
+      "statement": "No non-test code changes: every hunk in src and tests lies in a test module or test file, and the only other file is a changelog entry.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Coordinator requirement for #1055; PR draft: \"with no change to non-test code\"",
+      "derived_from": [
+        "CLM-2864"
+      ],
+      "artifacts": [
+        "src/"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4976",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD; hunks at browse.rs:1503, changesets.rs:662, catalogs.rs:2687, history.rs:1076+, repair.rs:425",
+          "summary": "Files changed: changelog/*.md, tests/server_oauth.rs, src/mcp/history_people_tests.rs (test file) and src files whose hunks all fall inside their `mod tests` (the history.rs change extracts a test helper from an existing test). No non-test hunk found.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T03:58:53.311722180Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7dae89883325b1b2981d11a69737c33cb42ce97c0384b12e30c6bd5e6e0c3a3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All hunks are in test modules or test files; the rest is a changelog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4976"
+          ],
+          "recorded_at": "2026-11-29T03:59:12.048158316Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3b2ce1ea686ae4e3894391689a6f11965f165e9eea3d9457ce6214943151f2b"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T03:59:12.048158316Z",
+      "seal": {
+        "by": "server",
+        "mac": "23f04e4c7821ebff1821fa330a27c7a0722443e1a6232ba9d776ad85a8693504"
+      }
+    },
+    {
+      "id": "CLM-2873",
+      "statement": "PR statement: \"Each test went red when the code it guards was broken temporarily\" (grant and session user_id None, RECENT_DEFAULT 51, RECENT_MAX 250, the since predicate dropped from the cursor statements, the HTTP user None, repair taking the audit actor's user, starter revisions given a user).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR draft ## Revert checks",
+      "derived_from": [
+        "CLM-2864"
+      ],
+      "artifacts": [
+        "target/i1055-logs"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4977",
+          "kind": "log",
+          "locator": "target/i1055-logs/mA-it.log, mA-lib.log, mB.log, mC.log; mutations-A/B/C.diff",
+          "summary": "Shown red: grant user_id None (mA-it), session user_id None, RECENT_DEFAULT 51, HTTP user None, repair actor user, starter user (mA-lib, 5 failed), since predicate dropped from both cursor statements (mB, mC). No log shows the cap test run under RECENT_MAX 250: mB.log ran only the history plan test (mutations-B.diff contains the RECENT_MAX change but the cap test was not selected).",
+          "stance": "neutral",
+          "recorded_at": "2026-11-29T03:58:53.467730881Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0a75e946674c2fc30f3cd577d8449019442ce3eaacd430034930a63c55d3d5a"
+          }
+        },
+        {
+          "id": "EVD-4981",
+          "kind": "log",
+          "locator": "target/i1055-logs/mD.log; mutations-D.diff",
+          "summary": "mutations-D.diff changes only RECENT_MAX 200 to 250 in src/store/history.rs. mD.log: the cap test fails at src/mcp/history_people_tests.rs:441 (capped.changes.len(), left 210, right 200). I read that line at HEAD and it is the capped.changes.len()==200 assertion. git status shows only claims.json modified, so the source is clean.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T04:00:28.524357478Z",
+          "seal": {
+            "by": "server",
+            "mac": "98330427a538dc906452f1a741c21bd47ff5d3716fd5518f4bb5229b827f4006"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Seven of eight listed breakages are shown red in the logs, but none shows the cap test failing under RECENT_MAX 250 (mB.log ran only the plan test). By reading it would fail (limit 1000 would return more than 200 rows), but that was not run. Fix: run the cap test (recent_changes_answers_50_by_default_and_never_more_than_200) with RECENT_MAX set to 250 and keep the log, or drop RECENT_MAX 250 from the PR's list.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-29T03:59:12.207831274Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a900d508014e593fb4a427e38d5c9daf38c8eef4f1f6efde9e5dfd395fc4143"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The missing RECENT_MAX 250 case is now shown red (EVD-4981); the other seven were already shown red in the earlier evidence (EVD-4977).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4981",
+            "EVD-4977"
+          ],
+          "recorded_at": "2026-11-29T04:00:31.549690642Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf10c6c8fa5c80a91b4fc86a73f6a2834a2f9a6e99387b4d79d44c642ac9c095"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T04:00:31.549690642Z",
+      "seal": {
+        "by": "server",
+        "mac": "c456e8a02b37c4c36d2f44c4ede89b02b8b64ee87b8b5525dbca6bf7ea73a658"
+      }
+    },
+    {
+      "id": "CLM-2874",
+      "statement": "PR statement: the full test gate passes on the head (fmt, lint, dylint and the full test run).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "gates log in target/i1055-logs (coordinator-run gates)",
+      "derived_from": [
+        "CLM-2864"
+      ],
+      "artifacts": [
+        "target/i1055-logs/g-test.log"
+      ],
+      "tags": [
+        "from-issue:1055"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-4978",
+          "kind": "log",
+          "locator": "target/i1055-logs/gates.txt; g-test.log",
+          "summary": "gates.txt: fmt 0, lint 0, dylint 0. g-test.log: \"3902 tests run: 3902 passed (1 flaky), 20 skipped\"; the flaky one is cache::directory::tests::a_reader_that_joins_an_overtaken_read_does_not_remember_its_absence, not touched by this change, passed on retry. All seven new tests PASS. I did not rerun (instructed not to).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T03:58:53.622939417Z",
+          "seal": {
+            "by": "server",
+            "mac": "dad75bd8d43e1abdc0026d95f68627b63ea8d4ea9e64245629095cce03dbfebf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Coordinator's gate logs show all gates green; not rerun by me per instruction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4978"
+          ],
+          "recorded_at": "2026-11-29T03:59:12.364448462Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dbfdc1f1441e631ef960af19e098f9f8826f432e98425559dd1add4b5373c51"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T03:58:05.293695676Z",
+      "updated_at": "2026-11-29T03:59:12.364448462Z",
+      "seal": {
+        "by": "server",
+        "mac": "2d5fcb317550f908a0624bc9b8530a4e7d2476cf3c93b3a720f44e52d45ea870"
       }
     }
   ]

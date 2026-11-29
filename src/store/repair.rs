@@ -425,6 +425,43 @@ mod tests {
         .map(|bytes| String::from_utf8(bytes).unwrap())
     }
 
+    /// A repair records no person on its revisions, even when the actor
+    /// that runs it carries a user: it is an operator's maintenance, not a
+    /// person's edit, and it has no changeset the `user_id` backfill (issue
+    /// #1054) could resolve a person from, so the revisions stay null for
+    /// good (`RevisionRecord::user_id`, "None for ... a repair").
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_repair_records_no_person_on_the_revisions_it_writes() {
+        let db = test_db().await;
+        legacy(&db.pool, "pg", "Team notes.", &[("a.md", NOTE)]).await;
+        let user_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+            .bind(crate::db::TEST_USER)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+        let audit = AuditActor {
+            user_id: Some(user_id),
+            ..AuditActor::cli()
+        };
+
+        repair(
+            &crate::stores::CatalogDb::main_in(&db.pool),
+            "pg",
+            &options(&audit, false),
+        )
+        .await
+        .unwrap();
+
+        let users: Vec<Option<String>> = sqlx::query_scalar(
+            "SELECT user_id FROM catalog.revisions WHERE message = $1 ORDER BY path",
+        )
+        .bind(REPAIR_MESSAGE)
+        .fetch_all(&crate::db::store_pool(&db.pool))
+        .await
+        .unwrap();
+        assert_eq!(users, [None, None], "index.md and log.md");
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn a_repair_writes_the_missing_files_once_and_records_it() {
         let db = test_db().await;

@@ -1503,11 +1503,12 @@ mod tests {
         let (hist_status, hist) =
             get("/api/v1/catalogs/main/history/index.md?user=nobody".into()).await;
 
+        // The newest revision is gamma, published through the writer key,
+        // which the fixture gives to the test user.
         let first = &all["changes"][0];
-        assert!(
-            first.get("user").is_some() && first.get("user_label").is_some(),
-            "{first}"
-        );
+        assert_eq!(first["path"], "/systems/gamma.md", "{first}");
+        assert_eq!(first["user"], crate::db::TEST_USER, "{first}");
+        assert!(first["user_label"].is_string(), "{first}");
         assert!(nobody["changes"].as_array().unwrap().is_empty(), "{nobody}");
         assert_eq!(nobody["next_after"], serde_json::Value::Null);
         assert!(future["changes"].as_array().unwrap().is_empty());

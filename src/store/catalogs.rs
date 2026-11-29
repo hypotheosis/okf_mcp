@@ -2687,6 +2687,53 @@ pub(crate) mod tests {
         );
     }
 
+    /// A new catalog's starter revisions record no person, even when the
+    /// actor that creates the catalog carries a user: they have no changeset
+    /// the `user_id` backfill (issue #1054) could resolve a person from, so
+    /// they stay null for good (`RevisionRecord::user_id`, "None for ... a
+    /// starter file").
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_new_catalogs_starter_revisions_record_no_person() {
+        let db = test_db().await;
+        let user_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+            .bind(crate::db::TEST_USER)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+        let creator = AuditActor {
+            user_id: Some(user_id),
+            ..AuditActor::cli()
+        };
+
+        let pg = create(
+            &db.pool,
+            &NewCatalog {
+                name: "pg",
+                display_name: &DisplayName::default(),
+                description: "pgrace's catalog",
+                owner_team: TEST_TEAM,
+            },
+            &creator,
+            now(),
+        )
+        .await
+        .unwrap();
+
+        let starter: Vec<(String, Option<String>)> = sqlx::query_as(
+            "SELECT path, user_id FROM catalog.revisions \
+             WHERE catalog_id = $1 AND message = $2 ORDER BY path",
+        )
+        .bind(pg.id)
+        .bind(STARTER_MESSAGE)
+        .fetch_all(&db.store())
+        .await
+        .unwrap();
+        assert_eq!(
+            starter,
+            [("index.md".to_string(), None), ("log.md".to_string(), None)]
+        );
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn a_new_catalog_holds_its_starter_files_at_generation_0() {
         let db = test_db().await;

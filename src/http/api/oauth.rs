@@ -209,10 +209,11 @@ async fn managed_code(
     id: &str,
 ) -> Result<SignInCodeRecord, OkfError> {
     require_admin(principal)?;
-    codes::list(app.accounts().executor())
+    // One row by id (issue #1080), then the same `manages_grants` check as
+    // before: an unknown id and a code the caller does not manage answer alike.
+    codes::record_by_id(app.accounts().executor(), id)
         .await?
-        .into_iter()
-        .find(|code| code.id == id && manages_grants(principal, code.all_catalogs, &code.catalogs))
+        .filter(|code| manages_grants(principal, code.all_catalogs, &code.catalogs))
         .ok_or_else(|| OkfError::NotFound {
             path: format!("oauth/codes/{id}"),
         })
@@ -229,12 +230,21 @@ async fn list_codes(
 ) -> Result<Json<SignInCodeList>, AppError> {
     require_admin(&principal)?;
     let now = app.clock().now();
-    let codes = codes::list(app.accounts().executor())
-        .await?
-        .into_iter()
-        .filter(|code| manages_grants(&principal, code.all_catalogs, &code.catalogs))
-        .map(|code| SignInCodeView::new(code, now))
-        .collect();
+    // The database narrows to the caller's reach (issue #1080); the same
+    // check still runs on every code that comes back.
+    let reaching = crate::http::api::keys::reach_names(&principal);
+    let codes = codes::list_filtered(
+        app.accounts().executor(),
+        &codes::CodeFilter {
+            reaching: reaching.as_deref(),
+            ..Default::default()
+        },
+    )
+    .await?
+    .into_iter()
+    .filter(|code| manages_grants(&principal, code.all_catalogs, &code.catalogs))
+    .map(|code| SignInCodeView::new(code, now))
+    .collect();
     Ok(Json(SignInCodeList {
         codes,
         max_expiry_secs: app.config().oauth.code_max_expiry.as_secs(),
@@ -352,7 +362,7 @@ mod tests {
     use chrono::{TimeDelta, Utc};
     use serde_json::json;
 
-    use crate::http::api::testing::{app, assert_matrix, keys, send, Row};
+    use crate::http::api::testing::{app, assert_matrix, every_catalog_admin, keys, send, Row};
     use crate::mcp::testing::TestApp;
     use crate::store::audit::AuditActor;
     use crate::store::keys::{Access, Grants};
@@ -361,10 +371,15 @@ mod tests {
     /// Mints a code straight in the store, as `okf-mcp oauth code create` would.
     async fn stored(test: &TestApp, name: &str, catalog: &str) -> CreatedSignInCode {
         let grants = [catalog.to_string()];
+        stored_with(test, name, Grants::Catalogs(&grants)).await
+    }
+
+    /// As [`stored`], with any grants.
+    async fn stored_with(test: &TestApp, name: &str, grants: Grants<'_>) -> CreatedSignInCode {
         let new = NewSignInCode {
             name,
             access: Access::Read,
-            grants: Grants::Catalogs(&grants),
+            grants,
             default_catalog: None,
             actor: "example-actor",
             expires_at: Utc::now() + TimeDelta::hours(1),
@@ -644,5 +659,138 @@ mod tests {
         assert_eq!(unknown.as_u16(), 404);
         assert_eq!(error["error"], "UnknownName");
         assert_eq!(missing.as_u16(), 422);
+    }
+
+    /// Sends `method uri` as `key` with `id` in the path and returns the
+    /// status and the body with `id` replaced by `ID`, so two ids' answers
+    /// compare byte for byte.
+    async fn answer_for(
+        test: &TestApp,
+        key: &str,
+        method: &str,
+        id: &str,
+        tail: &str,
+    ) -> (u16, String) {
+        let body = (method == "PUT").then(|| json!({"user": crate::db::TEST_USER}));
+        let (status, answer) = send(
+            test,
+            method,
+            &format!("/api/v1/oauth/codes/{id}{tail}"),
+            Some(key),
+            body,
+        )
+        .await;
+        (status.as_u16(), answer.to_string().replace(id, "ID"))
+    }
+
+    #[tokio::test]
+    async fn a_code_out_of_reach_answers_like_an_unknown_or_nul_id_on_every_per_code_route() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        let beyond = ["main".to_string(), "other".to_string()];
+        let every = stored_with(&test, "every", Grants::All).await.id;
+        let wider = stored_with(&test, "wider", Grants::Catalogs(&beyond))
+            .await
+            .id;
+        let theirs = stored(&test, "theirs", "other").await.id;
+
+        for (method, tail) in [("DELETE", ""), ("PUT", "/user")] {
+            let unknown = answer_for(&test, &keys.admin, method, "no-such-id", tail).await;
+            let nul = answer_for(&test, &keys.admin, method, "no%00such", tail).await;
+            assert_eq!(unknown.0, 404, "{method}: {unknown:?}");
+            for id in [&every, &wider, &theirs] {
+                let refused = answer_for(&test, &keys.admin, method, id, tail).await;
+                assert_eq!(refused, unknown, "{method} {id}: same answer as unknown");
+            }
+            // A NUL is no such code (a 404 like any unknown id), not a 500;
+            // its body names its own path, so only the status is compared.
+            assert_eq!(nul.0, 404, "{method}: {nul:?}");
+        }
+        // Nothing the scoped admin attempted landed.
+        for code in codes::list(test.app.accounts().executor()).await.unwrap() {
+            assert!(code.revoked_at.is_none(), "{} stays live", code.name);
+            assert_eq!(code.user.as_deref(), Some(crate::db::TEST_USER));
+        }
+        // An admin reaching every catalog acts on what the scoped one cannot.
+        for id in [&every, &wider, &theirs] {
+            let (status, body) = send(
+                &test,
+                "DELETE",
+                &format!("/api/v1/oauth/codes/{id}"),
+                Some(&root),
+                None,
+            )
+            .await;
+            assert_eq!(status.as_u16(), 200, "{id}: {body}");
+            assert_eq!(body["state"], "revoked");
+        }
+    }
+
+    #[tokio::test]
+    async fn listings_hold_what_the_caller_manages_in_the_unchanged_shape() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        let beyond = ["main".to_string(), "other".to_string()];
+        stored_with(&test, "every", Grants::All).await;
+        stored_with(&test, "wider", Grants::Catalogs(&beyond)).await;
+        stored(&test, "mine", "main").await;
+        stored(&test, "theirs", "other").await;
+        let now = Utc::now();
+        let stored_codes = codes::list(test.app.accounts().executor()).await.unwrap();
+        let expect = |keep: &dyn Fn(&codes::SignInCodeRecord) -> bool| {
+            let views: Vec<_> = stored_codes
+                .iter()
+                .filter(|code| keep(code))
+                .cloned()
+                .map(|code| super::SignInCodeView::new(code, now))
+                .collect();
+            serde_json::to_value(views).unwrap()
+        };
+
+        let (_, scoped) = send(&test, "GET", "/api/v1/oauth/codes", Some(&keys.admin), None).await;
+        let (_, stranger) = send(
+            &test,
+            "GET",
+            "/api/v1/oauth/codes",
+            Some(&keys.stranger),
+            None,
+        )
+        .await;
+        let (_, everything) = send(&test, "GET", "/api/v1/oauth/codes", Some(&root), None).await;
+
+        // `state` depends on the clock only past expiry, which is an hour off.
+        assert_eq!(scoped["codes"], expect(&|code| code.name == "mine"));
+        assert_eq!(stranger["codes"], expect(&|code| code.name == "theirs"));
+        assert_eq!(everything["codes"], expect(&|_| true));
+        assert_eq!(everything["codes"].as_array().unwrap().len(), 4);
+        assert!(scoped["max_expiry_secs"].is_u64());
+        let first = &everything["codes"][0];
+        let fields: Vec<&str> = first
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            fields,
+            [
+                "id",
+                "name",
+                "actor",
+                "access",
+                "all_catalogs",
+                "catalogs",
+                "default_catalog",
+                "state",
+                "created_at",
+                "expires_at",
+                "redeemed_at",
+                "grant_id",
+                "revoked_at",
+                "user"
+            ]
+        );
     }
 }

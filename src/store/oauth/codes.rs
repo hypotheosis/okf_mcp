@@ -401,6 +401,111 @@ pub async fn list(pool: &PgPool) -> Result<Vec<SignInCodeRecord>, OkfError> {
     rows.into_iter().map(SignInCodeRecord::try_from).collect()
 }
 
+// The user condition is a separate statement per case, not `$1 IS NULL OR
+// ...`: a generic plan cannot use `sign_in_codes_user_id` through the OR.
+// `<> ALL` over the reached names finds a granted catalog outside them; an
+// empty array rejects nothing, so a code with no catalogs passes, as
+// `Iterator::all` over none does in `manages_grants`.
+macro_rules! filtered_codes {
+    ($user:literal) => {
+        concat!(
+            select_codes!(),
+            " WHERE ",
+            $user,
+            " AND ($2::text[] IS NULL OR (NOT s.all_catalogs \
+                 AND NOT EXISTS (SELECT 1 FROM sign_in_code_catalogs x \
+                     JOIN catalogs xc ON xc.id = x.catalog_id \
+                     WHERE x.code_id = s.id AND xc.name <> ALL($2)))) \
+             GROUP BY s.id, d.name, u.name ORDER BY s.created_at DESC, s.id"
+        )
+    };
+}
+
+/// [`list_filtered`]'s statement for one user (`$1` the name, `$2` the
+/// reached names or NULL).
+const FILTERED_BY_USER_SQL: &str = filtered_codes!("u.name = $1");
+
+/// [`list_filtered`]'s statement for every user (`$1` is NULL).
+const FILTERED_SQL: &str = filtered_codes!("$1::text IS NULL");
+
+/// [`record_by_id`]'s statement (`$1` the id).
+const BY_ID_SQL: &str = concat!(
+    select_codes!(),
+    " WHERE s.id = $1 GROUP BY s.id, d.name, u.name"
+);
+
+/// Which codes [`list_filtered`] reads: each field set narrows the answer,
+/// and the default (every field `None`) is [`list`].
+///
+/// The database only narrows what is read (issue #1080); the caller still
+/// applies its own authorization check (`manages_grants`) to every record it
+/// gets back.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CodeFilter<'a> {
+    /// Only codes of this user, by `users.name`.
+    pub user_name: Option<&'a str>,
+    /// Only codes a caller that reaches exactly these catalogs manages: not
+    /// all-catalogs, and every named catalog among these. `None` leaves the
+    /// reach out (a caller reaching every catalog).
+    pub reaching: Option<&'a [String]>,
+}
+
+/// The codes matching `filter`, in [`list`]'s order: the sign-in code routes
+/// use it instead of listing every code and filtering in memory (issue #1080).
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `filter` - what to keep.
+///
+/// # Returns
+/// The records, newest first, in every state.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "codes.list_filtered"))]
+pub async fn list_filtered(
+    pool: &PgPool,
+    filter: &CodeFilter<'_>,
+) -> Result<Vec<SignInCodeRecord>, OkfError> {
+    let (sql, user) = match filter.user_name {
+        Some(name) => (FILTERED_BY_USER_SQL, Some(name)),
+        None => (FILTERED_SQL, None),
+    };
+    let rows = sqlx::query_as::<_, CodeRow>(sql)
+        .bind(user)
+        .bind(filter.reaching)
+        .fetch_all(pool)
+        .await?;
+    rows.into_iter().map(SignInCodeRecord::try_from).collect()
+}
+
+/// One code by its id.
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `id` - its `sign_in_codes.id`.
+///
+/// # Returns
+/// Its record, in any state, or `None` for no such row (an id with a NUL is
+/// no such row).
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "codes.record_by_id"))]
+pub async fn record_by_id(pool: &PgPool, id: &str) -> Result<Option<SignInCodeRecord>, OkfError> {
+    // Postgres rejects NUL in text, which would be a 500; no id has one, so
+    // it takes the path of an unknown id (the routes look codes up by a
+    // client-chosen id).
+    if id.contains('\0') {
+        return Ok(None);
+    }
+    let row = sqlx::query_as::<_, CodeRow>(BY_ID_SQL)
+        .bind(id)
+        .fetch_optional(pool)
+        .await?;
+    row.map(SignInCodeRecord::try_from).transpose()
+}
+
 /// The live code a person typed, if it is one.
 ///
 /// # Arguments
@@ -804,6 +909,10 @@ pub(crate) async fn insert_test_client(
         .expect("read the test client")
         .expect("the test client exists")
 }
+
+#[cfg(test)]
+#[path = "code_reads_tests.rs"]
+mod code_reads_tests;
 
 #[cfg(test)]
 #[path = "credential_audit_tests.rs"]

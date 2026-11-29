@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2915,
+  "next_claim_seq": 2929,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "98cc1eabff33a47c31a215c6c17473a360be7798be8e0c8f35f19c50de4d5c04"
+    "mac": "3d823f45daf5f4e9804a0e9e037a3ece1fef637b19274eb0741763cf2ef26f3c"
   },
-  "next_evidence_seq": 5048,
+  "next_evidence_seq": 5069,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b88c61d1962ce6b9aabeaa0d8099e0f30131f30f0aee3707caaeede2ed41a8dc"
+    "mac": "a4ceeaea3844e64dc003245d26a1f97451cc1cbb2acd05b31522a55c7d432d7b"
   },
   "claims": [
     {
@@ -153803,6 +153803,28 @@
             "by": "server",
             "mac": "4c8bcbd88834a4596273ecad0aac0ac5cd3215035f2a2a24ccc99b396f56345c"
           }
+        },
+        {
+          "id": "EVD-5067",
+          "kind": "inspection",
+          "locator": "src/http/api/people.rs:686-697 at 28334ec",
+          "summary": "Re-audit after #1080 touched user_detail: the key read in user_detail is still key_rows::list_filtered with KeyFilter; the change affected only the codes read below it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/people.rs",
+              "lines": {
+                "start": 686,
+                "end": 697
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:59:09.415822309Z",
+          "seal": {
+            "by": "server",
+            "mac": "43af2db482bc33beac91eca7a0d18dccb638d011dc3c900c8e4a2d6275733e26"
+          }
         }
       ],
       "verdicts": [
@@ -153818,13 +153840,26 @@
             "by": "server",
             "mac": "38f95fd18fc70fee670049e688966f948ba1c0d402cce05a445d181da8518aa9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 28334ec after #1080 edited user_detail: key read unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5067"
+          ],
+          "recorded_at": "2026-11-29T05:59:15.294264498Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8ae5b7c6bc7e6fe76108b6b7746bd16489995a35034d68a37d76cfd76847a5b"
+          }
         }
       ],
       "created_at": "2026-11-26T07:01:13.498263342Z",
-      "updated_at": "2026-11-26T07:02:11.418649326Z",
+      "updated_at": "2026-11-29T05:59:15.294264498Z",
       "seal": {
         "by": "server",
-        "mac": "66db62c7a1444f28714ba50f84a40d3d4276b51998e26aa6741d70bdc6051dde"
+        "mac": "91ff9c675200f44af0fe23baa84c0ee79b0de4b239fbadfff2811fd4f8268810"
       }
     },
     {
@@ -154208,6 +154243,28 @@
             "by": "server",
             "mac": "73d403d259727a757ae05e6a20a79247df52000a1e5e449cdeff4be46b4bdddd"
           }
+        },
+        {
+          "id": "EVD-5066",
+          "kind": "inspection",
+          "locator": "src/http/api/people.rs:686-720 at 28334ec",
+          "summary": "Re-audit after #1080 touched user_detail: keys still come from key_rows::list_filtered then .filter(!provisioner && named && manages); codes now list_filtered then .filter(!provisioner && named && manages_grants). In-memory authorization is still applied on both.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/people.rs",
+              "lines": {
+                "start": 686,
+                "end": 720
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:59:09.258169575Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccf585c82305e7e4e077a5a48d239bdf87090ebdae9104b3e638a6f25da451f8"
+          }
         }
       ],
       "verdicts": [
@@ -154237,13 +154294,26 @@
             "by": "server",
             "mac": "e74b92c49dd35502475d3311c186a97b67a7e7d6c7b571f99e8695d25c7b8457"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 28334ec: user_detail still applies manages on keys after the query.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5066"
+          ],
+          "recorded_at": "2026-11-29T05:59:15.445913009Z",
+          "seal": {
+            "by": "server",
+            "mac": "9843f4a6cd635ec4614547c70dc017bbdd18fc86f698c1e79dc5bf0a7614042b"
+          }
         }
       ],
       "created_at": "2026-11-26T07:01:13.498263342Z",
-      "updated_at": "2026-11-26T07:13:52.498087706Z",
+      "updated_at": "2026-11-29T05:59:15.445913009Z",
       "seal": {
         "by": "server",
-        "mac": "7fb0ef239a881c16a74c15f63f118e30006f2f59207be90778db30672a1f6933"
+        "mac": "3511912cc976369c18847f345006eae0f4e28ae5beeb6795cbed102985bb1db1"
       }
     },
     {
@@ -254165,6 +254235,1011 @@
       "seal": {
         "by": "server",
         "mac": "dcaae56935ed7b2168ded8124929cbe3a09379cfff1e29e69c3de3ff6862dbf1"
+      }
+    },
+    {
+      "id": "CLM-2915",
+      "statement": "Issue #1080: the sign-in code reads (oauth::managed_code, oauth::list_codes, people::user_detail) no longer read every code via codes::list and filter in memory; manages_grants is still applied in memory and responses are byte-compatible.",
+      "kind": "non_functional",
+      "level": "system",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1080 'Sign-in code reads list every code'",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/oauth.rs",
+        "src/http/api/people.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5068",
+          "kind": "analysis",
+          "locator": "children of CLM-2915",
+          "summary": "All three routes read bounded sets (by id, user+reach, reach) with manages_grants kept in memory; non-manager 404 and NUL are tested; listings equivalence, index plan and no migration are tested; the PR's validation statements match the logs.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T05:59:15.599221315Z",
+          "seal": {
+            "by": "server",
+            "mac": "01b5521762b82944dae4af9fa1d9b6c4508438ac20b8e628900fb591ae2594b4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 13 children supported; see children evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5068"
+          ],
+          "recorded_at": "2026-11-29T05:59:18.764636009Z",
+          "seal": {
+            "by": "server",
+            "mac": "e619435ef6933db3e8e5ccf922509ef325334d3da3204f87ae4ecd6cc83ac1fc"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:18.764636009Z",
+      "seal": {
+        "by": "server",
+        "mac": "da1d48004d1f896671f68fb43c8862771da67281598e1f0c513917e48e0a877f"
+      }
+    },
+    {
+      "id": "CLM-2916",
+      "statement": "oauth::managed_code reads one code with codes::record_by_id and then applies manages_grants; a code that is unknown or not managed by the caller both give OkfError::NotFound with the same path-only payload.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1080: 'managed_code uses a by-id store read ... then the same manages_grants check; unknown and not-yours must both still answer 404'; PR: 'Unknown, NUL and not-yours ids all answer 404'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "src/http/api/oauth.rs"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5048",
+          "kind": "inspection",
+          "locator": "src/http/api/oauth.rs:206-221",
+          "summary": "managed_code calls require_admin, then codes::record_by_id(id), .filter(manages_grants(principal, all_catalogs, catalogs)), .ok_or_else(NotFound{path: oauth/codes/{id}}). Unknown (None) and unmanaged (filtered out) collapse to the same NotFound.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 206,
+                "end": 221
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:38.465831860Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ca645c7e710c40a854924fabb338c3e7c0af133ca445325c5e065377029f945"
+          }
+        },
+        {
+          "id": "EVD-5049",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- codes (38 passed, 0 failed) incl. http::api::oauth::tests::a_code_out_of_reach_answers_like_an_unknown_or_nul_id_on_every_per_code_route",
+          "summary": "Reran on head: the test asserts refused answers for every-catalog, wider and other-catalog codes equal the unknown-id answer (status and body with id masked) on DELETE and PUT; passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 687,
+                "end": 712
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:38.625780815Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2eb402f2b96e919c73017422b30380eff21342f8af92b3f37ce063cbd068c04"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code collapses unknown and unmanaged into one NotFound; test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5048",
+            "EVD-5049"
+          ],
+          "recorded_at": "2026-11-29T05:59:07.273226511Z",
+          "seal": {
+            "by": "server",
+            "mac": "af457d40ca67e0dd6e7980a7394ff5ae05a38396e2f7e08fc3f17d7c0cc5a0a7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:07.273226511Z",
+      "seal": {
+        "by": "server",
+        "mac": "8ad79c56f938334ccdc64bc9e7d9d3299872ba9d1bde38994f4bd72329182cba"
+      }
+    },
+    {
+      "id": "CLM-2917",
+      "statement": "codes::record_by_id returns None, not a database error, for an id containing a NUL, and returns the same record as codes::list for an existing id.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1080: 'a codes::record_by_id returning None for an id containing NUL, as keys::record_by_id does'; PR: 'an id containing NUL returns None'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "src/store/oauth/codes.rs",
+        "src/store/oauth/code_reads_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5050",
+          "kind": "inspection",
+          "locator": "src/store/oauth/codes.rs:495-507",
+          "summary": "record_by_id returns Ok(None) early when id contains '\\0', else fetch_optional on BY_ID_SQL (WHERE s.id = $1), mapped via TryFrom.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/codes.rs",
+              "lines": {
+                "start": 495,
+                "end": 507
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:38.783843394Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3a9bbb5c3bba81f48edc59a773705bd47fa9e5f6912df07aee0c2291cd838ea"
+          }
+        },
+        {
+          "id": "EVD-5051",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- codes: store::oauth::codes::code_reads_tests::a_code_by_id_is_found_unknown_ids_and_nul_ids_are_none (ok)",
+          "summary": "Test asserts found record equals the one in list(), unknown id is None, and \"a\\0b\" is None; passed in the rerun.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/code_reads_tests.rs",
+              "lines": {
+                "start": 113,
+                "end": 130
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:38.940503900Z",
+          "seal": {
+            "by": "server",
+            "mac": "2004c50fe14d2e32bf1aebba572b9bd50193b2f41c758c7ac0187a6c7af28aab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "NUL short-circuit in code and a passing test asserting None and equality with list().",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5050",
+            "EVD-5051"
+          ],
+          "recorded_at": "2026-11-29T05:59:07.423775807Z",
+          "seal": {
+            "by": "server",
+            "mac": "2abbcd2cf90a5334a56ee7afdf461ae99535801f04ed1759eb0799e46dff8fec"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:07.423775807Z",
+      "seal": {
+        "by": "server",
+        "mac": "1dd91496ed5c8d361d49a12306ff52a5376a97c2a985be18007eeaedd643a36e"
+      }
+    },
+    {
+      "id": "CLM-2918",
+      "statement": "Over HTTP, DELETE /oauth/codes/{id} and PUT /oauth/codes/{id}/user answer 404 for an unknown id, a NUL id, and codes out of the caller's reach (all-catalogs, wider, other catalog), the out-of-reach and unknown answers being byte-identical modulo the id, and change nothing; an every-catalog admin still acts on those codes.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR: 'a code out of reach ..., an unknown id and a NUL id answer 404 alike on DELETE and PUT user, nothing changes, and an every-catalog admin still acts on them'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "src/http/api/oauth.rs"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5052",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- codes: http::api::oauth::tests::a_code_out_of_reach_answers_like_an_unknown_or_nul_id_on_every_per_code_route (ok); src/http/api/oauth.rs:687-728",
+          "summary": "Read the assertions: for DELETE and PUT /user, unknown id is 404; every/wider/theirs answers equal it exactly (status plus body with id replaced); NUL id is asserted 404 on status only (body not compared, since it names its own path); afterwards no code is revoked or reassigned; root (every-catalog) DELETE returns 200 revoked for all three. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 687,
+                "end": 728
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:39.096679194Z",
+          "seal": {
+            "by": "server",
+            "mac": "5676d3e07c01645535e38dca54d71989af6adf4579be9bf1de8965ca3e9563b7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read directly: refused ids equal the unknown answer, NUL is 404, nothing changes, every-catalog admin acts. Caveat: the NUL body is not compared (status only); the claim does not assert it is.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5052"
+          ],
+          "recorded_at": "2026-11-29T05:59:07.577063244Z",
+          "seal": {
+            "by": "server",
+            "mac": "291712550e2b741ef737f379ecf9b2a541c46056beff14bed4fce802b9c06f96"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:07.577063244Z",
+      "seal": {
+        "by": "server",
+        "mac": "14c442c586dbb00e85105584927d0d3817db9ce7210985ed2f6b7cb10b4c97c5"
+      }
+    },
+    {
+      "id": "CLM-2919",
+      "statement": "oauth::list_codes reads through codes::list_filtered with the caller's reach (keys::reach_names) and then still applies manages_grants to each returned code; a caller reaching every catalog gets reaching=None and so reads every code.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "PR: 'oauth::list_codes: filtered by the caller's reach in SQL (keys::reach_names, as list_keys), then manages_grants. A caller reaching every catalog still reads every code'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "src/http/api/oauth.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5053",
+          "kind": "inspection",
+          "locator": "src/http/api/oauth.rs:227-253; src/http/api/keys.rs:401-407; src/store/oauth/codes.rs:409-425",
+          "summary": "list_codes passes reach_names(&principal) as reaching to list_filtered then .filter(manages_grants). reach_names: Reach::All gives None, so FILTERED_SQL has only the NULL-user and NULL-reach branches (every code); Catalogs gives the level names; Ceiling gives empty (manages_grants is false there anyway). SQL predicate (NOT all_catalogs AND no granted catalog name <> ALL(reach)) is a superset of manages_grants, so it only narrows.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 227,
+                "end": 253
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:39.254580483Z",
+          "seal": {
+            "by": "server",
+            "mac": "d694ddee76fbfaa1e7d09555fce7d22d782c61bebcfb60ba449484ff8aaef2b5"
+          }
+        },
+        {
+          "id": "EVD-5054",
+          "kind": "inspection",
+          "locator": "src/http/api/keys.rs:253-268, 401-407",
+          "summary": "manages_grants definition: Reach::All true; Catalogs: !all_catalogs && every catalog reached; Ceiling false. This matches the SQL filter semantics for each Reach variant.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/keys.rs",
+              "lines": {
+                "start": 253,
+                "end": 268
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:39.412809553Z",
+          "seal": {
+            "by": "server",
+            "mac": "377dd212b03a95c796be05fbe9f0e0e86849aed28e82054b52579c99fa54fac4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Handler and SQL read; the SQL reach predicate is a superset of manages_grants for each Reach variant and manages_grants still runs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5053",
+            "EVD-5054"
+          ],
+          "recorded_at": "2026-11-29T05:59:07.729923669Z",
+          "seal": {
+            "by": "server",
+            "mac": "86d5a5b3583f324bc332953213b9be7d2e91850f43bc7fe609dade0ccee8abad"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:07.729923669Z",
+      "seal": {
+        "by": "server",
+        "mac": "60e3a8d2c7b00bdc1448ca3adfa52975237b2701af79582638c59a50b4ea7731"
+      }
+    },
+    {
+      "id": "CLM-2920",
+      "statement": "people::user_detail reads codes through codes::list_filtered with user_name and the caller's reach, then still applies the provisioner, named and manages_grants checks in memory.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1080: 'user_detail uses a query filtered by user'; PR: 'codes filtered by user and reach in SQL, then the existing named and manages_grants checks'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5055",
+          "kind": "inspection",
+          "locator": "src/http/api/people.rs:686-720",
+          "summary": "user_detail computes reaching, then codes::list_filtered with CodeFilter{user_name: Some(&name), reaching}, then .filter(!provisioner && named(code.user) && manages_grants); keys keep key_rows::list_filtered. Provisioner path returns early at ~676.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/people.rs",
+              "lines": {
+                "start": 686,
+                "end": 720
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:39.570661752Z",
+          "seal": {
+            "by": "server",
+            "mac": "33a3d46c4fcf4ff3e32f320c528684165efb5b51b22ed941dd7fa6410fdf69ec"
+          }
+        },
+        {
+          "id": "EVD-5056",
+          "kind": "test",
+          "locator": "src/http/api/people.rs:3198-3262 a_users_detail_lists_only_that_users_codes_inside_the_callers_reach; target/i1080-logs/test.log (passed), mutB2.log (red when user filter dropped)",
+          "summary": "Asserts scoped admin sees only a-main for alice, a stranger sees none, every-catalog admin sees a-all/a-main/a-wider, bob sees b-main. Mutation (diff mutB2.diff: user_name Some(&name) -> None, and the named check removed) made it fail 1 of 31.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/people.rs",
+              "lines": {
+                "start": 3198,
+                "end": 3262
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:39.727851229Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e0ef500126ab6c3bef71764b387bae5ec3d4bc10eb7ce5f426e6516422302fe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code uses list_filtered with user and reach then the three in-memory checks; test passes and goes red under mutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5055",
+            "EVD-5056"
+          ],
+          "recorded_at": "2026-11-29T05:59:07.882933034Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b57c50a9e3f0a9a55ed15f6045fdfe8c8fdd7cd31b91556ba63311e3cb16773"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:07.882933034Z",
+      "seal": {
+        "by": "server",
+        "mac": "613cb12a57c0a5971ba94204b679ca93ad5b01e270b31d46478d107d1b3fae88"
+      }
+    },
+    {
+      "id": "CLM-2921",
+      "statement": "The new reads are index-bounded and need no migration: the per-user statement uses index sign_in_codes_user_id and the by-id statement uses the primary key, with no Seq Scan on sign_in_codes over 20,000 other-user codes, and sign_in_codes_user_id already exists in migration 0009.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1080: 'new reads must be bounded (index, not a full scan with a filter in memory) ... No migration needed if existing indexes serve'; PR: 'No migration: sign_in_codes_user_id (0009) and the primary key serve these reads'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "src/store/oauth/codes.rs",
+        "src/store/oauth/code_reads_tests.rs",
+        "migrations/accounts/0009_users_teams.sql"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5057",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- codes: store::oauth::codes::code_reads_tests::the_per_user_and_by_id_reads_use_an_index_not_a_scan_of_every_code (ok); src/store/oauth/code_reads_tests.rs:133-192",
+          "summary": "Seeds 20,000 other-user codes (generate_series), EXPLAINs the by-user and by-id statements, asserts the plan mentions sign_in_codes_user_id / sign_in_codes_pkey and has no 'Seq Scan on sign_in_codes'. Passed in my rerun.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/code_reads_tests.rs",
+              "lines": {
+                "start": 133,
+                "end": 192
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:39.884963546Z",
+          "seal": {
+            "by": "server",
+            "mac": "60f44b7baff3cdbc091e68c19eb2588dc9aa182a406856ef4d7f3ce30304ce88"
+          }
+        },
+        {
+          "id": "EVD-5058",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0009_users_teams.sql:44; git diff origin/main..HEAD --stat (no migrations file)",
+          "summary": "sign_in_codes_user_id index (partial, user_id IS NOT NULL) already exists; the change adds no migration file. Note: the list_codes statement (no user, reach only) has no index by design, as the draft discloses for every-catalog callers.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0009_users_teams.sql",
+              "lines": {
+                "start": 44,
+                "end": 44
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:40.046916206Z",
+          "seal": {
+            "by": "server",
+            "mac": "c52a9a669973f7df104b7703f02c1b6d9f9595cf8b70d991f919b77565c04d3c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EXPLAIN test over 20,000 rows passes in my rerun and the index pre-exists in 0009 with no new migration. The unfiltered-by-user list_codes statement is reach-only and not index-bounded, which the issue and PR accept.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5057",
+            "EVD-5058"
+          ],
+          "recorded_at": "2026-11-29T05:59:08.036317461Z",
+          "seal": {
+            "by": "server",
+            "mac": "d666d931ab96f2245d94231aad6a5d7cf38217fb52b4d095544adb51377efa28"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:08.036317461Z",
+      "seal": {
+        "by": "server",
+        "mac": "2bf70177eef81b44df735d2207b3499434d1a07a80c4015b78ff526b8cd79691"
+      }
+    },
+    {
+      "id": "CLM-2922",
+      "statement": "codes::list_filtered returns, for every user x reach combination tested (including a code with no user), exactly what codes::list plus the in-memory user and manages-style filter returned, in list's order (created_at DESC, id).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR: 'filtered read equals list plus the in-memory filter across user x reach combinations (including a code with no user)'; 'in list's order'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "src/store/oauth/codes.rs",
+        "src/store/oauth/code_reads_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5059",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- codes: store::oauth::codes::code_reads_tests::a_filtered_read_answers_what_listing_every_code_and_filtering_did (ok); src/store/oauth/code_reads_tests.rs:52-110",
+          "summary": "Loops 4 user filters (none, alice, TEST_USER, nobody) x 3 reach filters (None, [main], []), over 6 codes incl. one with user NULL, and assert_eq on Vec equals list() filtered in memory, so order is compared. SQL ends ORDER BY s.created_at DESC, s.id. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/code_reads_tests.rs",
+              "lines": {
+                "start": 52,
+                "end": 110
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:40.207804984Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e96c57c6c85841ffe53c426cd00693301cff5d84495ed19d6b565b6bc09675a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Equivalence test compares ordered Vecs across 12 combinations; passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5059"
+          ],
+          "recorded_at": "2026-11-29T05:59:08.191911586Z",
+          "seal": {
+            "by": "server",
+            "mac": "58031de17c191a2bf9163502dc0d5c48f9eb93a2612ac5cef85f1783c067f490"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:08.191911586Z",
+      "seal": {
+        "by": "server",
+        "mac": "5efb169ab8f66057c6ccc39703d8860fa8ddaea03f3971033fadc3a2e69621b3"
+      }
+    },
+    {
+      "id": "CLM-2923",
+      "statement": "The code listings keep their field set, order and content: GET /oauth/codes for scoped, stranger and every-catalog admins equals the codes::list views filtered by what the caller manages, with the same 14 fields, and GET /users/{name} shows only that user's codes inside the caller's reach.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR: 'Responses are unchanged: same fields, order and status codes'; 'listings keep field set, order and content for scoped, stranger and every-catalog admins; a user's detail shows only that user's codes inside the caller's reach'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "src/http/api/oauth.rs",
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5060",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- codes: http::api::oauth::tests::listings_hold_what_the_caller_manages_in_the_unchanged_shape (ok); people::tests::a_users_detail_lists_only_that_users_codes_inside_the_callers_reach (in full test.log)",
+          "summary": "Listing test compares JSON arrays to views built from codes::list filtered by name (scoped=mine, stranger=theirs, every=all 4), in list order, and asserts the exact 14-field key sequence of the first element. User detail test covered by evidence on CLM-2920. Mutation B1/B2 are red, so the tests discriminate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 731,
+                "end": 796
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:40.369187153Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0e039f236499be7381d37d7569b902d95b3bc841bc2a00ee0b350f8352520e5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Listing test checks content, order and exact field list for three callers; user detail covered by the user-detail test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5060"
+          ],
+          "recorded_at": "2026-11-29T05:59:08.342733393Z",
+          "seal": {
+            "by": "server",
+            "mac": "59ddef53cdcd8cd50f941dec32836ded644136efbd3b4e93357d4c9e2b01d0bb"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:08.342733393Z",
+      "seal": {
+        "by": "server",
+        "mac": "c121c10cf476a36417796da338d3ff3813d496c05608f5ab530ba8eec0fbfef0"
+      }
+    },
+    {
+      "id": "CLM-2924",
+      "statement": "No production handler under src/http calls codes::list (every-code read) any more.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1080 title 'Sign-in code reads list every code'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "src/http"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5061",
+          "kind": "inspection",
+          "locator": "git grep -E 'codes::list\\(' -- src/http",
+          "summary": "Every remaining hit in src/http is in oauth.rs at lines 548, 711 and 741, all inside the #[cfg(test)] mod tests that starts at line ~360; none in production handlers. (cli.rs and store/unassigned.rs still call codes::list but are outside the issue's three routes.)",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "codes::list\\(",
+              "scope": [
+                "src/http"
+              ],
+              "hits": 3,
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:40.537894193Z",
+          "seal": {
+            "by": "server",
+            "mac": "6467051c91c5be71cc76ffa21db1aeec1669bfae5115ad5e3e7bccf8fc5dfe33"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only test-module hits remain in src/http.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5061"
+          ],
+          "recorded_at": "2026-11-29T05:59:08.495512647Z",
+          "seal": {
+            "by": "server",
+            "mac": "9645c0b23bc707279c997701a3c3604700858f58e5f618a49b675d5eb0f37180"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:08.495512647Z",
+      "seal": {
+        "by": "server",
+        "mac": "7d73bdb6d77e940e90cfe92af3b08b329dc02ce01e627c2abbdea8d3cd65cfea"
+      }
+    },
+    {
+      "id": "CLM-2925",
+      "statement": "gate.sh test on the head tree ran 3912 tests with 3912 passed and 1 flaky (tls::verify_full_refuses_a_server_another_ca_signed, passed on retry).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: 'gate.sh test: 3912 tests run, 3912 passed, 1 flaky (tls::verify_full_refuses_a_server_another_ca_signed, #1213)'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "target/i1080-logs/test.log"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5062",
+          "kind": "log",
+          "locator": "target/i1080-logs/test.log (Summary lines)",
+          "summary": "Raw nextest log: 'Summary [125.258s] 3912 tests run: 3912 passed (1 flaky), 20 skipped'; TRY 1 FAIL then TRY 2 PASS for okf_mcp::it tls::verify_full_refuses_a_server_another_ca_signed. Log mtime (00:52) precedes the commit (00:56:13) and the tree is clean, so it is the head tree by inference; I did not rerun the full suite (narrow only). Issue number #1213 not checked.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T05:58:40.692449062Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a310d0d178109a0081bdf3581b0bbe09fb308121a13081bc108e2aa383e6f2e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The raw log says exactly this. Not rerun by me; log predates the commit by minutes on a clean tree. The #1213 reference is unchecked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5062"
+          ],
+          "recorded_at": "2026-11-29T05:59:08.646331694Z",
+          "seal": {
+            "by": "server",
+            "mac": "44b4bd4800801e42c1a9a2a180e3259938e7d1732e63bce71ca8f272aca25c37"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:08.646331694Z",
+      "seal": {
+        "by": "server",
+        "mac": "d27d811151def435232f55545600fa2f6e9fb9d8918d4e80b734125731de6276"
+      }
+    },
+    {
+      "id": "CLM-2926",
+      "statement": "gate.sh fmt, lint, dylint, mcpjam and build-release each exited 0 on the change.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: 'gate.sh fmt, lint, dylint, mcpjam, build-release: exit 0'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "target/i1080-logs"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5063",
+          "kind": "log",
+          "locator": "target/i1080-logs/{fmt,lint,dylint,mcpjam,build-release}.log last line",
+          "summary": "Each log ends with 'gate.sh: <gate> ... (exit 0)' (fmt 2 s, lint 81 s, dylint 90 s, mcpjam 78 s, build-release 144 s). Not rerun by me (only narrow runs allowed).",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T05:58:40.847854504Z",
+          "seal": {
+            "by": "server",
+            "mac": "f10b0c625a445b1d19d682e51fcecffa09416ee83573225bb6f836e563ef16c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All five logs end exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5063"
+          ],
+          "recorded_at": "2026-11-29T05:59:08.798298166Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b26f6dffefb4acd282aed71a9225393975da4151577a67b52e61e9333b12af7"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:08.798298166Z",
+      "seal": {
+        "by": "server",
+        "mac": "d6fce0762ffff8e863958f15233311264480959263727573ef78635ce03e863e"
+      }
+    },
+    {
+      "id": "CLM-2927",
+      "statement": "Each of three mutations went red when applied and the author's diffs show them: dropping the manages_grants check after the by-id read fails 3 oauth route tests; ignoring the user filter in list_filtered fails the equivalence test and the plan test; dropping the user filter from user_detail fails the user-detail test.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: 'Mutations, each red then reverted ...: dropping the manages_grants check ... fails 3 oauth route tests; ignoring the user filter in list_filtered fails the equivalence test and the plan test; dropping the user filter from user_detail ... fails the user-detail test'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "target/i1080-logs"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5064",
+          "kind": "log",
+          "locator": "target/i1080-logs/mutA.log, mutB1.log, mutB2.log and mutA.diff, mutB1.diff, mutB2.diff",
+          "summary": "mutA: 3 failed (a_code_out_of_reach_..., a_scoped_admin_sees_and_revokes_..., code_routes_need_an_admin_that_reaches_the_code). mutB1: 2 failed (a_filtered_read_answers_what_listing_..., the_per_user_and_by_id_reads_use_an_index_...). mutB2: 1 failed (a_users_detail_lists_only_that_users_codes_...); mutB2.diff changes user_name Some(&name) to None and removes the named check, matching the description. mutA.diff is 2 lines, B1.diff 4 lines; I did not independently reapply them.",
+          "stance": "supports",
+          "recorded_at": "2026-11-29T05:58:40.998711363Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b0af8dbf2d61cbfa8b714471b787778d0ee59b75d197b05a1ee50d26711c50f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Failure lists in the logs match each described mutation's expected failures (3, 2 incl. equivalence and plan tests, 1).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5064"
+          ],
+          "recorded_at": "2026-11-29T05:59:08.948985342Z",
+          "seal": {
+            "by": "server",
+            "mac": "93f59bc4d55e264b0701be88561a313ccde6549c34d787150e5a78bf81ea1617"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:08.948985342Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1290acac6b88af8220698f4ca800b68348f46ac3915657e44b564f9b0103dd4"
+      }
+    },
+    {
+      "id": "CLM-2928",
+      "statement": "The changelog file changelog/20261129T053922Z-issue-1080-code-reads.md exists in the change.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: 'Changelog: changelog/20261129T053922Z-issue-1080-code-reads.md'",
+      "derived_from": [
+        "CLM-2915"
+      ],
+      "artifacts": [
+        "changelog/20261129T053922Z-issue-1080-code-reads.md"
+      ],
+      "tags": [
+        "from-issue:1080"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5065",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD: changelog/20261129T053922Z-issue-1080-code-reads.md (+27)",
+          "summary": "The file is added in the commit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T053922Z-issue-1080-code-reads.md",
+              "lines": {
+                "start": 1,
+                "end": 5
+              },
+              "commit": "28334ec593592c9757eb447141c1a5ffdedb8e62"
+            }
+          },
+          "recorded_at": "2026-11-29T05:58:41.155975850Z",
+          "seal": {
+            "by": "server",
+            "mac": "0aa28d192abb0fc657334c484afd5aa4da7226f280f8dcd3b04185068ca54482"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File added in the commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5065"
+          ],
+          "recorded_at": "2026-11-29T05:59:09.101310555Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9d96734b7c227515fbe8aec0bcc2202d5271971e41cbedcc0683a4dd7bc88d9"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:57:52.279511872Z",
+      "updated_at": "2026-11-29T05:59:09.101310555Z",
+      "seal": {
+        "by": "server",
+        "mac": "57c425414f54179f495b1d39e48f2429aa8ec5237b58b46b4286ea0f0df70b21"
       }
     }
   ]

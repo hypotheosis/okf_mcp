@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 2914,
+  "next_claim_seq": 2915,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "38bd5c11ce4771d56bf076b4dec3794dd49d182d26d95d5cecbe9953ced846e4"
+    "mac": "98cc1eabff33a47c31a215c6c17473a360be7798be8e0c8f35f19c50de4d5c04"
   },
-  "next_evidence_seq": 5047,
+  "next_evidence_seq": 5048,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "3f3618b8486f9798b333af0b825f690b51226566833f3ecc9f214fac9d82c1cc"
+    "mac": "b88c61d1962ce6b9aabeaa0d8099e0f30131f30f0aee3707caaeede2ed41a8dc"
   },
   "claims": [
     {
@@ -253985,7 +253985,9 @@
         "from-issue:1072"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Described the mixed_page doc comment before it was fixed in this PR; superseded by CLM-2914 (supported).",
+        "retired_at": "2026-11-29T05:30:04.900555898Z"
       },
       "evidence": [
         {
@@ -254027,10 +254029,10 @@
         }
       ],
       "created_at": "2026-11-29T05:22:52.055687164Z",
-      "updated_at": "2026-11-29T05:23:33.936738088Z",
+      "updated_at": "2026-11-29T05:30:04.900555898Z",
       "seal": {
         "by": "server",
-        "mac": "83b7d5bc29128cbe2470f171707363081ed749f6e5f138e369d668140b1013ae"
+        "mac": "a38bbde150cb4674ff99778ca459df40ada88a1f256c2ffd9412213f20debfcf"
       }
     },
     {
@@ -254050,7 +254052,9 @@
         "from-issue:1072"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Described the mixed_page doc comment before it was fixed in this PR; superseded by CLM-2914 (supported).",
+        "retired_at": "2026-11-29T05:30:05.058177190Z"
       },
       "evidence": [
         {
@@ -254092,10 +254096,75 @@
         }
       ],
       "created_at": "2026-11-29T05:24:25.228478530Z",
-      "updated_at": "2026-11-29T05:24:33.999559076Z",
+      "updated_at": "2026-11-29T05:30:05.058177190Z",
       "seal": {
         "by": "server",
-        "mac": "0f5a92b0d14d3e6bdd976fa775b0bc912124d36a436b43dd3c2f3d68f08aa4ad"
+        "mac": "81b9b3c468c83544cbc314061d95a93846c021d52be1697077d70c28c8812e0d"
+      }
+    },
+    {
+      "id": "CLM-2914",
+      "statement": "The doc comment of mixed_page in src/mcp/testing.rs lists main, broken, busy, tail, torn \"in the order of MIXED_PAGE\", which is the order the listed_states test passes them, and says the HTTP listing returns the same catalogs by name; each of these is true of the code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "src/mcp/testing.rs mixed_page doc at e29481dc; replaces CLM-2913 after its Fix",
+      "derived_from": [
+        "CLM-2913"
+      ],
+      "artifacts": [
+        "src/mcp/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1072"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5047",
+          "kind": "inspection",
+          "locator": "src/mcp/testing.rs:408-414,441; src/mcp/unavailable_tests.rs:970-991; src/store/catalogs.rs:1810",
+          "summary": "Doc lists main, broken, busy, tail, torn \"in the order of MIXED_PAGE\"; MIXED_PAGE (line 441) is exactly that array; the listed_states test iterates MIXED_PAGE to build the page and destructures results in that order; HTTP listing queries ORDER BY c.name (broken, busy, main, tail, torn, as the HTTP test comment says). No \"creation order\" wording remains.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/testing.rs",
+              "lines": {
+                "start": 408,
+                "end": 414
+              },
+              "commit": "e29481dc55a67db7dc6ce70379be9d6cc19df6cd"
+            }
+          },
+          "recorded_at": "2026-11-29T05:29:54.311096906Z",
+          "seal": {
+            "by": "server",
+            "mac": "3db8022918a68d61cbfb48f7aa372a9bff4a284c7ddcb6822ffbb282968e064b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each part of the reworded doc matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5047"
+          ],
+          "recorded_at": "2026-11-29T05:29:56.842761625Z",
+          "seal": {
+            "by": "server",
+            "mac": "84b63d5d54055550de165639cc1c12e47157d71b4bd2e6b33a28a574cff8e00a"
+          }
+        }
+      ],
+      "created_at": "2026-11-29T05:29:51.270533373Z",
+      "updated_at": "2026-11-29T05:29:56.842761625Z",
+      "seal": {
+        "by": "server",
+        "mac": "dcaae56935ed7b2168ded8124929cbe3a09379cfff1e29e69c3de3ff6862dbf1"
       }
     }
   ]

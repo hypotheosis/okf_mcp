@@ -582,6 +582,18 @@ impl Attempt<'_> {
             .bind(catalog_id)
             .fetch_optional(&mut *account_tx)
             .await?;
+        // The users the entry resolves, before it resolves them (issue
+        // #421): a catalog's personal owner is otherwise refused `Busy`.
+        let catalogs: Vec<&str> = name.iter().map(String::as_str).collect();
+        audit::lock_people(
+            &mut account_tx,
+            actor,
+            &audit::People {
+                catalogs: &catalogs,
+                ..audit::People::default()
+            },
+        )
+        .await?;
         let resolved = audit::resolve_actor(&mut account_tx, actor, catalog_id).await?;
         let mut tx = store_tx(self.db, self.wait).await?;
         // The row again under its lock: a publish or discard may have

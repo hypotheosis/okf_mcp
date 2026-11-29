@@ -1675,6 +1675,20 @@ async fn grant_with(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| grant_with_once(pool, selector, catalog, audit, now)).await
+}
+
+/// One attempt of [`grant_with`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.grant_with_once"))]
+async fn grant_with_once(
+    pool: &PgPool,
+    selector: Selector<'_>,
+    catalog: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
     let mut tx = pool.begin().await?;
     // Keep the existing unknown-catalog precedence without taking a row lock.
     catalogs::find(&mut *tx, catalog).await?;
@@ -1791,6 +1805,20 @@ pub async fn ungrant_by_id(
 /// The body of [`ungrant_target`] and [`ungrant_by_id`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.ungrant_with"))]
 async fn ungrant_with(
+    pool: &PgPool,
+    selector: Selector<'_>,
+    catalog: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| ungrant_with_once(pool, selector, catalog, audit, now)).await
+}
+
+/// One attempt of [`ungrant_with`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.ungrant_with_once"))]
+async fn ungrant_with_once(
     pool: &PgPool,
     selector: Selector<'_>,
     catalog: &str,

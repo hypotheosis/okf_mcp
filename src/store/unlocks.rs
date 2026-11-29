@@ -451,6 +451,20 @@ pub async fn create(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<UnlockRecord, OkfError> {
+    audit::restart_on_owner_move(|| create_once(pool, new, policy, actor, now)).await
+}
+
+/// One attempt of [`create`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "unlocks.create_once"))]
+async fn create_once(
+    pool: &PgPool,
+    new: &NewUnlock<'_>,
+    policy: &UnlockPolicy,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<UnlockRecord, OkfError> {
     if new.hours == 0 || new.hours > policy.max_hours {
         return Err(hours_refused(policy));
     }
@@ -630,6 +644,19 @@ async fn notify_owners(
 /// audit write included.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "unlocks.end"))]
 pub async fn end(
+    pool: &PgPool,
+    id: i64,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<UnlockRecord, OkfError> {
+    audit::restart_on_owner_move(|| end_once(pool, id, actor, now)).await
+}
+
+/// One attempt of [`end`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "unlocks.end_once"))]
+async fn end_once(
     pool: &PgPool,
     id: i64,
     actor: &AuditActor,

@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "cd986045b524105c3ef9b9bbfff33e24726a6356fdb541534f7c2eab04c5b6c8"
   },
-  "next_evidence_seq": 5931,
+  "next_evidence_seq": 5933,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "5638b322b4785a236c947a4259199b354757034f99aa4e164f0e9c76a5b50b50"
+    "mac": "82984128214f79b8cd459b15522c1b9b720ebbe9503e0d692d7befa3dbe17474"
   },
   "claims": [
     {
@@ -300873,6 +300873,18 @@
             "by": "server",
             "mac": "82d0cf28baec25bc6e5cddae13ecf23fba58bb406bd309119e6333e90536630b"
           }
+        },
+        {
+          "id": "EVD-5932",
+          "kind": "test",
+          "locator": "target/i1231-logs/mut2.log:8,22",
+          "summary": "Toast-only mutation (reverted): password appended to the refusal reason in unreachable_refused, inline reason cut before it in stores.js, each toast removed at once in toast.js, so the page text never held it. an_admin_adds_a_store_and_a_refused_check_echoes_nothing failed with \"a refused add (the reference's variable unset): a toast shows the store password\", through the watcher's toast record. Other stores tests failed only because toasts vanished at once. git diff origin/main -- src is empty after the revert.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T06:29:24.272616013Z",
+          "seal": {
+            "by": "server",
+            "mac": "b11da50567060388d3fcfefb5af7be5952a9c04f41d6ab1bd0e978110c41c6ef"
+          }
         }
       ],
       "verdicts": [
@@ -300889,13 +300901,26 @@
             "by": "server",
             "mac": "61e75138e6e37146d52051ff42f5ee426733d13a8d4f8aa50b4b74a13d78bf73"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "A toast-only mutation made the scan fail naming the state and \"a toast\" (EVD-5932), so the watcher's toast record is exercised.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5932"
+          ],
+          "recorded_at": "2026-11-30T06:29:30.632946199Z",
+          "seal": {
+            "by": "server",
+            "mac": "37f90c23faff5c034e4e8d3f81ebebd5270834c0b5905909f43842167357d500"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-11-30T06:24:26.674031659Z",
+      "updated_at": "2026-11-30T06:29:30.632946199Z",
       "seal": {
         "by": "server",
-        "mac": "dd7a861f58a1a4599baf3e4e4c35d6a90287f40dc2b2bf188f670e55d2577da7"
+        "mac": "bc24d4345c66b9508876ccef8ea86d3bbb4ed65cd8ee8d6f7be4c81d750fc73f"
       }
     },
     {
@@ -301265,6 +301290,18 @@
             "by": "server",
             "mac": "16434639a3210e5fd32c6a987580a55a34742248daa3ca895ab5b27f127a820f"
           }
+        },
+        {
+          "id": "EVD-5931",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main...HEAD",
+          "summary": "Run in the worktree after the ledger commit: the output is exactly three lines: changelog/20261130T062020Z-issue-1231-stores-credential-scan.md, claims.json, tests/ui_e2e/stores.rs. gh pr view 1300 reported changedFiles 3.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T06:29:24.090837684Z",
+          "seal": {
+            "by": "server",
+            "mac": "70662bfe4fc0127a5b01a8b40665d162e35f0c5c79f213357d2d25734c6828ae"
+          }
         }
       ],
       "verdicts": [
@@ -301280,13 +301317,26 @@
             "by": "server",
             "mac": "45387817109e522ca396c7e349a9129f7168430e01b5a94de910740f3afc0b1f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "git diff --name-only origin/main...HEAD on the final head lists exactly the 3 files (EVD-5931).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5931"
+          ],
+          "recorded_at": "2026-11-30T06:29:30.451730699Z",
+          "seal": {
+            "by": "server",
+            "mac": "5eacfe5d1d0113f930a67401104c13755ff00b2167dbb5fd761d9ade52a1dc6f"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-11-30T06:24:27.819106202Z",
+      "updated_at": "2026-11-30T06:29:30.451730699Z",
       "seal": {
         "by": "server",
-        "mac": "3a39409c5fc6d57047edcd4f4c0385af47ade9ccdf652dd49d2f93a4aad160a4"
+        "mac": "d611c9fba0ed7ba28f99f7d2fced1c6c45eed5bad623bb9fa009a5fdfd4a9270"
       }
     },
     {

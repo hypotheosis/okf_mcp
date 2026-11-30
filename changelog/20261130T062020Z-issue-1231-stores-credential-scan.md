@@ -30,5 +30,10 @@
   `unreachable_refused` (`src/store/stores.rs`, reverted) made the
   refused-add journey fail with "a refused add (the reference's variable
   unset): the page shows the store password".
+- Toast-only mutation: the same refusal reason with the password appended, the
+  inline reason cut before it and every toast removed at once, so the page
+  text never held it. The refused-add journey failed with "a refused add (the
+  reference's variable unset): a toast shows the store password", through the
+  watcher's toast record. Reverted; `src/` is unchanged against main.
 - The check still covers the Stores page only; CLM-2736's statement says "any
   page".

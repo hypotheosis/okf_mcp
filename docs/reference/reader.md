@@ -243,7 +243,8 @@ worker deletes the shell caches of other versions.
     runner with no npm packages: the worker in a `node:vm` context against an
     in-memory Cache Storage, and the DOM-free page modules (`api`, `cache`,
     `refusals`, `route`, `catalogs`, `tree` and `theme`, and the display
-    modules' `text`, `timeline`, `outline`, `backlinks` and `avatar`). It needs Node
+    modules' `text`, `timeline`, `outline`, `backlinks` and `avatar`), and
+    the console's Load more helper (`src/http/ui/js/core/paged.js`). It needs Node
     18.19+ (or 20.6+) and skips with a message without `node` or with an older
     one. `just test` and `tools/agentic/gate.sh test` run it first.
   - The Rust unit tests in `src/http/read.rs` cover the routes, the headers,

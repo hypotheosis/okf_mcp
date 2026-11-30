@@ -34,7 +34,8 @@ use crate::auth::{CredentialKind, Principal};
 use crate::cache::directory::{cursor_of, page_size, parse_cursor};
 use crate::clock::format_timestamp;
 use crate::error::OkfError;
-use crate::http::api::keys::{parse_access, CreatedKeyView, KeyView};
+use crate::http::api::keys::{key_page, parse_access, CreatedKeyView, KeyView};
+use crate::http::api::paging::{CredentialPageQuery, Paged};
 use crate::http::api::people::DisplayNameBody;
 use crate::http::console_session::{append_all, clear_cookie, ConsoleSession};
 use crate::http::oidc as oidc_http;
@@ -241,22 +242,28 @@ pub(crate) struct CeilingQuery {
 /// `GET /me/keys`' answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct OwnKeys {
-    /// The user's API keys, revoked ones included.
+    /// One page of the user's API keys, revoked ones included.
     pub keys: Vec<KeyView>,
-    /// The user's ceiling on the catalogs of its live self-issued keys
-    /// (catalog to `read` or `write`; a catalog left out is outside it),
-    /// for the cap notes (issue #736: never the whole ceiling).
+    /// The user's ceiling on the catalogs of the live self-issued keys of
+    /// this page (catalog to `read` or `write`; a catalog left out is
+    /// outside it), for the cap notes (issue #736: never the whole ceiling).
     pub ceiling: BTreeMap<String, &'static str>,
+    /// The `after` of the next page; absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<String>,
 }
 
 /// `GET /me/grants`' answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct OwnGrants {
-    /// The user's OAuth grants, revoked ones included.
+    /// One page of the user's OAuth grants, revoked ones included.
     pub grants: Vec<KeyView>,
-    /// The user's ceiling on the catalogs of its live self-issued grants,
-    /// as [`OwnKeys::ceiling`].
+    /// The user's ceiling on the catalogs of the live self-issued grants of
+    /// this page, as [`OwnKeys::ceiling`].
     pub ceiling: BTreeMap<String, &'static str>,
+    /// The `after` of the next page; absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<String>,
 }
 
 /// One passkey, never its public key.
@@ -830,32 +837,45 @@ async fn own_ceiling(
     }))
 }
 
-/// Every credential of `kind` belonging to the user.
+/// One page of the credentials of `kind` belonging to the user, in the
+/// store's order (issue #1081).
 ///
 /// # Arguments
 /// * `app` - the application.
 /// * `user` - the session user.
 /// * `kind` - API keys or OAuth grants.
+/// * `query` - the request's `after` and `limit`.
 ///
 /// # Returns
-/// Their views, revoked ones included, in the store's order.
+/// Their views, revoked ones included, and the cursor of the page after.
 ///
 /// # Errors
+/// [`OkfError::InvalidPath`] (400, naming `after`) for a malformed cursor;
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all)]
-async fn owned(app: &App, user: SessionUser<'_>, kind: KeyKind) -> Result<Vec<KeyView>, OkfError> {
-    Ok(key_rows::list_filtered(
-        app.accounts().executor(),
-        &key_rows::KeyFilter {
+async fn owned(
+    app: &App,
+    user: SessionUser<'_>,
+    kind: KeyKind,
+    query: &CredentialPageQuery,
+) -> Result<Paged<KeyView>, OkfError> {
+    let after = key_rows::KeyCursor::parse(query.after.as_deref())?;
+    let page = key_page(
+        app,
+        key_rows::KeyFilter {
             user_id: Some(user.id),
             kind: Some(kind),
             ..Default::default()
         },
+        query.size(),
+        after,
+        |_| true,
     )
-    .await?
-    .into_iter()
-    .map(KeyView::from)
-    .collect())
+    .await?;
+    Ok(Paged {
+        items: page.items.into_iter().map(KeyView::from).collect(),
+        next: page.next,
+    })
 }
 
 /// `GET /me`: the account behind the caller: a session's user, or the user
@@ -979,19 +999,26 @@ async fn update_account(
     Ok(Json(account_view(&app, &principal).await?))
 }
 
-/// `GET /me/keys`: the user's API keys.
+/// `GET /me/keys?after=&limit=`: one page of the user's API keys, with
+/// `next` while more follow (issue #1081).
 ///
 /// # Errors
-/// 403 for a bearer caller; 500 for a database failure.
+/// 403 for a bearer caller; 400 for a malformed `after`; 500 for a database
+/// failure.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_keys(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
+    Query(query): Query<CredentialPageQuery>,
 ) -> Result<Json<OwnKeys>, AppError> {
     let user = session_user(&principal)?;
-    let keys = owned(&app, user, KeyKind::Key).await?;
+    let Paged { items: keys, next } = owned(&app, user, KeyKind::Key, &query).await?;
     let ceiling = credentials_ceiling(&app, user, &keys).await?;
-    Ok(Json(OwnKeys { keys, ceiling }))
+    Ok(Json(OwnKeys {
+        keys,
+        ceiling,
+        next,
+    }))
 }
 
 /// `POST /me/keys`: creates a self-issued key and returns its secret, once.
@@ -1123,19 +1150,28 @@ async fn revoke_key(
     revoke_own(&app, &principal, KeyKind::Key, &id, &audit).await
 }
 
-/// `GET /me/grants`: the user's OAuth grants.
+/// `GET /me/grants?after=&limit=`: one page of the user's OAuth grants, with
+/// `next` while more follow (issue #1081).
 ///
 /// # Errors
-/// 403 for a bearer caller; 500 for a database failure.
+/// As [`list_keys`].
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_grants(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
+    Query(query): Query<CredentialPageQuery>,
 ) -> Result<Json<OwnGrants>, AppError> {
     let user = session_user(&principal)?;
-    let grants = owned(&app, user, KeyKind::OAuth).await?;
+    let Paged {
+        items: grants,
+        next,
+    } = owned(&app, user, KeyKind::OAuth, &query).await?;
     let ceiling = credentials_ceiling(&app, user, &grants).await?;
-    Ok(Json(OwnGrants { grants, ceiling }))
+    Ok(Json(OwnGrants {
+        grants,
+        ceiling,
+        next,
+    }))
 }
 
 /// `DELETE /me/grants/{id}`: revokes one of the user's grants, and with it

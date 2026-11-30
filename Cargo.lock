@@ -3025,6 +3025,7 @@ dependencies = [
  "indexmap 2.14.2",
  "lettre",
  "libc",
+ "md-5",
  "moka",
  "openidconnect",
  "opentelemetry",

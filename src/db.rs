@@ -72,7 +72,7 @@ pub async fn connect(url: &str, max_connections: u32) -> Result<PgPool, OkfError
 /// migrations). A build that fails part-way leaves the index behind,
 /// marked INVALID, and its migration unrecorded; `CREATE INDEX ... IF NOT
 /// EXISTS` on the retry would then keep the invalid index for good.
-const CONCURRENT_INDEXES: [&str; 9] = [
+const CONCURRENT_INDEXES: [&str; 12] = [
     "catalogs_member_reach",
     "catalogs_member_write",
     "catalogs_member_reach_bytes",
@@ -82,6 +82,9 @@ const CONCURRENT_INDEXES: [&str; 9] = [
     "teams_store",
     "catalogs_store",
     "audit_entries_key_assigned",
+    "api_keys_page",
+    "api_keys_user_page",
+    "sign_in_codes_user_page",
 ];
 
 /// The indexes the catalog migrations (`migrations/catalog/`) build
@@ -1019,6 +1022,133 @@ mod tests {
                 .as_database_error()
                 .and_then(|e| e.constraint().map(str::to_string))
         })
+    }
+
+    /// #1081 review: `api_keys.name`, `actor` and `id` are unbounded text,
+    /// and an older server stored what it was given, including, before 0005,
+    /// ids that were key names. The paging indexes (0047, 0048) must build
+    /// over such rows, not fail the upgrade, and the listing must page past
+    /// them.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn migrations_0047_and_0048_build_over_names_and_actors_too_long_for_an_index_entry() {
+        use crate::store::keys::{list_filtered, KeyFilter, KeyPage};
+
+        // Arrange: the schema as of 0004, with two legacy keys whose ids (and
+        // so, after 0005, names) are 2,600 incompressible characters: they
+        // fit the primary key, but an entry holding a whole id and the other
+        // columns does not ("index row size exceeds btree maximum"). They
+        // share their first 128 characters, actor and creation time, so only
+        // the id's digest tells their positions apart.
+        let db = pg_support::TestDb::start().await;
+        MIGRATOR.run_to(4, &db.pool).await.unwrap();
+        sqlx::raw_sql(
+            "WITH shared AS (SELECT string_agg(md5(random()::text || n::text), '') AS t \
+                             FROM generate_series(1, 4) AS n)
+             INSERT INTO api_keys (id, sha256, access, all_catalogs, actor, created_at) \
+                 SELECT shared.t || left(rest.t, 2472), \
+                        decode(md5('legacy' || k) || md5('id'), 'hex'), 'read', true, 'legacy', \
+                        timestamptz '2025-06-01 00:00:00+00' \
+                 FROM shared, generate_series(1, 2) AS k \
+                 CROSS JOIN LATERAL (SELECT string_agg(md5(random()::text || n::text || k), '') \
+                                         AS t FROM generate_series(1, 78) AS n) AS rest;",
+        )
+        .execute(&db.pool)
+        .await
+        .unwrap();
+        // Then, at 0046, the legacy keys given to a user (so 0048's partial
+        // index holds them too), an OAuth grant whose actor is 12,800
+        // incompressible characters, a revoked key whose name is as long, and
+        // an ordinary key.
+        MIGRATOR.run_to(46, &db.pool).await.unwrap();
+        sqlx::raw_sql(
+            "INSERT INTO users (name, created_at) VALUES ('legacy-owner', now());
+             UPDATE api_keys SET user_id = (SELECT id FROM users WHERE name = 'legacy-owner') \
+                 WHERE actor = 'legacy';
+             INSERT INTO oauth_clients (client_id, kind, redirect_uris, metadata, created_at) \
+                 VALUES ('legacy-client', 'dcr', ARRAY['https://example.com/cb'], '{}', now());
+             INSERT INTO api_keys (name, kind, client_id, access, all_catalogs, actor, created_at) \
+                 SELECT 'legacy-grant', 'oauth', 'legacy-client', 'read', true, \
+                        string_agg(md5(random()::text || n::text), ''), \
+                        timestamptz '2026-01-01 00:00:00+00' \
+                 FROM generate_series(1, 400) AS n;
+             INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at, \
+                                   revoked_at) \
+                 SELECT string_agg(md5(random()::text || n::text), ''), \
+                        decode(md5('long-name') || md5('name'), 'hex'), 'read', true, 'a', \
+                        timestamptz '2026-01-02 00:00:00+00', now() \
+                 FROM generate_series(1, 400) AS n;
+             INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at) \
+                 VALUES ('ordinary', decode(md5('o') || md5('p'), 'hex'), 'read', true, 'a', \
+                         timestamptz '2026-01-03 00:00:00+00');",
+        )
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+        // Act: the rest of the migrations, then a walk of one row a page.
+        MIGRATOR
+            .run(&db.pool)
+            .await
+            .expect("the migrations build the indexes");
+        let walk = |user_name: Option<&'static str>| {
+            let pool = db.pool.clone();
+            async move {
+                let mut seen = Vec::new();
+                let mut after = None;
+                for _ in 0..10 {
+                    let page = list_filtered(
+                        &pool,
+                        &KeyFilter {
+                            user_name,
+                            page: Some(KeyPage {
+                                after: after.as_ref(),
+                                limit: 1,
+                            }),
+                            ..Default::default()
+                        },
+                    )
+                    .await
+                    .unwrap();
+                    let Some(last) = page.last() else { break };
+                    after = Some(crate::store::keys::KeyCursor::of(last));
+                    seen.push((last.id.clone(), last.name.len(), last.actor.len()));
+                }
+                seen
+            }
+        };
+        let seen = walk(None).await;
+        let owners = walk(Some("legacy-owner")).await;
+
+        // Assert: every row, once; the cursors of the long rows were followed.
+        let ids: std::collections::BTreeSet<String> = sqlx::query_scalar("SELECT id FROM api_keys")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .collect();
+        assert_eq!(ids.len(), 5);
+        assert_eq!(
+            seen.iter()
+                .map(|(id, ..)| id.clone())
+                .collect::<std::collections::BTreeSet<_>>(),
+            ids,
+            "every row is listed"
+        );
+        let mut sizes: Vec<(usize, usize)> = seen.iter().map(|(_, n, a)| (*n, *a)).collect();
+        sizes.sort_unstable();
+        assert_eq!(
+            sizes,
+            [(8, 1), (12, 12_800), (2_600, 6), (2_600, 6), (12_800, 1)],
+            "each row once"
+        );
+        assert!(
+            seen.iter().any(|(id, ..)| id.len() == 2_600),
+            "the legacy ids are the rows' own"
+        );
+        // The user's listing (0048's index) walks both legacy keys, once each.
+        assert_eq!(owners.len(), 2, "{owners:?}");
+        assert_ne!(owners[0].0, owners[1].0);
+        assert!(owners.iter().all(|(id, ..)| id.len() == 2_600));
     }
 
     #[tokio::test(flavor = "multi_thread")]

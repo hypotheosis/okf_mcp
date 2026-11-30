@@ -13,7 +13,7 @@ import { api, enc } from '../core/api.js';
 import { catalogLabel } from '../core/labels.js';
 import { toast } from '../core/toast.js';
 import { drawerTicket } from '../core/drawer.js';
-import { latest } from '../core/latest.js';
+import { pagedList } from '../core/paged.js';
 import { count, when } from '../core/format.js';
 import { freshAccount, requireSession } from '../core/shell.js';
 import { listTable } from '../components/list-table.js';
@@ -81,31 +81,43 @@ export async function render(main) {
     let account = null;
     create.addEventListener('click', () => newKey(main, account, load));
 
-    // Numbers the list's reads: a slower older read never draws over a
-    // newer one, and none draws once the page was left (core/latest.js).
-    const reads = latest(main);
-    async function load() {
-        const current = reads();
-        let fresh;
-        let keys;
-        let ceiling;
-        try {
-            // /me/keys' `ceiling` is the account's ceiling on these keys'
-            // catalogs now, for the cap notes; /me's `ceiling_access` says
-            // whether the ceiling reaches anything.
-            [fresh, { keys, ceiling }] = await Promise.all([freshAccount(), api.get('/me/keys')]);
-        } catch { return; /* toasted */ }
-        if (!current()) return;
-        // Only the newest read sets the snapshot the New key form uses.
-        account = fresh;
-        keysCeiling = ceiling ?? {};
-        table.redraw(keys);
-        // What `max_keys_per_user` counts: live self-issued keys.
-        const live = keys.filter(key => key.self_issued && keyState(key) === 'active').length;
-        const reason = createBlocker(account, live);
-        create.disabled = !!reason;
-        note.textContent = reason || `${live} of ${account.limits.max_keys_per_user} keys in use.`;
-    }
+    // The list a page at a time (core/paged.js): numbered first-page loads
+    // (a slower older read never draws over a newer one, and none draws once
+    // the page was left) and a Load more for the pages after.
+    const keys = pagedList(main, {
+        id: 'my-keys', noun: 'keys', key: row => row.id,
+        read: async after => {
+            // /me/keys' `ceiling` is the account's ceiling on this page's
+            // keys' catalogs now, for the cap notes; /me's `ceiling_access`
+            // says whether the ceiling reaches anything. The account is read
+            // with the first page only.
+            const query = after === null ? '' : `?${new URLSearchParams({ after })}`;
+            const [fresh, answer] = await Promise.all([
+                after === null ? freshAccount() : Promise.resolve(null), api.get(`/me/keys${query}`)]);
+            return { rows: answer.keys, next: answer.next, ceiling: answer.ceiling ?? {}, fresh };
+        },
+        draw: (rows, page, replace) => {
+            // Only a first page sets the snapshot the New key form uses and
+            // starts the ceiling over; a continuation adds its keys' catalogs.
+            if (replace) {
+                account = page.fresh;
+                keysCeiling = {};
+            }
+            Object.assign(keysCeiling, page.ceiling);
+            table.redraw(rows);
+            // What `max_keys_per_user` counts: live self-issued keys. While
+            // more keys follow, the count is of the keys loaded so far, a
+            // lower bound the blocker may still rely on.
+            const live = rows.filter(key => key.self_issued && keyState(key) === 'active').length;
+            const partial = keys.hasMore();
+            const reason = createBlocker(account, live);
+            create.disabled = !!reason;
+            note.textContent = reason
+                || `${partial ? 'At least ' : ''}${live} of ${account.limits.max_keys_per_user} keys in use${partial ? '; load more keys to count the rest' : ''}.`;
+        },
+    });
+    const load = keys.load;
+    main.append(keys.stale, keys.more);
     await load();
 }
 

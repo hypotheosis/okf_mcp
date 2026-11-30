@@ -177,10 +177,7 @@ pub fn parse_cursor(cursor: Option<&str>) -> Result<Option<String>, OkfError> {
         .and_then(|bytes| String::from_utf8(bytes).ok())
         .filter(|name| catalogs::is_valid_name(name))
         .map(Some)
-        .ok_or_else(|| OkfError::InvalidPath {
-            path: "after".to_string(),
-            reason: "not a cursor this server gave: pass a listing's `next` as it came".to_string(),
-        })
+        .ok_or_else(crate::store::cursor::bad_cursor)
 }
 
 /// Catalog rows by name, with absent names remembered briefly.

@@ -14,7 +14,7 @@ import { api, enc } from '../core/api.js';
 import { catalogLabel } from '../core/labels.js';
 import { toast } from '../core/toast.js';
 import { drawerTicket } from '../core/drawer.js';
-import { latest } from '../core/latest.js';
+import { pagedList } from '../core/paged.js';
 import { when } from '../core/format.js';
 import { requireSession } from '../core/shell.js';
 import { listTable } from '../components/list-table.js';
@@ -55,22 +55,25 @@ export async function render(main) {
     table.setFilter(grant => !grant.revoked_at);
     main.append(table);
 
-    // Numbers the list's reads: a slower older read never draws over a
-    // newer one, and none draws once the page was left (core/latest.js).
-    const reads = latest(main);
-    async function load() {
-        const current = reads();
-        let grants;
-        let ceiling;
-        try {
-            // `ceiling` is the account's ceiling on these grants' catalogs
-            // now, which the cap notes read.
-            ({ grants, ceiling } = await api.get('/me/grants'));
-        } catch { return; /* toasted */ }
-        if (!current()) return;
-        grantsCeiling = ceiling ?? {};
-        table.redraw(grants);
-    }
+    // The list a page at a time (core/paged.js): numbered first-page loads
+    // (a slower older read never draws over a newer one, and none draws once
+    // the page was left) and a Load more for the pages after.
+    const grants = pagedList(main, {
+        id: 'my-grants', noun: 'grants', key: row => row.id,
+        // `ceiling` is the account's ceiling on this page's grants' catalogs
+        // now, which the cap notes read; a continuation adds its own.
+        read: async after => {
+            const answer = await api.get(`/me/grants${after === null ? '' : `?${new URLSearchParams({ after })}`}`);
+            return { rows: answer.grants, next: answer.next, ceiling: answer.ceiling ?? {} };
+        },
+        draw: (rows, page, replace) => {
+            if (replace) grantsCeiling = {};
+            Object.assign(grantsCeiling, page.ceiling);
+            table.redraw(rows);
+        },
+    });
+    const load = grants.load;
+    main.append(grants.stale, grants.more);
     await load();
 }
 

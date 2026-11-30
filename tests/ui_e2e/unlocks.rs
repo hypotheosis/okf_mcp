@@ -13,7 +13,6 @@ use okf_mcp::store::catalogs::NewCatalog;
 use okf_mcp::store::keys::{self, Access, Grants, NewKey};
 use okf_mcp::store::settings::{self, SettingKey};
 use okf_mcp::store::users::{self, AdminChange, NewUser};
-use serde_json::json;
 
 use crate::support::server::TestServer;
 use crate::support::stores::create_catalog;
@@ -479,10 +478,20 @@ async fn staff_with_two_readable_catalogs() -> TestServer {
     server
 }
 
-/// `staff`'s every-catalog admin key, whose default catalog is `default`.
-async fn staff_key(server: &TestServer, default: &str) -> String {
+/// Creates an every-catalog admin key of `staff`, whose default catalog is
+/// `default`.
+///
+/// # Arguments
+/// * `server` - the server to create it on.
+/// * `name` - the key's name. Give each key on one server its own, so two
+///   calls never make keys that only their secret tells apart.
+/// * `default` - the key's default catalog.
+///
+/// # Returns
+/// The key's secret, to sign in with.
+async fn staff_key(server: &TestServer, name: &str, default: &str) -> String {
     let new = NewKey {
-        name: "staff-root",
+        name,
         access: Access::Admin,
         maintenance_report: false,
         grants: Grants::All,
@@ -548,30 +557,10 @@ fn unlock_select_and_end(ui: &Ui, before: &str, expected: &str) {
         "() => document.querySelector('#catalog-select').value === '{expected}'"
     ));
     assert_eq!(switcher(ui), ["alpha", "bravo"]);
-    // Toasts are short-lived, and a lock notice could be drawn and then
-    // replaced, so a one-shot check could miss either. From here on, before
-    // Browse loads, record every toast added and whether `#browse-locked`
-    // was ever inserted, and look at the record once the tree is drawn. A
-    // watch left by an earlier call on this page is disconnected first, so
-    // calling this twice never records an entry twice.
-    ui.eval(
-        "() => { window.__browseWatch?.observer.disconnect(); \
-         const watch = { toasts: [], locked: false }; \
-         watch.observer = new MutationObserver(records => { \
-             for (const record of records) { \
-                 for (const node of record.addedNodes) { \
-                     if (node.nodeType !== Node.ELEMENT_NODE) continue; \
-                     if (node.closest('#toasts')) watch.toasts.push(node.textContent); \
-                     if (node.matches('#browse-locked') || node.querySelector('#browse-locked')) \
-                         watch.locked = true; \
-                 } \
-             } \
-         }); \
-         watch.observer.observe(document.body, { childList: true, subtree: true }); \
-         window.__browseWatch = watch; \
-         return true; }",
-        json!(null),
-    );
+    // From here on, before Browse loads, record every toast and whether the
+    // lock notice was ever drawn, even briefly; the record is read once the
+    // tree is drawn.
+    ui.watch_page_load(&["#browse-locked"]);
     // The page reads the replacement: no lock notice, and Browse shows
     // `expected`, not merely some tree. `alpha` and `bravo` hold the same
     // seeded files, so the catalog's slug under the page title and its
@@ -584,21 +573,16 @@ fn unlock_select_and_end(ui: &Ui, before: &str, expected: &str) {
              && links.every(link => link.getAttribute('href').startsWith('#/browse/{expected}/')))( \
              [...document.querySelectorAll('#catalog-tree a.tree-link')])"
     ));
-    let watch = ui.eval(
-        "() => ({ toasts: window.__browseWatch.toasts, locked: window.__browseWatch.locked })",
-        json!(null),
-    );
-    assert_eq!(
-        watch.get("locked"),
-        Some(&json!(false)),
-        "Browse showed the lock notice (`#browse-locked`) before it drew the replacement \
-         catalog: {watch}"
-    );
-    let toasts = &watch["toasts"];
+    let record = ui.page_load_record();
     assert!(
-        !toasts.to_string().contains("needs an unlock"),
+        record.inserted.is_empty(),
+        "Browse showed the lock notice (`#browse-locked`) before it drew the replacement \
+         catalog: {record:?}"
+    );
+    assert!(
+        !record.toasted("needs an unlock"),
         "a toast raised while Browse loaded the replacement catalog said it needs an \
-         unlock (an UnlockRequired read): {toasts}"
+         unlock (an UnlockRequired read): {record:?}"
     );
 }
 
@@ -609,7 +593,7 @@ async fn ending_an_unlock_moves_a_selected_catalog_to_the_default_when_it_is_rea
     // is `bravo`. It is neither the first readable catalog nor the one
     // selected before `main` (`alpha`), so neither of those rules can pick it.
     let server = staff_with_two_readable_catalogs().await;
-    let key = staff_key(&server, "bravo").await;
+    let key = staff_key(&server, "staff-default-bravo", "bravo").await;
     drive(console_base(&server), move |ui| {
         ui.login(&key);
         ui.wait_text("#whoami", "staff");
@@ -626,7 +610,7 @@ async fn ending_an_unlock_moves_a_selected_catalog_to_the_first_readable_when_th
     // readable. The catalog selected before `main` is `bravo`, so putting
     // back the previous selection would not pick `alpha`.
     let server = staff_with_two_readable_catalogs().await;
-    let key = staff_key(&server, "main").await;
+    let key = staff_key(&server, "staff-default-main", "main").await;
     drive(console_base(&server), move |ui| {
         ui.login(&key);
         ui.wait_text("#whoami", "staff");

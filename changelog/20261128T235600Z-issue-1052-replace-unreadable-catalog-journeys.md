@@ -17,10 +17,16 @@ catalog remained.
   `#catalog-select` holds the expected catalog and that Browse shows that
   catalog (its slug under the page title and in every tree link), and that
   while Browse loaded no lock notice (`#browse-locked`) was ever inserted
-  and no "needs an unlock" toast was raised. A MutationObserver installed
-  before Browse loads records both; it is kept on `window` and any earlier
-  one is disconnected first, so a second call on one page never records an
-  entry twice.
+  and no "needs an unlock" toast was raised. `staff_key` takes the key's
+  name, so two keys on one server never share one.
+- `tests/ui_e2e/harness.rs`: `Ui::watch_page_load(selectors)` and
+  `Ui::page_load_record()`, a watch for what a page load must not show. A
+  MutationObserver installed before the navigation records every toast and
+  each given selector an added element is or contains, so a toast or notice
+  drawn and removed again is still seen. It is kept on `window`, and an
+  earlier one is disconnected first, so watching twice on one page never
+  records an entry twice. `PageLoadRecord` holds what it saw, with a unit
+  test of how it is read.
 
 ## Changed
 
@@ -30,7 +36,7 @@ catalog remained.
 
 - Six temporary mutation checks, each reverted (the PR's `src/` diff is
   empty), all run against the final test code. Each edit's diff is kept
-  beside its run log in the worktree (`target/i1052-logs/r4-mut<N>.diff`):
+  beside its run log in the worktree (`target/i1052-logs/r5-mut<N>.diff`):
   1. Forcing the replacement condition in `shell.js` false: both journeys time
      out on `#catalog-select`.
   2. Ignoring the default (always the first readable): only the default

@@ -12,6 +12,7 @@ import { api, enc } from '../core/api.js';
 import { store } from '../core/store.js';
 import { catalogLabel, teamLabel } from '../core/labels.js';
 import { go, browseHash, route } from '../core/router.js';
+import { locateRoute } from '../core/locate.js';
 import { ago, count } from '../core/format.js';
 import { latest } from '../core/latest.js';
 import { listTable } from '../components/list-table.js';
@@ -28,16 +29,9 @@ const DOCUMENTS = new Set(['index.md', 'log.md', 'AGENTS.md']);
 // every later render: a flag rather than a listener per navigation.
 let switcherHooked = false;
 
-export function locate(rest, query = new URLSearchParams()) {
-    const catalog = rest[0] ?? store.catalog;
-    const parts = rest.slice(1);
-    const file = parts.findLastIndex(part => part.endsWith('.md'));
-    if (file === -1) {
-        return { catalog, folder: parts.join('/'), path: [...parts, 'index.md'].join('/'), section: null };
-    }
-    const old = parts.slice(file + 1).join('/');
-    return { catalog, folder: null, path: parts.slice(0, file + 1).join('/'), section: query.get('s') || old || null };
-}
+// The pure part is in core/locate.js (a module with no DOM imports, so node
+// tests load it); this adds the selected catalog as the default.
+export const locate = (rest, query = new URLSearchParams()) => locateRoute(rest, query, store.catalog);
 
 const encPath = path => path.split('/').map(enc).join('/');
 const base = where => `/catalogs/${enc(where.catalog)}`;

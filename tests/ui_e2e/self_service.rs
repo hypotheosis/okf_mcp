@@ -665,6 +665,41 @@ async fn a_member_renames_a_key_then_revokes_it() {
     assert!(key_named(&server, "laptop").await.is_none());
 }
 
+/// Issue #385: a rename succeeds and its list read answers late; a newer
+/// rename of the same key settles and is drawn. The older rename's redraw,
+/// released now, must not draw its older name over the newer one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_renames_late_list_read_never_redraws_over_a_newer_rename() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.hold_answer("GET", "/api/v1/me/keys", || {
+            ui.click("#my-key-rename-form button[type=submit]");
+        });
+        ui.wait_text("#toasts", "Renamed laptop to desk");
+        // Meanwhile the same drawer renames the key again, and is drawn.
+        ui.fill("#my-key-rename-form input[name=name]", "shelf");
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_text("#drawer-title", "shelf");
+        // The older rename's late list answer must not redraw the drawer
+        // under the older name.
+        ui.release_held();
+        let title = ui.text("#drawer-title");
+        assert_eq!(title, "shelf", "the older rename redrew the drawer");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "shelf").await.is_some());
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_my_keys_page_says_so_to_a_key() {
     let server = login_server().await;
@@ -779,6 +814,44 @@ async fn a_member_revokes_an_oauth_grant() {
         .find(|record| record.id == grant)
         .expect("the grant");
     assert!(record.revoked_at.is_some());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_member_edits_an_oauth_grants_catalog_level_and_the_store_has_it() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.wait_text("[data-test=my-grant-example-client]", "Example Client");
+        ui.click("[data-test=my-grant-example-client]");
+        // The editor lists the ceiling, with the grant's catalogs ticked.
+        ui.wait_visible("[data-test=my-grant-catalog-main]");
+        ui.wait_checked("#my-grant-form input[value=main]");
+        ui.select("#my-grant-form select[name=level-main]", "write");
+        ui.click("#my-grant-save");
+        ui.wait_text("#toasts", "Saved. The client sees it on its next request.");
+        // The list behind the drawer shows the level the server stored.
+        ui.wait_text(
+            "#my-grants-table tr:has([data-test=my-grant-example-client]) td:nth-child(2)",
+            "write",
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let level: String = sqlx::query_scalar(
+        "SELECT COALESCE(g.access, k.access) FROM api_keys k \
+         JOIN key_catalogs g ON g.key_id = k.id JOIN catalogs c ON c.id = g.catalog_id \
+         WHERE k.id = $1 AND c.name = 'main'",
+    )
+    .bind(&grant)
+    .fetch_one(&server.db.pool)
+    .await
+    .expect("the grant's level on main");
+    assert_eq!(level, "write");
 }
 
 /// Gives `count` catalogs (`c00001`...) to alice's personal team by SQL,

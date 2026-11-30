@@ -241,13 +241,17 @@ fn compute(
 /// path; a tombstone's numbers continue), with a `create` or `update`
 /// revision carrying [`REPAIR_MESSAGE`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "repair.write_files", catalog_id = catalog_id))]
-async fn write_files(
-    conn: &mut sqlx::PgConnection,
+async fn write_files<C>(
+    conn: &mut C,
     catalog_id: i64,
     existing: &HashMap<String, ExistingRow>,
     files: &[(String, StoredFile, Derived)],
     options: &RepairOptions<'_>,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     for (path, file, derived) in files {
         let previous = existing.get(path);
         let write = DocumentWrite {
@@ -567,7 +571,7 @@ mod tests {
         // Hold the catalog's lock, as a publish in progress does, and write
         // a curated root index.md under it.
         let mut holder = db.store().begin().await.unwrap();
-        catalogs::lock(&mut holder, catalog.id).await.unwrap();
+        catalogs::lock(&mut *holder, catalog.id).await.unwrap();
         let pool = db.pool.clone();
         let waiting = tokio::spawn(async move {
             let audit = AuditActor::cli();
@@ -592,7 +596,7 @@ mod tests {
             actor: "publisher",
             now: at(1),
         };
-        documents::write_document(&mut holder, &write, &file, &Derived::default())
+        documents::write_document(&mut *holder, &write, &file, &Derived::default())
             .await
             .unwrap();
         holder.commit().await.unwrap();

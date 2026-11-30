@@ -29,6 +29,10 @@ path = "tests/telemetry_sdk_disabled.rs"
 name = "cimd_no_proxy"
 path = "tests/cimd_no_proxy.rs"
 
+[[test]]
+name = "redis_acl_startup"
+path = "tests/redis_acl_startup.rs"
+
 # The snapshot memory measurement installs a counting `#[global_allocator]`, which would
 # instrument every allocation of every test in `it`: it keeps a binary of its own too.
 [[test]]
@@ -247,6 +251,10 @@ opentelemetry_sdk = { version = "0.33.1", default-features = false, features = [
 # versions and features the exporter already builds with (no tonic transport).
 opentelemetry-proto = { version = "0.33.1", default-features = false, features = ["gen-tonic-messages", "trace", "logs", "metrics"] }
 prost = { version = "0.14.4", default-features = false }
+# Parses the example Prometheus rule file (tests/prometheus_alerts.rs). The
+# maintained fork of serde_yaml, which is archived; no YAML parser was in the
+# tree before.
+serde_yaml_ng = "0.10.0"
 # Property-based tests (Hypothesis-backed); the library is imported as `hegel`.
 hegeltest = "0.50.3"
 # The end-to-end tests talk to the server as a real MCP client would.

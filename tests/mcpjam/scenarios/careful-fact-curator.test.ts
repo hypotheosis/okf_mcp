@@ -188,6 +188,34 @@ describe(SCENARIOS.organizeIntoFolders.goal, () => {
         const parentIndex = await session().document(`${paths.folder}/index.md`);
         expect(parentIndex).toContain("evidence/");
     });
+    // Issue #1161: a session that discards its stale copy of the parent index loses the
+    // folder's listing; `index` on the folder lists it again, with no free edit.
+    test("index on a folder whose listing was discarded lists it again at publish", async () => {
+        const changeset = await session().openChangeset();
+        await create(session(), changeset, {
+            path: paths.at("relisted/first"),
+            title: "First",
+            body: "# First\n\nFirst.\n",
+            summary: "First.",
+        });
+        const rootIndex = `${paths.folder}/index.md`;
+        await session().call("discard", { changeset, paths: [rootIndex] });
+        expect(await session().document(rootIndex, changeset)).not.toContain("(relisted/)");
+
+        await session().call("index", {
+            path: `${paths.folder}/relisted/`,
+            summary: "Relisted things.",
+            changeset,
+        });
+        await session().publish(changeset, "List the relisted folder");
+
+        await vi.waitFor(async () => {
+            expect(await session().document(rootIndex)).toContain(
+                "* [Relisted](relisted/) - Relisted things.",
+            );
+        });
+    });
+
     // Issue #1121: `index` on a concept the folder index already lists re-describes it,
     // and the edit replays at publish instead of conflicting with other changesets.
     const folder = "redescribe";

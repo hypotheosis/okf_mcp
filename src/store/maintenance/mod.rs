@@ -27,7 +27,7 @@ mod submission_tests;
 use chrono::{DateTime, Duration, Utc};
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::Value;
-use sqlx::{PgConnection, Row};
+use sqlx::Row;
 
 use crate::error::OkfError;
 use crate::maintenance::types::Actor;
@@ -78,11 +78,11 @@ fn validate(actor: &Actor, key: &str) -> Result<(), OkfError> {
 }
 
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "maintenance.lock", catalog_id = catalog_id))]
-async fn lock(
-    conn: &mut PgConnection,
-    catalog_id: i64,
-    now: DateTime<Utc>,
-) -> Result<(), OkfError> {
+async fn lock<C>(conn: &mut C, catalog_id: i64, now: DateTime<Utc>) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // Match publish/delete order: advisory lock, catalog identity, maintenance state,
     // run/work rows, then path-ordered source rows. Imports write before deleting.
     crate::store::catalogs::lock(conn, catalog_id).await?;
@@ -191,11 +191,15 @@ impl RunWatch {
     /// # Errors
     /// [`OkfError::Database`].
     #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "maintenance.watch_runs", catalog_id = catalog_id))]
-    pub(super) async fn open(
-        conn: &mut PgConnection,
+    pub(super) async fn open<C>(
+        conn: &mut C,
         catalog_id: i64,
         target: AuditTarget,
-    ) -> Result<Self, OkfError> {
+    ) -> Result<Self, OkfError>
+    where
+        C: Send,
+        for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+    {
         let running = sqlx::query_scalar(
             "SELECT id FROM maintenance_runs WHERE catalog_id=$1 AND state='running'",
         )
@@ -223,7 +227,7 @@ impl RunWatch {
     #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "maintenance.commit", catalog_id = self.catalog_id))]
     pub(super) async fn commit(
         self,
-        mut tx: sqlx::Transaction<'static, sqlx::Postgres>,
+        mut tx: crate::stores::StoreTx,
         inserted: Option<&str>,
     ) -> Result<(), OkfError> {
         let Self {
@@ -244,7 +248,7 @@ impl RunWatch {
         )
         .bind(catalog_id)
         .bind(&watched)
-        .fetch_all(&mut *tx)
+        .fetch_all(&mut tx)
         .await?;
         for run in &ended {
             // The run's credential ids come from the account transaction
@@ -279,14 +283,18 @@ impl RunWatch {
 }
 
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "maintenance.replay"))]
-async fn replay<T: DeserializeOwned>(
-    conn: &mut PgConnection,
+async fn replay<T: DeserializeOwned, C>(
+    conn: &mut C,
     catalog: i64,
     actor: &Actor,
     operation: &str,
     key: &str,
     payload: &Value,
-) -> Result<Option<T>, OkfError> {
+) -> Result<Option<T>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let row = sqlx::query("SELECT request, response FROM maintenance_requests WHERE catalog_id=$1 AND credential_id=$2 AND operation=$3 AND idempotency_key=$4")
         .bind(catalog).bind(&actor.key_id).bind(operation).bind(key).fetch_optional(conn).await?;
     let Some(row) = row else {
@@ -303,15 +311,19 @@ async fn replay<T: DeserializeOwned>(
 }
 
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "maintenance.receipt"))]
-async fn receipt<T: Serialize>(
-    conn: &mut PgConnection,
+async fn receipt<T: Serialize, C>(
+    conn: &mut C,
     catalog: i64,
     actor: &Actor,
     operation: &str,
     key: &str,
     payload: &Value,
     response: &T,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query("INSERT INTO maintenance_requests (catalog_id, credential_id, operation, idempotency_key, request, response) VALUES ($1,$2,$3,$4,$5,$6)")
         .bind(catalog).bind(&actor.key_id).bind(operation).bind(key).bind(payload)
         .bind(serde_json::to_value(response).map_err(|_| refused("maintenance response cannot be serialized"))?)
@@ -320,11 +332,11 @@ async fn receipt<T: Serialize>(
 }
 
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "maintenance.recover"))]
-async fn recover(
-    conn: &mut PgConnection,
-    catalog: i64,
-    now: DateTime<Utc>,
-) -> Result<(), OkfError> {
+async fn recover<C>(conn: &mut C, catalog: i64, now: DateTime<Utc>) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // Runs are locked before work, and exhausted deadlines win over expired leases.
     let expired: Vec<String> = sqlx::query_scalar("SELECT id FROM maintenance_runs WHERE catalog_id=$1 AND state='running' AND deadline <= $2 ORDER BY created_at,id FOR UPDATE")
         .bind(catalog).bind(now).fetch_all(&mut *conn).await?;

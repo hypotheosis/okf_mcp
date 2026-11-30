@@ -33,8 +33,10 @@
   rows, their cursor and a stale note and retries from the same cursor; a
   continuation overtaken by a newer first page, or answering after the page
   was left, draws nothing and leaves the cursor alone; a second click while
-  one is pending sends nothing. `esm-hooks.mjs` now loads the console's
-  `src/http/ui/js/core/` modules too (`consoleModule` in `page.mjs`).
+  one is pending sends nothing. It loads the module with main's
+  `consoleModule('core/paged.js', '?doubles')` (`page.mjs`), and
+  `esm-hooks.mjs` maps the `./dom.js` of a `core/` module loaded that way to
+  the fake DOM.
 
 ## Changed
 - `GET /keys`, `/me/keys`, `/me/grants` and `/users/{name}` answer a page
@@ -54,6 +56,10 @@
   it accepts. Normal names, actors and ids sort as before. Only two keys
   sharing the first 128 characters of their name or actor now come by
   creation time and id.
+- `docs/operations.md` scopes the paging guarantee: a row still at the
+  position it had is never repeated or skipped, a row added after the cursor
+  is shown, and a row added before it (a new code, which comes first) needs
+  the listing restarted.
 - `directory::parse_cursor` takes its error from `store::cursor::bad_cursor`.
 
 ## Notes

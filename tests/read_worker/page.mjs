@@ -9,7 +9,7 @@ export function page(name, query = '') {
     return import(`${new URL(`../../src/http/read/js/${name}`, import.meta.url).href}${query}`);
 }
 
-/** The console helper `name` (for example 'paged.js') from src/http/ui/js/core/. */
+/** The console module `name` (for example 'core/router.js'), imported once per `query`. */
 export function consoleModule(name, query = '') {
-    return import(`${new URL(`../../src/http/ui/js/core/${name}`, import.meta.url).href}${query}`);
+    return import(`${new URL(`../../src/http/ui/js/${name}`, import.meta.url).href}${query}`);
 }

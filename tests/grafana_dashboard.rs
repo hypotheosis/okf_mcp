@@ -16,22 +16,7 @@ use serde_json::Value;
 /// directory.
 const DASHBOARD: &str = include_str!("../examples/grafana/okf-mcp.json");
 
-/// PromQL words that can stand where a metric name could: grouping and
-/// matching keywords and the set operators. (Function names are skipped by
-/// being followed by `(`.)
-const KEYWORDS: [&str; 11] = [
-    "by",
-    "without",
-    "on",
-    "ignoring",
-    "group_left",
-    "group_right",
-    "bool",
-    "offset",
-    "and",
-    "or",
-    "unless",
-];
+use crate::support::promql::{family_of, metric_names};
 
 /// Every `expr` in the dashboard, panels and nested rows alike.
 fn expressions(node: &Value, found: &mut Vec<String>) {
@@ -47,42 +32,6 @@ fn expressions(node: &Value, found: &mut Vec<String>) {
         Value::Array(items) => items.iter().for_each(|item| expressions(item, found)),
         _ => {}
     }
-}
-
-/// The metric names a PromQL expression selects: its identifiers once label
-/// matchers, grouping clauses, strings and durations are removed, minus
-/// function names and keywords.
-fn metric_names(expression: &str) -> Vec<String> {
-    let strings = Regex::new(r#""[^"]*""#).expect("pattern");
-    let braces = Regex::new(r"\{[^}]*\}").expect("pattern");
-    let grouping = Regex::new(r"\b(?:by|without|on|ignoring|group_left|group_right)\s*\([^)]*\)")
-        .expect("pattern");
-    let ranges = Regex::new(r"\[[^\]]*\]").expect("pattern");
-    let identifier = Regex::new(r"[A-Za-z_:][A-Za-z0-9_:]*(\s*\()?").expect("pattern");
-
-    let cleaned = strings.replace_all(expression, "");
-    let cleaned = braces.replace_all(&cleaned, "");
-    let cleaned = grouping.replace_all(&cleaned, "");
-    let cleaned = ranges.replace_all(&cleaned, "");
-    identifier
-        .captures_iter(&cleaned)
-        .filter(|capture| capture.get(1).is_none())
-        .map(|capture| capture[0].to_string())
-        .filter(|name| !KEYWORDS.contains(&name.as_str()))
-        .collect()
-}
-
-/// The family a series belongs to: a histogram's `_bucket`, `_sum` and
-/// `_count` series belong to the histogram's family.
-fn family_of(series: &str) -> &str {
-    if Metrics::ALL_FAMILIES.contains(&series) {
-        return series;
-    }
-    ["_bucket", "_sum", "_count"]
-        .iter()
-        .find_map(|suffix| series.strip_suffix(suffix))
-        .filter(|base| Metrics::ALL_FAMILIES.contains(base))
-        .unwrap_or(series)
 }
 
 #[test]
@@ -452,4 +401,60 @@ fn a_query_on_the_removed_catalog_label_would_fail_the_check() {
         "{unknown:?}"
     );
     assert!(!DASHBOARD.contains("catalog=~"));
+}
+
+/// Every value of a `datasource` key anywhere in the dashboard (panels,
+/// targets, nested rows, template variables and annotations), with the
+/// path it sits at.
+fn datasources<'a>(node: &'a Value, path: &str, found: &mut Vec<(String, &'a Value)>) {
+    match node {
+        Value::Object(map) => {
+            for (key, value) in map {
+                let here = format!("{path}/{key}");
+                if key == "datasource" {
+                    found.push((here, value));
+                } else {
+                    datasources(value, &here, found);
+                }
+            }
+        }
+        Value::Array(items) => {
+            for (index, item) in items.iter().enumerate() {
+                datasources(item, &format!("{path}/{index}"), found);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn every_datasource_follows_the_datasource_variable() {
+    // A fixed uid, or an `__inputs` placeholder, is substituted only by a UI
+    // import; a provisioned or API-posted dashboard would error on it, and a
+    // deployer could not switch data source from the dashboard header.
+    let dashboard: Value = serde_json::from_str(DASHBOARD).expect("the dashboard is JSON");
+    let mut found = Vec::new();
+    datasources(&dashboard, "", &mut found);
+    assert!(found.len() >= 20, "found only {} datasources", found.len());
+    let expected = serde_json::json!({"type": "prometheus", "uid": "${datasource}"});
+    for (path, value) in &found {
+        assert_eq!(**value, expected, "{path} does not use ${{datasource}}");
+    }
+}
+
+#[test]
+fn the_datasource_variable_lists_prometheus_compatible_sources_first() {
+    let dashboard: Value = serde_json::from_str(DASHBOARD).expect("the dashboard is JSON");
+    let first = &dashboard["templating"]["list"][0];
+    assert_eq!(first["name"], "datasource");
+    assert_eq!(first["type"], "datasource");
+    assert_eq!(first["query"], "prometheus");
+}
+
+#[test]
+fn the_dashboard_has_no_import_inputs() {
+    let dashboard: Value = serde_json::from_str(DASHBOARD).expect("the dashboard is JSON");
+    assert!(dashboard.get("__inputs").is_none());
+    assert!(!DASHBOARD.contains("${DS_"), "an import-time placeholder");
+    assert!(!DASHBOARD.contains("__inputs"));
 }

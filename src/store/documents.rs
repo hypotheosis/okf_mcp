@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgExecutor};
+use sqlx::PgExecutor;
 
 use crate::error::OkfError;
 use crate::okf::analysis::lint::CommitTimes;
@@ -247,12 +247,16 @@ impl<'a> RevisionRecord<'a> {
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "documents.write_document"))]
-pub async fn write_document(
-    conn: &mut PgConnection,
+pub async fn write_document<C>(
+    conn: &mut C,
     write: &DocumentWrite<'_>,
     file: &StoredFile,
     derived: &Derived,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query(
         "INSERT INTO documents (catalog_id, path, content, executable, revision, deleted_at, \
                                 updated_at, updated_by, kind, concept_type, title, status, tags) \
@@ -290,10 +294,11 @@ pub async fn write_document(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "documents.delete_document"))]
-pub async fn delete_document(
-    conn: &mut PgConnection,
-    write: &DocumentWrite<'_>,
-) -> Result<(), OkfError> {
+pub async fn delete_document<C>(conn: &mut C, write: &DocumentWrite<'_>) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query(
         "UPDATE documents SET content = ''::bytea, executable = false, revision = $3, \
              deleted_at = $4, updated_at = $4, updated_by = $5, kind = NULL, \
@@ -321,11 +326,15 @@ pub async fn delete_document(
 /// [`OkfError::Database`]: a unique violation if the revision already
 /// exists (which the publish lock rules out; publish maps it to a conflict).
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "documents.record_revision"))]
-pub async fn record_revision(
-    conn: &mut PgConnection,
+pub async fn record_revision<C>(
+    conn: &mut C,
     write: &DocumentWrite<'_>,
     record: &RevisionRecord<'_>,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query(
         "INSERT INTO revisions (catalog_id, path, revision, op, content, executable, actor, \
                                 changeset_id, message, created_at, user_id) \

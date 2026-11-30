@@ -119,7 +119,7 @@ async fn a_half_created_catalog_is_not_visible() {
     let mut conn = db.pool.acquire().await.unwrap();
     let mut store = db.store().acquire().await.unwrap();
     assert!(matches!(
-        lock_by_name(&mut conn, &mut store, "half").await,
+        lock_by_name(&mut conn, &mut *store, "half").await,
         Err(OkfError::CatalogNotSelected { .. })
     ));
     // The name is taken, though: a second create is refused.

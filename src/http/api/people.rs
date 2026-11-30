@@ -3183,7 +3183,7 @@ mod tests {
     #[tokio::test]
     async fn an_assign_reaches_the_key_cache_after_the_generation_bump() {
         // Spec "Testing: cache reload": the principal a request runs as
-        // carries the new user once the route's poll has reloaded the cache.
+        // carries the new user once the route has settled and reloaded the cache.
         let test = app().await;
         let legacy = crate::store::keys::insert_legacy_test_key(
             test.app.accounts().executor(),
@@ -3194,7 +3194,7 @@ mod tests {
         )
         .await;
         // The legacy insert bumps no generation, so the admin key is created
-        // after it: its create bumps, and its poll loads both.
+        // after it: its create bumps, and the route's apply loads both.
         let root = every_catalog_admin(&test).await;
         assert_eq!(
             test.app

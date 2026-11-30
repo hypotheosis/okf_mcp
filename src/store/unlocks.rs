@@ -451,6 +451,20 @@ pub async fn create(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<UnlockRecord, OkfError> {
+    audit::restart_on_owner_move(|| create_once(pool, new, policy, actor, now)).await
+}
+
+/// One attempt of [`create`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "unlocks.create_once"))]
+async fn create_once(
+    pool: &PgPool,
+    new: &NewUnlock<'_>,
+    policy: &UnlockPolicy,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<UnlockRecord, OkfError> {
     if new.hours == 0 || new.hours > policy.max_hours {
         return Err(hours_refused(policy));
     }
@@ -530,7 +544,7 @@ pub async fn create(
         };
         notify_owners(&mut tx, catalog.id, &notice).await?;
     }
-    invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     // Read before the commit: nothing that can fail runs after it.
     let record = find_in(&mut tx, id).await?;
     tx.commit().await?;
@@ -635,6 +649,19 @@ pub async fn end(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<UnlockRecord, OkfError> {
+    audit::restart_on_owner_move(|| end_once(pool, id, actor, now)).await
+}
+
+/// One attempt of [`end`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "unlocks.end_once"))]
+async fn end_once(
+    pool: &PgPool,
+    id: i64,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<UnlockRecord, OkfError> {
     let not_found = || OkfError::NotFound {
         path: format!("unlocks/{id}"),
     };
@@ -701,7 +728,7 @@ pub async fn end(
         .iter()
         .map(|user_id| Invalidation::user(user_id))
         .collect();
-    invalidate(&mut tx, &invalidations).await?;
+    invalidate(&mut *tx, &invalidations).await?;
     let record = find_in(&mut tx, id).await?;
     tx.commit().await?;
     Ok(record)

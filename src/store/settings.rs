@@ -962,7 +962,7 @@ pub async fn set(
     // writes queue here, and the read below (a new statement, under READ
     // COMMITTED) sees the one before, even when it inserted the row
     // `FOR UPDATE` alone could not lock.
-    invalidate(&mut tx, &[Invalidation::Settings]).await?;
+    invalidate(&mut *tx, &[Invalidation::Settings]).await?;
     let previous: Option<Value> =
         sqlx::query_scalar("SELECT value FROM server_settings WHERE key = $1 FOR UPDATE")
             .bind(key.as_str())
@@ -1036,7 +1036,7 @@ pub async fn reset(
     // or `users::set_admin` queue instead of each holding a row the other
     // waits on (a deadlock).
     audit::lock_people(&mut tx, actor, &audit::People::default()).await?;
-    invalidate(&mut tx, &[Invalidation::Settings]).await?;
+    invalidate(&mut *tx, &[Invalidation::Settings]).await?;
     // `RETURNING value`: the deleted override, for the entry.
     let deleted: Option<Value> =
         sqlx::query_scalar("DELETE FROM server_settings WHERE key = $1 RETURNING value")
@@ -2435,7 +2435,7 @@ mod tests {
         // can neither see nor wait on a row inserted by an uncommitted
         // transaction, and would record `from: null`.
         let mut holder = db.pool.begin().await.unwrap();
-        invalidate(&mut holder, &[Invalidation::Settings])
+        invalidate(&mut *holder, &[Invalidation::Settings])
             .await
             .unwrap();
         sqlx::query(

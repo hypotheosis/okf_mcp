@@ -32,6 +32,41 @@ use crate::store::users;
 /// have there: `Read` or `Write`, never `Admin`.
 pub type Ceiling = BTreeMap<String, Access>;
 
+/// Refuses levels above the ceiling (the ceiling never holds `admin`, so
+/// an admin level is always refused).
+///
+/// # Arguments
+/// * `levels` - what the key asks for.
+/// * `ceiling` - the user's ceiling.
+///
+/// # Errors
+/// [`OkfError::LimitExceeded`] with `limit: "ceiling"`, naming the first
+/// catalog that is outside it or above its level.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) fn within_ceiling(
+    levels: &BTreeMap<String, Access>,
+    ceiling: &Ceiling,
+) -> Result<(), OkfError> {
+    for (catalog, &wanted) in levels {
+        match ceiling.get(catalog) {
+            Some(&allowed) if wanted <= allowed => {}
+            Some(&allowed) => {
+                return Err(OkfError::LimitExceeded {
+                    limit: "ceiling",
+                    reason: format!("your access to {catalog} is at most {}", allowed.as_str()),
+                })
+            }
+            None => {
+                return Err(OkfError::LimitExceeded {
+                    limit: "ceiling",
+                    reason: format!("{catalog} is not among the catalogs you may use"),
+                })
+            }
+        }
+    }
+    Ok(())
+}
+
 /// What members of a catalog's owning team may reach through self-issued
 /// credentials.
 // `clap::ValueEnum` parses `--access none|read|write`; `serde::Deserialize`
@@ -632,6 +667,18 @@ pub async fn change_member_access(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<MemberAccess, OkfError> {
+    audit::restart_on_owner_move(|| change_member_access_once(pool, change, actor, now)).await
+}
+
+/// One attempt of [`change_member_access`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.change_member_access_once"))]
+async fn change_member_access_once(
+    pool: &PgPool,
+    change: &MemberAccessChange<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<MemberAccess, OkfError> {
     let MemberAccessChange {
         catalog,
         access,
@@ -703,7 +750,7 @@ pub async fn change_member_access(
             name: catalog.to_string(),
         }];
         invalidations.extend(owner_team_id.map(|id| Invalidation::Team { id }));
-        invalidate(&mut tx, &invalidations).await?;
+        invalidate(&mut *tx, &invalidations).await?;
     }
     tx.commit().await?;
     Ok(previous)
@@ -1070,6 +1117,19 @@ async fn entitle_checked(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<(), OkfError> {
+    audit::restart_on_owner_move(|| entitle_checked_once(pool, new, owner, actor, now)).await
+}
+
+/// One attempt of [`entitle_checked`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.entitle_checked_once"))]
+async fn entitle_checked_once(
+    pool: &PgPool,
+    new: &NewEntitlement<'_>,
+    owner: Option<&str>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
     // Destructuring copies the fields out (`NewEntitlement` is `Copy`).
     let NewEntitlement {
         user,
@@ -1106,7 +1166,7 @@ async fn entitle_checked(
     let Some(inserted) = inserted else {
         return Ok(());
     };
-    invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     // There are two levels, so a changed level was the other one.
     let previous = match (inserted, access) {
         (true, _) => None,
@@ -1191,6 +1251,19 @@ async fn unentitle_checked(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<(), OkfError> {
+    audit::restart_on_owner_move(|| unentitle_checked_once(pool, target, owner, actor, now)).await
+}
+
+/// One attempt of [`unentitle_checked`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.unentitle_checked_once"))]
+async fn unentitle_checked_once(
+    pool: &PgPool,
+    target: &EntitlementRef<'_>,
+    owner: Option<&str>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
     let (mut tx, user_id, catalog_id) = begin_entitlement(pool, target, owner, actor).await?;
     let catalog = target.catalog;
     let removed = sqlx::query("DELETE FROM user_catalogs WHERE user_id = $1 AND catalog_id = $2")
@@ -1199,7 +1272,7 @@ async fn unentitle_checked(
         .execute(&mut *tx)
         .await?;
     if removed.rows_affected() != 0 {
-        invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+        invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
         let details = json!({ "catalog": catalog });
         // The entry belongs to the catalog's owner team, as a catalog event does.
         let teams = audit::catalog_teams(&mut tx, catalog_id).await?;

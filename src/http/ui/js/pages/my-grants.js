@@ -1,7 +1,9 @@
 // My grants: the OAuth grants that let a client (a chat assistant, say)
 // act as the signed-in person: those from consent signed in with the
 // account, capped at the ceiling, and those from an admin's sign-in code.
-// Each grant's drawer revokes it; the client is refused from its next
+// Each grant's drawer edits its catalogs and levels (within the ceiling for
+// a grant from consent, narrowing only for one from an admin's code) and
+// revokes it; the client is refused from its next
 // request. Last active is when the grant's newest token was issued (each
 // sign-in and refresh issues one); the server revokes a grant idle for
 // oauth.idle_grant_revoke_after (30 days by default). The ceiling the cap
@@ -18,6 +20,7 @@ import { requireSession } from '../core/shell.js';
 import { listTable } from '../components/list-table.js';
 import { confirmDialog } from '../components/confirm.js';
 import { levelsCell } from '../components/levels.js';
+import { grantCatalogsEditor } from '../components/grant-catalogs.js';
 
 // Where a grant came from.
 const ORIGIN = grant => grant.self_issued ? 'your consent' : "an admin's sign-in code";
@@ -74,8 +77,7 @@ export async function render(main) {
     await load();
 }
 
-function showGrant(main, grant, reload) {
-    const ticket = drawerTicket(main);
+function showGrant(main, grant, reload, ticket = drawerTicket(main)) {
     const revoke = h('button', {
         type: 'button', id: 'my-grant-revoke', class: 'danger',
         onclick: async () => {
@@ -91,6 +93,12 @@ function showGrant(main, grant, reload) {
             if (main.isConnected) await reload();
         },
     }, 'Revoke');
+    // Edits the grant's catalogs and levels; the client sees the change on
+    // its next request. The drawer is drawn again from the server's answer.
+    const editor = grantCatalogsEditor(grant, grantsCeiling, async updated => {
+        if (main.isConnected) await reload();
+        if (ticket.current()) showGrant(main, { ...grant, ...updated }, reload, ticket);
+    });
     ticket.open(CLIENT(grant), 'OAuth grant',
         h('dl', { class: 'facts' },
             fact('Id', h('code', {}, grant.id)),
@@ -100,5 +108,7 @@ function showGrant(main, grant, reload) {
             fact('Approved', when(grant.created_at)),
             fact('Last active', when(grant.last_activity)),
             fact('State', pill('active', 'ok'))),
+        h('section', {}, h('h3', {}, 'Catalogs'), editor.form),
         h('div', { class: 'drawer-actions' }, revoke));
+    editor.start();
 }

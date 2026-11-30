@@ -7,12 +7,13 @@
 // (tree.js, catalogs.js and their tests; icons.js is doubled too) to the test doubles in tree-doubles/, so the
 // screen runs in Node with a fake DOM and controlled reads, with no change
 // to the screen itself.
-//
-// The console's shared helpers (src/http/ui/js/core/*.js) load the same way,
-// through `consoleModule` in page.mjs; one loaded with `?doubles` gets the
-// fake DOM for its `./dom.js` (paged.js, paged.test.mjs).
 const PAGE = new URL('../../src/http/read/js/', import.meta.url).href;
-const CONSOLE_CORE = new URL('../../src/http/ui/js/core/', import.meta.url).href;
+// The console's modules (src/http/ui/js/) load as ES modules the same way,
+// through `consoleModule` in page.mjs: the pure ones (core/router.js,
+// core/locate.js) and, loaded with `?doubles`, a core/ helper whose `./dom.js`
+// becomes the fake DOM (core/paged.js, paged.test.mjs).
+const CONSOLE = new URL('../../src/http/ui/js/', import.meta.url).href;
+const CONSOLE_CORE = `${CONSOLE}core/`;
 const DOUBLES = new URL('./tree-doubles/', import.meta.url).href;
 const DOUBLED = new Map([
     ['/ui/js/core/dom.js', 'dom.mjs'],
@@ -34,6 +35,6 @@ export async function resolve(specifier, context, nextResolve) {
 }
 
 export async function load(url, context, nextLoad) {
-    if (!url.startsWith(PAGE) && !url.startsWith(CONSOLE_CORE)) return nextLoad(url, context);
+    if (!url.startsWith(PAGE) && !url.startsWith(CONSOLE)) return nextLoad(url, context);
     return nextLoad(url, { ...context, format: 'module' });
 }

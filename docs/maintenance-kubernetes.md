@@ -1,22 +1,17 @@
 # Maintenance runner image
 
-## Publication prerequisite
+## Publication
 
-The dedicated runner is **not** part of the concurrent v0.10.1 server release.
-It becomes available only after a future packaging release containing
-`Dockerfile.maintenance` and `.github/workflows/maintenance-image.yml`.
-The staged Argo reference
-`r.gfpd.us/ghcrio/hypotheosis/okf-maintenance:0.10.2` is an **unpublished
-prerequisite**, not an available image. Do not retag an old server release.
-
-The separate workflow publishes `ghcr.io/hypotheosis/okf-maintenance` for
-`linux/amd64` only. Future `v*` tag pushes produce semver tags; manual dispatch
-produces only `sha-<full commit SHA>`, even when dispatched from a tag ref.
+Each `v*` release publishes `ghcr.io/hypotheosis/okf-maintenance:<version>` for
+`linux/amd64` only (`.github/workflows/maintenance-image.yml`; the tags on GHCR
+start at 0.13.0). Every push to `main` and every manual dispatch publishes only
+`sha-<full commit SHA>`, even when dispatched from a tag ref, and
+`image-cleanup.yml` deletes images that carry only a `sha-` tag after 30 days.
 Neither produces `latest`. Manual OCI version labels identify the commit, not
-a release. The existing server image/workflow and version files are unchanged.
-Before deployment, select an actually published runner and verify/pin its
-immutable digest; a version tag is not immutable. Validate mirror availability
-separately. No image publication or deployment is performed by local checks.
+a release. The server image and its workflow are separate (`docs/operations.md`,
+"The image"). Before deployment, verify and pin the runner's immutable digest; a
+version tag is not immutable. Validate mirror availability separately. No image
+publication or deployment is performed by local checks.
 
 ## Runtime contract for Argo
 

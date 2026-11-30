@@ -977,7 +977,7 @@ mod tests {
                 id,
                 name: "main".to_owned(),
             };
-            crate::invalidate::invalidate(&mut tx, &[main])
+            crate::invalidate::invalidate(&mut *tx, &[main])
                 .await
                 .expect("invalidate");
             tx.commit().await.expect("commit");

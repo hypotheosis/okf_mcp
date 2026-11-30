@@ -292,6 +292,7 @@ actions! {
     KeyRevoked => "key.revoked",
     KeyCatalogGranted => "key.catalog_granted",
     KeyCatalogUngranted => "key.catalog_ungranted",
+    KeyCatalogsChanged => "key.catalogs_changed",
     KeyUserAssigned => "key.user_assigned",
     KeyReportFlagChanged => "key.report_flag_changed",
     OauthCodeCreated => "oauth.code_created",
@@ -786,12 +787,16 @@ pub async fn resolve_run(
 /// [`OkfError::Refused`] for an action that is not a catalog event, before
 /// any SQL; [`OkfError::Database`], which fails the caller's change with it.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "audit.record_catalog"))]
-pub async fn record_catalog(
-    conn: &mut PgConnection,
+pub async fn record_catalog<C>(
+    conn: &mut C,
     actor: &ResolvedActor,
     entry: &CatalogEntry<'_>,
     now: DateTime<Utc>,
-) -> Result<i64, OkfError> {
+) -> Result<i64, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     if !entry.action.is_catalog_event() {
         return Err(OkfError::Refused {
             reason: format!(
@@ -1108,8 +1113,104 @@ pub async fn credential_created(
     Ok(())
 }
 
+/// Why a change was refused when the catalog's owner moved after its
+/// people were locked: [`OkfError::Busy`] with this reason, which
+/// [`restart_on_owner_move`] turns into a fresh attempt.
+pub(crate) const OWNER_MOVED: &str = "the catalog changed owner while this change waited";
+
+/// The SQLSTATE of a `NOWAIT` lock that is held by someone else.
+const LOCK_NOT_AVAILABLE: &str = "55P03";
+
+/// Holds a personal team's person `FOR KEY SHARE` without waiting, for an
+/// entry that is about to resolve the team ([`audit_team_ref`]), or refuses
+/// with the retryable [`OWNER_MOVED`] busy when that is not already
+/// possible at once. A shared team has no person: nothing is locked.
+///
+/// # Arguments
+/// * `conn` - the change's transaction, which has locked its people
+///   ([`lock_people`]) and, usually, its catalog.
+/// * `team_id` - `teams.id`, `None` for a catalog with no owner.
+///
+/// # Errors
+/// [`OkfError::Busy`] when the person's row is held by a change that
+/// excludes ours; [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "audit.require_team_person_locked"))]
+pub(crate) async fn require_team_person_locked(
+    conn: &mut PgConnection,
+    team_id: Option<&str>,
+) -> Result<(), OkfError> {
+    // The users locked before the catalog are granted again at once; a row
+    // someone else holds against us is one we did not lock: the owner moved
+    // since `lock_people` read it, and waiting for it now, under the catalog
+    // lock, is the order `users::delete` cannot be on the other side of
+    // (issue #421).
+    let locked = sqlx::query(
+        "SELECT u.id FROM teams t JOIN users u ON u.id = t.personal_of \
+         WHERE t.id = $1 FOR KEY SHARE OF u NOWAIT",
+    )
+    .bind(team_id)
+    .fetch_optional(&mut *conn)
+    .await;
+    match locked {
+        Ok(_) => Ok(()),
+        Err(sqlx::Error::Database(error))
+            if error.code().as_deref() == Some(LOCK_NOT_AVAILABLE) =>
+        {
+            Err(OkfError::Busy {
+                reason: OWNER_MOVED.to_string(),
+            })
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Runs a change that owns its transaction, again from the start when it
+/// found the catalog's owner moved under its lock (issue #421).
+///
+/// `attempt` opens its transaction, locks its people, locks its catalog and
+/// writes; an [`OkfError::Busy`] it returns for a moved owner drops that
+/// transaction (nothing was written), and the next attempt locks the new
+/// owner's user row before the catalog, in the order every writer keeps.
+/// After [`OWNER_ATTEMPTS`] the busy is returned: the caller retries as it
+/// does for any other.
+///
+/// # Arguments
+/// * `attempt` - one whole run of the change.
+///
+/// # Returns
+/// The first result that is not a moved owner.
+///
+/// # Errors
+/// Whatever `attempt` returns.
+#[tracing::instrument(level = "trace", skip_all)]
+pub(crate) async fn restart_on_owner_move<T, Fut>(
+    mut attempt: impl FnMut() -> Fut,
+) -> Result<T, OkfError>
+where
+    Fut: std::future::Future<Output = Result<T, OkfError>>,
+{
+    let mut attempts = 1;
+    loop {
+        match attempt().await {
+            Err(OkfError::Busy { reason })
+                if reason == OWNER_MOVED && attempts < OWNER_ATTEMPTS =>
+            {
+                attempts += 1;
+            }
+            other => return other,
+        }
+    }
+}
+
+/// How many times [`restart_on_owner_move`] runs a change: a catalog moved
+/// between teams again and again is not a race, it is a loop to refuse.
+const OWNER_ATTEMPTS: u32 = 3;
+
 /// The `audit_teams` id of a catalog's owner team: what a catalog event
-/// belongs to.
+/// belongs to. Under the change's catalog lock this is the owner the entry
+/// names, so a personal owner's user row is checked first
+/// (`require_team_person_locked`): it was locked by [`lock_people`] unless the catalog moved
+/// since.
 ///
 /// # Arguments
 /// * `conn` - a connection or transaction.
@@ -1119,16 +1220,26 @@ pub async fn credential_created(
 /// One reference, or none for a catalog with no owner yet (or no catalog).
 ///
 /// # Errors
-/// [`OkfError::Database`].
+/// [`OkfError::Busy`] when the owner is a person whose row the change did
+/// not lock and another change holds it (retry, or see
+/// `restart_on_owner_move`); [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "audit.catalog_teams", catalog_id = catalog_id))]
 pub async fn catalog_teams(conn: &mut PgConnection, catalog_id: i64) -> Result<Vec<i64>, OkfError> {
-    let team: Option<i64> = sqlx::query_scalar(
-        "SELECT audit_team_ref(owner_team_id) FROM catalogs \
-         WHERE id = $1 AND owner_team_id IS NOT NULL",
-    )
-    .bind(catalog_id)
-    .fetch_optional(&mut *conn)
-    .await?;
+    // One owner is read, its person checked and the same team resolved: a
+    // transfer between the statements cannot make them name different teams.
+    let owner: Option<Option<String>> =
+        sqlx::query_scalar("SELECT owner_team_id FROM catalogs WHERE id = $1")
+            .bind(catalog_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some(owner) = owner.flatten() else {
+        return Ok(Vec::new());
+    };
+    require_team_person_locked(conn, Some(&owner)).await?;
+    let team: Option<i64> = sqlx::query_scalar("SELECT audit_team_ref($1)")
+        .bind(&owner)
+        .fetch_one(&mut *conn)
+        .await?;
     // `into_iter().collect()` turns `Option<T>` into a zero- or one-item Vec.
     Ok(team.into_iter().collect())
 }
@@ -1278,14 +1389,14 @@ pub async fn prune_catalog(
     // `set_config(.., true)` is `SET LOCAL` with a bindable value.
     sqlx::query("SELECT set_config('okf.audit_retention_days', $1, true)")
         .bind(retention_days.to_string())
-        .execute(&mut *tx)
+        .execute(&mut tx)
         .await?;
     let removed = sqlx::query("DELETE FROM catalog_audit_entries WHERE at < $1")
         .bind(before)
-        .execute(&mut *tx)
+        .execute(&mut tx)
         .await?
         .rows_affected();
-    tx.commit().await.map_err(|error| store.classify(error))?;
+    tx.commit().await?;
     Ok(removed)
 }
 
@@ -2161,11 +2272,17 @@ pub struct AuditRecord {
 /// The `details` keys a team owner never sees, per action: an unlock's
 /// free-text reason (spec Part 6), and where a catalog was placed and
 /// whether an operator chose that (issue #1032): a store is operator detail,
-/// which the catalog routes tell an admin only. Add any free-text or
-/// operator detail a new action records here.
+/// which the catalog routes tell an admin only. The catalogs-and-levels
+/// snapshots (`before`, `after`) of a credential's catalog edit list the
+/// credential's whole reach, which can include catalogs of other teams the
+/// reader's team does not own (issue #267), so owners never see them. Add any
+/// free-text or operator detail a new action records here.
 pub const OWNER_REDACTED: &[(&str, &[&str])] = &[
     ("catalog.unlocked", &["reason"]),
     ("catalog.created", &["store", "explicit", "overrode_pin"]),
+    ("key.catalogs_changed", &["before", "after"]),
+    ("key.catalog_granted", &["before", "after"]),
+    ("key.catalog_ungranted", &["before", "after"]),
 ];
 
 /// The filters and the viewer, as [`list`] hands them to each source.

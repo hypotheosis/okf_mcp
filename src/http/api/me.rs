@@ -44,10 +44,11 @@ use crate::http::signin::notify_method_added;
 use crate::http::AppError;
 use crate::labels::{team_label, user_label, DisplayName};
 use crate::store::audit::AuditActor;
-use crate::store::ceiling::{self, Ceiling};
+use crate::store::ceiling::{self, within_ceiling, Ceiling};
 use crate::store::keys::{
     self as key_rows, Access, CatalogGrant, Grants, KeyKind, KeyRecord, NewKey,
 };
+use crate::store::oauth::grant_edit;
 use crate::store::passwords::{self, NewPassword, SessionChange, SignInOutcome};
 use crate::store::{identities, passkeys, sign_in_events, teams, user_sessions, users};
 use crate::telemetry::subscriber::split_event;
@@ -491,6 +492,16 @@ struct CreateKeyBody {
     expires_at: Option<String>,
 }
 
+/// `PUT /me/grants/{id}/catalogs`' body: the catalogs the grant is to reach
+/// from now on, each with its level. A catalog left out is removed.
+/// `deny_unknown_fields` makes any other field a 422.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SetGrantCatalogsBody {
+    /// The catalogs, each with `read` or `write`.
+    catalogs: Vec<CatalogLevelBody>,
+}
+
 /// The rename bodies of `PATCH /me/keys/{id}` and `PATCH /me/passkeys/{id}`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -587,6 +598,7 @@ pub(crate) fn routes() -> Router<Arc<App>> {
         .route("/me/keys/{id}", patch(rename_key).delete(revoke_key))
         .route("/me/grants", get(list_grants))
         .route("/me/grants/{id}", delete(revoke_grant))
+        .route("/me/grants/{id}/catalogs", put(set_grant_catalogs))
         .route("/me/password", put(change_password))
         .route("/me/passkeys", get(list_passkeys))
         .route(
@@ -634,41 +646,6 @@ pub(super) fn requested_levels(
         }
     }
     Ok(levels)
-}
-
-/// Refuses levels above the ceiling (the ceiling never holds `admin`, so
-/// an admin level is always refused).
-///
-/// # Arguments
-/// * `levels` - what the key asks for.
-/// * `ceiling` - the user's ceiling.
-///
-/// # Errors
-/// [`OkfError::LimitExceeded`] with `limit: "ceiling"`, naming the first
-/// catalog that is outside it or above its level.
-#[tracing::instrument(level = "debug", skip_all)]
-pub(super) fn within_ceiling(
-    levels: &BTreeMap<String, Access>,
-    ceiling: &Ceiling,
-) -> Result<(), OkfError> {
-    for (catalog, &wanted) in levels {
-        match ceiling.get(catalog) {
-            Some(&allowed) if wanted <= allowed => {}
-            Some(&allowed) => {
-                return Err(OkfError::LimitExceeded {
-                    limit: "ceiling",
-                    reason: format!("your access to {catalog} is at most {}", allowed.as_str()),
-                })
-            }
-            None => {
-                return Err(OkfError::LimitExceeded {
-                    limit: "ceiling",
-                    reason: format!("{catalog} is not among the catalogs you may use"),
-                })
-            }
-        }
-    }
-    Ok(())
 }
 
 /// A new self-issued key's expiry.
@@ -1212,6 +1189,57 @@ async fn revoke_grant(
     revoke_own(&app, &principal, KeyKind::OAuth, &id, &audit).await
 }
 
+/// `PUT /me/grants/{id}/catalogs`: sets the catalogs and levels of one of the
+/// user's own OAuth grants. The grant's existing tokens see the change on
+/// their next request, with no new sign-in.
+///
+/// A self-issued grant (made by consent) may gain and lose catalogs and
+/// change levels, within the user's ceiling, read in the edit's own
+/// transaction. A grant from an admin-minted sign-in code may only be
+/// narrowed. Asking for what the grant already has changes nothing.
+///
+/// # Returns
+/// The grant as it now is.
+///
+/// # Errors
+/// 403 for a bearer caller; 404 for another user's grant, a key or an
+/// unknown id (worded alike); 400 for no catalogs, a repeated catalog or an
+/// unknown level; 409 for a revoked or all-catalogs grant, an `admin` level,
+/// or widening a grant that came from an admin-minted code (the message
+/// names why); 422 above the user's ceiling (`limit: "ceiling"`) or for an
+/// unknown body field.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn set_grant_catalogs(
+    State(app): State<Arc<App>>,
+    audit: crate::store::audit::AuditActor,
+    Extension(principal): Extension<Arc<Principal>>,
+    Path(id): Path<String>,
+    Json(body): Json<SetGrantCatalogsBody>,
+) -> Result<Json<KeyView>, AppError> {
+    let user = session_user(&principal)?;
+    let levels = requested_levels(&body.catalogs)?;
+    // The store checks the owner under the grant's lock and answers 404
+    // for anyone else's grant, so this is the only ownership check.
+    let changed = grant_edit::set_own_catalogs(
+        app.accounts().executor(),
+        &id,
+        user.id,
+        &levels,
+        &audit,
+        app.clock().now(),
+    )
+    .await?;
+    if changed {
+        split_event!(
+            info,
+            { credential = %id, },
+            { user = %user.name, },
+            "self-service grant catalogs changed"
+        );
+    }
+    Ok(Json(own(&app, user, KeyKind::OAuth, &id).await?.into()))
+}
+
 /// The body of [`revoke_key`] and [`revoke_grant`]: revokes the session
 /// user's own credential and reloads the key cache, so it stops working at
 /// once.
@@ -1700,7 +1728,7 @@ mod tests {
     use crate::store::users::{self, NewUser};
     use crate::store::{identities, passwords};
 
-    /// Creates user `name` with these entitlements, polls, and signs it in.
+    /// Creates user `name` with these entitlements, applies the change messages, and signs it in.
     async fn member(test: &TestApp, name: &str, grants: &[(&str, Access)]) -> Browser {
         let pool = test.app.accounts().executor();
         users::create(
@@ -1801,13 +1829,18 @@ mod tests {
     async fn every_self_service_route_refuses_a_bearer_key() {
         let test = app().await;
         let keys = keys(&test).await;
-        let rows: [(&str, &str, Option<serde_json::Value>); 6] = [
+        let rows: [(&str, &str, Option<serde_json::Value>); 7] = [
             ("GET", "/api/v1/me/keys", None),
             ("POST", "/api/v1/me/keys", Some(one("k", "main", "read"))),
             ("PATCH", "/api/v1/me/keys/x", Some(json!({"name": "y"}))),
             ("DELETE", "/api/v1/me/keys/x", None),
             ("GET", "/api/v1/me/grants", None),
             ("DELETE", "/api/v1/me/grants/x", None),
+            (
+                "PUT",
+                "/api/v1/me/grants/x/catalogs",
+                Some(json!({"catalogs": [{"catalog": "main", "access": "read"}]})),
+            ),
         ];
         for (method, uri, body) in rows {
             let (status, answer) = send(&test, method, uri, Some(&keys.admin), body).await;
@@ -2389,6 +2422,238 @@ mod tests {
         assert!(view["revoked_at"].is_string());
         assert!(test.app.find_grant(&grants[0]).await.unwrap().is_none());
         assert!(test.app.find_grant(&grants[1]).await.unwrap().is_some());
+    }
+
+    /// A live OAuth grant for `user` (`self_issued` as consent makes it, else
+    /// as a redeemed admin code does) with these levels.
+    async fn oauth_grant(
+        test: &TestApp,
+        user: &str,
+        self_issued: bool,
+        wanted: &[(&str, Access)],
+    ) -> String {
+        let pool = test.app.accounts().executor();
+        let client = insert_test_client(
+            pool,
+            &format!("client-{user}-{self_issued}"),
+            ClientKind::Dcr,
+            "https://client.example.com/callback",
+        )
+        .await;
+        let access = wanted
+            .iter()
+            .map(|(_, level)| *level)
+            .max()
+            .expect("a catalog");
+        let id: String = sqlx::query_scalar(
+            "INSERT INTO api_keys (name, access, all_catalogs, actor, created_at, kind, \
+             client_id, user_id, self_issued) \
+             SELECT 'laptop', $1, false, 'example-actor', now(), 'oauth', $2, u.id, $3 \
+             FROM users u WHERE u.name = $4 RETURNING id",
+        )
+        .bind(access.as_str())
+        .bind(&client.client_id)
+        .bind(self_issued)
+        .bind(user)
+        .fetch_one(pool)
+        .await
+        .expect("insert the grant");
+        for (catalog, level) in wanted {
+            sqlx::query(
+                "INSERT INTO key_catalogs (key_id, catalog_id, access) \
+                 SELECT $1, id, $3 FROM catalogs WHERE name = $2",
+            )
+            .bind(&id)
+            .bind(catalog)
+            .bind((self_issued || *level != access).then(|| level.as_str()))
+            .execute(pool)
+            .await
+            .expect("grant a catalog");
+        }
+        id
+    }
+
+    fn put_catalogs(entries: &[(&str, &str)]) -> Payload {
+        Payload::Json(json!({"catalogs": entries.iter()
+            .map(|(catalog, access)| json!({"catalog": catalog, "access": access}))
+            .collect::<Vec<_>>()}))
+    }
+
+    #[tokio::test]
+    async fn a_user_edits_their_own_grants_catalogs_and_the_next_request_sees_it() {
+        let test = app().await;
+        let mut alice = member(
+            &test,
+            "alice",
+            &[("main", Access::Read), ("other", Access::Write)],
+        )
+        .await;
+        let grant = oauth_grant(&test, "alice", true, &[("main", Access::Read)]).await;
+        let uri = format!("/api/v1/me/grants/{grant}/catalogs");
+        let before = test.app.find_grant(&grant).await.unwrap().expect("live");
+        assert_eq!(before.level("other"), None);
+
+        let (status, view) = crate::invalidate::testing::applied(&test.app, async {
+            alice
+                .send(
+                    &test,
+                    "PUT",
+                    &uri,
+                    put_catalogs(&[("main", "read"), ("other", "write")]),
+                )
+                .await
+                .parts()
+        })
+        .await;
+
+        assert_eq!(status.as_u16(), 200, "{view}");
+        assert_eq!(view["kind"], "oauth");
+        assert_eq!(
+            view["catalog_access"],
+            json!({"main": "read", "other": "write"})
+        );
+        let after = test.app.find_grant(&grant).await.unwrap().expect("live");
+        assert_eq!(after.level("other"), Some(Access::Write));
+        assert_eq!(after.level("main"), Some(Access::Read));
+
+        let (shrunk, _) = crate::invalidate::testing::applied(&test.app, async {
+            alice
+                .send(&test, "PUT", &uri, put_catalogs(&[("other", "read")]))
+                .await
+                .parts()
+        })
+        .await;
+        assert_eq!(shrunk.as_u16(), 200);
+        let last = test.app.find_grant(&grant).await.unwrap().expect("live");
+        assert_eq!(last.level("main"), None);
+        assert_eq!(last.level("other"), Some(Access::Read));
+
+        let audited = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "key.catalogs_changed",
+        )
+        .await;
+        assert_eq!(audited.len(), 2);
+        assert_eq!(audited[0].actor_person.as_deref(), Some("alice"));
+        assert_eq!(audited[0].target_kind, "grant");
+    }
+
+    #[tokio::test]
+    async fn a_grant_edit_above_the_ceiling_is_a_422_and_a_widened_admin_code_a_409() {
+        let test = app().await;
+        let mut alice = member(&test, "alice", &[("main", Access::Read)]).await;
+        let own = oauth_grant(&test, "alice", true, &[("main", Access::Read)]).await;
+        let minted = oauth_grant(&test, "alice", false, &[("main", Access::Write)]).await;
+
+        let (too_high, body) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{own}/catalogs"),
+                put_catalogs(&[("main", "write")]),
+            )
+            .await
+            .parts();
+        let (outside, _) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{own}/catalogs"),
+                put_catalogs(&[("main", "read"), ("other", "read")]),
+            )
+            .await
+            .parts();
+        let (widened, widened_body) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{minted}/catalogs"),
+                put_catalogs(&[("main", "write"), ("other", "read")]),
+            )
+            .await
+            .parts();
+        let (narrowed, _) = crate::invalidate::testing::applied(&test.app, async {
+            alice
+                .send(
+                    &test,
+                    "PUT",
+                    &format!("/api/v1/me/grants/{minted}/catalogs"),
+                    put_catalogs(&[("main", "read")]),
+                )
+                .await
+                .parts()
+        })
+        .await;
+        let (bad_level, _) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{own}/catalogs"),
+                put_catalogs(&[("main", "owner")]),
+            )
+            .await
+            .parts();
+        let (empty, _) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{own}/catalogs"),
+                put_catalogs(&[]),
+            )
+            .await
+            .parts();
+
+        assert_eq!(too_high.as_u16(), 422, "{body}");
+        assert_eq!(body["limit"], "ceiling");
+        assert_eq!(outside.as_u16(), 422);
+        assert_eq!(widened.as_u16(), 409, "{widened_body}");
+        assert!(
+            widened_body["message"]
+                .as_str()
+                .or(widened_body["reason"].as_str())
+                .is_some_and(|reason| reason.contains("narrowed")),
+            "{widened_body}"
+        );
+        assert_eq!(narrowed.as_u16(), 200);
+        assert_eq!(bad_level.as_u16(), 400);
+        assert_eq!(empty.as_u16(), 400);
+        let still = test.app.find_grant(&own).await.unwrap().expect("live");
+        assert_eq!(still.level("main"), Some(Access::Read));
+    }
+
+    #[tokio::test]
+    async fn another_users_grant_and_an_unknown_one_get_the_same_404() {
+        let test = app().await;
+        let mut alice = member(&test, "alice", &[("main", Access::Read)]).await;
+        let _bob = member(&test, "bob", &[("main", Access::Read)]).await;
+        let bobs = oauth_grant(&test, "bob", true, &[("main", Access::Read)]).await;
+
+        let (foreign, foreign_body) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{bobs}/catalogs"),
+                put_catalogs(&[("main", "read")]),
+            )
+            .await
+            .parts();
+        let (unknown, unknown_body) = alice
+            .send(
+                &test,
+                "PUT",
+                "/api/v1/me/grants/no-such-grant/catalogs",
+                put_catalogs(&[("main", "read")]),
+            )
+            .await
+            .parts();
+
+        assert_eq!(foreign.as_u16(), 404, "{foreign_body}");
+        assert_eq!(unknown.as_u16(), 404);
+        assert_eq!(
+            foreign_body.to_string().replace(&bobs, "<id>"),
+            unknown_body.to_string().replace("no-such-grant", "<id>"),
+            "the answer does not reveal that the grant exists"
+        );
     }
 
     #[tokio::test]

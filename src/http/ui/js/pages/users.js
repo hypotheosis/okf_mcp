@@ -146,10 +146,13 @@ export async function render(main, rest) {
     // that drawer's own ticket, even when it is not the drawer the write
     // started in (the user's drawer was closed and opened again meanwhile);
     // a drawer of another user is left alone. Every read takes the next
-    // number in `reads`, and only the newest one draws, so a read that
+    // number in `reads` (or arrives as `read`, taken by a write as it
+    // settled, see `settle`), and only the newest one draws, so a read that
     // started before the write never draws over the one after it.
-    async function openDetail(name, ticket = drawerTicket(main), { refusal = null, last = null } = {}) {
-        const read = ++reads;
+    async function openDetail(name, ticket = drawerTicket(main),
+                              { refusal = null, last = null, read = ++reads } = {}) {
+        // A redraw already overtaken (a newer write took a newer number).
+        if (read !== reads) return;
         shown = { name, ticket, last };
         let loaded;
         try {
@@ -210,19 +213,28 @@ export async function render(main, rest) {
                 } catch (error) {
                     refused = error.message;   // already toasted by api.js
                 }
+                // Numbered now, before the awaits below.
+                const read = settle();
                 // Every label on screen follows the new name.
                 await refreshIdentity().catch(() => {});
-                await changed(refused);
+                await changed(refused, read);
             });
         });
-        const changed = async refused => {
+        // As a write on this user settles: the number its redraw will carry,
+        // taken before any await (the identity and list reads below), or
+        // null when no drawer of this user is shown now. A later write, or
+        // a drawer opened meanwhile, takes a newer number, so this redraw
+        // is dropped when its list read answers late; a drawer of another
+        // user keeps its number.
+        const settle = () => (shown?.name === name && shown.ticket.current() ? ++reads : null);
+        const changed = async (refused, read = settle()) => {
             // An admin flag or session change of the signed-in user is
             // shell state (the Administer group, the session itself).
             if (name === store.session?.user) await refreshIdentity().catch(() => {});
             await reloadMounted();
             const view = shown;
-            if (view?.name === name && view.ticket.current()) {
-                await openDetail(name, view.ticket, { refusal: refused, last: view.last });
+            if (read !== null && view?.name === name && view.ticket.current()) {
+                await openDetail(name, view.ticket, { refusal: refused, last: view.last, read });
             }
         };
         // A pending write keyed by the user (core/pending.js), so a drawer
@@ -318,6 +330,7 @@ async function renderUnassigned(main) {
     }
     const body = h('div', { id: 'unassigned' });
     main.append(body);
+    mounted = { main, load: draw };
     await draw();
 
     async function draw() {
@@ -358,7 +371,7 @@ async function renderUnassigned(main) {
                     try { await assign(name); } catch { return; /* toasted */ }
                     toast(`${done} ${labelOf(name)}.`, 'ok');
                     await refreshUnassigned();
-                    if (main.isConnected) await draw();
+                    await reloadMounted();
                 },
             }));
     }

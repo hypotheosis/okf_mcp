@@ -490,13 +490,9 @@ impl Attempt<'_> {
         let mut store = store_tx(self.db, self.wait).await?;
         sqlx::query("DELETE FROM catalog_state WHERE id = $1")
             .bind(catalog_id)
-            .execute(&mut *store)
-            .await
-            .map_err(|error| self.db.classify(error))?;
-        store
-            .commit()
-            .await
-            .map_err(|error| self.db.classify(error))?;
+            .execute(&mut store)
+            .await?;
+        store.commit().await?;
         let mut tx = account_tx(self.db.accounts(), self.wait).await?;
         // The keys whose default this catalog is, which the delete clears
         // (`ON DELETE SET NULL`), in id order, as `catalogs::delete_on` did.
@@ -533,10 +529,9 @@ impl Attempt<'_> {
             )
             .bind(key_id)
             .bind(KEY_CLEAR_BATCH)
-            .fetch_all(&mut *tx)
-            .await
-            .map_err(|error| self.db.classify(error))?;
-            tx.commit().await.map_err(|error| self.db.classify(error))?;
+            .fetch_all(&mut tx)
+            .await?;
+            tx.commit().await?;
             if open.is_empty() {
                 break;
             }
@@ -551,11 +546,10 @@ impl Attempt<'_> {
                 let cleared = sqlx::query(sql)
                     .bind(key_id)
                     .bind(KEY_CLEAR_BATCH)
-                    .execute(&mut *tx)
-                    .await
-                    .map_err(|error| self.db.classify(error))?
+                    .execute(&mut tx)
+                    .await?
                     .rows_affected();
-                tx.commit().await.map_err(|error| self.db.classify(error))?;
+                tx.commit().await?;
                 if cleared == 0 {
                     break;
                 }
@@ -588,6 +582,18 @@ impl Attempt<'_> {
             .bind(catalog_id)
             .fetch_optional(&mut *account_tx)
             .await?;
+        // The users the entry resolves, before it resolves them (issue
+        // #421): a catalog's personal owner is otherwise refused `Busy`.
+        let catalogs: Vec<&str> = name.iter().map(String::as_str).collect();
+        audit::lock_people(
+            &mut account_tx,
+            actor,
+            &audit::People {
+                catalogs: &catalogs,
+                ..audit::People::default()
+            },
+        )
+        .await?;
         let resolved = audit::resolve_actor(&mut account_tx, actor, catalog_id).await?;
         let mut tx = store_tx(self.db, self.wait).await?;
         // The row again under its lock: a publish or discard may have
@@ -598,7 +604,7 @@ impl Attempt<'_> {
         )
         .bind(id)
         .bind(key_id)
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut tx)
         .await?;
         let Some(files) = files else {
             return Ok(());
@@ -624,7 +630,7 @@ impl Attempt<'_> {
             )
             .await?;
         }
-        tx.commit().await.map_err(|error| self.db.classify(error))?;
+        tx.commit().await?;
         account_tx.commit().await?;
         Ok(())
     }

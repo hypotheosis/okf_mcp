@@ -2,7 +2,7 @@
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, Row};
+use sqlx::Row;
 
 use super::refused;
 use crate::error::OkfError;
@@ -22,11 +22,15 @@ pub struct PinnedConcept {
 }
 
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "evidence.pinned", catalog_id = catalog_id))]
-async fn pinned(
-    conn: &mut PgConnection,
+async fn pinned<C>(
+    conn: &mut C,
     catalog_id: i64,
     input: &RevisionPin,
-) -> Result<PinnedConcept, OkfError> {
+) -> Result<PinnedConcept, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let pin = report::pin(input)?;
     // Same immutable bytes as history::content_at; one statement also observes
     // freshness in the caller's transaction without a second pool connection.
@@ -77,7 +81,8 @@ async fn pinned(
 /// # Errors
 /// [`OkfError::Refused`] for invalid pins, missing/deletion revisions or non-text
 /// content; masked [`OkfError::SecretDetected`] for secret-bearing pin paths;
-/// [`OkfError::Database`] for database failures.
+/// [`OkfError::StoreUnavailable`] when the store cannot be reached;
+/// [`OkfError::Database`] for other database failures.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "evidence.read", catalog_id = catalog_id))]
 pub async fn read(
     db: &CatalogDb,
@@ -85,12 +90,10 @@ pub async fn read(
     pin: &RevisionPin,
 ) -> Result<PinnedConcept, OkfError> {
     report::pin(pin)?;
+    // The acquired connection classifies its own driver errors, so a store
+    // lost before or during the reads is `StoreUnavailable` (issue #1200).
     let mut conn = db.acquire().await?;
-    // The query runs on a raw connection, which the store's executor does not
-    // wrap: a transport failure mid-query is classified here.
-    pinned(&mut conn, catalog_id, pin)
-        .await
-        .map_err(|error| crate::stores::classify_store_failure(db.store(), error))
+    pinned(&mut conn, catalog_id, pin).await
 }
 
 /// Checks exact excerpt membership and returns whether any pin is outdated.
@@ -109,11 +112,15 @@ pub async fn read(
 /// revision; masked [`OkfError::SecretDetected`] for untrusted evidence text;
 /// [`OkfError::Database`] for database failures.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "evidence.validate", catalog_id = catalog_id))]
-pub async fn validate(
-    conn: &mut PgConnection,
+pub async fn validate<C>(
+    conn: &mut C,
     catalog_id: i64,
     evidence: &[Evidence],
-) -> Result<bool, OkfError> {
+) -> Result<bool, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     report::evidence(evidence)?;
     let mut outdated = false;
     for item in evidence {

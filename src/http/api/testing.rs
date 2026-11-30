@@ -427,6 +427,27 @@ impl Browser {
         self.cookies.get(name).map(String::as_str)
     }
 
+    /// Applies a reply's `Set-Cookie` lines to the jar, as a browser does
+    /// when the answer arrives. [`Self::send`] calls it for its own reply; a
+    /// test calls it to deliver a late answer (one whose request another
+    /// browser value sent earlier) after the jar has changed since.
+    pub(crate) fn apply_set_cookies(&mut self, headers: &axum::http::HeaderMap) {
+        for line in headers
+            .get_all("set-cookie")
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+        {
+            let pair = line.split(';').next().unwrap_or_default();
+            if let Some((name, value)) = pair.split_once('=') {
+                if value.is_empty() || line.contains("Max-Age=0;") {
+                    self.cookies.remove(name);
+                } else {
+                    self.cookies.insert(name.to_string(), value.to_string());
+                }
+            }
+        }
+    }
+
     /// Sends one request and applies the reply's `Set-Cookie` lines.
     pub(crate) async fn send(
         &mut self,
@@ -486,20 +507,7 @@ impl Browser {
             .expect("the router answers");
         let status = response.status();
         let headers = response.headers().clone();
-        for line in headers
-            .get_all("set-cookie")
-            .iter()
-            .filter_map(|value| value.to_str().ok())
-        {
-            let pair = line.split(';').next().unwrap_or_default();
-            if let Some((name, value)) = pair.split_once('=') {
-                if value.is_empty() || line.contains("Max-Age=0;") {
-                    self.cookies.remove(name);
-                } else {
-                    self.cookies.insert(name.to_string(), value.to_string());
-                }
-            }
-        }
+        self.apply_set_cookies(&headers);
         let body = axum::body::to_bytes(response.into_body(), usize::MAX)
             .await
             .expect("read the body")

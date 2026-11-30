@@ -1939,6 +1939,119 @@ mod tests {
         assert_eq!(user_count(&test, &bob.id).await, 1);
     }
 
+    /// How the mock spoils the next ID token, for the table of bad tokens
+    /// a re-authentication must refuse.
+    #[derive(Clone, Copy)]
+    enum Spoiled {
+        /// Signed with a key the client does not hold.
+        Signature,
+        /// Another `aud`.
+        Audience,
+        /// Another `iss`.
+        Issuer,
+        /// Another `nonce` than the flow's.
+        Nonce,
+        /// An `exp` in the past.
+        Expiry,
+    }
+
+    /// Makes the mock's next ID token valid except for what `spoiled` says;
+    /// call after the flow started, which tells the mock the true nonce.
+    fn spoil(idp: &MockIdp, spoiled: Spoiled) {
+        match spoiled {
+            Spoiled::Signature => idp.will_sign_with_unknown_key(true),
+            Spoiled::Audience => idp.will_sign_badly(None, Some("another-client"), false),
+            Spoiled::Issuer => idp.will_sign_badly(Some("https://id.example.com"), None, false),
+            Spoiled::Nonce => idp.set_nonce("not-the-flows-nonce"),
+            Spoiled::Expiry => idp.will_sign_badly(None, None, true),
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reauthentication_token_failing_a_basic_check_is_refused_and_proves_nothing() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_BAD").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        let mut refusals = Vec::new();
+
+        for (what, spoiled) in [
+            ("a key the client does not hold", Spoiled::Signature),
+            ("the wrong audience", Spoiled::Audience),
+            ("the wrong issuer", Spoiled::Issuer),
+            ("the wrong nonce", Spoiled::Nonce),
+            ("an expired token", Spoiled::Expiry),
+        ] {
+            // Arrange: the token is otherwise right: alice's subject and a
+            // fresh `auth_time`, so only the one defect can refuse it.
+            idp.will_sign_badly(None, None, false);
+            idp.will_sign_with_unknown_key(false);
+            idp.will_authenticate(ago(5));
+            let query = start_reauth(&test, &idp, &mut browser).await;
+            spoil(&idp, spoiled);
+
+            // Act
+            let back = callback(&test, &mut browser, &query["state"]).await;
+            let status = reauth_status_of(&test, &mut browser).await;
+            let deleted = delete_with_reauth(&test, &mut browser).await;
+
+            // Assert: the generic refusal, no session, no proof of any
+            // kind (not even a stale marker), and nothing deleted.
+            assert_eq!(
+                back.status,
+                StatusCode::BAD_REQUEST,
+                "{what}: {}",
+                back.text()
+            );
+            assert!(back.text().contains(REAUTH_RETRY), "{what}");
+            assert!(back.set_cookie(COOKIE).is_none(), "{what}");
+            assert_eq!(status.json(), json!({"state": "none"}), "{what}");
+            assert_eq!(
+                deleted.status,
+                StatusCode::GONE,
+                "{what}: {}",
+                deleted.text()
+            );
+            assert_ne!(deleted.json()["error"], "ReauthStale", "{what}");
+            assert_eq!(user_count(&test, &id).await, 1, "{what}");
+            refusals.push((what, back.text()));
+        }
+
+        // No reason leaks: every refusal is the same page, and none names
+        // the check it failed or anything from the token.
+        let first = refusals[0].1.clone();
+        for (what, text) in &refusals {
+            assert_eq!(text, &first, "{what}: a different page");
+        }
+        for word in [
+            "signature",
+            "audience",
+            "issuer",
+            "nonce",
+            "expired",
+            "sub-1",
+        ] {
+            assert!(!first.to_lowercase().contains(word), "{word}");
+        }
+        assert!(!first.contains(idp.issuer.as_str()));
+        // A refused re-authentication is not a failed sign-in.
+        let events: i64 = sqlx::query_scalar("SELECT count(*) FROM sign_in_events")
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .expect("count");
+        assert_eq!(events, 0);
+
+        // Control: with the defects removed the same flow deletes, so the
+        // refusals above were the tokens' doing and not the harness's.
+        idp.will_sign_badly(None, None, false);
+        idp.will_sign_with_unknown_key(false);
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        let back = callback(&test, &mut browser, &query["state"]).await;
+        let deleted = delete_with_reauth(&test, &mut browser).await;
+        assert_eq!(back.status, StatusCode::SEE_OTHER, "{}", back.text());
+        assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.text());
+        assert_eq!(user_count(&test, &id).await, 0);
+    }
+
     /// `GET /api/v1/me/identities/example/reauth` from `browser`'s session.
     async fn reauth_status_of(test: &TestApp, browser: &mut Browser) -> Reply {
         browser
@@ -2048,6 +2161,53 @@ mod tests {
         assert_eq!(unknown.status, StatusCode::NOT_FOUND);
         assert_eq!(by_alice.json(), json!({"state": "stale"}));
         assert_eq!(user_count(&test, &id).await, 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_status_route_is_exactly_404_when_oidc_is_off() {
+        // Arrange: a console session on an app with no provider configured.
+        let test = app_with(&[("main", MAIN)], login_config()).await;
+        user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::session_for(&test, "alice").await;
+        assert!(test.app.oidc().is_none(), "OIDC must be off");
+
+        // Act
+        let reply = reauth_status_of(&test, &mut browser).await;
+
+        // Assert: 404, not 403, 401 or an empty state.
+        assert_eq!(reply.status, StatusCode::NOT_FOUND, "{}", reply.text());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_proof_for_another_provider_reads_as_none_and_the_right_one_as_ready() {
+        // Arrange: two configured providers; a fresh proof made at `example`.
+        let idp = idp::start().await;
+        let mut config = oidc_config(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_PEEKPROVIDER");
+        let mut second = idp::provider(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_PEEKPROVIDER");
+        second.id = "second".to_string();
+        config.auth.oidc.push(second);
+        let test = app_with(&[("main", MAIN)], config).await;
+        let (_, mut browser) = oidc_only_alice(&test, &idp).await;
+        idp.will_authenticate(ago(5));
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        callback(&test, &mut browser, &query["state"]).await;
+
+        // Act: read it through the other provider, then through its own.
+        let other = browser
+            .send_to(
+                &test.app,
+                "GET",
+                "/api/v1/me/identities/second/reauth",
+                Payload::Empty,
+            )
+            .await;
+        let own = reauth_status_of(&test, &mut browser).await;
+
+        // Assert: the other provider sees nothing, and the read left the
+        // proof for its own provider.
+        assert_eq!(other.status, StatusCode::OK, "{}", other.text());
+        assert_eq!(other.json(), json!({"state": "none"}));
+        assert_eq!(own.json(), json!({"state": "ready"}));
     }
 
     /// A real OAuth access token for `test`, from the authorization code

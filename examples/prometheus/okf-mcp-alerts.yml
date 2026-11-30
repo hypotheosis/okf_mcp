@@ -1,0 +1,86 @@
+# Example Prometheus alert rules for okf-mcp. Each rule is an alert that
+# docs/operations.md recommends, on a metric the server exports; the
+# comment above a rule names the passage. tests/prometheus_alerts.rs checks
+# that every metric and label value used here is one the server can emit.
+#
+# Load this file through `rule_files:` in prometheus.yml, or wrap its groups
+# in a PrometheusRule resource. Every expression selects by name only. If
+# other services share the Prometheus, add a `job` matcher (see the
+# `job` label the ServiceMonitor sets) to each selector.
+groups:
+  - name: okf-mcp
+    rules:
+      # "Metric reference": a counter with an `outcome` label rising to
+      # `error` fires on the first error after a restart, because every
+      # series is 0 from the first scrape. The counters whose `outcome`
+      # has an `error` value are the three below.
+      - alert: OkfKeycacheReloadErrors
+        expr: increase(okf_keycache_reloads_total{outcome="error"}[1h]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: okf-mcp failed to reload its settings or labels
+          description: >-
+            {{ $labels.instance }} counted {{ $value }} failed settings and
+            label reloads in the last hour.
+
+      - alert: OkfHousekeepingErrors
+        expr: increase(okf_housekeeping_runs_total{outcome="error"}[1h]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: an okf-mcp housekeeping job failed
+          description: >-
+            {{ $labels.instance }} counted {{ $value }} failed runs of
+            housekeeping task {{ $labels.task }} in the last hour (a failed
+            run is retried).
+
+      - alert: OkfClockCheckErrors
+        expr: increase(okf_clock_checks_total{outcome="error"}[1h]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: okf-mcp clock checks against its time server fail
+          description: >-
+            {{ $labels.instance }} counted {{ $value }} failed clock checks
+            in the last hour. A failing check never fails readiness.
+
+      # "Concurrent refreshes": `reused` is the refresh-token result to
+      # watch; it means a connection's tokens were revoked.
+      - alert: OkfOauthRefreshTokenReused
+        expr: increase(okf_oauth_refreshes_total{result="reused"}[1h]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: an OAuth refresh token was presented after its grace window
+          description: >-
+            {{ $labels.instance }} saw {{ $value }} reused refresh tokens in
+            the last hour. A connection was ended: a copied token, or a client
+            process presenting a token after the window.
+
+      # "Redis" (Counting): alert on the counter rising, not on /healthz.
+      # This also covers the `"redis": "unavailable"` body of /healthz,
+      # whose failed probe counts as operation `get`.
+      - alert: OkfRedisErrors
+        expr: increase(okf_redis_errors_total[1h]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: okf-mcp Redis calls are failing
+          description: >-
+            {{ $labels.instance }} counted {{ $value }} failed Redis calls of
+            operation {{ $labels.operation }} in the last hour.
+
+      # Metric reference, `okf_ratelimit_fallbacks_total`: any rate above 0
+      # means the effective limit is the configured one times the replica
+      # count. This also covers `"rate_limits": "degraded"` in /healthz.
+      - alert: OkfRatelimitFallbacks
+        expr: rate(okf_ratelimit_fallbacks_total[5m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: okf-mcp rate limits fell back to per-replica buckets
+          description: >-
+            {{ $labels.instance }} decided {{ $labels.limiter }} requests from
+            its own bucket because the shared Redis bucket failed, so the
+            effective limit is the configured one times the replica count.

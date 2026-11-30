@@ -4,7 +4,7 @@
 //! its REST route (`src/http/api/settings.rs`, `mail.rs`).
 //!
 //! Settings writes bump the administrative generation (`store::settings`),
-//! so a running server applies them within one poll interval. `mail test`
+//! so a running server applies them through the change feed. `mail test`
 //! only queues the job on the CLI's pool: no mailer is built, so no mail
 //! secret is needed, and a running server's worker sends it.
 

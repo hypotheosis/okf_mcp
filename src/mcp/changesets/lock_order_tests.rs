@@ -169,7 +169,7 @@ async fn a_publish_holding_its_changeset_finishes_before_its_users_deletion() {
         .expect("begin the holder");
     sqlx::query("SELECT id FROM catalog_state WHERE id = $1 FOR NO KEY UPDATE")
         .bind(catalog_id)
-        .execute(&mut *holder)
+        .execute(&mut holder)
         .await
         .expect("hold the catalog row");
     let publisher = Arc::clone(&alice);
@@ -273,7 +273,7 @@ async fn a_publish_holding_its_changeset_finishes_before_its_users_own_deletion(
         .expect("begin the holder");
     sqlx::query("SELECT id FROM catalog_state WHERE id = $1 FOR NO KEY UPDATE")
         .bind(catalog_id)
-        .execute(&mut *holder)
+        .execute(&mut holder)
         .await
         .expect("hold the catalog row");
     let publisher = Arc::clone(&alice);
@@ -315,7 +315,7 @@ async fn an_admins_discard_holding_a_changeset_finishes_before_its_owners_deleti
         .expect("begin the holder");
     sqlx::query("SELECT path FROM catalog.changeset_entries WHERE changeset_id = $1 FOR UPDATE")
         .bind(changeset_id)
-        .execute(&mut *holder)
+        .execute(&mut holder)
         .await
         .expect("hold the entry");
     let to_discard = handle.clone();
@@ -359,7 +359,7 @@ async fn a_revert_holding_its_changeset_finishes_before_its_users_deletion() {
         .expect("begin the holder");
     sqlx::query("SELECT path FROM catalog.changeset_entries WHERE changeset_id = $1 FOR UPDATE")
         .bind(changeset_id)
-        .execute(&mut *holder)
+        .execute(&mut holder)
         .await
         .expect("hold the entry");
     let reverter = Arc::clone(&alice);
@@ -490,7 +490,7 @@ async fn a_forced_catalog_deletion_and_a_users_deletion_never_wait_on_each_other
     let mut holder = store.begin().await.expect("begin the holder");
     sqlx::query("SELECT id FROM changesets WHERE id = $1 FOR UPDATE")
         .bind(changeset_id)
-        .execute(&mut *holder)
+        .execute(&mut holder)
         .await
         .expect("hold the changeset");
     let catalog_store = store.clone();

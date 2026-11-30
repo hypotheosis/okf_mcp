@@ -88,7 +88,7 @@ use crate::store::{
 };
 use crate::stores::bounded::{account_tx, backstop, is_timeout, store_tx, Limits, LIMITS};
 use crate::stores::{AccountDb, CatalogDb, StoreName};
-use crate::telemetry::metrics::{MailStatus, Outcome};
+use crate::telemetry::metrics::{closed_set, MailStatus, Outcome};
 use crate::telemetry::subscriber::{split_event, LOCAL_ONLY};
 
 /// The apalis queue (`apalis.jobs.job_type`). Set explicitly: apalis's
@@ -182,19 +182,9 @@ pub enum Task {
     BackfillRevisionUsers,
 }
 
-impl Task {
-    /// Every task, in the order the ticker schedules them.
-    pub const ALL: [Self; 8] = [
-        Self::PruneChangesets,
-        Self::PruneOauth,
-        Self::PruneAudit,
-        Self::PruneWorkers,
-        Self::ClusterStats,
-        Self::ProvisionCatalogs,
-        Self::CleanupStores,
-        Self::BackfillRevisionUsers,
-    ];
+closed_set!(Task: PruneChangesets, PruneOauth, PruneAudit, PruneWorkers, ClusterStats, ProvisionCatalogs, CleanupStores, BackfillRevisionUsers);
 
+impl Task {
     /// The task's name: its idempotency-key prefix, its metric label and
     /// its serialized form.
     ///
@@ -707,7 +697,7 @@ async fn open_store(
 ) -> Result<Option<CatalogDb>, OkfError> {
     match backstop(limits, app.stores().get(store)).await {
         Ok(db) => Ok(Some(db)),
-        Err(OkfError::NotFound { .. }) => {
+        Err(OkfError::StoreNotFound) => {
             tracing::info!(
                 store = store.as_str(),
                 "a housekeeping job's store has no row; nothing to do"
@@ -778,8 +768,8 @@ async fn prune_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Re
     let older_than = now - TimeDelta::hours(EMPTY_CHANGESET_HOURS);
     let pruned = backstop(limits, async {
         let mut tx = store_tx(db, limits.wait).await?;
-        let pruned = changesets::prune_empty(&mut *tx, older_than, now).await?;
-        tx.commit().await.map_err(|error| db.classify(error))?;
+        let pruned = changesets::prune_empty(&mut tx, older_than, now).await?;
+        tx.commit().await?;
         Ok(pruned)
     })
     .await;
@@ -1179,8 +1169,8 @@ async fn cluster_stats(app: &App) -> Result<(), OkfError> {
 async fn count_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Result<(), OkfError> {
     let open = backstop(limits, async {
         let mut tx = store_tx(db, limits.wait).await?;
-        let open = changesets::open_total(&mut *tx).await?;
-        tx.commit().await.map_err(|error| db.classify(error))?;
+        let open = changesets::open_total(&mut tx).await?;
+        tx.commit().await?;
         Ok(open)
     })
     .await?;

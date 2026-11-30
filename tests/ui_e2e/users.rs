@@ -751,6 +751,63 @@ async fn a_refusal_whose_reread_fails_keeps_its_reason_and_working_controls() {
     assert!(alice.is_admin);
 }
 
+/// Issue #385: an email save succeeds and its list read answers late; a
+/// newer write (clearing the last admin) is refused and its reason drawn.
+/// The older write's redraw, released now, must not take a newer number
+/// than the refusal's and wipe the reason.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_writes_late_list_read_never_redraws_over_a_newer_refusal() {
+    let server = login_server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    server.user_with_password("alice", EMAIL, PASSWORD).await;
+    crate::support::server::applied(&server.app, async {
+        users::set_admin(
+            &server.db.pool,
+            "alice",
+            AdminChange {
+                on: true,
+                allow_last: false,
+            },
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("make alice the one admin user");
+    })
+    .await;
+    let ran = drive(console_base(&server), move |ui| {
+        ui.login(&admin);
+        ui.open("/users");
+        ui.click("[data-test=user-alice]");
+        ui.wait_visible("#user-admin-toggle:checked:not([disabled])");
+        // The email save succeeds; the users list read after it answers late.
+        ui.fill("#user-email-form input[name=email]", "alice@example.org");
+        ui.hold_answer("GET", "/api/v1/users", || {
+            ui.click("#user-email-form button[type=submit]");
+        });
+        // Meanwhile clearing the last admin is refused, and its reason drawn.
+        ui.click("#user-admin-toggle");
+        ui.wait_text("#user-refusal", "last admin user");
+        // The email save's late list answer must not redraw the drawer
+        // without the newer refusal.
+        ui.release_held();
+        let reason = ui.text("#user-refusal");
+        assert!(
+            reason.contains("last admin user"),
+            "the older write redrew the drawer over the newer refusal: {reason}"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let alice = users::find_by_email(&server.db.pool, "alice@example.org")
+        .await
+        .expect("find")
+        .expect("alice has the new email");
+    assert!(alice.is_admin);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_write_that_settles_after_its_user_was_reopened_updates_the_new_drawer() {
     let server = login_server().await;
@@ -1110,4 +1167,41 @@ async fn a_users_drawer_loads_more_of_its_keys_and_codes_a_page_at_a_time() {
         assert_eq!(codes(), serde_json::json!(105), "the rest appended once");
     })
     .await;
+}
+
+/// Issue #1140: an assignment from the Unassigned view that finishes after the
+/// person left the view and came back reloads the list shown now, so the key
+/// is gone from it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_assignment_that_finishes_after_navigating_away_updates_the_unassigned_list_shown() {
+    let server = server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    server.legacy_key("legacy", Access::Read).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/users/unassigned");
+        ui.wait_visible("[data-test=assign-key-legacy]");
+        ui.select("[data-test=assign-key-legacy] select", OWNER);
+        ui.hold_next("PUT", "/user");
+        ui.click("[data-test=assign-key-legacy] button");
+        // Away from the view and back: the new view lists the key still.
+        ui.open("/teams");
+        ui.wait_visible(&format!("[data-test=team-{OWNER}]"));
+        ui.open("/users/unassigned");
+        ui.wait_visible("[data-test=assign-key-legacy]");
+        ui.release_held();
+        ui.wait_visible("#unassigned-empty");
+        assert!(
+            !ui.present("[data-test=assign-key-legacy]"),
+            "the assigned key is still listed"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let assigned = keys::list(&server.db.pool).await.expect("list keys");
+    assert!(assigned
+        .iter()
+        .any(|key| key.name == "legacy" && key.user.is_some()));
 }

@@ -12,6 +12,7 @@ use crate::store::audit::{self, Action, AuditActor, Entry, Target};
 use crate::store::catalogs::{self, is_unique_violation};
 use crate::store::cursor;
 use crate::store::decode_column;
+use crate::store::oauth::grant_edit;
 use crate::store::users;
 
 /// What a key may do. Each level includes the ones before it, so the
@@ -490,7 +491,7 @@ pub async fn create_provisioner(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     tx.commit().await?;
     Ok(CreatedKey { id, key })
 }
@@ -549,7 +550,7 @@ pub async fn create_with_id(
     lock_new_key(&mut tx, new, audit, audit::RowLock::KeyShare).await?;
     let created = insert_key(&mut tx, new, now).await?;
     record_created(&mut tx, &created.id, new, audit, now).await?;
-    invalidate(&mut tx, &[Invalidation::credential(&created.id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&created.id)]).await?;
     tx.commit().await?;
     Ok(created)
 }
@@ -749,7 +750,7 @@ pub async fn create_self_issued(
     }
     let created = insert_key(&mut tx, new, now).await?;
     record_created(&mut tx, &created.id, new, audit, now).await?;
-    invalidate(&mut tx, &[Invalidation::credential(&created.id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&created.id)]).await?;
     tx.commit().await?;
     Ok(created)
 }
@@ -1630,7 +1631,7 @@ async fn set_maintenance_report_with(
             now,
         )
         .await?;
-        invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+        invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     } else {
         // `resolve_active` accepts an exact generated id even if revoked.
         let active: bool = sqlx::query_scalar(
@@ -1970,6 +1971,20 @@ async fn grant_with(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| grant_with_once(pool, selector, catalog, audit, now)).await
+}
+
+/// One attempt of [`grant_with`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.grant_with_once"))]
+async fn grant_with_once(
+    pool: &PgPool,
+    selector: Selector<'_>,
+    catalog: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
     let mut tx = pool.begin().await?;
     // Keep the existing unknown-catalog precedence without taking a row lock.
     catalogs::find(&mut *tx, catalog).await?;
@@ -1987,6 +2002,7 @@ async fn grant_with(
     .await?;
     let catalog = catalogs::find(&mut *tx, catalog).await?;
     require_named_grants(&mut tx, &id).await?;
+    let before = grant_edit::current_levels(&mut tx, &id).await?;
     let inserted = sqlx::query(
         "INSERT INTO key_catalogs (key_id, catalog_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
     )
@@ -1999,6 +2015,7 @@ async fn grant_with(
     }
     let teams = audit::catalog_teams(&mut tx, catalog.id).await?;
     let target = key_target(&mut tx, &id).await?;
+    let after = grant_edit::current_levels(&mut tx, &id).await?;
     audit::record(
         &mut tx,
         audit,
@@ -2007,12 +2024,16 @@ async fn grant_with(
             target,
             person: None,
             teams: &teams,
-            details: serde_json::json!({"catalog": catalog.name}),
+            details: serde_json::json!({
+                "catalog": catalog.name,
+                "before": grant_edit::levels_json(&before),
+                "after": grant_edit::levels_json(&after),
+            }),
         },
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     tx.commit().await?;
     Ok(id)
 }
@@ -2086,6 +2107,20 @@ async fn ungrant_with(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| ungrant_with_once(pool, selector, catalog, audit, now)).await
+}
+
+/// One attempt of [`ungrant_with`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.ungrant_with_once"))]
+async fn ungrant_with_once(
+    pool: &PgPool,
+    selector: Selector<'_>,
+    catalog: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
     let mut tx = pool.begin().await?;
     // Keep the existing unknown-catalog precedence without taking a row lock.
     catalogs::find(&mut *tx, catalog).await?;
@@ -2103,6 +2138,7 @@ async fn ungrant_with(
     .await?;
     let catalog = catalogs::find(&mut *tx, catalog).await?;
     require_named_grants(&mut tx, &id).await?;
+    let before = grant_edit::current_levels(&mut tx, &id).await?;
     let deleted = sqlx::query("DELETE FROM key_catalogs WHERE key_id = $1 AND catalog_id = $2")
         .bind(&id)
         .bind(catalog.id)
@@ -2120,6 +2156,7 @@ async fn ungrant_with(
     }
     let teams = audit::catalog_teams(&mut tx, catalog.id).await?;
     let target = key_target(&mut tx, &id).await?;
+    let after = grant_edit::current_levels(&mut tx, &id).await?;
     audit::record(
         &mut tx,
         audit,
@@ -2128,12 +2165,16 @@ async fn ungrant_with(
             target,
             person: None,
             teams: &teams,
-            details: serde_json::json!({"catalog": catalog.name}),
+            details: serde_json::json!({
+                "catalog": catalog.name,
+                "before": grant_edit::levels_json(&before),
+                "after": grant_edit::levels_json(&after),
+            }),
         },
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     tx.commit().await?;
     Ok(id)
 }

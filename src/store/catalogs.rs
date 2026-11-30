@@ -436,10 +436,11 @@ async fn registration(conn: &mut PgConnection, id: i64) -> Result<Registration, 
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.store_side_exists", catalog_id = id))]
-pub(crate) async fn store_side_exists(
-    catalog_db: &mut PgConnection,
-    id: i64,
-) -> Result<bool, OkfError> {
+pub(crate) async fn store_side_exists<C>(catalog_db: &mut C, id: i64) -> Result<bool, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     Ok(
         sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM catalog_state WHERE id = $1)")
             .bind(id)
@@ -672,7 +673,8 @@ pub async fn recover(
     now: DateTime<Utc>,
     wait: Duration,
 ) -> Result<Recovery, OkfError> {
-    recover_holding(db, catalog, now, wait, std::future::ready(())).await
+    audit::restart_on_owner_move(|| recover_holding(db, catalog, now, wait, std::future::ready(())))
+        .await
 }
 
 /// [`recover`] with `hold` awaited before the commit, with the lock held:
@@ -761,12 +763,16 @@ async fn recover_holding(
 /// # Errors
 /// [`OkfError::Database`]; the starter files themselves always parse.
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.write_starter_files"))]
-async fn write_starter_files(
-    conn: &mut PgConnection,
+async fn write_starter_files<C>(
+    conn: &mut C,
     catalog: &Catalog,
     actor: &str,
     now: DateTime<Utc>,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let heading = if catalog.display_name.is_empty() {
         ROOT_HEADING
     } else {
@@ -837,12 +843,26 @@ pub async fn set_owner(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<Option<String>, OkfError> {
+    audit::restart_on_owner_move(|| set_owner_once(pool, name, team, actor, now)).await
+}
+
+/// One attempt of [`set_owner`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.set_owner_once"))]
+async fn set_owner_once(
+    pool: &PgPool,
+    name: &str,
+    team: &str,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Option<String>, OkfError> {
     check_name(name)?;
     let mut tx = pool.begin().await?;
     // The new owner's person, and the old one's (through the catalog). A
     // concurrent `set_owner` committing between this and the `UPDATE` below
-    // leaves the old person to `audit_team_ref`, locked late; at worst
-    // Postgres then aborts one of the two as a deadlock (`Busy`, retryable).
+    // changes who the old owner is: `require_team_person_locked` below
+    // refuses to wait for that person's row under the catalog lock (issue
+    // #421), and `restart_on_owner_move` runs this again from its locks.
     audit::lock_people(
         &mut tx,
         actor,
@@ -879,6 +899,7 @@ pub async fn set_owner(
         // Dropping `tx` rolls back the `UPDATE`, which wrote the same value.
         return Ok(previous);
     }
+    audit::require_team_person_locked(&mut tx, previous_id.as_deref()).await?;
     // `audit_team_ref` of NULL is NULL: a catalog that had no owner.
     let from: Option<i64> = sqlx::query_scalar("SELECT audit_team_ref($1)")
         .bind(&previous_id)
@@ -907,7 +928,7 @@ pub async fn set_owner(
     }];
     invalidations.extend(previous_id.map(|id| Invalidation::Team { id }));
     invalidations.push(Invalidation::Team { id: team_id });
-    invalidate(&mut tx, &invalidations).await?;
+    invalidate(&mut *tx, &invalidations).await?;
     tx.commit().await?;
     Ok(previous)
 }
@@ -967,6 +988,18 @@ pub struct Details {
 /// [`OkfError::Database`] otherwise, a failed audit write included.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.update_details"))]
 pub async fn update_details(
+    pool: &PgPool,
+    change: &DetailsChange<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Details, OkfError> {
+    audit::restart_on_owner_move(|| update_details_once(pool, change, actor, now)).await
+}
+
+/// One attempt of [`update_details`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.update_details_once"))]
+async fn update_details_once(
     pool: &PgPool,
     change: &DetailsChange<'_>,
     actor: &AuditActor,
@@ -1076,7 +1109,7 @@ pub async fn update_details(
         .await?;
     }
     invalidate(
-        &mut tx,
+        &mut *tx,
         &[Invalidation::CatalogMeta {
             id: catalog_id,
             name: name.to_string(),
@@ -1278,6 +1311,18 @@ pub async fn set_maintenance(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<Switch, OkfError> {
+    audit::restart_on_owner_move(|| set_maintenance_once(pool, change, actor, now)).await
+}
+
+/// One attempt of [`set_maintenance`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.set_maintenance_once"))]
+async fn set_maintenance_once(
+    pool: &PgPool,
+    change: &MaintenanceChange<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Switch, OkfError> {
     let MaintenanceChange {
         catalog: name,
         to,
@@ -1358,7 +1403,7 @@ pub async fn set_maintenance(
     )
     .await?;
     invalidate(
-        &mut tx,
+        &mut *tx,
         &[Invalidation::CatalogMeta {
             id: catalog_id,
             name: name.to_string(),
@@ -1983,6 +2028,11 @@ mod provision_tests;
 #[path = "catalogs_delete_tests.rs"]
 mod delete_tests;
 
+// Issue #421: an ownership transfer racing an audited catalog change.
+#[cfg(test)]
+#[path = "catalogs_owner_race_tests.rs"]
+mod owner_race_tests;
+
 /// Deletes a catalog with its documents, history, changesets and grants
 /// (cascading foreign keys), under the catalog's lock, and bumps the
 /// administrative generation. This form is for the tests, which hold only
@@ -2123,6 +2173,20 @@ pub async fn delete_on(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<(), OkfError> {
+    audit::restart_on_owner_move(|| delete_on_once(db, name, force, actor, now)).await
+}
+
+/// One attempt of [`delete_on`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.delete_on_once"))]
+async fn delete_on_once(
+    db: &CatalogDb,
+    name: &str,
+    force: bool,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
     // 1. The account connection, and every account row lock.
     let mut account_tx = db.accounts().begin().await?;
     audit::lock_people(
@@ -2171,7 +2235,7 @@ pub async fn delete_on(
     let generation: i64 =
         sqlx::query_scalar("SELECT generation FROM catalog_state WHERE id = $1 FOR UPDATE")
             .bind(catalog.id)
-            .fetch_optional(&mut *tx)
+            .fetch_optional(&mut tx)
             .await?
             .unwrap_or(0);
     // In id order, so two transactions locking several changesets cannot
@@ -2181,7 +2245,7 @@ pub async fn delete_on(
          ORDER BY id FOR UPDATE",
     )
     .bind(catalog.id)
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut tx)
     .await?;
     // An open changeset with no entries holds no work, so it does not block.
     let unpublished: bool = sqlx::query_scalar(
@@ -2190,7 +2254,7 @@ pub async fn delete_on(
          WHERE c.catalog_id = $1 AND c.state = 'open')",
     )
     .bind(catalog.id)
-    .fetch_one(&mut *tx)
+    .fetch_one(&mut tx)
     .await?;
     if unpublished && !force {
         return Err(OkfError::Refused {
@@ -2206,7 +2270,7 @@ pub async fn delete_on(
     sqlx::query("UPDATE catalog_state SET deleted_at = $2 WHERE id = $1")
         .bind(catalog.id)
         .bind(now)
-        .execute(&mut *tx)
+        .execute(&mut tx)
         .await?;
 
     // A test stops here to start an edit that queues behind the lock.
@@ -2239,7 +2303,7 @@ pub async fn delete_on(
         name: catalog.name,
     }];
     invalidations.extend(owner_team_id.map(|id| Invalidation::Team { id }));
-    invalidate(&mut account_tx, &invalidations).await?;
+    invalidate(&mut *account_tx, &invalidations).await?;
 
     // 4. Account first: the catalog is gone from lookups. A failure here
     // drops `tx`, which rolls the store back.
@@ -2249,7 +2313,7 @@ pub async fn delete_on(
     // the caller is not told the delete failed.
     if let Err(error) = tx.commit().await {
         tracing::warn!(
-            kind = db.classify(error).kind(),
+            kind = error.kind(),
             "the store side of a catalog deletion did not commit; the cleanup removes it"
         );
     }
@@ -2332,7 +2396,11 @@ pub(crate) async fn record_catalog(
 /// two-key form takes `int4` keys; the server's cast reports "integer out of
 /// range" rather than this process panicking).
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.lock", catalog_id = catalog_id))]
-pub(crate) async fn lock(conn: &mut PgConnection, catalog_id: i64) -> Result<(), OkfError> {
+pub(crate) async fn lock<C>(conn: &mut C, catalog_id: i64) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // The two-key form, under this crate's namespace, so the lock cannot
     // collide with another application's advisory locks on a shared database.
     // `pg_advisory_xact_lock` returns `void`, so run it with `execute`.
@@ -2359,10 +2427,11 @@ pub(crate) async fn lock(conn: &mut PgConnection, catalog_id: i64) -> Result<(),
 /// [`OkfError::Database`]; a missing row is `RowNotFound` (the catalog has no
 /// store side).
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.bump_generation", catalog_id = catalog_id))]
-pub(crate) async fn bump_generation(
-    conn: &mut PgConnection,
-    catalog_id: i64,
-) -> Result<i64, OkfError> {
+pub(crate) async fn bump_generation<C>(conn: &mut C, catalog_id: i64) -> Result<i64, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     Ok(sqlx::query_scalar(
         "UPDATE catalog_state SET generation = generation + 1 WHERE id = $1 RETURNING generation",
     )
@@ -2389,11 +2458,15 @@ pub(crate) async fn bump_generation(
 /// [`OkfError::CatalogNotSelected`] for an unknown (or malformed) catalog,
 /// or one deleted or replaced while this waited; [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.lock_by_name"))]
-pub(crate) async fn lock_by_name(
+pub(crate) async fn lock_by_name<C>(
     account: &mut PgConnection,
-    store: &mut PgConnection,
+    store: &mut C,
     name: &str,
-) -> Result<Catalog, OkfError> {
+) -> Result<Catalog, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let found = find(&mut *account, name).await?;
     lock(&mut *store, found.id).await?;
     let mut locked = find(&mut *account, name).await?;
@@ -3220,7 +3293,7 @@ pub(crate) mod tests {
         .unwrap();
         let mut holder = db.pool.begin().await.unwrap();
 
-        lock(&mut holder, pg.id).await.unwrap();
+        lock(&mut *holder, pg.id).await.unwrap();
 
         let try_lock = "SELECT pg_try_advisory_xact_lock($1, $2::int4)";
         let mut other = db.pool.begin().await.unwrap();
@@ -3439,7 +3512,7 @@ pub(crate) mod tests {
         let db = test_db().await;
         let mut tx = db.pool.begin().await.unwrap();
 
-        let outcome = lock(&mut tx, i64::from(i32::MAX) + 1).await;
+        let outcome = lock(&mut *tx, i64::from(i32::MAX) + 1).await;
 
         assert!(matches!(outcome, Err(OkfError::Database { .. })));
     }

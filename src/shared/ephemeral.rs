@@ -831,14 +831,25 @@ mod tests {
             assert_eq!(store.take("a", later).await.unwrap(), Some(ONE));
             assert_eq!(store.peek("a", later, |s| s.n).await.unwrap(), None);
         }
-        // Redis: a peek leaves the remaining lifetime alone.
-        let store = Ephemeral::<Sample>::new(Some(&redis), Keyspace::OauthCode, TTL, 10);
+        // Redis: a peek leaves the remaining lifetime alone. Some lifetime
+        // must pass first, or a renewing peek would read the same as none.
+        let full = Duration::from_secs(20);
+        let store = Ephemeral::<Sample>::new(Some(&redis), Keyspace::OauthCode, full, 10);
         let now = Instant::now();
         assert!(store.insert("b", ONE, now).await.unwrap());
         let key = redis.key(Keyspace::OauthCode.name(), &hashed("b"));
+        tokio::time::sleep(Duration::from_millis(1500)).await;
         let before: i64 = raw(&redis, redis::cmd("PTTL").arg(&key)).await;
         assert_eq!(store.peek("b", now, |s| s.n).await.unwrap(), Some(1));
         let after: i64 = raw(&redis, redis::cmd("PTTL").arg(&key)).await;
+        // `before` is at most the full lifetime less the wait (about 18.5 s
+        // of 20 s; the margin is 1 s even if PTTL rounds up), so a renewal
+        // back to 20 s lands above it.
+        let full_ms = i64::try_from(full.as_millis()).expect("a small TTL");
+        assert!(
+            before < full_ms && after < full_ms,
+            "lifetime must have passed: {before}, {after}, full {full_ms}"
+        );
         assert!(
             after <= before && after > 0,
             "peek must not renew: {before} then {after}"

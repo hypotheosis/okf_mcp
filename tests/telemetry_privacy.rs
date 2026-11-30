@@ -1193,13 +1193,21 @@ async fn no_catalog_name_is_a_metric_attribute() {
         ["okf_publish_lock_wait_seconds_count 4"],
         "{scraped}"
     );
-    let rejections = series("okf_lint_rejections_total");
+    // Closed-set counters have every series at 0 from the first scrape
+    // (issue #1153); only the ones that counted something are read here.
+    let counted = |prefix: &str| -> Vec<&str> {
+        series(prefix)
+            .into_iter()
+            .filter(|line| !line.ends_with(" 0"))
+            .collect()
+    };
+    let rejections = counted("okf_lint_rejections_total");
     assert_eq!(rejections.len(), 1, "{scraped}");
     assert!(
         rejections[0].starts_with(r#"okf_lint_rejections_total{rule="broken-link"} "#),
         "{rejections:?}"
     );
-    let archives = series("okf_archive_size_bytes_total");
+    let archives = counted("okf_archive_size_bytes_total");
     assert_eq!(archives.len(), 1, "{scraped}");
     assert!(
         archives[0].starts_with(r#"okf_archive_size_bytes_total{direction="export"} "#),

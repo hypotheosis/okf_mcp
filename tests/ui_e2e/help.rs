@@ -289,17 +289,23 @@ async fn the_feedback_form_sends_once_and_shows_success_and_errors() {
         );
 
         // A refusal shows its reason in the form, keeps the text, and leaves
-        // Send usable.
+        // Send usable. The mocked message is the console endpoint's wording
+        // (`Caller::User` in src/mail/feedback.rs, whose `subject()` is
+        // private); a server-side change to it needs this literal updated.
         ui.fill("#feedback-message", "Third note");
         ui.fail_next(
             "POST",
             "/api/v1/feedback",
             422,
-            "this credential has sent 10 feedback messages in the last hour",
+            "you have sent 10 feedback messages in the last hour",
         );
         ui.click("#feedback-send");
         ui.wait_visible("#feedback-status[data-state=error]");
-        ui.wait_text("#feedback-status", "Not sent: this credential has sent 10");
+        ui.wait_text("#feedback-status", "Not sent: you have sent 10");
+        assert!(
+            !ui.text("#feedback-status").contains("this credential"),
+            "the console is never told about a credential"
+        );
         assert_eq!(
             ui.eval(
                 "() => [document.getElementById('feedback-message').value, \

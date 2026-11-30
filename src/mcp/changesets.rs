@@ -25,7 +25,7 @@ use crate::clock::format_timestamp;
 use crate::error::OkfError;
 use crate::labels::directory::Wanted;
 use crate::mcp::context::{Pinned, ToolContext};
-use crate::mcp::{blocking, reply, OkfServer};
+use crate::mcp::{blocking, reply, reply_write, OkfServer};
 use crate::okf::ops::OpOutcome;
 use crate::okf::paths::{escapes_root, normpath};
 use crate::okf::rules;
@@ -495,7 +495,7 @@ pub(crate) async fn open_changeset(
         now,
     )
     .await?;
-    tx.commit().await.map_err(|error| db.classify(error))?;
+    tx.commit().await?;
     account_tx.commit().await?;
     Ok(Opened {
         changeset: opened.handle,
@@ -925,7 +925,7 @@ pub(crate) async fn discard(
 /// path's latest revision now (nothing is written; issues #795, #1127);
 /// [`OkfError::InvalidPath`] for machinery or a path outside the catalog
 /// (before any history is read); as [`ToolContext::changeset`] (with
-/// `write`); [`OkfError::NotFound`] for a
+/// `write`); [`OkfError::RevisionNotFound`] (kind `NotFound`, never given the parallel-call hint) for a
 /// revision the path never had; [`OkfError::Refused`] for content that is
 /// not UTF-8, or a deletion of a path this changeset's view does not hold;
 /// as [`apply_audited`].
@@ -955,8 +955,9 @@ pub(crate) async fn revert(
         revision,
     )
     .await?
-    .ok_or_else(|| OkfError::NotFound {
-        path: format!("/{path} (revision {revision})"),
+    .ok_or_else(|| OkfError::RevisionNotFound {
+        path: format!("/{path}"),
+        revision,
     })?;
     // `transpose` again: `Option<Result<String, _>>` to `Result<Option<..>>`.
     let content = stored
@@ -1317,7 +1318,7 @@ impl OkfServer {
         Parameters(params): Parameters<RevertParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(revert(&ctx, params).await)
+        reply_write(revert(&ctx, params).await)
     }
 
     /// The `pending_changes` tool.

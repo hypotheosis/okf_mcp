@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use chrono::Utc;
 use sqlx::postgres::{PgListener, PgPoolOptions};
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgPool;
 use tokio_util::sync::CancellationToken;
 use tracing::Instrument;
 
@@ -271,6 +271,19 @@ impl Invalidation {
         Self::Store { name: name.clone() }
     }
 
+    /// Every [`Invalidation::kind`], to pre-register a series each. A test
+    /// builds one of each variant, so a kind missing here fails it.
+    pub const KINDS: [&'static str; 8] = [
+        "catalog",
+        "catalog_meta",
+        "credential",
+        "user",
+        "team",
+        "team_catalogs",
+        "settings",
+        "store",
+    ];
+
     /// The serde tag (`"catalog"`, ...), for metric labels and span fields.
     ///
     /// # Returns
@@ -361,10 +374,11 @@ impl Message {
 /// [`OkfError::Database`]; the caller's transaction then fails as it would
 /// for any other statement.
 #[tracing::instrument(level = "debug", skip_all)]
-pub async fn invalidate(
-    conn: &mut PgConnection,
-    invalidations: &[Invalidation],
-) -> Result<(), OkfError> {
+pub async fn invalidate<C>(conn: &mut C, invalidations: &[Invalidation]) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // `matches!` is a pattern test that answers a bool.
     if invalidations
         .iter()
@@ -400,7 +414,11 @@ pub async fn invalidate(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "invalidate.bump_admin_generation"))]
-async fn bump_admin_generation(conn: &mut PgConnection) -> Result<(), OkfError> {
+async fn bump_admin_generation<C>(conn: &mut C) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query("UPDATE server_state SET admin_generation = admin_generation + 1")
         .execute(&mut *conn)
         .await?;
@@ -1006,6 +1024,46 @@ mod tests {
         }
     }
 
+    /// Issue #1153: `KINDS` (which pre-registers a metric series per kind)
+    /// lists the kind of every variant, in the order `slot` gives.
+    #[test]
+    fn kinds_lists_the_kind_of_every_variant() {
+        // No `_` arm: a new variant does not compile until it gets a slot
+        // here, which sends its author to `KINDS` and to the list below.
+        let slot = |variant: &Invalidation| match variant {
+            Invalidation::Catalog { .. } => 0,
+            Invalidation::CatalogMeta { .. } => 1,
+            Invalidation::Credential { .. } => 2,
+            Invalidation::User { .. } => 3,
+            Invalidation::Team { .. } => 4,
+            Invalidation::TeamCatalogs { .. } => 5,
+            Invalidation::Settings => 6,
+            Invalidation::Store { .. } => 7,
+        };
+        let one_of_each = [
+            Invalidation::Catalog {
+                id: 1,
+                generation: 1,
+            },
+            Invalidation::CatalogMeta {
+                id: 1,
+                name: "n".into(),
+            },
+            Invalidation::Credential {
+                key_id: "k".to_owned(),
+            },
+            Invalidation::user("u"),
+            Invalidation::team("t"),
+            Invalidation::team_catalogs("t"),
+            Invalidation::Settings,
+            Invalidation::store(&crate::stores::StoreName::main()),
+        ];
+        assert_eq!(one_of_each.len(), Invalidation::KINDS.len());
+        for variant in &one_of_each {
+            assert_eq!(Invalidation::KINDS[slot(variant)], variant.kind());
+        }
+    }
+
     #[test]
     fn a_payload_of_an_unknown_version_or_kind_does_not_parse() {
         assert!(
@@ -1048,13 +1106,13 @@ mod tests {
         listener.listen(CHANNEL).await.unwrap();
 
         let mut tx = db.pool.begin().await.unwrap();
-        invalidate(&mut tx, &[Invalidation::Settings])
+        invalidate(&mut *tx, &[Invalidation::Settings])
             .await
             .unwrap();
         tx.rollback().await.unwrap();
         let mut tx = db.pool.begin().await.unwrap();
         invalidate(
-            &mut tx,
+            &mut *tx,
             &[Invalidation::CatalogMeta {
                 id: 3,
                 name: "c".into(),
@@ -1086,7 +1144,7 @@ mod tests {
         let before = catalogs::admin_generation(&db.pool).await.unwrap();
         let mut tx = db.pool.begin().await.unwrap();
         invalidate(
-            &mut tx,
+            &mut *tx,
             &[
                 Invalidation::Settings,
                 Invalidation::User { id: "u".into() },
@@ -1102,7 +1160,7 @@ mod tests {
 
         // Nothing to invalidate: no bump.
         let mut tx = db.pool.begin().await.unwrap();
-        invalidate(&mut tx, &[]).await.unwrap();
+        invalidate(&mut *tx, &[]).await.unwrap();
         tx.commit().await.unwrap();
         assert_eq!(
             catalogs::admin_generation(&db.pool).await.unwrap(),
@@ -1117,7 +1175,7 @@ mod tests {
         // Another transaction holds the generation row: a bump would wait
         // on it, so the publish below finishing proves it took no lock.
         let mut holder = db.pool.begin().await.unwrap();
-        invalidate(&mut holder, &[Invalidation::Settings])
+        invalidate(&mut *holder, &[Invalidation::Settings])
             .await
             .unwrap();
         let catalog = Invalidation::Catalog {
@@ -1126,7 +1184,7 @@ mod tests {
         };
         let got = testing::invalidations_of(&db.pool, async {
             let mut tx = db.pool.begin().await.unwrap();
-            timeout(WAIT, invalidate(&mut tx, std::slice::from_ref(&catalog)))
+            timeout(WAIT, invalidate(&mut *tx, std::slice::from_ref(&catalog)))
                 .await
                 .expect("a catalog invalidation does not wait on the generation row")
                 .unwrap();
@@ -1208,7 +1266,7 @@ mod tests {
                 .execute(&mut *tx)
                 .await
                 .unwrap();
-            bump_admin_generation(&mut tx).await.unwrap();
+            bump_admin_generation(&mut *tx).await.unwrap();
             tx.commit().await.unwrap();
             assert!(self.app.find_key(&self.key).await.unwrap().is_some());
         }
@@ -1234,7 +1292,7 @@ mod tests {
             .await
             .unwrap();
         invalidate(
-            &mut tx,
+            &mut *tx,
             &[Invalidation::Credential {
                 key_id: "reader".to_owned(),
             }],
@@ -1289,7 +1347,7 @@ mod tests {
             .execute(&mut *tx)
             .await
             .unwrap();
-        invalidate(&mut tx, &[Invalidation::store(&main)])
+        invalidate(&mut *tx, &[Invalidation::store(&main)])
             .await
             .unwrap();
         tx.commit().await.unwrap();

@@ -426,15 +426,6 @@ async fn session_principal(app: &App, user_id: &str) -> Result<Option<Principal>
     app.session_principal(user_id).await
 }
 
-/// [`refuse`] as [`AuthFailure::Unknown`], also clearing a session cookie
-/// that no longer works (no live session, or its user is gone).
-#[tracing::instrument(level = "debug", skip_all)]
-fn unauthorized_clearing(app: &App, extensions: &axum::http::Extensions) -> Response {
-    let mut response = refuse(app, extensions, AuthFailure::Unknown);
-    append_all(response.headers_mut(), &clear_cookie(app));
-    response
-}
-
 /// axum middleware for `/api/v1`: a bearer credential, else a session
 /// cookie (with [`CSRF_HEADER`] on anything but GET, HEAD and OPTIONS).
 /// Inserts the `Arc<Principal>` and, for a cookie, the [`ConsoleSession`]
@@ -448,7 +439,7 @@ fn unauthorized_clearing(app: &App, extensions: &axum::http::Extensions) -> Resp
 /// * `next` - the rest of the stack.
 ///
 /// # Returns
-/// The route's response, with [`ACCOUNT_HEADER`]; 401 with the challenge (clearing a dead cookie);
+/// The route's response, with [`ACCOUNT_HEADER`]; 401 with the challenge (a dead session cookie is answered with the 401 alone, never cleared: see the comment at the first lookup);
 /// 403 for a cookie write without the CSRF token; 500 if a lookup fails.
 // Used as `axum::middleware::from_fn_with_state(app, require_principal)`;
 // axum fills each argument from the request (the extractor pattern).
@@ -501,7 +492,16 @@ pub async fn require_principal(
     let row =
         match user_sessions::touch(app.accounts().executor(), &id, idle, app.clock().now()).await {
             Ok(Some(row)) => row,
-            Ok(None) => return unauthorized_clearing(&app, request.extensions()),
+            // No live session: a 401 and nothing else. It must not clear
+            // the cookie: this request may have been sent before the
+            // browser signed in again from another tab, and its answer can
+            // arrive after the new sign-in's `Set-Cookie`, which a clear
+            // would then remove (issue #1212). A cookie cannot be cleared
+            // "only if it still has this value", so the dead one is left
+            // for the next sign-in (same name and path: it overwrites) or
+            // its own `Max-Age`. It authenticates nothing (sessions are
+            // looked up by the hash of the id, and the row is gone).
+            Ok(None) => return refuse(&app, request.extensions(), AuthFailure::Unknown),
             Err(error) => return AppError(error).into_response(),
         };
     if !is_safe_method(request.method()) && !csrf_matches(request.headers(), &row.csrf) {
@@ -513,7 +513,8 @@ pub async fn require_principal(
     }
     let principal = match session_principal(&app, &row.user_id).await {
         Ok(Some(principal)) => principal,
-        Ok(None) => return unauthorized_clearing(&app, request.extensions()),
+        // The session's user is gone: the same 401, and no clear (above).
+        Ok(None) => return refuse(&app, request.extensions(), AuthFailure::Unknown),
         Err(error) => return AppError(error).into_response(),
     };
     split_event!(
@@ -1112,7 +1113,7 @@ mod http_tests {
         assert_eq!(before["access"], "read");
         // Decision 20: the change ended the session, at once, with no poll.
         assert_eq!(after.status, StatusCode::UNAUTHORIZED);
-        assert_eq!(browser.cookie(COOKIE), None);
+        assert!(after.set_cookie(COOKIE).is_none());
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1348,13 +1349,14 @@ mod http_tests {
 
         assert_eq!(before.status, StatusCode::OK);
         assert_eq!(after.status, StatusCode::UNAUTHORIZED, "no poll needed");
-        assert!(after
-            .set_cookie(COOKIE)
-            .is_some_and(|line| line.contains("Max-Age=0;")));
+        assert!(
+            after.set_cookie(COOKIE).is_none(),
+            "a 401 does not clear the cookie (issue #1212)"
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn an_idle_or_expired_session_is_refused_and_its_cookie_cleared() {
+    async fn an_idle_or_expired_session_is_refused_and_its_cookie_left_alone() {
         let test = login_app().await;
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let mut idle = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
@@ -1378,14 +1380,12 @@ mod http_tests {
 
         for reply in [idle_reply, expired_reply] {
             assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
-            assert!(reply
-                .set_cookie(COOKIE)
-                .is_some_and(|line| line.contains("Max-Age=0;")));
+            assert!(reply.set_cookie(COOKIE).is_none());
         }
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn an_unknown_cookie_is_a_401_that_clears_it() {
+    async fn an_unknown_cookie_is_a_401_that_leaves_it_alone() {
         let test = login_app().await;
         let mut browser = Browser::with_cookie(COOKIE, "not-a-session");
 
@@ -1397,13 +1397,84 @@ mod http_tests {
             .await;
 
         assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
-        assert!(reply.set_cookie(COOKIE).is_some());
+        assert!(reply.set_cookie(COOKIE).is_none());
         assert!(reply.headers.contains_key("www-authenticate"));
         assert_eq!(bare.status, StatusCode::UNAUTHORIZED);
-        assert!(
-            bare.set_cookie(COOKIE).is_none(),
-            "no cookie, nothing to clear"
-        );
+        assert!(bare.set_cookie(COOKIE).is_none());
+    }
+
+    /// Issue #1212: a request sent with the old session's cookie, answered
+    /// after the browser signed in again, must not remove the new cookie.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_late_401_for_the_old_session_leaves_the_new_sign_in_alone() {
+        // Arrange: tab A holds session 1; the request in flight carries its cookie.
+        let test = login_app().await;
+        user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
+        let old_id = browser.cookie(COOKIE).expect("a session").to_string();
+        let mut in_flight = Browser::with_cookie(COOKIE, &old_id);
+
+        // Act: a sign-in in the same browser (another tab) ends session 1
+        // and sets the new cookie; only then is the held request answered,
+        // and its answer reaches the browser's jar.
+        let sign_in = browser
+            .send(
+                &test,
+                "POST",
+                "/signin",
+                Payload::Form(vec![
+                    ("email", "alice@example.com".to_string()),
+                    ("password", PASSWORD.to_string()),
+                ]),
+            )
+            .await;
+        let new_id = browser.cookie(COOKIE).expect("the new session").to_string();
+        let late = in_flight
+            .send(&test, "GET", "/api/v1/session", Payload::Empty)
+            .await;
+        browser.apply_set_cookies(&late.headers);
+        let after = browser
+            .send(&test, "GET", "/api/v1/session", Payload::Empty)
+            .await;
+
+        // Assert: the late answer is a 401 without a clear, and the new
+        // session still authenticates.
+        assert!(sign_in.status.is_redirection(), "{}", sign_in.status);
+        assert_ne!(old_id, new_id, "the sign-in rotated the session");
+        assert_eq!(late.status, StatusCode::UNAUTHORIZED);
+        assert!(late.set_cookie(COOKIE).is_none());
+        assert_eq!(browser.cookie(COOKIE), Some(new_id.as_str()));
+        assert_eq!(after.status, StatusCode::OK);
+        assert_eq!(after.json()["user"], "alice");
+    }
+
+    /// A browser whose session ended and that signs in nowhere reads its
+    /// 401 as signed out and keeps being refused; the dead cookie opens
+    /// nothing, on a read or a write.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_dead_cookie_keeps_answering_401_and_opens_nothing() {
+        let test = login_app().await;
+        let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::session_for(&test, "alice").await;
+        user_sessions::revoke_all(test.app.accounts().executor(), &alice.id, None)
+            .await
+            .expect("revoke");
+
+        let read = browser
+            .send(&test, "GET", "/api/v1/session", Payload::Empty)
+            .await;
+        let write = browser
+            .send(&test, "DELETE", "/api/v1/session", Payload::Empty)
+            .await;
+        let again = browser
+            .send(&test, "GET", "/api/v1/whoami", Payload::Empty)
+            .await;
+
+        for reply in [read, write, again] {
+            assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
+            assert!(reply.headers.contains_key("www-authenticate"));
+        }
+        assert!(browser.cookie(COOKIE).is_some(), "left in place");
     }
 
     #[tokio::test(flavor = "multi_thread")]

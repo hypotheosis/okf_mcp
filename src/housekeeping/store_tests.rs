@@ -551,7 +551,7 @@ fn assert_database_timeout(outcome: &Result<(), OkfError>) {
 async fn a_held_catalog_lock_does_not_starve_a_healthy_store() {
     let test = two_half_made_catalogs().await;
     let mut holder = test.stalled_store.pool().begin().await.unwrap();
-    catalogs::lock(&mut holder, test.stalled_id).await.unwrap();
+    catalogs::lock(&mut *holder, test.stalled_id).await.unwrap();
     let limits = provision_limits(&test.replica.app);
 
     let outcome = recover_within_patience(&test, limits).await;
@@ -601,7 +601,7 @@ async fn a_stalled_store_query_does_not_starve_a_healthy_store() {
 async fn the_attempt_backstop_contains_a_wait_the_database_does_not_bound() {
     let test = two_half_made_catalogs().await;
     let mut holder = test.stalled_store.pool().begin().await.unwrap();
-    catalogs::lock(&mut holder, test.stalled_id).await.unwrap();
+    catalogs::lock(&mut *holder, test.stalled_id).await.unwrap();
     let limits = Limits {
         attempt: Duration::from_millis(500),
         wait: Duration::from_secs(120),

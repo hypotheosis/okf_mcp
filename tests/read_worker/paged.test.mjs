@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { consoleModule } from './page.mjs';
 
-const { pagedList } = await consoleModule('paged.js', '?doubles');
+const { pagedList } = await consoleModule('core/paged.js', '?doubles');
 
 const ticks = () => new Promise(resolve => setTimeout(resolve, 0));
 

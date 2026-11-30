@@ -653,6 +653,61 @@ mod tests {
         }
     }
 
+    /// The investigator reads without a changeset, so a reply never carries
+    /// `replayed` or `replay_error` (issue #1124), but a reply that did
+    /// must still match the contract: both are optional and typed, and the
+    /// check refuses a property the contract does not name.
+    #[test]
+    fn investigator_replies_may_carry_the_optional_replay_fields() {
+        let concept = |extra: Value| {
+            let mut reply = json!({
+                "catalog": "pg", "catalog_label": "pg", "path": "/a.md",
+                "frontmatter": {}, "lines": 1, "chars": 1, "truncated": false
+            });
+            reply
+                .as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            reply
+        };
+        let search = |extra: Value| {
+            let mut hit = json!({
+                "catalog": "pg", "catalog_label": "pg", "path": "/a.md",
+                "title": null, "description": null, "snippet": null,
+                "lines": 1, "chars": 1
+            });
+            hit.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            json!({"hits": [hit], "skipped": []})
+        };
+        for (tool, build) in [
+            (AllowedTool::GetConcept, &concept as &dyn Fn(Value) -> Value),
+            (AllowedTool::Search, &search),
+        ] {
+            for extra in [
+                json!({}),
+                json!({"replayed": true}),
+                json!({"replay_error": "Publish cannot replay this entry"}),
+            ] {
+                assert!(
+                    collection_result(tool, &build(extra.clone()), "pg").is_ok(),
+                    "{extra}"
+                );
+            }
+            for wrong in [
+                json!({"replayed": "yes"}),
+                json!({"replay_error": 3}),
+                json!({"replays": true}),
+            ] {
+                assert!(
+                    collection_result(tool, &build(wrong.clone()), "pg").is_err(),
+                    "{wrong}"
+                );
+            }
+        }
+    }
+
     #[test]
     #[ignore = "explicit fixture capture from actual slice-1 tool router"]
     fn investigator_contract_capture_fixture() {

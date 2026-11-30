@@ -333,9 +333,21 @@ agentic_cap_say() {
 # same statement that creates it: bash runs a trap only after a whole
 # statement, so a signal that arrives while mktemp runs finds the file already
 # registered. (`f=$(mktemp ...)` and then `files+=("$f")` leaves a gap.)
+# The substitution's subshell, though, does not keep the caller's traps: a
+# signal sent to the whole process group (Ctrl-C at the terminal) kills it
+# with the default action, and if that comes after mktemp created the file and
+# before the name was printed, nothing registers the file (#1219). So the
+# subshell ignores INT and TERM first (`trap '' INT TERM`; an ignored signal
+# stays ignored in the mktemp it runs). It creates nothing until it is immune,
+# so a signal before that leaves nothing behind, and one after it cannot stop
+# the name from being printed. The immunity lasts for one mktemp call and the
+# signal still reaches the caller, which records it. A per-call directory
+# removed whole would not close the window either: the mkdir is a statement a
+# signal can interrupt too. KILL cannot be ignored, and nothing cleans up
+# after it.
 agentic_cap_mktemp() {
     agentic_cap_live || return 1
-    agentic_cap_files+=("$(mktemp "$2")") || {
+    agentic_cap_files+=("$(trap '' INT TERM; mktemp "$2")") || {
         unset 'agentic_cap_files[-1]'
         return 1
     }

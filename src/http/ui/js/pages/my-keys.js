@@ -269,8 +269,9 @@ function newKey(main, account, reload) {
 
 // One key's drawer: its facts, then Rename and Revoke while it is active.
 // `ticket` is the drawer's claim; a re-render after a rename passes the one
-// it was opened with.
-function showKey(main, key, reload, ticket = drawerTicket(main)) {
+// it was opened with, and `renames` the count of the renames it saw (shared
+// by the redraws, so an older rename knows a newer one settled).
+function showKey(main, key, reload, ticket = drawerTicket(main), renames = { latest: 0 }) {
     const base = `/me/keys/${enc(key.id)}`;
     const state = keyState(key);
     const facts = h('dl', { class: 'facts' },
@@ -294,9 +295,13 @@ function showKey(main, key, reload, ticket = drawerTicket(main)) {
         event.preventDefault();
         let updated;
         try { updated = await api.patch(base, { name: name.value.trim() }); } catch { return; /* toasted */ }
+        // Numbered as the write settles, before the list is read again: an
+        // older rename whose list read answers late never redraws the
+        // drawer over a newer one.
+        const mine = ++renames.latest;
         toast(`Renamed ${key.name} to ${updated.name}.`, 'ok');
         if (main.isConnected) await reload();
-        if (ticket.current()) showKey(main, updated, reload, ticket);
+        if (mine === renames.latest && ticket.current()) showKey(main, updated, reload, ticket, renames);
     });
     const revoke = h('button', {
         type: 'button', id: 'my-key-revoke', class: 'danger',

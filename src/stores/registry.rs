@@ -334,7 +334,7 @@ impl Stores {
     /// The store's handle (cheap to clone).
     ///
     /// # Errors
-    /// [`OkfError::NotFound`] for a store with no row;
+    /// [`OkfError::StoreNotFound`] for a store with no row;
     /// [`OkfError::StoreUnavailable`] if its pool cannot connect within
     /// `store_connect_timeout` (the reply never names the store or its
     /// host); [`OkfError::Busy`] if the account database could not be read
@@ -390,9 +390,7 @@ impl Stores {
             self.ensure_feed(store, entry);
         }
         result.map_err(|failure| match &*failure {
-            OpenFailure::NoSuchStore => OkfError::NotFound {
-                path: "store".to_string(),
-            },
+            OpenFailure::NoSuchStore => OkfError::StoreNotFound,
             OpenFailure::Registry => OkfError::Busy {
                 reason: "the store registry could not be read".to_string(),
             },
@@ -1366,7 +1364,7 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(matches!(unknown, OkfError::NotFound { .. }), "{unknown:?}");
+        assert!(matches!(unknown, OkfError::StoreNotFound), "{unknown:?}");
         assert!(
             matches!(unset, OkfError::StoreUnavailable { .. }),
             "{unset:?}"
@@ -1386,7 +1384,7 @@ mod tests {
 
         assert_eq!(stores.pools_opened(), 2);
         let one: i32 = sqlx::query_scalar("SELECT 1")
-            .fetch_one(&mut *tx)
+            .fetch_one(&mut tx)
             .await
             .unwrap();
         assert_eq!(one, 1);
@@ -1857,7 +1855,7 @@ mod tests {
 
         let mut tx = until_ok("a connection under the refreshed token", || store.begin()).await;
         let user: String = sqlx::query_scalar("SELECT current_user::text")
-            .fetch_one(&mut *tx)
+            .fetch_one(&mut tx)
             .await
             .unwrap();
         assert_eq!(user, role);
@@ -1911,7 +1909,11 @@ mod tests {
         set_password(&db.pool, &role, "pw-2").await;
         let mut second =
             until_ok("a connection under the refreshed secret", || store.begin()).await;
-        assert_eq!(current_user(&store, &mut second).await, role);
+        let user: String = sqlx::query_scalar("SELECT current_user::text")
+            .fetch_one(&mut second)
+            .await
+            .unwrap();
+        assert_eq!(user, role);
         assert!(secrets.calls.load(Ordering::SeqCst) >= 2);
 
         drop((first, second));
@@ -1964,11 +1966,11 @@ mod tests {
         }
         let mut second = second.expect("a connection under the refreshed login");
         let after: String = sqlx::query_scalar("SHOW search_path")
-            .fetch_one(&mut *second)
+            .fetch_one(&mut second)
             .await
             .unwrap();
         let account_table = sqlx::query("SELECT 1 FROM users")
-            .fetch_all(&mut *second)
+            .fetch_all(&mut second)
             .await
             .unwrap_err();
 

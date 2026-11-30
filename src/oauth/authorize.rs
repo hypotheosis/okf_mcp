@@ -2843,7 +2843,8 @@ mod tests {
     }
 
     /// Sets display names straight in SQL and reloads the key cache the
-    /// way any label change does (a bump of `admin_generation`, then a poll).
+    /// way any label change does (a bump of `admin_generation`, then a catch-up
+    /// by `apply_reconnect`).
     async fn relabel(test: &TestApp, user: (&str, &str), catalogs: [(&str, &str); 2]) {
         let pool = test.app.accounts().executor();
         sqlx::query("UPDATE users SET display_name = $1 WHERE name = $2")

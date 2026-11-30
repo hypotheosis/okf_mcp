@@ -27,6 +27,13 @@ pub const CLUSTER_URL_VAR: &str = "TEST_REDIS_CLUSTER_URL";
 /// The variable a test's `[redis] url_env` names; [`TestRedis::env`] answers it.
 pub const URL_VAR: &str = "OKF_TEST_REDIS_URL";
 
+/// The production Redis user's access string (issue #832), plus `~*` (a user
+/// needs key access to do anything) and `&*` (channels). It has no `+time`:
+/// the rate limiter's script calls `TIME`, which no category here grants.
+/// `docs/operations.md` (Redis) is the operator-facing form.
+pub const PRODUCTION_ACL: &str = "-@all +@read +@write +@keyspace +@connection \
+    +@transaction +@scripting +@pubsub -@dangerous ~* &*";
+
 /// A key prefix no other [`TestRedis`] shares, even on a persistent
 /// `TEST_REDIS_URL` server: `okftest:<pid>-<n>-<16 random hex digits>:`. The
 /// pid and counter only help a person reading the keys; the random part is
@@ -239,17 +246,42 @@ impl TestRedis {
         let name: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
         let password = format!("pw{name}");
         let user = format!("okftest{name}");
+        self.acl_setuser(&user, &format!("on >{password} {rules}"))
+            .await;
+        let rest = self
+            .url
+            .strip_prefix("redis://")
+            .expect("a redis:// test URL");
+        format!("redis://{user}:{password}@{rest}")
+    }
+
+    /// Adds `rules` to the user a [`TestRedis::url_for_user`] URL signs in
+    /// as, effective at once for its open connections.
+    ///
+    /// # Arguments
+    /// * `user_url` - a URL [`TestRedis::url_for_user`] returned.
+    /// * `rules` - more `ACL SETUSER` rules, for example `+time`.
+    ///
+    /// # Panics
+    /// If the URL names no user, or the server refuses `ACL SETUSER`.
+    pub async fn grant(&self, user_url: &str, rules: &str) {
+        let user = user_url
+            .strip_prefix("redis://")
+            .and_then(|rest| rest.split_once(':'))
+            .map(|(user, _)| user)
+            .expect("a URL url_for_user returned");
+        self.acl_setuser(user, rules).await;
+    }
+
+    /// Runs `ACL SETUSER <user> <rules>` as the default user.
+    async fn acl_setuser(&self, user: &str, rules: &str) {
         let client = redis::Client::open(self.url.as_str()).expect("a redis URL");
         let mut connection = client
             .get_multiplexed_async_connection()
             .await
             .expect("connect as the default user");
         let mut command = redis::cmd("ACL");
-        command
-            .arg("SETUSER")
-            .arg(&user)
-            .arg("on")
-            .arg(format!(">{password}"));
+        command.arg("SETUSER").arg(user);
         for rule in rules.split_whitespace() {
             command.arg(rule);
         }
@@ -257,11 +289,6 @@ impl TestRedis {
             .query_async(&mut connection)
             .await
             .expect("ACL SETUSER");
-        let rest = self
-            .url
-            .strip_prefix("redis://")
-            .expect("a redis:// test URL");
-        format!("redis://{user}:{password}@{rest}")
     }
 
     /// An `env` reader for `Redis::connect` that knows only [`URL_VAR`].
@@ -288,11 +315,13 @@ impl TestRedis {
     /// again. A standalone server comes back empty (no persistence); a
     /// cluster node keeps its slots (`nodes.conf` survives in the container)
     /// and has its `cluster-announce-ip` and `-port` set again, which a
-    /// restart loses. Returns once the cluster reports `cluster_state:ok`.
+    /// restart loses. Returns once the cluster reports `cluster_state:ok`
+    /// and still owns all 16384 slots.
     ///
     /// # Panics
-    /// If Docker refuses the start or the cluster does not recover within
-    /// 30 s, or on a shared server (see [`TestRedis::stop`]).
+    /// If Docker refuses the start, the cluster does not recover within
+    /// 30 s, or it came back without every slot (`nodes.conf` lost or not
+    /// reloaded), or on a shared server (see [`TestRedis::stop`]).
     pub async fn start_again(&self) {
         match (&self.container, &self.cluster_container) {
             (Some(container), _) => container.start().await,
@@ -302,13 +331,14 @@ impl TestRedis {
         .expect("start the redis container");
         if self.cluster {
             let port = self.port.expect("a started cluster has a pinned port");
-            tokio::time::timeout(Duration::from_secs(30), async {
+            let info = tokio::time::timeout(Duration::from_secs(30), async {
                 let mut connection = connect_when_ready(&self.url).await;
                 announce(&mut connection, port).await;
-                wait_for_cluster(&mut connection).await;
+                wait_for_cluster(&mut connection).await
             })
             .await
             .expect("the one-node cluster recovers within 30 s");
+            assert_owns_all_slots(&info);
         }
     }
 }
@@ -360,12 +390,12 @@ async fn announce(connection: &mut redis::aio::MultiplexedConnection, port: u16)
     config_set(connection, "cluster-announce-port", &port.to_string()).await;
 }
 
-/// Returns when `CLUSTER INFO` says `cluster_state:ok` (the caller bounds
-/// the wait).
+/// Returns the `CLUSTER INFO` text once it says `cluster_state:ok` (the caller
+/// bounds the wait).
 ///
 /// # Panics
 /// If `CLUSTER INFO` fails.
-async fn wait_for_cluster(connection: &mut redis::aio::MultiplexedConnection) {
+async fn wait_for_cluster(connection: &mut redis::aio::MultiplexedConnection) -> String {
     loop {
         let info: String = redis::cmd("CLUSTER")
             .arg("INFO")
@@ -373,10 +403,29 @@ async fn wait_for_cluster(connection: &mut redis::aio::MultiplexedConnection) {
             .await
             .expect("read the cluster state");
         if info.contains("cluster_state:ok") {
-            return;
+            return info;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
+}
+
+/// Asserts a `CLUSTER INFO` text reports every one of the 16384 slots
+/// assigned, so a restarted node that lost its slots fails here, clearly,
+/// instead of in a later keyed command.
+///
+/// # Panics
+/// If `cluster_slots_assigned` is not 16384 (or is missing); the message
+/// quotes the slot and state lines it saw.
+fn assert_owns_all_slots(info: &str) {
+    let seen: Vec<&str> = info
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with("cluster_slots_") || line.starts_with("cluster_state:"))
+        .collect();
+    assert!(
+        seen.contains(&"cluster_slots_assigned:16384"),
+        "the restarted cluster does not own all 16384 slots; CLUSTER INFO says {seen:?}"
+    );
 }
 
 /// Turns the fresh cluster-enabled node at `url` into a one-node cluster

@@ -1667,6 +1667,19 @@ dashboard follows it.
 exports, that it shows every one of them, and that each histogram's buckets
 are drawn as a heatmap. Each replica serves its own `/metrics`; the metrics Service's endpoints are every pod, so the ServiceMonitor gets one target per replica.
 
+[`examples/prometheus/okf-mcp-alerts.yml`](../examples/prometheus/okf-mcp-alerts.yml)
+is a Prometheus rule file with the alerts this document recommends on a metric:
+`increase(<counter>{outcome="error"}[1h]) > 0` for the three counters whose
+`outcome` has an `error` value (`okf_keycache_reloads_total`,
+`okf_housekeeping_runs_total` and `okf_clock_checks_total`), `reused` in
+`okf_oauth_refreshes_total` ([Concurrent refreshes](#concurrent-refreshes)),
+`okf_redis_errors_total` rising ([Redis](#redis)) and
+`okf_ratelimit_fallbacks_total` above 0. Add the file to `rule_files:` and add a
+`job` matcher to each selector if other services share the Prometheus. The
+recommendations to alert on a log line (the failed clock check's `error` line)
+are not in it, and `tests/prometheus_alerts.rs` checks that every metric and
+label value the rules name is one the server exports.
+
 ### stderr
 
 stderr is unchanged by default: text lines, filtered by

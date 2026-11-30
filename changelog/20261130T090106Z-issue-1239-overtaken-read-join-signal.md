@@ -1,6 +1,8 @@
 # Issue 1239: the overtaken-read test waits for the join, not for the counter
 
-Test-only change. Production behaviour is unchanged.
+Test-only change. Production behaviour is unchanged: the only edit outside
+`#[cfg(test)]` is that `load_present_once` binds the `try_get_with` future to a
+local before awaiting it (same arguments, same body, same await).
 
 ## What was wrong
 
@@ -28,8 +30,11 @@ tests' threads in the debug build.
 
 In moka 0.12.16 (`future/value_initializer.rs`, `try_init_or_read`) the only
 await that can return `Pending` before the init future runs is
-`existing_waiter.read().await`: the cache read and the caller's own fresh
-waiter lock are ready (no interrupted operations, no contention). The leader
+`existing_waiter.read().await`: the first cache read is ready provided no moka
+operation on this cache was cancelled earlier (nothing in this test cancels
+one; otherwise `retry_interrupted_ops` could wait), the caller's own fresh
+waiter lock is ready (no contention), and the second cache read, after the
+waiter is registered, does not record a read and cannot wait. The leader
 holds its waiter's write lock from before it registers the waiter until it
 publishes its result, and A parks inside its loader meanwhile. A caller that
 returns `Pending` without having run its init future therefore holds A's

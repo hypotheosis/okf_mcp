@@ -332,8 +332,9 @@ pub struct Bounded<K, V> {
 /// it returns `Pending` while `ran_own_load` is still false.
 ///
 /// Why that is a join. moka's `try_get_with` awaits, in order: the cache
-/// read (ready: no interrupted operations in tests), the caller's own fresh
-/// waiter lock (ready: nobody else has it), then either runs the init
+/// read (ready: no moka operation on this cache was cancelled earlier, which
+/// nothing in the tests does), the caller's own fresh waiter lock (ready:
+/// nobody else has it), then either runs the init
 /// future or finds a waiter already registered for the key and awaits that
 /// waiter's read lock. The leader holds the waiter's write lock from before
 /// it registers the waiter until it publishes its result, and it parks in

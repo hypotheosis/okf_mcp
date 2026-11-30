@@ -849,7 +849,7 @@ In `journal.rs` tests, add a test that a flat-rate start (invocations +1, `reser
 
 - [ ] **Step 2: Run to see them fail**
 
-Run: `tools/agentic/gate.sh narrow --lib investigator::supervisor::tests::flatrate investigator::journal`
+Run: `tools/agentic/gate.sh narrow --lib investigator::supervisor::tests::flatrate` then `tools/agentic/gate.sh narrow --lib investigator::journal` (`cargo test` takes one filter)
 Expected: FAIL: the flat-rate run stops with `budget` (Task 2's shim reads metered limits) and the journal refuses an unchanged reservation.
 
 - [ ] **Step 3: Types.** In `types.rs`:
@@ -1622,7 +1622,7 @@ In `claude.rs`, rename `static PROCESS_LOCK` to `pub(crate) static INFERENCE_LOC
 
 - [ ] **Step 4: Run**
 
-Run: `tools/agentic/gate.sh narrow --lib investigator::openai investigator::claude`
+Run: `tools/agentic/gate.sh narrow --lib investigator::openai` then `tools/agentic/gate.sh narrow --lib investigator::claude` (`cargo test` takes one filter)
 Expected: PASS. If `.tls_backend_rustls()` refuses to build a client for a plain-HTTP loopback test, it doesn't matter: TLS is only used for `https` URLs.
 
 - [ ] **Step 5: Commit**
@@ -1785,7 +1785,7 @@ In `client_tests.rs`, following the file's existing loopback-server pattern (it 
 
 - [ ] **Step 2: Run to see them fail**
 
-Run: `tools/agentic/gate.sh narrow --lib investigator::contract investigator::client`
+Run: `tools/agentic/gate.sh narrow --lib investigator::contract` then `tools/agentic/gate.sh narrow --lib investigator::client` (`cargo test` takes one filter)
 Expected: compile error, no `ListCatalogs`.
 
 - [ ] **Step 3: The tool and its contract.** Add `ListCatalogs` to `AllowedTool` and `name()`. Set `ALLOWED: [AllowedTool; 10]` with `AllowedTool::ListCatalogs` last. In `arguments`, return early for it, before the catalog injection:
@@ -2033,6 +2033,21 @@ mod tests {
     }
 
     #[test]
+    fn unfinished_reads_only_that_catalogs_journal() {
+        // Arrange
+        let dir = root();
+        let state = LoopState::open(&dir.path().join("state")).unwrap();
+        write_journal(&state.catalog_dir("alpha").unwrap(), "alpha", Some("run-1"), false);
+        write_journal(&state.catalog_dir("done").unwrap(), "done", Some("run-2"), true);
+        write_journal(&state.catalog_dir("moved").unwrap(), "other", Some("run-3"), false);
+        // Act / Assert
+        assert_eq!(state.unfinished("alpha"), Ok(true));
+        assert_eq!(state.unfinished("done"), Ok(false));
+        assert_eq!(state.unfinished("never-served"), Ok(false));
+        assert_eq!(state.unfinished("moved"), Err(RunnerError::Journal));
+    }
+
+    #[test]
     fn an_unacknowledged_claim_is_unfinished_even_without_a_run_id() {
         // Arrange: the claim reached the server but its response was lost,
         // and the catalog is no longer listed (the scan never consults the
@@ -2204,7 +2219,7 @@ impl LoopState {
         for entry in entries {
             // `Ok(None)`: no journal yet. `Err`: damaged, counted below.
             match self.read_entry(entry) {
-                Ok(Some(journal)) if !journal.terminal && (journal.run_id.is_some() || journal.pending.is_some()) => {
+                Ok(Some(journal)) if unfinished_journal(&journal) => {
                     scan.unresolved.push(journal.binding.catalog);
                 }
                 Ok(_) => {}
@@ -2213,6 +2228,26 @@ impl LoopState {
         }
         scan.unresolved.sort();
         Ok(scan)
+    }
+
+    /// Whether `catalog`'s own journal is unfinished: one file read, for the
+    /// loop's after-turn check (a full `scan` per turn would make a lap
+    /// O(N^2) journal reads). No journal yet is `false`.
+    ///
+    /// # Errors
+    /// `Journal` when the file does not parse or is bound to another
+    /// catalog; `Io` when it cannot be read.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn unfinished(&self, catalog: &str) -> Result<bool, RunnerError> {
+        let path = self.root.join("catalogs").join(hex_sha256(catalog)).join("journal.json");
+        let Some(file) = super::journal::private_file(&path, self.uid)? else {
+            return Ok(false);
+        };
+        let journal: Journal = serde_json::from_reader(file).map_err(|_| RunnerError::Journal)?;
+        if journal.binding.catalog != catalog {
+            return Err(RunnerError::Journal);
+        }
+        Ok(unfinished_journal(&journal))
     }
 
     // One `catalogs/` entry's journal, checked against the directory name.
@@ -2251,6 +2286,14 @@ impl LoopState {
     pub fn cursor(&self) -> Result<Option<String>, RunnerError> { Err(RunnerError::Config) }
     pub fn set_cursor(&self, _: &str) -> Result<(), RunnerError> { Err(RunnerError::Config) }
     pub fn scan(&self) -> Result<JournalScan, RunnerError> { Err(RunnerError::Config) }
+    pub fn unfinished(&self, _: &str) -> Result<bool, RunnerError> { Err(RunnerError::Config) }
+}
+
+// Not terminal, and either naming a run or holding a pending mutation (a
+// claim whose response was lost has no run id yet).
+#[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "per-element predicate: a pure check called per journal"))]
+fn unfinished_journal(journal: &Journal) -> bool {
+    !journal.terminal && (journal.run_id.is_some() || journal.pending.is_some())
 }
 
 #[tracing::instrument(level = "trace", skip_all)]
@@ -2263,7 +2306,7 @@ fn hex_sha256(value: &str) -> String {
 
 - [ ] **Step 5: Run**
 
-Run: `tools/agentic/gate.sh narrow --lib investigator::loop_state investigator::journal`
+Run: `tools/agentic/gate.sh narrow --lib investigator::loop_state` then `tools/agentic/gate.sh narrow --lib investigator::journal` (`cargo test` takes one filter)
 Expected: PASS.
 
 - [ ] **Step 6: Commit**
@@ -2324,6 +2367,8 @@ struct Fake {
     stuck: Vec<String>,
     // When each turn started (paused clock).
     times: Arc<Mutex<Vec<tokio::time::Instant>>>,
+    // How many full journal scans the loop asked for.
+    scans: std::cell::Cell<usize>,
 }
 
 impl Turns for Fake {
@@ -2332,7 +2377,11 @@ impl Turns for Fake {
         Ok(self.listed.clone())
     }
     fn journals(&self) -> Result<JournalScan, RunnerError> {
+        self.scans.set(self.scans.get() + 1);
         Ok(JournalScan { unresolved: self.unresolved.clone(), damaged: self.damaged })
+    }
+    fn unfinished(&self, catalog: &str) -> Result<bool, RunnerError> {
+        Ok(self.unresolved.iter().any(|c| c == catalog))
     }
     async fn turn(&mut self, catalog: &str, _: CancellationToken) -> Result<RunSummary, RunnerError> {
         let mut turns = self.turns.lock().unwrap();
@@ -2540,6 +2589,25 @@ async fn a_budget_summary_with_an_unfinished_journal_is_not_progress() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_lap_of_working_catalogs_scans_the_journals_once() {
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false), entry("b", false), entry("c", false)],
+        cancel_after: Some(3),
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    for name in ["a", "b", "c"] {
+        fake.results.insert(name.into(), VecDeque::from(vec![Ok(summary("completed", true))]));
+    }
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    // Three completed turns in one lap: one scan (lap order), and the
+    // after-turn checks use the per-catalog read.
+    assert_eq!(fake.turns.lock().unwrap().len(), 3);
+    assert_eq!(fake.scans.get(), 1);
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_budget_summary_with_a_finished_journal_is_progress() {
     // The same reason with the journal closed: work, so no backoff.
     let cancel = CancellationToken::new();
@@ -2644,8 +2712,10 @@ pub const LOOP_LOG_TARGET: &str = "okf_maintenance::loop";
 pub trait Turns {
     /// Every catalog the key reaches, sorted by id.
     fn catalogs(&mut self) -> impl Future<Output = Result<Vec<DirectoryEntry>, RunnerError>>;
-    /// Unfinished and damaged per-catalog journals.
+    /// Unfinished and damaged per-catalog journals: a full scan, once per lap.
     fn journals(&self) -> Result<JournalScan, RunnerError>;
+    /// Whether one catalog's journal is unfinished, after its turn.
+    fn unfinished(&self, catalog: &str) -> Result<bool, RunnerError>;
     /// One `run_once` for `catalog`, with its own journal and connection.
     fn turn(&mut self, catalog: &str, cancel: CancellationToken) -> impl Future<Output = Result<RunSummary, RunnerError>>;
     /// The last catalog served.
@@ -2758,10 +2828,9 @@ pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: C
             // the journal's first stop cause, so a budget-stopped run whose
             // close failed keeps reporting "budget" on every later recovery.
             // Work counts only when the journal is no longer unfinished; a
-            // scan that fails counts as unfinished.
-            if verdict == Verdict::Worked
-                && turns.journals().map_or(true, |scan| scan.unresolved.contains(&catalog))
-            {
+            // read that fails counts as unfinished. One journal read, not a
+            // scan, so a lap stays linear in the number of catalogs.
+            if verdict == Verdict::Worked && turns.unfinished(&catalog).unwrap_or(true) {
                 verdict = Verdict::Failed;
             }
             if verdict != Verdict::Failed {
@@ -3017,6 +3086,8 @@ impl<B: Backend> Turns for ProductionTurns<'_, B> {
     }
     #[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "one-line adapter that only delegates to an instrumented function"))]
     fn journals(&self) -> Result<JournalScan, RunnerError> { self.state.scan() }
+    #[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "one-line adapter that only delegates to an instrumented function"))]
+    fn unfinished(&self, catalog: &str) -> Result<bool, RunnerError> { self.state.unfinished(catalog) }
     #[tracing::instrument(level = "trace", skip_all)]
     async fn turn(&mut self, catalog: &str, cancel: CancellationToken) -> Result<RunSummary, RunnerError> {
         let journal_dir = self.state.catalog_dir(catalog)?;

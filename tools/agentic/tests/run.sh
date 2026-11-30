@@ -1993,6 +1993,109 @@ test_gate_dylint_timeout_returns_124() {
     want_rc 124; want_out "Treat this as a HANG"
 }
 
+# tools/agentic/dylint.sh (#1263): what `just dylint` runs. A stub cargo stands in
+# for `cargo dylint`; it logs its arguments and the variables the script sets, prints
+# <body>, and exits with <status>.
+fake_dylint_cargo() {
+    mkdir -p "$fx/bin"
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >"$GH_FIXTURES/cargo_args"\nprintf "%%s|%%s|%%s|%%s\\n" "$DYLINT_RUSTFLAGS" "$CARGO_TERM_COLOR" "$CARGO_TERM_QUIET" "$CARGO_TERM_VERBOSE" >"$GH_FIXTURES/cargo_env"\n%s\n' "$1" >"$fx/bin/fake-cargo"
+    chmod +x "$fx/bin/fake-cargo"
+}
+
+# run_dylint_sh: runs the script in the fixture repository with the stub cargo.
+run_dylint_sh() {
+    out=$(cd "$repo" && AGENTIC_DYLINT_CARGO="$fx/bin/fake-cargo" "$tools/dylint.sh" 2>&1)
+    rc=$?
+}
+
+test_dylint_sh_runs_cargo_dylint_at_deny_and_passes_a_checked_run() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; exit 0'
+    run_dylint_sh
+    want_rc 0; want_out "Checking okf_mcp v0.1.0"
+    [ "$(cat "$fx/cargo_args")" = "dylint --all -- --all-targets" ] \
+        || die "cargo got '$(cat "$fx/cargo_args")'"
+    [ "$(cut -d'|' -f1 "$fx/cargo_env")" = "-D uninstrumented_fn" ] \
+        || die "DYLINT_RUSTFLAGS was '$(cut -d'|' -f1 "$fx/cargo_env")'"
+}
+
+test_dylint_sh_fails_a_green_run_that_never_checked_okf_mcp() {
+    new_fixtures; fake_dylint_cargo 'echo "    Finished dev profile in 0.1s"; exit 0'
+    run_dylint_sh
+    want_rc 1; want_out "never checked okf_mcp"
+}
+
+test_dylint_sh_accepts_a_compiling_line_for_okf_mcp() {
+    new_fixtures; fake_dylint_cargo 'echo "   Compiling okf_mcp v0.1.0 (/x)"; exit 0'
+    run_dylint_sh
+    want_rc 0; want_no_out "never checked"
+}
+
+test_dylint_sh_does_not_count_another_crate_with_the_name_as_a_prefix() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp_derive v0.1.0 (/x)"; exit 0'
+    run_dylint_sh
+    want_rc 1; want_out "never checked okf_mcp"
+}
+
+test_dylint_sh_keeps_cargos_failure_status_without_the_extra_message() {
+    new_fixtures; fake_dylint_cargo 'echo "error: function is not instrumented"; exit 101'
+    run_dylint_sh
+    want_rc 101; want_out "function is not instrumented"; want_no_out "never checked"
+}
+
+test_dylint_sh_fails_a_red_run_that_checked_okf_mcp_with_cargos_status() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; echo "error: boom"; exit 1'
+    run_dylint_sh
+    want_rc 1; want_out "error: boom"; want_no_out "never checked"
+}
+
+test_dylint_sh_touches_the_crate_roots_so_an_old_mtime_cannot_hide_a_change() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; exit 0'
+    mkdir -p "$repo/src/bin"
+    for f in src/lib.rs src/main.rs src/bin/okf-maintenance.rs src/other.rs; do
+        echo "// x" >"$repo/$f"
+        touch -d 2020-01-01 "$repo/$f"
+    done
+    run_dylint_sh
+    want_rc 0
+    for f in src/lib.rs src/main.rs src/bin/okf-maintenance.rs; do
+        [ "$(date -r "$repo/$f" +%Y)" != 2020 ] || die "$f was not touched"
+    done
+    [ "$(date -r "$repo/src/other.rs" +%Y)" = 2020 ] || die "src/other.rs was touched"
+}
+
+test_dylint_sh_runs_from_a_subdirectory_of_the_repository() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; pwd >"$GH_FIXTURES/cargo_cwd"; exit 0'
+    mkdir -p "$repo/src/deep"
+    out=$(cd "$repo/src/deep" && AGENTIC_DYLINT_CARGO="$fx/bin/fake-cargo" "$tools/dylint.sh" 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cat "$fx/cargo_cwd")" = "$repo" ] || die "cargo ran in '$(cat "$fx/cargo_cwd")', want '$repo'"
+}
+
+test_dylint_sh_overrides_cargo_term_settings_that_hide_the_crate_line() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; exit 0'
+    out=$(cd "$repo" && CARGO_TERM_COLOR=always CARGO_TERM_QUIET=true CARGO_TERM_VERBOSE=true \
+        AGENTIC_DYLINT_CARGO="$fx/bin/fake-cargo" "$tools/dylint.sh" 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cut -d'|' -f2- "$fx/cargo_env")" = "never|false|false" ] \
+        || die "cargo saw '$(cut -d'|' -f2- "$fx/cargo_env")'"
+}
+
+test_dylint_sh_leaves_no_temp_file_behind() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; exit 0'
+    mkdir "$fx/tmp"
+    out=$(cd "$repo" && TMPDIR="$fx/tmp" AGENTIC_DYLINT_CARGO="$fx/bin/fake-cargo" "$tools/dylint.sh" 2>&1)
+    rc=$?
+    want_rc 0
+    [ -z "$(ls -A "$fx/tmp")" ] || die "left $(ls "$fx/tmp")"
+}
+
+test_the_justfile_dylint_recipe_runs_the_script() {
+    out=$(grep -A1 '^dylint:' "$tools/../../justfile")
+    want_out "tools/agentic/dylint.sh"
+}
+
 # scripts/check-js.sh (#1057): the JavaScript syntax step of `just lint`.
 check_js() { out=$("$tools/../../scripts/check-js.sh" "$@" 2>&1); rc=$?; }
 
@@ -2766,6 +2869,65 @@ test_expect_start_list_done() {
     want_rc 0
     out=$(cd "$repo" && "$tools/expect.sh" list 2>&1)
     want_no_out "ex-list"
+}
+
+test_expect_start_writes_the_entry_and_leaves_no_temp_file() {
+    # #1267: the normal path still writes the entry, through a temp file that
+    # the capture's exit then has nothing left to remove.
+    new_fixtures; expect_wt ex-write
+    expect_start "$work/ex-write" "task 7"
+    local entry="$repo/.git/agentic-expect/ex-write"
+    [ -f "$entry" ] || die "no entry written"
+    grep -qx "label=task 7" "$entry" || die "label missing: $(cat "$entry")"
+    grep -qx "path=$work/ex-write" "$entry" || die "path missing: $(cat "$entry")"
+    grep -q "^start=$t0\$" "$entry" || die "start missing: $(cat "$entry")"
+    [ "$(ls -A "$repo/.git/agentic-expect")" = ex-write ] \
+        || die "stray files: $(ls -A "$repo/.git/agentic-expect")"
+}
+
+# expect_mktemp_stub <extra stub line>: a `mktemp` that, for the ledger's
+# `.new.*` template only (lib.sh's own temp files go to the real one), creates
+# the file with the real one, runs <extra stub line> ($f is the file) and prints
+# the name.
+expect_mktemp_stub() {
+    mkdir -p "$fx/bin"
+    # shellcheck disable=SC2016 # the stub's source, written as it is
+    printf '%s\n' '#!/usr/bin/env bash' \
+        'case "$*" in *.new.*) ;; *) exec "$(command -p -v mktemp)" "$@" ;; esac' \
+        'f=$(command -p mktemp "$@")' "$1" 'echo "$f"' >"$fx/bin/mktemp"
+    chmod +x "$fx/bin/mktemp"
+}
+
+test_expect_start_signal_does_not_leak_the_temp_file() {
+    # #1267, modelled on the #1219 test: a group-wide INT or TERM right after
+    # mktemp created the file (the stub signals its own session, where expect.sh
+    # runs too) must end expect.sh by that signal with no .new.* file and no entry.
+    local sig status
+    for sig in INT TERM; do
+        new_fixtures; expect_wt "ex-sig-$sig"
+        expect_mktemp_stub "kill -$sig 0"
+        status=130
+        [ "$sig" = TERM ] && status=143
+        rc=0
+        out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_NOW_CMD=fake-now \
+            setsid --wait "$tools/expect.sh" start "$work/ex-sig-$sig" x 2>&1) || rc=$?
+        want_rc "$status"; want_no_out "expecting a report"
+        [ -z "$(ls -A "$repo/.git/agentic-expect")" ] \
+            || die "$sig left files: $(ls -A "$repo/.git/agentic-expect")"
+    done
+}
+
+test_expect_start_failed_write_leaves_no_temp_file() {
+    # #1267: a write that fails (the file is read-only) fails the command and
+    # removes the temp file; no entry appears.
+    new_fixtures; expect_wt ex-fail
+    expect_mktemp_stub 'chmod 400 "$f"'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_NOW_CMD=fake-now \
+        "$tools/expect.sh" start "$work/ex-fail" x 2>&1); rc=$?
+    [ "$rc" != 0 ] || die "a failed write exited 0: $out"
+    want_no_out "expecting a report"
+    [ -z "$(ls -A "$repo/.git/agentic-expect")" ] \
+        || die "left files: $(ls -A "$repo/.git/agentic-expect")"
 }
 
 test_expect_rejects_a_missing_worktree_and_bad_usage() {

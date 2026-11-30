@@ -323,9 +323,42 @@ pub struct Bounded<K, V> {
     stale_before: AtomicU64,
     probe: Option<Arc<Probe<K, V>>>,
     oversize_warned: Mutex<Option<Instant>>,
-    /// Test only: how many callers have reached the single-flight point.
+    /// Test only: how many callers moka parked on another caller's load.
     #[cfg(test)]
-    sharing_callers: AtomicU64,
+    joined_followers: AtomicU64,
+}
+
+/// Test only: drives `single_flight` and counts it in `joins` the first time
+/// it returns `Pending` while `ran_own_load` is still false.
+///
+/// Why that is a join. moka's `try_get_with` awaits, in order: the cache
+/// read (ready: no interrupted operations in tests), the caller's own fresh
+/// waiter lock (ready: nobody else has it), then either runs the init
+/// future or finds a waiter already registered for the key and awaits that
+/// waiter's read lock. The leader holds the waiter's write lock from before
+/// it registers the waiter until it publishes its result, and it parks in
+/// its loader meanwhile. So a caller whose init future has not started and
+/// which returns `Pending` is registered on the leader's lock: it is
+/// committed to the leader's answer. The flag is stored by the init future
+/// as its first statement, in the same task as the poll, so program order
+/// makes the check exact.
+#[cfg(test)]
+async fn observe_join<T>(
+    single_flight: impl Future<Output = T>,
+    ran_own_load: &std::sync::atomic::AtomicBool,
+    joins: &AtomicU64,
+) -> T {
+    let mut single_flight = std::pin::pin!(single_flight);
+    let mut counted = false;
+    std::future::poll_fn(|cx| {
+        let polled = single_flight.as_mut().poll(cx);
+        if polled.is_pending() && !counted && !ran_own_load.load(Ordering::SeqCst) {
+            counted = true;
+            joins.fetch_add(1, Ordering::SeqCst);
+        }
+        polled
+    })
+    .await
 }
 
 impl<K, V> fmt::Debug for Bounded<K, V> {
@@ -373,7 +406,7 @@ where
             probe: None,
             oversize_warned: Mutex::new(None),
             #[cfg(test)]
-            sharing_callers: AtomicU64::new(0),
+            joined_followers: AtomicU64::new(0),
         };
         cache.cache = cache.build_cache();
         cache
@@ -915,12 +948,15 @@ where
         locked(&self.inflight).len()
     }
 
-    /// How many callers have reached the single-flight point (the leader
-    /// and every caller that joins it), so a test can tell that a follower
-    /// has joined a load it holds open.
+    /// How many callers moka has parked on a load another caller holds
+    /// open. A caller counts once it has returned `Pending` from the
+    /// single-flight call without running its own load, which moka does only
+    /// at `existing_waiter.read().await`: the point where it holds the
+    /// leader's waiter and can receive no other answer. See
+    /// [`observe_join`].
     #[cfg(test)]
-    pub fn sharing_callers_for_test(&self) -> u64 {
-        self.sharing_callers.load(Ordering::SeqCst)
+    pub fn joined_followers_for_test(&self) -> u64 {
+        self.joined_followers.load(Ordering::SeqCst)
     }
 
     /// Runs moka's deferred bookkeeping so counts and listeners settle.
@@ -980,35 +1016,37 @@ where
         // invalidation landing in between is seen by that check.
         let parked: Mutex<Option<Flight<'_, K>>> = Mutex::new(None);
         #[cfg(test)]
-        self.sharing_callers.fetch_add(1, Ordering::SeqCst);
+        let ran_own_load = std::sync::atomic::AtomicBool::new(false);
         let own_error: Mutex<Option<OkfError>> = Mutex::new(None);
-        let loaded = self
-            .cache
-            .try_get_with(key.clone(), async {
-                let flight = self.begin(&key);
-                let stamp = self.stale_before.load(Ordering::SeqCst);
-                let started = Instant::now();
-                let result = load().await;
-                self.record_load(started, result.is_ok());
-                let value = match result {
-                    Ok(Some(value)) => value,
-                    Ok(None) => return Err(Load::Absent),
-                    Err(error) => {
-                        let outage = match &error {
-                            OkfError::StoreUnavailable { store } => Some(store.clone()),
-                            _ => None,
-                        };
-                        *locked(&own_error) = Some(error);
-                        return Err(Load::Failed { outage });
-                    }
-                };
-                if !flight.current() || self.too_heavy(&key, &value) {
-                    return Err(Load::Uncached(value));
+        let single_flight = self.cache.try_get_with(key.clone(), async {
+            #[cfg(test)]
+            ran_own_load.store(true, Ordering::SeqCst);
+            let flight = self.begin(&key);
+            let stamp = self.stale_before.load(Ordering::SeqCst);
+            let started = Instant::now();
+            let result = load().await;
+            self.record_load(started, result.is_ok());
+            let value = match result {
+                Ok(Some(value)) => value,
+                Ok(None) => return Err(Load::Absent),
+                Err(error) => {
+                    let outage = match &error {
+                        OkfError::StoreUnavailable { store } => Some(store.clone()),
+                        _ => None,
+                    };
+                    *locked(&own_error) = Some(error);
+                    return Err(Load::Failed { outage });
                 }
-                *locked(&parked) = Some(flight);
-                Ok(Entry { value, stamp })
-            })
-            .await;
+            };
+            if !flight.current() || self.too_heavy(&key, &value) {
+                return Err(Load::Uncached(value));
+            }
+            *locked(&parked) = Some(flight);
+            Ok(Entry { value, stamp })
+        });
+        #[cfg(test)]
+        let single_flight = observe_join(single_flight, &ran_own_load, &self.joined_followers);
+        let loaded = single_flight.await;
         match loaded {
             Ok(entry) => {
                 let flight = locked(&parked).take();

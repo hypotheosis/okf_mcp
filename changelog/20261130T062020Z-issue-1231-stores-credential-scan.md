@@ -1,18 +1,21 @@
-# The Stores no-credential scan runs in every state (#1231)
+# The Stores no-credential scan runs after each action (#1231)
 
 ## Changed
 - `tests/ui_e2e/stores.rs`: the credential scan (`EVERYTHING_SHOWN`) is one
-  helper, `assert_no_credential`, and runs in every state of the Stores page
-  instead of only the list view. It scans the page's text, every attribute and
+  helper, `assert_no_credential`, and runs at the end of each action in the
+  Stores journeys instead of only the list view. It scans the page's text, every attribute and
   every field value for the store password and for a connection string
   (`postgres://`, `postgresql://`), and every toast the page-load watch
   (`watch_page_load`, #1238) recorded, so a toast that fades before a read is
   still checked.
-- States now scanned: the list; a refused add whose reference variable is
-  unset; a refused add whose reference resolves to the real password (the
-  connection fails on port 1); a successful add; after Set default; after Pin
-  and Unpin; a refused pin; a lesser admin's list; an add held in flight; and
-  after that add completes.
+- States now scanned (each one before the next action replaces it): the list;
+  a refused add whose reference variable is unset; a refused add whose
+  reference resolves to the real password (the connection fails on port 1); a
+  successful add; a Set default held in flight; after Set default; the pinned
+  row, before Unpin (review of #1300); the unpinned row after Unpin; a refused
+  pin; a lesser admin's list; an add held in flight; and after that add
+  completes. Not scanned: a form being typed into but not yet submitted, and
+  the instant of a redraw between two of these.
 
 ## What each state may hold
 - Fields hold what the admin typed (name, host, port, database, the reference's

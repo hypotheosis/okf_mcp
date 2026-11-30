@@ -294,6 +294,9 @@ async fn an_admin_sets_the_default_store() {
         ui.wait_redrawn(button);
         assert!(ui.click_twice(button), "the redrawn button is enabled");
         assert_eq!(ui.held_matches(), 1, "a second write was sent");
+        // The held write's page (pending, controls disabled) is replaced
+        // when the answer redraws it, so it is scanned before the release.
+        assert_no_credential(ui, &password, "a Set default held in flight");
         ui.release_held();
         ui.wait_visible("[data-test=store-flag-acme]");
         ui.wait_hidden("[data-test=store-flag-main]");
@@ -324,10 +327,13 @@ async fn an_admin_pins_and_unpins_a_team() {
         ui.wait_text("[data-test=store-teams-acme]", "1 team");
         ui.wait_visible("[data-test=store-unpin-acme-family]");
         ui.wait_text("#toasts", "to acme");
+        // The pinned row is replaced by the unpinned one, so it is scanned
+        // before Unpin: its text, attributes and fields, and the Pin toast.
+        assert_no_credential(ui, &password, "after Pin (the pinned row)");
         ui.click("[data-test=store-unpin-acme-family]");
         ui.wait_text("[data-test=store-pinned-acme]", "No team pinned");
         ui.wait_text("[data-test=store-teams-acme]", "0 teams");
-        assert_no_credential(ui, &password, "after Pin and Unpin");
+        assert_no_credential(ui, &password, "after Unpin (the unpinned row)");
     })
     .await;
     assert!(summary(&server, "acme").await.pinned_team_names.is_empty());

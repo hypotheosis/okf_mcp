@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3489,
+  "next_claim_seq": 3512,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "df49f69738fdd2186a3a6ffca7d168cfc4359184b7c222f913e5a24bca034527"
+    "mac": "45456f6b0c9456932cccd4db77b952d0e7c6e2f1e42c69381c4ca3abdfcd02d8"
   },
-  "next_evidence_seq": 5871,
+  "next_evidence_seq": 5900,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "790ba7adbef33d8376363300a1732cec893cdac7c760b8ec17274ee3afbddd2d"
+    "mac": "e5a730ac39e6aec8ef35616f445c66dcd35f15b0925261b3ad0c1d5e4487c081"
   },
   "claims": [
     {
@@ -237500,6 +237500,28 @@
             "by": "server",
             "mac": "c32dd8360adfad5cf555289740ea4e240ef2defa3f1d8e539a90940283b08fa9"
           }
+        },
+        {
+          "id": "EVD-5898",
+          "kind": "test",
+          "locator": "src/http/telemetry_tests.rs:1129-1190, 1247-1280 at 99262bdc; gate-test.log:1152",
+          "summary": "Re-audit after this PR touched the anchored region: refusals() still lists (AuthFailure::Missing, None) first and a_401_records_why_the_credential_was_refused still runs it on DELETE /mcp and asserts okf.refusal == \"missing\" at both filters; the test passes in the gate (both store modes).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1247,
+                "end": 1280
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:58:06.297799599Z",
+          "seal": {
+            "by": "server",
+            "mac": "04c10f1afaff7a7c0807663529a58a8a319f3210a63f41d340f07f3fe07c9662"
+          }
         }
       ],
       "verdicts": [
@@ -237515,13 +237537,26 @@
             "by": "server",
             "mac": "d2690763d15d0c5adb58508f0ab075862decaded2311a5d618a7792c1104cad2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head 99262bdc after the PR changed its anchored lines: the missing case is intact and the test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5898"
+          ],
+          "recorded_at": "2026-11-30T05:58:11.284497753Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f689c7f9b9c85f33ad2667c88397e490eb1ace43142af78a55c9e04d19ca7db"
+          }
         }
       ],
       "created_at": "2026-11-28T17:21:12.868096941Z",
-      "updated_at": "2026-11-28T17:21:57.237612833Z",
+      "updated_at": "2026-11-30T05:58:11.284497753Z",
       "seal": {
         "by": "server",
-        "mac": "0d58af59210c6d95197024742b6a3ede864f8c4e909e7f754795a81b288b4724"
+        "mac": "9a3e62f92efad7785a0f8aa35b9d455b6ef40b11994bff1767b1141c80174165"
       }
     },
     {
@@ -237655,6 +237690,28 @@
             "by": "server",
             "mac": "5652e5847247165c5be33a11125499747c2e60f3df0b273dd018339cab17082a"
           }
+        },
+        {
+          "id": "EVD-5895",
+          "kind": "test",
+          "locator": "src/http/telemetry_tests.rs: a_401_records_why_the_credential_was_refused (1247), a_session_whose_user_is_gone_is_unknown (1335), a_dead_session_cookie_on_the_api_is_unknown (1299) at 99262bdc",
+          "summary": "All four sub-cases now have a direct test asserting 401 and the exact span value \"unknown\" at info and trace: revoked key and expired key (separate cases, refusals() lines 1182-1183, whoami and /mcp), dead cookie (existing), gone user (new, lines 1335-1395, with a check that the session row is still stored). All pass in gate-test.log:1152,1163 (both store modes). Mutation logs show the revoked and expired cases fail when the cache stops rejecting them (mut-cache-revoked/expired.log: 400 vs 401), and the gone-user case fails for a wrong reason (mut-gone-wrong.log: revoked vs unknown), for none (mut-gone-none.log) and for an error from the cache (mut-cache-gone.log). The earlier 'by inspection only' note in EVD-4676 is now outdated.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1335,
+                "end": 1395
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:56:25.127999358Z",
+          "seal": {
+            "by": "server",
+            "mac": "1bfbaca184829572f2e913adb14d7262e3b4f7cb41ba099afdff30a44c7c004a"
+          }
         }
       ],
       "verdicts": [
@@ -237683,13 +237740,26 @@
             "by": "server",
             "mac": "3c6501c68365e4414d0d6887f521197d5805e000153a696c492ef0f7149deffd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited against the new tests: every sub-case (revoked key, expired key, dead cookie, gone user) now has a direct test asserting 401 and exact \"unknown\" on the span at both filters, passing, and mutation-checked. The statement still fits unchanged. EVD-4676's 'rests on code reading' is superseded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5895"
+          ],
+          "recorded_at": "2026-11-30T05:57:25.589062345Z",
+          "seal": {
+            "by": "server",
+            "mac": "2fd5b3cf756c2f285b8f23221ea742ec5c04dd34fdd5dcb2b1b64db8803dbc84"
+          }
         }
       ],
       "created_at": "2026-11-28T17:21:12.868096941Z",
-      "updated_at": "2026-11-30T02:44:03.674594394Z",
+      "updated_at": "2026-11-30T05:57:25.589062345Z",
       "seal": {
         "by": "server",
-        "mac": "5544c575e0d7ff038c73c58d8424dae9847e48e34f9df61a0848a41f57ca11a6"
+        "mac": "9670b6746fa5bae8a576e6a29d19da9b454b53d2401e2246bfca3ff41c217393"
       }
     },
     {
@@ -237800,6 +237870,28 @@
             "by": "server",
             "mac": "a242749e9f00bf69fa6e44be1b8811aeb944546dd8d9f1316a2b96c80ca0b972"
           }
+        },
+        {
+          "id": "EVD-5896",
+          "kind": "test",
+          "locator": "src/http/console_session.rs:482,489,504,517 vs src/http/telemetry_tests.rs:1247, 1299, 1335 at 99262bdc",
+          "summary": "The four refuse() sites in require_principal are each reached by a test that asserts 401 and the exact reason on the request span at both filters: bearer failure (line 482; a_401 on /api/v1/whoami incl. revoked/expired keys), no bearer and no cookie (489; the Missing and Scheme cases), dead cookie (504; a_dead_session_cookie_on_the_api_is_unknown), gone user (517; a_session_whose_user_is_gone_is_unknown). The gone-user path, previously 'by reading only', is now tested, and the mutations gone-wrong, gone-none and cache-gone make that test fail. Other non-401 answers (CSRF 403, AppError 500) are not refusals. The three-path src diff is empty, so the code the claim is about is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 478,
+                "end": 519
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:56:25.319886105Z",
+          "seal": {
+            "by": "server",
+            "mac": "67fd8a28c9067c1658975ca240c07e847c2179daac9e8348a7fd902c018ecb22"
+          }
         }
       ],
       "verdicts": [
@@ -237815,13 +237907,26 @@
             "by": "server",
             "mac": "537195c948ecfffaebfd9fdd20a920a9157b931945e56fdbf4c1cae800f70b3d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited against the new tests: each of the four refuse() arms in require_principal now has a test asserting the exact reason on the span, including the gone-user arm that was by reading only. The statement still fits unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5896"
+          ],
+          "recorded_at": "2026-11-30T05:57:25.766278644Z",
+          "seal": {
+            "by": "server",
+            "mac": "de348fec3a257bef93003cd66edcc6eccbe284cc9a114ad40c6cf9553e6f225c"
+          }
         }
       ],
       "created_at": "2026-11-28T17:23:02.139050053Z",
-      "updated_at": "2026-11-28T17:23:28.781840845Z",
+      "updated_at": "2026-11-30T05:57:25.766278644Z",
       "seal": {
         "by": "server",
-        "mac": "98a07275fa1caa8b6d77b930deb7b7f0cc337de91926e402c597e00a0702da8e"
+        "mac": "4eab78ef1457f8c3e1a5a7aa65c62428a8d65a6160b8249032ca50bf0802a52c"
       }
     },
     {
@@ -298522,6 +298627,1434 @@
       "seal": {
         "by": "server",
         "mac": "a70428a3985e345d9c49b50d5bd64ea04928c72edc2c702c3f10f71e2299ef21"
+      }
+    },
+    {
+      "id": "CLM-3489",
+      "statement": "PR #1223 adds direct tests that drive a request and assert the 401 and the exact okf.refusal value on the exported request span for a gone-user session and a revoked/expired API key.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue hypotheosis/okf_mcp#1223",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5897",
+          "kind": "analysis",
+          "locator": "children of CLM-3489",
+          "summary": "The supported children cover (a) a revoked key and (b) an expired key separately, (c) the gone-user session with the row-still-stored guard, on both span filters with exact values; no-secret checks; mutation checks for wrong reason and no reason; and unchanged src/cache and console_session.rs. One child (the 3 narrow re-runs of the flaky tls test) is not_enough_info and is outside the issue's requirements.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:57:31.158910884Z",
+          "seal": {
+            "by": "server",
+            "mac": "60f96f56e3c3240d21a7f90d8a1b3cdbb4937bb7cea857dcef2bb747233acc97"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children that bear on the issue's requirements are supported; the only open child is the unrelated flaky-test re-run statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5897"
+          ],
+          "recorded_at": "2026-11-30T05:58:11.459096544Z",
+          "seal": {
+            "by": "server",
+            "mac": "b453517b4fee8ef4430f918ab7fbf90b43dbb56bd243e550fe48a8f979e39a23"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:58:11.459096544Z",
+      "seal": {
+        "by": "server",
+        "mac": "35a4e0a52cbc17f9c225130f0ea48eb67ea2734110bb97fa711da7d912f843ac"
+      }
+    },
+    {
+      "id": "CLM-3490",
+      "statement": "The revoked-API-key case in refusals() is driven through a_401_records_why_the_credential_was_refused on DELETE /mcp and GET /api/v1/whoami at both the info and trace span filters, asserting status 401 and okf.refusal == \"unknown\" exactly.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"a revoked API key ... expected as `unknown` ... They run in `a_401_records_why_the_credential_was_refused` (`DELETE /mcp` and `GET /api/v1/whoami`, at the `info` and `trace` span filters, exact `okf.refusal` value)\"",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5871",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1182, 1200-1240, 1247-1280",
+          "summary": "refusals() adds (AuthFailure::Unknown, bearer(&revoked_key)) where dead_api_keys() creates a key then revokes it via key_rows::revoke. a_401_records_why_the_credential_was_refused loops FILTERS (info, trace) x cases x routes (DELETE /mcp, GET /api/v1/whoami), asserts status 401 then attribute okf.refusal == Some(failure.as_str()) on the single named span.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1247,
+                "end": 1280
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:55:24.617618061Z",
+          "seal": {
+            "by": "server",
+            "mac": "55d522b64300cde0fbfbcca63c6d5cf7a777b8b92b91b4f76e94b476b398d047"
+          }
+        },
+        {
+          "id": "EVD-5872",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1223/target/i1223-logs/gate-test.log:1152 and :5253; mut-cache-revoked.log:32-35",
+          "summary": "a_401_records_why_the_credential_was_refused PASS in both store modes of the gate run. With the cache revocation check removed (mut-cache-revoked.log) it fails at telemetry_tests.rs:1263 'info DELETE /mcp' left 400 right 401; revoked is the first real-format key in cases order and the expiry check was untouched, so the failure is the revoked case.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:55:24.800735487Z",
+          "seal": {
+            "by": "server",
+            "mac": "a01922dace1fa1dce3745b541501273527935908f3600c419e80b88e1a3aa43d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test builds a really revoked key, runs it on both routes and both filters and asserts 401 plus the exact span value; it passes, and removing the cache's revocation check turns the 401 into a 400.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5871",
+            "EVD-5872"
+          ],
+          "recorded_at": "2026-11-30T05:57:21.904751111Z",
+          "seal": {
+            "by": "server",
+            "mac": "1763e034d7802c036fbd7941b83eb3fc8371ca27428f0095f91c931a9457dc1f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:21.904751111Z",
+      "seal": {
+        "by": "server",
+        "mac": "a846aba6449d32963261485dd9b6edd469276c2acdfbefdd1acd09f275a4dbae"
+      }
+    },
+    {
+      "id": "CLM-3491",
+      "statement": "The expired-API-key case in refusals() is a case separate from the revoked one, driven through a_401_records_why_the_credential_was_refused on DELETE /mcp and GET /api/v1/whoami at both info and trace filters, asserting status 401 and okf.refusal == \"unknown\" exactly.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"an expired API key ... expected as `unknown`\"; task: cover revoked and expired separately",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5873",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1183, 1218-1238",
+          "summary": "refusals() adds a separate (Unknown, bearer(&expired_key)) case. dead_api_keys() creates the expired key with expires_at = now-1min and created_at = now-2h (separate from the revoked key, which has no expiry and is revoked). The same a_401 loop (both filters, both routes) asserts 401 and exact okf.refusal.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1200,
+                "end": 1240
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:55:24.989418967Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3fe686f999dcd728d0b353db302cf097098bae23bf2a0c1273057c752a35d23"
+          }
+        },
+        {
+          "id": "EVD-5874",
+          "kind": "log",
+          "locator": "mut-cache-expired.log:57-66 (i1223-logs)",
+          "summary": "With only the expiry checks removed, a_401_records fails at 'info DELETE /mcp' left 400 right 401 (the revoked key is still revoked, so the failing case is the expired key). Shows the expired case is sensitive on its own, apart from revoked.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:55:25.178929551Z",
+          "seal": {
+            "by": "server",
+            "mac": "e26e7471ed7d49a24758babd218d7e5725f7ac8814cd88a3f01b82847b2041d8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The expired key is a distinct case (expires_at in the past, never revoked); removing only the expiry checks breaks the 401 assertion, so this case is covered separately from revoked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5873",
+            "EVD-5874"
+          ],
+          "recorded_at": "2026-11-30T05:57:22.079561695Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2dd6e98cf2360f82aee2176f05dc377f425b692c364656443e10f78cdb3f1c3"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:22.079561695Z",
+      "seal": {
+        "by": "server",
+        "mac": "c0335ccfd3f977f74883414939a13bd66b81ad1ff47ca64ba8794b26ad6bcec8"
+      }
+    },
+    {
+      "id": "CLM-3492",
+      "statement": "a_session_whose_user_is_gone_is_unknown asserts, at both info and trace filters, that GET /api/v1/session for a console session whose user row was removed answers 401 with no Set-Cookie header and records okf.refusal == \"unknown\" on the request span.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"answers a bare 401 on GET /api/v1/session with no Set-Cookie, records okf.refusal=unknown at both filters\"",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5875",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1335-1395",
+          "summary": "Test starts a console session, deletes the user row (session_replication_role=replica), then for each of FILTERS (info, trace) GETs /api/v1/session with the cookie; asserts status == UNAUTHORIZED, no header line starts with set-cookie, and okf.refusal == Some(\"unknown\") on span 'GET /api/v1/session'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1335,
+                "end": 1395
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:55:25.364137727Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bb0fbd2161569f75d68cbaa5c3b1fb2a17bb8e4ad583715e140b423613cd6c5"
+          }
+        },
+        {
+          "id": "EVD-5876",
+          "kind": "log",
+          "locator": "gate-test.log:1163 and :5247; narrow1.log:8 (i1223-logs)",
+          "summary": "a_session_whose_user_is_gone_is_unknown PASS in both store modes (gate-test.log) and in the narrow telemetry run (narrow1.log: 20 passed).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:55:25.543774808Z",
+          "seal": {
+            "by": "server",
+            "mac": "2678605135350a82ec503bc7afeb39accfbdc7171c82e1cc4aa7f5891c299a88"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The assertions on status, Set-Cookie and exact okf.refusal at both filters are in the test body, and the test passes in the gate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5875",
+            "EVD-5876"
+          ],
+          "recorded_at": "2026-11-30T05:57:22.254151708Z",
+          "seal": {
+            "by": "server",
+            "mac": "65a65a214d6c5e51949ffd84f29e77fae9ba6fdcfb8cd160c33667f8d13aff2d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:22.254151708Z",
+      "seal": {
+        "by": "server",
+        "mac": "775b36f57aedab69e52b990fc6ece6202a5e2e52429b9089a986143edbae8ad7"
+      }
+    },
+    {
+      "id": "CLM-3493",
+      "statement": "a_session_whose_user_is_gone_is_unknown asserts that the session row is still stored after the user row is removed, so the gone-user arm (not the no-live-session arm) produced the refusal.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"the test checks the session row is still stored, so the 'no live session' branch did not answer instead\"",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs",
+        "src/http/console_session.rs"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5877",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1388-1394; src/http/console_session.rs:495-517",
+          "summary": "Inside each filter iteration the test counts user_sessions rows for the deleted user's id and asserts == 1 ('the session must still be stored'). In require_principal the live-session lookup (user_sessions::touch) returns Some for a stored, unexpired row, so reaching the gone-user arm (line 517) is the only way a 401 results; the no-live-session arm (line 504) needs touch to return None. Caveat: the count would also be 1 for an idle-expired row, but the test starts the session fresh so idle expiry is not in play.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1388,
+                "end": 1394
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:55:25.727736918Z",
+          "seal": {
+            "by": "server",
+            "mac": "323c3a02d8072b8fdf9127988d6c7207b9d16ad82e4e70eb66d274d1ddb2741a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The session-row count assertion exists and, with a fresh session, a stored row means the live-session lookup succeeds, so only the gone-user arm can have refused.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5877"
+          ],
+          "recorded_at": "2026-11-30T05:57:22.429176123Z",
+          "seal": {
+            "by": "server",
+            "mac": "86bdfcb917a5930578cdd8cc1e1bd2fc3a77619a6646499585510b8ede6f27a1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:22.429176123Z",
+      "seal": {
+        "by": "server",
+        "mac": "47c06b4505fe0a6c5da238ba697d375193bb67e53f9205ae780f6dfad41273c1"
+      }
+    },
+    {
+      "id": "CLM-3494",
+      "statement": "The new tests check that no secret reaches the exported spans: a_refused_credential_never_reaches_a_span_a_log_or_a_body hides the revoked and expired keys' tokens, hashes and ids at both filters, and the gone-user test asserts the session id and CSRF token are absent from the exported spans at both filters.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"(which now also hides the two keys' ids)\" and \"exports neither the session id nor the CSRF token\"; task: span carries no secret",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5878",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1439-1475, 1186-1190, 1384-1387",
+          "summary": "Leak test: refusals() returns grants + revoked_key_id + expired_key_id; for both FILTERS and every case it records DELETE /mcp with an Observer at trace level and asserts the exported text, stderr, body and response headers contain none of the hidden values (SENTINEL, ids, the bearer token, its hash hex). Gone-user test asserts dump(&observed) (the exported spans) contains neither session.id nor session.csrf at both filters. Limits: the gone-user check covers spans only (not logs/stderr), and the key leak test uses DELETE /mcp only, not whoami.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1439,
+                "end": 1475
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:55:25.919303391Z",
+          "seal": {
+            "by": "server",
+            "mac": "8878be7cb740454f903262addefde96ef34e95d9ff42829de4537212035874c5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both tests assert absence of the relevant secrets at both filters. Scope limits (gone-user check covers spans only; key leak test uses DELETE /mcp) are noted but the claim as stated is what the tests assert.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5878"
+          ],
+          "recorded_at": "2026-11-30T05:57:22.605577419Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f340de50e84cdd7181811f74af417c6b213de8516574dc809e264700d100942"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:22.605577419Z",
+      "seal": {
+        "by": "server",
+        "mac": "0ba581b4b00ade83b56d362f045abe1e3481a4b33d40c949947905a10c071910"
+      }
+    },
+    {
+      "id": "CLM-3495",
+      "statement": "The change is tests only: relative to base 8b854a7e the diff touches only changelog/20261130T053537Z-issue-1223-refusal-gone-user-revoked-key-tests.md and src/http/telemetry_tests.rs (plus claims.json in the final commit), and src/cache, src/http/console_session.rs and src/auth.rs are unchanged.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"Tests only; no production code changes\"; \"`git diff origin/main -- src/cache src/http/console_session.rs src/auth.rs` is empty\"",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/cache",
+        "src/http/console_session.rs",
+        "src/auth.rs"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5879",
+          "kind": "demonstration",
+          "locator": "git diff --name-only 8b854a7e HEAD; git diff 8b854a7e -- src/cache src/http/console_session.rs src/auth.rs | wc -c",
+          "summary": "Name-only diff lists exactly changelog/20261130T053537Z-issue-1223-refusal-gone-user-revoked-key-tests.md and src/http/telemetry_tests.rs; the three-path diff is 0 bytes. claims.json is not yet changed (added in the later commit).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:55:26.099665816Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb7a341b72782328b6eee9f2048792e72d19d3ae18885b0e2731d925af7ee8db"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The name-only diff has the two files and the three-path diff is empty; claims.json is added later as the task states.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5879"
+          ],
+          "recorded_at": "2026-11-30T05:57:22.781212585Z",
+          "seal": {
+            "by": "server",
+            "mac": "afcf3154c1150b5403b8180187b8c1bd217708431f162957ff77e3ed631859e7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:22.781212585Z",
+      "seal": {
+        "by": "server",
+        "mac": "dcbb6c8a8c6e3ef10cd31ba934d44503e013b480894b08023e81b98df2e13af1"
+      }
+    },
+    {
+      "id": "CLM-3496",
+      "statement": "The PR body's file inventory (telemetry_tests.rs, the changelog entry, claims.json) matches the final diff of 3 files: changelog entry, claims.json, src/http/telemetry_tests.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body \"Changes\" list; task note on file counts",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "changelog/20261130T053537Z-issue-1223-refusal-gone-user-revoked-key-tests.md"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5881",
+          "kind": "inspection",
+          "locator": "git diff --name-only 8b854a7e HEAD; pr-1223-body.md Changes list",
+          "summary": "Body Changes list names src/http/telemetry_tests.rs, the changelog entry (exact filename matches the diff) and claims.json (to be committed last). Together with the 2 files at HEAD, that is the 3-file final diff the task defines. claims.json is not yet in the range, so this holds only once the ledger commit lands. The body states no numeric file count.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:56:10.035886047Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1a6967c5c42328e6054ed18b4f76e245a037ef7b7a8f3a27647c3c34f3ed8a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The body lists exactly the three files of the final diff and states no count. Re-check after the ledger commit that the range holds exactly these 3.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5881"
+          ],
+          "recorded_at": "2026-11-30T05:57:22.957550861Z",
+          "seal": {
+            "by": "server",
+            "mac": "8eb6e007303c51c61118f359b4b0cacda5c247042d56da566e9011c4338c99fe"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:22.957550861Z",
+      "seal": {
+        "by": "server",
+        "mac": "324073d12522b82ffa7c86e16770c02723011925e1cc958f799a364ac44d35ce"
+      }
+    },
+    {
+      "id": "CLM-3497",
+      "statement": "The changelog entry makes no claim that CI runs anything and each of its statements about the tests matches telemetry_tests.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Task requirement: the changelog must not claim CI runs anything",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "changelog/20261130T053537Z-issue-1223-refusal-gone-user-revoked-key-tests.md"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5882",
+          "kind": "inspection",
+          "locator": "changelog/20261130T053537Z-issue-1223-refusal-gone-user-revoked-key-tests.md:1-28; grep -niE '\\bCI\\b|continuous|pipeline|github actions'",
+          "summary": "The grep for CI/continuous/pipeline/github actions returns nothing. Statements checked against the test file: revoked and expired cases in refusals(), the three tests, 'sets no cookie', both filters, session id and CSRF not exported, session row still stored, foreign-key triggers off for one transaction. 'Nothing outside tests' matches the diff. Last note ('see the PR description') refers to the body's mutation table, which exists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T053537Z-issue-1223-refusal-gone-user-revoked-key-tests.md",
+              "lines": {
+                "start": 1,
+                "end": 28
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:56:10.228991146Z",
+          "seal": {
+            "by": "server",
+            "mac": "7907d60d9306028808c4e16030018d344b8f20bfdbdba6935d901b926437577a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No CI mention (zero grep hits) and each stated test behavior matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5882"
+          ],
+          "recorded_at": "2026-11-30T05:57:23.132133665Z",
+          "seal": {
+            "by": "server",
+            "mac": "52af573a426df450d6978ec6f8b06538cf1fa6b40c638c0e3d1216e49e03804e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:23.132133665Z",
+      "seal": {
+        "by": "server",
+        "mac": "7120d6c34d0251b5724ebadbe99148896eb04a892c3e8f0c7168fe24c46bdb98"
+      }
+    },
+    {
+      "id": "CLM-3498",
+      "statement": "The credential cache's load answers only None (\"not live\") for a revoked or expired API key, so both share the require_principal branch that records AuthFailure::Unknown.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"the credential cache's `load` answers only 'not live' for either, so they share one branch of `require_principal`\"",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/cache/credentials.rs",
+        "src/auth.rs"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5883",
+          "kind": "analysis",
+          "locator": "src/cache/credentials.rs:350-372, 410-418; src/auth.rs:1019",
+          "summary": "load() filters on kind, revoked_at.is_none() and unexpired(expires_at, now) and returns Option<..>, so revoked and expired both yield None; assemble() also returns Ok(None) for a cached credential that expired. KeyVerifier::verify maps None to Err(AuthFailure::Unknown) (auth.rs:1019). require_principal then calls refuse(.., failure) (console_session.rs:482), which records the reason. The cache has no way to name a different reason.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/credentials.rs",
+              "lines": {
+                "start": 350,
+                "end": 372
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:56:10.458372968Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd9c03c874d6edfb7f8dfe1bfc711c1b0bb921d46fccb185270c931d998ec950"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The cache code returns only Option for both cases and the verifier maps None to Unknown.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5883"
+          ],
+          "recorded_at": "2026-11-30T05:57:23.307664140Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef9c1a51026f66531dcf0e0fc2d3babf18a9fe2e5368516b9ff939f64ba4633a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:23.307664140Z",
+      "seal": {
+        "by": "server",
+        "mac": "18e5dc3d8016b70be1b1d96d08daa35cef707decbddcd13675cb1046f4315e3b"
+      }
+    },
+    {
+      "id": "CLM-3499",
+      "statement": "The issue's line numbers are stale: unauthorized_clearing no longer exists, and the gone-user arm is `Ok(None) => return refuse(.., AuthFailure::Unknown)` after session_principal.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`unauthorized_clearing` is gone (#1212), and the gone-user arm is now `Ok(None) => return refuse(.., AuthFailure::Unknown)` after `session_principal`\"",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/console_session.rs"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5884",
+          "kind": "inspection",
+          "locator": "git grep -n unauthorized_clearing -- src (0 hits); src/http/console_session.rs:517",
+          "summary": "Zero hits for unauthorized_clearing in src. Line 517 is `Ok(None) => return refuse(&app, request.extensions(), AuthFailure::Unknown),` directly after `match session_principal(&app, &row.user_id).await`.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "unauthorized_clearing",
+              "scope": [
+                "src"
+              ],
+              "hits": 0,
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:56:10.660943029Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc500a9a063f767f0df02d788b25fe55183c84132d2793ea96132691e09e757c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search for the old name and the cited arm exists at line 517.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5884"
+          ],
+          "recorded_at": "2026-11-30T05:57:23.483376765Z",
+          "seal": {
+            "by": "server",
+            "mac": "d33f27b47d12f7a09800c217bc400affad51ff2627bd1a7c938320b7234c588b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:23.483376765Z",
+      "seal": {
+        "by": "server",
+        "mac": "143790c0d7559ef9c616aaaf72039916a60718fa6d460f1734aa8460737f884f"
+      }
+    },
+    {
+      "id": "CLM-3500",
+      "statement": "Deleting a user deletes its sessions (user_sessions.user_id is ON DELETE CASCADE), which is why the gone-user test removes the user row with foreign-key triggers off.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"because deleting a user deletes its sessions\"",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "migrations/accounts/0010_user_login.sql"
+      ],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5885",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0010_user_login.sql:47-49",
+          "summary": "user_sessions.user_id is `text NOT NULL REFERENCES users (id) ON DELETE CASCADE`; test comment at telemetry_tests.rs:1332 says the same and the test uses SET LOCAL session_replication_role = replica.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0010_user_login.sql",
+              "lines": {
+                "start": 47,
+                "end": 49
+              },
+              "commit": "99262bdc38eb6d3b197f1df75797fcdfff7468a9"
+            }
+          },
+          "recorded_at": "2026-11-30T05:56:10.850601431Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ff98427b644e93a1b6cb83481585f4db05ed5dc47260dd8b74e48326254bd11"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The migration declares ON DELETE CASCADE.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5885"
+          ],
+          "recorded_at": "2026-11-30T05:57:23.659310271Z",
+          "seal": {
+            "by": "server",
+            "mac": "c723d3c34a52a6b5f9fbc3f98f5b3a0fb9f9f4ec0f83030cdab0afb37d48af5b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:23.659310271Z",
+      "seal": {
+        "by": "server",
+        "mac": "894829fa7285ff41dacff6869a22757f3f1ca564ab6d7ead905ed966d6cb50e3"
+      }
+    },
+    {
+      "id": "CLM-3501",
+      "statement": "Mutation gone-wrong: making the console_session.rs gone-user arm record `revoked` makes a_session_whose_user_is_gone_is_unknown fail with revoked vs unknown.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body mutation table row 1",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223",
+        "mutation"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5886",
+          "kind": "log",
+          "locator": "i1223-logs/mut-gone-wrong.log:9,32-35",
+          "summary": "a_session_whose_user_is_gone_is_unknown FAILED; panic at telemetry_tests.rs:1378 (the okf.refusal assert_eq) 'info' left Some(\"revoked\") right Some(\"unknown\"); 19 passed 1 failed. Matches the body row. The mutation itself is not in the repo (reverted), so the applied edit is known only from the log's behaviour.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:56:11.033298407Z",
+          "seal": {
+            "by": "server",
+            "mac": "a019c4f0209d8006c3d4ed682f170d13ce06d62e98dcc98a1124db8cbcbcea2f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log shows the named test failing with revoked vs unknown, as the body says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5886"
+          ],
+          "recorded_at": "2026-11-30T05:57:23.835557118Z",
+          "seal": {
+            "by": "server",
+            "mac": "43286ff63e6e127aa3a527c26f47d97bab41d9e14ab2f459140fbe514e675fd3"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:23.835557118Z",
+      "seal": {
+        "by": "server",
+        "mac": "fb5aba400660e43b8a5d0ce3ca3484d38baaac897b43e5d69dae5096fef6b766"
+      }
+    },
+    {
+      "id": "CLM-3502",
+      "statement": "Mutation gone-none: making the gone-user arm record nothing makes a_session_whose_user_is_gone_is_unknown fail with none vs unknown.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body mutation table row 2",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223",
+        "mutation"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5887",
+          "kind": "log",
+          "locator": "i1223-logs/mut-gone-none.log:11,32-35",
+          "summary": "a_session_whose_user_is_gone_is_unknown FAILED at telemetry_tests.rs:1378, 'info' left None right Some(\"unknown\"); 19 passed 1 failed. Matches the body row.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:56:11.217372596Z",
+          "seal": {
+            "by": "server",
+            "mac": "85ef26998e2482a6db844262a7fffcb2d3b8bcc55e761f42023e45f19b0c53b5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log shows the named test failing with none vs unknown.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5887"
+          ],
+          "recorded_at": "2026-11-30T05:57:24.012945827Z",
+          "seal": {
+            "by": "server",
+            "mac": "28f2f172863fffccf79a6fabdabcec180ee9d217be7e154fbb6b04c8369e6eb0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:24.012945827Z",
+      "seal": {
+        "by": "server",
+        "mac": "4fce51a3b60bbdc6caefe9ae5abd272162876a06704254451dcb21e582b8a35d"
+      }
+    },
+    {
+      "id": "CLM-3503",
+      "statement": "Mutation key-wrong: making KeyVerifier answer `revoked` for a long (real-format) key makes a_401_records_why_the_credential_was_refused fail on the revoked-key case.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body mutation table row 3",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223",
+        "mutation"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5888",
+          "kind": "log",
+          "locator": "i1223-logs/mut-key-wrong.log:18,32-35",
+          "summary": "a_401_records_why_the_credential_was_refused FAILED at :1268 'info DELETE /mcp Some(\"Bearer okf_Dzgn...\")' left Some(\"revoked\") right Some(\"unknown\"); only that test failed. The token is the first real-format key in the cases order, which is the revoked key, but the log does not name which key it is (the first-failing-case order is an inference); had it been expired the same test would still fail. Nuance: the path is DELETE /mcp (require_key), not the whoami route.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:56:11.400513393Z",
+          "seal": {
+            "by": "server",
+            "mac": "7109e2cceba9f5c6755c147b8d039cae04e48e1b8b4edafe40c6a68d0bba84f2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test named fails with revoked vs unknown for a real-format key; that it is the revoked-key case is inferred from case order, since the log prints only a truncated token.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5888"
+          ],
+          "recorded_at": "2026-11-30T05:57:24.188268631Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e8acd7558d74b4e8b31b501ada90a8fdfc43e70cf0931fd10215a7ad6f06256"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:24.188268631Z",
+      "seal": {
+        "by": "server",
+        "mac": "1498bc6eabf8294b27f2b5b631df78c06bf0a858bca2ca158116e88e4d2f3aa0"
+      }
+    },
+    {
+      "id": "CLM-3504",
+      "statement": "Mutation key-none: making require_principal record nothing for a refused long bearer makes a_401_records_why_the_credential_was_refused fail with none vs unknown.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body mutation table row 4",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223",
+        "mutation"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5889",
+          "kind": "log",
+          "locator": "i1223-logs/mut-key-none.log:19,32-35",
+          "summary": "a_401_records_why_the_credential_was_refused FAILED at :1268 'info GET /api/v1/whoami Some(\"Bearer okf_GNwV...\")' left None right Some(\"unknown\"); 19 passed 1 failed. Matches the body row (whoami is the require_principal route).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:56:11.581962106Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0534d7891b6e58527f90e4c33b2cd5f8615ed1f78a47453b563f3e2bf08d844"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log shows the named test failing with none vs unknown on a real-format bearer.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5889"
+          ],
+          "recorded_at": "2026-11-30T05:57:24.363723496Z",
+          "seal": {
+            "by": "server",
+            "mac": "d539c1fe19422fedfa9a489672f43f5f6a59043541fc90297a30495fac838592"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:24.363723496Z",
+      "seal": {
+        "by": "server",
+        "mac": "68e8d95f036dc33b1122dad242bc1124e7aca3abae301ef466267da06d6c84d3"
+      }
+    },
+    {
+      "id": "CLM-3505",
+      "statement": "Mutation cache-revoked: making the cache load stop checking revoked_at makes the revoked-key case answer non-401 and two tests fail.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body mutation table row 5",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223",
+        "mutation"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5890",
+          "kind": "log",
+          "locator": "i1223-logs/mut-cache-revoked.log:15,18,32-35,40",
+          "summary": "a_401_records... and a_refused_credential_never_reaches... FAILED (18 passed 2 failed). a_401 panics at :1263 'info DELETE /mcp' left 400 right 401 (status is not 401). Matches the body row.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:56:11.765684714Z",
+          "seal": {
+            "by": "server",
+            "mac": "3923768020a1e04e1fea6c3ecbc193245f5a0a4eef3df3db4089920eddcbcb81"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log shows 400 vs 401 and two failing tests, as the body says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5890"
+          ],
+          "recorded_at": "2026-11-30T05:57:24.538301020Z",
+          "seal": {
+            "by": "server",
+            "mac": "b175fd74d08d384a63eb2fe4fe1a6b75f9d37a8d47392fb043f47060ffc7ff95"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:24.538301020Z",
+      "seal": {
+        "by": "server",
+        "mac": "1febaa1d4caad246217532fe5d9252fa55decd6d2eb56ebb30d16b50cdcc8e59"
+      }
+    },
+    {
+      "id": "CLM-3506",
+      "statement": "Mutation cache-expired: making the cache load and assemble stop checking expiry makes the expired-key case answer non-401 and two tests fail.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body mutation table row 6",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223",
+        "mutation"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5891",
+          "kind": "log",
+          "locator": "i1223-logs/mut-cache-expired.log:37,45,57-66",
+          "summary": "The same two tests FAILED (18 passed 2 failed); a_401 panics at :1263 'info DELETE /mcp' left 400 right 401. Matches the body row.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:56:11.949950073Z",
+          "seal": {
+            "by": "server",
+            "mac": "6749387b0578f1652f9085d08fe06eb3b6b92fd872e70cb9dbc29b5646338372"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log shows 400 vs 401 and two failing tests, as the body says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5891"
+          ],
+          "recorded_at": "2026-11-30T05:57:24.713300853Z",
+          "seal": {
+            "by": "server",
+            "mac": "a987c86028484420448eed8c5027c45ecde2ecf31179ba0a79ece49fdb243fe2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:24.713300853Z",
+      "seal": {
+        "by": "server",
+        "mac": "6d1f8f817984ca0adf2a284cee17e03054d159ebe86d41452c7f00d16a912285"
+      }
+    },
+    {
+      "id": "CLM-3507",
+      "statement": "Mutation cache-gone: making the cache session_principal return an error for a gone user (no reason recorded) makes a_session_whose_user_is_gone_is_unknown fail with none vs unknown.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body mutation table row 7",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1223",
+        "mutation"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5892",
+          "kind": "log",
+          "locator": "i1223-logs/mut-cache-gone.log:9,32-35",
+          "summary": "a_session_whose_user_is_gone_is_unknown FAILED at :1378 'info' left None right Some(\"unknown\"); 19 passed 1 failed. The status assertion at :1374 passed before it (panic is on the later line), so the mutated cache gave a 401 without a reason. Matches the body row.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:56:12.161243564Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c3907f76f604d25faedb712b6492192a7ea9eac3f1c574949894a72b407015d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log shows none vs unknown for the gone-user test, as the body says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5892"
+          ],
+          "recorded_at": "2026-11-30T05:57:24.888776249Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed33a174ea681d6981796f9c9e20d8b12a569f9c06101245c4dff02d68072efa"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:24.888776249Z",
+      "seal": {
+        "by": "server",
+        "mac": "fab4f97180d96df149781fff486e7c5b6113198f8e003123e1d04b3732d9a7c7"
+      }
+    },
+    {
+      "id": "CLM-3508",
+      "statement": "Each mutation was reverted: git diff 8b854a7e -- src/cache src/http/console_session.rs src/auth.rs is empty at the head commit.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"each applied, the telemetry tests run, then reverted; `git diff origin/main -- src/cache src/http/console_session.rs src/auth.rs` is empty\"",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "src/cache",
+        "src/http/console_session.rs",
+        "src/auth.rs"
+      ],
+      "tags": [
+        "from-issue:1223",
+        "mutation"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5880",
+          "kind": "demonstration",
+          "locator": "git diff 8b854a7e -- src/cache src/http/console_session.rs src/auth.rs | wc -c  (scratch clone at 99262bdc)",
+          "summary": "Output 0: no residual difference in the three mutated locations. The mutation logs' line numbers (telemetry_tests.rs:1263, 1268, 1378, 1468) land on the matching assertions at head, so they ran against this test file.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:55:26.281873688Z",
+          "seal": {
+            "by": "server",
+            "mac": "12352e0368599aabd447432ac68a8b1618c28e86f2bd959ce703c32334a71592"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The three-path diff is empty at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5880"
+          ],
+          "recorded_at": "2026-11-30T05:57:25.063717322Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3420639039dfc04be5400676d43de74d9ddd19b35c5e530f6fc515e0620fec6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:25.063717322Z",
+      "seal": {
+        "by": "server",
+        "mac": "ba9261fe06906fb10e1520f79945e432750c1f9026f19c732274b4be6c0e8a2d"
+      }
+    },
+    {
+      "id": "CLM-3509",
+      "statement": "Through tools/agentic/gate.sh, fmt, lint, dylint (with okf_mcp compiled) and mcpjam exit 0, and test ran 4040 tests with 4040 passed and 20 skipped, with 1 flaky test (tls::verify_full_connects_encrypted_to_a_server_its_ca_signed) that failed its first try with a Docker 500 and passed on retry.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation section",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1223",
+        "validation"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5893",
+          "kind": "log",
+          "locator": "i1223-logs/gates.txt; gate-test.log:150,4192,7888,7935,8299; gate-dylint.log:418; gate-test.log:~7902-7910",
+          "summary": "gates.txt: fmt, lint, dylint, test, mcpjam all exit 0. gate-test.log runs both store modes: first Summary 4040 passed, 20 skipped (4192); second '4040 passed (1 flaky), 20 skipped' (8299), TRY 1 FAIL then TRY 2 PASS for tls::verify_full_connects_encrypted_to_a_server_its_ca_signed (7888/7935); the Docker 500 'failed to set up container networking' is in the same region. gate-dylint.log:418 shows okf_mcp compiled. The logs record no commit hash; they were produced in the worktree whose HEAD is 99262bdc.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:56:12.349791013Z",
+          "seal": {
+            "by": "server",
+            "mac": "da07e127b2dadecf44d204285822d4ec8f1c182ae6c12c36175f5c7f0df02c37"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The logs show every stated gate exit and the test counts. The 4040/20 skipped and 1 flaky appear per store mode (the body gives one set of numbers; both modes ran).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5893"
+          ],
+          "recorded_at": "2026-11-30T05:57:25.238218026Z",
+          "seal": {
+            "by": "server",
+            "mac": "0626a3de3a7124c6907e1ce810e3654efb669fb3a6a370bc2649f4de81585502"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:57:25.238218026Z",
+      "seal": {
+        "by": "server",
+        "mac": "6072d138f6fe982a311684790e0c6563783e7f5b0504cddc20061055ea5e3629"
+      }
+    },
+    {
+      "id": "CLM-3510",
+      "statement": "The flaky tls test passed on 3 plain narrow re-runs and has no open issue.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body: \"it passed on 3 plain narrow re-runs. It has no open issue.\"",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1223",
+        "validation"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Wording was wrong: the flaky TLS test's Docker failure is already tracked by open issue #1275; replaced by the next claim.",
+        "retired_at": "2026-11-30T05:59:48.772948648Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5894",
+          "kind": "analysis",
+          "locator": "i1223-logs/ (narrow1.log is the only narrow log, and it runs the telemetry tests)",
+          "summary": "No log of any re-run of the tls test exists in the logs directory (gate-test.log shows only the retry inside the gate), and an issue-tracker check was not available. The 3 re-runs and 'no open issue' cannot be verified from the evidence supplied.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T05:56:12.537596791Z",
+          "seal": {
+            "by": "server",
+            "mac": "68ade942e2938439c8d2a8910bdc04ec185f995a3c9acc00830514cdc0063158"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "No log of the 3 narrow re-runs of the tls test was supplied, and the issue tracker was not checked for an open issue. Fix: save the three narrow re-run logs of tls::verify_full_connects_encrypted_to_a_server_its_ca_signed next to the gate logs and run `gh issue list --search tls::verify_full_connects` to confirm none is open, or drop the sentence from the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5894"
+          ],
+          "recorded_at": "2026-11-30T05:57:25.413265230Z",
+          "seal": {
+            "by": "server",
+            "mac": "e65f38da5b80c8777eca97ba96df65cfe9136804e8a6ed1dfe58814b0ad84168"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:54:47.721229658Z",
+      "updated_at": "2026-11-30T05:59:48.772948648Z",
+      "seal": {
+        "by": "server",
+        "mac": "9bc9e509d91ea29b43b8978a88e7cbcf5ecaf3cce9f4b826dadc486a214085cc"
+      }
+    },
+    {
+      "id": "CLM-3511",
+      "statement": "The one flaky line in this head's full test run, tls::verify_full_connects_encrypted_to_a_server_its_ca_signed, failed its first try with a Docker container-networking error, passed on retry and on 3 plain narrow re-runs, and is already tracked by open issue #1275.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "PR body Validation section, issue #1223",
+      "derived_from": [
+        "CLM-3489"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1223"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5899",
+          "kind": "log",
+          "locator": "target/i1223-logs/gate-test.log:7888-7908,7935; target/i1223-logs/tls-rerun-{1,2,3}.log; gh issue view 1275",
+          "summary": "gate-test.log shows TRY 1 FAIL then TRY 2 PASS for the test, the panic being a Docker 500 'failed to set up container networking'. The three re-run logs each end 'test result: ok. 1 passed'. Issue #1275 is OPEN and titled 'Tests: Postgres container start still fails 4/4 under gate load (failed programming external connectivity)'.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:59:52.506636398Z",
+          "seal": {
+            "by": "server",
+            "mac": "09ad19725f43eab060727220ddf11d977fec41110c6fe0226b1f4ec8d3ca417c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I checked the gate log, the three saved re-run logs and the issue's state directly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5899"
+          ],
+          "recorded_at": "2026-11-30T05:59:59.308458506Z",
+          "seal": {
+            "by": "server",
+            "mac": "82f373bdad383d848e1b617613b7a7876f5e6ef50176706ffad2154db953c789"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:59:48.964801532Z",
+      "updated_at": "2026-11-30T05:59:59.308458506Z",
+      "seal": {
+        "by": "server",
+        "mac": "44105c32c0b38639a4979d21706cabb9a2341691d64779147f047abef412d4ac"
       }
     }
   ]

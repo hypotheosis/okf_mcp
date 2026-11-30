@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3397,
+  "next_claim_seq": 3414,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "00576a4bc4266585c54e56c7764ef30e7fef6ed8643b475e6727d33afdf3ae63"
+    "mac": "28f21196fd4896544e9c3486d6cab2ea64580b35ea6f1ee97558b55a25190f5c"
   },
-  "next_evidence_seq": 5759,
+  "next_evidence_seq": 5787,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "cb4a26ee1dc59e5a249a77e2a1d1d1e045191c793f8ca9413b3369ab7b7d9d10"
+    "mac": "1a34f9a9149a9ca3c6ea6d2e3d7cb3a50fb2463533d439fd5683979678d0ab86"
   },
   "claims": [
     {
@@ -229001,7 +229001,9 @@
         "from-issue:1183"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "removed by #1212",
+        "retired_at": "2026-11-30T02:45:32.930098394Z"
       },
       "evidence": [
         {
@@ -229025,6 +229027,28 @@
             "by": "server",
             "mac": "93f7d59e7864d4394fe22fe962a1cb181a0ed1a434cc424b6ff0912f68718663"
           }
+        },
+        {
+          "id": "EVD-5779",
+          "kind": "inspection",
+          "locator": "src/http/console_session.rs:492-519 at 4c575950",
+          "summary": "The Ok(None) arms now return refuse(...Unknown) with no clear_cookie; unauthorized_clearing is deleted. The claim's described behavior no longer exists (intended change of #1212).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 492,
+                "end": 519
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:56.577086986Z",
+          "seal": {
+            "by": "server",
+            "mac": "14d89138a22b9979d07884baf513939bc2e600ebf4d8c8a7006d4b9f7d761057"
+          }
         }
       ],
       "verdicts": [
@@ -229040,13 +229064,26 @@
             "by": "server",
             "mac": "41a7b5adb1db363fbc135c3dc8509ac6621f3448616a5d77ce04e706d802c27a"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "This diff deliberately removes the behavior the claim records (issue #1212), so the claim is superseded, not a regression. Fix: retire CLM-2581 with retire_claim, giving issue #1212 as the reason, in the PR's ledger commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5779"
+          ],
+          "recorded_at": "2026-11-30T02:44:03.486351031Z",
+          "seal": {
+            "by": "server",
+            "mac": "7811de2e0e93f86bb9481f2bc2e5549ef7e381b761563180ec2aef72a594e4aa"
+          }
         }
       ],
       "created_at": "2026-11-28T12:22:10.033818199Z",
-      "updated_at": "2026-11-28T12:22:57.461059757Z",
+      "updated_at": "2026-11-30T02:45:32.930098394Z",
       "seal": {
         "by": "server",
-        "mac": "5d694fbe1efb80a4eef7f786be2692fe65e5da15b5ae58ad09534872e563e559"
+        "mac": "7748bfd1d4a74cec1c043576b25646b368687841bb4e12997f91c1d5280c4cc6"
       }
     },
     {
@@ -237540,6 +237577,28 @@
             "by": "server",
             "mac": "f5e6e88917f658e3687d07e2cb52fc1b598e7564d962ead41940d6d558bcde98"
           }
+        },
+        {
+          "id": "EVD-5780",
+          "kind": "inspection",
+          "locator": "src/http/console_session.rs:492-519 at 4c575950",
+          "summary": "Re-audit on head: both the no-live-session and user-gone arms still call refuse(&app, request.extensions(), AuthFailure::Unknown), so they are still recorded as unknown. Only the cookie clear was dropped.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 492,
+                "end": 519
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:56.768151290Z",
+          "seal": {
+            "by": "server",
+            "mac": "5652e5847247165c5be33a11125499747c2e60f3df0b273dd018339cab17082a"
+          }
         }
       ],
       "verdicts": [
@@ -237555,13 +237614,26 @@
             "by": "server",
             "mac": "a98e6a2e314715c8f9d37158cb71b76f8633eae02bce793b125164771cf56853"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: the refusal reason is still Unknown for both dead-session arms.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5780"
+          ],
+          "recorded_at": "2026-11-30T02:44:03.674594394Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c6501c68365e4414d0d6887f521197d5805e000153a696c492ef0f7149deffd"
+          }
         }
       ],
       "created_at": "2026-11-28T17:21:12.868096941Z",
-      "updated_at": "2026-11-28T17:21:57.543896225Z",
+      "updated_at": "2026-11-30T02:44:03.674594394Z",
       "seal": {
         "by": "server",
-        "mac": "c75c44e57815a47ce25a64228a275a80e8d020f75d242589b1ce24480f7db7f2"
+        "mac": "5544c575e0d7ff038c73c58d8424dae9847e48e34f9df61a0848a41f57ca11a6"
       }
     },
     {
@@ -291544,6 +291616,1368 @@
       "seal": {
         "by": "server",
         "mac": "4ac8d9fe57b6056f1345c7cfd8f894f41255ce4ebfff0e895e2a5a1a6f1cbe18"
+      }
+    },
+    {
+      "id": "CLM-3397",
+      "statement": "Issue #1212 is resolved: a late 401 for an ended console session no longer clears the cookie of a newer sign-in, without weakening sign-out, with an HTTP-level race test, docs updated and a changelog entry.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1212",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/console_session.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5781",
+          "kind": "analysis",
+          "locator": "children of CLM-3397",
+          "summary": "The core fix, the race test, sign-out preservation, the dead-cookie safety claims, the docs/operations.md edit and the changelog are all supported. Two children are refuted: CLM-3406 (tools/agentic/lessons.md:72 still says the 401 clears the cookie) and CLM-3410 (PR and changelog say three edited tests; the diff edits four). CLM-3413 (mutation check) is not_enough_info.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T02:43:56.976693995Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cee0c324241f662c3c554b0c669a7fc380748a1cad6fe5d36e0a71b6062d36f"
+          }
+        },
+        {
+          "id": "EVD-5786",
+          "kind": "analysis",
+          "locator": "children of CLM-3397",
+          "summary": "At ad433777 every child is supported: the fix, race test, sign-out, dead-cookie safety, no reliance, docs, lessons.md, changelog, test count, gate and mutation claims. The earlier refuted children CLM-3406 and CLM-3410 are now supported and CLM-3413 is supported.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T02:45:42.407218549Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a4705b2be9df0c74c328ff11f751ddec0dafaf98d4bd2c39c102058cf387cf0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Behavior, test, sign-out and safety are supported, but one child doc claim is refuted (stale lessons.md:72) and a description count is wrong. Fix: update tools/agentic/lessons.md line 72 to the new behavior, and change 'Three existing tests' to 'Four' in the PR body and changelog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5781"
+          ],
+          "recorded_at": "2026-11-30T02:44:03.879764072Z",
+          "seal": {
+            "by": "server",
+            "mac": "931134ec2cb9004f888b972623e783e61146f33dc38e09b33d6a9118403bdd1b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children are supported at ad433777 (see the roll-up evidence).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5786"
+          ],
+          "recorded_at": "2026-11-30T02:45:45.764755010Z",
+          "seal": {
+            "by": "server",
+            "mac": "905046a2411348f55c4512da8c58894ed60cfe39140e8c76ef59cc3458521616"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:45:45.764755010Z",
+      "seal": {
+        "by": "server",
+        "mac": "132dd4a30680a0cebc8dca0ec645d4eb618f8a4c016a73d5ec0b2b277467a68a"
+      }
+    },
+    {
+      "id": "CLM-3398",
+      "statement": "require_principal answers a request whose okf_session cookie names no live session, or whose session's user is gone, with 401 and the challenge and no Set-Cookie.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1212: \"unauthorized_clearing answers a request whose session cookie no longer works with a 401 and a Set-Cookie clearing the session cookie ... remove the race\"; PR: \"require_principal answers a dead session cookie (no live session, or its user gone) with the 401 and challenge only\"",
+      "source_anchor": {
+        "path": "src/http/console_session.rs",
+        "lines": {
+          "start": 492,
+          "end": 519
+        },
+        "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+      },
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "src/http/console_session.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5759",
+          "kind": "inspection",
+          "locator": "src/http/console_session.rs:492-519",
+          "summary": "Both Ok(None) arms (touch finds no live row; session_principal finds the user gone) now return refuse(..., AuthFailure::Unknown) with no append_all(clear_cookie). The only clear_cookie callers left are identity.rs sign_out and me.rs delete_me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 492,
+                "end": 519
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:42:37.882057519Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e9e24cd585ef54d4abac16045122294c500a79f00beee20934d560b8154fe16"
+          }
+        },
+        {
+          "id": "EVD-5760",
+          "kind": "test",
+          "locator": "src/http/console_session.rs tests: an_unknown_cookie_is_a_401_that_leaves_it_alone, an_idle_or_expired_session_is_refused_and_its_cookie_left_alone, a_late_401_for_the_old_session_leaves_the_new_sign_in_alone; log target/i1212-logs/test.log (PASS lines 900-906)",
+          "summary": "Tests assert 401 plus a www-authenticate header and set_cookie(COOKIE).is_none() for unknown, idle, expired, revoked-by-access-change sessions; test.log shows the dead-cookie and late-401 tests PASS in a 4003/4003 nextest run. (User-gone arm has no dedicated assert but shares the code path.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 1352,
+                "end": 1405
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:42:38.069441716Z",
+          "seal": {
+            "by": "server",
+            "mac": "0adaf52a0ad2016777fe629899e570dc0718eaa6d2f7afcc077cf6764e75e0c0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both dead-session arms return refuse() only; tests assert is_none on the Set-Cookie for unknown, idle, expired and revoked sessions and passed in the logged run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5759",
+            "EVD-5760"
+          ],
+          "recorded_at": "2026-11-30T02:43:44.265307227Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fb13db7993648720b67b73f8a87200f994795253bb1dfff60cddfec540fffab"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:44.265307227Z",
+      "seal": {
+        "by": "server",
+        "mac": "c011adfb1329be1b97f346269e1ae55829de94c5bf171f2022480ac79a774249"
+      }
+    },
+    {
+      "id": "CLM-3399",
+      "statement": "The function unauthorized_clearing no longer exists anywhere in src/ or tests/.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR: \"`unauthorized_clearing` is removed.\"",
+      "derived_from": [
+        "CLM-3398"
+      ],
+      "artifacts": [
+        "src/http/console_session.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5761",
+          "kind": "analysis",
+          "locator": "git grep -E 'unauthorized_clearing' -- src tests",
+          "summary": "Zero hits in src/ and tests/ at head; remaining mentions are in tools/agentic/lessons.md, changelog files and docs/superpowers plans.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "unauthorized_clearing",
+              "scope": [
+                "src",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:42:38.264123007Z",
+          "seal": {
+            "by": "server",
+            "mac": "925407cdb47a122e894c6000005a1e6e3c643185447ec50d602b483a0e92db01"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search over src and tests at head; the definition is deleted in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5761"
+          ],
+          "recorded_at": "2026-11-30T02:43:44.498288401Z",
+          "seal": {
+            "by": "server",
+            "mac": "d12a13806fd8d6d15002758f5fe5f0fa5ade3576afac4365dbb17c0486fde3b6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:44.498288401Z",
+      "seal": {
+        "by": "server",
+        "mac": "71f3a8e884d238932cbb1eebdf530bbdddb3b1e658fe9f99d3d0eef1d07460d1"
+      }
+    },
+    {
+      "id": "CLM-3400",
+      "statement": "Sign-out (DELETE /api/v1/session) and account deletion still answer with a Set-Cookie that clears okf_session.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1212: \"remove the race without weakening sign-out\"; PR: \"Sign-out and account deletion still clear it.\"",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "src/http/api/identity.rs",
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5762",
+          "kind": "inspection",
+          "locator": "src/http/api/identity.rs:310; src/http/api/me.rs:1405",
+          "summary": "sign_out returns (204, clear_cookie(&app)); delete_me starts its answer from clear_cookie(&app). Neither file is in the diff, so both are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/identity.rs",
+              "lines": {
+                "start": 300,
+                "end": 311
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:42:38.449475226Z",
+          "seal": {
+            "by": "server",
+            "mac": "521ca04b97187de33cdfc0891131b263d1c2608be032ea5cebc930b930b395ed"
+          }
+        },
+        {
+          "id": "EVD-5763",
+          "kind": "test",
+          "locator": "src/http/console_session.rs:1149-1155 (sign-out test); src/http/api/me.rs:3655-3664 (account deletion test)",
+          "summary": "The sign-out test asserts DELETE /api/v1/session is 204 with Set-Cookie containing Max-Age=0 and the jar entry gone; the account-deletion test asserts 204 with a Max-Age=0 session cookie. Both unchanged by the diff and part of the 4003 passing tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 1149,
+                "end": 1156
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:42:38.636749951Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc7870f4a48510818ddb7094353037a315fadb694b2503544937c5b02db143fe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "sign_out and delete_me still return clear_cookie; unchanged tests assert Max-Age=0 on both and passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5762",
+            "EVD-5763"
+          ],
+          "recorded_at": "2026-11-30T02:43:44.710680965Z",
+          "seal": {
+            "by": "server",
+            "mac": "51982b3dba5f2e15944965d8bd951431fd244826c1d894f198b7b381cb0ebd6c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:44.710680965Z",
+      "seal": {
+        "by": "server",
+        "mac": "cbdcf4386b577a76edf6663cf68f0d5906cf39bf3e60c8baded9d5d23c2142cb"
+      }
+    },
+    {
+      "id": "CLM-3401",
+      "statement": "An HTTP-level test sends a request with the old session's cookie, delivers its answer to the jar only after a new POST /signin in the same browser, and asserts that the late answer is 401 with no Set-Cookie, the new cookie is still in the jar, and the new session reads as alice.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1212: \"add an HTTP-level (or e2e) test that holds a request with the old cookie until after a new sign-in, releases it, and asserts the new session survives\"; PR: \"a_late_401_for_the_old_session_leaves_the_new_sign_in_alone\"",
+      "source_anchor": {
+        "path": "src/http/console_session.rs",
+        "lines": {
+          "start": 1407,
+          "end": 1447
+        },
+        "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+      },
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "src/http/console_session.rs",
+        "src/http/api/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5764",
+          "kind": "inspection",
+          "locator": "src/http/console_session.rs:1407-1447",
+          "summary": "Test builds a second Browser holding the old id, does a real POST /signin on the first browser (asserts rotation, redirect), only then sends the old-cookie GET /api/v1/session, applies its headers to the first browser's jar via apply_set_cookies, and asserts late 401, no Set-Cookie, jar still holds the new id, and a follow-up GET is 200 user alice. A clear on the late answer would fail the is_none and jar asserts. The 'held' request is simulated by sending after sign-in (equivalent at HTTP level).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 1407,
+                "end": 1447
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:42:38.820002524Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e0800bea489c1ff9aca7e4ce59567a26d48bf2ff05f4716ee4d8fff0465d760"
+          }
+        },
+        {
+          "id": "EVD-5765",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1212/target/i1212-logs/test.log:906",
+          "summary": "nextest PASS for http::console_session::http_tests::a_late_401_for_the_old_session_leaves_the_new_sign_in_alone; Summary line: 4003 tests run: 4003 passed, 20 skipped. Not rerun by me.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T02:42:39.000242356Z",
+          "seal": {
+            "by": "server",
+            "mac": "65f0f2126471ebf56c3b2555fe7ba2d0a7173d04a3a2c17110584ce3bfe3d32c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test sequences old-cookie request after a real sign-in and applies the late answer to the jar, asserting the new cookie and session survive; it would fail if the 401 cleared. It passed in the logged run. The hold is modeled by send order, which is equivalent at HTTP level.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5764",
+            "EVD-5765"
+          ],
+          "recorded_at": "2026-11-30T02:43:44.937385817Z",
+          "seal": {
+            "by": "server",
+            "mac": "b317ae9b62229b189c77f56c00741676449cc98bb9930f1245597f54f4d3bb30"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:44.937385817Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1a9748c3bd0787497999beb780705e5048f28dc08c606da5415ee54595dfc5e"
+      }
+    },
+    {
+      "id": "CLM-3402",
+      "statement": "A dead session cookie (revoked session, expired or unknown id) authenticates nothing: every route that reads okf_session (/api/v1 require_principal, signed_in_user for /signin and /oauth/authorize, the /oidc flow_user) looks the session up by hash in user_sessions::touch and refuses when no live row exists.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Issue #1212: \"A dead cookie left in place must not grant access.\"; PR: \"A dead cookie authenticates nothing (the server stores only the hash of a live session's id)\"",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "src/http/console_session.rs",
+        "src/http/oidc.rs",
+        "src/oauth/authorize.rs",
+        "src/http/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5766",
+          "kind": "inspection",
+          "locator": "src/http/console_session.rs:405-416, 488-496; src/http/oidc.rs:564-583; src/oauth/authorize.rs:1416-1423; src/http/signin.rs:339-343",
+          "summary": "Every reader of the okf_session cookie goes through user_sessions::touch(id,...) and treats None as signed out: require_principal (488-496), signed_in_user (409-415, used by sign_in_page and /oauth/authorize at authorize.rs:828,1419,1624), oidc flow_user (577; requires row.user_id match). Passkey and /me handlers take the ConsoleSession extension that only require_principal inserts. The only other COOKIE read is signin.rs:573, which revokes the old id on a new sign-in. A dead cookie yields no row, so no principal. None of this is in the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 405,
+                "end": 416
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:11.498009133Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2fe2fe3aeae6a8f7d974c8c68036625c914ea620cfae052901b1e40431aa170"
+          }
+        },
+        {
+          "id": "EVD-5767",
+          "kind": "test",
+          "locator": "src/http/console_session.rs:1449-1477 a_dead_cookie_keeps_answering_401_and_opens_nothing; src/http/signin.rs:3590-3600 expired/revoked sessions on the sign-in page",
+          "summary": "Revoked-session cookie gets 401+challenge on /api/v1/session GET, DELETE and /whoami; sign-in page tests cover expired and revoked sessions (existing claim CLM-2251). /oauth/authorize and /oidc dead-cookie paths are covered by inspection only in this audit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 1449,
+                "end": 1477
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:11.688269693Z",
+          "seal": {
+            "by": "server",
+            "mac": "5734f3a2ba0181abe2733391cd8954773e38e86b49a527fff46d678ffc4159d6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I traced every okf_session read in src: all go through user_sessions::touch and refuse without a live row; no path trusts the cookie alone. /api/v1 is test-covered; /oauth/authorize and /oidc rely on the same helpers by inspection.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5766",
+            "EVD-5767"
+          ],
+          "recorded_at": "2026-11-30T02:43:45.130001025Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb52e1032a6cc159f4f7032a0609a080988f61292065cba157345ab284a01eb8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:45.130001025Z",
+      "seal": {
+        "by": "server",
+        "mac": "bde89b7104e01b68033bdaae2041163c9e1b8f53f3b1be902688fef2cc9b85bf"
+      }
+    },
+    {
+      "id": "CLM-3403",
+      "statement": "A test shows a revoked session's cookie still gets 401 with a challenge on a GET, a DELETE and another GET (a_dead_cookie_keeps_answering_401_and_opens_nothing), and the cookie stays in the jar.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR: \"a_dead_cookie_keeps_answering_401_and_opens_nothing\"",
+      "source_anchor": {
+        "path": "src/http/console_session.rs",
+        "lines": {
+          "start": 1449,
+          "end": 1477
+        },
+        "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+      },
+      "derived_from": [
+        "CLM-3402"
+      ],
+      "artifacts": [
+        "src/http/console_session.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5768",
+          "kind": "inspection",
+          "locator": "src/http/console_session.rs:1449-1477",
+          "summary": "Test revokes all of alice's sessions, then sends GET /api/v1/session, DELETE /api/v1/session and GET /api/v1/whoami with the dead cookie; asserts 401 and a www-authenticate header on each and that the jar still holds the cookie. test.log:900 shows PASS.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 1449,
+                "end": 1477
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:11.876334675Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5c6c0df9adef8bcaa77d89c18cdb89ee5e23e94dcf0e2eacce9dcc8068a97e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test asserts 401 with a challenge on read, write and whoami with a revoked cookie, and the cookie stays; PASS in test.log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5768"
+          ],
+          "recorded_at": "2026-11-30T02:43:45.330136918Z",
+          "seal": {
+            "by": "server",
+            "mac": "99fecccdcb1d3af8a1e7798603545b71e87f4019442c40a8ab4f6fdce0f7839e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:45.330136918Z",
+      "seal": {
+        "by": "server",
+        "mac": "8dbd05ecba6ff493fc03b7091b24ab1407d023ad0631e3d946a713704735b2bc"
+      }
+    },
+    {
+      "id": "CLM-3404",
+      "statement": "A genuinely signed-out browser still reaches the signed-out state: the console and reader act on the 401 status, and tests still cover a revoked session reaching the reader's signed-out screen and /signin showing the form for a dead cookie.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1212: \"keep tests showing a genuinely signed-out browser still reaches the signed-out state\"; PR: \"the console and reader read the 401 status, not the cookie\"",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "src/http/read/js/api.js",
+        "src/http/ui/js/main.js",
+        "tests/ui_e2e/read.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5769",
+          "kind": "inspection",
+          "locator": "src/http/read/js/api.js:34; src/http/ui/js/main.js:99-110; tests/ui_e2e/read.rs:2394-2417",
+          "summary": "The reader classifies a 401 as SIGNED_OUT purely from the status; the console treats a 401 on /api/v1/session as no session. The UI journey a_late_401_after_an_ordinary_refusal_still_signs_out revokes sessions, releases a held request and waits for #signed-out-signin; test-ui.log:187 shows it ok (354 passed, 1 ignored). The console_session tests still assert 401 for dead sessions, and CLM-2251 covers the sign-in form for a dead cookie.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/read.rs",
+              "lines": {
+                "start": 2394,
+                "end": 2417
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:12.065646822Z",
+          "seal": {
+            "by": "server",
+            "mac": "a00a13293090891a9cf370fb6286b032253117d8b5f8a8d3c04c835e7129e599"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Clients key off the 401 status, and the e2e journey that revokes sessions and expects the signed-out screen is in the passing test-ui run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5769"
+          ],
+          "recorded_at": "2026-11-30T02:43:45.529875300Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8dc934dcd2c4dd6a23d18f4bd3dad943d57613e532bf781ce080499d4189fd5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:45.529875300Z",
+      "seal": {
+        "by": "server",
+        "mac": "6c388668e5eda6e2e7b9c838141eeb74442fa00598ec226bddb2fa7a56e920ba"
+      }
+    },
+    {
+      "id": "CLM-3405",
+      "statement": "Nothing in src/, tests/, the console and reader JS or the docs relies on a 401 carrying a clearing Set-Cookie for the session cookie (other than text the PR changed).",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Changelog: \"What relied on the clear: nothing found.\"",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "src",
+        "tests",
+        "docs/operations.md",
+        "tools/agentic/lessons.md"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5770",
+          "kind": "analysis",
+          "locator": "git grep -niE '401.{0,80}(clear|expire|remov|drop)|(clear|expire|remov|drop).{0,80}401|unauthorized_clearing|Max-Age=0' -- src tests docs/operations.md tools; JS reads in src/http/ui, src/http/read",
+          "summary": "Code: Max-Age=0 appears only for sign-out, account deletion and passkey ceremony clears and in test jar logic. No JS reads document.cookie or Set-Cookie (HttpOnly cookie); JS keys off status 401. Tests: every test that asserted a clear after a 401 was edited by the diff (lines 1116, 1353, 1383, 1400); gate logs show nothing else failed. One leftover prose reliance: tools/agentic/lessons.md:72 still states the 401 clears the cookie via unauthorized_clearing (not a runtime reliance).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T02:43:12.248202675Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc6f4f96138da27376f32c034d65a23f0bb92b1f53a02ae6a78b8a51c29c07c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "My own repo-wide searches found no runtime code, JS or test depending on the clearing Set-Cookie beyond the tests the diff edited; the full suites passed. The one stale prose mention (lessons.md:72) is a documentation defect tracked separately, not a reliance.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5770"
+          ],
+          "recorded_at": "2026-11-30T02:43:45.731601368Z",
+          "seal": {
+            "by": "server",
+            "mac": "39da1b55c4235a0907c8c9f392baedcfdd22c5ff46a7ceb1b5b0ce47fd1beb6f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:45.731601368Z",
+      "seal": {
+        "by": "server",
+        "mac": "6874363d97c175c43a923c112732f03392027d2edb17a2b73df0559e31702108"
+      }
+    },
+    {
+      "id": "CLM-3406",
+      "statement": "No text in the repository at head still says that a 401 for an ended session clears the session cookie or names unauthorized_clearing as current behavior.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #1212: \"docs describing the 401 clear updated\"",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "tools/agentic/lessons.md",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5771",
+          "kind": "inspection",
+          "locator": "tools/agentic/lessons.md:72",
+          "summary": "The shared agent lessons file, not in the diff, still says: 'The server answers a request with an ended session's cookie 401 and clears the cookie (`unauthorized_clearing`)'. That function and behavior are gone at head.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lessons.md",
+              "lines": {
+                "start": 72,
+                "end": 72
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:12.434170301Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e4fbe640abb125024ecb029be94896231261bca77efa676284bb72763e79c76"
+          }
+        },
+        {
+          "id": "EVD-5782",
+          "kind": "inspection",
+          "locator": "tools/agentic/lessons.md:72 at ad433777; git grep unauthorized_clearing -- tools",
+          "summary": "Line 72 now says the server used to clear the cookie and no longer does (issue #1212); no 'unauthorized_clearing' or 'clears the cookie' left in tools/. Remaining mentions are historical changelogs and docs/superpowers plans.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lessons.md",
+              "lines": {
+                "start": 72,
+                "end": 72
+              },
+              "commit": "ad433777fabca3429e4a16d9ecb0bb7eb64be076"
+            }
+          },
+          "recorded_at": "2026-11-30T02:45:32.134754042Z",
+          "seal": {
+            "by": "server",
+            "mac": "fed7cf83496632024491643f1d87519209a47b0bfff26edfb5f165e709ccb934"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "tools/agentic/lessons.md:72 still says the server clears the cookie on a 401 via unauthorized_clearing, which no longer exists. It is the file agents are told to follow, so it will mislead them about the two-tab journeys. Fix: edit tools/agentic/lessons.md line 72 to say a 401 no longer clears the cookie (issue #1212) and keep the advice about not leaving the first account's requests in flight, then mention the file in the changelog and PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5771"
+          ],
+          "recorded_at": "2026-11-30T02:43:45.931098179Z",
+          "seal": {
+            "by": "server",
+            "mac": "8941df531845de37c64168813dd3013593f10c0c585033d46d25d31de513877f"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at ad433777: lessons.md:72 now describes the old behavior in the past tense; no live text says the 401 clears.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5782"
+          ],
+          "recorded_at": "2026-11-30T02:45:41.615175598Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b4ef8ac5954a8c7b51400f3dd40fed18615549e275cf9b424729e453ef849ab"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:45:41.615175598Z",
+      "seal": {
+        "by": "server",
+        "mac": "02b4393aa4d92469eaa54d6e0990b56a79c6c4f2eb10e63261f2ad1ef325ca14"
+      }
+    },
+    {
+      "id": "CLM-3407",
+      "statement": "docs/operations.md no longer says a dead cookie is cleared for GET /api/v1/session, and the Sessions section gains a bullet saying a dead cookie is answered 401 without a clear, while sign-out and account deletion still clear.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"docs/operations.md: the GET /api/v1/session row said 'a dead cookie is cleared'; it and the Sessions section now say it is not, and why.\"",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 3085,
+          "end": 3093
+        },
+        "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+      },
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5772",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3085-3092, 4457",
+          "summary": "New 'A dead cookie' bullet in Sessions says 401 and nothing else, no clear, why (issue #1212), sign-out and account deletion clear; the GET /api/v1/session row now reads 'a dead cookie is not cleared: see Sessions'. The #sessions anchor exists as a section heading context. No other 'dead cookie is cleared' text in docs/operations.md.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3085,
+                "end": 3093
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:12.623757878Z",
+          "seal": {
+            "by": "server",
+            "mac": "597e5cdb62bfb4e20f1134475e9624de35e4bd056f37d5b5c5c2657afb3d7f35"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff and file text show the new Sessions bullet and the reworded table row.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5772"
+          ],
+          "recorded_at": "2026-11-30T02:43:46.136390589Z",
+          "seal": {
+            "by": "server",
+            "mac": "927da2f8f67a83af14d0a264b748f13468075350c1278dade4d220d4d1417a90"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:46.136390589Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a0beda66a2bdefc5bc19714883598941697bc50d36455100bbbca8c6c0c9ede"
+      }
+    },
+    {
+      "id": "CLM-3408",
+      "statement": "A changelog entry changelog/20261130T021303Z-issue-1212-late-401-keeps-new-cookie.md exists, is timestamped and describes the change.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1212: \"a changelog entry\"; PR: \"Changelog entry changelog/20261130T021303Z-issue-1212-late-401-keeps-new-cookie.md\"",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "changelog/20261130T021303Z-issue-1212-late-401-keeps-new-cookie.md"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5773",
+          "kind": "inspection",
+          "locator": "changelog/20261130T021303Z-issue-1212-late-401-keeps-new-cookie.md:1-19",
+          "summary": "File exists with a UTC-timestamped name, 19 lines, describing cause, Changed, Added and Notes consistent with the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T021303Z-issue-1212-late-401-keeps-new-cookie.md",
+              "lines": {
+                "start": 1,
+                "end": 19
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:12.828227616Z",
+          "seal": {
+            "by": "server",
+            "mac": "927f922e4d8881522bdbbc6afcd839242519b3ee8b3f51e6386fbbfa45d0d577"
+          }
+        },
+        {
+          "id": "EVD-5785",
+          "kind": "inspection",
+          "locator": "changelog/20261130T021303Z-issue-1212-late-401-keeps-new-cookie.md:1-20 at ad433777",
+          "summary": "Entry is now 20 lines; adds the lessons.md bullet and the Four-tests wording; still consistent with the 6-file diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T021303Z-issue-1212-late-401-keeps-new-cookie.md",
+              "lines": {
+                "start": 1,
+                "end": 20
+              },
+              "commit": "ad433777fabca3429e4a16d9ecb0bb7eb64be076"
+            }
+          },
+          "recorded_at": "2026-11-30T02:45:32.728739315Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff56fca9ce6ae062ed4d319ec27b00dff028d13e1da0c30b05af95cfacc826a3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The file is in the diff with the stated name and content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5773"
+          ],
+          "recorded_at": "2026-11-30T02:43:46.339327812Z",
+          "seal": {
+            "by": "server",
+            "mac": "9faa324cc8c498cd39afc019c34571c3e0a383e005fe8deb2b89782442dfdcc8"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at ad433777; entry still exists and matches the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5785"
+          ],
+          "recorded_at": "2026-11-30T02:45:42.227759134Z",
+          "seal": {
+            "by": "server",
+            "mac": "02f1eb9fe69523738090e1969766cd330d75b938592335efb4001fef5d4a4232"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:45:42.227759134Z",
+      "seal": {
+        "by": "server",
+        "mac": "00b5f16b63e83e09f3f67f00d4cf8c54b42d02a65e524df7466d9053f7139a61"
+      }
+    },
+    {
+      "id": "CLM-3409",
+      "statement": "Browser::apply_set_cookies is the jar update that send already did, split out of send, so a test can deliver a late answer; send calls it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"src/http/api/testing.rs: Browser::apply_set_cookies, split out of send, so a test can deliver a late answer.\"",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "src/http/api/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5774",
+          "kind": "inspection",
+          "locator": "src/http/api/testing.rs:430-451, 510",
+          "summary": "apply_set_cookies holds the identical loop that send had (empty value or Max-Age=0; removes, else inserts); send now calls self.apply_set_cookies(&headers) at line 510.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/testing.rs",
+              "lines": {
+                "start": 430,
+                "end": 451
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:13.023133401Z",
+          "seal": {
+            "by": "server",
+            "mac": "66f1265e2caca785fc3e975c14c92a6f9a6ef6d9ecc42ae7efa2b0073f6125df"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff shows a pure extraction of the loop into apply_set_cookies and a call from send.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5774"
+          ],
+          "recorded_at": "2026-11-30T02:43:46.547938833Z",
+          "seal": {
+            "by": "server",
+            "mac": "b541882d77dcc95805a4e213aca3dd93da503aad919c29baee41ce3f9a89dc39"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:46.547938833Z",
+      "seal": {
+        "by": "server",
+        "mac": "f447675b3f2d31d34243b4f323ed1fb37f430a3be7dd71915c3d7aa6c951fcd7"
+      }
+    },
+    {
+      "id": "CLM-3410",
+      "statement": "Three existing tests now assert the clear is absent.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"Three existing tests now assert the clear is absent.\" (changelog: \"Three existing tests that asserted the clear now assert its absence.\")",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "src/http/console_session.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5775",
+          "kind": "inspection",
+          "locator": "git diff base-main..HEAD -- src/http/console_session.rs (test hunks)",
+          "summary": "Four existing tests were changed to assert the clear is absent: the access-change test (now after.set_cookie(COOKIE).is_none(), ~line 1116), the revoked-session test (1353), an_idle_or_expired_session_is_refused_and_its_cookie_left_alone (1383) and an_unknown_cookie_is_a_401_that_leaves_it_alone (1400, which also dropped its 'no cookie, nothing to clear' message). The PR text and changelog say three.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 1109,
+                "end": 1117
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:13.210785542Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa53dc5ae87db9f4018e57437ebec055dae487b7b1d71cab0a7a9269321e2ed3"
+          }
+        },
+        {
+          "id": "EVD-5783",
+          "kind": "inspection",
+          "locator": "changelog/20261130T021303Z-issue-1212-late-401-keeps-new-cookie.md:15 at ad433777",
+          "summary": "Changelog now says 'Four existing tests that asserted the clear (or the jar emptied by it) now assert its absence', matching the four edited tests. Author states the PR body will say Four (draft not rechecked).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T021303Z-issue-1212-late-401-keeps-new-cookie.md",
+              "lines": {
+                "start": 15,
+                "end": 15
+              },
+              "commit": "ad433777fabca3429e4a16d9ecb0bb7eb64be076"
+            }
+          },
+          "recorded_at": "2026-11-30T02:45:32.327815523Z",
+          "seal": {
+            "by": "server",
+            "mac": "24ab997a7a7227e9a804945729e81cdc8c610d8b152957977fb17350d9e4d53a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The diff edits four existing tests to assert the clear is absent, not three. Fix: in the PR body and the changelog (Added section), change 'Three existing tests' to 'Four existing tests'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5775"
+          ],
+          "recorded_at": "2026-11-30T02:43:46.738330683Z",
+          "seal": {
+            "by": "server",
+            "mac": "e465b5326d3dcc85540bf47737a392a301cf262e434a9315e261602f419b1a0a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The claim as originally stated (three) is superseded: the changelog now says four, matching the diff's four edited tests. The PR body must say Four (draft not yet rechecked).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5783"
+          ],
+          "recorded_at": "2026-11-30T02:45:41.811681401Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8e0c879453e34b910f4965e8ea8c1aa71383523739add84125722ed0ded6f49"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:45:41.811681401Z",
+      "seal": {
+        "by": "server",
+        "mac": "39ea9360b893b5d6d11aed4495b0619ec3db9eb3443ab1591ea1ba5bec6ed607"
+      }
+    },
+    {
+      "id": "CLM-3411",
+      "statement": "The PR changes tests/ui_e2e/read.rs only in a helper comment.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"tests/ui_e2e/read.rs: a helper comment updated.\"",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/read.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5776",
+          "kind": "inspection",
+          "locator": "git diff base-main..HEAD -- tests/ui_e2e/read.rs",
+          "summary": "The only hunk is in a /// doc comment on the sign-in helper (lines ~1958-1965); no code lines change.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/read.rs",
+              "lines": {
+                "start": 1958,
+                "end": 1968
+              },
+              "commit": "4c5759500e3afd010b0a30d2645bee6376b3f891"
+            }
+          },
+          "recorded_at": "2026-11-30T02:43:13.395656144Z",
+          "seal": {
+            "by": "server",
+            "mac": "638f42e99e0f394acbc2f397c428c1ab3e1a6af9cdb859180aad6d993f63a98a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The single hunk touches only a doc comment.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5776"
+          ],
+          "recorded_at": "2026-11-30T02:43:46.931122861Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb1308154872cd43a04a5b3da54a07c1cd69f49c5847019ddd37fb1daa9a3082"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:46.931122861Z",
+      "seal": {
+        "by": "server",
+        "mac": "b7c845ce5fb81f2ca52138294c1bcd7bc6ca0d6c1011f10ce435c196c1865ea2"
+      }
+    },
+    {
+      "id": "CLM-3412",
+      "statement": "Run through the gate on the head: fmt, lint, dylint, build-release, test (4003 passed, 20 skipped, no flaky), test-ui (354 passed, 1 ignored) and mcpjam all exit 0.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: \"Run through tools/agentic/gate.sh on the head before the ledger commit: ... test (4003 passed, 20 skipped, no flaky), test-ui (354 passed, 1 ignored), mcpjam all exit 0.\"",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "src/http/console_session.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5777",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1212/target/i1212-logs/{fmt,lint,dylint,build-release,test,test-ui,mcpjam}.log",
+          "summary": "Logs end with gate.sh exit 0 for fmt, lint, build-release, test, mcpjam; dylint.exit is 0 (log exit 0); test.log Summary: 4003 tests run: 4003 passed, 20 skipped (no FLAKY/TRY markers); test-ui.log: 354 passed, 0 failed, 1 ignored. Logs were written 21:13-21:39, commit 4c575950 at 21:40:10, and the new tests appear in test.log, so they ran on the code (not provably the exact commit). Not rerun by me.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T02:43:13.586032974Z",
+          "seal": {
+            "by": "server",
+            "mac": "b02f1441d22beb1fd17e4db84aabde23037dec9d3282a0dc0f3d62eafcc4a4c5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate logs show the stated counts and exit 0 for every step. I did not rerun them, and the logs predate the commit by seconds, so the exact commit is inferred from the new tests appearing in them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5777"
+          ],
+          "recorded_at": "2026-11-30T02:43:47.120304088Z",
+          "seal": {
+            "by": "server",
+            "mac": "e20da42d3ca7feaf61614322821542ac659757340d6fdd545653fa253a3781b3"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:43:47.120304088Z",
+      "seal": {
+        "by": "server",
+        "mac": "a21ecceb62cbde03ec265910108ff7fe81127b9a80179208b80fbb928bb9d8f2"
+      }
+    },
+    {
+      "id": "CLM-3413",
+      "statement": "Mutation check: with the clear restored, the new race test and five others fail.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: \"Mutation check: with the clear restored, the new race test and five others fail.\"",
+      "derived_from": [
+        "CLM-3397"
+      ],
+      "artifacts": [
+        "src/http/console_session.rs"
+      ],
+      "tags": [
+        "from-issue:1212"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5778",
+          "kind": "analysis",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1212/target/i1212-logs (no mutation log)",
+          "summary": "No log of the mutation run is in the logs directory and I may not run tests. By reading, restoring the clear would fail the race test and the four edited tests (is_none asserts); the count of 'five others' cannot be reproduced from the files.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T02:43:13.773369004Z",
+          "seal": {
+            "by": "server",
+            "mac": "95d92720e273451aded9a7dba5469dc6b711bb8040fb2387c54984b689fa9f56"
+          }
+        },
+        {
+          "id": "EVD-5784",
+          "kind": "log",
+          "locator": "/tmp/claude-1000/-home-pgrace-repos-okf-mcp--worktrees-okf-mcp-burndown-20261122/0fc9398e-b3c9-4bf0-a753-20386b95c854/scratchpad/mutation-names.txt",
+          "summary": "Captured output of the mutation run lists 6 FAILED: a_revoked_session_is_refused_at_once, a_late_401_for_the_old_session_leaves_the_new_sign_in_alone, an_idle_or_expired_session_is_refused_and_its_cookie_left_alone, a_promotion_reaches_a_live_session_only_by_ending_it, an_unknown_cookie_is_a_401_that_leaves_it_alone, a_dead_cookie_keeps_answering_401_and_opens_nothing; 'FAILED. 32 passed; 6 failed'. That is the race test plus five others, consistent with my reading of the code (four edited tests plus the dead-cookie test's jar assertion). Not rerun by me; the file is the author's capture.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T02:45:32.520523163Z",
+          "seal": {
+            "by": "server",
+            "mac": "d871aeebf6d3a77270d01d27ff1dccf0cf348499f7f183386a176536ef6167b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "No mutation-run log exists and tests may not be run here; reading suggests the race test and four edited tests would fail, a count of five not six. Fix: save the mutation run's nextest output (the six failing test names) to a log and cite it, or reword the PR to name the tests that fail.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5778"
+          ],
+          "recorded_at": "2026-11-30T02:43:47.316952629Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1594eb378a3f3c4f9e5c494f0f093554cb4dad6e7ac9c9a7ee55052fd42a854"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The author's captured mutation output names six failing tests, the race test plus five others, matching my reading. Not rerun by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5784"
+          ],
+          "recorded_at": "2026-11-30T02:45:41.988939289Z",
+          "seal": {
+            "by": "server",
+            "mac": "de7b805f4887a9fb1735b530eb46285c01d48a4bbed46fa2b1ae46fb18eeebae"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T02:42:13.959922406Z",
+      "updated_at": "2026-11-30T02:45:41.988939289Z",
+      "seal": {
+        "by": "server",
+        "mac": "3c2da324fa7faa12acfbb06b02a8c2bd60a1cb6c8e7feb344a9e5c44968f0458"
       }
     }
   ]

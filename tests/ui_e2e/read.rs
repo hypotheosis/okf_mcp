@@ -1958,10 +1958,11 @@ type SignInAnswer = String;
 ///
 /// The tab sits on `/healthz`, a page with no script: the console would fetch
 /// its own data as the first account while the sign-in lands. A request the
-/// old session had in flight is answered 401, and that answer clears the
-/// session cookie (`unauthorized_clearing`), so one that arrives after the
-/// sign-in's `Set-Cookie` signs the new account out again (issue #1183). The
-/// reader tab's requests can do the same, so the helper first waits until the
+/// old session had in flight is answered 401. Such an answer used to clear
+/// the session cookie, so one that arrived after the sign-in's `Set-Cookie`
+/// signed the new account out again (issues #1183 and #1212); it no longer
+/// does (`require_principal`), and the waits below stay as belt and braces
+/// for what the journeys observe: the helper first waits until the
 /// reader has none pending ([`Ui::track_fetches`] must have been called
 /// before the reader's page loaded: boot's own requests count), and reads the session back as `second`, signing in
 /// once more if it is gone.

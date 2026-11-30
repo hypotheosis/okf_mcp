@@ -3082,6 +3082,15 @@ token derived from it, stored hashed too.
   whichever comes first. Use is recorded at most once per
   `min(1 minute, idle / 4)`, so an idle session ends between `idle` and
   `idle` plus that interval after its last use.
+- **A dead cookie.** A request whose cookie names no live session gets
+  401 and nothing else: the answer does not clear the cookie. A late answer
+  for the old session (a request another tab sent before this one signed in
+  again) would otherwise remove the new session's cookie (issue #1212). The
+  cookie authenticates nothing (the server holds only the hash of a live
+  session's id), the next sign-in overwrites it, and it ends with its
+  `Max-Age`. Signing out (`DELETE /api/v1/session`) and deleting your own
+  account clear it. Clients read the 401, not the cookie jar, as "signed
+  out".
 - **CSRF.** Every write the cookie authenticates must carry `X-OKF-CSRF`
   with the session's token (`GET /api/v1/session` gives it); otherwise it
   gets 403. The console does this itself.
@@ -4445,7 +4454,7 @@ key and acts only on the signed-in user's own rows. Every endpoint also takes a 
 | Method and path | Key | Does |
 |---|---|---|
 | `GET /api/v1/whoami` | any | The calling credential: `key_id`, `name`, `actor`, `access`, `maintenance_report`, `all_catalogs`, `catalogs` (one page of the catalogs it reaches, sorted; see [Catalog listings are paginated](#catalog-listings-are-paginated)) with `next`, `search_fanout_max` (the most catalogs one search may name), `levels` (its level on each catalog of the page, `{catalog: "read"\|"write"\|"admin"}`: for a console session the ceiling's level there, resolved per catalog), `default_catalog`, `kind` (`key`, `oauth` or `session`), `client_name` (a grant's client), `user` (the user it belongs to, `null` when unassigned), `teams` (that user's teams, sorted) and `user_admin` (whether that user is an admin user, `false` without one; the console offers Unlock only when it is true). A session's `key_id` is `session:<user>`, its `name` `null` and its `actor` the user's name. Never a key, token or hash |
-| `GET /api/v1/session` | console session | `{user, email, admin, csrf, expires_at}`: the signed-in user's name, email and admin flag, the CSRF token writes must send as `X-OKF-CSRF`, and when the session ends at the latest. It holds no ceiling (issue #736): the session's level on each catalog is in `GET /api/v1/whoami`'s `levels`, and `GET /api/v1/me/ceiling` pages the ceiling. 401 without a usable session (a dead cookie is cleared); a bearer credential gets 403 |
+| `GET /api/v1/session` | console session | `{user, email, admin, csrf, expires_at}`: the signed-in user's name, email and admin flag, the CSRF token writes must send as `X-OKF-CSRF`, and when the session ends at the latest. It holds no ceiling (issue #736): the session's level on each catalog is in `GET /api/v1/whoami`'s `levels`, and `GET /api/v1/me/ceiling` pages the ceiling. 401 without a usable session (a dead cookie is not cleared: see [Sessions](#sessions)); a bearer credential gets 403 |
 | `DELETE /api/v1/session` | console session | Signs out: deletes the session and clears the cookie; 204. Needs `X-OKF-CSRF` (403 without); a bearer credential gets 403 |
 
 ```sh

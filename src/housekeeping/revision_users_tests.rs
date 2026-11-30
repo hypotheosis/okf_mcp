@@ -21,7 +21,7 @@ use crate::store::revision_users::{backfill, Batch, Report};
 use crate::store::users::{self, NewUser};
 
 /// An app over the test's account database.
-async fn app(db: &TestDb) -> Arc<App> {
+pub(super) async fn app(db: &TestDb) -> Arc<App> {
     let (_provider, metrics, _registry) = local_metrics();
     let pool = crate::db::connect(&db.url, 5).await.unwrap();
     App::load_with_metrics(pool, Config::default(), Arc::new(SystemClock), metrics)
@@ -29,12 +29,12 @@ async fn app(db: &TestDb) -> Arc<App> {
         .unwrap()
 }
 
-fn store(name: &str) -> StoreName {
+pub(super) fn store(name: &str) -> StoreName {
     StoreName::parse(name).unwrap()
 }
 
 /// The id of the user called `name`.
-async fn user_id(pool: &sqlx::PgPool, name: &str) -> String {
+pub(super) async fn user_id(pool: &sqlx::PgPool, name: &str) -> String {
     sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
         .bind(name)
         .fetch_one(pool)
@@ -43,7 +43,7 @@ async fn user_id(pool: &sqlx::PgPool, name: &str) -> String {
 }
 
 /// Gives key `key` (a legacy key with no owner) to the user `owner`.
-async fn key_of(pool: &sqlx::PgPool, key: &str, owner: &str) {
+pub(super) async fn key_of(pool: &sqlx::PgPool, key: &str, owner: &str) {
     keys::insert_legacy_test_key(pool, key, keys::Access::Write, key, Utc::now()).await;
     sqlx::query("UPDATE api_keys SET user_id = $1 WHERE id = $2")
         .bind(owner)
@@ -56,7 +56,7 @@ async fn key_of(pool: &sqlx::PgPool, key: &str, owner: &str) {
 /// Publishes (by SQL) one revision per path in `paths` on `catalog_id`,
 /// through one changeset of key id `key_id` (`None`: no changeset, as an
 /// import), each with `person` already recorded when given.
-async fn revisions(
+pub(super) async fn revisions(
     db: &CatalogDb,
     catalog_id: i64,
     key_id: Option<&str>,
@@ -95,7 +95,7 @@ async fn revisions(
 
 /// `(path, user_id)` of the revisions this test inserted (not the
 /// catalog's own import), by path.
-async fn people(db: &CatalogDb, catalog_id: i64) -> Vec<(String, Option<String>)> {
+pub(super) async fn people(db: &CatalogDb, catalog_id: i64) -> Vec<(String, Option<String>)> {
     sqlx::query_as(
         "SELECT path, user_id FROM catalog.revisions \
          WHERE catalog_id = $1 AND path LIKE 'rev-%' ORDER BY path",
@@ -107,7 +107,7 @@ async fn people(db: &CatalogDb, catalog_id: i64) -> Vec<(String, Option<String>)
 }
 
 /// A second store holding a catalog, and its handle.
-async fn second_store(db: &TestDb, app: &App) -> (CatalogDb, i64) {
+pub(super) async fn second_store(db: &TestDb, app: &App) -> (CatalogDb, i64) {
     let name = store("shared-1");
     add_store(db, name.as_str()).await;
     let catalog = catalog_on(app.stores(), &db.pool, "elsewhere", Some(&name)).await;
@@ -116,7 +116,7 @@ async fn second_store(db: &TestDb, app: &App) -> (CatalogDb, i64) {
 
 /// Sets the time revision `path` was made, so a test orders it against an
 /// assignment exactly.
-async fn made_at(db: &CatalogDb, path: &str, at: DateTime<Utc>) {
+pub(super) async fn made_at(db: &CatalogDb, path: &str, at: DateTime<Utc>) {
     sqlx::query("UPDATE catalog.revisions SET created_at = $2 WHERE path = $1")
         .bind(path)
         .bind(at)
@@ -127,13 +127,13 @@ async fn made_at(db: &CatalogDb, path: &str, at: DateTime<Utc>) {
 
 /// Gives key `key` to user `name` at `at`, as `okf-mcp key assign` does
 /// (which writes the `key.user_assigned` audit entry the backfill reads).
-async fn assign(pool: &sqlx::PgPool, key: &str, name: &str, at: DateTime<Utc>) {
+pub(super) async fn assign(pool: &sqlx::PgPool, key: &str, name: &str, at: DateTime<Utc>) {
     keys::assign_user_by_id(pool, key, name, &AuditActor::cli(), at)
         .await
         .unwrap();
 }
 
-fn some(id: &str) -> Option<String> {
+pub(super) fn some(id: &str) -> Option<String> {
     Some(id.to_string())
 }
 

@@ -2404,6 +2404,80 @@ not looked up at all once its store cleanup has cleared the key id on the
 store's changesets ([Store cleanup](#store-cleanup)). A publish by a key with
 no user adds one index entry per revision it writes.
 
+### Upgrading to the release that corrects revision users
+
+Migration `0004` credited each past revision of the `main` store to the
+owner its changeset's key had on the day it ran. A revision made before
+the key was given to that owner (the key had no user then, or belonged to
+someone else) was credited to a person who did not make it, so `history`
+and `recent_changes` name the wrong person for it and the `user` filter
+answers wrongly. The `backfill_revision_users` job (issue #1054) credits
+correctly, but it only fills null `user_id`s, so it never revisited what
+`0004` wrote. Catalog migration `0007` (issue #1242) takes the wrong
+credits back. **What changes in history:** each revision it matches shows
+no `user` (`null`, with a null `user_label`) from then on. Its `actor` is
+unchanged. The job does not credit such a revision again: the revision
+is older than its key's last assignment, which the job's rule never
+credits, so it stays without a user for good. Nobody is named for a
+revision they did not make, and the true author is not recoverable from the
+audit log.
+
+A revision is set back only if all of these hold:
+
+- it has a person and a changeset whose key is known;
+- it was made before migration `0003` added the column. Nothing recorded a
+  person on such a revision at publish time, so a person on it was written
+  by `0004`. A revision made from `0003` on, with a person recorded when it
+  was published, is never touched, and neither is one the job filled by its
+  own rule;
+- its key has a `key.user_assigned` audit entry made after the revision and
+  at or before the time `0004` ran, so `0004` saw the key already given to
+  its owner, who had not held it when the revision was made. An assignment
+  made after `0004` ran does not count: `0004` credited the owner who held
+  the key then, and the revision stays credited to them when the key is
+  moved on. A key with no such entry (it was given its user before the audit
+  log began, or the entries were pruned) is left alone, because nothing
+  shows `0004` was wrong.
+
+The migration runs where `public.api_keys` and the audit tables exist, the
+`main` store, as `0004` did. A store on a database of its own was never
+written by `0004` and is not touched. It runs once, as every migration does:
+it is recorded in `catalog._sqlx_migrations`, and replicas starting together
+run it once under the migrator's advisory lock, so it is safe in a rolling
+upgrade. It is one `UPDATE` that takes row locks only (reads and publishes
+continue; it leaves dead row versions for autovacuum, as `0004` did). It
+reports the number of revisions it set back as a PostgreSQL notice, which the
+server logs at info level as `migration 0007 set back the person of <n>
+revisions credited by 0004 before their key was assigned` (a count only, no
+user ids).
+
+**Measure before upgrading.** This read-only query, run on the account
+database as a role that can read `public` and `catalog`, counts the
+revisions the migration will set back. If it returns 0 there is nothing to
+correct and the upgrade changes no history:
+
+```sql
+SELECT count(*) AS revisions_to_set_back
+  FROM catalog.revisions r
+  JOIN catalog.changesets cs ON cs.id = r.changeset_id
+  JOIN (SELECT c.credential_id AS key_id, max(e.at) AS assigned_at
+          FROM public.audit_entries e
+          JOIN public.audit_credentials c ON c.id = e.target_credential_ref
+         WHERE e.action = 'key.user_assigned'
+           AND e.at <= (SELECT installed_on FROM catalog._sqlx_migrations
+                         WHERE version = 4)
+         GROUP BY c.credential_id) a ON a.key_id = cs.key_id
+ WHERE r.user_id IS NOT NULL
+   AND r.created_at < (SELECT installed_on FROM catalog._sqlx_migrations
+                        WHERE version = 3)
+   AND r.created_at < a.assigned_at;
+```
+
+Run it before the upgrade and compare with the count in the log afterwards.
+A test runs this query as written here. A deployment that upgrades from a
+release before `0003` straight to this one runs `0004` and `0007` in one
+start, and `0007` corrects `0004`'s writes at once.
+
 ### Store cleanup
 
 A catalog or key deletion commits on the account database first and owes the
@@ -2751,6 +2825,9 @@ misattributes an old revision.
   the backfill job reads) with `CREATE INDEX
   CONCURRENTLY`, so publishes continue while it builds. A build that failed
   part-way is dropped and built again by the next start.
+  0004 credited a key's owner as of its own run, not as of the revision;
+  migration 0007 sets those wrong credits back to null ([Upgrading to the
+  release that corrects revision users](#upgrading-to-the-release-that-corrects-revision-users)).
 - **Where it shows.** `history` and `recent_changes` (MCP) and `GET
   /api/v1/catalogs/{catalog}/history/{path}` and `.../recent-changes` (HTTP)
   give each revision `user` and `user_label` beside `actor` and

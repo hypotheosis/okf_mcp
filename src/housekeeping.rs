@@ -2307,3 +2307,6 @@ mod store_tests;
 
 #[cfg(test)]
 mod revision_users_tests;
+
+#[cfg(test)]
+mod revision_users_recredit_tests;

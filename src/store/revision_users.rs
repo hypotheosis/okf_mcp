@@ -25,6 +25,12 @@
 //!   first one's console edits, so a revision older than the user now
 //!   holding the name keeps a null.
 //!
+//! What `0004` wrote wrongly is not revisited here, because this backfill
+//! touches only `user_id IS NULL`: catalog migration `0007` (issue #1242)
+//! sets back to null the persons `0004` credited to a key's owner for a
+//! revision made before the key was given to that owner. This backfill then
+//! leaves them null, since each is older than its key's last assignment.
+//!
 //! The steady state: once a store is filled, a daily run reads the partial
 //! index `revisions_changeset_unset` (catalog migration 0006) for the
 //! changesets that still have a revision with no user, and nothing else of

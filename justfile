@@ -62,10 +62,12 @@ test-ui:
 # The dylint policy lints (docs/contributing/policy-lints.md). Needs
 # `cargo install --locked cargo-dylint dylint-link`; the first run builds the
 # lint library on its own pinned nightly (minutes). `--all-targets` compiles
-# test code too, so it is excluded properly. The lint is at deny (`-D`);
-# changing the level needs a touch of the crate roots, see the policy doc.
+# test code too, so it is excluded properly. The lint is at deny (`-D`).
+# tools/agentic/dylint.sh touches the crate roots first (cargo's fingerprint
+# ignores the lint level and a source file with an old mtime, #1263) and fails
+# a run that exits 0 without having checked okf_mcp.
 dylint:
-    DYLINT_RUSTFLAGS="-D uninstrumented_fn" cargo dylint --all -- --all-targets
+    tools/agentic/dylint.sh
 
 # Deterministic replays of the MCPJam swarm goals, no LLM (tests/mcpjam/README.md).
 # A local server on a throwaway Postgres by default; set OKF_MCP_URL and

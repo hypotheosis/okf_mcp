@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3552,
+  "next_claim_seq": 3553,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ac5ac9f0b44d353dd99b213e2656fde41261d1770be3f209f2838d2e186efbbb"
+    "mac": "dd13b17e65fe0f68c17b4670a4955f1a70c69cfcfca16ad04dd26e006d5e548d"
   },
-  "next_evidence_seq": 5970,
+  "next_evidence_seq": 5973,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "52a08c8b6c92202522e59d34ba1437dcecd8db90f41ee206e5541f18ccfa2963"
+    "mac": "3a3a3d1a71ecabc7fcc68d3e765a8c6dc13941942253359edb1a941ac255acbc"
   },
   "claims": [
     {
@@ -303162,6 +303162,28 @@
             "by": "server",
             "mac": "ab1bf355c063cd3619fd6ddeaf0e926a47a9ffd75bbce7781eb7541c580a14db"
           }
+        },
+        {
+          "id": "EVD-5972",
+          "kind": "test",
+          "locator": "src/http/api/stores.rs:707-755 an_unreadable_setting_refuses_the_add_and_never_falls_back_to_the_cache; own mutations at dd4097ae",
+          "summary": "The read-failure branch of add_store (settings::load error mapped to OkfError::Refused \"could not be read; try again\", lines 321-330) is now exercised: the test passes on the head and fails (201 vs 409) when the error falls back to the cache or maps to allowed. Code re-read at dd4097ae, unchanged since aac30c04. This closes the earlier gap that the failure branch had no test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 312,
+                "end": 331
+              },
+              "commit": "dd4097ae7c19740cf8dd395581b6bee0edb5743f"
+            }
+          },
+          "recorded_at": "2026-11-30T08:13:02.828221629Z",
+          "seal": {
+            "by": "server",
+            "mac": "c692915d0ae5e3c5b62c65c991dda923484394db439efc4560977e5314f43424"
+          }
         }
       ],
       "verdicts": [
@@ -303178,13 +303200,28 @@
             "by": "server",
             "mac": "ccea616def744094543a37dbfcab66152db2a23595b2e6d6a77bd6a586d85d53"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code unchanged since aac30c04 and now covered by a test of the read-failure branch that fails under both mutations.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5955",
+            "EVD-5956",
+            "EVD-5972"
+          ],
+          "recorded_at": "2026-11-30T08:13:09.730495734Z",
+          "seal": {
+            "by": "server",
+            "mac": "65e8fd713fb8ec1379a58d69dcabc882a1e1e1219cdd301c9aa52f6c28a676b9"
+          }
         }
       ],
       "created_at": "2026-11-30T07:51:37.199254734Z",
-      "updated_at": "2026-11-30T07:53:05.840158635Z",
+      "updated_at": "2026-11-30T08:13:09.730495734Z",
       "seal": {
         "by": "server",
-        "mac": "e31902dce1c0fadf00b36d723d6cc4d9780605d81ecc5857a3489a743cc97db1"
+        "mac": "9effb036f8b51affa45f42dc614181d67240efdc3e0d1dea9c962bb8072ffd14"
       }
     },
     {
@@ -303507,6 +303544,81 @@
       "seal": {
         "by": "server",
         "mac": "780df494ad5ea6a1985c3d5f9149f4c46ba390bc90d84b5fcc7505c9cd90bd61"
+      }
+    },
+    {
+      "id": "CLM-3552",
+      "statement": "The regression test http::api::stores::tests::an_unreadable_setting_refuses_the_add_and_never_falls_back_to_the_cache warms the settings cache with separate_stores on, makes the settings query fail by renaming server_settings in the test's isolated database (renamed back before asserting), POSTs a valid add, and asserts HTTP 409 with a body containing 'could not be read' and 'try again', no new store row and no store.added audit entry; it fails (201) when the read error falls back to the cached settings or maps to allowed.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/stores.rs"
+      ],
+      "tags": [
+        "issue-1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5970",
+          "kind": "test",
+          "locator": "cargo test --lib an_unreadable_setting_refuses (1 passed, 0 failed) at dd4097ae",
+          "summary": "I read the test (src/http/api/stores.rs:707-755): it warms and asserts the cache on, renames server_settings in the test's own database, POSTs a valid add, renames the table back, then asserts 409, a body containing \"could not be read\" and \"try again\", the cache still on, one store listed and no store.added audit entry. I ran it on the unmodified head: 1 passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 707,
+                "end": 755
+              },
+              "commit": "dd4097ae7c19740cf8dd395581b6bee0edb5743f"
+            }
+          },
+          "recorded_at": "2026-11-30T08:13:02.454799336Z",
+          "seal": {
+            "by": "server",
+            "mac": "228e2d87144ed0b08d5c2676ecd445c600e6b9cbf275174308829868f020cd3f"
+          }
+        },
+        {
+          "id": "EVD-5971",
+          "kind": "test",
+          "locator": "own mutation in scratch clone: add_store error arm falls back to (*app.settings()).clone(); and error arm sets separate_stores = true; cargo test --lib an_unreadable_setting_refuses",
+          "summary": "Mutation A (read error falls back to the cached settings, which say on): the test FAILED, left 201 right 409. Mutation B (read error treated as allowed via separate_stores = true): the test FAILED, left 201 right 409. The source was restored after each (git diff shows no src change); only claims.json differs in the clone.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T08:13:02.640977330Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2f96699ed5527d7c16b08d0d4b5084bfef85db1e9d02b12a2b1f15083e98438"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I read the test, ran it (passes), and two independent mutations (cache fallback, error treated as allowed) each made it fail with 201 instead of 409.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5970",
+            "EVD-5971"
+          ],
+          "recorded_at": "2026-11-30T08:13:09.544785911Z",
+          "seal": {
+            "by": "server",
+            "mac": "7fc8df03db0017b23ef5356084685d7c78b055f593f78b75c48cb9e25dda1bd8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:02:44.875698990Z",
+      "updated_at": "2026-11-30T08:13:09.544785911Z",
+      "seal": {
+        "by": "server",
+        "mac": "0d4e8f9faca8e573f853b62e89d9559635e4a769f6eef70c3755f157fd87ccab"
       }
     }
   ]

@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "cd986045b524105c3ef9b9bbfff33e24726a6356fdb541534f7c2eab04c5b6c8"
   },
-  "next_evidence_seq": 5933,
+  "next_evidence_seq": 5935,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "82984128214f79b8cd459b15522c1b9b720ebbe9503e0d692d7befa3dbe17474"
+    "mac": "9e0fdfd77e4e428a251d3b1d5bc5d412f32c523c3573c9feb5be3a827b0d01a2"
   },
   "claims": [
     {
@@ -241935,6 +241935,18 @@
             "by": "server",
             "mac": "b4496445660a9951039dcf5d178d762be8879a5c3f9edfb9a4f4a9de7cbc9918"
           }
+        },
+        {
+          "id": "EVD-5934",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/stores.rs:117-433",
+          "summary": "Correction to EVD-5920's count: after the review the Stores journeys call assert_no_credential in 12 states (the list; two refused adds; a successful add; a held and a settled Set default; the pinned and the unpinned row; a refused pin; the lesser admin's list; a held add and its completion). The scope is unchanged: only the Stores page is scanned, and the statement says \"any page\".",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T06:37:57.835170955Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1b1c9a2737d749e971dc8065622d85afd96b06cfa2a1aae0658868149219aca"
+          }
         }
       ],
       "verdicts": [
@@ -241964,13 +241976,26 @@
             "by": "server",
             "mac": "c40c07943cbacebf3cc66ee41d2fb1a49628a6d6e60062c26614fc0b25c7c734"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Unchanged: the Stores page is scanned in 12 states (EVD-5934), but the statement says \"any page\" and no other ui_e2e page is scanned; a follow-up decides it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5934"
+          ],
+          "recorded_at": "2026-11-30T06:38:04.253050099Z",
+          "seal": {
+            "by": "server",
+            "mac": "83328bbbcb9ae57e4e14a0592ab33d7eab53dd2102a9660247e91c356b21825b"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-30T06:24:25.427004245Z",
+      "updated_at": "2026-11-30T06:38:04.253050099Z",
       "seal": {
         "by": "server",
-        "mac": "e07e722625ae2d438e34ff90d9d4cfb1f9f656acae5e063e2097aff20c191e19"
+        "mac": "1a109d8b83e465e6fd05a1a5095d1a78fd7f2b8be5ae70d46befc065e9c0c2d3"
       }
     },
     {
@@ -300706,6 +300731,28 @@
             "by": "server",
             "mac": "d97eee216cb27bb15bc0bb920b72e44f6bd95280964b3aa191f3170b7c455192"
           }
+        },
+        {
+          "id": "EVD-5933",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:299,305,332,336,361,417,433",
+          "summary": "After review: the pin journey scans the pinned row before clicking Unpin (line 332, \"after Pin (the pinned row)\") and the unpinned row after Unpin (336); the Set default journey scans the held write (299) and the settled page (305). Each scan runs before the next action replaces that state. Still unscanned: a form typed into but not submitted, and the instant of a redraw between two states.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "assert_no_credential\\(ui, &password",
+              "scope": [
+                "tests/ui_e2e/stores.rs"
+              ],
+              "hits": 11,
+              "commit": "735c10332de5bac570e72f703943413fc173cac6"
+            }
+          },
+          "recorded_at": "2026-11-30T06:37:57.644791262Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8a539fa33071003ee68c0cc33a31d880023d5a4e63419e602be79c3e805fb45"
+          }
         }
       ],
       "verdicts": [
@@ -300721,13 +300768,26 @@
             "by": "server",
             "mac": "7a0932afd8917ed824d8107fe0b40f45474e38978a729d48757174f7ea0f01a3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited after the review: the pinned row, the held Set default and the settled states are each scanned before the next action (EVD-5933).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5933"
+          ],
+          "recorded_at": "2026-11-30T06:38:04.065853005Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8b6b818d3c4c4197b729fc7e17f154877c75cf3b8fdaf6de4c9c885328a9cdd"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-11-30T06:24:26.297820499Z",
+      "updated_at": "2026-11-30T06:38:04.065853005Z",
       "seal": {
         "by": "server",
-        "mac": "00a59fc7195157f66b4015f12a6577f9cb2990a1fd4450473168fbf9b1cccf69"
+        "mac": "8d6b9b6d1168f6ff948cd7c7499758da2cdf33f55e224b13e0ae1d1c8477ddd9"
       }
     },
     {

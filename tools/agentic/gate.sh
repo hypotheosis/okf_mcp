@@ -83,7 +83,7 @@ case "$gate" in
     release) limit=${AGENTIC_TIMEOUT_RELEASE:-5m}; locked=0; cmd=(just test-release "$@") ;;
     # No lock: the suite builds nothing and starts no container; it works in
     # throwaway directories with stub gh/just/cargo, so it can run beside another
-    # worktree's heavy gate. About 63 s at 4 jobs; 5m is about 5 times that.
+    # worktree's heavy gate. 63 s at 4 jobs (75 s measured through this gate); 5m is about 4 times that.
     agentic) limit=${AGENTIC_TIMEOUT_AGENTIC:-5m}; locked=0; cmd=(just test-agentic "$@") ;;
     # The Dockerfile's own build step, so a failure only the release profile
     # shows (rustc's query depth limit on a deep future, #1227) is caught

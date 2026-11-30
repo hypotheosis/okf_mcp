@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3838,
+  "next_claim_seq": 3853,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "79e74d7a106e962e7ab5b7f0690b5aedaac16a63043c27b3aa0b766273625043"
+    "mac": "c55306a6d1304efdc434b9a2fd4a14c2a17c5a1fc18be2386c26993577e758f1"
   },
-  "next_evidence_seq": 6405,
+  "next_evidence_seq": 6424,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c6d4d9964ff1cb8bd10ac18d2fdd1a8ca7d74f3b0b98ab4778f49d75bae807d8"
+    "mac": "14fa8534f1125677bdf00deaf4be83af925f3bd53041c2d35d82e2381b45f842"
   },
   "claims": [
     {
@@ -326161,6 +326161,999 @@
       "seal": {
         "by": "server",
         "mac": "07d080502cbb57b594171e2f918955892262790dba41a79cb690cab84eeed7fe"
+      }
+    },
+    {
+      "id": "CLM-3838",
+      "statement": "Issue #1298 is resolved: gate.sh test resolves the repository root and merge base once per gate invocation, so a stalled git call costs one AGENTIC_CALL_TIMEOUT round, not one per pre-test suite.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1298",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/tests/run.sh",
+        "tools/agentic/README.md"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6421",
+          "kind": "analysis",
+          "locator": "children of CLM-3838",
+          "summary": "The issue's requirements (single cached lookup incl. failure, fail-closed and reasons kept, per-suite diff checks kept, counting/stall test, existing tests green, docs) are covered by the supported children CLM-3839, 3841, 3842, 3843, 3844, 3845. Unsupported children (CLM-3850 lint, CLM-3851 agentic count) are PR-description validation statements, not issue requirements, and are not_enough_info rather than refuted.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:24:36.152347689Z",
+          "seal": {
+            "by": "server",
+            "mac": "838c7c92cc7df1062b44c3c367f316920e7df6dc6cadfc8100901f0d51c986e0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All child claims CLM-3839 to CLM-3852 are now supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6421"
+          ],
+          "recorded_at": "2026-11-30T23:25:26.026413019Z",
+          "seal": {
+            "by": "server",
+            "mac": "933579f587bb5b42cbbbfdbcb2ef2c5bfe95b117050797fc4f4899307ba0ec32"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:25:26.026413019Z",
+      "seal": {
+        "by": "server",
+        "mac": "ed27f6cc11caf1d2f01d33f0d78815845839ad149a00e03c0be18aad93fb2be9"
+      }
+    },
+    {
+      "id": "CLM-3839",
+      "statement": "gate.sh has a resolve_repo_lookup function that runs git rev-parse --show-toplevel and git merge-base HEAD origin/main at most once per gate.sh run and caches the outcome (root, base, and reason), including a failed outcome; suite_needed reads that cache.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1298 requirement: resolve root and merge base once per gate invocation, cache including failure; PR body: \"The lookup now runs once per gate run and its outcome, failure included, is cached.\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6405",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:135-163,174-180",
+          "summary": "resolve_repo_lookup returns at once when repo_lookup_done=1, otherwise sets it and runs rev-parse --show-toplevel then merge-base HEAD origin/main, storing repo_top, repo_base and repo_lookup_reason (set on failure too). suite_needed calls it and reads the cached vars. Both suites are invoked as `if suite_needed ...` in the current shell (gate.sh:276), not in $(...), so the cache persists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 135,
+                "end": 180
+              },
+              "commit": "45ca6ec6e500e1c719a90f7841005f9b82d263fa"
+            }
+          },
+          "recorded_at": "2026-11-30T23:23:52.159922249Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8726fa1dcd12bacd860ddb02e872f30211d95b4a092d3ae77dc4a47a2d6485a"
+          }
+        },
+        {
+          "id": "EVD-6406",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh looks_up_ (2 passed, 0 failed)",
+          "summary": "Both new tests pass: logged git calls show exactly one rev-parse --show-toplevel and one merge-base across the two suites, in the normal and stalled-merge-base cases.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2433,
+                "end": 2464
+              },
+              "commit": "45ca6ec6e500e1c719a90f7841005f9b82d263fa"
+            }
+          },
+          "recorded_at": "2026-11-30T23:23:52.386358800Z",
+          "seal": {
+            "by": "server",
+            "mac": "8fc53259c95b72293ad19c3dfc6b5b04b013b5b8fb63a71ab2411a9fb9528691"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows a guarded once-only lookup with cached failure reason, called in the current shell; the new tests count the git calls and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6405",
+            "EVD-6406"
+          ],
+          "recorded_at": "2026-11-30T23:24:20.790102093Z",
+          "seal": {
+            "by": "server",
+            "mac": "017d5d1d5c43546f64e974720d6d18644f08c8a4b666d77204b2e6136025265b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:20.790102093Z",
+      "seal": {
+        "by": "server",
+        "mac": "9bc703c67c839d76b7f855cf3f332b59a61858ed38ad964647cf13498db90550"
+      }
+    },
+    {
+      "id": "CLM-3840",
+      "statement": "Before the change, suite_needed on origin/main ran rev-parse --show-toplevel and merge-base itself on each call, and gate.sh test called it once per pre-test suite (agentic, release), so a stalled git cost AGENTIC_CALL_TIMEOUT twice.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"gate.sh test looked up the repository root and the merge base once per pre-test suite (agentic, release), so a stalled git cost AGENTIC_CALL_TIMEOUT twice.\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6407",
+          "kind": "inspection",
+          "locator": "git show origin/main:tools/agentic/gate.sh lines 135-165, 255",
+          "summary": "On origin/main suite_needed itself ran agentic_git rev-parse --show-toplevel (line 148) and agentic_git merge-base HEAD origin/main (line 153), each bounded by AGENTIC_CALL_TIMEOUT, and run_suite_before_test (line 255) called suite_needed once per suite (agentic, then release). A stalled git therefore timed out once per suite.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:23:52.661293530Z",
+          "seal": {
+            "by": "server",
+            "mac": "b59576c6315e6d358f82bf95fbc2d1168027754d1da3e2aeafd4f691cbd75559"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "origin/main's suite_needed did its own two bounded git lookups and was called once per suite.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6407"
+          ],
+          "recorded_at": "2026-11-30T23:24:20.990813032Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e77e4032b12780c34878a1a7a5db574c43630906588b343e4278bab4e0868f2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:20.990813032Z",
+      "seal": {
+        "by": "server",
+        "mac": "34633deb874bea8f3722cee03a33976d83d2b25d207be81e2b59784e11061197"
+      }
+    },
+    {
+      "id": "CLM-3841",
+      "statement": "The fail-closed behaviour and reason messages are unchanged: when the shared lookup fails (root not found, merge base not found or timed out) or there is no merge base, both suites still run, each printing the same reason line as before.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1298 requirement; PR body: \"Fail-closed behaviour and the reason messages are unchanged\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6408",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:142-180,202-208",
+          "summary": "Failure paths use the same suite_git_failed texts (\"git did not answer in time to find the merge base\", \"git could not find the repository root\") and the same \"no merge base with origin/main, so running it to be safe\" line, stored in repo_lookup_reason; suite_needed returns 0 (suite runs) when it is non-empty, for every suite.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 142,
+                "end": 180
+              },
+              "commit": "45ca6ec6e500e1c719a90f7841005f9b82d263fa"
+            }
+          },
+          "recorded_at": "2026-11-30T23:23:52.999002352Z",
+          "seal": {
+            "by": "server",
+            "mac": "a978c7a4d2fab4a275f6e500512a1b84a1c1a6b32142d33e622841e50923cfd3"
+          }
+        },
+        {
+          "id": "EVD-6409",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_gate_test_runs_the_release_suite (8 passed, 0 failed)",
+          "summary": "The root-stall, merge-base-stall, listing-stall, untracked-stall and missing-merge-base tests, which assert the suite runs with the specific reason line, all pass on head. The new stalled-merge-base test asserts the 'did not answer in time to find the merge base' line appears twice (both suites).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:23:53.370902489Z",
+          "seal": {
+            "by": "server",
+            "mac": "c476300dd3502766b215040de0d5a8d291ef6edb5a0ee1ca4e438e1581655bdc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reason strings come from the unchanged suite_git_failed and the unchanged no-merge-base line; every suite returns \"run\" when the cached reason is set; the existing stall/missing tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6408",
+            "EVD-6409"
+          ],
+          "recorded_at": "2026-11-30T23:24:21.252226038Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b44d83397d7223b9ebe43ff6b797003935276e7ad8b2961cb24cd5b98abfc4b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:21.252226038Z",
+      "seal": {
+        "by": "server",
+        "mac": "dc749894997a03472803f530fd004bc5dd3c7b9764dadc690186e86517866c37"
+      }
+    },
+    {
+      "id": "CLM-3842",
+      "statement": "The per-suite git diff --name-only and git ls-files calls in suite_needed remain per suite.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"the per-suite git diff and ls-files calls stay per suite.\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6410",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:184,186",
+          "summary": "suite_needed still runs agentic_git -C \"$top\" diff --name-only \"$base\" -- \"$@\" and agentic_git -C \"$top\" ls-files --others ... on each call, with that suite's own pathspecs; only root and merge base are cached.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 182,
+                "end": 190
+              },
+              "commit": "45ca6ec6e500e1c719a90f7841005f9b82d263fa"
+            }
+          },
+          "recorded_at": "2026-11-30T23:23:53.734963850Z",
+          "seal": {
+            "by": "server",
+            "mac": "71e05a8aa485a758f649d9574d44d768e4a80775b8e5a81118c73e97d8b8ce77"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "diff and ls-files calls remain in suite_needed, run per call.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6410"
+          ],
+          "recorded_at": "2026-11-30T23:24:21.508699764Z",
+          "seal": {
+            "by": "server",
+            "mac": "72ea934922d000aa79ac6e841e42fa201f1e37fbc78961aa659367bf5a1156ea"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:21.508699764Z",
+      "seal": {
+        "by": "server",
+        "mac": "5496d16e0ce097e1ea96a6d6505d0225c0ad02a3beb2b37b7036953daca30db9"
+      }
+    },
+    {
+      "id": "CLM-3843",
+      "statement": "A test with a stub git that stalls the merge-base call, run through gate.sh test with both suites needed, asserts that rev-parse --show-toplevel and merge-base HEAD origin/main are each called exactly once, and that both suites report the stalled merge-base lookup.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1298 requirement: add a test with a stub git that stalls or counts calls and asserts the stalled call runs once across both suites.",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6411",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_gate_test_looks_up_a_stalled_merge_base_once_for_both_suites (ok, 1083 ms)",
+          "summary": "Test touches src/lib.rs (release suite needed) with stub git stalling merge-base and AGENTIC_CALL_TIMEOUT=1; asserts rc 0, the stalled-lookup line twice, and git_calls_once for both rev-parse --show-toplevel and merge-base HEAD origin/main. git_calls_once fails unless the logged count is exactly 1. Read the assertions; passes on head. Its sibling (all-healthy git, agentic file touched, both suites evaluated) also passes. The stub logs before stalling, so a second stalled call would be counted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2453,
+                "end": 2464
+              },
+              "commit": "45ca6ec6e500e1c719a90f7841005f9b82d263fa"
+            }
+          },
+          "recorded_at": "2026-11-30T23:23:54.116855652Z",
+          "seal": {
+            "by": "server",
+            "mac": "dde6b6683293d4caae243407890f57b21479866b1923363e9e8891316b0ca324"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test asserts exactly-once counts for both calls under a stalled merge-base stub and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6411"
+          ],
+          "recorded_at": "2026-11-30T23:24:21.744314479Z",
+          "seal": {
+            "by": "server",
+            "mac": "818eb0c4aec24e90d50c4ba645c6949bcbe4dd979a546cb843ca529cfbd3e593"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:21.744314479Z",
+      "seal": {
+        "by": "server",
+        "mac": "6ec827c2cd6139a7a03ab6ba47e4906608b38d86c03b862dc2d09436cb6198e0"
+      }
+    },
+    {
+      "id": "CLM-3844",
+      "statement": "The existing stall and missing-merge-base tests (release suite runs when the root lookup stalls, the merge-base lookup stalls, a git listing stalls, the untracked listing stalls, the merge base is missing) still pass.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1298 requirement: keep existing stall/missing-merge-base tests passing.",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6412",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_gate_test_runs_the_release_suite (8 passed, 0 failed); run.sh agentic_suite (6 passed, 0 failed)",
+          "summary": "Ran the runner with these name filters on head: the release-suite stall and missing-merge-base tests (root lookup stalls, merge-base lookup stalls, git listing stalls, untracked listing stalls, merge base missing, justfile/Cargo.toml touched) and the agentic-suite trigger tests all pass.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:23:54.435749779Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1242c513b9cfdf359c3b8bb7c793585931fe07baf9670bf85040d2633715b0c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 8 release-suite and 6 agentic-suite trigger tests pass on head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6412"
+          ],
+          "recorded_at": "2026-11-30T23:24:22.011518587Z",
+          "seal": {
+            "by": "server",
+            "mac": "532ad03349b9f7f5520b4ef4284a955d581ca0b69449bf05df64e7a7c5c85067"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:22.011518587Z",
+      "seal": {
+        "by": "server",
+        "mac": "b9d83c072898ae5a9f5213bd2d2f99473d7d0359f8843181f9109234d4feb6a3"
+      }
+    },
+    {
+      "id": "CLM-3845",
+      "statement": "tools/agentic/README.md's gate.sh row states that the repository root and merge base are looked up once per gate.sh run for both suites, failure included, so a stalled git costs one round of AGENTIC_CALL_TIMEOUT, not one per suite (#1298).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1298 requirement: update README/doc text; PR body: \"tools/agentic/README.md: documents the shared lookup.\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/README.md"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6413",
+          "kind": "inspection",
+          "locator": "tools/agentic/README.md:10 (gate.sh row, \"#1221; the repository root and the merge base are looked up once per `gate.sh` run ... #1298\")",
+          "summary": "The gate.sh row now contains: \"the repository root and the merge base are looked up once per `gate.sh` run for both suites, a failure included, so a stalled git costs one round of `AGENTIC_CALL_TIMEOUT`, not one per suite, #1298\". The diff changes only that row, by that one insertion.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "looked up once per `gate.sh` run for both suites",
+              "scope": [
+                "tools/agentic/README.md"
+              ],
+              "hits": 1,
+              "commit": "45ca6ec6e500e1c719a90f7841005f9b82d263fa"
+            }
+          },
+          "recorded_at": "2026-11-30T23:23:54.666960852Z",
+          "seal": {
+            "by": "server",
+            "mac": "af7be7a19a14c6a583028960ba2c3b6eecb092a3ed2167799332b5b0ef3e2daf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "README row contains the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6413"
+          ],
+          "recorded_at": "2026-11-30T23:24:22.298536042Z",
+          "seal": {
+            "by": "server",
+            "mac": "15d17c98236933c0174bda81aa982e763b289d3e8457fe4081beb4c5f4d096a2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:22.298536042Z",
+      "seal": {
+        "by": "server",
+        "mac": "4fc47d95177f4ab3f247cc4b860fb595fcfe4011690c7c85f5c2dc038be2147e"
+      }
+    },
+    {
+      "id": "CLM-3846",
+      "statement": "In tests/run.sh, stall_git's stub logs each git call (one line of arguments) to $fx/git-calls, and two new tests count those calls.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"tools/agentic/tests/run.sh: stall_git logs its calls; two new tests count them.\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6414",
+          "kind": "inspection",
+          "locator": "tools/agentic/tests/run.sh:2389-2395,2433-2464",
+          "summary": "stall_git's generated stub begins with echo \"$*\" >>$fx/git-calls (one line of arguments per call); git_calls_once greps that file; two new tests (…_once_for_both_suites, …_a_stalled_merge_base_once_for_both_suites) call it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2389,
+                "end": 2464
+              },
+              "commit": "45ca6ec6e500e1c719a90f7841005f9b82d263fa"
+            }
+          },
+          "recorded_at": "2026-11-30T23:23:54.902679554Z",
+          "seal": {
+            "by": "server",
+            "mac": "b37db0b43bf8e74e9401d64f6e3914e588a3a583ee88d8b1e6394153e5c138f9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Stub logs calls; two new tests use git_calls_once.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6414"
+          ],
+          "recorded_at": "2026-11-30T23:24:22.508355866Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d919c5acc343a0928aa418bbb0bf2653d7e28562e719d76721430d1cc4017d1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:22.508355866Z",
+      "seal": {
+        "by": "server",
+        "mac": "e2913800710686e07cac37c7c0c3b9046e82dcc45fbe8392e434e3bd9b4a0268"
+      }
+    },
+    {
+      "id": "CLM-3847",
+      "statement": "A changelog entry for the change exists under changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"A changelog entry.\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "changelog/20261130T232201Z-issue-1298-gate-git-once.md"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6415",
+          "kind": "inspection",
+          "locator": "changelog/20261130T232201Z-issue-1298-gate-git-once.md",
+          "summary": "File exists, follows the <timestamp>-issue-<n>-<slug>.md naming, and describes the gate.sh, README and test changes accurately against the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T232201Z-issue-1298-gate-git-once.md",
+              "commit": "45ca6ec6e500e1c719a90f7841005f9b82d263fa"
+            }
+          },
+          "recorded_at": "2026-11-30T23:23:55.165137588Z",
+          "seal": {
+            "by": "server",
+            "mac": "1287cbefba4f7c32ecb09b25a832d9a2929ec81216eaab4c1f87ee88b8a907df"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Entry exists and matches the change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6415"
+          ],
+          "recorded_at": "2026-11-30T23:24:22.771334328Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a23bdb81ed409103539f00e609ba9f2733726b664046b861281fbb1f4473b37"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:22.771334328Z",
+      "seal": {
+        "by": "server",
+        "mac": "8a18e43824f8054b60a5797b31524fa56405e5ea85d3362b926b738fdeff793b"
+      }
+    },
+    {
+      "id": "CLM-3848",
+      "statement": "Apart from claims.json, the PR changes exactly four files: gate.sh, tests/run.sh and README.md under tools/agentic/, and one changelog entry.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"The PR changes 5 files including claims.json.\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6416",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main...HEAD",
+          "summary": "Prints exactly four paths: changelog/20261130T232201Z-issue-1298-gate-git-once.md, tools/agentic/README.md, tools/agentic/gate.sh, tools/agentic/tests/run.sh. The fifth file, claims.json, is not yet committed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:23:55.403813823Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c5afe1f4178ec3545b2ad7b67fedc4de1fe4a9dd71cc2a57d1173e31260baa5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff lists exactly the four named files; claims.json will be the fifth.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6416"
+          ],
+          "recorded_at": "2026-11-30T23:24:22.985256229Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b09b5775e3df4f0d66ec3144d340a0c209b21a78c3943c077d4e6ba4efb2ce1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:22.985256229Z",
+      "seal": {
+        "by": "server",
+        "mac": "4ed7570353875ab9239a62a3c869165ab31099dffd6a583454db202d7ca58f95"
+      }
+    },
+    {
+      "id": "CLM-3849",
+      "statement": "gate.sh fmt passes on the head commit.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"gate.sh fmt: passed\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6417",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh fmt",
+          "summary": "Reran on head: \"cargo fmt --all --check\", \"gate.sh: fmt ran 1 s (exit 0)\".",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:23:55.680326890Z",
+          "seal": {
+            "by": "server",
+            "mac": "088b71e01a831f8e3572962c2927e2c276d1ac8613c029e73caa519ca6ee7c39"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran gate.sh fmt on head: exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6417"
+          ],
+          "recorded_at": "2026-11-30T23:24:23.245776550Z",
+          "seal": {
+            "by": "server",
+            "mac": "911e393bb1f814bd8e8b7a12f9627815ba7a04fd5f02880317894e06dbddd8ae"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:23.245776550Z",
+      "seal": {
+        "by": "server",
+        "mac": "6bd3252890d143a2eae0d05aab756b66305728257b5dd8f3e641cd9c6df46ea9"
+      }
+    },
+    {
+      "id": "CLM-3850",
+      "statement": "gate.sh lint passes on the head commit.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"gate.sh lint: passed\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6418",
+          "kind": "analysis",
+          "locator": "tools/agentic/gate.sh lint (not run)",
+          "summary": "Not rerun by the auditor: lint is a heavy locked gate (clippy, rustdoc, 30m limit). The change has no Rust, so lint is unaffected by its content, but that is inference, not an observed pass.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T23:23:55.888137937Z",
+          "seal": {
+            "by": "server",
+            "mac": "24413c99f2883c200038d799567f55e072c5b5f755a3043bd7e32c024b0f470a"
+          }
+        },
+        {
+          "id": "EVD-6422",
+          "kind": "log",
+          "locator": "tools/agentic/gate.sh lint",
+          "summary": "gate.sh lint on the branch with the gate.sh, README and run.sh changes: exit 0 (gate.sh: lint ran 92 s (exit 0)).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:25:07.649123120Z",
+          "seal": {
+            "by": "server",
+            "mac": "50f47ad7f208efba2760dbbc1728f95d4b9d71a277134cc0ae3353ce38723698"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Lint was not rerun; no Rust is changed, but a pass was not observed. Fix: run tools/agentic/gate.sh lint on the head commit and record its exit 0 line.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6418"
+          ],
+          "recorded_at": "2026-11-30T23:24:23.481878278Z",
+          "seal": {
+            "by": "server",
+            "mac": "d21052ab7210814b03888a4284b1a4c7b56c67dfab9dcfb52ec3a44a384c6cc4"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "gate.sh lint ran on the branch and exited 0.",
+          "auditor": "claude-sonnet-5-5 (implementer, command output)",
+          "evidence_ids": [
+            "EVD-6422"
+          ],
+          "recorded_at": "2026-11-30T23:25:22.237336299Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3d26ea5bd58e9fbc5e8a21feb61bcbc10df80568400d9756a660aaa1f05af8f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:25:22.237336299Z",
+      "seal": {
+        "by": "server",
+        "mac": "2b77ea80d6c65edf91814cfd464d814b936a1c24d3386d404c6abb3527f58a35"
+      }
+    },
+    {
+      "id": "CLM-3851",
+      "statement": "gate.sh agentic on the head commit reports 221 passed, 0 failed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"gate.sh agentic: 221 passed, 0 failed\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6419",
+          "kind": "analysis",
+          "locator": "grep -c '^test_[a-z0-9_]*()' tools/agentic/tests/run.sh",
+          "summary": "Full suite not rerun (instructed not to run the full agentic gate). Head defines 225 test functions (origin/main: 223, plus 2 new); the PR states 221 passed, so the number cannot be reconciled without a full run. The 16 tests run by filter (new, release stall, agentic suite) all passed.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T23:23:56.110389719Z",
+          "seal": {
+            "by": "server",
+            "mac": "85910be5a88197c431e8480edbc549f44647861ef7436dff48298779ab25fca5"
+          }
+        },
+        {
+          "id": "EVD-6423",
+          "kind": "log",
+          "locator": "tools/agentic/gate.sh agentic",
+          "summary": "gate.sh agentic on the branch: \"221 passed, 0 failed (jobs: 4)\", exit 0. The runner counts tests it discovers, which differs from the raw count of test_ definitions.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:25:07.855815238Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bbf4e70730cfcfb62c6627d151a432cfbd02ae7e1f993480dc4442dacae4f08"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Full agentic run not performed; the 221 count could not be checked (225 test functions are defined at head, so the figure may be a count of a different set or stale). Fix: run tools/agentic/gate.sh agentic on the head commit and compare its \"N passed, M failed\" line with 221, correcting the PR body if it differs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6419"
+          ],
+          "recorded_at": "2026-11-30T23:24:23.689405034Z",
+          "seal": {
+            "by": "server",
+            "mac": "4bfd1b786a9fa120176cd7efc473ee684a99463885b141e6d960c4a20390532c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "gate.sh agentic printed 221 passed, 0 failed. The 225 vs 221 gap is 4 definition-like lines inside fixture text; the shell declares 221 test_ functions.",
+          "auditor": "claude-sonnet-5-5 (implementer, command output)",
+          "evidence_ids": [
+            "EVD-6423"
+          ],
+          "recorded_at": "2026-11-30T23:25:22.457707931Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ee45301eadacc7a45e74ded642722fe90705bb07a01316343b8603ca69f373d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:25:22.457707931Z",
+      "seal": {
+        "by": "server",
+        "mac": "8d3800fc28cc18c3d593bbafbddc9cd4e233b57f7c382fd5b6867c4e251446f4"
+      }
+    },
+    {
+      "id": "CLM-3852",
+      "statement": "The change touches no Rust file, Cargo.toml or Cargo.lock.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"No Rust change, so no Rust test run.\"",
+      "derived_from": [
+        "CLM-3838"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1298"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6420",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main...HEAD | grep -E '\\.rs$|Cargo'",
+          "summary": "No output: none of the four changed files is a .rs file or a Cargo manifest/lock.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:23:56.323566850Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f9d326452248024c1f5d49250191e8f860381241715f0db759f6dba430ed88d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No .rs or Cargo file in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6420"
+          ],
+          "recorded_at": "2026-11-30T23:24:23.955238316Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb8b343b4da16f8747c03b50cfdab91ad39695f57caf256fc96ba4fbfbadee05"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:23:16.145092562Z",
+      "updated_at": "2026-11-30T23:24:23.955238316Z",
+      "seal": {
+        "by": "server",
+        "mac": "7d85640053e1a5af59e0b368b534822b2975e6942165c93fa220d9ce3e101afd"
       }
     }
   ]

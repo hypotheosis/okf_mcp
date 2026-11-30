@@ -2389,8 +2389,9 @@ test_gate_test_stops_a_release_suite_that_hangs_with_exit_124() {
 stall_git() {
     real_git=$(command -v git)
     mkdir -p "$fx/bin"
-    printf '#!/usr/bin/env bash\nfor arg in "$@"; do\n    [ "$arg" != %s ] || exec sleep 30\ndone\nexec %s "$@"\n' \
-        "$1" "$real_git" >"$fx/bin/git"
+    # Every call is logged (one line of arguments) to git-calls, so a test can count them.
+    printf '#!/usr/bin/env bash\necho "$*" >>%s\nfor arg in "$@"; do\n    [ "$arg" != %s ] || exec sleep 30\ndone\nexec %s "$@"\n' \
+        "$fx/git-calls" "$1" "$real_git" >"$fx/bin/git"
     chmod +x "$fx/bin/git"
 }
 
@@ -2425,6 +2426,41 @@ test_gate_test_runs_the_release_suite_when_a_git_listing_stalls() {
 
 test_gate_test_runs_the_release_suite_when_the_untracked_listing_stalls() {
     stalled_git_runs_the_suite ls-files "list the changes"
+}
+
+# The repository root and the merge base are looked up once per gate.sh run, not
+# once per pre-test suite (#1298): a stalled git costs one timeout, not two.
+# git_calls_once <pattern>: exactly one logged git call matches the pattern.
+git_calls_once() {
+    local count
+    count=$(grep -c -e "$1" "$fx/git-calls") || true
+    [ "$count" = 1 ] || die "git was called $count times with '$1', want once: $(tr '\n' ';' <"$fx/git-calls")"
+}
+
+test_gate_test_looks_up_the_root_and_merge_base_once_for_both_suites() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo tools/agentic/gate.sh
+    stall_git --never-matches
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "gate.sh: running the agentic suite before test: the change touches tools/agentic/gate.sh"
+    want_out "gate.sh: skipping the release suite:"
+    git_calls_once "rev-parse --show-toplevel"
+    git_calls_once "merge-base HEAD origin/main"
+}
+
+test_gate_test_looks_up_a_stalled_merge_base_once_for_both_suites() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo src/lib.rs
+    stall_git merge-base
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 30 "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(printf '%s\n' "$out" | grep -c 'git did not answer in time to find the merge base')" = 2 ] \
+        || die "both suites should report the one stalled lookup: $out"
+    git_calls_once "rev-parse --show-toplevel"
+    git_calls_once "merge-base HEAD origin/main"
 }
 
 test_gate_test_runs_the_release_suite_when_the_merge_base_is_missing() {

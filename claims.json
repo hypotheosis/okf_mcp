@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3751,
+  "next_claim_seq": 3762,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "eb7d02e95578e622397fc9680a101fcdbd50dfc534fe6e98fc1054b04683763b"
+    "mac": "5dfe20cd9903d4a9378ca50a4b086cb02e320d363d7715ee6ec9067f524985ae"
   },
-  "next_evidence_seq": 6261,
+  "next_evidence_seq": 6273,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "464856b93c294f035ef9e77942afc997ebfb0bd301fe3bd34a36c5c25d3c8605"
+    "mac": "be39cc659b6c74eb889698e32bcdd03d93770e1ea72c1494647d0cb74f6d9e19"
   },
   "claims": [
     {
@@ -195626,6 +195626,28 @@
             "by": "server",
             "mac": "ff20db71c860b3752652bebab500297e365bb73749c1678ca3e7e201c12a01dd"
           }
+        },
+        {
+          "id": "EVD-6272",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/signin.rs:615-628 at b4e8dfc9",
+          "summary": "Re-audit after #1276 added lines 610-613: still asserts navigation_status 401 (616), app_present false (618), signin_error contains \"incorrect\" (620-622), session 401 (623) and the typed password absent (625); the added poll_eval changes none of them. Test passes on head (rerun).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/signin.rs",
+              "lines": {
+                "start": 592,
+                "end": 628
+              },
+              "commit": "b4e8dfc95a8963535feeb7a941cd79f9584e0fef"
+            }
+          },
+          "recorded_at": "2026-11-30T18:22:16.183024205Z",
+          "seal": {
+            "by": "server",
+            "mac": "561393b7704588444ffcd11b1fa561566023db54102669c9786a0aabfc126608"
+          }
         }
       ],
       "verdicts": [
@@ -195641,13 +195663,26 @@
             "by": "server",
             "mac": "d6f9e5fd0c985fa8f6e9dc3664f794ad591a675c9677517f21b985ac6dbc2e6d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head after the diff touched the test; all listed assertions remain and the test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6272"
+          ],
+          "recorded_at": "2026-11-30T18:22:22.504153475Z",
+          "seal": {
+            "by": "server",
+            "mac": "da012aaf6de99d2eb27204b516bc0d0590ce8d28e49025343e25d8ac50eec355"
+          }
         }
       ],
       "created_at": "2026-11-27T12:15:46.408453272Z",
-      "updated_at": "2026-11-27T12:17:02.704465487Z",
+      "updated_at": "2026-11-30T18:22:22.504153475Z",
       "seal": {
         "by": "server",
-        "mac": "11729b945765aecee9d225b2a58ed79754f5b666413db463d4f366a468fe5741"
+        "mac": "6bf798c398911b697b9cd443365cc53f316c253ba5450f948d7508ced24687db"
       }
     },
     {
@@ -319016,6 +319051,663 @@
       "seal": {
         "by": "server",
         "mac": "f86a4c6e9ae38bc05c9ddbd18e411fa7caa065ded3fd80928bc965d0bc05546f"
+      }
+    },
+    {
+      "id": "CLM-3751",
+      "statement": "Issue #1276 is fixed: the sign-in report test no longer races readyState, by waiting (bounded, existing harness helpers, no added sleep) for document.readyState === 'complete' before taking the report, or by dropping the assertion.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1276 'Fix: wait (bounded, existing harness wait helpers, no sleep) for document.readyState === \"complete\" before taking the report, or drop the assertion; do not add a sleep.'",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6271",
+          "kind": "analysis",
+          "locator": "children of CLM-3751",
+          "summary": "The issue's first option is implemented: a bounded poll_eval for readyState complete precedes the report (CLM-3752), uses no added sleep (CLM-3753), keeps the assertion (CLM-3754), touches no other test (CLM-3755) and no helper or src (CLM-3756). Gates and a rerun pass. The race cannot be reproduced on demand, so that it is gone is by construction, not by a failing-before test.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:22:00.004439157Z",
+          "seal": {
+            "by": "server",
+            "mac": "e999c6a1e0ca30867324916a3f9475122561ab614d999b309173df4a2ebd3f63"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported; fix matches the issue's first option.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6271"
+          ],
+          "recorded_at": "2026-11-30T18:22:22.277337642Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b60d7cf4092ffc037c2467074c81c7d95b3e8d6e6f771e6bf8535cf62ebd90e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:22.277337642Z",
+      "seal": {
+        "by": "server",
+        "mac": "29a81e258da3e750125823dc028bcd4b6784c476211cb69c563df569f76e6676"
+      }
+    },
+    {
+      "id": "CLM-3752",
+      "statement": "In the_sign_in_report_names_the_refusal_the_page_shows, after wait_text(\"#signin-error\",\"incorrect\") and before evaluating SIGN_IN_REPORT, the test calls ui.poll_eval(\"() => document.readyState === 'complete'\").",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: 'The test now waits, bounded, for readyState === complete before evaluating the report, and keeps the assertion.'; issue #1276",
+      "derived_from": [
+        "CLM-3751"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6261",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/signin.rs:609-614",
+          "summary": "Line 609 wait_text(\"#signin-error\",\"incorrect\"); line 613 ui.poll_eval(\"() => document.readyState === 'complete'\"); line 614 evaluates SIGN_IN_REPORT. poll_eval (harness.rs:999) loops until eval returns true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/signin.rs",
+              "lines": {
+                "start": 607,
+                "end": 618
+              },
+              "commit": "b4e8dfc95a8963535feeb7a941cd79f9584e0fef"
+            }
+          },
+          "recorded_at": "2026-11-30T18:21:57.731032912Z",
+          "seal": {
+            "by": "server",
+            "mac": "0989b37708751cbaeb09d5be3c3186dc6310aa7f8c1d4e643b4ee222483c8601"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows the wait between wait_text and the report.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6261"
+          ],
+          "recorded_at": "2026-11-30T18:22:16.433152105Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7dfc412d05f207e4928cd706a49ef362f3dfa2cbf8ad0affcd21291eb7fb3e6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:16.433152105Z",
+      "seal": {
+        "by": "server",
+        "mac": "3ee190f09722550848f9bf886fde40b77eb11b2ed97605e7b21c2aa7115bb7b6"
+      }
+    },
+    {
+      "id": "CLM-3753",
+      "statement": "The wait is bounded by the harness's WAIT (60 s) and the diff adds no sleep call of its own; the 50 ms poll interval lives in the existing Ui::poll helper.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'bounded by the harness's WAIT, 50 ms poll, no sleep of its own'; issue #1276 'do not add a sleep'",
+      "derived_from": [
+        "CLM-3751"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/signin.rs",
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6262",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:587-596 and :999-1003",
+          "summary": "poll() loops until Instant::now()+WAIT, sleeps 50 ms between tries, panics on timeout; poll_eval delegates to it. WAIT is Duration::from_secs(60) (harness.rs:15). The diff's added lines contain a comment and one poll_eval call; no sleep.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 587,
+                "end": 596
+              },
+              "commit": "b4e8dfc95a8963535feeb7a941cd79f9584e0fef"
+            }
+          },
+          "recorded_at": "2026-11-30T18:21:57.970024266Z",
+          "seal": {
+            "by": "server",
+            "mac": "946d71401334d2ddc81569c3ed76322dada12c6592483a2e773a2e6c5862ebad"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "poll is deadline-bounded by WAIT; diff adds no sleep.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6262"
+          ],
+          "recorded_at": "2026-11-30T18:22:16.662459908Z",
+          "seal": {
+            "by": "server",
+            "mac": "99a303144626f4eba643caaa2c1c7938ed556b19ff884f8e20b318d7d92fb8c6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:16.662459908Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa6f118ac8988e7c2132351041c835d3c8166df9e7bb1528e5ca119c55d7d720"
+      }
+    },
+    {
+      "id": "CLM-3754",
+      "statement": "The assert_eq!(report[\"ready_state\"], \"complete\") assertion is kept, and the wait comes before it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'keeps the assertion'",
+      "derived_from": [
+        "CLM-3751"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6263",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/signin.rs:617",
+          "summary": "assert_eq!(report[\"ready_state\"], \"complete\") remains at line 617, after the poll_eval at line 613; the diff only adds lines.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/signin.rs",
+              "lines": {
+                "start": 613,
+                "end": 617
+              },
+              "commit": "b4e8dfc95a8963535feeb7a941cd79f9584e0fef"
+            }
+          },
+          "recorded_at": "2026-11-30T18:21:58.207372672Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e4cba1284f58cf8bf83be40ab23abc18a39d89c0a3354f44b39f316b00955c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertion present at line 617 after the wait.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6263"
+          ],
+          "recorded_at": "2026-11-30T18:22:16.889704732Z",
+          "seal": {
+            "by": "server",
+            "mac": "8561ce665149a8da32d22412a7c9a1a8a877e4e4d9f7a38c4b9acbe8e73cb082"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:16.889704732Z",
+      "seal": {
+        "by": "server",
+        "mac": "235e095995eb6de9942d9527912d2511944253ea6c6d110f0db33ce406cb2b8c"
+      }
+    },
+    {
+      "id": "CLM-3755",
+      "statement": "It is the only ui_e2e test that asserts ready_state; the only other mention under tests/ is the SIGN_IN_REPORT definition in tests/ui_e2e/harness.rs, so no other test needed changing.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'It is the only ui_e2e test that asserts ready_state (grep over tests/; the only other mention is the SIGN_IN_REPORT definition in tests/ui_e2e/harness.rs)'",
+      "derived_from": [
+        "CLM-3751"
+      ],
+      "artifacts": [
+        "tests/"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6264",
+          "kind": "analysis",
+          "locator": "git grep -n ready_state -- tests/",
+          "summary": "Exactly two hits: tests/ui_e2e/harness.rs:144 (the SIGN_IN_REPORT field) and tests/ui_e2e/signin.rs:617 (the assertion). Anchor search counts 2.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "ready_state",
+              "scope": [
+                "tests"
+              ],
+              "hits": 2,
+              "commit": "b4e8dfc95a8963535feeb7a941cd79f9584e0fef"
+            }
+          },
+          "recorded_at": "2026-11-30T18:21:58.436220723Z",
+          "seal": {
+            "by": "server",
+            "mac": "84171b23744f137d0a1b9e14145431eb52e60ca1aa59511d6adf780fa9e23d7f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Whole-tests/ search finds exactly the definition and this one assertion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6264"
+          ],
+          "recorded_at": "2026-11-30T18:22:17.195729947Z",
+          "seal": {
+            "by": "server",
+            "mac": "63b6f2934e780eb51dea0357c699408ed5be50e436b3e6ea3a12329283fb2e52"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:17.195729947Z",
+      "seal": {
+        "by": "server",
+        "mac": "9858f1e3c7ba55c7631d785189717eac59cad8d099e9f10cac9f762cca7005aa"
+      }
+    },
+    {
+      "id": "CLM-3756",
+      "statement": "The change adds no new helper: it is +4 lines in tests/ui_e2e/signin.rs (one poll_eval call and its comment) plus a new changelog file, and no src/ change.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'tests/ui_e2e/signin.rs: +4 lines ... changelog ... new'; 'no new helper'; 'no src/ change'",
+      "derived_from": [
+        "CLM-3751"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/signin.rs",
+        "changelog/20261130T173255Z-issue-1276-signin-report-readystate.md"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6265",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "Two files: changelog/20261130T173255Z-issue-1276-signin-report-readystate.md (+22, new) and tests/ui_e2e/signin.rs (+4: 3 comment lines and the poll_eval call). No src/ path and no harness.rs change, so no new helper.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:21:58.646671366Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c5bc70cb054a363c0f19bec3c6363b89322080e9e568dfa8f0254f80044d736"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff stat shows only the +4 test lines and a new changelog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6265"
+          ],
+          "recorded_at": "2026-11-30T18:22:17.434010107Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f0b75705b6a87114ecc0486783c59f31cc7375aaab2907b278b4dd0488ebdde"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:17.434010107Z",
+      "seal": {
+        "by": "server",
+        "mac": "5506faa9de33cc7e80227c465ed3168f166aca0cc8a09833cfd838d2cbb01259"
+      }
+    },
+    {
+      "id": "CLM-3757",
+      "statement": "PR body Validation: fmt, lint and dylint gates exited 0.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'fmt, lint, dylint: exit 0.'",
+      "derived_from": [
+        "CLM-3751"
+      ],
+      "artifacts": [
+        "target/i1276-logs/fld.log"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6266",
+          "kind": "log",
+          "locator": "target/i1276-logs/fld.log lines 2, 14, 519",
+          "summary": "\"gate.sh: fmt ran 1 s (exit 0)\", \"gate.sh: lint ... ran 98 s (exit 0)\", \"gate.sh: dylint ... ran 118 s (exit 0)\". Not rerun by the auditor; log mtime 12:36 predates the 13:00:34 commit, so identity of the tree is not independently shown.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:21:58.874375982Z",
+          "seal": {
+            "by": "server",
+            "mac": "02895effa65a67f27a37fd8bb132542584aa044e312b379d40c406b1320b74e2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log records exit 0 for all three gates, matching the PR text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6266"
+          ],
+          "recorded_at": "2026-11-30T18:22:17.658167938Z",
+          "seal": {
+            "by": "server",
+            "mac": "82b5afca60f1274e635c7649a2ac54330dfdb696ef6ff21a4e173161fc729764"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:17.658167938Z",
+      "seal": {
+        "by": "server",
+        "mac": "5de1ada4734fc4804423683dc2d96c5212c3c745399208d97dba68645138a236"
+      }
+    },
+    {
+      "id": "CLM-3758",
+      "statement": "PR body Validation: the test gate ran 4068 tests, 4068 passed, 20 skipped, with no FLAKY line.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'test: 4068 run, 4068 passed, 20 skipped; no FLAKY line.'",
+      "derived_from": [
+        "CLM-3751"
+      ],
+      "artifacts": [
+        "target/i1276-logs/test.log"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6267",
+          "kind": "log",
+          "locator": "target/i1276-logs/test.log:4220 and :8333; grep -c FLAKY = 0",
+          "summary": "Two Summary lines (two nextest runs in the log), each \"4068 tests run: 4068 passed, 20 skipped\"; zero FLAKY lines; gate exit 0 per tail. Log mtime 13:00:12 is 22 s before the commit.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:21:59.083082039Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f17db005e47fc42f152bc8b6226dfdd14fd2ec9afabf19ecdf49a3e58be7e81"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log numbers match the PR text exactly; no FLAKY lines.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6267"
+          ],
+          "recorded_at": "2026-11-30T18:22:17.884848520Z",
+          "seal": {
+            "by": "server",
+            "mac": "32bdcea33dfca1e868f6f832389997e66ebeca054f53dedc1ac500c7507a6815"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:17.884848520Z",
+      "seal": {
+        "by": "server",
+        "mac": "5badcbf01228ef7e29abed2d4fef569ed1bb7d62608e512f9b051fcffc876c74"
+      }
+    },
+    {
+      "id": "CLM-3759",
+      "statement": "PR body Validation: the test-ui gate ran 370 passed, 0 failed, 1 ignored, with no FLAKY line.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'test-ui: 370 passed, 0 failed, 1 ignored; no FLAKY line'",
+      "derived_from": [
+        "CLM-3751"
+      ],
+      "artifacts": [
+        "target/i1276-logs/ui.log"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6268",
+          "kind": "log",
+          "locator": "target/i1276-logs/ui.log:380; grep -c FLAKY = 0",
+          "summary": "\"test result: ok. 370 passed; 0 failed; 1 ignored; 0 measured; 206 filtered out\" and \"gate.sh: test-ui ... (exit 0)\". No FLAKY line. Log mtime 12:53 predates the commit.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:21:59.328080837Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdef73be93f7f58374604acc8926f47244c63d5d1e62234a063889f96c997056"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log numbers match the PR text; no FLAKY lines.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6268"
+          ],
+          "recorded_at": "2026-11-30T18:22:18.127634479Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7678576aee12f47e21e0c839351fcdfb15d7e828c78b9980fbe52b4ee76711e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:18.127634479Z",
+      "seal": {
+        "by": "server",
+        "mac": "3ce488a191c5da22cb41113df197595a4337d0e52f0bc26b82e08e8a82171aaf"
+      }
+    },
+    {
+      "id": "CLM-3760",
+      "statement": "PR body Validation: the test alone, run 200 times in sequence through gate.sh narrow, passed 200 and failed 0.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'the test alone, 200 times in sequence ... 200 passed, 0 failed.'",
+      "derived_from": [
+        "CLM-3751"
+      ],
+      "artifacts": [
+        "target/i1276-logs/rep.progress",
+        "target/i1276-logs/rep.sh"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6269",
+          "kind": "log",
+          "locator": "target/i1276-logs/rep.progress, rep.sh",
+          "summary": "rep.progress ends \"200 pass=200 fail=0\" then \"finished\"; rep.sh loops 200 times running `tools/agentic/gate.sh narrow --test it -- the_sign_in_report_names_the_refusal`; no rep-fail-*.log files exist.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:21:59.545819032Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbdc85cc7cc56bcf395f3ea8382e18ea5959f9e700aff659367ced8ae29ca19a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "rep.progress records 200 pass, 0 fail, finished; script runs the stated command.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6269"
+          ],
+          "recorded_at": "2026-11-30T18:22:18.391039265Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8a4cee3a34cfc5686aab0ebaa1c605a63d18f3ee752bdfe4571457780037691"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:18.391039265Z",
+      "seal": {
+        "by": "server",
+        "mac": "32a45aeb8577ec92556cdc3b85d424e1520e8dc9eb556fd3e3b4a5178f742957"
+      }
+    },
+    {
+      "id": "CLM-3761",
+      "statement": "The narrow run of the_sign_in_report_names_the_refusal_the_page_shows passes on the head commit.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1276 (the test must pass); auditor rerun",
+      "derived_from": [
+        "CLM-3751"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1276"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6270",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test it -- the_sign_in_report_names_the_refusal",
+          "summary": "Auditor rerun on head b4e8dfc9: \"ui_e2e::signin::the_sign_in_report_names_the_refusal_the_page_shows ... ok\", \"1 passed; 0 failed; 0 ignored; 576 filtered out\", gate exit 0.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:21:59.783507810Z",
+          "seal": {
+            "by": "server",
+            "mac": "71eedf1422b264a79e1bd9fb9c0eed6a45acb108c4ab7d17455fe370de244c0b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran on head; 1 passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6270"
+          ],
+          "recorded_at": "2026-11-30T18:22:18.611062819Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7dfb763019a1dd37970dbf2e2154a20ca97f14814f0584a6c9d1aacfba9b5fa"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:21:37.261894783Z",
+      "updated_at": "2026-11-30T18:22:18.611062819Z",
+      "seal": {
+        "by": "server",
+        "mac": "2832049dda924e78599e0f3fc8be6000dafd19525913198252814a918fd833f3"
       }
     }
   ]

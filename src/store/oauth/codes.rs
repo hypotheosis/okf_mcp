@@ -413,6 +413,33 @@ pub async fn list(pool: &PgPool) -> Result<Vec<SignInCodeRecord>, OkfError> {
     rows.into_iter().map(SignInCodeRecord::try_from).collect()
 }
 
+/// Every sign-in code with no user (rows from before migration 0009), in
+/// [`list`]'s order. The `WHERE` is what lets the partial index
+/// `sign_in_codes_unassigned` answer it, so the read costs the unassigned
+/// rows, not every code (issue #1249).
+///
+/// # Arguments
+/// * `pool` - the database.
+///
+/// # Returns
+/// The records, newest first, in every state.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "codes.list_unassigned"))]
+pub async fn list_unassigned(pool: &PgPool) -> Result<Vec<SignInCodeRecord>, OkfError> {
+    let rows = sqlx::query_as::<_, CodeRow>(UNASSIGNED_SQL)
+        .fetch_all(pool)
+        .await?;
+    rows.into_iter().map(SignInCodeRecord::try_from).collect()
+}
+
+/// [`list_unassigned`]'s statement: [`list`]'s with `s.user_id IS NULL`.
+pub(crate) const UNASSIGNED_SQL: &str = concat!(
+    select_codes!(),
+    " WHERE s.user_id IS NULL GROUP BY s.id, d.name, u.name ORDER BY s.created_at DESC, s.id"
+);
+
 // The filtered statements pick one keyset page of code ids first (`u`), from
 // the table through an index in [`list`]'s order (`sign_in_codes_user_page`),
 // and join and aggregate only those rows (`s`), as the key statements do

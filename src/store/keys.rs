@@ -1049,6 +1049,33 @@ pub async fn list(pool: &PgPool) -> Result<Vec<KeyRecord>, OkfError> {
     rows.into_iter().map(KeyRecord::try_from).collect()
 }
 
+/// Every key and grant with no user (rows from before migration 0009), in
+/// [`list`]'s order, with its granted catalogs. The `WHERE` is what lets the
+/// partial index `api_keys_unassigned` answer it, so the read costs the
+/// unassigned rows, not every key (issue #1249).
+///
+/// # Arguments
+/// * `pool` - the database.
+///
+/// # Returns
+/// The records, ordered as [`list`] orders them, revoked ones included.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.list_unassigned"))]
+pub async fn list_unassigned(pool: &PgPool) -> Result<Vec<KeyRecord>, OkfError> {
+    let rows = sqlx::query_as::<_, KeyRow>(UNASSIGNED_SQL)
+        .fetch_all(pool)
+        .await?;
+    rows.into_iter().map(KeyRecord::try_from).collect()
+}
+
+/// [`list_unassigned`]'s statement: [`list`]'s with `k.user_id IS NULL`.
+pub(crate) const UNASSIGNED_SQL: &str = concat!(
+    select_key_records!("", "WHERE k.user_id IS NULL"),
+    " ORDER BY k.name, k.actor, k.created_at, k.id"
+);
+
 /// The first [`PAGE_PREFIX_CHARS`] characters of `text`: what a key's name,
 /// actor and id count for in a page's order and cursor.
 ///

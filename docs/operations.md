@@ -4653,7 +4653,7 @@ OAuth on and connect a client.
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/oauth/codes` | admin | The codes the caller manages, newest first: `id`, `name`, `actor`, `access`, `all_catalogs`, `catalogs`, `default_catalog`, `state`, `created_at`, `expires_at`, `redeemed_at`, `grant_id`, `revoked_at`, `user` (`null` when unassigned). Never a code or hash |
+| `GET /api/v1/oauth/codes?after=&limit=` | admin | One page of the codes the caller manages, newest first, as `{codes, next, max_expiry_secs}` (see [Credential listings are paginated](#credential-listings-are-paginated)); each code has `id`, `name`, `actor`, `access`, `all_catalogs`, `catalogs`, `default_catalog`, `state`, `created_at`, `expires_at`, `redeemed_at`, `grant_id`, `revoked_at`, `user` (`null` when unassigned). Never a code or hash |
 | `POST /api/v1/oauth/codes` | admin | Body `{name, user, actor, access: "read"\|"write", all, catalogs, default_catalog, expires_in}` (`user` required; `actor` optional, and absent or blank means `name`; `expires_in` like `2h` or `3d`, default 24h). Answers `{code, secret}`. 400 for a bad `access` or `expires_in`, 403 for `all` from a scoped caller, 404 for an unreached catalog or an unknown user, 409 for `admin`, a bad name, no catalogs, `all` with `catalogs` or too long an expiry, 422 for an unknown field or a missing `user` |
 | `DELETE /api/v1/oauth/codes/{id}` | admin | Revokes an unredeemed code; answers its view. 404 for an unmanaged code, 409 if redeemed or already revoked |
 | `PUT /api/v1/oauth/codes/{id}/user` | admin | Body `{user}`. Gives the code (in any state) that user; answers its view. A grant the code already became keeps its own user (`PUT /api/v1/keys/{id}/user`). 404 for an unmanaged code or an unknown user, 422 without `user` |
@@ -5056,13 +5056,14 @@ curl -s -H "Authorization: Bearer $OKF_MCP_KEY" \
 
 #### Credential listings are paginated
 
-`GET /api/v1/keys`, `GET /api/v1/me/keys`, `GET /api/v1/me/grants` and the
-keys and codes of `GET /api/v1/users/{name}` page exactly as the catalog
+`GET /api/v1/keys`, `GET /api/v1/oauth/codes`, `GET /api/v1/me/keys`,
+`GET /api/v1/me/grants` and the keys and codes of `GET /api/v1/users/{name}`
+page exactly as the catalog
 listings do (`after`, `limit` and `next`; see
 [Catalog listings are paginated](#catalog-listings-are-paginated)): `limit`
 is 100 when absent or 0 and at most 1000, `next` is set while more follow and
 absent on the last page, and a malformed `after` is a 400 naming `after`.
-Each page seeks an index (accounts migrations 0047 to 0049) to the cursor's
+Each page seeks an index (accounts migrations 0047 to 0050) to the cursor's
 position and reads forward from there, so its cost does not grow with the
 rows before the cursor, even inside a large group of keys or codes with the
 same creation time. It reads the page's `limit` rows, plus one more to learn
@@ -5115,8 +5116,35 @@ the rows it may not manage (see "Reach applies on every page").
   page's live self-issued rows only; a client holding several pages merges
   them. The console's My keys counts the keys it has loaded and says "At
   least N" until the rest are loaded.
-- Not paged (out of scope): `GET /api/v1/oauth/codes` and `GET
-  /api/v1/unassigned`.
+- **`GET /oauth/codes`** was one unpaged answer; it now takes `after` and
+  `limit` like the lists above (issue #1249), with `next` beside `codes`
+  while more follow (an old client that sends neither gets the first 100
+  codes and a `next`). A page of every user's codes seeks `sign_in_codes_page`
+  (0050). The console follows `next` to the end, so its table shows every
+  code as before.
+- **A scoped admin's reach cannot be indexed.** A scoped admin's key and code
+  pages (`GET /keys`, `GET /oauth/codes`, the user's lists) narrow by reach
+  in the page's own query, which reads the listing's index in order and
+  skips rows outside the reach, until the page is full. A page is bounded
+  by its `limit` only when the caller manages most rows; a caller that
+  manages few of many reads far past them before its page fills, in
+  `limit`-sized steps, never all rows in one answer.
+- **`GET /unassigned` is not paged.** It lists the keys, grants, codes and
+  catalogs with no user or owner. Only rows from before migration 0009 can
+  be unassigned (every create path names a user or owner and the columns are
+  `ON DELETE RESTRICT`), so the list can only shrink as admins assign it. It
+  reads the partial indexes `api_keys_unassigned` and
+  `sign_in_codes_unassigned` (0051, 0052), which hold only those rows, so it
+  costs the unassigned rows, not every key and code.
+- **Migrations 0050 to 0052 build their indexes `CONCURRENTLY`**, as 0047 to
+  0049 do (each is its own `no-transaction` file), so replicas still serving
+  keep writing while they build. On a large `sign_in_codes` table 0050 takes
+  a while and waits for transactions already open on it. A build that fails
+  part-way leaves the index INVALID; the next start drops it and builds it
+  again, as for the other concurrent indexes. Check with `SELECT
+  indexrelid::regclass, indisvalid FROM pg_index WHERE
+  indexrelid::regclass::text IN ('sign_in_codes_page', 'api_keys_unassigned',
+  'sign_in_codes_unassigned')`.
 
 The console shows Load more on API keys, My keys and My grants, and in a
 user's drawer for each of its keys and codes.

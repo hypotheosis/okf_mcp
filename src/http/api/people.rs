@@ -678,7 +678,7 @@ async fn create_user(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all)]
-async fn code_page(
+pub(crate) async fn code_page(
     app: &App,
     filter: codes::CodeFilter<'_>,
     after: Option<codes::CodeCursor>,

@@ -433,7 +433,17 @@ function codesPanel(main) {
     async function load() {
         const mine = ++latest;
         try {
-            const { codes, max_expiry_secs: maxSecs } = await api.get('/oauth/codes');
+            // The server answers a page at a time (issue #1249); the table
+            // shows every code, so follow `next` to the end.
+            const codes = [];
+            let maxSecs;
+            let after = null;
+            do {
+                const answer = await api.get(`/oauth/codes${after === null ? '' : `?${new URLSearchParams({ after })}`}`);
+                codes.push(...answer.codes);
+                maxSecs = answer.max_expiry_secs;
+                after = answer.next ?? null;
+            } while (after !== null);
             await ensureLabels({ users: codes.map(code => code.user) });
             if (typeof maxSecs === 'number') maxExpirySecs = maxSecs;
             if (main.isConnected && mine === latest) table.redraw(codes);

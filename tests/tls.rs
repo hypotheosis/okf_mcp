@@ -322,6 +322,8 @@ fn only_transient_docker_start_errors_are_retried() {
          bind: address already in use",
         "Bind for 0.0.0.0:32771 failed: port is already allocated",
         "Error response from daemon: failed to program external connectivity on endpoint",
+        "failed to set up container networking: driver failed programming external \
+         connectivity on endpoint bold_lumiere",
         "request timed out",
     ] {
         assert!(
@@ -345,6 +347,47 @@ fn only_transient_docker_start_errors_are_retried() {
     assert!(!pg::is_transient_start_error(&TestcontainersError::Io(
         std::io::ErrorKind::NotFound.into()
     )));
+}
+
+/// The retry pause doubles from 1 s, is capped at 8 s, gains at most a quarter
+/// of itself as jitter, stops after the last attempt and never takes a start's
+/// pauses past the budget.
+#[test]
+fn start_retry_pauses_double_cap_and_stay_within_the_budget() {
+    use std::time::Duration;
+
+    let secs = Duration::from_secs;
+    // Arrange: the nominal pauses, and the most jitter each may add.
+    let nominal = [1, 2, 4, 8, 8];
+    for seed in [0, 1, 7, u64::MAX, 0xDEAD_BEEF] {
+        let mut slept = Duration::ZERO;
+        for (index, base) in nominal.iter().enumerate() {
+            let attempt = u32::try_from(index).expect("small") + 1;
+            // Act
+            let pause = pg::retry_pause(attempt, seed, slept).expect("a retry is left");
+            // Assert
+            assert!(pause >= secs(*base), "attempt {attempt}: {pause:?}");
+            assert!(
+                pause <= secs(*base) + secs(*base) / 4,
+                "attempt {attempt}: {pause:?}"
+            );
+            slept += pause;
+        }
+        assert!(slept <= secs(30), "total {slept:?}");
+        // The sixth failure is the last attempt: no pause.
+        assert_eq!(pg::retry_pause(6, seed, slept), None);
+    }
+    // Different seeds give different jitter somewhere, the same seed the same.
+    assert_eq!(
+        pg::retry_pause(3, 5, Duration::ZERO),
+        pg::retry_pause(3, 5, Duration::ZERO)
+    );
+    assert!((0..64)
+        .any(|seed| pg::retry_pause(4, seed, Duration::ZERO)
+            != pg::retry_pause(4, 0, Duration::ZERO)));
+    // A pause that would pass the budget is refused.
+    assert_eq!(pg::retry_pause(2, 0, secs(29)), None);
+    assert!(pg::retry_pause(2, 0, secs(1)).is_some());
 }
 
 /// The readiness wait is bounded and says what it waited for: against a port

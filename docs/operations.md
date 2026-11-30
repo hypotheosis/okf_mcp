@@ -580,7 +580,9 @@ checks decide in every case).
   credential kind and credential reference. The server checks the connection
   before it adds the store, as `POST /api/v1/stores` does, and shows its
   answer. A refused check shows the server's message, which names no host,
-  port, database or credential.
+  port, database or credential. While the `separate_stores` setting is off
+  the form is disabled, with a note that says so and where to turn it on
+  ([the gate](#the-separate_stores-gate)); the rest of the page keeps working.
 - **Set default** makes a store the default for new catalogs.
 - **Pin** and **Unpin** attach a team to a store, or remove its pin, from the
   store's row. Pinning a team that is pinned elsewhere moves its pin.

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3646,
+  "next_claim_seq": 3649,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ab6e41ac9d249da1d6a6c8ce374da5a74ffbe8217cfb0ea35635b46679a4e4b1"
+    "mac": "277abd75c7046e86edf33b824a19ee8c28ea39c8ac68b5b92aa31e3b2e6b2f8f"
   },
-  "next_evidence_seq": 6114,
+  "next_evidence_seq": 6125,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b418c2b0314e5f4915c65a358fa80ba74751f78a1294ca6757d86a75f4012eb9"
+    "mac": "c2fc9b46daeeb43d169b05b0d6e7500040585d82defd40c54b616b502e4fb74a"
   },
   "claims": [
     {
@@ -309523,6 +309523,28 @@
             "by": "server",
             "mac": "15d3e393f046c9cbe53363568c3d05b02f3e4344cb1617f1f56bdfcc8246572d"
           }
+        },
+        {
+          "id": "EVD-6122",
+          "kind": "inspection",
+          "locator": "src/store/unassigned.rs:51-72 (26c5185c)",
+          "summary": "list() calls keys::list_unassigned (line 64) and codes::list_unassigned (line 65); keys::list( and codes::list( occur only in the test at lines 345 and 351, not in list(). Only the comment above changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/unassigned.rs",
+              "lines": {
+                "start": 51,
+                "end": 72
+              },
+              "commit": "26c5185cddddc80edd6eedddbfd5f93798d1e58c"
+            }
+          },
+          "recorded_at": "2026-11-30T12:57:05.341302675Z",
+          "seal": {
+            "by": "server",
+            "mac": "b05f2982a941e1072e1f4cabc796bfb9475bfba2b607d0649fafb175c85f1dd0"
+          }
         }
       ],
       "verdicts": [
@@ -309538,13 +309560,26 @@
             "by": "server",
             "mac": "a092a872c156f3d474ab43afc69a291f61b4d7f3657a6d19997c8f6ce416d9a0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "list() still calls only list_unassigned for keys and codes (unassigned.rs:64-65); only its comment changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6122"
+          ],
+          "recorded_at": "2026-11-30T12:57:17.987341999Z",
+          "seal": {
+            "by": "server",
+            "mac": "b40121c81d98a8083cfb095b24a36803f36fd19fbe8544dc11ee4e8f97e35794"
+          }
         }
       ],
       "created_at": "2026-11-30T12:04:59.781018697Z",
-      "updated_at": "2026-11-30T12:07:43.240421855Z",
+      "updated_at": "2026-11-30T12:57:17.987341999Z",
       "seal": {
         "by": "server",
-        "mac": "2e1d6c4c48ddbbb2f7204601c4ca301264b1dec5a8b04610056a70fb673b6a0b"
+        "mac": "7d1f0e6ea5e2ac7e6c623a40c339835c31a48d8725c00f77f1ed75c6b6a2774c"
       }
     },
     {
@@ -310162,6 +310197,28 @@
             "by": "server",
             "mac": "6c4717955ce7f9d7bbd44f550c6cd5f04838b046c85b0007a4ab324284bbc14d"
           }
+        },
+        {
+          "id": "EVD-6121",
+          "kind": "inspection",
+          "locator": "src/store/unassigned.rs:286-366 (26c5185c)",
+          "summary": "Same test, now at 286-366: seeds revoked, redeemed and expired codes and keys, asserts found.keys == filtered keys::list and found.codes == filtered codes::list (same rows, same order), plus counts and state checks. Drift is only the added redeemed case; the claim still holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/unassigned.rs",
+              "lines": {
+                "start": 286,
+                "end": 366
+              },
+              "commit": "26c5185cddddc80edd6eedddbfd5f93798d1e58c"
+            }
+          },
+          "recorded_at": "2026-11-30T12:57:05.143181816Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b74722f02b4ad6b71623c8ea0f65ff67f3775bd112d0944381fe3675df5ccc2"
+          }
         }
       ],
       "verdicts": [
@@ -310177,13 +310234,26 @@
             "by": "server",
             "mac": "e91ba3c3e569f305b9cd05c9b20348d07374f49b5f4693dce7eebb065ef93a0a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The test moved to 286-366 and only gained the redeemed case; it still compares both lists with the filtered full lists in order and state.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6121"
+          ],
+          "recorded_at": "2026-11-30T12:57:17.748035778Z",
+          "seal": {
+            "by": "server",
+            "mac": "9eb6126dae5ca8bc5b2271466e57da218270db05dac57750873e7a640afbce40"
+          }
         }
       ],
       "created_at": "2026-11-30T12:04:59.781018697Z",
-      "updated_at": "2026-11-30T12:07:45.862820665Z",
+      "updated_at": "2026-11-30T12:57:17.748035778Z",
       "seal": {
         "by": "server",
-        "mac": "3c44d267766fe73b0f95230eef2bc99b2bfbf88e2509eb6ab5cd9a80cbd5905b"
+        "mac": "d5ef3bfac084dba58100285667899eca8a3f84ee1dc845add8537affd2c79b07"
       }
     },
     {
@@ -310251,6 +310321,29 @@
             "by": "server",
             "mac": "cac402d8aa4811d1d3735cf2458d6b1d8133c01b9986f09bed02f6d87ce4a841"
           }
+        },
+        {
+          "id": "EVD-6120",
+          "kind": "inspection",
+          "locator": "src/store/unassigned.rs:286-366 the_unassigned_lists_show_every_state_in_the_order_of_the_full_lists (26c5185c)",
+          "summary": "At 26c5185c the test makes a code \"redeemed\" (UPDATE sign_in_codes SET redeemed_at = now(), line 321), compares list() with keys::list/codes::list filtered to user None (lines 345-359), and asserts a redeemed code is present (line 362). The claim holds. The old absence anchor on EVD-6094 (0 hits at 95f4c43e) is overturned: the search now finds 2 hits, so that refuting evidence is historic.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "redeemed_at|redeem\\(",
+              "case_insensitive": true,
+              "scope": [
+                "src/store/unassigned.rs"
+              ],
+              "hits": 2,
+              "commit": "26c5185cddddc80edd6eedddbfd5f93798d1e58c"
+            }
+          },
+          "recorded_at": "2026-11-30T12:57:04.944947366Z",
+          "seal": {
+            "by": "server",
+            "mac": "121b50ce22a2289a6aa282886fb92f3745a526fe4c565ca2d05be027f1db70de"
+          }
         }
       ],
       "verdicts": [
@@ -310279,13 +310372,26 @@
             "by": "server",
             "mac": "04f15bd8c53974378ddf98fe4539f75ef916784fbe24fcb485f56a75f9c128f9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 26c5185c the equivalence test sets redeemed_at on a code and asserts a redeemed code is in the compared lists (unassigned.rs:321, 345-362). The wording holds. The overturned absence anchor belongs to the earlier refuting EVD-6094, which recorded the state at 95f4c43e; EVD-6120 is the fresh evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6120"
+          ],
+          "recorded_at": "2026-11-30T12:57:17.549779693Z",
+          "seal": {
+            "by": "server",
+            "mac": "d96a0766541d36025d5214abd9ca6b15e7be1b3315e95cf8d613841f3103ae76"
+          }
         }
       ],
       "created_at": "2026-11-30T12:04:59.781018697Z",
-      "updated_at": "2026-11-30T12:10:34.508681235Z",
+      "updated_at": "2026-11-30T12:57:17.549779693Z",
       "seal": {
         "by": "server",
-        "mac": "65cd74f737450966586b8d790a9ba4ff93c182d54a06bd738953b8a123b12d99"
+        "mac": "c0c370fb0856f647a5a7ff946fd46af5b2309c85399b768cf432d05f44f92541"
       }
     },
     {
@@ -310400,6 +310506,28 @@
             "by": "server",
             "mac": "534a5e44854f675db839f1ed92ac1e22bb496500bcf2bc082f19b2042442bd6e"
           }
+        },
+        {
+          "id": "EVD-6123",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5119-5152 (26c5185c)",
+          "summary": "The doc still names indexes sign_in_codes_page (0050), api_keys_unassigned and sign_in_codes_unassigned (0051, 0052), says migrations 0050 to 0052 build CONCURRENTLY, and gives the INVALID-index pg_index check (5143-5152). Only the unassigned bullet wording changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5119,
+                "end": 5152
+              },
+              "commit": "26c5185cddddc80edd6eedddbfd5f93798d1e58c"
+            }
+          },
+          "recorded_at": "2026-11-30T12:57:05.540301587Z",
+          "seal": {
+            "by": "server",
+            "mac": "12c46c585d6da8139486d6cbb9c2c462cab7e377f0cd63d3ef067f82dcbd2624"
+          }
         }
       ],
       "verdicts": [
@@ -310415,13 +310543,26 @@
             "by": "server",
             "mac": "04e35ace1056aa3c14c7d6a213c7148044902b27747ce3155116ceeaaab2f9ab"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The migrations 0050 to 0052, their indexes, the CONCURRENTLY note and the INVALID check are all still in docs/operations.md at 5119-5152; only the unassigned bullet text changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6123"
+          ],
+          "recorded_at": "2026-11-30T12:57:18.180966591Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef4622e55a247283b4a19e71753460a313511f5f9d24f21171805270463eb9b0"
+          }
         }
       ],
       "created_at": "2026-11-30T12:04:59.781018697Z",
-      "updated_at": "2026-11-30T12:07:46.712185080Z",
+      "updated_at": "2026-11-30T12:57:18.180966591Z",
       "seal": {
         "by": "server",
-        "mac": "c73adf9cbfe1529b13d5149c1dfdaff2d01c3950bc8025efa6a14a87dfaae2e1"
+        "mac": "c424becb079a0fab426722eb2a5369637d37c340336d965dad6478661e3b9734"
       }
     },
     {
@@ -310510,7 +310651,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "The diff gained tests/ui_e2e/keys.rs in review round 1, so the file count changed; replaced by a claim on the final diff.",
+        "retired_at": "2026-11-30T12:29:10.294099663Z"
       },
       "evidence": [
         {
@@ -310542,10 +310685,10 @@
         }
       ],
       "created_at": "2026-11-30T12:04:59.781018697Z",
-      "updated_at": "2026-11-30T12:07:47.287837521Z",
+      "updated_at": "2026-11-30T12:29:10.294099663Z",
       "seal": {
         "by": "server",
-        "mac": "859fdaf596b857dadc30a11be42be245d5c8f8a2b4258e19c3175b47b24d3093"
+        "mac": "14089b868ba1b8419bd530f2025209fd6126e762b5802f501fab88865694d6bf"
       }
     },
     {
@@ -310569,7 +310712,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Wrong on two facts (review of PR 1310): redeeming a live legacy unassigned code inserts a grant with the code's NULL user, and migration 0013 made the user keys ON DELETE CASCADE, not RESTRICT. Replaced by a claim with the accurate bound.",
+        "retired_at": "2026-11-30T12:24:59.587986354Z"
       },
       "evidence": [
         {
@@ -310611,10 +310756,10 @@
         }
       ],
       "created_at": "2026-11-30T12:04:59.781018697Z",
-      "updated_at": "2026-11-30T12:07:47.537152023Z",
+      "updated_at": "2026-11-30T12:24:59.587986354Z",
       "seal": {
         "by": "server",
-        "mac": "e2e9401b243358d5f0cba82aa4200c0c2588d12287cd0f111e7c9873bcf5f21a"
+        "mac": "31786214f21614aa015adaca945889f00dc219e7a84abd80b73573a236ccaebc"
       }
     },
     {
@@ -310951,6 +311096,28 @@
             "by": "server",
             "mac": "065b4b7b331bd4337253bf09613aa8186a4271761c67a0fbaedb7c0d15395a9e"
           }
+        },
+        {
+          "id": "EVD-6124",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5108-5140; src/http/api/people.rs:1515-1525 (26c5185c)",
+          "summary": "The doc says \"Entitlements are not paged\" (5113), GET /oauth/codes takes after/limit and answers next (5119-5123), and GET /unassigned is not paged (5132). list_unassigned in people.rs calls unassigned::list and returns the whole view. The claim holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5108,
+                "end": 5140
+              },
+              "commit": "26c5185cddddc80edd6eedddbfd5f93798d1e58c"
+            }
+          },
+          "recorded_at": "2026-11-30T12:57:05.734950283Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5c76731f5468efaf648f868ec039bc33881ed11fc41eee980bda565a08dde7e"
+          }
         }
       ],
       "verdicts": [
@@ -310966,13 +311133,26 @@
             "by": "server",
             "mac": "378f5cdfd9cbc264eaef8e38641383ae4fdf06e28863a285c4392669784f96dd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The doc still says entitlements are not paged, GET /unassigned is not paged and GET /oauth/codes is paged with after/limit/next; the handler returns the whole unassigned view.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6124"
+          ],
+          "recorded_at": "2026-11-30T12:57:18.408452215Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd949a4c1e28114da66d8b4dcd7542e3542299cb9df305b42d6378e1533ed753"
+          }
         }
       ],
       "created_at": "2026-11-30T12:10:53.080539329Z",
-      "updated_at": "2026-11-30T12:11:22.116385508Z",
+      "updated_at": "2026-11-30T12:57:18.408452215Z",
       "seal": {
         "by": "server",
-        "mac": "f544cd0a88d569a66975c0d9f97fb32fd1a264c4a7bfff3c53ff7f92a7491ef0"
+        "mac": "2661f06dfec8f1ef293710670e90ebfdc1870602f9eb068d3749bf7e5fe147cd"
       }
     },
     {
@@ -311209,6 +311389,272 @@
       "seal": {
         "by": "server",
         "mac": "95f7c2cfb815cdcb2de5c10d3b0374ec675a998912f266c8ebd12a99d52f3483"
+      }
+    },
+    {
+      "id": "CLM-3646",
+      "statement": "The unassigned keys and codes are bounded and cannot grow once the legacy codes are gone: no create path gives a key or code no user, so the only user_id IS NULL rows are the keys and codes from before migration 0009 plus one grant per live legacy unassigned code that is redeemed (codes::redeem binds the code's Option user_id into the grant); the user keys are ON DELETE CASCADE (migration 0013), not RESTRICT.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body, docs/operations.md and the src/store/unassigned.rs comment after review 6112053023",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/unassigned.rs",
+        "src/store/oauth/codes.rs",
+        "migrations/accounts/0013_user_deletion.sql",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description",
+        "review-round-1"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6114",
+          "kind": "inspection",
+          "locator": "src/store/oauth/codes.rs:361,922; src/store/keys.rs:468,651; src/store/oauth/grants.rs:275",
+          "summary": "Every non-test INSERT INTO api_keys / sign_in_codes binds a user: codes.rs:361 (users::id_of), keys.rs:468 and :651 (users::id_of), grants.rs:275 (user_id $7). codes::redeem (codes.rs:922) binds the locked code's Option user_id, so a live legacy unassigned code yields one unassigned grant. All other inserts (db.rs, gates.rs, audit.rs, users.rs, identity.rs, me.rs, keys.rs:821 insert_legacy_test_key, oauth/testing.rs) sit after a cfg(test) boundary or in migration tests. No other path leaves user_id NULL.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/codes.rs",
+              "lines": {
+                "start": 918,
+                "end": 936
+              },
+              "commit": "26c5185cddddc80edd6eedddbfd5f93798d1e58c"
+            }
+          },
+          "recorded_at": "2026-11-30T12:55:45.202303418Z",
+          "seal": {
+            "by": "server",
+            "mac": "da8de50ae2b6cc71fec533493e49e6420e889df6cf05e6364e05e7f428874b23"
+          }
+        },
+        {
+          "id": "EVD-6115",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0013_user_deletion.sql:14-20",
+          "summary": "Migration 0013 replaces api_keys_user_id_fkey and sign_in_codes_user_id_fkey with ON DELETE CASCADE, so the user keys are CASCADE, not RESTRICT; deleting a user removes its rows.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0013_user_deletion.sql",
+              "lines": {
+                "start": 13,
+                "end": 20
+              },
+              "commit": "26c5185cddddc80edd6eedddbfd5f93798d1e58c"
+            }
+          },
+          "recorded_at": "2026-11-30T12:55:45.391459974Z",
+          "seal": {
+            "by": "server",
+            "mac": "1360258319d391de7775f46dda18e5738e2e99976b6b3e1ca363e501d96b25a8"
+          }
+        },
+        {
+          "id": "EVD-6116",
+          "kind": "inspection",
+          "locator": "src/store/unassigned.rs:52-65; docs/operations.md:5133-5144",
+          "summary": "The unassigned.rs comment and the operations.md bullet both state the accurate bound: pre-0009 rows plus one grant per redeemed live legacy code (a grant inherits the code's NULL user), ON DELETE CASCADE (0013), finite and stops growing once codes expire, are revoked or redeemed. Neither says RESTRICT or \"only shrinks\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5133,
+                "end": 5144
+              },
+              "commit": "26c5185cddddc80edd6eedddbfd5f93798d1e58c"
+            }
+          },
+          "recorded_at": "2026-11-30T12:55:45.584975767Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3a0e7967f584235b1beacb410af1b555eae45ad3b4bb95bf5ce54617d3dcec3"
+          }
+        },
+        {
+          "id": "EVD-6117",
+          "kind": "analysis",
+          "locator": "git grep: stale wording in unassigned.rs, the changelog and the PR body",
+          "summary": "No \"only shrinks\", \"can only shrink\", \"legacy only\" or \"ON DELETE RESTRICT\" remains in src/store/unassigned.rs or the issue-1249 changelog (search anchor, zero hits). The PR body draft (outside git) was grepped: it says \"finite\", \"stops growing\" and \"ON DELETE CASCADE, migration 0013\"; no stale wording.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "only shrinks|can only shrink|legacy only|ON DELETE RESTRICT|set only shrinks",
+              "scope": [
+                "changelog/20261130T112722Z-issue-1249-unassigned-and-code-list-indexes.md",
+                "src/store/unassigned.rs"
+              ],
+              "hits": 0,
+              "commit": "26c5185cddddc80edd6eedddbfd5f93798d1e58c"
+            }
+          },
+          "recorded_at": "2026-11-30T12:55:45.779007012Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae51153322cce8e9f22e0c270e9638cb7116546897135567be57c0d38ef451bf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All non-test inserts into api_keys and sign_in_codes bind a user (codes.rs:361, keys.rs:468,651, grants.rs:275). The one path that can write a NULL user_id is codes::redeem (codes.rs:922), which copies the locked code's Option user_id, so only live legacy unassigned codes can yield an unassigned grant, one per code since a code redeems once. Migration 0013 made both user_id FKs ON DELETE CASCADE. The unassigned.rs comment and docs/operations.md state exactly this; no RESTRICT, \"only shrinks\" or \"legacy only\" wording remains in them, the changelog or the PR body draft.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6114",
+            "EVD-6115",
+            "EVD-6116",
+            "EVD-6117"
+          ],
+          "recorded_at": "2026-11-30T12:55:59.895210805Z",
+          "seal": {
+            "by": "server",
+            "mac": "10069ea04063a83b329c216cf74009c61478e9b615685236583d2bb036f8dd8e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:29:09.819701595Z",
+      "updated_at": "2026-11-30T12:55:59.895210805Z",
+      "seal": {
+        "by": "server",
+        "mac": "cce61125d42b357be87d16937c82023b018886fd11d06f4fc04564157912379f"
+      }
+    },
+    {
+      "id": "CLM-3647",
+      "statement": "A ui_e2e journey (the_codes_table_shows_codes_past_the_first_page) seeds 101 live codes, opens /keys and asserts the oldest code (on page two) shows and 101 distinct rows are drawn; with the keys.js loop reduced to a single request it fails.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review thread 4739074848",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/keys.rs",
+        "src/http/ui/js/pages/keys.js"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "review-round-1"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6118",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/keys.rs:1395-1430; src/http/ui/js/pages/keys.js:433-447",
+          "summary": "Read, not run. The test inserts 101 live codes (n 0..100, created_at now()-n s) for the owner, logs in, opens /keys, waits for code-bulk-000 and code-bulk-100 (the oldest, past the 100-row first page), and asserts exactly 101 [data-test^=code-bulk-] rows. keys.js follows `next` in a do/while until null, so a single-request loop would never draw code-bulk-100 and the test would time out. The mutation run and the unmutated pass are the author's, not reproduced.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/keys.rs",
+              "lines": {
+                "start": 1395,
+                "end": 1430
+              },
+              "commit": "26c5185cddddc80edd6eedddbfd5f93798d1e58c"
+            }
+          },
+          "recorded_at": "2026-11-30T12:55:45.970958619Z",
+          "seal": {
+            "by": "server",
+            "mac": "2053cdaad4c40a2e7b76fb5e89afaf01c2d20d9f6513aa60de88dcd873b26d6c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Reading shows the test seeds 101 live codes, waits for code-bulk-100 on page two and asserts 101 distinct rows, and the keys.js do/while follows next, so a one-request loop would very likely fail it. But the claim's \"with the loop reduced to a single request it fails\" is the author's mutation run, and the test was not run here (no cargo per standing instruction), so that clause is not reproduced. Fix: either run cargo test --test it ui_e2e::keys::the_codes_table_shows with the loop mutated and unmutated and record the logs, or reword the claim to the read-verifiable part (seeds 101 codes, asserts the oldest on page two and 101 rows) and drop the mutation clause.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6118"
+          ],
+          "recorded_at": "2026-11-30T12:56:00.081825441Z",
+          "seal": {
+            "by": "server",
+            "mac": "e15774f33fccd1b205d71a7e8f5dd45a68431669dae070225d0032d8f5b6cf57"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:29:09.819701595Z",
+      "updated_at": "2026-11-30T12:56:00.081825441Z",
+      "seal": {
+        "by": "server",
+        "mac": "dc53e966cb3281fa59801b5990106dffba4c7e3905cd1b919a0269c776358401"
+      }
+    },
+    {
+      "id": "CLM-3648",
+      "statement": "The final PR diff (git diff --name-only origin/main...HEAD) is 15 files counting claims.json: the changelog, docs/operations.md, migrations 0050, 0051 and 0052, src/db.rs, src/http/api/oauth.rs, src/http/api/people.rs, src/http/ui/js/pages/keys.js, src/store/keys.rs, src/store/oauth/code_reads_tests.rs, src/store/oauth/codes.rs, src/store/unassigned.rs, tests/ui_e2e/keys.rs, and claims.json.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body file inventory after review round 1",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "review-round-1"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6119",
+          "kind": "log",
+          "locator": "git diff --name-only c34865dd HEAD | wc -l (scratch clone at 26c5185c)",
+          "summary": "The diff from base c34865dd to 26c5185c lists 15 files, including claims.json: changelog, docs/operations.md, migrations 0050-0052, src/db.rs, src/http/api/oauth.rs, src/http/api/people.rs, src/http/ui/js/pages/keys.js, src/store/keys.rs, src/store/oauth/code_reads_tests.rs, src/store/oauth/codes.rs, src/store/unassigned.rs, tests/ui_e2e/keys.rs, claims.json. Names match the claim exactly.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T12:55:46.157459095Z",
+          "seal": {
+            "by": "server",
+            "mac": "86ead7d36c6b6496d563e8609e5d0c9e0e7c632324abd5354c949093e3df7735"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --name-only c34865dd..26c5185c lists exactly 15 files, claims.json included, and the names match the claim's list one for one. The ledger update on top adds no file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6119"
+          ],
+          "recorded_at": "2026-11-30T12:56:00.270136194Z",
+          "seal": {
+            "by": "server",
+            "mac": "b185477891027e5f7a3efe9db510c4ab0475ca9bfa1b61cb5b7b791342321dc9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:53:43.769453220Z",
+      "updated_at": "2026-11-30T12:56:00.270136194Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd8474bca619568cf6ba09968ca047890f984b5cba75a849ce7ae3979f3b04a9"
       }
     }
   ]

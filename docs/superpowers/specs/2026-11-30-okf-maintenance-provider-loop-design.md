@@ -234,7 +234,9 @@ most one inference is in flight regardless of what the provider allows.
 ### Shutdown
 
 A signal cancels the current turn. The loop waits for the in-flight call to
-be reaped and recorded in the journal, writes the cursor, and exits 0. The
+be reaped and recorded in the journal, writes the cursor, and exits 0. A
+signal during catalog discovery or an idle sleep exits at once: neither
+touches a journal. The
 Deployment's `terminationGracePeriodSeconds` must be at least
 `request_timeout_seconds` plus 60.
 
@@ -246,7 +248,8 @@ Deployment's `terminationGracePeriodSeconds` must be at least
 
 ```
 state_dir/
-  loop.lock                       # one loop per state_dir
+  lock                            # one loop per state_dir; the lock run-once takes,
+                                  # so run-loop and run-once never share a state_dir
   cursor                          # last catalog id served
   catalogs/<sha256(catalog id)>/  # one JournalStore each
 ```
@@ -265,7 +268,9 @@ finish it with `run-once`. It never moves, merges or deletes a journal.
 - `run_once` already recovers an unfinished journal before it claims new
   work, so an interrupted turn finishes on that catalog's next turn.
 - At startup, catalogs whose journals hold unresolved state are visited
-  first, then normal laps begin.
+  first, then normal laps begin. Unresolved means not terminal and either
+  holding a run id or a pending mutation (a claim whose response was lost
+  has no run id yet).
 - An orphaned journal (its catalog no longer in `list_catalogs`: deleted, or
   reach lost) is still offered recovery each lap. If the server refuses, the
   catalog is set aside and logged for the operator.

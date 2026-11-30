@@ -1887,8 +1887,12 @@ mod tests {
         let mut journal = Journal::new(binding(catalog));
         journal.run_id = run_id.map(str::to_owned);
         journal.terminal = terminal;
+        save(dir, &journal);
+    }
+
+    fn save(dir: &Path, journal: &Journal) {
         let path = dir.join("journal.json");
-        std::fs::write(&path, serde_json::to_string(&journal).unwrap()).unwrap();
+        std::fs::write(&path, serde_json::to_string(journal).unwrap()).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
 
@@ -1905,6 +1909,27 @@ mod tests {
         assert_eq!(
             state.scan().unwrap(),
             JournalScan { unresolved: vec!["alpha".to_string()], damaged: 0 }
+        );
+    }
+
+    #[test]
+    fn an_unacknowledged_claim_is_unfinished_even_without_a_run_id() {
+        // Arrange: the claim reached the server but its response was lost,
+        // and the catalog is no longer listed (the scan never consults the
+        // listing; the loop puts unresolved journals first, listed or not).
+        use crate::investigator::{journal::PendingMutation, types::{AllowedTool, ToolRequest}};
+        let dir = root();
+        let state = LoopState::open(&dir.path().join("state")).unwrap();
+        let mut journal = Journal::new(binding("gone"));
+        journal.pending = Some(PendingMutation {
+            request_id: "request-1".into(),
+            request: ToolRequest { tool: AllowedTool::Claim, args: serde_json::json!({}) },
+        });
+        save(&state.catalog_dir("gone").unwrap(), &journal);
+        // Act / Assert
+        assert_eq!(
+            state.scan().unwrap(),
+            JournalScan { unresolved: vec!["gone".to_string()], damaged: 0 }
         );
     }
 
@@ -2040,7 +2065,11 @@ impl LoopState {
         self.directory.sync_all().map_err(|_| RunnerError::Io)
     }
 
-    /// Scan the per-catalog journals. A directory whose journal cannot be
+    /// Scan the per-catalog journals. A journal is unfinished when it is not
+    /// terminal and either names a run or holds a pending mutation: a claim
+    /// whose response was lost leaves `pending` set with no `run_id`, and only
+    /// that catalog's own recovery can settle it, listed or not.
+    /// A directory whose journal cannot be
     /// read, does not parse, or names a catalog that does not hash to the
     /// directory is counted in `damaged` and left untouched; it never hides
     /// the other catalogs. (That catalog's own turn fails when `JournalStore`
@@ -2055,7 +2084,7 @@ impl LoopState {
         for entry in entries {
             // `Ok(None)`: no journal yet. `Err`: damaged, counted below.
             match self.read_entry(entry) {
-                Ok(Some(journal)) if !journal.terminal && journal.run_id.is_some() => {
+                Ok(Some(journal)) if !journal.terminal && (journal.run_id.is_some() || journal.pending.is_some()) => {
                     scan.unresolved.push(journal.binding.catalog);
                 }
                 Ok(_) => {}
@@ -2167,10 +2196,15 @@ struct Fake {
     cursor: Option<String>,
     cancel_after: Option<usize>,
     cancel: CancellationToken,
+    // The directory call never returns (a hung server).
+    hang_listing: bool,
 }
 
 impl Turns for Fake {
-    async fn catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> { Ok(self.listed.clone()) }
+    async fn catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
+        if self.hang_listing { std::future::pending::<()>().await; }
+        Ok(self.listed.clone())
+    }
     fn journals(&self) -> Result<JournalScan, RunnerError> {
         Ok(JournalScan { unresolved: self.unresolved.clone(), damaged: self.damaged })
     }
@@ -2345,6 +2379,21 @@ async fn a_failed_turn_between_successes_does_not_count_toward_set_aside() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_signal_during_catalog_discovery_stops_the_loop_at_once() {
+    let cancel = CancellationToken::new();
+    let mut fake = Fake { listed: vec![entry("a", false)], hang_listing: true, ..Fake::default() };
+    let signal = cancel.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        signal.cancel();
+    });
+    let started = tokio::time::Instant::now();
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    assert_eq!(started.elapsed(), Duration::from_secs(1));
+    assert!(fake.turns.lock().unwrap().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
 async fn configuration_errors_stop_the_loop() {
     let cancel = CancellationToken::new();
     let mut fake = Fake { listed: vec![entry("a", false)], cancel: cancel.clone(), ..Fake::default() };
@@ -2456,7 +2505,13 @@ pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: C
     let mut set_aside: HashSet<String> = HashSet::new();
     let mut failures: HashMap<String, u32> = HashMap::new();
     while !cancel.is_cancelled() {
-        let (order, mut global) = match lap_order(turns, &set_aside).await {
+        // Discovery makes up to 100 listing calls and touches no journal, so
+        // a signal drops it at once rather than waiting out the listing.
+        let listing = tokio::select! {
+            _ = cancel.cancelled() => return Ok(()),
+            listing = lap_order(turns, &set_aside) => listing,
+        };
+        let (order, mut global) = match listing {
             Ok(order) => (order, false),
             Err(RunnerError::Config | RunnerError::Contract) => return Err(RunnerError::Config),
             Err(error) => {

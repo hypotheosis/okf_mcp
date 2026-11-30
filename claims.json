@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3512,
+  "next_claim_seq": 3529,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "45456f6b0c9456932cccd4db77b952d0e7c6e2f1e42c69381c4ca3abdfcd02d8"
+    "mac": "cd986045b524105c3ef9b9bbfff33e24726a6356fdb541534f7c2eab04c5b6c8"
   },
-  "next_evidence_seq": 5900,
+  "next_evidence_seq": 5931,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "e5a730ac39e6aec8ef35616f445c66dcd35f15b0925261b3ad0c1d5e4487c081"
+    "mac": "5638b322b4785a236c947a4259199b354757034f99aa4e164f0e9c76a5b50b50"
   },
   "claims": [
     {
@@ -240906,6 +240906,28 @@
             "by": "server",
             "mac": "adfc6f1c8f518663cfa5f74e251c83b4b4ae0860b9091b6ce63df5e6183c2a6c"
           }
+        },
+        {
+          "id": "EVD-5924",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:146-175; git diff HEAD~1 HEAD",
+          "summary": "Re-audit at 68329a30: the list journey's waits and text assertions are unchanged (only the removed lines are the old scan and its 'Never type the password here' check, which now reads ui.text(\"body\")); the journey passes (ui.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 146,
+                "end": 175
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:25:18.090483804Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3ff808e211d3f267ab2dcda5cca8fe3a1e83d02abd9acca86f8ee541ca20097"
+          }
         }
       ],
       "verdicts": [
@@ -240922,13 +240944,26 @@
             "by": "server",
             "mac": "513217f78a0e12df286ddcc320056ecc7a898471ad682617aefe082872cda37e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: the journey's list assertions are unchanged and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5924"
+          ],
+          "recorded_at": "2026-11-30T06:25:35.296122512Z",
+          "seal": {
+            "by": "server",
+            "mac": "916b4f8e6d37984ad63cfd306f0f5418c49200ceb6b71503a0661519f6b9bb89"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:08.939356790Z",
+      "updated_at": "2026-11-30T06:25:35.296122512Z",
       "seal": {
         "by": "server",
-        "mac": "c6b436a0c7ac1317cd061d1e5ede2ccd336bfdb19c20dfffbd3fa6057748d36b"
+        "mac": "13f3664af83e8c392000a13a278e381534bc95afefa14f70f97c14601c9ca963"
       }
     },
     {
@@ -240996,6 +241031,28 @@
             "by": "server",
             "mac": "fdf33eaee1d2a54f7ad7b6dfc3a255d891ba97ba805eb5531043f73578efb3a9"
           }
+        },
+        {
+          "id": "EVD-5923",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:76-136,146-175; ui.log:310-316",
+          "summary": "Re-audit at 68329a30: the list scan now runs through assert_no_credential (page text, attributes, field values, watched toasts; password and postgres(ql)://) and is repeated in nine more Stores states; all pass (361 passed). The credential-free page code evidence EVD-4746 is in an unchanged file.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 117,
+                "end": 175
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:25:17.888818764Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9a97240f3c238d9f38a2a29e2dae262d1c789697aae0ac1fd4077b828bffa58"
+          }
         }
       ],
       "verdicts": [
@@ -241012,13 +241069,27 @@
             "by": "server",
             "mac": "da749780b12cb78d05bb5152586844e172f71fded910e2104d2ef7ad04a1d671"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit after the diff changed the scan: it now covers more states and still finds no credential.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4746",
+            "EVD-5923"
+          ],
+          "recorded_at": "2026-11-30T06:25:35.102920909Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a46b823c20ec627d2b9a9a7af90674d2cfa9cc1c4a88fa7a5e46f6a7c8b44fd"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:09.104313955Z",
+      "updated_at": "2026-11-30T06:25:35.102920909Z",
       "seal": {
         "by": "server",
-        "mac": "6ba9718258e049949ae3eaf900134e70452573126cd537aadad81e8cf236f183"
+        "mac": "1faa466078ba952bb22310a0172df53cbda1a145706a45e7eb679fda0f1b4be8"
       }
     },
     {
@@ -241085,6 +241156,28 @@
             "by": "server",
             "mac": "a30d0c743b1591c9f09eaecc57c03b34b01a60dfe6a00e7b00c127a1cd3f0ac6"
           }
+        },
+        {
+          "id": "EVD-5925",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:177-275; git diff HEAD~1 HEAD",
+          "summary": "Re-audit at 68329a30: the add journey's form fills, submits and assertions (row, toast, form cleared, database summary) are unchanged; the diff only adds the watch, a second refused add and scans. The journey passes (ui.log:313).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 177,
+                "end": 275
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:25:18.275418930Z",
+          "seal": {
+            "by": "server",
+            "mac": "20a88b03873d72240f84f1387019147a05d6223397d8c31741c0ecc675f4dc36"
+          }
         }
       ],
       "verdicts": [
@@ -241101,13 +241194,26 @@
             "by": "server",
             "mac": "542226a9e86ab2fee7f7731c59daccb2e3604d9ef113199fdedbae2099b20347"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: the add journey's assertions are unchanged and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5925"
+          ],
+          "recorded_at": "2026-11-30T06:25:35.495213083Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c7c195f5b8d74aef8bbe62eeee4f1d244ebd67755075c6015b54feb42e98b27"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:09.265343041Z",
+      "updated_at": "2026-11-30T06:25:35.495213083Z",
       "seal": {
         "by": "server",
-        "mac": "3439778c378dc46eadf7a22b8a8ac8d3c81b17c8a933dac8447f0e403bc92517"
+        "mac": "81e8c9941280dd0b8e9aca616868a6508ea0cdb010296411306554654acd803c"
       }
     },
     {
@@ -241266,6 +241372,28 @@
             "by": "server",
             "mac": "7da58fe8af315f91119b051a4524684e1736ca0d5c3ccd49952af611e2c6d705"
           }
+        },
+        {
+          "id": "EVD-5926",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:277-308; git diff HEAD~1 HEAD",
+          "summary": "Re-audit at 68329a30: Set default journey unchanged apart from added watch and scan lines; it passes (ui.log:312).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 277,
+                "end": 308
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:25:18.475601687Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a5acd3ae85215faad7ca6d9596a3ac03c3a8c855a664b36b0b74ab9ceed96ee"
+          }
         }
       ],
       "verdicts": [
@@ -241282,13 +241410,26 @@
             "by": "server",
             "mac": "637535f0f15c27394f67156299859bae8838690c44ad99fcb658cf1f5eb67a70"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: the journey is unchanged apart from additions and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5926"
+          ],
+          "recorded_at": "2026-11-30T06:25:35.692016457Z",
+          "seal": {
+            "by": "server",
+            "mac": "f04c16fa292382979f4a57a3b06ad3d9ca22914ad1a77b21ce7f7d6a6fd124f3"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:09.787401749Z",
+      "updated_at": "2026-11-30T06:25:35.692016457Z",
       "seal": {
         "by": "server",
-        "mac": "ba02585fa58b32e339391a7d0b110c36f5490a9b85716568c06694773024df75"
+        "mac": "fa250f58f29521b5b42915509d51ec86250faa9355ed0a2c28fb0e878c8b4d88"
       }
     },
     {
@@ -241356,6 +241497,28 @@
             "by": "server",
             "mac": "3accd1dc7d55a2ec6936de6c782c8e8898ef4720c76a8d23a9f129360e41d2cd"
           }
+        },
+        {
+          "id": "EVD-5927",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:310-358; git diff HEAD~1 HEAD",
+          "summary": "Re-audit at 68329a30: Pin/Unpin and refused-pin journeys unchanged apart from added watch and scan lines; both pass (ui.log:310-311).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 310,
+                "end": 358
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:25:18.673997960Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d1d28c4f35f28ef9cfe0aa2f0991fc9937597d7b3cd22a163f75e5615703336"
+          }
         }
       ],
       "verdicts": [
@@ -241372,13 +241535,26 @@
             "by": "server",
             "mac": "893b0c1ec90377ddeaa24a17c57efbc72fc4bcecdf352e4ca23daf1f1da59798"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: the journeys are unchanged apart from additions and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5927"
+          ],
+          "recorded_at": "2026-11-30T06:25:35.873422943Z",
+          "seal": {
+            "by": "server",
+            "mac": "d86d30622c73e5f707c8b9c5f3e77d82e30cf2e50b54e35efa71e5a6d0b806ff"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:09.958351394Z",
+      "updated_at": "2026-11-30T06:25:35.873422943Z",
       "seal": {
         "by": "server",
-        "mac": "2eaad6ce1f09833408b49cfceb05c98b197bc102afb57717977f847928ac1012"
+        "mac": "5e27dedde6782ef5290255e8e77f0b5c54fbd4ea49a5b7ccd7367367c5958860"
       }
     },
     {
@@ -241446,6 +241622,28 @@
             "by": "server",
             "mac": "71c2b5edc3f393790d4d23e8c7f2a3b7b5d7e30c04151847656e65c42ed21baa"
           }
+        },
+        {
+          "id": "EVD-5928",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:360-384; git diff HEAD~1 HEAD",
+          "summary": "Re-audit at 68329a30: the lesser-admin journey keeps its disabled-control assertions; the diff adds the watch and one scan. It passes (ui.log:314).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 360,
+                "end": 384
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:25:18.858406205Z",
+          "seal": {
+            "by": "server",
+            "mac": "f9c63ba2540a37e761977cae8d0af4a0cadfdff0917e35aa6d94babe535851fe"
+          }
         }
       ],
       "verdicts": [
@@ -241462,13 +241660,26 @@
             "by": "server",
             "mac": "c241a20a10123c51e425459d3d258ca8ad4dc472bc711852060b767c8bb96c65"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: the disabled-control assertions are unchanged and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5928"
+          ],
+          "recorded_at": "2026-11-30T06:25:36.068394881Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6e44ca215190b15627b761f63fec5130c120ad20770ce198fe8a08d540ce108"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:10.120263444Z",
+      "updated_at": "2026-11-30T06:25:36.068394881Z",
       "seal": {
         "by": "server",
-        "mac": "bc643c0258b27241c3e4028b1eea6d17c487bced35cb9ed8de5a9bd4bb839a21"
+        "mac": "84163e1b48e2aee9a714f62358db50a531b362ef04bd9f1d13aacccb02ae2d31"
       }
     },
     {
@@ -241579,6 +241790,28 @@
             "by": "server",
             "mac": "897465bcf6e29088df4e18e24392f970c1ac7d160e7f6cd502ee02def96aa9ea"
           }
+        },
+        {
+          "id": "EVD-5929",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:146-431; ui.log:310-316",
+          "summary": "Re-audit at 68329a30: all seven journeys (list, add success, refused add, set default, pin/unpin, lesser admin, plus refused pin and held add) still exist and pass; the diff removes only the old scan lines.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 146,
+                "end": 431
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:25:19.072750690Z",
+          "seal": {
+            "by": "server",
+            "mac": "238a9170a9d717a82001982c086c0950dda335c058dfdb7c223a94d439a85681"
+          }
         }
       ],
       "verdicts": [
@@ -241594,13 +241827,26 @@
             "by": "server",
             "mac": "a3729e9bc835797cd093e81e15f833b5edbf8fbecba472fcde7ddf201097ebcc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: every named journey still exists and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5929"
+          ],
+          "recorded_at": "2026-11-30T06:25:36.270717573Z",
+          "seal": {
+            "by": "server",
+            "mac": "46ca670012534f79d592ff5849b18159feeba65d4da9bbfe1ab443e5c67c5e57"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:10.450960769Z",
+      "updated_at": "2026-11-30T06:25:36.270717573Z",
       "seal": {
         "by": "server",
-        "mac": "b1d88f57a3b80485a9eeb1b1450a4540b0bcf4312de1bea247ee86868cbaf300"
+        "mac": "9dce655a059118c5afda79c0308229e7f70fb81a328dc185a22e80ca9783e6a3"
       }
     },
     {
@@ -241645,6 +241891,50 @@
             "by": "server",
             "mac": "6cf2b92b24744243f1dc5d76b0064f8bc66b79114bcfe26e1af7509884dcdc21"
           }
+        },
+        {
+          "id": "EVD-5920",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:117-136 and the 10 assert_no_credential calls; target/i1231-logs/ui.log:310-316; mut.log",
+          "summary": "At 68329a30 the Stores page is scanned (text, every attribute, every field value, and every watched toast) for the password and postgres(ql):// in ten states across seven journeys: list, two refused adds, successful add, Set default, Pin/Unpin, refused pin, lesser admin, held add, after held add. All pass (ui.log: 361 passed, 0 failed), and a mutation echoing the password into the refusal makes the first refused-add state fail by name (mut.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 76,
+                "end": 136
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:55.971639118Z",
+          "seal": {
+            "by": "server",
+            "mac": "eaa3f3d003bde05faa08dd39fd538f7ce27cb60d851d290fe538b479089fec89"
+          }
+        },
+        {
+          "id": "EVD-5921",
+          "kind": "analysis",
+          "locator": "git grep -n EVERYTHING_SHOWN tests; ls tests/ui_e2e",
+          "summary": "The scan exists only in tests/ui_e2e/stores.rs (2 hits for EVERYTHING_SHOWN, both there); no other of the 25 ui_e2e files (keys, catalogs, settings, users, teams, account ...) scans a page for a credential value. The statement says 'any page', so it still goes beyond what is checked. Also the Stores states not scanned: the Add form while the credential kind selector is changed, and the post-Unpin toasts only via the same watch.",
+          "stance": "neutral",
+          "anchor": {
+            "search": {
+              "pattern": "EVERYTHING_SHOWN",
+              "scope": [
+                "tests"
+              ],
+              "hits": 2,
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:56.232072565Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4496445660a9951039dcf5d178d762be8879a5c3f9edfb9a4f4a9de7cbc9918"
+          }
         }
       ],
       "verdicts": [
@@ -241660,13 +241950,27 @@
             "by": "server",
             "mac": "7147d6c453812c9585e30fa014cbdce017fad63bee229f55ab8011b7fafc5eab"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Progress: the scan now covers the Stores page in every journey state the issue named (add success, refused adds, lesser admin) and more, over text, attributes, field values and watched toasts, and one mutation shows it fails by state name (EVD-5920). But the statement says 'any page', and the scan exists only for the Stores page; no other console page is scanned (EVD-5921). Fix: either retire this claim and record a narrower one, 'every Stores page journey state is scanned for the store password and a connection string' (CLM-3512's children already support that), or extend the scan to the other pages that handle credentials (keys, catalogs, settings, account), each with its own state-named assert, and re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5920",
+            "EVD-5921"
+          ],
+          "recorded_at": "2026-11-30T06:24:25.427004245Z",
+          "seal": {
+            "by": "server",
+            "mac": "c40c07943cbacebf3cc66ee41d2fb1a49628a6d6e60062c26614fc0b25c7c734"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:10.600256748Z",
+      "updated_at": "2026-11-30T06:24:25.427004245Z",
       "seal": {
         "by": "server",
-        "mac": "5ec4f673ace66646d59e6e7623bc1849ebc3fea37b46d40f31a1928d48ff1629"
+        "mac": "e07e722625ae2d438e34ff90d9d4cfb1f9f656acae5e063e2097aff20c191e19"
       }
     },
     {
@@ -242106,6 +242410,28 @@
             "by": "server",
             "mac": "0c28ccb13469109c51421c9dd5e6b8e2cf709ce4a16dda2567fcf32cff84e3ca"
           }
+        },
+        {
+          "id": "EVD-5930",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:277-308,386-431; git diff HEAD~1 HEAD",
+          "summary": "Re-audit at 68329a30: the set-default held-request assertion and the held-add disabled-form assertions are unchanged (diff adds only watch and scan lines); both journeys pass (ui.log:312,315).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 386,
+                "end": 431
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:25:19.271288153Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a19aa97014bfe283f53e2bb5ae18eb402d3a78fb38d353251d1ae2652fefe7a"
+          }
         }
       ],
       "verdicts": [
@@ -242137,13 +242463,29 @@
             "by": "server",
             "mac": "f54fb9655100e3161efc58c0139c2637492d1b2287a8c1d68101c004441f04fa"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: the held-request assertions are unchanged and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4767",
+            "EVD-4768",
+            "EVD-4780",
+            "EVD-5930"
+          ],
+          "recorded_at": "2026-11-30T06:25:36.471849201Z",
+          "seal": {
+            "by": "server",
+            "mac": "b47ff1a42bbaa9f3e8e907079f56c2d8118c46340b90692a5039a83d9e0ba2a8"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T21:06:51.792353231Z",
+      "updated_at": "2026-11-30T06:25:36.471849201Z",
       "seal": {
         "by": "server",
-        "mac": "074baaa5af3be04aab228f8fa0b11ab8b59fe1bfd7b652101ebd2ba0eb6f2b03"
+        "mac": "b293daf6297a509e46d840203ad09094ab2b52bf6e8b73d9d1ae0fbcb758bd83"
       }
     },
     {
@@ -300055,6 +300397,1140 @@
       "seal": {
         "by": "server",
         "mac": "44105c32c0b38639a4979d21706cabb9a2341691d64779147f047abef412d4ac"
+      }
+    },
+    {
+      "id": "CLM-3512",
+      "statement": "Issue #1231 is delivered: the Stores page's no-credential scan (EVERYTHING_SHOWN) runs after the add success, refused add and lesser-admin states, not only in the list view.",
+      "kind": "security",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1231: 'run the same scan (EVERYTHING_SHOWN) after each of those journeys' (add success, refused add, lesser-admin)",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5922",
+          "kind": "analysis",
+          "locator": "children of CLM-3512",
+          "summary": "The issue's three named states (add success, refused add, lesser admin) are each scanned by a supported child, through one helper that scans text, attributes, fields and watched toasts and was shown to fail by state name under a mutation. Remaining open child: the 3-file count, which awaits the ledger commit.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T06:24:33.084729389Z",
+          "seal": {
+            "by": "server",
+            "mac": "459dbce4f68e05ccdf1aaa0562e9aff912ae8018918c95243b5e5d7e52b5012e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The three named states are scanned and the tests pass; the roll-up is as in EVD-5922. The one open child (CLM-3524) concerns the file count only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5922"
+          ],
+          "recorded_at": "2026-11-30T06:25:36.668761846Z",
+          "seal": {
+            "by": "server",
+            "mac": "614a8818e406af5fd97f0936259d4a7ae38aa8a495cdbb7a8188ea10da549544"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:25:36.668761846Z",
+      "seal": {
+        "by": "server",
+        "mac": "a863159e524ee8adfb5b6781bb96d617e1ecd99abc43bd5e3630fbb5b7cd9b7f"
+      }
+    },
+    {
+      "id": "CLM-3513",
+      "statement": "tests/ui_e2e/stores.rs calls the scan after a successful add (the form is cleared and the toast names the store).",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1231: 'the add success ... states are not scanned'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5900",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:244-252",
+          "summary": "After the corrected add succeeds (store row visible, error hidden, toast 'Added store beta', credential cell shown) the journey calls assert_no_credential(ui, &password, \"a successful add\") before asserting the form is cleared.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 244,
+                "end": 252
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:14.055338885Z",
+          "seal": {
+            "by": "server",
+            "mac": "58bc3587c5a7d21f1501155b5a91d04d52206c181ef198359b9da16a764c0e4b"
+          }
+        },
+        {
+          "id": "EVD-5901",
+          "kind": "log",
+          "locator": "target/i1231-logs/ui.log:313 (read, not rerun)",
+          "summary": "The gate.sh test-ui log shows ui_e2e::stores::an_admin_adds_a_store_and_a_refused_check_echoes_nothing ok, the test holding the success scan; whole run 361 passed, 0 failed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T06:23:14.243303477Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a2cbd55dbdc46c51a2e84b7e5b31ea4d9bec93bd18279661f379d8d76960aaa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The call sits right after the success is visible; the test passed in the gate log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5900",
+            "EVD-5901"
+          ],
+          "recorded_at": "2026-11-30T06:24:25.742409637Z",
+          "seal": {
+            "by": "server",
+            "mac": "08044ec8e95473747fe60c546323258acef81e2c26419fdae4747a3d6f6cc49a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:25.742409637Z",
+      "seal": {
+        "by": "server",
+        "mac": "704ff500ee9a09d6161736b5f6156a12abe7f91b3bdbab5a1571044286db4c7a"
+      }
+    },
+    {
+      "id": "CLM-3514",
+      "statement": "tests/ui_e2e/stores.rs calls the scan after a refused add, in two refusals: the reference variable unset, and the reference naming the variable that holds the real password.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1231: 'refused add ... states are not scanned'; PR: 'a refused add (reference variable unset); a refused add whose reference resolves to the real password'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5902",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:215-238",
+          "summary": "The unset-variable refusal (NO_SUCH_VARIABLE_FOR_THE_TEST, port 1) is followed by assert_no_credential(..., \"a refused add (the reference's variable unset)\"); the form is then re-filled with credential_ref STORE_PASSWORD_VAR, resubmitted, 'cannot be reached' awaited, and assert_no_credential(..., \"a refused add (the password resolved)\") runs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 215,
+                "end": 238
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:14.434316209Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f6c667285104284aa0fe3347f1c7516916061f747aded064e931370bc5bf8f8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both refusals are followed by a state-named scan after the refusal text is awaited.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5902"
+          ],
+          "recorded_at": "2026-11-30T06:24:25.937235999Z",
+          "seal": {
+            "by": "server",
+            "mac": "187f06910a45438b8f6b145c31a99f11ca08bc3bed752c71953cadd017b4940e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:25.937235999Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0d4b28f4ffe249899f3f3e85b6f008dfe485141b701716f68dfa08d816c6e7e"
+      }
+    },
+    {
+      "id": "CLM-3515",
+      "statement": "tests/ui_e2e/stores.rs calls the scan on the lesser admin's list (scoped admin, controls disabled).",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1231: 'the ... lesser-admin states are not scanned'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5903",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:360-383",
+          "summary": "The scoped-admin journey (key limited to catalog main) starts the watch after opening /stores, awaits the read-only notice and the disabled controls, then calls assert_no_credential(..., \"a lesser admin's list\"). ui.log:314 shows it ok.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 360,
+                "end": 383
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:14.622257701Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d2200b98dd080f46871c04d00f9cba89a87283bd2883c0809f46d5420d00344"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The scoped-admin journey ends with the scan after the disabled controls are awaited.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5903"
+          ],
+          "recorded_at": "2026-11-30T06:24:26.117989585Z",
+          "seal": {
+            "by": "server",
+            "mac": "55f7503aa87edc6027d382a01b6573b6f7f46e6b508c300c7e80a2df60412e24"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:26.117989585Z",
+      "seal": {
+        "by": "server",
+        "mac": "0ce8af24ad6d8ea7f3117e917ec0aca312e4575c8ac4c0c314615cde8b74928b"
+      }
+    },
+    {
+      "id": "CLM-3516",
+      "statement": "tests/ui_e2e/stores.rs also calls the scan after Set default, after Pin and Unpin, after a refused pin, with an add held in flight, and after that add completes.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'a successful add; after Set default; after Pin and Unpin; a refused pin; ... an add held in flight; after that add completes'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5904",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:302,330,355,411,427",
+          "summary": "assert_no_credential is called with states 'after Set default' (302), 'after Pin and Unpin' (330), 'a refused pin' (355), 'an add held in flight' (411) and 'after a held add completes' (427); each journey calls watch_page_load before the action. ui.log:310-316 shows all the stores tests ok.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "assert_no_credential\\(ui, &password, \"(after Set default|after Pin and Unpin|a refused pin|an add held in flight|after a held add completes)\"\\)",
+              "scope": [
+                "tests/ui_e2e/stores.rs"
+              ],
+              "hits": 5,
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:14.819925924Z",
+          "seal": {
+            "by": "server",
+            "mac": "d97eee216cb27bb15bc0bb920b72e44f6bd95280964b3aa191f3170b7c455192"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The search anchor finds exactly the five named calls.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5904"
+          ],
+          "recorded_at": "2026-11-30T06:24:26.297820499Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a0932afd8917ed824d8107fe0b40f45474e38978a729d48757174f7ea0f01a3"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:26.297820499Z",
+      "seal": {
+        "by": "server",
+        "mac": "00a59fc7195157f66b4015f12a6577f9cb2990a1fd4450473168fbf9b1cccf69"
+      }
+    },
+    {
+      "id": "CLM-3517",
+      "statement": "The scan is one helper, assert_no_credential, and every scan in tests/ui_e2e/stores.rs goes through it: EVERYTHING_SHOWN is evaluated in exactly one place.",
+      "kind": "non_functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Task requirement: 'one helper instead of copies'; PR: 'It is now one helper, assert_no_credential'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5905",
+          "kind": "analysis",
+          "locator": "git grep -n EVERYTHING_SHOWN tests",
+          "summary": "EVERYTHING_SHOWN occurs twice in tests: its definition (stores.rs:83) and its single use inside assert_no_credential (stores.rs:118). All ten call sites call the helper; no copied script.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "EVERYTHING_SHOWN",
+              "scope": [
+                "tests"
+              ],
+              "hits": 2,
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:15.062011903Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee64ade96cb09e22d99c747d656b70bc01186113a63b63fd0a6e6bd63c0fbea9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two hits only: definition and the one use in the helper.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5905"
+          ],
+          "recorded_at": "2026-11-30T06:24:26.487545754Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9301e52bfb3c1bc84759dc37c3bfe9cd69ddc853d82a35fca6f11c949b62895"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:26.487545754Z",
+      "seal": {
+        "by": "server",
+        "mac": "50c8fa18a8b761081e5d516ef0e6d3463c1976fdf42b8fe8cf5b563c22c9e561"
+      }
+    },
+    {
+      "id": "CLM-3518",
+      "statement": "assert_no_credential checks every toast recorded by the page-load watcher (watch_page_load / page_load_record) for the store password and a connection string, and each test starts the watcher before the action whose state it scans, so a toast that fades is still checked.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Task requirement: 'toasts must be checked with the page-load watcher'; PR: 'scans every toast recorded by watch_page_load (so a toast that fades is still checked)'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs",
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5906",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:117-132; tests/ui_e2e/harness.rs:159-176,732-753",
+          "summary": "The helper reads ui.page_load_record().toasts, joins them and scans them for the password and both connection shapes, naming 'a toast' on failure. The harness watch is a MutationObserver recording the text of every node added under #toasts, so a toast removed before the read is still recorded; page_load_record panics if no watch runs. Every one of the 8 tests calls watch_page_load before the action it scans (diff lines: after open/login, before the click or fill).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 117,
+                "end": 132
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:15.271644553Z",
+          "seal": {
+            "by": "server",
+            "mac": "4586f9243bc7594add9f05a6f4421ecef895c44d0574d57991ae24b2763f6c4c"
+          }
+        },
+        {
+          "id": "EVD-5907",
+          "kind": "analysis",
+          "locator": "target/i1231-logs/mut.log (only mutation run)",
+          "summary": "Limit: the one recorded mutation is caught by the page scan (the refusal text is visible in #store-add-error). No mutation echoes the password only into a faded toast, so the toast branch of the helper has never been seen to fail; it is verified by reading, not by a failing run.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T06:23:15.456300765Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c784d268d3963a6d81c6de99c21ad5fc10a0102e92f8bdfeedb43b5c354b825"
+          }
+        },
+        {
+          "id": "EVD-5910",
+          "kind": "analysis",
+          "locator": "git grep -n \"watch_page_load\" tests/ui_e2e/stores.rs",
+          "summary": "Correction to the earlier count: stores.rs has 7 journeys, not 8, and each calls watch_page_load exactly once before the scanned action (7 calls). The verdict does not depend on the count.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "ui\\.watch_page_load\\(&\\[\\]\\)",
+              "scope": [
+                "tests/ui_e2e/stores.rs"
+              ],
+              "hits": 7,
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:38.362807292Z",
+          "seal": {
+            "by": "server",
+            "mac": "82d0cf28baec25bc6e5cddae13ecf23fba58bb406bd309119e6333e90536630b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The helper reads the watcher's record, and all seven journeys start the watcher before the scanned action. Limit (EVD-5907): the toast branch was verified by reading only; no mutation was shown to fail through it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5906",
+            "EVD-5910"
+          ],
+          "recorded_at": "2026-11-30T06:24:26.674031659Z",
+          "seal": {
+            "by": "server",
+            "mac": "61e75138e6e37146d52051ff42f5ee426733d13a8d4f8aa50b4b74a13d78bf73"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:26.674031659Z",
+      "seal": {
+        "by": "server",
+        "mac": "dd7a861f58a1a4599baf3e4e4c35d6a90287f40dc2b2bf188f670e55d2577da7"
+      }
+    },
+    {
+      "id": "CLM-3519",
+      "statement": "assert_no_credential scans the page text, every attribute and every field value (location cells excluded) for the store password and for postgres:// and postgresql://, and its failure message names the state.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: 'scans the page text, every attribute and every field value ... for the store password and for postgres:// / postgresql:// ... A failure names the state.'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5908",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:76-136",
+          "summary": "EVERYTHING_SHOWN joins page text (store-location cells removed), every attribute value and every input/textarea value; the helper asserts the password and each of CONNECTION_STRINGS (postgres://, postgresql://) are absent from it and from the toasts, with messages '{state}: {place} shows ...'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 76,
+                "end": 136
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:15.642075020Z",
+          "seal": {
+            "by": "server",
+            "mac": "6caeb5d38fdcc4a93b771eb131d885e60e4685c0193909c0cb0d408bf8569bc6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows all stated inputs scanned and every message begins with the state.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5908"
+          ],
+          "recorded_at": "2026-11-30T06:24:26.860553804Z",
+          "seal": {
+            "by": "server",
+            "mac": "be48c918165660da967fc0e018861b419d8f1f66ac17b20ef956aec625500de2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:26.860553804Z",
+      "seal": {
+        "by": "server",
+        "mac": "d96d784cebc940efaf7bd693a3e6915b6ea65826d3cde88350ae01ffc84e0e63"
+      }
+    },
+    {
+      "id": "CLM-3520",
+      "statement": "The helper's doc comment says what each state may hold: the list (references, empty Add form), a refused add (the typed name, host, port, database and reference variable name kept for a correction), a successful add (empty form, toast names the store), and a lesser admin's list; never the password.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Task requirement: 'a test comment says what each state may hold'; PR: 'Doc comment on the helper says what each state may hold'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5909",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:95-116",
+          "summary": "The doc comment lists the list, a refused add (typed fields kept, refusal names none), a successful add (form empty, toast names the store) and a lesser admin's list (same as the list, controls disabled), and says all of it is admin input or the server's reference, never the password.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 95,
+                "end": 116
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:15.826828282Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ac59604d9627a3452d031a8265ec1ad6dd66216e4d7603cd5e55cb2eed6a61b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The doc comment covers each state listed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5909"
+          ],
+          "recorded_at": "2026-11-30T06:24:27.041198679Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d9dbc4b0de76b93e9e7487623dcdacf6928efd34f5bcd7c2f453bb39da11a44"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:27.041198679Z",
+      "seal": {
+        "by": "server",
+        "mac": "8437a19a0cad1bd883aa1e39eb24496d669af31b4718411e62c45c8f47981241"
+      }
+    },
+    {
+      "id": "CLM-3521",
+      "statement": "Mutation check: appending the password to the refusal reason in unreachable_refused (src/store/stores.rs) made an_admin_adds_a_store_and_a_refused_check_echoes_nothing fail with 'a refused add (the reference's variable unset): the page shows the store password', and the mutation was reverted.",
+      "kind": "security",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Task requirement and PR: 'Mutation: appending the password to the refusal reason in unreachable_refused ... made ... fail with \"a refused add (the reference's variable unset): the page shows the store password\". The mutation was reverted'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs",
+        "src/store/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5911",
+          "kind": "log",
+          "locator": "target/i1231-logs/mut.log (read, not rerun)",
+          "summary": "The stores tests run (7 tests): an_admin_adds_a_store_and_a_refused_check_echoes_nothing FAILED with panic at tests/ui_e2e/stores.rs:122 'a refused add (the reference's variable unset): the page shows the store password'; the other 6 passed (6 passed; 1 failed). The mutated source is not in the log; the unreachable_refused function (src/store/stores.rs:446-456) is unmutated at HEAD and src is unchanged by the commit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 446,
+                "end": 456
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:38.549703011Z",
+          "seal": {
+            "by": "server",
+            "mac": "705b3337b1010c302442d0f861e309d44debb0f35514e1113fcd1db192a91349"
+          }
+        },
+        {
+          "id": "EVD-5912",
+          "kind": "analysis",
+          "locator": "target/i1231-logs/mut.log",
+          "summary": "Scope limit: only one mutation and only the first state (unset reference) was seen failing; the later states and the toast branch were not mutation-checked. The claim as worded is about that one run and is not overstated.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T06:23:38.732024066Z",
+          "seal": {
+            "by": "server",
+            "mac": "60a11c61e5ee02b2a6a7c52c7f361615c4a73404d8048a6d162dacd7fe26b5ab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The log shows the named failure message; the revert is shown by the unchanged src. The mutated source itself is not in the log (taken from the failure text), and only one state was mutation-checked (EVD-5912).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5911"
+          ],
+          "recorded_at": "2026-11-30T06:24:27.229707391Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7aa43351707fae1a85cc2d48354082dcc406c875e1981e010058416651b74b6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:27.229707391Z",
+      "seal": {
+        "by": "server",
+        "mac": "203d4dcd602f58054a4b489c402eed39f797ecc75d47859345bb93791190ab2d"
+      }
+    },
+    {
+      "id": "CLM-3522",
+      "statement": "The change touches nothing under src/: git diff of the branch's commit against its parent (main) over src/ is empty.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: 'Nothing under src/ changes' and 'git diff origin/main -- src is empty'; changelog: 'No code under src/ changed.'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "src/"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5913",
+          "kind": "analysis",
+          "locator": "git -C audit1231 diff HEAD~1 HEAD --name-only",
+          "summary": "The branch commit 68329a30 changes only changelog/20261130T062020Z-issue-1231-stores-credential-scan.md and tests/ui_e2e/stores.rs; the src/ diff against its parent 46036bda (the merge of #1299) is empty. Caveat: the scratch copy's origin/main is stale (an ancestor), so main's current tip was not checked; the parent is taken as main.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T06:23:38.915118543Z",
+          "seal": {
+            "by": "server",
+            "mac": "67c1d2fbabd96517772beaa750a850a2eb73581a3f3292616e7179049efe20c2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The commit's file list has no src/ path. Main's current tip was not checked (stale origin/main in the scratch copy).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5913"
+          ],
+          "recorded_at": "2026-11-30T06:24:27.415157092Z",
+          "seal": {
+            "by": "server",
+            "mac": "83c29ad652c96c635371ee338c38bfb52d8370370d11f0198dd8cea0ea17c169"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:27.415157092Z",
+      "seal": {
+        "by": "server",
+        "mac": "1b78c46efe561476146591aff6002daceb59be54211f563b0deffd4fdf38099a"
+      }
+    },
+    {
+      "id": "CLM-3523",
+      "statement": "The changelog entry does not claim that CI runs the Stores scan or any other check.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Task requirement: 'changelog does not claim CI runs anything'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "changelog/20261130T062020Z-issue-1231-stores-credential-scan.md"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5914",
+          "kind": "analysis",
+          "locator": "git grep changelog/20261130T062020Z-issue-1231-stores-credential-scan.md for CI words",
+          "summary": "No match for CI, continuous integration, GitHub Actions, pipeline or workflow in the changelog entry; it names only the test file, the harness watch and the mutation check.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\bCI\\b|continuous integration|GitHub Actions|pipeline|workflow",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261130T062020Z-issue-1231-stores-credential-scan.md"
+              ],
+              "hits": 0,
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:39.102292202Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8b9e8f3b44eadf6923d837aa88d14534eaa0b43eb00e5cb03348ac66361a99d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero hits for CI wording; I read the whole entry and found none.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5914"
+          ],
+          "recorded_at": "2026-11-30T06:24:27.612572872Z",
+          "seal": {
+            "by": "server",
+            "mac": "55eb31bd923c470d6ab38f3c10ced5e9f4961a08222887da8e16aa2eebe615e1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:27.612572872Z",
+      "seal": {
+        "by": "server",
+        "mac": "fb7b94f5d44e5ded49df35b2bcec84875a2be4f50fdc117dbd30c82e2baf4125"
+      }
+    },
+    {
+      "id": "CLM-3524",
+      "statement": "PR body: the PR changes 3 files: tests/ui_e2e/stores.rs, a changelog entry and claims.json.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'The PR changes 3 files: tests/ui_e2e/stores.rs, a changelog entry and claims.json.'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs",
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5915",
+          "kind": "analysis",
+          "locator": "git diff HEAD~1 HEAD --name-only",
+          "summary": "The committed change is 2 files (stores.rs, the changelog); claims.json is not yet changed (the ledger is committed last), so the 3-file count holds only once that commit is made.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T06:23:39.284411627Z",
+          "seal": {
+            "by": "server",
+            "mac": "16434639a3210e5fd32c6a987580a55a34742248daa3ca895ab5b27f127a820f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Two files are committed; the third (claims.json) does not exist yet in the diff. Fix: after committing claims.json alone, run git diff --name-only origin/main...HEAD and confirm exactly stores.rs, the changelog and claims.json.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5915"
+          ],
+          "recorded_at": "2026-11-30T06:24:27.819106202Z",
+          "seal": {
+            "by": "server",
+            "mac": "45387817109e522ca396c7e349a9129f7168430e01b5a94de910740f3afc0b1f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:27.819106202Z",
+      "seal": {
+        "by": "server",
+        "mac": "3a39409c5fc6d57047edcd4f4c0385af47ade9ccdf652dd49d2f93a4aad160a4"
+      }
+    },
+    {
+      "id": "CLM-3525",
+      "statement": "PR body: gate.sh test-ui ran 361 passed, 0 failed, 1 ignored with no FLAKY lines, on the head commit's test change.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'gate.sh test-ui: 361 passed, 0 failed, 1 ignored; no FLAKY lines.'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5916",
+          "kind": "log",
+          "locator": "target/i1231-logs/ui.log (tail; grep -c FLAKY = 0) (read, not rerun)",
+          "summary": "'test result: ok. 361 passed; 0 failed; 1 ignored; ... finished in 754.91s', 'gate.sh: test-ui ... exit 0'; no FLAKY line; all seven ui_e2e::stores tests listed ok. The log does not state its commit, but it lists the new tests' names and the run is on the checkout at HEAD.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T06:23:39.465587438Z",
+          "seal": {
+            "by": "server",
+            "mac": "b52b4a8fd63b437d76e05f50296d307b95337ceb42aaa4137b145e392cdde8ff"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The log has the stated counts and no FLAKY line; I read it and did not rerun it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5916"
+          ],
+          "recorded_at": "2026-11-30T06:24:28.022141091Z",
+          "seal": {
+            "by": "server",
+            "mac": "8076a364f3457d34d525e2bef0fa78e717db897407d845228b806c19c56e4641"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:28.022141091Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae3d8ffd10fe02f775db6b18e8f63b8b15dddb2b91e97dea306ea83c4e6ed20a"
+      }
+    },
+    {
+      "id": "CLM-3526",
+      "statement": "PR body: gate.sh fmt passed and gate.sh lint passed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: '`gate.sh fmt` passed; `gate.sh lint` passed.'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5917",
+          "kind": "log",
+          "locator": "target/i1231-logs/lint.log, lint2.log (read); rustfmt --check --edition 2021 tests/ui_e2e/stores.rs",
+          "summary": "Both lint logs end 'gate.sh: lint ... (exit 0)'. No fmt gate log exists; rustfmt --check on tests/ui_e2e/stores.rs run by the auditor printed no diff, which covers the only Rust file changed but is not the gate itself.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T06:23:39.646577568Z",
+          "seal": {
+            "by": "server",
+            "mac": "ede18164307e3c2ff82b5d17ba03ce8f21733be2b72876a2af169342a73ce8bf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lint logs exit 0; fmt has no gate log, but rustfmt --check on the one changed Rust file is clean. Weaker for fmt than for lint.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5917"
+          ],
+          "recorded_at": "2026-11-30T06:24:28.208151674Z",
+          "seal": {
+            "by": "server",
+            "mac": "16f86b94696bf68b7a99a2d05005890aec0d58b7b28936c4f9eea05f2c75f225"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:28.208151674Z",
+      "seal": {
+        "by": "server",
+        "mac": "33185e63c3f20b37281726da03572b97e304ac9c6143c78ddcb650df10350182"
+      }
+    },
+    {
+      "id": "CLM-3527",
+      "statement": "PR body: the add form keeps the typed non-secret values after a refusal and resets only on success, deliberately in the code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'The add form keeping the typed (non-secret) values after a refusal is deliberate in the code (the form resets only on success)'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5918",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:150-153,180-187",
+          "summary": "form.reset() is called once, inside the try after api.post succeeds; a comment says the fieldset is disabled during the write so nothing typed is discarded by the reset on success. The catch path does not reset. The test asserts the typed fields kept? Only the code, not a test, shows the refusal keeps them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/stores.js",
+              "lines": {
+                "start": 150,
+                "end": 187
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:39.832981656Z",
+          "seal": {
+            "by": "server",
+            "mac": "023e31c9480ec9eec4cb29bb8f159f320f736a2d328a418f008ff5a0fa1a1efb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The reset is only on the success path in stores.js and the comment states the intent.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5918"
+          ],
+          "recorded_at": "2026-11-30T06:24:28.409210336Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9cfbde17e882aa99279a4ec2f1b5332642bffa6f4fc148e87e09c2ab11afef8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:28.409210336Z",
+      "seal": {
+        "by": "server",
+        "mac": "9c6e8b9cfc32803379a24cd5c815e71a61aee6f35492a7431028b162b703ecd9"
+      }
+    },
+    {
+      "id": "CLM-3528",
+      "statement": "PR body and changelog: in the second refusal the reference names the variable that resolves to the real password, so the refusal is drawn from a resolved credential and the connection fails (port 1).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Changelog: 'a refused add whose reference resolves to the real password (the connection fails on port 1)'",
+      "derived_from": [
+        "CLM-3512"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1231"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5919",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:224-237; src/stores/credentials.rs:206-215; tests/support/pg.rs:369-376",
+          "summary": "The test sets credential_ref to STORE_PASSWORD_VAR with host 127.0.0.1 port 1; EnvCredential::fetch reads that variable (Environment) and fails with EnvUnset only when it is unset; store_password() requires the harness to have set it. So the fetch resolves, and the connection to port 1 fails. But an unset variable and a refused connection give the same 'cannot be reached' text, so the test cannot tell the paths apart; the 'drawn from a resolved credential' reading rests on the harness setting the variable (separate mode), not on an assertion.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/credentials.rs",
+              "lines": {
+                "start": 206,
+                "end": 215
+              },
+              "commit": "68329a307f98ee0b8f44c06f11594b0700e0130a"
+            }
+          },
+          "recorded_at": "2026-11-30T06:23:40.019566894Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a08abf46b49290543432292ad2b11f6e9b2243427d9ddf08fa11cfcb6a85115"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By code reading the variable resolves in the harness's separate mode and the connection to port 1 fails. The test cannot tell this from an unset variable (same reason text), so this is design, not an assertion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5919"
+          ],
+          "recorded_at": "2026-11-30T06:24:28.635997701Z",
+          "seal": {
+            "by": "server",
+            "mac": "302f6a9d8623ba5227307a397d688d2319b7ce29804a4d7aa7f7967faf9272f7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T06:22:32.303234458Z",
+      "updated_at": "2026-11-30T06:24:28.635997701Z",
+      "seal": {
+        "by": "server",
+        "mac": "8d06af0b9d11e340c3dc877200c342a4e08231f1dbdf1a63d5705c3dddc86083"
       }
     }
   ]

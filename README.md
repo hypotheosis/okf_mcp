@@ -510,7 +510,8 @@ write tools take no `catalog`: the changeset's catalog is the one written.
 The handle works on any connection of the key that opened it, so after a
 reconnect or a server restart the same handle carries on. An `admin` key
 that reaches the catalog may use it too. So may another credential (another
-key, an OAuth connection, a console session) of the same user, but only to
+key or OAuth connection) of the same user, including when that user is signed in
+to the console, but only to
 `list_changesets`, `pending_changes` and `publish`, and only with `write` on
 the catalog: that is how to finish work a lost connection left behind. Edits,
 `discard`, `revert` and reads through the handle stay with the key that

@@ -4,10 +4,11 @@
 
 - Same-user recovery. A credential with `write` on a catalog may list
   (`list_changesets`), inspect (`pending_changes`) and publish (`publish`) a
-  changeset another credential of the same user opened: another key, an OAuth
-  connection, or the user's console session. Identity comes from the key and
-  session rows (`api_keys.user_id`, the session's user), never from actor
-  labels or client names. The console and `/api/v1/changesets` follow.
+  changeset another credential of the same user opened (another key or OAuth
+  connection), from a key, a connection or the user's console session.
+  The opener's user comes from its key row (`api_keys.user_id`), never from
+  actor labels, client names or user names: a `session:<name>` id matches no
+  one, so a user created later under a reused name inherits nothing. The console and `/api/v1/changesets` follow.
 - `ListedChangeset.own` (and the API's `own`): false for a credential of the
   same user, or an admin's view of another key's changeset.
 - `override_lint` on the `publish` tool and `POST /api/v1/changesets/{handle}/publish`

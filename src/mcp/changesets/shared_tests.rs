@@ -461,3 +461,96 @@ async fn the_override_still_refuses_a_conflict_and_a_secret() {
     );
     assert!(!is_published(&world, "leak.md").await);
 }
+
+/// A changeset whose `key_id` is a `session:<name>` id (none can be opened:
+/// `open_changeset` refuses a console session) is matched to nobody by that
+/// name: not to the user it names, and not to a user created later under the
+/// same name after the first is deleted.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_named_changeset_is_nobodys_even_after_the_name_is_reused() {
+    use crate::store::audit::AuditActor;
+    use crate::store::users::{self, DeleteOptions};
+    let world = world().await;
+    let accounts = world.test.app.accounts().executor();
+    crate::db::another_user(accounts, "dana").await;
+    let key = |name: &'static str| async {
+        let secret = stored_secret_of(&world.test, "dana", name, Access::Write, BOTH, false).await;
+        context(
+            &world.test,
+            cached_principal(&world.test, &secret).await,
+            None,
+        )
+    };
+    let first = key("dana-1").await;
+    let second = key("dana-2").await;
+    let handle = draft(&world, &first, "b.md", FINE).await;
+    // The row as an old or foreign writer could have left it.
+    sqlx::query("UPDATE catalog.changesets SET key_id = 'session:dana' WHERE handle = $1")
+        .bind(&handle)
+        .execute(&crate::db::store_pool(accounts))
+        .await
+        .expect("name the opener by session");
+
+    let before = second.changeset_shared(&handle, Access::Write).await;
+    let listed_before = list_changesets(&second, all()).await.unwrap();
+    users::delete(
+        accounts,
+        "dana",
+        DeleteOptions::default(),
+        &AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .expect("delete the user");
+    crate::db::another_user(accounts, "dana").await;
+    let reborn = key("dana-3").await;
+    let after = reborn.changeset_shared(&handle, Access::Write).await;
+    let inspected = pending_changes(&reborn, pending(&handle)).await;
+    let published = publish(&reborn, publish_params(&handle, false)).await;
+    let listed_after = list_changesets(&reborn, all()).await.unwrap();
+
+    assert_eq!(before.unwrap_err().kind(), "UnknownChangeset");
+    assert!(handles(&listed_before).is_empty());
+    assert_eq!(after.unwrap_err().kind(), "UnknownChangeset");
+    assert_eq!(inspected.unwrap_err().kind(), "UnknownChangeset");
+    assert_eq!(published.unwrap_err().kind(), "UnknownChangeset");
+    assert!(handles(&listed_after).is_empty());
+    assert!(!is_published(&world, "b.md").await);
+}
+
+/// The shared listing honours the connection's catalog selection: a
+/// changeset of the same user in a catalog the connection leaves out is not
+/// listed, and neither is it resolvable from that connection.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_shared_listing_leaves_out_catalogs_outside_the_connection() {
+    let world = world().await;
+    let handle = draft(&world, &world.laptop, "b.md", FINE).await;
+    let secret = stored_secret_of(
+        &world.test,
+        crate::db::TEST_USER,
+        "work-conn",
+        Access::Write,
+        BOTH,
+        false,
+    )
+    .await;
+    let principal = cached_principal(&world.test, &secret).await;
+    let on_work = context(&world.test, principal.clone(), Some(&["work"]));
+    let on_both = context(&world.test, principal, None);
+
+    let hidden = list_changesets(&on_work, all()).await.unwrap();
+    let hidden_named = list_changesets(
+        &on_work,
+        ListParams {
+            catalog: Some("pg".to_string()),
+        },
+    )
+    .await;
+    let shown = list_changesets(&on_both, all()).await.unwrap();
+    let resolved = on_work.changeset_shared(&handle, Access::Write).await;
+
+    assert!(handles(&hidden).is_empty());
+    assert!(hidden_named.map_or(true, |listed| handles(&listed).is_empty()));
+    assert_eq!(handles(&shown), [handle.as_str()]);
+    assert_eq!(resolved.unwrap_err().kind(), "UnknownChangeset");
+}

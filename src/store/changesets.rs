@@ -898,9 +898,11 @@ pub async fn opener_users(
 }
 
 /// Every credential a user opens changesets through: their API keys and OAuth
-/// grants (`api_keys.user_id`) and their console session's id
-/// (`session:<user name>`). The set [`opener_users`] maps back to the user, so
-/// "changesets the same user opened" means the same thing for one handle
+/// grants (`api_keys.user_id`). A console session is not one: it opens no
+/// changeset (`open_changeset` refuses it), and its id names a user by name,
+/// which a changeset must not be matched on. The set
+/// [`credential_user`] maps back to the user, so "changesets the same user
+/// opened" means the same thing for one handle
 /// (`ToolContext::changeset_shared`) and for a listing (issue #1344).
 ///
 /// # Arguments
@@ -917,14 +919,36 @@ pub async fn user_credential_ids(
     accounts: &AccountDb,
     user_id: &str,
 ) -> Result<Vec<String>, OkfError> {
-    Ok(sqlx::query_scalar(
-        "SELECT id FROM api_keys WHERE user_id = $1 \
-         UNION ALL SELECT $2 || name FROM users WHERE id = $1",
+    Ok(
+        sqlx::query_scalar("SELECT id FROM api_keys WHERE user_id = $1")
+            .bind(user_id)
+            .fetch_all(accounts.executor())
+            .await?,
     )
-    .bind(user_id)
-    .bind(crate::auth::SESSION_KEY_PREFIX)
-    .fetch_all(accounts.executor())
-    .await?)
+}
+
+/// The user a changeset's `key_id` belongs to, read from its `api_keys` row
+/// (the stable `users.id`), or `None` for a key no user owns, a deleted key,
+/// or an id that is not a key's (a `session:<name>` id included: a name is
+/// not an identity, and a user created later under it must inherit nothing).
+///
+/// # Arguments
+/// * `accounts` - the account database.
+/// * `key_id` - the changeset's `key_id`.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.credential_user"))]
+pub async fn credential_user(
+    accounts: &AccountDb,
+    key_id: &str,
+) -> Result<Option<String>, OkfError> {
+    Ok(
+        sqlx::query_scalar("SELECT user_id FROM api_keys WHERE id = $1 AND user_id IS NOT NULL")
+            .bind(key_id)
+            .fetch_optional(accounts.executor())
+            .await?,
+    )
 }
 
 /// Discards every open changeset without entries whose last change is
@@ -1765,11 +1789,11 @@ mod tests {
         crate::store::assert_decode_error(by_handle, "changesets.state", "bogus-state");
     }
 
-    /// Issue #1344: a user's credentials are their keys (by `api_keys.user_id`)
-    /// and their console session's id; another user's keys are not among them,
+    /// Issue #1344: a user's credentials are their keys (by `api_keys.user_id`),
+    /// never a `session:<name>` id; another user's keys are not among them,
     /// and a listing filtered by two credentials returns both their changesets.
     #[tokio::test]
-    async fn a_users_credentials_are_their_keys_and_their_session() {
+    async fn a_users_credentials_are_their_keys_only() {
         let db = test_db().await;
         let pg = setup(&db.pool).await;
         let mut ids = Vec::new();
@@ -1817,14 +1841,21 @@ mod tests {
             .await
             .unwrap();
 
-        let mut expected = vec![
-            ids[0].clone(),
-            ids[1].clone(),
-            format!("session:{}", crate::db::TEST_USER),
-        ];
+        let mut expected = vec![ids[0].clone(), ids[1].clone()];
         expected.sort();
         assert_eq!(credentials, expected);
         assert!(unknown.is_empty());
+        assert_eq!(
+            credential_user(&accounts, &ids[0])
+                .await
+                .unwrap()
+                .as_deref(),
+            Some(user_id.as_str())
+        );
+        let session = format!("session:{}", crate::db::TEST_USER);
+        for not_a_key in [session.as_str(), "bob", "no-such-key"] {
+            assert_eq!(credential_user(&accounts, not_a_key).await.unwrap(), None);
+        }
         let mut got: Vec<&str> = listed
             .iter()
             .map(|row| row.changeset.handle.as_str())

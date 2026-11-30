@@ -1149,8 +1149,8 @@ impl ToolContext {
     ///
     /// The same-user rule: the caller's authenticated `users.id`
     /// ([`Principal::user_id`]) equals the user of the key or session that
-    /// opened the changeset ([`changesets::opener_users`], read from
-    /// `api_keys`, never from an actor label or client name), and the caller
+    /// opened the changeset ([`changesets::credential_user`], read from
+    /// `api_keys`, never from an actor label, client name or user name), and the caller
     /// has `write` on the changeset's catalog. A caller without that (a
     /// `read` key, another user, a key no user owns) gets
     /// [`OkfError::UnknownChangeset`], as for a made-up handle.
@@ -1252,8 +1252,8 @@ impl ToolContext {
         if !self.may_share_in(catalog) {
             return Ok(false);
         }
-        let openers = changesets::opener_users(self.app.accounts(), &[opener]).await?;
-        Ok(openers.get(opener).is_some_and(|user| user == caller))
+        let opened_by = changesets::credential_user(self.app.accounts(), opener).await?;
+        Ok(opened_by.as_deref() == Some(caller))
     }
 
     /// [`ToolContext::changeset`] without the admission: for a handle a read

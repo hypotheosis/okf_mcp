@@ -132,33 +132,54 @@ agentic_paths=(
     tools/agentic
 )
 
+# resolve_repo_lookup: finds the repository root and the merge base with
+# origin/main once per gate.sh run (#1298), however many suites ask, so a stalled
+# git costs one round of AGENTIC_CALL_TIMEOUT instead of one per suite. A failed
+# lookup is cached too. Sets repo_top and repo_base, and repo_lookup_reason, which
+# is empty on success and otherwise the line gate.sh prints (fail closed: the
+# suite runs). Run it in the current shell, never in $(...), or the cache is lost.
+repo_lookup_done=0 repo_top="" repo_base="" repo_lookup_reason=""
+resolve_repo_lookup() {
+    local status=0
+    [ "$repo_lookup_done" = 0 ] || return 0
+    repo_lookup_done=1
+    # The pathspecs are relative to the repository root, whatever the caller's
+    # directory (just finds the justfile from a subdirectory too).
+    repo_top=$(agentic_git rev-parse --show-toplevel 2>/dev/null) || status=$?
+    if [ "$status" != 0 ] || [ -z "$repo_top" ]; then
+        suite_git_failed "$status" "find the repository root"
+        repo_lookup_reason=$suite_reason
+        return 0
+    fi
+    repo_base=$(agentic_git merge-base HEAD origin/main 2>/dev/null) || status=$?
+    if [ "$status" != 0 ] || [ -z "$repo_base" ]; then
+        if [ "$status" = 124 ]; then
+            suite_git_failed "$status" "find the merge base"
+        else
+            suite_reason="no merge base with origin/main, so running it to be safe"
+        fi
+        repo_lookup_reason=$suite_reason
+    fi
+}
+
 # suite_needed <reason when not needed> <pathspec>...: succeeds when a suite that
 # reads those files must run before `test` (the release suite, the agentic suite).
-# It fails closed: when the repository root or the merge base with origin/main
+# The root and merge base come from resolve_repo_lookup, once per run. It fails
+# closed: when the repository root or the merge base with origin/main
 # cannot be found, git cannot list the changes, or a git call does not answer
 # within AGENTIC_CALL_TIMEOUT (60 s each), it says so and runs the suite. Every
 # git call is bounded and captured to files (agentic_git, #1191): a bare
 # `$(git ...)` would hang gate.sh on a stalled filesystem before any bounded step
 # started. Sets suite_reason to the line gate.sh prints.
 suite_needed() {
-    local none_reason=$1 top base changed untracked status=0
+    local none_reason=$1 changed untracked status=0
     shift
-    # The pathspecs are relative to the repository root, whatever the caller's
-    # directory (just finds the justfile from a subdirectory too).
-    top=$(agentic_git rev-parse --show-toplevel 2>/dev/null) || status=$?
-    if [ "$status" != 0 ] || [ -z "$top" ]; then
-        suite_git_failed "$status" "find the repository root"
+    resolve_repo_lookup
+    if [ -n "$repo_lookup_reason" ]; then
+        suite_reason=$repo_lookup_reason
         return 0
     fi
-    base=$(agentic_git merge-base HEAD origin/main 2>/dev/null) || status=$?
-    if [ "$status" != 0 ] || [ -z "$base" ]; then
-        if [ "$status" = 124 ]; then
-            suite_git_failed "$status" "find the merge base"
-        else
-            suite_reason="no merge base with origin/main, so running it to be safe"
-        fi
-        return 0
-    fi
+    local top=$repo_top base=$repo_base
     # Committed, staged and unstaged changes against the merge base, then new files.
     changed=$(agentic_git -C "$top" diff --name-only "$base" -- "$@" 2>/dev/null) || status=$?
     if [ "$status" = 0 ]; then

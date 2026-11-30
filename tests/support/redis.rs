@@ -320,8 +320,8 @@ impl TestRedis {
     ///
     /// # Panics
     /// If Docker refuses the start, the cluster does not recover within
-    /// 30 s (the message quotes the last `CLUSTER INFO` it read), or it came back without every slot (`nodes.conf` lost or not
-    /// reloaded), or on a shared server (see [`TestRedis::stop`]).
+    /// 30 s (the message quotes the last `CLUSTER INFO` it read), or it came
+    /// back without every slot (`nodes.conf` lost or not reloaded), or on a shared server (see [`TestRedis::stop`]).
     pub async fn start_again(&self) {
         match (&self.container, &self.cluster_container) {
             (Some(container), _) => container.start().await,
@@ -368,7 +368,10 @@ async fn connect_when_ready(url: &str, seen: &mut LastSeen) -> redis::aio::Multi
     let client = redis::Client::open(url).expect("a valkey URL");
     loop {
         match client.get_multiplexed_async_connection().await {
-            Ok(connection) => return connection,
+            Ok(connection) => {
+                seen.connect_error = None;
+                return connection;
+            }
             Err(error) => {
                 seen.connect_error = Some(error.to_string());
                 tokio::time::sleep(Duration::from_millis(100)).await;

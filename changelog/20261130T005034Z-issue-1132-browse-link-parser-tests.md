@@ -1,7 +1,7 @@
 # Node tests for the console's browse link parsers (issue #1132)
 
 ## Added
-- `tests/read_worker/console-browse.test.mjs`: node tests for `parse` and `browseHash` (`core/router.js`) and `locate`, covering an encoded slug, a folder named `x.md`, a slug ending `.md` (in `?s=`), an empty `?s=`, the old `<path>.md/<slug>` form, the root and folder routes, and a round trip `browseHash` -> `parse` -> locate over 2,250 generated catalog, path and slug combinations (no property-testing library). It runs under `just test-worker`, so the `worker` and `test` gates and CI run it.
+- `tests/read_worker/console-browse.test.mjs`: node tests for `parse` and `browseHash` (`core/router.js`) and `locate`, covering an encoded slug, a folder named `x.md`, a slug ending `.md` (in `?s=`), an empty `?s=`, the old `<path>.md/<slug>` form, the root and folder routes, and a round trip `browseHash` -> `parse` -> locate over 2,250 generated catalog, path and slug combinations (no property-testing library). It runs under `just test-worker`, so the `worker` and `test` gates run it (the repository has no CI workflow that runs tests).
 - `src/http/ui/js/core/locate.js`: `locateRoute(rest, query, fallbackCatalog)`, the pure body of `locate`.
 - `consoleModule()` in `tests/read_worker/page.mjs`, and the loader hook in `esm-hooks.mjs` now also loads `src/http/ui/js/` files as ES modules.
 

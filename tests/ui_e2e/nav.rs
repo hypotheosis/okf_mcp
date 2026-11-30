@@ -9,6 +9,7 @@ use serde_json::json;
 
 use crate::support::server::{files, TestServer};
 use crate::ui_e2e::harness::{drive, Ui};
+use crate::ui_e2e::self_service::{console_base, login_server, member, EMAIL, PASSWORD};
 
 /// The sidebar's visible parts in document order: the search box, each group
 /// label and each link (a link's own text only, without its badge; hidden entries left out).
@@ -133,6 +134,47 @@ async fn a_read_key_sees_no_administer_or_account_group_and_keeps_the_maintenanc
                 "Changesets",
             ])
         );
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_non_admin_account_session_sees_catalogs_and_your_account_but_no_administer() {
+    let server = login_server().await;
+    member(&server, Access::Read).await;
+    drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        let expected = json!([
+            "[search]",
+            "Catalogs",
+            "Browse",
+            "Recent changes",
+            "Import & export",
+            "Records",
+            "Findings",
+            "Runs",
+            "Changesets",
+            // An account session sees Audit and Unlocks (every user owns a
+            // personal team), which a key scoped to some catalogs does not.
+            "Audit",
+            "Unlocks",
+            "Your account",
+            "My keys",
+            "My grants",
+            "Account",
+            "Catalogs",
+        ]);
+        // The groups are drawn only once the identity has loaded (see
+        // `refreshIdentity` in shell.js; the login boot race, #1237, is
+        // related): wait for the whole sidebar to read as expected, then
+        // assert it so a failure shows the difference.
+        ui.poll_eval(&format!(
+            "() => JSON.stringify(({SIDEBAR})()) === {}",
+            json!(expected.to_string())
+        ));
+        assert_eq!(ui.eval(SIDEBAR, json!(null)), expected);
+        // Administer is hidden (its markup stays in the page).
+        assert!(!ui.page.is_visible("[data-need=admin]").expect("visible"));
     })
     .await;
 }

@@ -27,6 +27,9 @@ pub(crate) const CLIENT_ID: &str = "okf-console";
 /// The client secret, also the HS256 key.
 pub(crate) const SECRET: &str = "test-secret-at-least-32-bytes-long!!";
 
+/// A key the client does not hold: what a forged token is signed with.
+const UNKNOWN_KEY: &str = "another-key-at-least-32-bytes-long!!";
+
 /// The claims the next ID token carries.
 #[derive(Debug, Clone)]
 pub(crate) struct NextToken {
@@ -42,6 +45,9 @@ pub(crate) struct NextToken {
     expired: bool,
     /// The `auth_time` claim of the next tokens.
     auth_time: AuthTime,
+    /// Signs the next tokens with a key the client does not hold (a forged
+    /// token), instead of the client secret.
+    unknown_key: bool,
 }
 
 /// What the mock puts in a token's `auth_time` claim.
@@ -99,6 +105,12 @@ impl MockIdp {
         next.expired = expired;
     }
 
+    /// Makes the next ID tokens forged: signed with a key the client does
+    /// not hold, with every claim otherwise valid.
+    pub(crate) fn will_sign_with_unknown_key(&self, unknown_key: bool) {
+        self.next.lock().expect("mock lock").unknown_key = unknown_key;
+    }
+
     /// Sets the nonce of the next ID tokens.
     pub(crate) fn set_nonce(&self, nonce: &str) {
         self.next.lock().expect("mock lock").nonce = Some(nonce.to_string());
@@ -149,6 +161,7 @@ pub(crate) async fn start() -> MockIdp {
             audience: None,
             expired: false,
             auth_time: AuthTime::Honest,
+            unknown_key: false,
         })),
         authorizations: Arc::default(),
         honoured_at: Arc::default(),
@@ -250,9 +263,14 @@ async fn token(State(idp): State<MockIdp>, body: String) -> Response {
         AuthTime::Absent => None,
         AuthTime::Ago(ago) => Some(now - ago),
     });
+    let key = if next.unknown_key {
+        CoreHmacKey::new(UNKNOWN_KEY.as_bytes())
+    } else {
+        CoreHmacKey::new(SECRET.as_bytes())
+    };
     let id_token = CoreIdToken::new(
         claims,
-        &CoreHmacKey::new(SECRET.as_bytes()),
+        &key,
         CoreJwsSigningAlgorithm::HmacSha256,
         None,
         None,

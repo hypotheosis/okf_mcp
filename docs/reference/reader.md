@@ -31,6 +31,12 @@ allowed) instead of drawing the form. A shortcut or bookmark that points at
 ended session, or one that cannot be checked because the database fails, still
 gets the form.
 
+To use a different account, sign out first, then sign in as the other account.
+While a session is live, `/signin` never shows the form, whatever `return_to`
+says, and there is no switch-account option on it: `return_to` only picks where
+the redirect goes. Sign out from **Account** in the reader or the console, and
+the same link then shows the form.
+
 ### Name
 
 The installed app is named after the server's `product_name` setting
@@ -148,7 +154,7 @@ cache-first. Catalog reads go through the service worker, which is scoped to
 | You lose your grant to a catalog (`403 Forbidden`, or `404` for a catalog not selected or unknown) | Deletes that catalog's copies only and forgets it if it is the remembered one. If the screen that asked is still showing, it opens the picker with a notice. |
 | A concept or document is deleted (`404 NotFound`) | Deletes that document's copies (short and full) and says "This concept no longer exists." with a link to its folder. |
 | The catalog needs an unlock, or its team is suspended (`403 UnlockRequired`, `Suspended`) | Keeps the copies. The screen says why, and for an unlock links to the console. |
-| You sign in as another account (a tag the worker has not seen) | The worker deletes the old account's copies, including from another tab. |
+| You sign in as another account, after signing out (a tag the worker has not seen) | The worker deletes the old account's copies, including from another tab. |
 | An answer is still on its way when any deletion starts | The page tells the worker first, and waits for its reply. The worker never stores an answer to a request that began at or before that mark, so a slow success cannot put back what a 401 or a lost grant removed. |
 
 Booting without a connection keeps the copies and shows what is cached; the
@@ -203,7 +209,7 @@ worker deletes the shell caches of other versions.
   the old account's copies are gone. Only a worker restart while the old
   record and copies are still on disk finds them again, consistent, and serves
   them offline, until a takeover succeeds. That is the same exposure as signing
-  in as someone else and going offline before any answer.
+  out, signing in as someone else and going offline before any answer.
 
 ## For maintainers
 
@@ -237,7 +243,8 @@ worker deletes the shell caches of other versions.
     runner with no npm packages: the worker in a `node:vm` context against an
     in-memory Cache Storage, and the DOM-free page modules (`api`, `cache`,
     `refusals`, `route`, `catalogs`, `tree` and `theme`, and the display
-    modules' `text`, `timeline`, `outline`, `backlinks` and `avatar`). It needs Node
+    modules' `text`, `timeline`, `outline`, `backlinks` and `avatar`), and
+    the console's Load more helper (`src/http/ui/js/core/paged.js`). It needs Node
     18.19+ (or 20.6+) and skips with a message without `node` or with an older
     one. `just test` and `tools/agentic/gate.sh test` run it first.
   - The Rust unit tests in `src/http/read.rs` cover the routes, the headers,

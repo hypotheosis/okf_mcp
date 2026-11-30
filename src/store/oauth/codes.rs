@@ -3,7 +3,7 @@
 //! (catalogs, access, default catalog, actor). Only a code's SHA-256 is
 //! stored; the code itself is returned once, by [`create`]. [`redeem`] turns a
 //! live code into an OAuth grant, an `api_keys` row with `kind = 'oauth'`, in
-//! one transaction. [`prune`] (run by the poll loop) deletes old unredeemed
+//! one transaction. [`prune`] (run by housekeeping's `prune_oauth`) deletes old unredeemed
 //! codes.
 
 use std::time::Duration;
@@ -15,6 +15,7 @@ use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
 use crate::keys::{self, SIGN_IN_CODE_PREFIX};
 use crate::store::audit::{self, Action, AuditActor, Entry, Target};
+use crate::store::cursor;
 use crate::store::decode_column;
 use crate::store::keys::{is_valid_name, resolve_grants, Access, Grants};
 use crate::store::oauth::clients::{ClientKind, ClientRecord};
@@ -217,18 +218,29 @@ impl TryFrom<CodeRow> for SignInCodeRecord {
 // A macro that expands to a string literal, so `concat!` can glue the shared
 // SELECT and each query's tail together at compile time (a `const &str`
 // cannot go into `concat!`, and sqlx 0.9 refuses a `format!`ed `String`).
-macro_rules! select_codes {
-    () => {
-        "SELECT s.id, s.name, s.access, s.all_catalogs, d.name AS default_catalog, s.actor, \
+macro_rules! select_codes_from {
+    ($source:expr) => {
+        concat!(
+            "SELECT s.id, s.name, s.access, s.all_catalogs, d.name AS default_catalog, s.actor, \
                 s.created_at, s.expires_at, s.redeemed_at, s.grant_id, s.revoked_at, \
                 u.name AS user, \
                 COALESCE(array_agg(c.name ORDER BY c.name) FILTER (WHERE c.name IS NOT NULL), \
                          '{}'::text[]) AS catalogs \
-         FROM sign_in_codes s \
+         FROM ",
+            $source,
+            " \
          LEFT JOIN catalogs d ON d.id = s.default_catalog_id \
          LEFT JOIN users u ON u.id = s.user_id \
          LEFT JOIN sign_in_code_catalogs g ON g.code_id = s.id \
          LEFT JOIN catalogs c ON c.id = g.catalog_id"
+        )
+    };
+}
+
+// [`select_codes_from`] over the whole `sign_in_codes` table.
+macro_rules! select_codes {
+    () => {
+        select_codes_from!("sign_in_codes s")
     };
 }
 
@@ -399,6 +411,254 @@ pub async fn list(pool: &PgPool) -> Result<Vec<SignInCodeRecord>, OkfError> {
     .fetch_all(pool)
     .await?;
     rows.into_iter().map(SignInCodeRecord::try_from).collect()
+}
+
+// The filtered statements pick one keyset page of code ids first (`u`), from
+// the table through an index in [`list`]'s order (`sign_in_codes_user_page`),
+// and join and aggregate only those rows (`s`), as the key statements do
+// (`store::keys`, issue #1081). `$3` and `$4` are the position to continue
+// after, `$5` the page size (NULL for no limit).
+//
+// The order is newest first, then id: its directions are mixed, so the
+// position is not one row comparison, and written as an `OR` it would be a
+// filter on the index scan, rescanning every code made at the same instant on
+// each page. It is two ranges instead, each of which seeks the index and
+// stops at the page size: the codes made at the position's instant with a
+// later id, then the codes made before it; `UNION ALL` joins them and the
+// outer `ORDER BY ... LIMIT` takes the page.
+//
+// The user condition is a separate statement per case, not `$1 IS NULL OR
+// ...`: a generic plan cannot use an index through the OR.
+// `<> ALL` over the reached names finds a granted catalog outside them; an
+// empty array rejects nothing, so a code with no catalogs passes, as
+// `Iterator::all` over none does in `manages_grants`.
+macro_rules! code_ids_in {
+    ($user:literal, $range:literal, $order:literal) => {
+        concat!(
+            "(SELECT i.id, i.created_at FROM sign_in_codes i WHERE ",
+            $user,
+            " AND ($2::text[] IS NULL OR (NOT i.all_catalogs \
+                 AND NOT EXISTS (SELECT 1 FROM sign_in_code_catalogs x \
+                     JOIN catalogs xc ON xc.id = x.catalog_id \
+                     WHERE x.code_id = i.id AND xc.name <> ALL($2)))) AND ",
+            $range,
+            " ORDER BY ",
+            $order,
+            " LIMIT $5::bigint)"
+        )
+    };
+}
+
+macro_rules! filtered_codes {
+    ($user:literal) => {
+        concat!(
+            select_codes_from!(concat!(
+                "sign_in_codes s JOIN (SELECT u.id FROM (",
+                code_ids_in!(
+                    $user,
+                    "i.created_at = $3::timestamptz AND i.id > $4::text",
+                    "i.id"
+                ),
+                " UNION ALL ",
+                code_ids_in!(
+                    $user,
+                    "i.created_at < $3::timestamptz",
+                    "i.created_at DESC, i.id"
+                ),
+                ") u ORDER BY u.created_at DESC, u.id LIMIT $5::bigint) p ON p.id = s.id"
+            )),
+            " GROUP BY s.id, d.name, u.name ORDER BY s.created_at DESC, s.id"
+        )
+    };
+}
+
+/// [`list_filtered`]'s statement for one user (`$1` the name, `$2` the
+/// reached names or NULL).
+const FILTERED_BY_USER_SQL: &str =
+    filtered_codes!("i.user_id = (SELECT u0.id FROM users u0 WHERE u0.name = $1)");
+
+/// [`list_filtered`]'s statement for every user (`$1` is NULL).
+const FILTERED_SQL: &str = filtered_codes!("$1::text IS NULL");
+
+/// [`record_by_id`]'s statement (`$1` the id).
+const BY_ID_SQL: &str = concat!(
+    select_codes!(),
+    " WHERE s.id = $1 GROUP BY s.id, d.name, u.name"
+);
+
+/// Where a keyset page of codes starts: after the code it names, in
+/// [`list`]'s order (newest first, then id; the id is unique, so the position
+/// is too). Its text ([`CodeCursor::encode`]) is the listing's `next`, spelled
+/// as the catalog listings spell theirs (issue #1081).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct CodeCursor(i64, String);
+
+impl CodeCursor {
+    /// The position of `record`: the next page starts after it.
+    ///
+    /// # Arguments
+    /// * `record` - the last code of a page.
+    ///
+    /// # Returns
+    /// Its position.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: maps a value, no I/O"
+        )
+    )]
+    pub fn of(record: &SignInCodeRecord) -> Self {
+        Self(record.created_at.timestamp_micros(), record.id.clone())
+    }
+
+    /// The cursor as the client sees it: opaque unpadded base64url.
+    ///
+    /// # Returns
+    /// The text to send back as `after`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: maps a value, no I/O"
+        )
+    )]
+    pub fn encode(&self) -> String {
+        cursor::encode(self)
+    }
+
+    /// Reads a client's `after`.
+    ///
+    /// # Arguments
+    /// * `after` - the client's value, if any.
+    ///
+    /// # Returns
+    /// The position, or `None` for the first page.
+    ///
+    /// # Errors
+    /// [`OkfError::InvalidPath`] (400, naming `after`) for a value this
+    /// server did not give, before any query runs.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn parse(after: Option<&str>) -> Result<Option<Self>, OkfError> {
+        let Some(position) = cursor::decode::<Self>(after)? else {
+            return Ok(None);
+        };
+        cursor::bindable(&[&position.1])?;
+        cursor::time_of(position.0)?;
+        Ok(Some(position))
+    }
+}
+
+/// One keyset page of [`list_filtered`].
+#[derive(Debug, Clone, Copy)]
+pub struct CodePage<'a> {
+    /// The last code of the previous page; `None` for the first.
+    pub after: Option<&'a CodeCursor>,
+    /// The most codes to read (a caller that wants to know whether more
+    /// follow asks for one more than it shows).
+    pub limit: i64,
+}
+
+/// Which codes [`list_filtered`] reads: each field set narrows the answer,
+/// and the default (every field `None`) is [`list`].
+///
+/// The database only narrows what is read (issue #1080); the caller still
+/// applies its own authorization check (`manages_grants`) to every record it
+/// gets back.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CodeFilter<'a> {
+    /// Only codes of this user, by `users.name`.
+    pub user_name: Option<&'a str>,
+    /// Only codes a caller that reaches exactly these catalogs manages: not
+    /// all-catalogs, and every named catalog among these. `None` leaves the
+    /// reach out (a caller reaching every catalog).
+    pub reaching: Option<&'a [String]>,
+    /// One keyset page of the answer (issue #1081); `None` reads it all.
+    pub page: Option<CodePage<'a>>,
+}
+
+/// The codes matching `filter`, in [`list`]'s order: the sign-in code routes
+/// use it instead of listing every code and filtering in memory (issue #1080),
+/// and with `filter.page` one keyset page of them, each page a seek of
+/// the table's index to the cursor's position, reading forward from there
+/// (issue #1081).
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `filter` - what to keep.
+///
+/// # Returns
+/// The records, newest first, in every state; at most the page's `limit` of
+/// them after its `after`.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "codes.list_filtered"))]
+pub async fn list_filtered(
+    pool: &PgPool,
+    filter: &CodeFilter<'_>,
+) -> Result<Vec<SignInCodeRecord>, OkfError> {
+    let (sql, user) = match filter.user_name {
+        Some(name) => (FILTERED_BY_USER_SQL, Some(name)),
+        None => (FILTERED_SQL, None),
+    };
+    // The cursor's time was checked when it was parsed, so it binds. With no
+    // cursor, the position is after the end of time: every code is before it.
+    let (created_at, id, limit) = match filter.page {
+        Some(CodePage {
+            after: Some(CodeCursor(micros, id)),
+            limit,
+        }) => (
+            DateTime::from_timestamp_micros(*micros).unwrap_or(DateTime::UNIX_EPOCH),
+            id.as_str(),
+            Some(limit),
+        ),
+        other => (
+            DateTime::from_timestamp(END_OF_TIME, 0).unwrap_or(DateTime::UNIX_EPOCH),
+            "",
+            other.map(|page| page.limit),
+        ),
+    };
+    let rows = sqlx::query_as::<_, CodeRow>(sql)
+        .bind(user)
+        .bind(filter.reaching)
+        .bind(created_at)
+        .bind(id)
+        .bind(limit)
+        .fetch_all(pool)
+        .await?;
+    rows.into_iter().map(SignInCodeRecord::try_from).collect()
+}
+
+/// 9999-12-31T23:59:59Z in Unix seconds: later than any stored code, and
+/// within the range Postgres binds.
+const END_OF_TIME: i64 = 253_402_300_799;
+
+/// One code by its id.
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `id` - its `sign_in_codes.id`.
+///
+/// # Returns
+/// Its record, in any state, or `None` for no such row (an id with a NUL is
+/// no such row).
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "codes.record_by_id"))]
+pub async fn record_by_id(pool: &PgPool, id: &str) -> Result<Option<SignInCodeRecord>, OkfError> {
+    // Postgres rejects NUL in text, which would be a 500; no id has one, so
+    // it takes the path of an unknown id (the routes look codes up by a
+    // client-chosen id).
+    if id.contains('\0') {
+        return Ok(None);
+    }
+    let row = sqlx::query_as::<_, CodeRow>(BY_ID_SQL)
+        .bind(id)
+        .fetch_optional(pool)
+        .await?;
+    row.map(SignInCodeRecord::try_from).transpose()
 }
 
 /// The live code a person typed, if it is one.
@@ -674,7 +934,7 @@ pub async fn redeem(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&grant_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&grant_id)]).await?;
     tx.commit().await?;
     Ok(grant_id)
 }
@@ -745,7 +1005,7 @@ pub(crate) fn client_host(client: &ClientRecord) -> String {
 ///
 /// # Arguments
 /// * `pool` - the database.
-/// * `expired_before` - the cut-off (the poll loop passes a week ago).
+/// * `expired_before` - the cut-off (housekeeping's `prune_oauth` passes 7 days ago).
 ///
 /// # Returns
 /// How many were deleted.
@@ -804,6 +1064,10 @@ pub(crate) async fn insert_test_client(
         .expect("read the test client")
         .expect("the test client exists")
 }
+
+#[cfg(test)]
+#[path = "code_reads_tests.rs"]
+mod code_reads_tests;
 
 #[cfg(test)]
 #[path = "credential_audit_tests.rs"]

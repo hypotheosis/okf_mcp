@@ -1,14 +1,4 @@
 {
-  "__inputs": [
-    {
-      "name": "DS_PROMETHEUS",
-      "label": "Prometheus",
-      "description": "",
-      "type": "datasource",
-      "pluginId": "prometheus",
-      "pluginName": "Prometheus"
-    }
-  ],
   "__requires": [
     {
       "type": "grafana",
@@ -62,12 +52,24 @@
   "templating": {
     "list": [
       {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "refresh": 1,
+        "options": []
+      },
+      {
         "name": "job",
         "label": "Job",
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(okf_build_info, job)",
@@ -95,7 +97,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(okf_mcp_tool_duration_seconds_count{job=~\"$job\"}, tool)",
@@ -141,7 +143,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "max by (version) (okf_build_info{job=~\"$job\"})",
@@ -191,7 +193,7 @@
       "id": 2,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -202,7 +204,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum(rate(http_server_request_duration_seconds_count{job=~\"$job\"}[$__rate_interval]))",
@@ -252,7 +254,7 @@
       "id": 3,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -263,7 +265,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "(sum(rate(http_server_request_duration_seconds_count{job=~\"$job\",http_response_status_code=~\"5..\"}[$__rate_interval])) or on() (0 * sum(rate(http_server_request_duration_seconds_count{job=~\"$job\"}[$__rate_interval])))) / sum(rate(http_server_request_duration_seconds_count{job=~\"$job\"}[$__rate_interval]))",
@@ -321,7 +323,7 @@
       "id": 4,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -332,7 +334,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum(okf_mcp_sessions_active{job=~\"$job\"})",
@@ -382,7 +384,7 @@
       "id": 5,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -393,7 +395,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum(db_client_connection_count{job=~\"$job\",state=\"used\"})",
@@ -443,7 +445,7 @@
       "id": 6,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -454,7 +456,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "max(abs(okf_clock_offset_seconds{job=~\"$job\"}))",
@@ -512,7 +514,7 @@
       "id": 7,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -536,7 +538,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (http_route) (rate(http_server_request_duration_seconds_count{job=~\"$job\"}[$__rate_interval]))",
@@ -587,7 +589,7 @@
       "id": 9,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -598,7 +600,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (http_response_status_code) (rate(http_server_request_duration_seconds_count{job=~\"$job\"}[$__rate_interval]))",
@@ -649,7 +651,7 @@
       "id": 10,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -660,7 +662,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (le) (increase(http_server_request_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval]))",
@@ -738,7 +740,7 @@
       "id": 11,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -749,7 +751,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "histogram_quantile(0.5, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -760,7 +762,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "B",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -771,7 +773,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "C",
           "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -822,7 +824,7 @@
       "id": 12,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -833,7 +835,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "histogram_quantile(0.95, sum by (le, http_route) (rate(http_server_request_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -884,7 +886,7 @@
       "id": 13,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -895,7 +897,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (http_request_method, http_route) (http_server_active_requests{job=~\"$job\"})",
@@ -946,7 +948,7 @@
       "id": 14,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -970,7 +972,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (tool, outcome) (rate(okf_mcp_tool_duration_seconds_count{job=~\"$job\"}[$__rate_interval]))",
@@ -1021,7 +1023,7 @@
       "id": 16,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1032,7 +1034,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "(sum by (tool) (rate(okf_mcp_tool_duration_seconds_count{job=~\"$job\",outcome=\"error\"}[$__rate_interval])) or on(tool) (0 * sum by (tool) (rate(okf_mcp_tool_duration_seconds_count{job=~\"$job\"}[$__rate_interval])))) / sum by (tool) (rate(okf_mcp_tool_duration_seconds_count{job=~\"$job\"}[$__rate_interval]))",
@@ -1083,7 +1085,7 @@
       "id": 17,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1094,7 +1096,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (le) (increase(okf_mcp_tool_duration_seconds_bucket{job=~\"$job\",tool=~\"$tool\"}[$__rate_interval]))",
@@ -1172,7 +1174,7 @@
       "id": 18,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1183,7 +1185,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "histogram_quantile(0.95, sum by (le, tool) (rate(okf_mcp_tool_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -1234,7 +1236,7 @@
       "id": 19,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1245,7 +1247,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum(okf_mcp_sessions_active{job=~\"$job\"})",
@@ -1296,7 +1298,7 @@
       "id": 20,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1320,7 +1322,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (outcome) (rate(okf_publish_duration_seconds_count{job=~\"$job\"}[$__rate_interval]))",
@@ -1371,7 +1373,7 @@
       "id": 22,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1382,7 +1384,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (rule) (increase(okf_lint_rejections_total{job=~\"$job\"}[$__rate_interval]))",
@@ -1433,7 +1435,7 @@
       "id": 23,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1444,7 +1446,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (le) (increase(okf_publish_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval]))",
@@ -1522,7 +1524,7 @@
       "id": 24,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1533,7 +1535,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (le) (increase(okf_publish_lock_wait_seconds_bucket{job=~\"$job\"}[$__rate_interval]))",
@@ -1611,7 +1613,7 @@
       "id": 25,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1622,7 +1624,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "histogram_quantile(0.5, sum by (le) (rate(okf_publish_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -1633,7 +1635,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "B",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(okf_publish_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -1644,7 +1646,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "C",
           "expr": "histogram_quantile(0.99, sum by (le) (rate(okf_publish_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -1695,7 +1697,7 @@
       "id": 26,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1706,7 +1708,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "histogram_quantile(0.5, sum by (le) (rate(okf_publish_lock_wait_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -1717,7 +1719,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "B",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(okf_publish_lock_wait_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -1728,7 +1730,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "C",
           "expr": "histogram_quantile(0.99, sum by (le) (rate(okf_publish_lock_wait_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -1779,7 +1781,7 @@
       "id": 27,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1803,7 +1805,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (result) (increase(okf_catalog_announcements_total{job=~\"$job\"}[$__rate_interval]))",
@@ -1854,7 +1856,7 @@
       "id": 32,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1865,7 +1867,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (outcome) (increase(okf_keycache_reloads_total{job=~\"$job\"}[$__rate_interval]))",
@@ -1916,7 +1918,7 @@
       "id": 33,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -1927,7 +1929,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "max(okf_changesets_open{job=~\"$job\"})",
@@ -1978,7 +1980,7 @@
       "id": 36,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2002,7 +2004,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (method, outcome) (increase(okf_auth_attempts_total{job=~\"$job\"}[$__rate_interval]))",
@@ -2053,7 +2055,7 @@
       "id": 38,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2064,7 +2066,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (grant) (increase(okf_oauth_tokens_issued_total{job=~\"$job\"}[$__rate_interval]))",
@@ -2115,7 +2117,7 @@
       "id": 39,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2126,7 +2128,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (limiter) (increase(okf_ratelimit_rejections_total{job=~\"$job\"}[$__rate_interval]))",
@@ -2137,7 +2139,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "B",
           "expr": "sum by (limiter) (increase(okf_ratelimit_fallbacks_total{job=~\"$job\"}[$__rate_interval]))",
@@ -2188,7 +2190,7 @@
       "id": 40,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2199,7 +2201,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (result) (increase(okf_oauth_refreshes_total{job=~\"$job\"}[$__rate_interval]))",
@@ -2250,7 +2252,7 @@
       "id": 71,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2274,7 +2276,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (provider, outcome) (increase(okf_mail_jobs_total{job=~\"$job\"}[$__rate_interval]))",
@@ -2325,7 +2327,7 @@
       "id": 42,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2336,7 +2338,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "max by (status) (okf_mail_queue_depth{job=~\"$job\"})",
@@ -2387,7 +2389,7 @@
       "id": 43,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2411,7 +2413,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (le) (increase(okf_archive_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval]))",
@@ -2489,7 +2491,7 @@
       "id": 45,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2500,7 +2502,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "histogram_quantile(0.5, sum by (le, direction) (rate(okf_archive_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -2511,7 +2513,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "B",
           "expr": "histogram_quantile(0.95, sum by (le, direction) (rate(okf_archive_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -2522,7 +2524,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "C",
           "expr": "histogram_quantile(0.99, sum by (le, direction) (rate(okf_archive_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -2573,7 +2575,7 @@
       "id": 46,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2584,7 +2586,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (direction) (rate(okf_archive_size_bytes_total{job=~\"$job\"}[$__rate_interval]))",
@@ -2635,7 +2637,7 @@
       "id": 47,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2646,7 +2648,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (direction, outcome) (increase(okf_archive_duration_seconds_count{job=~\"$job\"}[$__rate_interval]))",
@@ -2697,7 +2699,7 @@
       "id": 48,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2721,7 +2723,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (state) (db_client_connection_count{job=~\"$job\"})",
@@ -2772,7 +2774,7 @@
       "id": 50,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2783,7 +2785,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "okf_clock_offset_seconds{job=~\"$job\"}",
@@ -2834,7 +2836,7 @@
       "id": 51,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2845,7 +2847,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (outcome) (increase(okf_clock_checks_total{job=~\"$job\"}[$__rate_interval]))",
@@ -2896,7 +2898,7 @@
       "id": 52,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2907,7 +2909,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (operation) (increase(okf_redis_errors_total{job=~\"$job\"}[$__rate_interval]))",
@@ -2958,7 +2960,7 @@
       "id": 53,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -2969,7 +2971,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (signal, reason) (increase(okf_telemetry_export_failures_total{job=~\"$job\"}[$__rate_interval]))",
@@ -3020,7 +3022,7 @@
       "id": 54,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3044,7 +3046,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (cache, result) (rate(okf_cache_requests_total{job=~\"$job\"}[$__rate_interval]))",
@@ -3095,7 +3097,7 @@
       "id": 56,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3106,7 +3108,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (cache, cause) (increase(okf_cache_evictions_total{job=~\"$job\"}[$__rate_interval]))",
@@ -3157,7 +3159,7 @@
       "id": 57,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3168,7 +3170,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "max by (cache) (okf_cache_entries{job=~\"$job\"})",
@@ -3219,7 +3221,7 @@
       "id": 58,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3230,7 +3232,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "max by (cache) (okf_cache_bytes{job=~\"$job\"})",
@@ -3281,7 +3283,7 @@
       "id": 59,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3292,7 +3294,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (le) (increase(okf_cache_load_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval]))",
@@ -3370,7 +3372,7 @@
       "id": 60,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3381,7 +3383,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "histogram_quantile(0.5, sum by (le, cache) (rate(okf_cache_load_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -3392,7 +3394,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "B",
           "expr": "histogram_quantile(0.95, sum by (le, cache) (rate(okf_cache_load_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -3403,7 +3405,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "C",
           "expr": "histogram_quantile(0.99, sum by (le, cache) (rate(okf_cache_load_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -3454,7 +3456,7 @@
       "id": 61,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3478,7 +3480,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (le) (increase(okf_invalidations_lag_seconds_bucket{job=~\"$job\"}[$__rate_interval]))",
@@ -3556,7 +3558,7 @@
       "id": 63,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3567,7 +3569,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "histogram_quantile(0.5, sum by (le) (rate(okf_invalidations_lag_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -3578,7 +3580,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "B",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(okf_invalidations_lag_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -3589,7 +3591,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "C",
           "expr": "histogram_quantile(0.99, sum by (le) (rate(okf_invalidations_lag_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -3640,7 +3642,7 @@
       "id": 64,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3651,7 +3653,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (kind) (increase(okf_invalidations_queued_total{job=~\"$job\"}[$__rate_interval]))",
@@ -3662,7 +3664,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "B",
           "expr": "sum by (kind) (increase(okf_invalidations_received_total{job=~\"$job\"}[$__rate_interval]))",
@@ -3713,7 +3715,7 @@
       "id": 65,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3724,7 +3726,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum(increase(okf_invalidations_unreadable_total{job=~\"$job\"}[$__rate_interval]))",
@@ -3775,7 +3777,7 @@
       "id": 66,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3799,7 +3801,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (le) (increase(okf_housekeeping_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval]))",
@@ -3877,7 +3879,7 @@
       "id": 68,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3888,7 +3890,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "histogram_quantile(0.95, sum by (le, task) (rate(okf_housekeeping_duration_seconds_bucket{job=~\"$job\"}[$__rate_interval])))",
@@ -3939,7 +3941,7 @@
       "id": 69,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     },
     {
@@ -3950,7 +3952,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
           "refId": "A",
           "expr": "sum by (task, outcome) (increase(okf_housekeeping_runs_total{job=~\"$job\"}[$__rate_interval]))",
@@ -4001,7 +4003,7 @@
       "id": 70,
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       }
     }
   ]

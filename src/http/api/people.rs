@@ -45,11 +45,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::app::App;
 use crate::auth::{CredentialKind, Principal};
+use crate::cache::directory::page_size;
 use crate::clock::format_timestamp;
 use crate::error::OkfError;
-use crate::http::api::keys::{manages, manages_grants, parse_access, KeyView};
+use crate::http::api::keys::{key_page, manages, manages_grants, parse_access, KeyView};
 use crate::http::api::me::{SessionList, SessionView, SignInList, SignInView, RECENT_SIGN_INS};
 use crate::http::api::oauth::SignInCodeView;
+use crate::http::api::paging::{fill_page, Paged};
 use crate::http::api::{
     owner_session, require_admin, require_every_catalog, require_manager, require_reader,
 };
@@ -164,12 +166,37 @@ pub(crate) struct UserList {
 pub(crate) struct UserDetail {
     /// The user.
     pub user: UserView,
-    /// Its keys and grants that the caller manages, revoked ones included.
+    /// One page of its keys and grants that the caller manages, revoked ones
+    /// included, in the order of `GET /keys`.
     pub keys: Vec<KeyView>,
-    /// Its sign-in codes that the caller manages, in every state.
+    /// The `keys_after` of the next page of keys; absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keys_next: Option<String>,
+    /// One page of its sign-in codes that the caller manages, in every
+    /// state, newest first.
     pub codes: Vec<SignInCodeView>,
+    /// The `codes_after` of the next page of codes; absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub codes_next: Option<String>,
     /// The catalogs it may reach beyond its teams', by catalog.
     pub entitlements: Vec<EntitlementView>,
+}
+
+/// `GET /users/{name}`'s query (issue #1081): the user's keys and codes are
+/// two lists, each paged with its own cursor and one shared `limit`, as the
+/// members and entitlements of `GET /catalogs/{catalog}/entitlements` are.
+#[derive(Debug, Default, Deserialize)]
+struct UserDetailQuery {
+    /// The `keys_next` of the previous page of keys; absent for the first.
+    keys_after: Option<String>,
+    /// The `codes_next` of the previous page of codes; absent for the first.
+    codes_after: Option<String>,
+    /// The page size of each list: default 100, at most 1000 (a larger one
+    /// is cut).
+    limit: Option<u32>,
+    /// `keys` or `codes` to read only that list (a continuation, the other
+    /// comes back empty with no cursor); absent for both.
+    list: Option<String>,
 }
 
 /// One entitlement: a catalog given to a user beyond its teams' catalogs.
@@ -635,19 +662,88 @@ async fn create_user(
     Ok((StatusCode::CREATED, Json(created.into())))
 }
 
-/// `GET /users/{name}`: the user, with the keys, grants and codes naming it
-/// that the caller manages.
+/// One keyset page of the user's sign-in codes the caller manages (issue
+/// #1081), as [`fill_page`] reads it.
+///
+/// # Arguments
+/// * `app` - the application.
+/// * `filter` - what the database narrows to; its `page` is set here.
+/// * `after` - the previous page's position, already parsed.
+/// * `size` - the page size.
+/// * `keep` - the caller's own check of each code.
+///
+/// # Returns
+/// The page's codes and the cursor of the page after.
 ///
 /// # Errors
-/// 403 below admin; 404 for an unknown user; 500 for a database failure.
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn code_page(
+    app: &App,
+    filter: codes::CodeFilter<'_>,
+    after: Option<codes::CodeCursor>,
+    size: u32,
+    keep: impl Fn(&codes::SignInCodeRecord) -> bool,
+) -> Result<Paged<codes::SignInCodeRecord>, OkfError> {
+    fill_page(
+        size,
+        after,
+        |after, limit| async move {
+            codes::list_filtered(
+                app.accounts().executor(),
+                &codes::CodeFilter {
+                    page: Some(codes::CodePage {
+                        after: after.as_ref(),
+                        limit,
+                    }),
+                    ..filter
+                },
+            )
+            .await
+        },
+        keep,
+        codes::CodeCursor::of,
+        codes::CodeCursor::encode,
+    )
+    .await
+}
+
+/// `GET /users/{name}?keys_after=&codes_after=&limit=&list=`: the user, with
+/// one page of the keys and grants and one of the sign-in codes naming it
+/// that the caller manages (issue #1081). Each list has its own cursor
+/// (`keys_next`, `codes_next`), set while more follow and sent back as
+/// `keys_after` or `codes_after`; `limit` is each list's page size, as for
+/// `GET /keys`. `list=keys` or `list=codes` reads only that list.
+///
+/// # Errors
+/// 403 below admin; 400 for a malformed cursor or a `list` that is neither
+/// `keys` nor `codes`; 404 for an unknown user; 500 for a database failure.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn user_detail(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
     Path(name): Path<String>,
+    Query(query): Query<UserDetailQuery>,
     actor: AuditActor,
 ) -> Result<Json<UserDetail>, AppError> {
     require_reader(&principal)?;
+    // Refused before anything is read, for a provisioner too: a malformed
+    // cursor or list is a 400 whoever asks.
+    let (read_keys, read_codes) = match query.list.as_deref() {
+        None => (true, true),
+        Some("keys") => (true, false),
+        Some("codes") => (false, true),
+        Some(other) => {
+            return Err(OkfError::InvalidPath {
+                path: "list".to_string(),
+                reason: format!("must be keys or codes, not {other:?}"),
+            }
+            .into())
+        }
+    };
+    let keys_after = key_rows::KeyCursor::parse(query.keys_after.as_deref())?;
+    let codes_after = codes::CodeCursor::parse(query.codes_after.as_deref())?;
+    let size = page_size(query.limit);
     if principal.provisioner {
         let mut tx = app
             .accounts()
@@ -676,7 +772,9 @@ async fn user_detail(
         return Ok(Json(UserDetail {
             user: user.into(),
             keys: Vec::new(),
+            keys_next: None,
             codes: Vec::new(),
+            codes_next: None,
             entitlements,
         }));
     }
@@ -685,34 +783,59 @@ async fn user_detail(
     // comparable with `Some(name)` without allocating.
     let named = |owner: Option<&str>| owner == Some(name.as_str());
     let reaching = crate::http::api::keys::reach_names(&principal);
-    let keys = key_rows::list_filtered(
-        app.accounts().executor(),
-        &key_rows::KeyFilter {
-            user_name: Some(&name),
-            reaching: reaching.as_deref(),
-            ..Default::default()
-        },
-    )
-    .await?
-    .into_iter()
-    .filter(|key| !principal.provisioner && named(key.user.as_deref()) && manages(&principal, key))
-    .map(KeyView::from)
-    .collect();
-    let now = app.clock().now();
-    let codes = codes::list(app.accounts().executor())
+    let keys = if read_keys {
+        key_page(
+            &app,
+            key_rows::KeyFilter {
+                user_name: Some(&name),
+                reaching: reaching.as_deref(),
+                ..Default::default()
+            },
+            size,
+            keys_after,
+            |key| !principal.provisioner && named(key.user.as_deref()) && manages(&principal, key),
+        )
         .await?
-        .into_iter()
-        .filter(|code| {
-            !principal.provisioner
-                && named(code.user.as_deref())
-                && manages_grants(&principal, code.all_catalogs, &code.catalogs)
-        })
-        .map(|code| SignInCodeView::new(code, now))
-        .collect();
+    } else {
+        Paged {
+            items: Vec::new(),
+            next: None,
+        }
+    };
+    let now = app.clock().now();
+    let codes = if read_codes {
+        code_page(
+            &app,
+            codes::CodeFilter {
+                user_name: Some(&name),
+                reaching: reaching.as_deref(),
+                page: None,
+            },
+            codes_after,
+            size,
+            |code| {
+                !principal.provisioner
+                    && named(code.user.as_deref())
+                    && manages_grants(&principal, code.all_catalogs, &code.catalogs)
+            },
+        )
+        .await?
+    } else {
+        Paged {
+            items: Vec::new(),
+            next: None,
+        }
+    };
     Ok(Json(UserDetail {
         user: user.into(),
-        keys,
-        codes,
+        keys: keys.items.into_iter().map(KeyView::from).collect(),
+        keys_next: keys.next,
+        codes: codes
+            .items
+            .into_iter()
+            .map(|code| SignInCodeView::new(code, now))
+            .collect(),
+        codes_next: codes.next,
         entitlements: entitlement_views(&app, &name).await?,
     }))
 }
@@ -3060,7 +3183,7 @@ mod tests {
     #[tokio::test]
     async fn an_assign_reaches_the_key_cache_after_the_generation_bump() {
         // Spec "Testing: cache reload": the principal a request runs as
-        // carries the new user once the route's poll has reloaded the cache.
+        // carries the new user once the route has settled and reloaded the cache.
         let test = app().await;
         let legacy = crate::store::keys::insert_legacy_test_key(
             test.app.accounts().executor(),
@@ -3071,7 +3194,7 @@ mod tests {
         )
         .await;
         // The legacy insert bumps no generation, so the admin key is created
-        // after it: its create bumps, and its poll loads both.
+        // after it: its create bumps, and the route's apply loads both.
         let root = every_catalog_admin(&test).await;
         assert_eq!(
             test.app
@@ -3184,6 +3307,75 @@ mod tests {
         assert_eq!(names(&everything, "codes"), ["code-main", "code-other"]);
         // The fixture user's own keys never show under alice.
         assert!(!names(&everything, "keys").contains(&"admin".to_string()));
+    }
+
+    /// Issue #1080: a user's detail reads that user's codes only, and a code
+    /// of another user, of no user, or beyond the caller's reach never shows.
+    #[tokio::test]
+    async fn a_users_detail_lists_only_that_users_codes_inside_the_callers_reach() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        user(&test, &root, "alice").await;
+        user(&test, &root, "bob").await;
+        let both = ["main".to_string(), "other".to_string()];
+        let main = ["main".to_string()];
+        for (name, owner, grants) in [
+            ("a-main", "alice", Grants::Catalogs(&main)),
+            ("a-all", "alice", Grants::All),
+            ("a-wider", "alice", Grants::Catalogs(&both)),
+            ("b-main", "bob", Grants::Catalogs(&main)),
+        ] {
+            codes::create(
+                test.app.accounts().executor(),
+                &NewSignInCode {
+                    name,
+                    access: Access::Read,
+                    grants,
+                    default_catalog: None,
+                    actor: "",
+                    expires_at: Utc::now() + TimeDelta::hours(1),
+                    user: owner,
+                },
+                &crate::store::audit::AuditActor::cli(),
+                Utc::now(),
+            )
+            .await
+            .expect("mint a code");
+        }
+        let names = |detail: &serde_json::Value| -> Vec<String> {
+            let mut names: Vec<String> = detail["codes"]
+                .as_array()
+                .expect("a list")
+                .iter()
+                .filter_map(|row| row["name"].as_str().map(str::to_string))
+                .collect();
+            names.sort();
+            names
+        };
+
+        let (_, scoped) = send(&test, "GET", "/api/v1/users/alice", Some(&keys.admin), None).await;
+        let (_, stranger) = send(
+            &test,
+            "GET",
+            "/api/v1/users/alice",
+            Some(&keys.stranger),
+            None,
+        )
+        .await;
+        let (_, everything) = send(&test, "GET", "/api/v1/users/alice", Some(&root), None).await;
+        let (_, bob) = send(&test, "GET", "/api/v1/users/bob", Some(&root), None).await;
+
+        assert_eq!(names(&scoped), ["a-main"]);
+        assert!(names(&stranger).is_empty(), "{stranger}");
+        assert_eq!(names(&everything), ["a-all", "a-main", "a-wider"]);
+        assert_eq!(names(&bob), ["b-main"]);
+        let first = &everything["codes"][0];
+        assert_eq!(first["user"], "alice");
+        assert!(
+            first["id"].is_string() && first["state"] == "live",
+            "{first}"
+        );
     }
 
     #[tokio::test]

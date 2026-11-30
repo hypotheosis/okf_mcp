@@ -78,18 +78,18 @@ where
     // Must be the store transaction's first statement. Under the default
     // READ COMMITTED each query would see its own snapshot.
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        .execute(&mut *tx)
+        .execute(&mut tx)
         .await?;
     // The generation and the rows are one snapshot of the store.
     let generation: Option<i64> =
         sqlx::query_scalar("SELECT generation FROM catalog_state WHERE id = $1")
             .bind(found.id)
-            .fetch_optional(&mut *tx)
+            .fetch_optional(&mut tx)
             .await?;
     found.generation = generation.ok_or_else(|| OkfError::CatalogNotSelected {
         catalog: catalog.to_string(),
     })?;
-    let rows = documents::published(&mut *tx, found.id).await?;
+    let rows = documents::published(&mut tx, found.id).await?;
     // Nothing was written; ending the transaction now frees its connection
     // before the (possibly long) compression.
     tx.commit().await?;

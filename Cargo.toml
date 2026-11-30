@@ -29,6 +29,10 @@ path = "tests/telemetry_sdk_disabled.rs"
 name = "cimd_no_proxy"
 path = "tests/cimd_no_proxy.rs"
 
+[[test]]
+name = "redis_acl_startup"
+path = "tests/redis_acl_startup.rs"
+
 # The snapshot memory measurement installs a counting `#[global_allocator]`, which would
 # instrument every allocation of every test in `it`: it keeps a binary of its own too.
 [[test]]
@@ -159,6 +163,9 @@ serde = { version = "1.0.229", features = ["derive"] }
 # `preserve_order` keeps JSON object keys in insertion order (Python dict
 # order), so `Value::to_json` keeps frontmatter keys in source order.
 serde_json = { version = "1.0.154", features = ["preserve_order", "raw_value"] }
+# The last column of a key listing page's order (`store::keys::KeyCursor`):
+# `md5(id)` as Postgres spells it. A tie-breaker, not a security measure.
+md-5 = "0.11.0"
 # API keys are stored only as their SHA-256.
 sha2 = "0.11.1"
 # The bounded async caches behind `cache::Bounded` (M18): size-bounded, with
@@ -244,6 +251,10 @@ opentelemetry_sdk = { version = "0.33.1", default-features = false, features = [
 # versions and features the exporter already builds with (no tonic transport).
 opentelemetry-proto = { version = "0.33.1", default-features = false, features = ["gen-tonic-messages", "trace", "logs", "metrics"] }
 prost = { version = "0.14.4", default-features = false }
+# Parses the example Prometheus rule file (tests/prometheus_alerts.rs). The
+# maintained fork of serde_yaml, which is archived; no YAML parser was in the
+# tree before.
+serde_yaml_ng = "0.10.0"
 # Property-based tests (Hypothesis-backed); the library is imported as `hegel`.
 hegeltest = "0.50.3"
 # The end-to-end tests talk to the server as a real MCP client would.

@@ -20,6 +20,7 @@ import { guard, once } from '../core/pending.js';
 import { toast } from '../core/toast.js';
 import { drawerTicket } from '../core/drawer.js';
 import { when } from '../core/format.js';
+import { pagedList } from '../core/paged.js';
 import { listTable } from '../components/list-table.js';
 import { confirmDialog } from '../components/confirm.js';
 import { assignControl, picker, rowsOf, userChoices } from '../components/picker.js';
@@ -139,25 +140,30 @@ export async function render(main) {
     head.append(h('div', { class: 'actions' },
         h('button', { type: 'button', id: 'key-new', onclick: () => newKey(main, reloadKeys) }, 'New key')));
     const reloadKeys = reloadMounted('keys');
-    const view = { rows: new Map(), reload: null, latest: 0 };
+    const view = { rows: new Map(), reload: null };
     keysViews.set(main, view);
     const codes = codesPanel(main);
     main.append(h('label', { class: 'small muted' }, showRevoked, ' Show revoked keys'), table, codes.section);
 
     view.reload = reloadKeys;
-    async function load() {
-        // Numbered, so a read overtaken by a newer one draws nothing.
-        const mine = ++view.latest;
-        try {
-            const { keys } = await api.get('/keys');
+    // The keys a page at a time (core/paged.js): numbered first-page loads
+    // (a read overtaken by a newer one draws nothing) and a Load more.
+    const pages = pagedList(main, {
+        id: 'keys', noun: 'keys', key: row => row.id,
+        read: async after => {
+            const answer = await api.get(`/keys${after === null ? '' : `?${new URLSearchParams({ after })}`}`);
             // The labels of the users these rows name; a failed read shows
             // their slugs, never stops the rows from drawing.
-            await ensureLabels({ users: keys.map(key => key.user) });
-            if (!main.isConnected || mine !== view.latest) return;
-            view.rows = new Map(keys.map(key => [key.id, key]));
-            table.redraw(keys);
-        } catch { /* toasted; a 401 has already signed the browser out */ }
-    }
+            await ensureLabels({ users: answer.keys.map(key => key.user) });
+            return { rows: answer.keys, next: answer.next };
+        },
+        draw: rows => {
+            view.rows = new Map(rows.map(key => [key.id, key]));
+            table.redraw(rows);
+        },
+    });
+    const load = pages.load;
+    table.after(pages.stale, pages.more);
     applyFilter();
     mounted = { main, keys: load, codes: codes.load };
     await Promise.all([load(), codes.load()]);

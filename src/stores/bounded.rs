@@ -22,10 +22,10 @@
 use std::future::Future;
 use std::time::Duration;
 
-use sqlx::{PgConnection, Postgres, Transaction};
+use sqlx::{Postgres, Transaction};
 
 use crate::error::OkfError;
-use crate::stores::{AccountDb, CatalogDb};
+use crate::stores::{AccountDb, CatalogDb, StoreTx};
 
 /// The two limits on one bounded step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,7 +107,7 @@ pub async fn account_tx(
     wait: Duration,
 ) -> Result<Transaction<'static, Postgres>, OkfError> {
     let mut tx = accounts.begin().await?;
-    bound_waits(&mut tx, wait).await?;
+    bound_waits(&mut *tx, wait).await?;
     Ok(tx)
 }
 
@@ -124,10 +124,7 @@ pub async fn account_tx(
 /// [`OkfError::StoreUnavailable`] with no connection to be had;
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "trace", skip_all)]
-pub async fn store_tx(
-    db: &CatalogDb,
-    wait: Duration,
-) -> Result<Transaction<'static, Postgres>, OkfError> {
+pub async fn store_tx(db: &CatalogDb, wait: Duration) -> Result<StoreTx, OkfError> {
     let mut tx = db.begin().await?;
     bound_waits(&mut tx, wait).await?;
     Ok(tx)
@@ -144,7 +141,11 @@ pub async fn store_tx(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "trace", skip_all)]
-pub async fn bound_waits(tx: &mut PgConnection, wait: Duration) -> Result<(), OkfError> {
+pub async fn bound_waits<C>(tx: &mut C, wait: Duration) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query(
         "SELECT set_config('lock_timeout', $1, true), set_config('statement_timeout', $1, true)",
     )

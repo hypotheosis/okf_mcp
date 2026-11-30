@@ -623,6 +623,25 @@ pub fn tool_error(error: &OkfError) -> CallToolResult {
 pub(crate) const PARALLEL_CALL_HINT: &str =
     "If this path is one you are creating in a parallel call, retry once that call returns.";
 
+/// Joins an error message and a hint so they read as two sentences (issue #1179): the message
+/// gets a full stop when it does not already end in `.`, `!` or `?`.
+///
+/// # Arguments
+/// * `message` - the error's message.
+/// * `hint` - the sentence to append.
+///
+/// # Returns
+/// The joined text.
+#[tracing::instrument(level = "trace", skip_all)]
+fn join_hint(message: &str, hint: &str) -> String {
+    let separator = if message.ends_with(['.', '!', '?']) {
+        " "
+    } else {
+        ". "
+    };
+    format!("{message}{separator}{hint}")
+}
+
 /// As [`tool_error`], appending `hint` to the message when the error is a `NotFound`.
 ///
 /// # Arguments
@@ -650,7 +669,7 @@ pub(crate) fn tool_error_with_hint(error: &OkfError, hint: Option<&str>) -> Call
     }
     let mut body = error.to_json();
     if let (OkfError::NotFound { .. }, Some(hint)) = (error, hint) {
-        body["message"] = format!("{error} {hint}").into();
+        body["message"] = join_hint(&error.to_string(), hint).into();
     }
     if error.is_internal() {
         let trace_id = current_trace_id();
@@ -862,6 +881,33 @@ mod tests {
         assert!(describe("history").contains("index.md directly"));
     }
 
+    /// Issue #1164: only a missing document path gets the hint, never another missing thing.
+    #[test]
+    fn a_missing_changeset_or_revision_gets_no_parallel_create_hint() {
+        let unknown: Result<u32, OkfError> = Err(OkfError::UnknownChangeset {
+            changeset: "no-such".to_string(),
+        });
+        let revision: Result<u32, OkfError> = Err(OkfError::RevisionNotFound {
+            path: "/x.md".to_string(),
+            revision: 3,
+        });
+
+        let store: Result<u32, OkfError> = Err(OkfError::StoreNotFound);
+
+        for result in [
+            reply_write(unknown),
+            reply_write(revision),
+            reply_write(store),
+        ] {
+            let body = result.err().expect("an error result").structured_content;
+            let message = body.expect("body")["message"]
+                .as_str()
+                .expect("message")
+                .to_string();
+            assert!(!message.contains("retry"), "{message}");
+        }
+    }
+
     /// Issue #1162: a `NotFound` from a write tool says to retry after a parallel call.
     #[test]
     fn a_write_tools_not_found_hints_at_a_parallel_create() {
@@ -880,12 +926,24 @@ mod tests {
                 .expect("message")
                 .to_string()
         };
-        assert!(message(&hinted).contains("retry once that call returns"));
+        assert_eq!(
+            message(&hinted),
+            format!("/x.md: no such concept or document. {PARALLEL_CALL_HINT}")
+        );
         assert!(!message(&plain).contains("retry"));
         assert_eq!(
             hinted.structured_content.expect("body")["error"],
             "NotFound"
         );
+    }
+
+    /// Issue #1179: a message that already ends a sentence gets no second full stop.
+    #[test]
+    fn join_hint_adds_a_full_stop_only_when_missing() {
+        assert_eq!(join_hint("gone", "Retry."), "gone. Retry.");
+        assert_eq!(join_hint("gone.", "Retry."), "gone. Retry.");
+        assert_eq!(join_hint("gone?", "Retry."), "gone? Retry.");
+        assert_eq!(join_hint("gone!", "Retry."), "gone! Retry.");
     }
 
     /// Issue #758: clients must not send dependent calls in parallel.

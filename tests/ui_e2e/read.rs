@@ -1351,6 +1351,54 @@ async fn an_account_without_an_email_shows_no_null() {
     .await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn account_opened_after_the_session_ended_shows_sign_in() {
+    let (server, user_id) = server().await;
+    let runtime = tokio::runtime::Handle::current();
+    let pool = server.db.pool.clone();
+    drive(server.base.clone(), move |ui| {
+        signed_in_at_home(ui);
+        ui.wait_text("#recent", "Alpha");
+        // The session ends on the server while the page stays open.
+        revoke_sessions(&runtime, &pool, &user_id);
+        ui.click("#tab-me");
+        ui.wait_visible("#signed-out-signin");
+        assert!(!ui.present("#account-user") && !ui.present("#account-offline"));
+        assert_no_offline_copies(ui);
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_offline_account_open_keeps_the_session_for_the_by_me_filter() {
+    let (server, _) = server().await;
+    // The fixture's import is by the actor `tester`, the fixture's owner:
+    // a session for that user is what makes "By me" show it.
+    let email = server.owner_with_password(PASSWORD).await;
+    drive(server.base.clone(), move |ui| {
+        ui.sign_in_reader("/t/main", &email, PASSWORD);
+        ui.open_reader("/");
+        ui.wait_text("#recent", "imported 6 pages");
+        ui.wait_worker();
+        // Online baseline: the filter shows the author's own changes.
+        ui.click("[data-filter=mine]");
+        ui.wait_text("#recent", "imported 6 pages");
+        let offline = ui.go_offline();
+        // In-page navigation: a reload offline would start with no session.
+        ui.click("#tab-me");
+        ui.wait_visible("#account-offline");
+        assert!(!ui.present("#account-user"));
+        ui.click("#tab-home");
+        ui.wait_text("#recent", "imported 6 pages");
+        ui.click("[data-filter=all]");
+        ui.click("[data-filter=mine]");
+        ui.wait_text("#recent", "imported 6 pages");
+        assert!(!ui.present("#recent-empty"));
+        drop(offline);
+    })
+    .await;
+}
+
 /// `[data-theme on <html>, the light theme-color meta's colour]` now.
 const THEME_STATE: &str = "() => [document.documentElement.dataset.theme ?? null, \
     document.querySelector('meta[name=theme-color][media*=light]').content]";
@@ -1910,10 +1958,11 @@ type SignInAnswer = String;
 ///
 /// The tab sits on `/healthz`, a page with no script: the console would fetch
 /// its own data as the first account while the sign-in lands. A request the
-/// old session had in flight is answered 401, and that answer clears the
-/// session cookie (`unauthorized_clearing`), so one that arrives after the
-/// sign-in's `Set-Cookie` signs the new account out again (issue #1183). The
-/// reader tab's requests can do the same, so the helper first waits until the
+/// old session had in flight is answered 401. Such an answer used to clear
+/// the session cookie, so one that arrived after the sign-in's `Set-Cookie`
+/// signed the new account out again (issues #1183 and #1212); it no longer
+/// does (`require_principal`), and the waits below stay as belt and braces
+/// for what the journeys observe: the helper first waits until the
 /// reader has none pending ([`Ui::track_fetches`] must have been called
 /// before the reader's page loaded: boot's own requests count), and reads the session back as `second`, signing in
 /// once more if it is gone.

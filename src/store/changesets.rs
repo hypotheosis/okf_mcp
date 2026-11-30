@@ -22,7 +22,7 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgExecutor};
+use sqlx::PgExecutor;
 
 use crate::error::OkfError;
 use crate::store::catalogs;
@@ -276,7 +276,11 @@ fn no_longer_open(changeset_id: i64) -> OkfError {
 /// [`OkfError::Refused`] with [`CATALOG_GONE`] if the row is gone or marked
 /// deleted (a delete committed while this waited); [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.lock_catalog", catalog_id = catalog_id))]
-pub async fn lock_catalog(conn: &mut PgConnection, catalog_id: i64) -> Result<(), OkfError> {
+pub async fn lock_catalog<C>(conn: &mut C, catalog_id: i64) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let locked: Option<i64> = sqlx::query_scalar(
         "SELECT id FROM catalog_state WHERE id = $1 AND deleted_at IS NULL FOR KEY SHARE",
     )
@@ -335,13 +339,17 @@ pub async fn by_id<'e>(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.open", catalog_id = catalog_id))]
-pub async fn open(
-    conn: &mut PgConnection,
+pub async fn open<C>(
+    conn: &mut C,
     catalog_id: i64,
     key_id: &str,
     actor: &str,
     now: DateTime<Utc>,
-) -> Result<ChangesetRow, OkfError> {
+) -> Result<ChangesetRow, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // `handle` is left out, so its column default draws it; `RETURNING`
     // hands the new row back, handle included.
     let row = sqlx::query_as::<_, RawChangeset>(concat!(
@@ -433,7 +441,11 @@ pub async fn by_handle<'e>(
 /// [`OkfError::Database`] (a deadlock maps to [`OkfError::Busy`], as for
 /// every query here).
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.lock"))]
-pub async fn lock(conn: &mut PgConnection, id: i64) -> Result<Option<ChangesetRow>, OkfError> {
+pub async fn lock<C>(conn: &mut C, id: i64) -> Result<Option<ChangesetRow>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // `fetch_optional` gives `None` when no row matched, so a vanished
     // changeset is not an error here; the caller decides.
     let locked: Option<i64> =
@@ -480,11 +492,11 @@ pub async fn entries<'e>(
 /// # Errors
 /// [`OkfError::Busy`] if it is not open (any more); [`OkfError::Database`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.touch", changeset_id = changeset_id))]
-async fn touch(
-    conn: &mut PgConnection,
-    changeset_id: i64,
-    now: DateTime<Utc>,
-) -> Result<(), OkfError> {
+async fn touch<C>(conn: &mut C, changeset_id: i64, now: DateTime<Utc>) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let touched = sqlx::query(
         "UPDATE changesets SET version = version + 1, updated_at = $2 \
          WHERE id = $1 AND state = 'open'",
@@ -514,12 +526,16 @@ async fn touch(
 /// [`lock`] first and refuse a closed one, so this is a backstop);
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.upsert_entry", changeset_id = changeset_id))]
-pub async fn upsert_entry(
-    conn: &mut PgConnection,
+pub async fn upsert_entry<C>(
+    conn: &mut C,
     changeset_id: i64,
     entry: &EntryRow,
     now: DateTime<Utc>,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     touch(conn, changeset_id, now).await?;
     sqlx::query(
         "INSERT INTO changeset_entries \
@@ -556,12 +572,16 @@ pub async fn upsert_entry(
 /// [`OkfError::Busy`] if the changeset is no longer open;
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.remove_entries", changeset_id = changeset_id))]
-pub async fn remove_entries(
-    conn: &mut PgConnection,
+pub async fn remove_entries<C>(
+    conn: &mut C,
     changeset_id: i64,
     paths: Option<&[String]>,
     now: DateTime<Utc>,
-) -> Result<u64, OkfError> {
+) -> Result<u64, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     touch(conn, changeset_id, now).await?;
     // `$2::text[] IS NULL`: a NULL array (`None`) matches every path.
     let removed = sqlx::query(
@@ -587,12 +607,16 @@ pub async fn remove_entries(
 /// # Errors
 /// [`OkfError::Refused`] if it is not open; [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.set_state", changeset_id = changeset_id))]
-pub async fn set_state(
-    conn: &mut PgConnection,
+pub async fn set_state<C>(
+    conn: &mut C,
     changeset_id: i64,
     state: ChangesetState,
     now: DateTime<Utc>,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let changed = sqlx::query(
         "UPDATE changesets SET state = $2, version = version + 1, updated_at = $3 \
          WHERE id = $1 AND state = 'open'",
@@ -991,8 +1015,10 @@ mod tests {
         at: DateTime<Utc>,
     ) -> ChangesetRow {
         let mut tx = pool.begin().await.unwrap();
-        lock_catalog(&mut tx, catalog_id).await.unwrap();
-        let changeset = open(&mut tx, catalog_id, key_id, key_id, at).await.unwrap();
+        lock_catalog(&mut *tx, catalog_id).await.unwrap();
+        let changeset = open(&mut *tx, catalog_id, key_id, key_id, at)
+            .await
+            .unwrap();
         tx.commit().await.unwrap();
         changeset
     }
@@ -1015,8 +1041,8 @@ mod tests {
         at: DateTime<Utc>,
     ) -> Result<(), OkfError> {
         let mut tx = pool.begin().await?;
-        lock_catalog(&mut tx, changeset.catalog_id).await?;
-        upsert_entry(&mut tx, changeset.id, entry, at).await?;
+        lock_catalog(&mut *tx, changeset.catalog_id).await?;
+        upsert_entry(&mut *tx, changeset.id, entry, at).await?;
         tx.commit().await?;
         Ok(())
     }
@@ -1042,10 +1068,10 @@ mod tests {
         let db = test_db().await;
         let pg = setup(&db.pool).await;
         let mut tx = db.store().begin().await.unwrap();
-        lock_catalog(&mut tx, pg).await.unwrap();
+        lock_catalog(&mut *tx, pg).await.unwrap();
 
-        let first = open(&mut tx, pg, "alice", "agent:a", now()).await.unwrap();
-        let second = open(&mut tx, pg, "alice", "agent:a", now()).await.unwrap();
+        let first = open(&mut *tx, pg, "alice", "agent:a", now()).await.unwrap();
+        let second = open(&mut *tx, pg, "alice", "agent:a", now()).await.unwrap();
         tx.commit().await.unwrap();
 
         assert_ne!(first.handle, second.handle);
@@ -1114,8 +1140,8 @@ mod tests {
         let named = ["b.md".to_string(), "nope.md".to_string()];
 
         let mut tx = db.store().begin().await.unwrap();
-        lock_catalog(&mut tx, pg).await.unwrap();
-        let one = remove_entries(&mut tx, changeset.id, Some(&named), now())
+        lock_catalog(&mut *tx, pg).await.unwrap();
+        let one = remove_entries(&mut *tx, changeset.id, Some(&named), now())
             .await
             .unwrap();
         tx.commit().await.unwrap();
@@ -1126,8 +1152,8 @@ mod tests {
             .map(|entry| entry.path)
             .collect();
         let mut tx = db.store().begin().await.unwrap();
-        lock_catalog(&mut tx, pg).await.unwrap();
-        let rest = remove_entries(&mut tx, changeset.id, None, now())
+        lock_catalog(&mut *tx, pg).await.unwrap();
+        let rest = remove_entries(&mut *tx, changeset.id, None, now())
             .await
             .unwrap();
         tx.commit().await.unwrap();
@@ -1154,13 +1180,13 @@ mod tests {
         let changeset = opened(&db.store(), pg, "alice", now()).await;
 
         let mut tx = db.store().begin().await.unwrap();
-        lock_catalog(&mut tx, pg).await.unwrap();
-        set_state(&mut tx, changeset.id, ChangesetState::Published, now())
+        lock_catalog(&mut *tx, pg).await.unwrap();
+        set_state(&mut *tx, changeset.id, ChangesetState::Published, now())
             .await
             .unwrap();
         tx.commit().await.unwrap();
         let mut tx = db.store().begin().await.unwrap();
-        let twice = set_state(&mut tx, changeset.id, ChangesetState::Discarded, now()).await;
+        let twice = set_state(&mut *tx, changeset.id, ChangesetState::Discarded, now()).await;
         drop(tx);
         let late_write = put(&db.store(), &changeset, &entry("a.md", Some("x\n")), now()).await;
 
@@ -1188,8 +1214,8 @@ mod tests {
             .await
             .unwrap();
         let mut tx = db.store().begin().await.unwrap();
-        lock_catalog(&mut tx, pg).await.unwrap();
-        set_state(&mut tx, published.id, ChangesetState::Published, old)
+        lock_catalog(&mut *tx, pg).await.unwrap();
+        set_state(&mut *tx, published.id, ChangesetState::Published, old)
             .await
             .unwrap();
         tx.commit().await.unwrap();
@@ -1369,8 +1395,8 @@ mod tests {
         // A published changeset is not listed.
         let closed = opened(&db.store(), pg, "alice", hour(4)).await;
         let mut tx = db.store().begin().await.unwrap();
-        lock_catalog(&mut tx, pg).await.unwrap();
-        set_state(&mut tx, closed.id, ChangesetState::Published, hour(4))
+        lock_catalog(&mut *tx, pg).await.unwrap();
+        set_state(&mut *tx, closed.id, ChangesetState::Published, hour(4))
             .await
             .unwrap();
         tx.commit().await.unwrap();
@@ -1467,9 +1493,9 @@ mod tests {
         let pg = setup(&db.pool).await;
         let existing = opened(&db.store(), pg, "alice", now()).await;
         let mut writer = db.store().begin().await.unwrap();
-        lock_catalog(&mut writer, pg).await.unwrap();
+        lock_catalog(&mut *writer, pg).await.unwrap();
         // As a write takes it: the row stays locked until `writer` ends.
-        let found = lock(&mut writer, existing.id)
+        let found = lock(&mut *writer, existing.id)
             .await
             .unwrap()
             .expect("the changeset exists");
@@ -1522,9 +1548,9 @@ mod tests {
         let pool = db.store();
         let writer = tokio::spawn(async move {
             let mut tx = pool.begin().await?;
-            lock_catalog(&mut tx, pg).await?;
-            let changeset = open(&mut tx, pg, "alice", "alice", now()).await?;
-            upsert_entry(&mut tx, changeset.id, &entry("a.md", Some("x\n")), now()).await?;
+            lock_catalog(&mut *tx, pg).await?;
+            let changeset = open(&mut *tx, pg, "alice", "alice", now()).await?;
+            upsert_entry(&mut *tx, changeset.id, &entry("a.md", Some("x\n")), now()).await?;
             ready_tx.send(()).expect("the test waits");
             commit_rx.await.expect("the test signals");
             tx.commit().await?;
@@ -1569,8 +1595,8 @@ mod tests {
         let pool = db.store();
         let writer = tokio::spawn(async move {
             let mut tx = pool.begin().await?;
-            lock_catalog(&mut tx, pg).await?;
-            open(&mut tx, pg, "alice", "alice", now()).await?;
+            lock_catalog(&mut *tx, pg).await?;
+            open(&mut *tx, pg, "alice", "alice", now()).await?;
             tx.commit().await?;
             Ok::<(), OkfError>(())
         });
@@ -1622,18 +1648,18 @@ mod tests {
         .await;
         let row = opened(&db.store(), catalog.id, "writer", now()).await;
         let mut holder = db.store().begin().await.unwrap();
-        lock(&mut holder, row.id).await.unwrap();
+        lock(&mut *holder, row.id).await.unwrap();
         let pool = db.store();
         // The second locker blocks until `holder` commits.
         let waiting = tokio::spawn(async move {
             let mut tx = pool.begin().await.unwrap();
-            let seen = lock(&mut tx, row.id).await.unwrap();
+            let seen = lock(&mut *tx, row.id).await.unwrap();
             tx.commit().await.unwrap();
             seen
         });
         until_a_lock_is_awaited(&db.pool).await;
 
-        set_state(&mut holder, row.id, ChangesetState::Discarded, now())
+        set_state(&mut *holder, row.id, ChangesetState::Discarded, now())
             .await
             .unwrap();
         holder.commit().await.unwrap();
@@ -1645,7 +1671,7 @@ mod tests {
 
         assert_eq!(seen.state, ChangesetState::Discarded);
         let mut tx = db.store().begin().await.unwrap();
-        assert!(lock(&mut tx, i64::MAX).await.unwrap().is_none());
+        assert!(lock(&mut *tx, i64::MAX).await.unwrap().is_none());
     }
 
     #[tokio::test(flavor = "multi_thread")]

@@ -24,10 +24,10 @@
 
 use crate::error::OkfError;
 use crate::okf::doc::Doc;
-use crate::okf::markdown::{encode_link_path, find_links, resolve_link};
+use crate::okf::markdown::{encode_link_path, resolve_link};
 use crate::okf::ops::log_index::{check_new_folder, collapse_whitespace};
 use crate::okf::ops::relink::{rewrite_links, Moved, Redirect};
-use crate::okf::ops::replay::{insert_index_bullet_text, unlist_text, ReplayOp};
+use crate::okf::ops::replay::{insert_index_bullet_text, unlist_listing, ReplayOp, Unlisted};
 use crate::okf::ops::{ensure_folder_index, OpOutcome};
 use crate::okf::paths::{basename, dirname, join, new_concept_path, resolve_concept};
 use crate::okf::pystr::py_truthy_str;
@@ -91,14 +91,14 @@ pub fn move_concept(
     let mut carried = None;
     if old_dir != new_dir && workspace.exists(&old_index) {
         let text = workspace.read_text(&old_index)?;
-        if let Some((rest, bullet)) = unlist_text(workspace, &text, &old_index, &old) {
-            workspace.write_atomic(&old_index, &rest)?;
+        if let Some(unlisted) = unlist_listing(workspace, &text, &old_index, &old) {
+            workspace.write_atomic(&old_index, &unlisted.rest)?;
             let op = ReplayOp::Unlist {
                 target: old.clone(),
-                bullet: Some(bullet.clone()),
+                bullet: Some(unlisted.bullet.clone()),
             };
             outcome.record(&old_index, op);
-            carried = Some(bullet);
+            carried = Some(unlisted);
         }
     }
 
@@ -107,7 +107,7 @@ pub fn move_concept(
     if old_dir != new_dir {
         let name = basename(&new);
         let bullet = match carried {
-            Some(bullet) => relinked_bullet(workspace, &bullet, &old_index, &old, name),
+            Some(unlisted) => relinked_bullet(workspace, &unlisted, &old_index, &old, name),
             None => frontmatter_bullet(workspace, &new)?,
         };
         let new_index = join(new_dir, "index.md");
@@ -144,19 +144,25 @@ pub fn move_concept(
 /// The old listing with its link into `old` pointing at `name` instead, the
 /// fragment kept: `cmd_mv`'s `LINK_RE.sub` over the carried bullet.
 ///
+/// The links are the ones [`unlist_listing`] found with the code ranges of
+/// the whole old index, so a link inside a code span that closes on a later
+/// line is left alone. `okf.py` reads every `LINK_RE` match on the line; the
+/// Rust side may diverge from the frozen `okf.py` here (issue #1196).
+///
 /// Only the destination (inside the `<` `>` of an angle-bracket link, whose
 /// brackets are kept) is replaced, wherever the link's text repeats it.
 #[tracing::instrument(level = "trace", skip_all)]
 fn relinked_bullet(
     workspace: &dyn Workspace,
-    bullet: &str,
+    unlisted: &Unlisted,
     index: &str,
     old: &str,
     name: &str,
 ) -> String {
+    let bullet = unlisted.bullet.as_str();
     let mut out = String::with_capacity(bullet.len());
     let mut copied = 0;
-    for link in find_links(bullet) {
+    for link in &unlisted.links {
         // `is_none_or`: skip a link that does not resolve, or resolves elsewhere.
         if resolve_link(workspace, &link.target, index).is_none_or(|resolved| resolved.path != old)
         {
@@ -200,6 +206,7 @@ fn frontmatter_bullet(workspace: &dyn Workspace, new: &str) -> Result<String, Ok
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::okf::markdown::find_links;
     use crate::okf::ops::log_index::FOLDER_NOTE;
     use crate::okf::ops::replay::replay;
     use std::collections::BTreeMap;
@@ -595,5 +602,57 @@ mod tests {
         );
         assert!(workspace.is_file("infra/ntp.md"));
         assert_eq!(text(&workspace, "infra/index.md"), INFRA_INDEX);
+    }
+
+    #[test]
+    fn a_move_leaves_a_fenced_example_bullet_and_carries_the_real_one() {
+        let mut files: BTreeMap<&str, String> =
+            FILES.iter().map(|(p, t)| (*p, (*t).to_string())).collect();
+        for (fence, name) in [("```", "backtick"), ("~~~", "tilde")] {
+            let example = format!("{fence}\n* [Time](time.md) - example\n{fence}\n");
+            files.insert(
+                "infra/index.md",
+                format!("# Infra\n\n{example}\n# Concepts\n\n* [Time](time.md) - real\n"),
+            );
+            files.insert("other/index.md", "# Other\n\n# Concepts\n".to_string());
+            let workspace =
+                MemWorkspace::from_files(files.iter().map(|(path, text)| (*path, text.as_str())));
+
+            move_concept(&workspace, "infra/time.md", "other/clock.md", None).unwrap();
+
+            assert_eq!(
+                text(&workspace, "infra/index.md"),
+                format!("# Infra\n\n{example}\n# Concepts\n\n"),
+                "{name}"
+            );
+            assert_eq!(
+                text(&workspace, "other/index.md"),
+                "# Other\n\n# Concepts\n\n* [Time](clock.md) - real\n",
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_carried_listing_keeps_a_link_inside_a_code_span_that_closes_on_a_later_line() {
+        // On its own the first line opens no code span, so a bullet-only scan
+        // would rewrite the second link, which the whole index reads as code.
+        let mut files: BTreeMap<&str, String> =
+            FILES.iter().map(|(p, t)| (*p, (*t).to_string())).collect();
+        files.insert(
+            "infra/index.md",
+            "# Infra\n\n# Concepts\n\n* [Time](time.md) - `see [Time](time.md)\n  more`\n"
+                .to_string(),
+        );
+        files.insert("other/index.md", "# Other\n\n# Concepts\n".to_string());
+        let workspace =
+            MemWorkspace::from_files(files.iter().map(|(path, text)| (*path, text.as_str())));
+
+        move_concept(&workspace, "infra/time.md", "other/clock.md", None).unwrap();
+
+        assert_eq!(
+            text(&workspace, "other/index.md"),
+            "# Other\n\n# Concepts\n\n* [Time](clock.md) - `see [Time](time.md)\n"
+        );
     }
 }

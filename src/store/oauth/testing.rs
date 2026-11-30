@@ -90,9 +90,12 @@ pub(crate) async fn insert_grant(
     .execute(&mut *tx)
     .await
     .expect("grant the test grant its catalogs");
-    crate::invalidate::invalidate(&mut tx, &[crate::invalidate::Invalidation::credential(&id)])
-        .await
-        .expect("invalidate the test grant");
+    crate::invalidate::invalidate(
+        &mut *tx,
+        &[crate::invalidate::Invalidation::credential(&id)],
+    )
+    .await
+    .expect("invalidate the test grant");
     tx.commit().await.expect("commit");
     id
 }

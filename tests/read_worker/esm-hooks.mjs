@@ -8,6 +8,12 @@
 // screen runs in Node with a fake DOM and controlled reads, with no change
 // to the screen itself.
 const PAGE = new URL('../../src/http/read/js/', import.meta.url).href;
+// The console's modules (src/http/ui/js/) load as ES modules the same way,
+// through `consoleModule` in page.mjs: the pure ones (core/router.js,
+// core/locate.js) and, loaded with `?doubles`, a core/ helper whose `./dom.js`
+// becomes the fake DOM (core/paged.js, paged.test.mjs).
+const CONSOLE = new URL('../../src/http/ui/js/', import.meta.url).href;
+const CONSOLE_CORE = `${CONSOLE}core/`;
 const DOUBLES = new URL('./tree-doubles/', import.meta.url).href;
 const DOUBLED = new Map([
     ['/ui/js/core/dom.js', 'dom.mjs'],
@@ -22,10 +28,13 @@ export async function resolve(specifier, context, nextResolve) {
     if (parent.startsWith(`${PAGE}screens/`) && parent.endsWith('?doubles') && DOUBLED.has(specifier)) {
         return { url: `${DOUBLES}${DOUBLED.get(specifier)}`, shortCircuit: true };
     }
+    if (parent.startsWith(CONSOLE_CORE) && parent.endsWith('?doubles') && specifier === './dom.js') {
+        return { url: `${DOUBLES}dom.mjs`, shortCircuit: true };
+    }
     return nextResolve(specifier, context);
 }
 
 export async function load(url, context, nextLoad) {
-    if (!url.startsWith(PAGE)) return nextLoad(url, context);
+    if (!url.startsWith(PAGE) && !url.startsWith(CONSOLE)) return nextLoad(url, context);
     return nextLoad(url, { ...context, format: 'module' });
 }

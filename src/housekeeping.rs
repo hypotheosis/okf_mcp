@@ -83,11 +83,12 @@ use crate::store::oauth::{
     clients as oauth_clients, codes as sign_in_codes, tokens as oauth_tokens,
 };
 use crate::store::{
-    audit, catalogs, changesets, cleanups, email_tokens, keys, sign_in_events, user_sessions,
+    audit, catalogs, changesets, cleanups, email_tokens, keys, revision_users, sign_in_events,
+    user_sessions,
 };
 use crate::stores::bounded::{account_tx, backstop, is_timeout, store_tx, Limits, LIMITS};
 use crate::stores::{AccountDb, CatalogDb, StoreName};
-use crate::telemetry::metrics::{MailStatus, Outcome};
+use crate::telemetry::metrics::{closed_set, MailStatus, Outcome};
 use crate::telemetry::subscriber::{split_event, LOCAL_ONLY};
 
 /// The apalis queue (`apalis.jobs.job_type`). Set explicitly: apalis's
@@ -175,20 +176,15 @@ pub enum Task {
     /// the account database: a deleted catalog's data, a deleted key's open
     /// changesets (plan P13, issue #972); every minute.
     CleanupStores,
+    /// Fills `revisions.user_id` on each store from its changesets' keys and
+    /// console sessions, where the SQL backfill could not (issue #1054), one
+    /// job per store; daily.
+    BackfillRevisionUsers,
 }
 
-impl Task {
-    /// Every task, in the order the ticker schedules them.
-    pub const ALL: [Self; 7] = [
-        Self::PruneChangesets,
-        Self::PruneOauth,
-        Self::PruneAudit,
-        Self::PruneWorkers,
-        Self::ClusterStats,
-        Self::ProvisionCatalogs,
-        Self::CleanupStores,
-    ];
+closed_set!(Task: PruneChangesets, PruneOauth, PruneAudit, PruneWorkers, ClusterStats, ProvisionCatalogs, CleanupStores, BackfillRevisionUsers);
 
+impl Task {
     /// The task's name: its idempotency-key prefix, its metric label and
     /// its serialized form.
     ///
@@ -203,6 +199,7 @@ impl Task {
             Self::ClusterStats => "cluster_stats",
             Self::ProvisionCatalogs => "provision_catalogs",
             Self::CleanupStores => "cleanup_stores",
+            Self::BackfillRevisionUsers => "backfill_revision_users",
         }
     }
 
@@ -212,7 +209,7 @@ impl Task {
     /// `false` only for a task whose work is all on the stores.
     pub const fn runs_on_cluster(self) -> bool {
         match self {
-            Self::PruneChangesets => false,
+            Self::PruneChangesets | Self::BackfillRevisionUsers => false,
             Self::PruneOauth
             | Self::PruneAudit
             | Self::PruneWorkers
@@ -228,10 +225,14 @@ impl Task {
     /// each store contained (issue #972).
     ///
     /// # Returns
-    /// `true` for `prune_changesets`, `prune_audit` and `cluster_stats`.
+    /// `true` for `prune_changesets`, `prune_audit`, `cluster_stats` and
+    /// `backfill_revision_users`.
     pub const fn runs_per_store(self) -> bool {
         match self {
-            Self::PruneChangesets | Self::PruneAudit | Self::ClusterStats => true,
+            Self::PruneChangesets
+            | Self::PruneAudit
+            | Self::ClusterStats
+            | Self::BackfillRevisionUsers => true,
             Self::PruneOauth
             | Self::PruneWorkers
             | Self::ProvisionCatalogs
@@ -247,7 +248,7 @@ impl Task {
         match self {
             Self::PruneChangesets => Duration::from_secs(5 * 60),
             Self::PruneOauth | Self::PruneWorkers => Duration::from_secs(60 * 60),
-            Self::PruneAudit => Duration::from_secs(24 * 60 * 60),
+            Self::PruneAudit | Self::BackfillRevisionUsers => Duration::from_secs(24 * 60 * 60),
             Self::ClusterStats | Self::ProvisionCatalogs | Self::CleanupStores => {
                 Duration::from_secs(60)
             }
@@ -609,7 +610,7 @@ pub async fn refresh_gauges(app: &App) {
 #[tracing::instrument(level = "debug", skip_all, fields(okf.housekeeping.task = task.as_str()))]
 pub async fn run(task: Task, app: &App) -> Result<(), OkfError> {
     match task {
-        Task::PruneChangesets => Ok(()),
+        Task::PruneChangesets | Task::BackfillRevisionUsers => Ok(()),
         Task::PruneOauth => prune_oauth(app).await,
         Task::PruneAudit => prune_audit(app).await,
         Task::PruneWorkers => {
@@ -671,6 +672,7 @@ async fn run_on_store_bounded(
         Task::PruneChangesets => prune_store_changesets(app, &db, limits).await,
         Task::PruneAudit => prune_store_audit(app, &db, limits).await,
         Task::ClusterStats => count_store_changesets(app, &db, limits).await,
+        Task::BackfillRevisionUsers => backfill_store_revision_users(app, &db, limits).await,
         // Returned above (`runs_per_store` is false for these).
         Task::PruneOauth | Task::PruneWorkers | Task::ProvisionCatalogs | Task::CleanupStores => {
             Ok(())
@@ -695,7 +697,7 @@ async fn open_store(
 ) -> Result<Option<CatalogDb>, OkfError> {
     match backstop(limits, app.stores().get(store)).await {
         Ok(db) => Ok(Some(db)),
-        Err(OkfError::NotFound { .. }) => {
+        Err(OkfError::StoreNotFound) => {
             tracing::info!(
                 store = store.as_str(),
                 "a housekeeping job's store has no row; nothing to do"
@@ -766,8 +768,8 @@ async fn prune_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Re
     let older_than = now - TimeDelta::hours(EMPTY_CHANGESET_HOURS);
     let pruned = backstop(limits, async {
         let mut tx = store_tx(db, limits.wait).await?;
-        let pruned = changesets::prune_empty(&mut *tx, older_than, now).await?;
-        tx.commit().await.map_err(|error| db.classify(error))?;
+        let pruned = changesets::prune_empty(&mut tx, older_than, now).await?;
+        tx.commit().await?;
         Ok(pruned)
     })
     .await;
@@ -1039,6 +1041,31 @@ async fn prune_audit(app: &App) -> Result<(), OkfError> {
     steps.finish()
 }
 
+/// The per-store `backfill_revision_users` job: sets `user_id` on `db`'s
+/// revisions that have none, from their changesets' keys and console
+/// sessions ([`revision_users::backfill`]). Logs what it set.
+///
+/// # Errors
+/// [`OkfError::Database`], [`OkfError::StoreUnavailable`] or `Busy`: the job
+/// fails and is retried, and what it set stays set.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn backfill_store_revision_users(
+    app: &App,
+    db: &CatalogDb,
+    limits: Limits,
+) -> Result<(), OkfError> {
+    let report =
+        revision_users::backfill(db, app.accounts(), revision_users::BATCH, limits).await?;
+    if report.updated > 0 {
+        tracing::info!(
+            updated = report.updated,
+            batches = report.batches,
+            "set the person on past revisions"
+        );
+    }
+    Ok(())
+}
+
 /// The store half of `prune_audit`: deletes `db`'s catalog events past the
 /// same cut-off as the account's ([`audit::prune_catalog`], which hands the
 /// retention to the store's trigger in `okf.audit_retention_days`).
@@ -1142,8 +1169,8 @@ async fn cluster_stats(app: &App) -> Result<(), OkfError> {
 async fn count_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Result<(), OkfError> {
     let open = backstop(limits, async {
         let mut tx = store_tx(db, limits.wait).await?;
-        let open = changesets::open_total(&mut *tx).await?;
-        tx.commit().await.map_err(|error| db.classify(error))?;
+        let open = changesets::open_total(&mut tx).await?;
+        tx.commit().await?;
         Ok(open)
     })
     .await?;
@@ -1529,7 +1556,8 @@ mod tests {
                 "prune_workers",
                 "cluster_stats",
                 "provision_catalogs",
-                "cleanup_stores"
+                "cleanup_stores",
+                "backfill_revision_users"
             ]
         );
         for task in Task::ALL {
@@ -2276,3 +2304,6 @@ mod tests {
 
 #[cfg(test)]
 mod store_tests;
+
+#[cfg(test)]
+mod revision_users_tests;

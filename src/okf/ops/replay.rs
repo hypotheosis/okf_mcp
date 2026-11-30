@@ -47,7 +47,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::OkfError;
 use crate::okf::analysis::links::INDEX_HEADING;
-use crate::okf::markdown::{encode_link_path, find_links, link_lines, resolve_link};
+use crate::okf::markdown::{
+    doc_lines, encode_link_path, find_links, link_lines, resolve_link, DocLine, LinkMatch,
+};
 use crate::okf::ops::frontmatter::replay_edit;
 use crate::okf::ops::relink::{rewrite_text, unlink_text, Redirect};
 use crate::okf::ops::StampField;
@@ -594,17 +596,19 @@ pub(crate) fn first_raw_listing(
 ) -> Option<RawListing> {
     let raws = unencoded_raw_names(index, target);
     // Lines in order, so the first raw bullet is the one found (a replay
-    // of the rewrite takes the first line equal to it, the same line).
-    text.split('\n')
-        .filter(|line| is_bullet(line))
-        .find_map(|line| {
+    // of the rewrite takes the first line equal to it, the same line). A
+    // bullet inside a code block is an example, not a listing (issue #1196).
+    doc_lines(text)
+        .filter(|doc| is_bullet(doc.text) && !doc.in_code_block)
+        .find_map(|doc| {
+            let (line, links) = (doc.text, doc.links);
             let start = legacy_destination_start(line)?;
             raws.iter().find_map(|raw| {
                 let rest = line[start..].strip_prefix(raw.as_str())?;
                 // Rule 1: the destination ends here, as written.
                 let ends = rest.starts_with(')') || rest.starts_with('#');
                 // Rule 3: the parsed link at this spot, if any, is broken.
-                let broken = find_links(line)
+                let broken = links
                     .iter()
                     .find(|link| link.target_range.start == start)
                     .is_none_or(|link| {
@@ -671,7 +675,9 @@ pub(crate) fn rewrite_raw_listing_text(
     fixed: &str,
 ) -> Option<(String, bool)> {
     let mut lines: Vec<&str> = text.split('\n').collect();
-    let at = lines.iter().position(|l| *l == line)?;
+    // The first line equal to `line` outside a code block: the one
+    // `first_raw_listing` found (issue #1196).
+    let at = doc_lines(text).position(|doc| doc.text == line && !doc.in_code_block)?;
     lines.remove(at);
     let rest = lines.join("\n");
     if listing_line(workspace, &rest, index, target).is_some() {
@@ -781,11 +787,47 @@ pub(crate) fn unlist_text(
     index: &str,
     target: &str,
 ) -> Option<(String, String)> {
+    unlist_listing(workspace, text, index, target).map(|unlisted| (unlisted.rest, unlisted.bullet))
+}
+
+/// What [`unlist_listing`] took out of an index.
+pub(crate) struct Unlisted {
+    /// The text without the bullet.
+    pub(crate) rest: String,
+    /// The bullet, as written.
+    pub(crate) bullet: String,
+    /// The bullet's links, found with the code ranges of the whole index
+    /// (ranges relative to the bullet).
+    pub(crate) links: Vec<LinkMatch>,
+}
+
+/// [`unlist_text`], and the bullet's links as the whole index reads them,
+/// for a caller that edits the bullet (`move_concept`): the bullet alone
+/// cannot tell that a backtick on it opens a code span closing on a later
+/// line.
+///
+/// # Arguments
+/// As [`listing_line`].
+///
+/// # Returns
+/// The [`Unlisted`] bullet, or `None` when no bullet links `target`.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) fn unlist_listing(
+    workspace: &dyn Workspace,
+    text: &str,
+    index: &str,
+    target: &str,
+) -> Option<Unlisted> {
     let at = listing_line(workspace, text, index, target)?;
+    let links = link_lines(text).nth(at)?.1;
     let mut lines: Vec<&str> = text.split('\n').collect();
     // `Vec::remove(at)` takes the line out, like Python's `lines.pop(at)`.
     let bullet = lines.remove(at).to_string();
-    Some((lines.join("\n"), bullet))
+    Some(Unlisted {
+        rest: lines.join("\n"),
+        bullet,
+        links,
+    })
 }
 
 /// Does the link at the start of `line` (its first link, opening right
@@ -797,14 +839,16 @@ pub(crate) fn unlist_text(
 #[tracing::instrument(level = "trace", skip_all)]
 fn leading_link_to(
     workspace: &dyn Workspace,
-    line: &str,
+    doc: DocLine<'_>,
     index: &str,
     target: &str,
-) -> Option<crate::okf::markdown::LinkMatch> {
-    if !is_bullet(line) {
+) -> Option<LinkMatch> {
+    // Links of a line inside a code block are already masked away, and an
+    // example bullet there is not a listing (issue #1196).
+    if !is_bullet(doc.text) {
         return None;
     }
-    let link = find_links(line).into_iter().next()?;
+    let link = doc.links.into_iter().next()?;
     // `* [`: the link must open the bullet, so a link in another bullet's
     // summary (`* [A](a.md) - see [infra](infra/)`) is never taken for the
     // listing of `infra/`.
@@ -841,8 +885,8 @@ pub(crate) fn set_listing_summary_text(
     summary: &str,
 ) -> Option<String> {
     let mut lines: Vec<Cow<'_, str>> = text.split('\n').map(Cow::Borrowed).collect();
-    let (at, end) = lines.iter().enumerate().find_map(|(i, line)| {
-        leading_link_to(workspace, line, index, target).map(|link| (i, link.range.end))
+    let (at, end) = doc_lines(text).enumerate().find_map(|(i, doc)| {
+        leading_link_to(workspace, doc, index, target).map(|link| (i, link.range.end))
     })?;
     let line = &lines[at];
     let keep = match line[end..].find(" - ") {
@@ -2229,5 +2273,67 @@ mod tests {
 
         assert_eq!(aside.unwrap(), "* [L](/learning/) (archived) - New.\n");
         assert_eq!(appended.unwrap(), "- [L](learning) - New.\n");
+    }
+
+    #[test]
+    fn set_listing_summary_text_skips_a_fenced_example_bullet() {
+        let ws = MemWorkspace::default();
+        let real = "* [L](learning/) - real\n";
+        // A backtick fence, a tilde fence and a fence that never closes.
+        for (before, after) in [
+            ("```\n* [L](learning/) - example\n```\n", ""),
+            ("~~~\n- [L](learning/) - example\n~~~\n", ""),
+            ("", "```\n* [L](learning/) - example\n"),
+        ] {
+            let text = format!("# Idx\n\n{before}{real}{after}");
+
+            let updated =
+                set_listing_summary_text(&ws, &text, "index.md", "learning/index.md", "New.");
+
+            assert_eq!(
+                updated,
+                Some(text.replace("- real", "- New.")),
+                "{before:?} {after:?}"
+            );
+        }
+        let only_fenced = "# Idx\n\n```\n* [L](learning/) - example\n```\n";
+        assert_eq!(
+            set_listing_summary_text(&ws, only_fenced, "index.md", "learning/index.md", "New."),
+            None
+        );
+    }
+
+    #[test]
+    fn a_fenced_raw_bullet_is_no_raw_listing_and_the_real_one_still_is() {
+        let ws = MemWorkspace::default();
+        let bullet = "* [A](a b.md) - x";
+        let fixed = "* [A](a%20b.md) - x";
+        for (name, text) in [
+            ("backtick", format!("```\n{bullet}\n```\n{bullet}\n")),
+            ("tilde", format!("~~~\n{bullet}\n~~~\n{bullet}\n")),
+            ("unclosed", format!("{bullet}\n```\n{bullet}\n")),
+        ] {
+            let found = first_raw_listing(&ws, &text, "d/index.md", "d/a b.md");
+
+            assert_eq!(
+                found.map(|raw| raw.fixed),
+                Some(fixed.to_string()),
+                "{name}"
+            );
+            // The rewrite takes the real line, not the identical fenced one.
+            let (rewritten, removed) =
+                rewrite_raw_listing_text(&ws, &text, "d/index.md", "d/a b.md", bullet, fixed)
+                    .unwrap();
+            assert!(!removed, "{name}");
+            assert_eq!(rewritten.matches(bullet).count(), 1, "{name}: {rewritten}");
+        }
+        for text in [format!("```\n{bullet}\n```\n"), format!("~~~\n{bullet}\n")] {
+            assert!(first_raw_listing(&ws, &text, "d/index.md", "d/a b.md").is_none());
+            assert!(!lists_raw_target(&ws, &text, "d/index.md", "d/a b.md"));
+            assert!(
+                rewrite_raw_listing_text(&ws, &text, "d/index.md", "d/a b.md", bullet, fixed)
+                    .is_none()
+            );
+        }
     }
 }

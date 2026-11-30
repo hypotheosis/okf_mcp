@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::{get, patch, post, put};
 use axum::{Extension, Json, Router};
 use serde::{Deserialize, Serialize};
@@ -25,6 +25,7 @@ use crate::app::App;
 use crate::auth::{Principal, Reach};
 use crate::clock::format_timestamp;
 use crate::error::OkfError;
+use crate::http::api::paging::{fill_page, CredentialPageQuery, Paged};
 use crate::http::api::require_admin;
 use crate::http::AppError;
 use crate::store::keys::{self as key_rows, Access, Grants, KeyRecord, NewKey};
@@ -139,9 +140,12 @@ impl From<KeyRecord> for KeyView {
 /// `GET /keys`' answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct KeyList {
-    /// The keys the caller manages, revoked ones included, in the store's
-    /// order (name, actor, creation).
+    /// One page of the keys the caller manages, revoked ones included, in
+    /// the store's order (name, actor, creation).
     pub keys: Vec<KeyView>,
+    /// The `after` of the next page; absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<String>,
 }
 
 /// `POST /keys`' answer: the new key and, this once, its secret.
@@ -418,30 +422,84 @@ async fn changed(app: &App, principal: &Principal, id: &str) -> Result<Json<KeyV
     Ok(Json(managed(app, principal, id).await?.into()))
 }
 
-/// `GET /keys`: the keys the caller manages.
+/// One keyset page of the keys and grants `filter` reads that `keep` accepts
+/// (issue #1081), as [`paging::fill_page`] reads it.
+///
+/// # Arguments
+/// * `app` - the application.
+/// * `filter` - what the database narrows to; its `page` is set here.
+/// * `size` - the page size.
+/// * `after` - the previous page's position, already parsed
+///   ([`key_rows::KeyCursor::parse`]).
+/// * `keep` - the caller's own check of each record.
+///
+/// # Returns
+/// The page's records and the cursor of the page after.
 ///
 /// # Errors
-/// 403 below admin; 500 if the keys cannot be read.
+/// [`OkfError::Database`] for a failed read.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn key_page(
+    app: &App,
+    filter: key_rows::KeyFilter<'_>,
+    size: u32,
+    after: Option<key_rows::KeyCursor>,
+    keep: impl Fn(&key_rows::KeyRecord) -> bool,
+) -> Result<Paged<key_rows::KeyRecord>, OkfError> {
+    fill_page(
+        size,
+        after,
+        |after, limit| async move {
+            key_rows::list_filtered(
+                app.accounts().executor(),
+                &key_rows::KeyFilter {
+                    page: Some(key_rows::KeyPage {
+                        after: after.as_ref(),
+                        limit,
+                    }),
+                    ..filter
+                },
+            )
+            .await
+        },
+        keep,
+        key_rows::KeyCursor::of,
+        key_rows::KeyCursor::encode,
+    )
+    .await
+}
+
+/// `GET /keys?after=&limit=`: one page of the keys the caller manages, in
+/// the store's order, with `next` while more follow (issue #1081).
+///
+/// # Errors
+/// 403 below admin; 400 for a malformed `after`; 500 if the keys cannot be
+/// read.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_keys(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
+    Query(query): Query<CredentialPageQuery>,
 ) -> Result<Json<KeyList>, AppError> {
     require_admin(&principal)?;
+    // Before anything is read: a malformed cursor is a 400.
+    let after = key_rows::KeyCursor::parse(query.after.as_deref())?;
     let reaching = reach_names(&principal);
-    let keys = key_rows::list_filtered(
-        app.accounts().executor(),
-        &key_rows::KeyFilter {
+    let page = key_page(
+        &app,
+        key_rows::KeyFilter {
             reaching: reaching.as_deref(),
             ..Default::default()
         },
+        query.size(),
+        after,
+        |record| manages(&principal, record),
     )
-    .await?
-    .into_iter()
-    .filter(|record| manages(&principal, record))
-    .map(KeyView::from)
-    .collect();
-    Ok(Json(KeyList { keys }))
+    .await?;
+    Ok(Json(KeyList {
+        keys: page.items.into_iter().map(KeyView::from).collect(),
+        next: page.next,
+    }))
 }
 
 /// `POST /keys`: creates a key and returns its secret, once.
@@ -902,7 +960,8 @@ mod tests {
         assert_eq!(created["key"]["catalogs"], json!(["main"]));
         assert!(created["key"].get("sha256").is_none());
 
-        // The poll after the change means the key works on the next request.
+        // The change's own messages were applied before the answer went out, so
+        // the key works on the next request.
         let (status, me) = send(&test, "GET", "/api/v1/whoami", Some(&secret), None).await;
         assert_eq!(status.as_u16(), 200);
         assert_eq!(me["name"], "fresh");
@@ -1553,6 +1612,73 @@ mod tests {
         assert_eq!(revoked["client_name"], "Example Client");
         assert_eq!(revoked["maintenance_report"], false);
         assert!(revoked["revoked_at"].is_string());
+    }
+
+    #[tokio::test]
+    async fn an_admin_edits_a_grants_catalogs_by_id_and_the_next_request_sees_it() {
+        use crate::store::oauth::testing::{insert_client, insert_grant};
+
+        let test = app().await;
+        let root = stored(&test, "root", Access::Admin, Grants::All).await;
+        let client = insert_client(
+            test.app.accounts().executor(),
+            "https://client.example.com/client.json",
+            "Example Client",
+            Utc::now(),
+        )
+        .await;
+        let grant = insert_grant(
+            test.app.accounts().executor(),
+            &client,
+            Access::Read,
+            &["main"],
+            Utc::now(),
+        )
+        .await;
+        let granted = format!("/api/v1/keys/{grant}/catalogs/other");
+        let removed = format!("/api/v1/keys/{grant}/catalogs/main");
+
+        let (add, added) = crate::invalidate::testing::applied(&test.app, async {
+            send(&test, "PUT", &granted, Some(&root.key), None).await
+        })
+        .await;
+        let reach = test.app.find_grant(&grant).await.unwrap().expect("live");
+        let (remove, _) = crate::invalidate::testing::applied(&test.app, async {
+            send(&test, "DELETE", &removed, Some(&root.key), None).await
+        })
+        .await;
+        let after = test.app.find_grant(&grant).await.unwrap().expect("live");
+
+        assert_eq!(add.as_u16(), 200, "{added}");
+        assert_eq!(added["kind"], "oauth");
+        assert!(reach.level("other").is_some() && reach.level("main").is_some());
+        assert_eq!(remove.as_u16(), 200);
+        assert!(after.level("main").is_none() && after.level("other").is_some());
+        let audited = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "key.catalog_granted",
+        )
+        .await;
+        assert_eq!(audited.len(), 1);
+        assert_eq!(audited[0].target_kind, "grant");
+        assert_eq!(
+            audited[0].details,
+            json!({
+                "catalog": "other",
+                "before": [{"catalog": "main", "access": "read"}],
+                "after": [{"catalog": "main", "access": "read"},
+                          {"catalog": "other", "access": "read"}],
+            })
+        );
+        let removed_entries = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "key.catalog_ungranted",
+        )
+        .await;
+        assert_eq!(
+            removed_entries[0].details["after"],
+            json!([{"catalog": "other", "access": "read"}])
+        );
     }
 
     #[tokio::test]

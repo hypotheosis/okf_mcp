@@ -33,8 +33,10 @@ use super::{classify_store_error, is_store_unreachable, CatalogDb, StoreName};
 ///
 /// It is `Copy`, like the `&PgPool` it stands in for, so one value can run
 /// several queries. It has no `begin` or `acquire`: a transaction comes from
-/// [`CatalogDb::begin`](super::CatalogDb::begin), which classifies its own
-/// errors.
+/// [`CatalogDb::begin`](super::CatalogDb::begin) and a connection from
+/// [`CatalogDb::acquire`](super::CatalogDb::acquire), which return a
+/// [`StoreTx`](super::StoreTx) and a [`StoreConn`](super::StoreConn) that
+/// classify their own errors (issue #1200).
 #[derive(Debug, Clone, Copy)]
 pub struct StoreExecutor<'a> {
     db: &'a CatalogDb,
@@ -64,7 +66,7 @@ impl<'a> StoreExecutor<'a> {
         reason = "a forwarding shim on every store query: a span per query would be noise, and the caller's span records the error"
     )
 )]
-fn mark_unavailable(store: &StoreName, error: sqlx::Error) -> sqlx::Error {
+pub(super) fn mark_unavailable(store: &StoreName, error: sqlx::Error) -> sqlx::Error {
     if is_store_unreachable(&error) {
         sqlx::Error::Configuration(Box::new(classify_store_error(store, error)))
     } else {

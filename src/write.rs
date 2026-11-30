@@ -227,7 +227,7 @@ where
         .overlays()
         .get_in(&mut tx, &state, &changeset_row)
         .await?;
-    let mut existing: HashMap<String, EntryRow> = changesets::entries(&mut *tx, changeset_row.id)
+    let mut existing: HashMap<String, EntryRow> = changesets::entries(&mut tx, changeset_row.id)
         .await?
         .into_iter()
         .map(|entry| (entry.path.clone(), entry))
@@ -247,7 +247,7 @@ where
     for (path, seen) in &outcome.expected {
         let latest = match overlay.base().revision(path) {
             Some(live) => Some(live),
-            None => history::latest_revision(&mut *tx, state.id(), path).await?,
+            None => history::latest_revision(&mut tx, state.id(), path).await?,
         };
         if latest != Some(*seen) {
             stale.push(ConflictFile {

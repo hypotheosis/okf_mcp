@@ -32,7 +32,7 @@ export async function render(main) {
     main.append(h('header', { class: 'page-head' },
         h('div', {},
             h('h1', {}, 'Account'),
-            h('p', { class: 'muted' }, 'How you sign in, where you are signed in, and what your account may reach.'))));
+            h('p', { class: 'muted' }, 'How you sign in, where you are signed in, and what your account may reach. To use a different account, sign out, then sign in as that account.'))));
     if (!requireSession(main, 'account-denied')) return;
     const profile = section('account-profile', 'Profile');
     const owned = section('account-owned-teams', 'Teams you own',

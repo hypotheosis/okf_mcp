@@ -585,7 +585,9 @@ fn folder_bullet(folder: &str, summary: Option<&str>, parent_text: &str) -> Stri
 /// `index` on a folder (issue #668): sets the summary of `folder`'s listing
 /// in its parent's `index.md` (the text after ` - `), recording a
 /// [`ReplayOp::SetListingSummary`] so publish redoes it on newer text
-/// instead of conflicting. The label and link stay as they are.
+/// instead of conflicting. The label and link stay as they are. When the
+/// parent lists the folder nowhere, the listing is added with the summary, as
+/// a [`ReplayOp::ListBullet`] (issue #1161).
 ///
 /// # Arguments
 /// * `workspace` - the catalog.
@@ -597,9 +599,9 @@ fn folder_bullet(folder: &str, summary: Option<&str>, parent_text: &str) -> Stri
 /// listing already has that summary.
 ///
 /// # Errors
-/// [`OkfError::Refused`] for the root, or when the parent's index does not
-/// list the folder with a working leading link (a raw, unencoded one points
-/// at `repair_indexes`, which rewrites it); [`OkfError::NotFound`] without
+/// [`OkfError::Refused`] for the root, or when the parent's index lists the
+/// folder with a link that does not resolve (a raw, unencoded one points at
+/// `repair_indexes`, which rewrites it); [`OkfError::NotFound`] without
 /// the folder's or its parent's `index.md`; the workspace's write error.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) fn describe_folder(
@@ -625,14 +627,20 @@ pub(crate) fn describe_folder(
     let Some(updated) =
         set_listing_summary_text(workspace, &text, &parent_index, &target, &summary)
     else {
-        let how = if first_raw_listing(workspace, &text, &parent_index, &target).is_some() {
-            "its listing's link does not resolve; run repair_indexes first"
-        } else {
-            "no bullet there starts with a link to it; repair_indexes lists it"
-        };
-        return Err(refused(format!(
-            "/{parent_index} does not list /{folder}/: {how}"
-        )));
+        if first_raw_listing(workspace, &text, &parent_index, &target).is_some() {
+            return Err(refused(format!(
+                "/{parent_index} does not list /{folder}/: its listing's link does not \
+                 resolve; run repair_indexes first"
+            )));
+        }
+        // No listing at all (a discard of the parent index dropped the one
+        // `create_concept` wrote): add it, as `ensure_index` does, so it
+        // replays onto newer text instead of sending the agent to a free edit.
+        let mut outcome = OpOutcome::default();
+        insert_folder_listing(workspace, folder, Some(&summary), &text, &mut outcome)?;
+        let added = workspace.read_text(&parent_index)?;
+        outcome.message = format!("{parent_index}: {}", set_line_added(&added, &text));
+        return Ok(outcome);
     };
     if updated == text {
         return Ok(OpOutcome::unchanged(format!(
@@ -650,6 +658,17 @@ pub(crate) fn describe_folder(
         ReplayOp::SetListingSummary { target, summary },
     );
     Ok(outcome)
+}
+
+/// The first line of `updated` that `before` lacks: the bullet
+/// [`insert_folder_listing`] added (a created `# Sections` heading comes
+/// before it, so the heading is skipped).
+#[tracing::instrument(level = "trace", skip_all)]
+fn set_line_added<'a>(updated: &'a str, before: &str) -> &'a str {
+    updated
+        .split('\n')
+        .find(|line| line.starts_with("* [") && !before.split('\n').any(|old| old == *line))
+        .unwrap_or("")
 }
 
 /// The line of `updated` that differs from `before` (the two have the same
@@ -2802,7 +2821,6 @@ mod tests {
         let section = index(&ws, &ctx(), "/learning/", "x", Some("Sections"), None);
         let title = index(&ws, &ctx(), "/learning/", "x", None, Some("L"));
         let root = index(&ws, &ctx(), "/", "x", None, None);
-        let unlisted = index(&ws, &ctx(), "/learning/", "x", None, None);
         let raw = index(&ws, &ctx(), "/my docs/", "x", None, None);
         let missing = index(&ws, &ctx(), "/nowhere/", "x", None, None);
         let outside = index(&ws, &ctx(), "/../x/", "x", None, None);
@@ -2810,11 +2828,6 @@ mod tests {
         assert!(refusal(section.unwrap_err()).contains("leave out section and title"));
         assert!(refusal(title.unwrap_err()).contains("leave out section and title"));
         assert!(refusal(root.unwrap_err()).starts_with("the root is listed in no index.md"));
-        assert_eq!(
-            refusal(unlisted.unwrap_err()),
-            "/index.md does not list /learning/: no bullet there starts with a link to it; \
-             repair_indexes lists it"
-        );
         assert_eq!(
             refusal(raw.unwrap_err()),
             "/index.md does not list /my docs/: its listing's link does not resolve; run \
@@ -2832,6 +2845,75 @@ mod tests {
             ws.read_to_string("index.md").unwrap(),
             "# Root\n\n# Sections\n\n* [My docs](my docs/) - Mine.\n"
         );
+    }
+
+    #[test]
+    fn index_on_an_unlisted_folder_adds_its_listing_as_a_replayable_bullet() {
+        // Issue #1161: a discard of the parent index dropped the listing.
+        let ws = learning("# Root\n\n# Sections\n\n* [Other](other/) - Other.\n");
+
+        let outcome = index(&ws, &ctx(), "/learning/", "What  we\nlearn.", None, None).unwrap();
+
+        let bullet = "* [Learning](learning/) - What we learn.";
+        assert_eq!(
+            ws.read_to_string("index.md").unwrap(),
+            format!("# Root\n\n# Sections\n\n* [Other](other/) - Other.\n{bullet}\n")
+        );
+        assert_eq!(outcome.message, format!("index.md: {bullet}"));
+        assert_eq!(outcome.touched, ["index.md".to_string()]);
+        assert_eq!(
+            outcome.replay["index.md"],
+            [ReplayOp::ListBullet {
+                target: "learning/index.md".to_string(),
+                bullet: bullet.to_string(),
+                section: Some(SECTIONS.to_string()),
+                create_section: true,
+            }]
+        );
+    }
+
+    #[test]
+    fn index_on_an_unlisted_folder_creates_the_sections_heading_and_follows_absolute_bullets() {
+        let ws = learning("# Root\n\n* [Other](/other/) - Other.\n");
+
+        let outcome = index(&ws, &ctx(), "/learning/", "Ours.", None, None).unwrap();
+
+        let got = ws.read_to_string("index.md").unwrap();
+        assert!(got.contains("# Sections\n"), "{got}");
+        assert!(got.ends_with("* [Learning](/learning/) - Ours.\n"), "{got}");
+        assert_eq!(
+            outcome.message,
+            "index.md: * [Learning](/learning/) - Ours."
+        );
+    }
+
+    #[test]
+    fn index_on_an_unlisted_folder_replays_onto_a_parent_that_changed_meanwhile() {
+        let ws = learning("# Root\n\n# Sections\n");
+        let outcome = index(&ws, &ctx(), "/learning/", "Ours.", None, None).unwrap();
+        // Another session published a new folder's listing into the same index.
+        let newer = "# Root\n\n# Sections\n\n* [Theirs](theirs/) - Theirs.\n";
+
+        let got =
+            crate::okf::ops::replay("index.md", Some(newer), &outcome.replay["index.md"]).unwrap();
+
+        assert_eq!(
+            got,
+            format!("{newer}* [Learning](learning/) - Ours.\n"),
+            "both listings survive, no conflict"
+        );
+    }
+
+    #[test]
+    fn index_on_an_unlisted_folder_still_needs_the_folder_to_exist() {
+        let ws = learning("# Root\n");
+
+        let missing = index(&ws, &ctx(), "/nowhere/", "x", None, None);
+
+        assert!(
+            matches!(missing, Err(OkfError::NotFound { ref path }) if path == "/nowhere/index.md")
+        );
+        assert_eq!(ws.read_to_string("index.md").unwrap(), "# Root\n");
     }
 
     #[test]

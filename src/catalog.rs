@@ -11,7 +11,7 @@ use std::future::Future;
 use std::sync::{Arc, RwLock};
 
 use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgExecutor};
+use sqlx::PgExecutor;
 
 use crate::error::OkfError;
 use crate::keyed_lock::KeyedLocks;
@@ -360,7 +360,11 @@ impl CatalogState {
     /// # Errors
     /// As [`CatalogState::refresh`].
     #[tracing::instrument(level = "debug", skip_all)]
-    pub(crate) async fn refresh_locked(&self, conn: &mut PgConnection) -> Result<bool, OkfError> {
+    pub(crate) async fn refresh_locked<C>(&self, conn: &mut C) -> Result<bool, OkfError>
+    where
+        C: Send,
+        for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+    {
         let generation = self.generation_in(&mut *conn).await?;
         if generation <= self.current().generation {
             return Ok(false);
@@ -478,7 +482,7 @@ async fn build(db: &CatalogDb, catalog_id: i64, name: &str) -> Result<Loaded, Ok
     // `&mut *tx` reborrows the transaction as a connection for one query.
     let generation: Option<i64> = sqlx::query_scalar(GENERATION)
         .bind(catalog_id)
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut tx)
         .await?;
     // A catalog deleted between `find` (or `refresh`'s check) and here.
     let Some(generation) = generation else {
@@ -486,7 +490,7 @@ async fn build(db: &CatalogDb, catalog_id: i64, name: &str) -> Result<Loaded, Ok
             catalog: name.to_string(),
         });
     };
-    let rows = documents::published(&mut *tx, catalog_id).await?;
+    let rows = documents::published(&mut tx, catalog_id).await?;
     tx.commit().await?;
     assemble(generation, rows).await
 }
@@ -696,7 +700,7 @@ mod tests {
         );
         let published = tokio::time::timeout(
             Duration::from_secs(4),
-            state.refresh_locked(&mut publish_conn),
+            state.refresh_locked(&mut *publish_conn),
         )
         .await;
         drop(publish_conn);
@@ -751,7 +755,7 @@ mod tests {
         .unwrap();
         import_into(&db.pool, &[("a.md", b"# A\n")], false).await;
         let mut conn = db.store().acquire().await.unwrap();
-        assert!(state.refresh_locked(&mut conn).await.unwrap());
+        assert!(state.refresh_locked(&mut *conn).await.unwrap());
         let newer = state.current().generation();
 
         // Act: an older build finishes after the newer one was swapped in.

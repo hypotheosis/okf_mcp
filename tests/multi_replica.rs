@@ -280,7 +280,9 @@ async fn a_grant_revoked_on_one_replica_is_refused_on_the_other() {
 }
 
 /// Restarts Redis and checks a handle built from the old URL reaches it
-/// again, and (in a cluster) that the node announces the same port again.
+/// again, and (in a cluster) that the node announces the same port again and
+/// a keyed `SET`/`GET` works (`start_again` has checked the node still owns
+/// every slot).
 async fn a_handle_survives_a_restart(redis: &TestRedis) {
     let handle = support::server::redis_connect(redis).await;
     let url_before = redis.url.clone();
@@ -309,6 +311,20 @@ async fn a_handle_survives_a_restart(redis: &TestRedis) {
             .await
             .expect("config get");
         assert_eq!(announced.get(1).map(String::as_str), Some(port));
+
+        let key = format!("{}restart-probe", support::redis::random_prefix());
+        let _: () = redis::cmd("SET")
+            .arg(&key)
+            .arg("after")
+            .query_async(&mut connection)
+            .await
+            .expect("a keyed SET through the old handle");
+        let value: String = redis::cmd("GET")
+            .arg(&key)
+            .query_async(&mut connection)
+            .await
+            .expect("a keyed GET through the old handle");
+        assert_eq!(value, "after");
     }
 }
 

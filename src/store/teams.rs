@@ -298,7 +298,7 @@ pub async fn create(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::team(&team_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::team(&team_id)]).await?;
     tx.commit().await?;
     Ok(TeamRecord {
         name: new.name.to_string(),
@@ -522,7 +522,7 @@ pub async fn set_member(
     )
     .await?;
     invalidate(
-        &mut tx,
+        &mut *tx,
         &[Invalidation::team(&locked.id), Invalidation::user(&user_id)],
     )
     .await?;
@@ -596,7 +596,7 @@ pub async fn remove_member(
     )
     .await?;
     invalidate(
-        &mut tx,
+        &mut *tx,
         &[Invalidation::team(&locked.id), Invalidation::user(&user_id)],
     )
     .await?;
@@ -729,7 +729,7 @@ pub async fn set_display_name(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::team(&team_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::team(&team_id)]).await?;
     tx.commit().await?;
     Ok(())
 }
@@ -816,7 +816,7 @@ pub async fn set_store(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::team(&team_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::team(&team_id)]).await?;
     tx.commit().await?;
     Ok(true)
 }
@@ -927,7 +927,7 @@ pub async fn delete(
         .bind(&locked.id)
         .execute(&mut *tx)
         .await?;
-    invalidate(&mut tx, &[Invalidation::team(&locked.id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::team(&locked.id)]).await?;
     tx.commit().await?;
     Ok(())
 }
@@ -1040,7 +1040,7 @@ pub async fn suspend(
     )
     .await?;
     let invalidations = suspension_invalidations(&locked.id);
-    invalidate(&mut tx, &invalidations).await?;
+    invalidate(&mut *tx, &invalidations).await?;
     tx.commit().await?;
     find(pool, name).await
 }
@@ -1100,7 +1100,7 @@ pub async fn unsuspend(
         )
         .await?;
         let invalidations = suspension_invalidations(&locked.id);
-        invalidate(&mut tx, &invalidations).await?;
+        invalidate(&mut *tx, &invalidations).await?;
     }
     tx.commit().await?;
     find(pool, name).await

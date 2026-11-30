@@ -306,3 +306,123 @@ async fn a_revoked_grant_stops_its_tokens_at_the_next_poll() {
     assert!(server.client(&tokens.access(), None).await.is_err());
     assert_eq!(client.refresh(&tokens.refresh()).await.status, 400);
 }
+
+/// A user's edit of their grant's catalogs (issue #267) reaches the tokens
+/// the grant already holds: the same access token, on its next request,
+/// sees the narrower reach, with no new sign-in. A widening of a grant from
+/// an admin's code is refused and changes nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_edit_of_a_grants_catalogs_reaches_its_live_token_on_the_next_request() {
+    use okf_mcp::store::audit::AuditActor;
+    use okf_mcp::store::oauth::grant_edit::set_own_catalogs;
+    use std::collections::BTreeMap;
+
+    let server = server().await;
+    let (_client, tokens) = signed_in(&server, Access::Write, &["main", "other"]).await;
+    let access = tokens.access();
+    let grant_id = grant_of(&server, &access).await;
+    let owner: String = sqlx::query_scalar("SELECT user_id FROM api_keys WHERE id = $1")
+        .bind(&grant_id)
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("the grant's owner");
+    assert_eq!(catalogs_of(&server, &access).await, ["main", "other"]);
+    let edit = |wanted: &[(&str, Access)]| {
+        let wanted: BTreeMap<String, Access> = wanted
+            .iter()
+            .map(|(catalog, level)| (catalog.to_string(), *level))
+            .collect();
+        let (pool, owner, grant_id) = (&server.db.pool, &owner, &grant_id);
+        async move {
+            set_own_catalogs(
+                pool,
+                grant_id,
+                owner,
+                &wanted,
+                &AuditActor::cli(),
+                Utc::now(),
+            )
+            .await
+        }
+    };
+
+    let narrowed =
+        crate::support::server::applied(&server.app, edit(&[("main", Access::Read)])).await;
+    assert!(narrowed.expect("narrow the grant"));
+    assert_eq!(
+        catalogs_of(&server, &access).await,
+        ["main"],
+        "the same token sees the edit on its next request"
+    );
+
+    // Adding the catalog back is a widening of an admin-minted grant.
+    let widened = crate::support::server::applied(
+        &server.app,
+        edit(&[("main", Access::Read), ("other", Access::Read)]),
+    )
+    .await;
+    assert!(
+        matches!(widened, Err(okf_mcp::error::OkfError::Refused { .. })),
+        "{widened:?}"
+    );
+    assert_eq!(catalogs_of(&server, &access).await, ["main"]);
+}
+
+/// A publish through a self-issued OAuth grant records the grant owner's
+/// user on the revision (issue #1055; the bug #986 fixed was every Claude Code
+/// edit going out unattributed).
+///
+/// The test server runs no housekeeping, so the `user_id` read right after
+/// the publish was written by the publish itself, not by the
+/// `backfill_revision_users` job (issue #1054).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_publish_through_an_oauth_grant_records_the_grants_user() {
+    let server = server().await;
+    let (_client, tokens) = signed_in(&server, Access::Write, &["main"]).await;
+    let mcp = server
+        .client(&tokens.access(), None)
+        .await
+        .expect("the grant's token connects");
+    let owner_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+        .bind(support::server::OWNER)
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("the grant's user exists");
+
+    let handle = support::server::open_changeset(&mcp, Some("main")).await;
+    structured(
+        &call(
+            &mcp,
+            "edit_document",
+            serde_json::json!({"catalog": "main", "changeset": handle, "path": "/index.md",
+                   "old_str": "# Main\n", "new_str": "# Main\n\nEdited by a grant.\n"}),
+        )
+        .await,
+    );
+    let published = call(
+        &mcp,
+        "publish",
+        serde_json::json!({"catalog": "main", "changeset": handle, "message": "by grant"}),
+    )
+    .await;
+    assert_eq!(structured(&published)["published"], true, "{published:?}");
+    let shown = call(
+        &mcp,
+        "history",
+        serde_json::json!({"catalog": "main", "path": "/index.md"}),
+    )
+    .await;
+
+    let stored: Option<String> = sqlx::query_scalar(
+        "SELECT user_id FROM catalog.revisions WHERE path = 'index.md' AND message = 'by grant'",
+    )
+    .fetch_one(&server.db.store())
+    .await
+    .expect("the published revision exists");
+    assert_eq!(stored.as_deref(), Some(owner_id.as_str()));
+    let newest = &structured(&shown)["revisions"][0];
+    assert_eq!(newest["message"], "by grant", "{newest}");
+    assert_eq!(newest["actor"], "example-actor", "{newest}");
+    assert_eq!(newest["user"], support::server::OWNER, "{newest}");
+    assert!(newest["user_label"].is_string(), "{newest}");
+}

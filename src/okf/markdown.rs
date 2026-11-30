@@ -260,21 +260,74 @@ pub fn find_links(text: &str) -> Vec<LinkMatch> {
     links_in_masked(text, &CodeRanges::of(text).mask(text))
 }
 
-/// Every line of `text` (split on `\n`) with its links, found as
-/// [`find_links`] finds them but with the code ranges taken from the whole
+/// One line of a document, as [`doc_lines`] yields it.
+pub(crate) struct DocLine<'a> {
+    /// The line, without its `\n`.
+    pub(crate) text: &'a str,
+    /// Its links, found as [`find_links`] finds them but with the code
+    /// ranges of the whole document; ranges are relative to the line.
+    pub(crate) links: Vec<LinkMatch>,
+    /// Does the line start inside a fenced or indented code block?
+    pub(crate) in_code_block: bool,
+}
+
+/// Every line of `text` (split on `\n`) with its links and whether it
+/// starts inside a code block, with the code ranges taken from the whole
 /// text, so a fenced block or a code span that runs over several lines
-/// hides the links on every line it covers. Link ranges are relative to
-/// their line.
+/// hides the links on every line it covers. An unclosed fence runs to the
+/// end of the text, as in CommonMark.
+///
+/// `okf.py` has no such notion (it reads every `* ` line as a bullet and
+/// every link as a link). Since the 2026-11-06 cutover the server is the
+/// source of truth and `okf.py` is frozen, so the Rust side may, and here
+/// does, diverge from it (issue #1196).
 #[tracing::instrument(level = "debug", skip_all)]
-pub(crate) fn link_lines(text: &str) -> impl Iterator<Item = (&str, Vec<LinkMatch>)> {
-    let masked = CodeRanges::of(text).mask(text).into_owned();
-    let mut masked_start = 0;
+pub(crate) fn doc_lines(text: &str) -> impl Iterator<Item = DocLine<'_>> {
+    let ranges = CodeRanges::of(text);
+    let masked = ranges.mask(text).into_owned();
+    // Code blocks come in document order and never overlap, so one forward
+    // cursor answers "does this line start inside one" for every line.
+    let blocks: Vec<std::ops::Range<usize>> = ranges
+        .0
+        .into_iter()
+        .filter(|code| code.block)
+        .map(|code| code.range)
+        .collect();
+    let mut next_block = 0;
+    let mut line_start = 0;
     text.split('\n').map(move |line| {
+        while blocks
+            .get(next_block)
+            .is_some_and(|block| block.end <= line_start)
+        {
+            next_block += 1;
+        }
+        // An indented block's range starts after its indent, so compare with
+        // the line's end rather than its start.
+        let in_code_block = blocks
+            .get(next_block)
+            .is_some_and(|block| block.start <= line_start + line.len());
         // Masking keeps every `\n`, so the lines line up byte for byte.
-        let masked_line = &masked[masked_start..masked_start + line.len()];
-        masked_start += line.len() + 1;
-        (line, links_in_masked(line, masked_line))
+        let masked_line = &masked[line_start..line_start + line.len()];
+        line_start += line.len() + 1;
+        DocLine {
+            text: line,
+            links: links_in_masked(line, masked_line),
+            in_code_block,
+        }
     })
+}
+
+/// Every line of `text` with its links, as [`doc_lines`] finds them.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "one-line delegation to an instrumented function"
+    )
+)]
+pub(crate) fn link_lines(text: &str) -> impl Iterator<Item = (&str, Vec<LinkMatch>)> {
+    doc_lines(text).map(|line| (line.text, line.links))
 }
 
 /// The links of `text`, found on `masked`: `text` with its code masked

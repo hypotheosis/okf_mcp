@@ -329,6 +329,17 @@ Admin only. A code is a one-time credential bound to a grant template.
   code once, with a copy button), list and revoke. The key list marks OAuth
   grants and shows their client.
 
+A grant's reach is editable by id (issue #267). An admin adds or removes one
+catalog at a time through `PUT` and `DELETE /api/v1/keys/{id}/catalogs/{catalog}`,
+which already took the grant row `FOR UPDATE` in the order every credential
+change uses (user rows, the grant row, the catalogs, the generation bump). The
+user edits their own grants through `PUT /api/v1/me/grants/{id}/catalogs`
+(console session only): a grant from consent within the ceiling read in the
+same transaction, a grant from an admin's code narrow only (409 for a
+widening). The edit reaches the grant's live tokens through the generation
+bump and cache invalidation, and records `key.catalogs_changed`. See
+`docs/operations.md`, "Editing a grant's catalogs".
+
 Codes are generated like keys (`keys::generate_with(prefix)`, Plan decision
 3), so the generator and hashing are shared. Enabling maintenance reporting
 on a grant is a 409 from the API, not a 500 from the database check.

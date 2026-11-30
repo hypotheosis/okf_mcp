@@ -383,6 +383,68 @@ async fn recent_changes_pages_by_cursor_within_the_caps_and_refuses_a_bad_since(
     );
 }
 
+/// `recent_changes` answers 50 revisions when `limit` is left out and never
+/// more than 200 whatever `limit` asks for, with a cursor to the rest (the
+/// other cap test has too few rows to reach either number).
+#[tokio::test(flavor = "multi_thread")]
+async fn recent_changes_answers_50_by_default_and_never_more_than_200() {
+    let test = pg().await;
+    let ann = user(&test, "ann").await;
+    let ctx = writer_of(&test, "ann-key", "ann", &ann).await;
+    // The revisions the fixture catalog starts with (its import and starter
+    // files), under the 200 cap.
+    let existing = recent_changes(&ctx, recent_of(None))
+        .await
+        .unwrap()
+        .changes
+        .len();
+    // One changeset, so one publish writes all 205 revisions.
+    let handle = open(&ctx).await;
+    for number in 0..205 {
+        let path = format!("n{number:03}.md");
+        pending_entry(
+            &test,
+            &handle,
+            &PendingEdit {
+                path: &path,
+                text: Some(NOTE),
+                at: Utc::now(),
+            },
+        )
+        .await;
+    }
+    publish(
+        &ctx,
+        PublishParams {
+            message: "add many".to_string(),
+            changeset: handle,
+        },
+    )
+    .await
+    .expect("publish");
+
+    let by_default = recent_changes(&ctx, recent_of(None)).await.unwrap();
+    let asked_for_more = RecentParams {
+        limit: Some(1_000),
+        ..recent_of(None)
+    };
+    let capped = recent_changes(&ctx, asked_for_more).await.unwrap();
+    let rest = RecentParams {
+        limit: Some(200),
+        after: capped.next_after.clone(),
+        ..recent_of(None)
+    };
+    let rest = recent_changes(&ctx, rest).await.unwrap();
+
+    assert_eq!(by_default.changes.len(), 50);
+    assert!(by_default.next_after.is_some());
+    assert_eq!(capped.changes.len(), 200);
+    assert!(capped.next_after.is_some());
+    // 205 new revisions beside the existing ones, 200 of them already seen.
+    assert_eq!(rest.changes.len(), existing + 205 - 200);
+    assert_eq!(rest.next_after, None);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn open_changesets_show_the_person_who_opened_them() {
     let test = pg().await;

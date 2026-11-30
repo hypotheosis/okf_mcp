@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgExecutor};
+use sqlx::PgExecutor;
 
 use crate::cache::catalogs::weight;
 use crate::cache::{Bounded, CacheName, Limit};
@@ -571,12 +571,16 @@ impl Overlays {
     /// # Errors
     /// [`OkfError::Database`] reading the entries; as [`build_overlay`].
     #[tracing::instrument(level = "debug", skip_all)]
-    pub async fn get_in(
+    pub async fn get_in<C>(
         &self,
-        conn: &mut PgConnection,
+        conn: &mut C,
         state: &CatalogState,
         changeset: &ChangesetRow,
-    ) -> Result<Arc<Overlay>, OkfError> {
+    ) -> Result<Arc<Overlay>, OkfError>
+    where
+        C: Send,
+        for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+    {
         self.lookup_or_build(conn, state, changeset).await
     }
 
@@ -691,6 +695,27 @@ impl View {
         match self {
             View::Published(_) => None,
             View::Pending(overlay) => overlay.replay_state(path),
+        }
+    }
+
+    /// The `replayed` and `replay_error` marks a read tool puts beside the
+    /// file at `path` (issue #1124; `read_document` since #792): the one
+    /// definition every read shares.
+    ///
+    /// # Arguments
+    /// * `path` - the catalog-relative path of the file read.
+    ///
+    /// # Returns
+    /// `(true, None)` when the view shows the entry redone on the published
+    /// text; `(false, Some(reason))` when publish cannot replay it and the
+    /// view shows its stored text; `(false, None)` otherwise, including for
+    /// a published view.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn replay_marks(&self, path: &str) -> (bool, Option<String>) {
+        match self.replay_state(path) {
+            Some(ReplayState::Replayed) => (true, None),
+            Some(ReplayState::Failed(reason)) => (false, Some(reason.clone())),
+            None => (false, None),
         }
     }
 
@@ -1218,7 +1243,7 @@ mod tests {
         // waiting on the read's build lock would run the read into.
         let written = tokio::time::timeout(
             Duration::from_secs(10),
-            test.app.overlays().get_in(&mut tx, &state, &row),
+            test.app.overlays().get_in(&mut *tx, &state, &row),
         )
         .await;
         drop(tx);

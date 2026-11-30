@@ -456,6 +456,11 @@ impl CatalogCache {
     /// What `read` returns, with a transport failure or a stall as
     /// `StoreUnavailable`.
     ///
+    /// The classification stays although the statements classify
+    /// themselves ([`crate::stores::StoreTx`], issue #1200): `read` also
+    /// opens the store (`Stores::get`), whose schema migration runs on a raw
+    /// pool connection and reports a lost store as [`OkfError::Database`].
+    ///
     /// # Errors
     /// As `read`; [`OkfError::StoreUnavailable`] on a stall.
     #[tracing::instrument(level = "debug", skip_all)]

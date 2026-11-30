@@ -170,7 +170,7 @@ pub async fn find(pool: &PgPool, client_id: &str) -> Result<Option<ClientRecord>
 ///
 /// # Arguments
 /// * `pool` - the database.
-/// * `created_before` - the cut-off (the poll loop passes a day ago).
+/// * `created_before` - the cut-off (housekeeping's `prune_oauth` passes 24 hours ago).
 ///
 /// # Returns
 /// How many were deleted.

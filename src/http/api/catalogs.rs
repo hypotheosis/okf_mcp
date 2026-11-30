@@ -1073,13 +1073,14 @@ mod tests {
     use tokio_util::sync::CancellationToken;
     use tower::ServiceExt;
 
+    use crate::config::Config;
     use crate::db::TEST_TEAM;
     use crate::http::api::testing::{
         app, assert_matrix, assert_matrix_with, every_catalog_admin, keys, send, Browser, Payload,
         Row,
     };
     use crate::http::archives::tarball_of;
-    use crate::mcp::testing::{open, pending_entry, writer, PendingEdit, TestApp};
+    use crate::mcp::testing::{app_with, open, pending_entry, writer, PendingEdit, TestApp};
     use crate::store::audit::AuditActor;
     use crate::store::users::AdminChange;
 
@@ -1590,6 +1591,57 @@ mod tests {
         );
     }
 
+    /// Issue #1072: a listing page that mixes healthy catalogs, one that does
+    /// not build and two whose loads fail with errors that are not a lost
+    /// store. The one that does not build is left out, the others list in
+    /// order, and the request fails with the first error in page order
+    /// (`busy`, a 503), not the last (`torn`, a 500).
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_listing_with_an_unbuildable_catalog_and_failing_loads_fails_with_the_first_error() {
+        // Arrange: the page is `broken`, `busy`, `main`, `tail`, `torn` by name.
+        let test = crate::mcp::testing::mixed_page().await;
+        let root = every_catalog_admin(&test).await;
+
+        // Act
+        let (status, body) = send(&test, "GET", "/api/v1/catalogs", Some(&root), None).await;
+
+        // Assert
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{body}");
+        assert_eq!(body["error"], "Busy", "{body}");
+    }
+
+    /// Issue #1072: a page with a catalog that does not build lists the
+    /// others in page order and leaves that one out.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_listing_leaves_out_an_unbuildable_catalog_and_keeps_page_order() {
+        // Arrange
+        let test = app_with(
+            &[
+                ("main", &[("note.md", "# A\n")]),
+                ("broken", &[("note.md", "# B\n")]),
+                ("omega", &[("note.md", "# O\n")]),
+            ],
+            Config::default(),
+        )
+        .await;
+        test.make_unbuildable("broken").await;
+        test.app.apply_reconnect().await;
+        let root = every_catalog_admin(&test).await;
+
+        // Act
+        let (status, body) = send(&test, "GET", "/api/v1/catalogs", Some(&root), None).await;
+
+        // Assert
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let names: Vec<_> = body["catalogs"]
+            .as_array()
+            .expect("a list")
+            .iter()
+            .map(|catalog| catalog["name"].as_str().expect("a name"))
+            .collect();
+        assert_eq!(names, ["main", "omega"], "{body}");
+    }
+
     /// Issue #1030: `GET /stores` counts the catalogs each store holds.
     #[tokio::test(flavor = "multi_thread")]
     async fn the_stores_list_counts_each_stores_catalogs() {
@@ -1791,7 +1843,7 @@ mod tests {
             .expect("loaded at once");
         assert_eq!(served.current().files(), 2);
         assert!(served.current().snapshot().get("index.md").is_some());
-        // Polled at once: loaded, and listed for a key that reaches it.
+        // At once: loaded, and listed for a key that reaches it.
         assert!(test.app.catalog("scratch").await.unwrap().is_some());
         assert_eq!(names(&test, &root).await, ["main", "other", "scratch"]);
         assert_eq!(names(&test, &keys.read).await, ["main"]);
@@ -2468,7 +2520,7 @@ mod tests {
         assert_eq!(listed_off, StatusCode::OK);
         assert_eq!(
             listing_off["catalogs"][0]["maintenance"], "off",
-            "polled at once"
+            "visible at once"
         );
         assert_eq!(refused.status, StatusCode::FORBIDDEN);
         assert_eq!(refused.json()["error"], "Forbidden");

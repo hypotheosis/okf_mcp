@@ -244,7 +244,7 @@ async fn publish_locked(
     let (_publishing, account_tx, mut tx, locked, resolved) = locks?;
     let now = app.clock().now();
     // Again under the lock: a discard may have emptied it meanwhile.
-    let entries = changesets::entries(&mut *tx, locked.id).await?;
+    let entries = changesets::entries(&mut tx, locked.id).await?;
     if entries.is_empty() {
         return Ok(PublishReport::default());
     }
@@ -395,10 +395,11 @@ pub(crate) async fn lock_people(
 /// As [`CatalogState::refresh`]; [`OkfError::Busy`] if the snapshot still
 /// does not match (only a refresh failing silently could cause it).
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "publish.current_base"))]
-async fn current_base(
-    state: &CatalogState,
-    conn: &mut PgConnection,
-) -> Result<Arc<Loaded>, OkfError> {
+async fn current_base<C>(state: &CatalogState, conn: &mut C) -> Result<Arc<Loaded>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let generation: i64 = sqlx::query_scalar("SELECT generation FROM catalog_state WHERE id = $1")
         .bind(state.id())
         .fetch_one(&mut *conn)
@@ -427,11 +428,15 @@ async fn current_base(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "publish.current_rows", catalog_id = catalog_id))]
-async fn current_rows(
-    conn: &mut PgConnection,
+async fn current_rows<C>(
+    conn: &mut C,
     catalog_id: i64,
     paths: &[String],
-) -> Result<HashMap<String, CurrentRow>, OkfError> {
+) -> Result<HashMap<String, CurrentRow>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // `= ANY($2)` matches any element of the bound array: one query for all
     // changed paths, served by the primary key.
     let rows: Vec<(String, Vec<u8>, bool, i32, bool)> = sqlx::query_as(
@@ -733,13 +738,17 @@ fn links_into_deleted(
 /// [`OkfError::Database`]; a unique violation (two writers of one revision,
 /// which the lock rules out) as [`OkfError::Conflict`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "publish.write_all"))]
-async fn write_all(
-    conn: &mut PgConnection,
+async fn write_all<C>(
+    conn: &mut C,
     publication: &Publication<'_>,
     overlay: &Overlay,
     current: &HashMap<String, CurrentRow>,
     paths: &[String],
-) -> Result<Vec<PublishedRevision>, OkfError> {
+) -> Result<Vec<PublishedRevision>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let changeset = publication.changeset;
     let mut revisions = Vec::with_capacity(paths.len());
     for path in paths {

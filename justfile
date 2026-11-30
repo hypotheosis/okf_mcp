@@ -9,7 +9,9 @@ export SQLX_OFFLINE := "true"
 fmt:
     cargo fmt --all --check
 
+# The first line parses the console's and reader's JavaScript (scripts/check-js.sh, #1057).
 lint:
+    scripts/check-js.sh
     cargo clippy --all-targets -- -D warnings
     RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
 

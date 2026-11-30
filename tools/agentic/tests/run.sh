@@ -1332,20 +1332,22 @@ test_an_int_with_a_returning_handler_gives_130() {
 # sweep <region> <points> <call>: the signal sweep of lib.sh's "Signals"
 # invariant (#1193) over one helper, through tests/signal-sweep.sh: a first
 # run of <call> lists the statements of the functions in <points> that run,
-# then one run per statement sends TERM right before it. Each run must give
-# 143 with the caller's handler run and kept, leave no temp file, and run no
-# wrapped command (an external one, or echo; as a statement or from one) after
-# the statement the signal landed before, except the undoing
+# then one run per statement sends $sweep_sig (TERM or INT, #1219) right
+# before it. Each run must give 143 (TERM) or 130 (INT) with the caller's
+# handlers run and kept, leave no temp file, and run no wrapped command (an
+# external one, echo, or a printf that writes) and no statement with a bare
+# redirect after the statement the signal landed before, except the undoing
 # (agentic_stop_group, agentic_cap_finish).
 # A statement a run does not reach (the timing changed the path) is skipped.
 # What ran after a signal is added to sweep_bad, so one run lists every gap.
 sweep() {
-    local point log hit=0 bad
+    local point log hit=0 bad want_rc=143
+    [ "$sweep_sig" = INT ] && want_rc=130
     mkdir -p "$fx/bin" "$fx/tmp"
     sweep_run() {
         PATH="$fx/bin:$PATH" TMPDIR="$fx/tmp" AGENTIC_TICKS_PER_SEC=10 \
             bash "$tools/tests/signal-sweep.sh" \
-            "$tools" "$1" "$region" "$points" "$call" "${2:-}" 2>&1
+            "$tools" "$1" "$region" "$points" "$call" "${2:-}" "$sweep_sig" 2>&1
     }
     local region=$1 points=$2 call=$3
     out=$(sweep_run "$fx/points")
@@ -1356,24 +1358,26 @@ sweep() {
         out=$(sweep_run "$log" "$point")
         grep -q '^INJECT' "$log" || continue
         hit=$((hit + 1))
-        want_out "handled"; want_out "rc=143"; want_out "trap -- 'printf \"handled\\n\"' SIGTERM"
-        [ -z "$(ls -A "$fx/tmp")" ] || die "TERM before $point left $(ls -A "$fx/tmp")"
+        want_out "handled"; want_out "rc=$want_rc"
+        want_out "trap -- 'builtin printf \"handled\\n\"' SIGINT"
+        want_out "trap -- 'builtin printf \"handled\\n\"' SIGTERM"
+        [ -z "$(ls -A "$fx/tmp")" ] || die "$sweep_sig before $point left $(ls -A "$fx/tmp")"
         bad=$(awk '/^INJECT/ { n = $2; next }
-            n != "" && $1 > n && $2 ~ /^(cat|sed|tail|mktemp|rm|date|setsid|sleep|echo)$/ \
+            n != "" && $1 > n && $2 ~ /^(cat|sed|tail|mktemp|rm|date|setsid|sleep|echo|printf|redirect)$/ \
                 && $3 != "agentic_stop_group" && $3 != "agentic_cap_finish"' "$log")
-        [ -z "$bad" ] || sweep_bad+="TERM before $point ($(grep '^INJECT' "$log")) let these run:
+        [ -z "$bad" ] || sweep_bad+="$sweep_sig before $point ($(grep '^INJECT' "$log")) let these run:
 $bad
 "
     done
     [ "$hit" -gt 0 ] || die "the sweep of $region reached no statement"
 }
 
-test_a_term_before_any_statement_lets_only_that_statement_run() {
-    # #1193 (review round 4): the invariant statement by statement, for each
-    # helper on each path that writes: a leftover and a failure, a timeout, the
-    # budget's clock, and remove-worktree.sh's clean, failed and not.
+# sweep_captures: sweep over the captured calls on each path that writes: a
+# leftover and a failure, a timeout, the budget's clock, and bounded_capture's
+# -q and -i. (The sweeps are split in two functions, and each of those runs
+# once per signal as its own test, so run.sh's jobs share the time, #1216.)
+sweep_captures() {
     local left='bash -c "(trap \"\" TERM; exec sleep 5) & exit 3"'
-    local bounded="agentic_run_bounded agentic_run_bounded_steps agentic_bounded_warn" clean
     local capture="agentic_cap_live agentic_cap_mktemp agentic_cap_say agentic_capture_supervise"
     sweep_bad=""
     new_fixtures
@@ -1387,6 +1391,22 @@ test_a_term_before_any_statement_lets_only_that_statement_run() {
     sweep bounded_capture_steps bounded_capture_steps \
         "AGENTIC_CALL_TIMEOUT=1 bounded_capture result sleep 5"
     new_fixtures
+    sweep bounded_capture_steps bounded_capture_steps "bounded_capture -q result $left"
+    new_fixtures
+    : >"$fx/stdin"
+    sweep bounded_capture_steps bounded_capture_steps \
+        "bounded_capture -i $fx/stdin result cat"
+    out=""
+    [ -z "$sweep_bad" ] || die "$sweep_bad"
+}
+
+# sweep_bounded_and_clean: the rest: the bounded call and run, remove-worktree.sh's
+# clean (failed and not), and a failing mktemp.
+sweep_bounded_and_clean() {
+    local left='bash -c "(trap \"\" TERM; exec sleep 5) & exit 3"'
+    local bounded="agentic_run_bounded agentic_run_bounded_steps agentic_bounded_warn" clean
+    sweep_bad=""
+    new_fixtures
     sweep agentic_bounded_call_steps agentic_bounded_call_steps \
         "agentic_deadline=\$((\$(date +%s) + 100)); agentic_bounded_call $left"
     new_fixtures
@@ -1399,8 +1419,63 @@ test_a_term_before_any_statement_lets_only_that_statement_run() {
         sweep clean_build_output_steps "clean_build_output_steps $bounded" \
             "wt=$fx; clean_build_output"
     done
+    # mktemp fails: the paths that report it and return.
+    new_fixtures
+    mkdir -p "$fx/bin"
+    printf '%s\n' '#!/usr/bin/env bash' 'exit 1' >"$fx/bin/mktemp"
+    chmod +x "$fx/bin/mktemp"
+    sweep agentic_run_captured_steps agentic_run_captured_steps "agentic_run_captured 5 true"
+    sweep bounded_capture_steps bounded_capture_steps "bounded_capture result true"
+    sweep clean_build_output_steps clean_build_output_steps "wt=$fx; clean_build_output"
     out=""
     [ -z "$sweep_bad" ] || die "$sweep_bad"
+}
+
+test_a_term_before_any_statement_lets_only_that_statement_run() {
+    # #1193 (review round 4): the invariant statement by statement.
+    sweep_sig=TERM
+    sweep_captures
+}
+
+test_a_term_before_any_statement_lets_only_that_statement_run_bounded_and_clean() {
+    sweep_sig=TERM
+    sweep_bounded_and_clean
+}
+
+test_an_int_before_any_statement_lets_only_that_statement_run() {
+    # #1219: the same with INT, which a Ctrl-C sends to the whole group.
+    sweep_sig=INT
+    sweep_captures
+}
+
+test_an_int_before_any_statement_lets_only_that_statement_run_bounded_and_clean() {
+    sweep_sig=INT
+    sweep_bounded_and_clean
+}
+
+test_a_group_wide_signal_does_not_leak_the_file_mktemp_just_made() {
+    # #1219: Ctrl-C signals the whole process group, the `$(mktemp ...)` subshell
+    # included. A mktemp that creates the file and then gets the signal before it
+    # prints the name used to leave an unregistered file. The stub does just that,
+    # in a session of its own (so `kill 0` stays inside it): a caller whose
+    # handler returns must get 130 or 143, with no file left and the handler run.
+    local sig status
+    for sig in INT TERM; do
+        new_fixtures; mkdir -p "$fx/tmp" "$fx/bin"
+        # shellcheck disable=SC2016 # the stub's source, written as it is
+        printf '%s\n' '#!/usr/bin/env bash' 'f=$(command -p mktemp "$@")' \
+            "kill -$sig 0" 'echo "$f"' >"$fx/bin/mktemp"
+        chmod +x "$fx/bin/mktemp"
+        status=130
+        [ "$sig" = TERM ] && status=143
+        rc=0
+        # shellcheck disable=SC2016 # $1 is for the inner bash
+        out=$(PATH="$fx/bin:$PATH" TMPDIR="$fx/tmp" setsid --wait bash -c 'set -u
+            source "$1/lib.sh"; trap "echo handled" INT TERM
+            agentic_run_captured 5 true; echo "rc=$?"' _ "$tools" 2>&1) || rc=$?
+        want_out "handled"; want_out "rc=$status"
+        [ -z "$(ls -A "$fx/tmp")" ] || die "$sig left a temp file: $(ls -A "$fx/tmp")"
+    done
 }
 
 test_run_bounded_aborts_when_the_callers_term_handler_returns() {
@@ -1918,6 +1993,65 @@ test_gate_dylint_timeout_returns_124() {
     want_rc 124; want_out "Treat this as a HANG"
 }
 
+# scripts/check-js.sh (#1057): the JavaScript syntax step of `just lint`.
+check_js() { out=$("$tools/../../scripts/check-js.sh" "$@" 2>&1); rc=$?; }
+
+test_check_js_passes_modules_in_subdirectories() {
+    new_fixtures; mkdir -p "$fx/js/pages"
+    printf "import { a } from './a.js';\nexport const b = \"fine\";\n">"$fx/js/pages/ok.js"
+    check_js "$fx/js"
+    want_rc 0
+    want_out "1 files parse"
+}
+
+test_check_js_names_the_file_with_a_broken_string() {
+    new_fixtures; mkdir -p "$fx/js/core" "$fx/js/pages"
+    printf "export const ok = 1;\n" >"$fx/js/core/ok.js"
+    printf "export const bad = 'it's';\n" >"$fx/js/pages/bad.js"
+    check_js "$fx/js"
+    want_rc 1
+    want_out "syntax error in $fx/js/pages/bad.js"
+    want_out "SyntaxError"
+    want_no_out "ok.js"
+}
+
+test_check_js_fails_when_node_is_missing() {
+    new_fixtures; mkdir -p "$fx/js" "$fx/nonode"
+    printf "export const ok = 1;\n" >"$fx/js/ok.js"
+    local tool
+    for tool in bash dirname find sort sed head; do ln -s "$(command -v "$tool")" "$fx/nonode/$tool"; done
+    out=$(PATH="$fx/nonode" "$(command -v bash)" "$tools/../../scripts/check-js.sh" "$fx/js" 2>&1); rc=$?
+    want_rc 1
+    want_out "node is not installed"
+}
+
+test_check_js_fails_on_a_tree_with_no_js() {
+    new_fixtures; mkdir -p "$fx/js"
+    check_js "$fx/js"
+    want_rc 1
+    want_out "no .js files"
+}
+
+test_check_js_fails_when_a_directory_cannot_be_listed() {
+    new_fixtures; mkdir -p "$fx/js"
+    printf "export const ok = 1;\n" >"$fx/js/ok.js"
+    check_js "$fx/js" "$fx/missing"
+    want_rc 1
+    want_out "could not list every .js file"
+    want_no_out "files parse"
+}
+
+test_check_js_tries_every_file_when_several_are_broken() {
+    new_fixtures; mkdir -p "$fx/js/core" "$fx/js/pages"
+    printf "export const bad = 'it's';\n" >"$fx/js/core/one.js"
+    printf "export const ok = 1;\n" >"$fx/js/core/ok.js"
+    printf "const bad = (;\n" >"$fx/js/pages/two.js"
+    check_js "$fx/js"
+    want_rc 1
+    want_out "syntax error in $fx/js/core/one.js"
+    want_out "syntax error in $fx/js/pages/two.js"
+}
+
 test_gate_worker_runs_the_just_recipe() {
     new_fixtures; fake_just 'printf "%s\n" "$*" >"$GH_FIXTURES/just_args"; exit 0'
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" worker 2>&1)
@@ -1933,6 +2067,165 @@ test_gate_worker_timeout_returns_124() {
         "$tools/gate.sh" worker 2>&1)
     rc=$?
     want_rc 124; want_out "Treat this as a HANG"
+}
+
+# --- gate.sh test runs the release suite when the change touches its files (#1135) ---
+
+# fake_just_logging <test-release body>: a `just` that logs its recipe to
+# $fx/recipes and runs <test-release body> for test-release (the recipe the
+# release suite runs; the real one is never started).
+fake_just_logging() {
+    fake_just 'printf "%s\n" "$1" >>"$GH_FIXTURES/recipes"
+if [ "$1" = test-release ]; then '"$1"'; fi; exit 0'
+}
+
+# touch_in_repo <path>: commits a change to <path> on top of origin/main.
+touch_in_repo() {
+    mkdir -p "$(dirname "$repo/$1")"
+    echo change >>"$repo/$1"
+    git -C "$repo" add "$1"
+    git_quiet -C "$repo" commit -q -m "touch $1"
+}
+
+test_gate_test_runs_the_release_suite_when_the_justfile_is_touched() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo justfile
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "gate.sh: running the release suite before test: the change touches justfile"
+    want_out "gate.sh: the release suite passed"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
+test_gate_test_runs_the_release_suite_when_cargo_toml_is_touched() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo Cargo.toml
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "the change touches Cargo.toml"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
+# The pathspecs are relative to the repository root, not the caller's directory.
+test_gate_test_finds_a_root_justfile_change_from_a_subdirectory() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo justfile
+    mkdir -p "$repo/scripts"
+    out=$(cd "$repo/scripts" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "the change touches justfile"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
+test_gate_test_runs_the_release_suite_for_a_new_untracked_release_script() {
+    new_fixtures; fake_just_logging 'exit 0'
+    mkdir -p "$repo/scripts"; : >"$repo/scripts/release-extra.sh"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "the change touches scripts/release-extra.sh"
+    want_out "gate.sh: the release suite passed"
+}
+
+test_gate_test_skips_the_release_suite_when_nothing_it_reads_changed() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo src/lib.rs
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "gate.sh: skipping the release suite: no justfile, Cargo.toml, release or operations guide change"
+    [ "$(cat "$fx/recipes")" = test ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test"
+}
+
+test_gate_test_fails_when_the_release_suite_fails() {
+    new_fixtures; fake_just_logging 'exit 7'
+    touch_in_repo scripts/release.py
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 7
+    want_out "gate.sh: the release suite failed (exit 7), so test did not run"
+    [ "$(cat "$fx/recipes")" = test-release ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test-release"
+}
+
+test_gate_test_stops_a_release_suite_that_hangs_with_exit_124() {
+    new_fixtures; fake_just_logging 'exec sleep 30'
+    touch_in_repo justfile
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_TIMEOUT_RELEASE=1s "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 124
+    want_out "the release suite failed (exit 124), so test did not run"
+    [ "$(cat "$fx/recipes")" = test-release ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test-release"
+}
+
+# A git call that stalls must not hang gate.sh before its bounded steps: the
+# call is stopped at AGENTIC_CALL_TIMEOUT and the suite runs (fail closed).
+# stall_git <word>: a `git` first on PATH that sleeps when that word is an argument
+# and runs the real git otherwise.
+stall_git() {
+    real_git=$(command -v git)
+    mkdir -p "$fx/bin"
+    printf '#!/usr/bin/env bash\nfor arg in "$@"; do\n    [ "$arg" != %s ] || exec sleep 30\ndone\nexec %s "$@"\n' \
+        "$1" "$real_git" >"$fx/bin/git"
+    chmod +x "$fx/bin/git"
+}
+
+# stalled_git_runs_the_suite <subcommand> <what>: with that git subcommand
+# stalled, gate.sh test stops it at AGENTIC_CALL_TIMEOUT, says so and runs the
+# suite, well inside the test's own bound.
+stalled_git_runs_the_suite() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo src/lib.rs
+    stall_git "$1"
+    start=$SECONDS
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 30 "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    [ $((SECONDS - start)) -lt 15 ] || die "the gate took $((SECONDS - start)) s with a stalled git"
+    want_out "git did not answer in time to $2, so running it to be safe"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
+test_gate_test_runs_the_release_suite_when_the_root_lookup_stalls() {
+    stalled_git_runs_the_suite --show-toplevel "find the repository root"
+}
+
+test_gate_test_runs_the_release_suite_when_the_merge_base_lookup_stalls() {
+    stalled_git_runs_the_suite merge-base "find the merge base"
+}
+
+test_gate_test_runs_the_release_suite_when_a_git_listing_stalls() {
+    stalled_git_runs_the_suite diff "list the changes"
+}
+
+test_gate_test_runs_the_release_suite_when_the_untracked_listing_stalls() {
+    stalled_git_runs_the_suite ls-files "list the changes"
+}
+
+test_gate_test_runs_the_release_suite_when_the_merge_base_is_missing() {
+    new_fixtures; fake_just_logging 'exit 0'
+    git -C "$repo" update-ref -d refs/remotes/origin/main
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "no merge base with origin/main, so running it to be safe"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+}
+
+test_gate_lint_never_runs_the_release_suite() {
+    new_fixtures; fake_just_logging 'exit 7'
+    touch_in_repo justfile
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" lint 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cat "$fx/recipes")" = lint ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only lint"
 }
 
 # The Dockerfile's own release build, with the rustc the Dockerfile pins (#1227).

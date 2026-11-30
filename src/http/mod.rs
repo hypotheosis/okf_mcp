@@ -1148,6 +1148,8 @@ pub async fn serve_with(
 }
 
 #[cfg(test)]
+mod open_routes_tests;
+#[cfg(test)]
 mod telemetry_tests;
 
 #[cfg(test)]

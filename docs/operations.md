@@ -54,8 +54,19 @@ changesets and the routes in detail.
   | `GET /catalogs/{name}/export` | `read` on the catalog | The catalog as a `.tar.gz` |
   | `POST /catalogs/{name}/import[?replace=true&only_machinery=true&expect_generation=N]` | `write` on the catalog | Imports an uploaded `.tar.gz` |
 
-  Keys are bearer tokens (`Authorization: Bearer <key>`). Only `/healthz` is
-  open, and it names no catalog, host or secret.
+  Keys are bearer tokens (`Authorization: Bearer <key>`). Of these four routes
+  only `/healthz` is open, and it names no catalog, host or secret. The server
+  has other routes that take no bearer key, by design: the console and reader
+  pages, sign-in, and the OAuth endpoints (a client has no key until the flow
+  gives it one); see "OAuth connectors", "Signing in and self-service" and
+  "Web console". `/api/v1` takes a key or a console session cookie. A test
+  (`src/http/open_routes_tests.rs`) lists the open routes, checks that each
+  still answers without a credential and that every `/api/v1` and keyed route
+  refuses one for each of nine methods (`GET`, `POST`, `PUT`, `PATCH`,
+  `DELETE`, `HEAD`, `OPTIONS`, `TRACE`, `CONNECT`), and fails when a route is registered in `src/http` or
+  `src/oauth` by a literal or `const` path that the list does not name (a
+  route registered elsewhere, or in a test module, is not seen). The
+  separate metrics listener is not part of this router.
 - **The command line** (`okf-mcp catalog`, `key`, `import`, `export`,
   `migrate`) talks to the database directly, not to the server. Each write
   sends a change message (Postgres `NOTIFY`) from its own transaction, so

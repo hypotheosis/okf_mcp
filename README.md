@@ -41,7 +41,8 @@ paged, and start-up no longer grows with the number of catalogs (measured
 with a million catalogs and a million users in
 `changelog/2026-11-19T14-34-24Z-m18-milestone.md`).
 
-Deployed (every route but `/healthz` needs a bearer key) from the image `ghcr.io/hypotheosis/okf-mcp`, with its database
+Deployed (the MCP and archive routes need a bearer key; the routes that are open by design, such as `/healthz`,
+the sign-in pages and the OAuth endpoints, and the `/api/v1` session cookie are listed under "Routes" below) from the image `ghcr.io/hypotheosis/okf-mcp`, with its database
 backed up continuously and a restore drill done.
 
 The library reads a catalog into an in-memory `Snapshot` and runs the analyses
@@ -383,6 +384,7 @@ only).
 | `POST /catalogs/{name}/import[?replace=true&only_machinery=true&expect_generation=N]` | `write` on the catalog | Imports the uploaded `.tar.gz` and answers with the import report |
 | `GET /` | none | Redirects (303) to the web console, `/ui/` |
 | `GET /ui/*` | none | The web console's static files ("Web console" below) |
+| `GET /read`, `GET /read/*` | none | The mobile reader's pages and static files ("Web console" below, `docs/reference/reader.md`) |
 | `/api/v1/*` | a key, or a console session (each endpoint checks its level) | The console's JSON API (`docs/operations.md`, "Web console") |
 | `GET /signin` | none | Console sign-in page; always served. Without `public_url` it offers only API-key sign-in (`docs/operations.md`, "Signing in and self-service") |
 | `POST /signin`, `GET/POST /signin/forgot`, `GET/POST /account/setup`, `GET/POST /account/reset`, `POST /auth/passkey/*`, `GET /auth/oidc/{provider}/*` | none (setup and reset take their link) | The rest of console sign-in; only with `public_url` set (`POST /signin` answers 404 without it). Sign-out is `DELETE /api/v1/session` |

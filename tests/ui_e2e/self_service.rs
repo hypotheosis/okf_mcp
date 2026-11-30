@@ -665,6 +665,193 @@ async fn a_member_renames_a_key_then_revokes_it() {
     assert!(key_named(&server, "laptop").await.is_none());
 }
 
+/// Issue #1271: a rename held in flight runs once. A double submit sends one
+/// request, and the drawer closed and opened again meanwhile draws its form
+/// disabled; it works again once the write settles.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_rename_runs_once_and_settles_in_a_reopened_drawer() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.hold_next("PATCH", &path);
+        assert!(
+            ui.click_twice("#my-key-rename-form button[type=submit]"),
+            "the Rename button was not disabled while its write ran"
+        );
+        assert_eq!(ui.held_matches(), 1, "a second rename was sent");
+        ui.click("#drawer-close");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form button[disabled]");
+        ui.wait_visible("#my-key-rename-form input[disabled]");
+        assert!(
+            ui.click_twice("#my-key-rename-form button[type=submit]"),
+            "the redrawn Rename is not disabled"
+        );
+        assert_eq!(ui.held_matches(), 1, "the redrawn Rename sent a second one");
+        ui.release_held();
+        ui.wait_text("#toasts", "Renamed laptop to desk");
+        ui.wait_visible("#my-key-rename-form button:not([disabled])");
+        ui.wait_visible("#my-key-rename-form input:not([disabled])");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "desk").await.is_some());
+    assert!(key_named(&server, "laptop").await.is_none());
+}
+
+/// Issue #1271: a revoke held in flight runs once, so no second request
+/// answers a spurious 404, and the drawer opened again stays disabled.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_revoke_runs_once_and_settles_in_a_reopened_drawer() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-revoke");
+        ui.hold_next("DELETE", &path);
+        ui.click("#my-key-revoke");
+        ui.click("#confirm-ok");
+        ui.wait_visible("#my-key-revoke[disabled]");
+        assert_eq!(ui.held_matches(), 1);
+        ui.click("#drawer-close");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-revoke[disabled]");
+        assert!(
+            ui.click_twice("#my-key-revoke"),
+            "the redrawn Revoke is not disabled"
+        );
+        assert_eq!(ui.held_matches(), 1, "a second revoke was sent");
+        ui.release_held();
+        ui.wait_text("#toasts", "Revoked laptop");
+        ui.wait_text_gone("#my-keys-table", "laptop");
+        let toasts = ui.text("#toasts").to_lowercase();
+        assert!(
+            !toasts.contains("404") && !toasts.contains("not found"),
+            "a second revoke toasted an error: {toasts}"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let key = key_named(&server, "laptop").await.expect("the key");
+    assert!(key.revoked_at.is_some());
+}
+
+/// Issue #1271: a refused rename or revoke keeps its reason in the drawer,
+/// under its own control, and the controls work again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_refused_rename_or_revoke_keeps_its_reason_in_the_drawer() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fail_next("PATCH", &path, 409, "rename refused by the test");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_text("#my-key-rename-error", "rename refused by the test");
+        ui.wait_visible("#my-key-rename-form button:not([disabled])");
+        // What was typed stays, to try again.
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelector('#my-key-rename-form input').value",
+                json!(null)
+            ),
+            json!("desk")
+        );
+        ui.fail_next("DELETE", &path, 409, "revoke refused by the test");
+        ui.click("#my-key-revoke");
+        ui.click("#confirm-ok");
+        ui.wait_text("#my-key-revoke-error", "revoke refused by the test");
+        ui.wait_visible("#my-key-revoke:not([disabled])");
+        assert!(!ui.present("#my-key-rename-error"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let key = key_named(&server, "laptop")
+        .await
+        .expect("the key is unchanged");
+    assert!(key.revoked_at.is_none());
+}
+
+/// Issue #1271: a rename succeeds and its list read answers late; a newer
+/// rename of the same key is refused. The older list answer, released after
+/// the refusal, must not redraw the drawer over the reason and the typed
+/// name, and the drawer shows the name the first rename left.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_renames_late_list_read_never_erases_a_newer_refusal() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.hold_answer("GET", "/api/v1/me/keys", || {
+            ui.click("#my-key-rename-form button[type=submit]");
+        });
+        ui.wait_text("#toasts", "Renamed laptop to desk");
+        // The newer rename is refused: its reason and name are drawn.
+        ui.fail_next("PATCH", &path, 409, "shelf refused by the test");
+        ui.fill("#my-key-rename-form input[name=name]", "shelf");
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_text("#my-key-rename-error", "shelf refused by the test");
+        ui.release_held();
+        // The older answer has drawn the table; the drawer keeps both.
+        ui.wait_text("[data-test=my-key-desk]", "desk");
+        ui.wait_text("#drawer-title", "desk");
+        ui.wait_text("#my-key-rename-error", "shelf refused by the test");
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelector('#my-key-rename-form input').value",
+                json!(null)
+            ),
+            json!("shelf"),
+            "the older rename's list read erased the typed name"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "desk").await.is_some());
+}
+
 /// Issue #385: a rename succeeds and its list read answers late; a newer
 /// rename of the same key settles and is drawn. The older rename's redraw,
 /// released now, must not draw its older name over the newer one.

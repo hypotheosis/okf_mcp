@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3339,
+  "next_claim_seq": 3340,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ea87835fbd69454cb606a758a95baefb44c159d2483a7337c777d9f252178978"
+    "mac": "7f976394937d057bb7b3363e6fea903e9184eab55628f608e80db556ee343e8e"
   },
-  "next_evidence_seq": 5683,
+  "next_evidence_seq": 5684,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "8d6c93ea22480dbc98631aae97b2b41b492697fbbec1c5edd0a4a9b2109001f4"
+    "mac": "394041fef0bed6a0a8600c0bfa26a4cef2df2c0a56febb02f5a93af1d19da38a"
   },
   "claims": [
     {
@@ -287058,7 +287058,9 @@
         "from-issue:1129"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by a claim that inventories the final PR diff including claims.json (review comment 4733979356): the old statement held only for the pre-ledger commit 7a43b70a.",
+        "retired_at": "2026-11-30T00:44:47.779043830Z"
       },
       "evidence": [
         {
@@ -287090,10 +287092,10 @@
         }
       ],
       "created_at": "2026-11-30T00:37:03.901355472Z",
-      "updated_at": "2026-11-30T00:38:01.061897447Z",
+      "updated_at": "2026-11-30T00:44:47.779043830Z",
       "seal": {
         "by": "server",
-        "mac": "0dd4acebb70052db679e574388c738c96363851931b3730b90503b7aef57c6f4"
+        "mac": "500a0aa404e71b5e61c35401e96982e2f2ce4a7bc3401245f5fa0d69d01bf92d"
       }
     },
     {
@@ -287148,6 +287150,63 @@
       "seal": {
         "by": "server",
         "mac": "193c3f1c3a85476dfc9b1d08158e0be2077d9a431eb05ad1de624a842f6713e3"
+      }
+    },
+    {
+      "id": "CLM-3339",
+      "statement": "The final PR diff (git diff --name-only origin/main...HEAD) changes exactly three files: the changelog entry changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md, tests/ui_e2e/help.rs and claims.json; nothing under src/ changes.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source": "PR body \"Changes\" section, corrected after review comment 4733979356",
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md",
+        "tests/ui_e2e/help.rs",
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5683",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main...HEAD (head 7f0fa13f)",
+          "summary": "Output was exactly 3 lines: changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md, claims.json, tests/ui_e2e/help.rs. 0 paths under src/. The ledger's own update from this review round is a further commit to claims.json, which is already in the list.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T00:44:51.401757228Z",
+          "seal": {
+            "by": "server",
+            "mac": "f58ded060372e467c3a5ac9123415fe3cc9182c7d6df976d50477325f7b90179"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The final diff names exactly three files, none under src/.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5683"
+          ],
+          "recorded_at": "2026-11-30T00:44:54.746041589Z",
+          "seal": {
+            "by": "server",
+            "mac": "e422804babf9b582b1736b81918c744584eb2f315036b7c45cffd86dc1b4c085"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:44:47.970168109Z",
+      "updated_at": "2026-11-30T00:44:54.746041589Z",
+      "seal": {
+        "by": "server",
+        "mac": "94f8e27c8798c954e4907dfce35b834d242715d25021dfd90ceb89bc1b20b020"
       }
     }
   ]

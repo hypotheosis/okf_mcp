@@ -2400,6 +2400,22 @@ async fn configuration_errors_stop_the_loop() {
     fake.results.insert("a".into(), VecDeque::from(vec![Err(RunnerError::Config)]));
     assert_eq!(run_loop(&settings(), &mut fake, cancel).await, Err(RunnerError::Config));
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_contract_failure_reported_in_the_summary_stops_the_loop() {
+    // `run_once` reports a malformed server response mid-turn as a summary
+    // whose reason is "contract", not as `Err(Contract)`.
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false), entry("b", false)],
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results.insert("a".into(), VecDeque::from(vec![Ok(summary("contract", true))]));
+    assert_eq!(run_loop(&settings(), &mut fake, cancel).await, Err(RunnerError::Config));
+    // The loop stopped at once rather than moving on to "b".
+    assert_eq!(*fake.turns.lock().unwrap(), ["a"]);
+}
 ```
 
 - [ ] **Step 2: Run to see them fail**
@@ -2429,6 +2445,10 @@ use super::{
     client::DirectoryEntry, config::LoopSettings, error::RunnerError, loop_state::JournalScan,
     types::RunSummary,
 };
+
+/// Turn reasons (`reason_code` of `Config` and `Contract`) that stop the
+/// loop, whether the turn returned them as `Err` or inside its summary.
+const FATAL_REASONS: [&str; 2] = ["config", "contract"];
 
 /// Tracing target of the loop's one line per turn and per lap. The CLI's
 /// fixed filter lets it through; its fields are catalog ids and fixed codes.
@@ -2495,8 +2515,10 @@ fn verdict(result: &Result<RunSummary, RunnerError>) -> Verdict {
 /// Run until `cancel` fires. Returns `Ok` on cancellation.
 ///
 /// # Errors
-/// `Config` or `Contract` from a turn or the catalog listing: the
-/// configuration or the server contract is wrong, so looping cannot help.
+/// `Config` when a turn ends with reason `config` or `contract` (as `Err` or
+/// inside its summary), or the catalog listing fails with `Config` or
+/// `Contract`: the configuration or the server contract is wrong, so looping
+/// cannot help.
 #[tracing::instrument(level = "debug", skip_all)]
 pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: CancellationToken) -> Result<(), RunnerError> {
     let min = Duration::from_secs(settings.idle_min_seconds);
@@ -2525,9 +2547,6 @@ pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: C
                 return Ok(());
             }
             let result = turns.turn(&catalog, cancel.child_token()).await;
-            if let Err(RunnerError::Config | RunnerError::Contract) = result {
-                return Err(RunnerError::Config);
-            }
             if let Err(RunnerError::Cancelled) = result {
                 return Ok(());
             }
@@ -2536,6 +2555,15 @@ pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: C
                 Err(error) => super::supervisor::reason_code(*error).to_owned(),
             };
             tracing::info!(target: LOOP_LOG_TARGET, %catalog, %reason, "turn");
+            // Judged by reason, not by `Err`: `run_once` hands most runtime
+            // failures back as `Ok(summary)` with `reason` set to the error's
+            // code, so a malformed server response mid-turn arrives as
+            // `Ok(RunSummary { reason: "contract", .. })`. Either way it is
+            // the configuration or the server contract, and looping over the
+            // other catalogs cannot help.
+            if FATAL_REASONS.contains(&reason.as_str()) {
+                return Err(RunnerError::Config);
+            }
             turns.set_cursor(&catalog)?;
             let verdict = verdict(&result);
             if verdict != Verdict::Failed {

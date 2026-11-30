@@ -229,6 +229,7 @@ most one inference is in flight regardless of what the provider allows.
 | An item fails (`invalid_proposal`, `truncated`, `provider_reply`, `provider_http`) | Item | Existing per-item failure handling; the turn continues |
 | A turn ends with an operational interruption (exit-code-4 summary) | Catalog | Log the fixed reason; next catalog |
 | `provider_busy`, or the MCP credential refused | Global | End the lap; apply the idle backoff |
+| A turn ends with reason `config` or `contract` (returned as an error or inside the summary) | Process | Stop the loop with a configuration error: the config or the server contract is wrong, so other catalogs cannot help |
 | `run_once` returns `Err` (journal persistence or integrity) | Catalog | Set the catalog aside for the rest of the process; log it once per lap; never touch its journal |
 
 ### Shutdown

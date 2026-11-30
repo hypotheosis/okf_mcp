@@ -982,9 +982,9 @@ async fn answer(
 }
 
 /// Issue #1111: `X-Trace-Id` on a successful MCP answer, a token answer, an
-/// authorize page and a console JSON route equals the exported request
-/// span's trace id; a reader page (marked `StaticFile`) and an unmatched
-/// route's 404 carry none.
+/// authorize page, a console JSON route and the reader's `shell.json` equals
+/// the exported request span's trace id; a reader page (marked
+/// `StaticFile`) and an unmatched route's 404 carry none.
 #[tokio::test]
 async fn trace_id_header_on_mcp_oauth_console_reader_and_unmatched_routes() {
     let test = crate::oauth::testing::oauth_app().await;
@@ -1044,6 +1044,10 @@ async fn trace_id_header_on_mcp_oauth_console_reader_and_unmatched_routes() {
                 ),
                 ("/read/", TraceHeader::Absent),
                 ("/read/manifest.webmanifest", TraceHeader::Absent),
+                (
+                    "/read/shell.json",
+                    TraceHeader::Matches("GET /read/shell.json"),
+                ),
                 ("/no/such/path", TraceHeader::Absent),
             ] {
                 let request = Request::get(uri).body(Body::empty()).expect("request");
@@ -1059,6 +1063,12 @@ async fn trace_id_header_on_mcp_oauth_console_reader_and_unmatched_routes() {
                 StatusCode::OK
             };
             assert_eq!(*status, want, "{filter} {label}: {body}");
+            if *label == "/read/shell.json" {
+                // The route's own listing, not a fallback page.
+                let listing: serde_json::Value =
+                    serde_json::from_str(body).expect("shell.json is JSON");
+                assert!(listing["files"].is_array(), "{filter} {label}: {body}");
+            }
             match expect {
                 TraceHeader::Absent => assert!(
                     !headers.contains_key("x-trace-id"),

@@ -2419,8 +2419,7 @@ no `user` (`null`, with a null `user_label`) from then on. Its `actor` is
 unchanged. The job does not credit such a revision again: the revision
 is older than its key's last assignment, which the job's rule never
 credits, so it stays without a user for good. Nobody is named for a
-revision they did not make, and the true author is not recoverable from the
-audit log.
+revision they may not have made.
 
 A revision is set back only if all of these hold:
 
@@ -2432,7 +2431,10 @@ A revision is set back only if all of these hold:
   own rule;
 - its key has a `key.user_assigned` audit entry made after the revision and
   at or before the time `0004` ran, so `0004` saw the key already given to
-  its owner, who had not held it when the revision was made. An assignment
+  its owner after the revision was made, so that owner most likely had not
+  held it then. The test is by time alone: a key that went from user A to
+  user B and back to A also has A's earlier revisions set back, though they
+  were credited rightly, so the rule errs towards showing no person. An assignment
   made after `0004` ran does not count: `0004` credited the owner who held
   the key then, and the revision stays credited to them when the key is
   moved on. A key with no such entry (it was given its user before the audit
@@ -2446,8 +2448,9 @@ it is recorded in `catalog._sqlx_migrations`, and replicas starting together
 run it once under the migrator's advisory lock, so it is safe in a rolling
 upgrade. It is one `UPDATE` that takes row locks only (reads and publishes
 continue; it leaves dead row versions for autovacuum, as `0004` did). It
-reports the number of revisions it set back as a PostgreSQL notice, which the
-server logs at info level as `migration 0007 set back the person of <n>
+reports the number of revisions it set back, when it is not zero, as a
+PostgreSQL warning, which the server logs at warn level (the default stderr
+filter shows it) as `migration 0007 set back the person of <n>
 revisions credited by 0004 before their key was assigned` (a count only, no
 user ids).
 

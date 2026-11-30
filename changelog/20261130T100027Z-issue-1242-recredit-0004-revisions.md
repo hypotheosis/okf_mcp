@@ -20,8 +20,9 @@ was credited to someone who did not make it. The #1054 backfill
     revision and at or before the time 0004 ran (so 0004 saw the key already
     given to its owner after the revision was made).
   It runs only where `public.api_keys` and the audit tables exist (the `main`
-  store). It reports the count of revisions set back as a notice, which the
-  server logs at info level; no user ids.
+  store). It reports the count of revisions set back, when not zero, as a
+  PostgreSQL warning, which sqlx logs at warn level (shown by the default
+  stderr filter); no user ids.
 - `src/housekeeping/revision_users_recredit_tests.rs`: a key given its user
   after the revision, a key moved from one user to another, a key assigned
   before the revision, a key with no assignment entry, a publish-time credit,
@@ -48,8 +49,11 @@ was credited to someone who did not make it. The #1054 backfill
   by 0004, and is skipped by the existence check.
 - The #1054 backfill does not re-credit a revision 0007 sets back: it is
   older than its key's last assignment, which that rule never credits. The
-  rows stay without a user. Nobody is named for a revision they did not
-  make; the author is not recoverable from the audit log.
+  rows stay without a user. Nobody is named for a revision they may not
+  have made.
+- The test is by time alone: a key that went from user A to B and back to A
+  has A's earlier revisions set back although they were credited rightly. The
+  rule errs towards showing no person.
 - A key with no assignment entry before 0004's run is left alone: nothing
   shows 0004 was wrong. A key whose changeset `key_id` was cleared by store
   cleanup (key deleted) cannot be matched either.

@@ -11,8 +11,10 @@
 -- runs daily, then credits what its rule allows (nothing, for a revision
 -- made before the key's last assignment).
 --
--- Which revisions: those the key owner of 0004's day is wrong for, and no
--- others.
+-- Which revisions: those 0004 probably credited to an owner who had not yet
+-- held the key. The test is by time alone, so a key that went from A to B
+-- and back to A also has its first-A-era revisions set back, although they
+-- were credited rightly: the rule errs towards showing no person.
 --
 -- * Only a revision made before 0003 added the column
 --   (`created_at < 0003's installed_on`). No publish could record a person
@@ -36,8 +38,10 @@
 -- written by 0004 and is not touched. If either of the two history rows is
 -- missing nothing is changed.
 --
--- The count of revisions set back is reported as a notice (the server logs
--- it at info level), never a user id.
+-- The count of revisions set back is reported as a warning when it is not
+-- zero (sqlx logs a PostgreSQL warning at warn level, which the default
+-- stderr filter shows; a notice would be at info level and hidden), never a
+-- user id.
 --
 -- Run once: a migration is recorded in `catalog._sqlx_migrations`, and
 -- the migrator holds an advisory lock while it runs, so replicas starting
@@ -83,6 +87,8 @@ BEGIN
        AND r.created_at < column_added
        AND r.created_at < a.at;
     GET DIAGNOSTICS reset = ROW_COUNT;
-    RAISE NOTICE 'migration 0007 set back the person of % revisions credited by 0004 before their key was assigned', reset;
+    IF reset > 0 THEN
+        RAISE WARNING 'migration 0007 set back the person of % revisions credited by 0004 before their key was assigned', reset;
+    END IF;
 END
 $recredit$;

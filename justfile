@@ -84,8 +84,8 @@ test-mcpjam:
     fi
 
 # Shell tests for tools/agentic (stub gh, fake clock; no Docker or network).
-test-agentic:
-    timeout 300 tools/agentic/tests/run.sh
+test-agentic *filter:
+    timeout 300 tools/agentic/tests/run.sh {{filter}}
 
 # The release tooling's own tests (scripts/release*.sh, scripts/release.py) against a fixture
 # repository with a fake cargo and gh; a change to the fmt, lint or test recipes can break them.

@@ -309,6 +309,18 @@ pub async fn create(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<CreatedSignInCode, OkfError> {
+    audit::restart_on_owner_move(|| create_once(pool, new, audit, now)).await
+}
+
+/// One attempt of [`create`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "codes.create_once"))]
+async fn create_once(
+    pool: &PgPool,
+    new: &NewSignInCode<'_>,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<CreatedSignInCode, OkfError> {
     let refuse = |reason: String| Err(OkfError::Refused { reason });
     if !is_valid_name(new.name) {
         return refuse(format!(
@@ -744,6 +756,18 @@ pub async fn revoke(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<(), OkfError> {
+    audit::restart_on_owner_move(|| revoke_once(pool, id, audit, now)).await
+}
+
+/// One attempt of [`revoke`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "codes.revoke_once"))]
+async fn revoke_once(
+    pool: &PgPool,
+    id: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
     let mut tx = pool.begin().await?;
     audit::lock_credential_people(&mut tx, audit, id, true, &audit::People::default()).await?;
     let revoked = sqlx::query(
@@ -878,6 +902,18 @@ struct LockedCode {
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "codes.redeem"))]
 pub async fn redeem(
+    pool: &PgPool,
+    code_id: &str,
+    client: &ClientRecord,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| redeem_once(pool, code_id, client, now)).await
+}
+
+/// One attempt of [`redeem`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "codes.redeem_once"))]
+async fn redeem_once(
     pool: &PgPool,
     code_id: &str,
     client: &ClientRecord,

@@ -1232,16 +1232,44 @@ pub async fn catalog_teams(conn: &mut PgConnection, catalog_id: i64) -> Result<V
             .bind(catalog_id)
             .fetch_optional(&mut *conn)
             .await?;
-    let Some(owner) = owner.flatten() else {
-        return Ok(Vec::new());
-    };
-    require_team_person_locked(conn, Some(&owner)).await?;
-    let team: Option<i64> = sqlx::query_scalar("SELECT audit_team_ref($1)")
-        .bind(&owner)
-        .fetch_one(&mut *conn)
-        .await?;
-    // `into_iter().collect()` turns `Option<T>` into a zero- or one-item Vec.
-    Ok(team.into_iter().collect())
+    match owner.flatten() {
+        Some(owner) => resolve_owner_teams(conn, &[owner]).await,
+        None => Ok(Vec::new()),
+    }
+}
+
+/// Resolves catalog owner teams to their `audit_teams` ids, checking each
+/// personal owner's user row first ([`require_team_person_locked`]): the
+/// one resolution [`catalog_teams`], [`key_teams`] and [`code_teams`]
+/// share, so none of them takes a user row the change did not lock before
+/// its catalog (issue #1273).
+///
+/// # Arguments
+/// * `conn` - the change's transaction.
+/// * `owners` - `teams.id` values, as read from `catalogs.owner_team_id`.
+///
+/// # Returns
+/// The distinct references, in id order.
+///
+/// # Errors
+/// As [`require_team_person_locked`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "audit.resolve_owner_teams"))]
+async fn resolve_owner_teams(
+    conn: &mut PgConnection,
+    owners: &[String],
+) -> Result<Vec<i64>, OkfError> {
+    let mut teams = Vec::with_capacity(owners.len());
+    for owner in owners {
+        require_team_person_locked(conn, Some(owner)).await?;
+        let team: Option<i64> = sqlx::query_scalar("SELECT audit_team_ref($1)")
+            .bind(owner)
+            .fetch_one(&mut *conn)
+            .await?;
+        teams.extend(team);
+    }
+    teams.sort_unstable();
+    teams.dedup();
+    Ok(teams)
 }
 
 /// The `audit_teams` ids of the catalogs a key or grant is granted: what a
@@ -1253,22 +1281,27 @@ pub async fn catalog_teams(conn: &mut PgConnection, catalog_id: i64) -> Result<V
 /// * `key_id` - the key or grant.
 ///
 /// # Returns
-/// The owner teams of its granted catalogs, once each, in id order.
+/// The owner teams of its granted catalogs, once each, in id order. A
+/// personal owner's user row is checked first, as in [`catalog_teams`]
+/// (issue #1273): the grant's catalog rows are held (`FOR KEY SHARE`, by the
+/// foreign key of the grant) or not locked at all, and an owner moved since
+/// [`lock_people`] must not be waited for under them.
 ///
 /// # Errors
-/// [`OkfError::Database`].
+/// [`OkfError::Busy`] when a personal owner's user row was not locked by the
+/// change and another change holds it (`restart_on_owner_move` runs the
+/// change again); [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "audit.key_teams"))]
 pub async fn key_teams(conn: &mut PgConnection, key_id: &str) -> Result<Vec<i64>, OkfError> {
-    Ok(sqlx::query_scalar(
-        "SELECT audit_team_ref(t.owner_team_id) FROM \
-           (SELECT DISTINCT c.owner_team_id FROM key_catalogs g \
-              JOIN catalogs c ON c.id = g.catalog_id \
-             WHERE g.key_id = $1 AND c.owner_team_id IS NOT NULL) t \
-         ORDER BY 1",
+    let owners: Vec<String> = sqlx::query_scalar(
+        "SELECT DISTINCT c.owner_team_id FROM key_catalogs g \
+           JOIN catalogs c ON c.id = g.catalog_id \
+          WHERE g.key_id = $1 AND c.owner_team_id IS NOT NULL",
     )
     .bind(key_id)
     .fetch_all(&mut *conn)
-    .await?)
+    .await?;
+    resolve_owner_teams(conn, &owners).await
 }
 
 /// The audit teams of the catalogs granted by a sign-in code.
@@ -1281,18 +1314,18 @@ pub async fn key_teams(conn: &mut PgConnection, key_id: &str) -> Result<Vec<i64>
 /// The distinct audit team references, sorted by id; none for an all-catalogs code.
 ///
 /// # Errors
-/// [`OkfError::Database`].
+/// As [`key_teams`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "audit.code_teams"))]
 pub async fn code_teams(conn: &mut PgConnection, code_id: &str) -> Result<Vec<i64>, OkfError> {
-    Ok(sqlx::query_scalar(
-        "SELECT audit_team_ref(t.owner_team_id) FROM \
-         (SELECT DISTINCT c.owner_team_id FROM sign_in_code_catalogs g \
+    let owners: Vec<String> = sqlx::query_scalar(
+        "SELECT DISTINCT c.owner_team_id FROM sign_in_code_catalogs g \
           JOIN catalogs c ON c.id = g.catalog_id \
-          WHERE g.code_id = $1 AND c.owner_team_id IS NOT NULL) t ORDER BY 1",
+          WHERE g.code_id = $1 AND c.owner_team_id IS NOT NULL",
     )
     .bind(code_id)
     .fetch_all(&mut *conn)
-    .await?)
+    .await?;
+    resolve_owner_teams(conn, &owners).await
 }
 
 /// Stops the log identifying a user that is being deleted, in the
@@ -3981,6 +4014,81 @@ mod tests {
             everything,
             Vec::<i64>::new(),
             "an all-catalogs key belongs to no team"
+        );
+    }
+
+    /// Issue #1273: `key_teams` and `code_teams` take a personal owner's
+    /// user row without waiting, as `catalog_teams` does: a row another
+    /// change holds is the retryable [`OWNER_MOVED`] busy at once, never a
+    /// wait under the grant's catalog lock. A shared owner has no person.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn key_and_code_teams_refuse_a_personal_owner_held_by_another_change() {
+        let db = test_db().await;
+        let family = NewTeam {
+            name: "family",
+            display_name: &crate::labels::DisplayName::default(),
+            owner: TEST_USER,
+        };
+        teams::create(&db.pool, &family, &AuditActor::cli(), now())
+            .await
+            .unwrap();
+        let mine = store_catalog(&db.pool, "mine", Some(TEST_TEAM)).await;
+        let theirs = store_catalog(&db.pool, "theirs", Some("family")).await;
+        let me = user_id(&db.pool, TEST_USER).await;
+        store_key(&db.pool, "personal-key", Some(&me)).await;
+        grant(&db.pool, "personal-key", &[mine]).await;
+        store_key(&db.pool, "shared-key", Some(&me)).await;
+        grant(&db.pool, "shared-key", &[theirs]).await;
+        store_code(&db.pool, "personal-code", &me).await;
+        sqlx::query(
+            "INSERT INTO sign_in_code_catalogs (code_id, catalog_id) VALUES ('personal-code', $1)",
+        )
+        .bind(mine)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+        // A deletion holds the owner's row `FOR UPDATE`.
+        let mut deletion = db.pool.begin().await.unwrap();
+        sqlx::query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE")
+            .bind(&me)
+            .execute(&mut *deletion)
+            .await
+            .unwrap();
+        let moved = |result: Result<Vec<i64>, OkfError>| matches!(&result, Err(OkfError::Busy { reason }) if reason == OWNER_MOVED);
+
+        // Without the check a call would wait for the deletion: the lock
+        // timeout turns that into a failure instead of a hang.
+        let begin = || async {
+            let mut tx = db.pool.begin().await.unwrap();
+            sqlx::query("SET LOCAL lock_timeout = '10s'")
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            tx
+        };
+        let mut tx = begin().await;
+        let key = key_teams(&mut tx, "personal-key").await;
+        drop(tx);
+        let mut tx = begin().await;
+        let code = code_teams(&mut tx, "personal-code").await;
+        drop(tx);
+        let mut tx = begin().await;
+        let shared = key_teams(&mut tx, "shared-key").await;
+        drop(tx);
+        deletion.rollback().await.unwrap();
+
+        assert!(
+            moved(key),
+            "a held personal owner is refused, not waited for"
+        );
+        assert!(
+            moved(code),
+            "a held personal owner is refused, not waited for"
+        );
+        assert_eq!(
+            shared.unwrap().len(),
+            1,
+            "a shared owner has no person to hold"
         );
     }
 

@@ -1019,6 +1019,17 @@ async fn metered_item_failure_is_still_unknown_accounting() {
 }
 
 #[tokio::test]
+async fn flatrate_cancelled_call_keeps_the_unknown_accounting_stop() {
+    // A call interrupted by cancellation has an unknown fate even at a flat
+    // rate: it is not a settled failure, so today's path applies and the
+    // journal save succeeds.
+    let f = Fixture::flatrate();
+    let inference = FakeInference::scripted(vec![Err(RunnerError::Cancelled)]);
+    let summary = run_two_item_batch(&f, inference).await;
+    assert_eq!(summary.reason, "unknown_accounting");
+}
+
+#[tokio::test]
 async fn flatrate_item_failure_survives_a_renewal_before_its_submission() {
     // Arrange: leases close enough to expiry that `submit`'s first heartbeat
     // renews and saves the journal before the failed item's Submit is
@@ -1071,7 +1082,7 @@ fn a_failed_flatrate_call_saves_as_proposal_ready_without_a_proposal() {
     store.save(&failed).unwrap();
     // A proposal-less ProposalReady is still refused for any other failure.
     let mut other = failed.clone();
-    other.work[0].failure = Some("invalid_proposal".into());
+    other.work[0].failure = Some("permission".into());
     assert_eq!(store.save(&other), Err(RunnerError::Journal));
     let mut abandoned = failed;
     abandoned.leases.clear();
@@ -1128,9 +1139,15 @@ In `record_model`, before the existing `else` branch (the unknown-accounting one
 
 ```rust
     fn record_model(&mut self, index: usize, result: Result<ModelResult, RunnerError>) -> Result<(), RunnerError> {
+        // Only a call that came back with a provider or decode failure is a
+        // settled flat-rate failure. Anything else (`Cancelled`, `Child`, a
+        // deadline) keeps today's conservative path below: the call's fate is
+        // unknown, so it is `unknown_accounting` and never repeated.
         if self.config.metered().is_none() {
             if let Err(error) = &result {
-                return self.record_flatrate_failure(index, *error);
+                if failed_call(kind(*error)) {
+                    return self.record_flatrate_failure(index, *error);
+                }
             }
         }
         // ... existing body unchanged ...
@@ -1162,14 +1179,18 @@ In `record_model`, before the existing `else` branch (the unknown-accounting one
     }
 ```
 
-In `journal.rs`, let `ProposalReady` hold no proposal exactly when its failure is a failed call:
+In `journal.rs`, let `ProposalReady` hold no proposal only when its failure is a failed call (a proposal that is present stays valid with any failure, as a metered rejected proposal does today) (import it in `supervisor.rs` as `super::journal::failed_call`):
 
 ```rust
-// Codes of a model call that returned an error (flat rate): recorded as
-// `ProposalReady` with zero usage and no proposal.
+// Codes of a flat-rate model call that came back with an error: recorded as
+// `ProposalReady` with zero usage and no proposal. `invalid_proposal` is here
+// because the adapter's `decode_proposal` returns it with no proposal to
+// keep; a proposal rejected later by `to_submission` keeps its proposal (and
+// its `rejection`), as today. Make it `pub(super)` so `supervisor.rs` uses
+// the same list when routing errors.
 #[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "per-element predicate: a pure check called per item"))]
-fn failed_call(code: &str) -> bool {
-    matches!(code, "provider_http" | "provider_busy" | "truncated" | "provider_reply")
+pub(super) fn failed_call(code: &str) -> bool {
+    matches!(code, "provider_http" | "provider_busy" | "truncated" | "provider_reply" | "invalid_proposal")
 }
 ```
 
@@ -1179,7 +1200,7 @@ and change the `ProposalReady` arm of `validate` to:
                 Phase::ProposalReady
                     if work.packet.is_none()
                         || work.usage.is_none()
-                        || work.proposal.is_none() != work.failure.as_deref().is_some_and(failed_call) =>
+                        || work.proposal.is_none() && !work.failure.as_deref().is_some_and(failed_call) =>
                 {
                     return Err(bad)
                 }

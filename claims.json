@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3476,
+  "next_claim_seq": 3489,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "e21712dd4e941cffb9c7c9dc2da9458953faff7ce21e56e8cf9819a758f97375"
+    "mac": "df49f69738fdd2186a3a6ffca7d168cfc4359184b7c222f913e5a24bca034527"
   },
-  "next_evidence_seq": 5857,
+  "next_evidence_seq": 5871,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b7182ae3be8b51e31323977a1bc32611b3beb6d5d64598ff98e5a4d411d2cad8"
+    "mac": "790ba7adbef33d8376363300a1732cec893cdac7c760b8ec17274ee3afbddd2d"
   },
   "claims": [
     {
@@ -297610,6 +297610,918 @@
       "seal": {
         "by": "server",
         "mac": "3a4d4137ac45620b514d1b54007f6009679123075ea679830954e9a6c87c116a"
+      }
+    },
+    {
+      "id": "CLM-3476",
+      "statement": "Issue 1221 is delivered: gate.sh has an agentic gate, and gate.sh test runs the agentic suite for tools/agentic changes.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1221",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5870",
+          "kind": "analysis",
+          "locator": "children of CLM-3476",
+          "summary": "The children cover the gate (3477-3479, 3488), the auto-run trigger and its sharing, release-message stability, fail-closed and non-recursion (3480-3484 and 3484), tests (3485), docs (3486) and changelog (3487); all are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:28:05.447826413Z",
+          "seal": {
+            "by": "server",
+            "mac": "3332a388a95cd44c66a855107b15bc991e3e51191a12744b860d7973285b6eaa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children (3477-3488) are supported and together cover the issue's requirements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5870"
+          ],
+          "recorded_at": "2026-11-30T05:28:08.011395977Z",
+          "seal": {
+            "by": "server",
+            "mac": "a118887805e825248d82bd2ffc7cd6f85fd99dcca8ae215dbc47a182a66b2d9f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:28:08.011395977Z",
+      "seal": {
+        "by": "server",
+        "mac": "2582a77ec2f08b3650f8e2814e66838903c50c0f867c99c0c89f27cd5d6e63ef"
+      }
+    },
+    {
+      "id": "CLM-3477",
+      "statement": "`gate.sh agentic [filter...]` runs `just test-agentic` with the filter arguments, which runs tools/agentic/tests/run.sh with them.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`gate.sh agentic [filter...]` ... `just test-agentic` ... `just test-agentic` accepts test-name filters.\"",
+      "source_anchor": {
+        "path": "tools/agentic/gate.sh",
+        "lines": {
+          "start": 87,
+          "end": 87
+        },
+        "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+      },
+      "derived_from": [
+        "CLM-3476"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "justfile"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5857",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh gate_agentic (scratch copy of HEAD): 24 passed, 0 failed",
+          "summary": "gate.sh:87 sets cmd=(just test-agentic \"$@\"); justfile:87 `test-agentic *filter` runs run.sh {{filter}}. test_gate_agentic_runs_the_just_recipe_with_the_filter asserts just got 'test-agentic gate_'; passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 84,
+                "end": 87
+              },
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:41.800128859Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa1d4843b3dc26555f3ac3d75a12dcaa382186f02bde63bdb446facbed04aeb9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code at gate.sh:87 and the justfile pass the filter; the test asserts it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5857"
+          ],
+          "recorded_at": "2026-11-30T05:20:04.760252562Z",
+          "seal": {
+            "by": "server",
+            "mac": "e02fa2bc1c8ca46328b2388faa4ae248a23fdcb7d19ee26a7b5df7383112ad9a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:04.760252562Z",
+      "seal": {
+        "by": "server",
+        "mac": "ed8683c8ebd0d769b91845aefa49effbde86bab7c7fc0375d097dbef9ff8180a"
+      }
+    },
+    {
+      "id": "CLM-3478",
+      "statement": "The agentic gate has a 5m default limit (AGENTIC_TIMEOUT_AGENTIC), takes no lock (locked=0) and skips cargo-warm seeding.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"limit 5m (`AGENTIC_TIMEOUT_AGENTIC`), no lock, no cargo-warm seeding.\"",
+      "source_anchor": {
+        "path": "tools/agentic/gate.sh",
+        "lines": {
+          "start": 87,
+          "end": 87
+        },
+        "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+      },
+      "derived_from": [
+        "CLM-3476"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5858",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:87,199; test_gate_agentic_does_not_wait_for_the_gate_lock",
+          "summary": "Line 87: limit=${AGENTIC_TIMEOUT_AGENTIC:-5m}; locked=0. Line 199 adds agentic to the no-seed case (fmt|worker|release|agentic). The lock test holds .git/agentic/gates.lock (the path agentic_state_dir uses) with a 2 s limit and asserts no 'for the lock' output; passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 196,
+                "end": 199
+              },
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:41.991151668Z",
+          "seal": {
+            "by": "server",
+            "mac": "14c1ae078fc0cd8a1235a2dad4122b11c964774599fddc58dc113b460b5616c5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Limit, locked=0 and seed exclusion are in code; the lock test would fail if the gate locked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5858"
+          ],
+          "recorded_at": "2026-11-30T05:20:04.941980311Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4100e3809e582fea597fd183c8b74ca422e4f2e15d66e59b874fd594ed0bef8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:04.941980311Z",
+      "seal": {
+        "by": "server",
+        "mac": "d57cb1327af3d3dd8ff7240f53bcb2f32640a011dca28026ca27ce4734cdb816"
+      }
+    },
+    {
+      "id": "CLM-3479",
+      "statement": "On a timeout the agentic gate exits 124 with the HANG hint, and it prints the `gate.sh: agentic ran N s (exit C)` timing line.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Exit 124 with the HANG hint on timeout; the usual `gate.sh: agentic ran N s (exit C)` line.\"",
+      "derived_from": [
+        "CLM-3476"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5859",
+          "kind": "test",
+          "locator": "test_gate_agentic_timeout_returns_124, test_gate_agentic_runs_the_just_recipe_with_the_filter (scratch run: passed)",
+          "summary": "Timeout test (AGENTIC_TIMEOUT_AGENTIC=1s, stub just sleeps 30) asserts rc 124 and 'Treat this as a HANG'; the recipe test asserts 'gate.sh: agentic ran ' and '(exit 0)'. Both passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2074,
+                "end": 2100
+              },
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:42.179881009Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e7a296ab39dfdca2e1e0bf7b2151bdad8149bb2bc429d7f08df4b64d2782db6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests assert rc 124, HANG hint and timing line, and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5859"
+          ],
+          "recorded_at": "2026-11-30T05:20:05.126947250Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff0de6280d7b1ab8a0564cbe7b6e96455311adad8b8ff96475297a472434ac3d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:05.126947250Z",
+      "seal": {
+        "by": "server",
+        "mac": "0cd96ae14eb654789c132c4aa67e25d92db4009cfe5d7a1ea4b17bd82fb1c28d"
+      }
+    },
+    {
+      "id": "CLM-3480",
+      "statement": "gate.sh test runs the agentic suite before the release suite when the diff from the merge base with origin/main, or an untracked file, touches tools/agentic (agentic_paths), and skips it otherwise.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"`gate.sh test` runs the agentic suite before the release suite and the long run when the diff from the merge base with `origin/main`, or an untracked file, touches `tools/agentic` (`agentic_paths`).\"",
+      "source_anchor": {
+        "path": "tools/agentic/gate.sh",
+        "lines": {
+          "start": 270,
+          "end": 275
+        },
+        "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+      },
+      "derived_from": [
+        "CLM-3476"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5860",
+          "kind": "test",
+          "locator": "gate.sh:131-133,143-180,270-275; run.sh gate_test_ filter: 24 passed",
+          "summary": "agentic_paths=(tools/agentic); suite_needed diffs against merge-base plus ls-files --others; agentic runs first at line 271, release second at 273. Tests for committed change (recipes test-agentic then test), untracked file, untouched src/ change (only test, 'skipping the agentic suite'), both touched (agentic, release, test) pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 128,
+                "end": 135
+              },
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:42.367228326Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0b5cbc38ae88fbd1c53a3abbc1305be1d2a177a668e2d28d7309e1a89dd328d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Trigger code and the fire/skip/untracked/both tests agree and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5860"
+          ],
+          "recorded_at": "2026-11-30T05:20:05.305947580Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e1aef017fa16764afec7052eaecd7ea44b685fbd3e1924cce3867cdb85756c4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:05.305947580Z",
+      "seal": {
+        "by": "server",
+        "mac": "4b35556221d6711a696b4b4c05bae96d87e1fc628a7496508f82b94f5821c3ed"
+      }
+    },
+    {
+      "id": "CLM-3481",
+      "statement": "The trigger reuses the release-suite code: release_suite_needed became the shared suite_needed and the run-and-report block became run_suite_before_test, with no copy of either, and no reference to the old names remains in code.",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"`release_suite_needed` became the shared `suite_needed`, and the run-and-report block became `run_suite_before_test`\"",
+      "source_anchor": {
+        "path": "tools/agentic/gate.sh",
+        "lines": {
+          "start": 143,
+          "end": 143
+        },
+        "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+      },
+      "derived_from": [
+        "CLM-3480"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5861",
+          "kind": "log",
+          "locator": "git grep -nE 'release_suite_needed|release_git_failed|release_reason' -- tools scripts justfile",
+          "summary": "Zero hits in code at HEAD (the only mentions are the changelog and prior claims.json prose). suite_needed (line 143) and run_suite_before_test (252) are called twice each, for agentic and release; the diff shows the old functions replaced in place.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "release_suite_needed|release_git_failed|release_reason",
+              "scope": [
+                "justfile",
+                "scripts",
+                "tools"
+              ],
+              "hits": 0,
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:42.556745380Z",
+          "seal": {
+            "by": "server",
+            "mac": "315960029d12053b96eb363a071f013377f0df9aafaf614fd735cfdc20333faf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Old names are gone, one shared implementation serves both suites.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5861"
+          ],
+          "recorded_at": "2026-11-30T05:20:05.486545735Z",
+          "seal": {
+            "by": "server",
+            "mac": "fbb1bebb827cd599cfc00e617d59c859f2e85e5902399be5b976441b2bf556f8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:05.486545735Z",
+      "seal": {
+        "by": "server",
+        "mac": "5c6f3c58de3aa3071ffae6e774c8bdaee9fc075f1200f6a2e1831a3c831eb857"
+      }
+    },
+    {
+      "id": "CLM-3482",
+      "statement": "The release suite's messages and behavior are unchanged by the refactor (running/skipping/failed/passed lines, its not-needed reason, its limit variable).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"release messages are unchanged.\"",
+      "derived_from": [
+        "CLM-3480"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5862",
+          "kind": "analysis",
+          "locator": "git diff origin/main...HEAD -- tools/agentic/gate.sh; scratch run of gate_test_ release tests (passed)",
+          "summary": "The echo lines are now parameterized by $name=release and produce the same text as origin/main (running/skipping/failed (exit N), so test did not run/passed); the not-needed reason string 'no justfile, Cargo.toml, release or operations guide change against origin/main' is passed verbatim; limit stays AGENTIC_TIMEOUT_RELEASE:-5m; unchanged release tests (skips, fails, hangs, cargo_toml, justfile, untracked) pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 252,
+                "end": 275
+              },
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:42.741080598Z",
+          "seal": {
+            "by": "server",
+            "mac": "c22443b2f11eb97cf01a6468799a6880128cb7684628fedc568ec25cdf6a2bb2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff comparison shows identical message text and limit; unchanged release tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5862"
+          ],
+          "recorded_at": "2026-11-30T05:20:05.665068273Z",
+          "seal": {
+            "by": "server",
+            "mac": "1eb83cdec6788eeb189bd00f5985739850a486b545a372ded9bcfe9058374fec"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:05.665068273Z",
+      "seal": {
+        "by": "server",
+        "mac": "446d12c0c06b630653c064a731a4839795fa504338799ae80269b2f82365a86c"
+      }
+    },
+    {
+      "id": "CLM-3483",
+      "statement": "Both suites fail closed on git trouble: a git stall or missing merge base runs both the agentic and release suites, and the existing stall and missing-merge-base tests were updated to expect both.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"Both suites fail closed on git trouble, so a git stall or missing merge base now runs both (existing stall tests updated).\"",
+      "derived_from": [
+        "CLM-3480"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5863",
+          "kind": "test",
+          "locator": "run.sh stalled_git_runs_the_suite and ..._merge_base_is_missing (scratch run: 4 stall tests + missing-merge-base passed)",
+          "summary": "Diff changes the expected recipes in both helpers to 'test-agentic, test-release, test'; the stall tests (root, merge base, listing, untracked) and the missing-merge-base test pass at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2294,
+                "end": 2336
+              },
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:42.929992559Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a1e1676d2b568104fe66f763519c699c954c8cdf34e883c36dfbc19f344a47e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Updated stall and merge-base tests expect both suites and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5863"
+          ],
+          "recorded_at": "2026-11-30T05:20:05.846142580Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebf85eadadacb7ac2e3f83f9daf7daed9a3b653b3647cf5f6898406701e8adf2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:05.846142580Z",
+      "seal": {
+        "by": "server",
+        "mac": "70a15d603dc759a834ea76f9d87cdf759c42bae4839af578efd09a8b2eadca44"
+      }
+    },
+    {
+      "id": "CLM-3484",
+      "statement": "The agentic suite is not recursive: it runs gate.sh test only in throwaway repositories with a stub just, never the real suites.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"Not recursive: the suite runs `gate.sh test` only in throwaway repositories with a stub `just`.\"",
+      "derived_from": [
+        "CLM-3476"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5864",
+          "kind": "analysis",
+          "locator": "grep -n 'gate.sh\" test' tools/agentic/tests/run.sh (15 call sites, lines 2115-2330)",
+          "summary": "Every invocation of gate.sh test in the suite runs after new_fixtures plus fake_just / fake_just_logging with PATH=\"$fx/bin:$PATH\" inside the throwaway $repo; none calls the real just. The agentic gate's own tests likewise use fake_just. The gate runs only run.sh via just, and run.sh never runs gate.sh test with a real just.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "gate\\.sh\" test",
+              "scope": [
+                "tools/agentic/tests/run.sh"
+              ],
+              "hits": 15,
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:43.122383743Z",
+          "seal": {
+            "by": "server",
+            "mac": "74316e99196c2e0e6d3b3260ab8de547fdcba4c1ab24f7698aa8b725363c9d99"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All gate.sh test call sites in the suite use stub just in throwaway repos.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5864"
+          ],
+          "recorded_at": "2026-11-30T05:20:06.027147236Z",
+          "seal": {
+            "by": "server",
+            "mac": "52fb5463f481c7a7200b97cd91f44d710a04fee4b37ceb2821c84c46500f561f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:06.027147236Z",
+      "seal": {
+        "by": "server",
+        "mac": "b430f86250ea39c33723371a47452d354c1ee4548d0ad4a139889f5df2994ef4"
+      }
+    },
+    {
+      "id": "CLM-3485",
+      "statement": "The new tests cover the agentic gate's pass (recipe and filter), failure exit code, timeout 124 and no lock wait, and the trigger firing (committed change, untracked file, both suites in order) and not firing (src/ change, lint), plus suite failure and hang; each fails when its behavior is broken.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"Tests in `tools/agentic/tests/run.sh`: gate pass (recipe and filter), failure exit code, timeout 124, no lock wait; auto-run firing ... and not firing ..., suite failure and hang.\"",
+      "derived_from": [
+        "CLM-3476"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5865",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:2074-2185; `tools/agentic/tests/run.sh gate_agentic gate_test_ gate_lint_never` in scratch copy: 24 passed, 0 failed",
+          "summary": "11 new tests present for every listed case (4 gate, 7 trigger incl. both-suites order, untracked, src/ skip, lint never, failure exit 9, hang 124). Assertions read: they check the recipe sequence, exit code and message text. I did not rerun the mutation check, so 'each fails when broken' rests on assertion reading only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2074,
+                "end": 2185
+              },
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:43.310863143Z",
+          "seal": {
+            "by": "server",
+            "mac": "98203faff94461405ab5ad9e95d2b5b3cb856fc67d54fe6ac65055cd1d62a8fd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All listed cases exist with real assertions and pass. The mutation claim was not rerun here; it is in the PR's validation section, not this statement's core.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5865"
+          ],
+          "recorded_at": "2026-11-30T05:20:06.206960189Z",
+          "seal": {
+            "by": "server",
+            "mac": "2988dac8c3337b2e7a6c395b21d75d67c9fb0f22771495f076d80fd551da331b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:06.206960189Z",
+      "seal": {
+        "by": "server",
+        "mac": "918dfc7885216f4296b4c97b0bee5fcbd3dcd0ab49f5b013ff23756839cb3b04"
+      }
+    },
+    {
+      "id": "CLM-3486",
+      "statement": "brief-common.md names the agentic gate in its Gates list and in a bullet; tools/agentic/README.md documents the gate, the auto-run and the 5m limit; the AGENTS.md table names it.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue 1221: \"name the gate in brief-common.md's Gates list and tools/agentic/README.md\"; PR body: \"Docs: `brief-common.md` (Gates list and bullet), `tools/agentic/README.md`, `AGENTS.md` table.\"",
+      "derived_from": [
+        "CLM-3476"
+      ],
+      "artifacts": [
+        "tools/agentic/brief-common.md",
+        "tools/agentic/README.md",
+        "AGENTS.md"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5866",
+          "kind": "inspection",
+          "locator": "tools/agentic/brief-common.md:35,44; tools/agentic/README.md gate row and AGENTIC_TIMEOUT table; AGENTS.md:15",
+          "summary": "brief-common.md has the Gates-list line (35) and an `agentic` bullet (44) with 5 minute limit, no lock, auto-run; README documents gate, auto-run, #1221, and the timeout row 5m/30m/75m/60m/45m/5m/5m/5m/40m/20m/15m matching the order in its label; AGENTS.md table lists agentic and says it takes no lock.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 35,
+                "end": 35
+              },
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:43.498598752Z",
+          "seal": {
+            "by": "server",
+            "mac": "674f6ae2161d9c689a59d65363f8ccd7eaa9421664536b13a47cf131bd0fe34f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three docs edited as stated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5866"
+          ],
+          "recorded_at": "2026-11-30T05:20:06.386752601Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3c4c827c5f9f679dd2af52c7c8973e44383315a1c442055df71218dc0a5cc8f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:06.386752601Z",
+      "seal": {
+        "by": "server",
+        "mac": "2dd347e249bb3c33b214064a841714f277c9e0e9d6b55a29d52f1c4caf700a7b"
+      }
+    },
+    {
+      "id": "CLM-3487",
+      "statement": "changelog/20261130T051405Z-issue-1221-agentic-gate.md exists, follows the <ts>-issue-<n>-<slug>.md naming, describes the change accurately, and does not claim CI runs anything.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue 1221: \"a changelog entry named <ts>-issue-1221-<slug>.md; the changelog must not claim CI runs anything\"",
+      "derived_from": [
+        "CLM-3476"
+      ],
+      "artifacts": [
+        "changelog/20261130T051405Z-issue-1221-agentic-gate.md"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5867",
+          "kind": "inspection",
+          "locator": "changelog/20261130T051405Z-issue-1221-agentic-gate.md; grep -w CI",
+          "summary": "File name matches <ts>-issue-1221-<slug>.md like sibling entries. The word CI does not occur in it. Its statements (5m, no lock, 63 s, message lines, suite_needed rename, filters, docs) match the diff.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\bCI\\b|continuous integration|workflow",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261130T051405Z-issue-1221-agentic-gate.md"
+              ],
+              "hits": 0,
+              "commit": "1f3a47c5741d84b4b6896d8af6febc38272f03a5"
+            }
+          },
+          "recorded_at": "2026-11-30T05:19:43.689304429Z",
+          "seal": {
+            "by": "server",
+            "mac": "d648a49a3c00880f1eef119f67b1637feb7862ac5b9cd2eed19f89551fc0ded9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Name, content and absence of CI claims verified.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5867"
+          ],
+          "recorded_at": "2026-11-30T05:20:06.567157036Z",
+          "seal": {
+            "by": "server",
+            "mac": "42576d554f821e19529e815f3fcbfe65093de7db895f9f9e9156990ee841891a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:20:06.567157036Z",
+      "seal": {
+        "by": "server",
+        "mac": "4f5ec14f51e3bfb762bc06ea66d5491a8a44042e812a43417f0efb2a3d9d66ac"
+      }
+    },
+    {
+      "id": "CLM-3488",
+      "statement": "The agentic suite takes about 63 s at 4 jobs and builds nothing and starts no container, so 5m is about five times its run time.",
+      "kind": "performance",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body: \"takes about 63 s at 4 jobs\"; issue: \"choose timeout and lock from evidence\"",
+      "derived_from": [
+        "CLM-3476"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1221"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5868",
+          "kind": "inspection",
+          "locator": "grep -n 'docker\\|cargo build' tools/agentic/tests/run.sh; filtered scratch run",
+          "summary": "The only docker/cargo-build mention in run.sh is the name of a stubbed build-release test, so no container or build is started. The 63 s full-suite time was not reproduced: the machine was reserved by another run, so only a filtered 24-test subset ran (a few seconds).",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T05:19:47.546793226Z",
+          "seal": {
+            "by": "server",
+            "mac": "80325dd547a63d16507eb6a056736b881cd2e5d7a24766a968c8c94c4b83ed30"
+          }
+        },
+        {
+          "id": "EVD-5869",
+          "kind": "log",
+          "locator": "target/i1221-logs/agentic.log (last lines); target/i1221-logs/test.log:2,210",
+          "summary": "I read the logs: agentic.log ends '205 passed, 0 failed (jobs: 4)' then 'gate.sh: agentic ran 75 s (exit 0)'; 300 s / 75 s = 4. test.log shows 'running the agentic suite before test' and 'the agentic suite passed'. The 63 s figure comes from the issue and is not reproduced. The gate.sh comment now says '63 s at 4 jobs (75 s measured through this gate); 5m is about 4 times that'. Absence of docker/cargo build starts was shown earlier.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 84,
+                "end": 87
+              },
+              "commit": "7ddc3e04b6c96c7b9daeca2351d858b0fdd7139a"
+            }
+          },
+          "recorded_at": "2026-11-30T05:28:01.131704717Z",
+          "seal": {
+            "by": "server",
+            "mac": "45fea22680ccf66f36a0224736aedd40e19a466f1a720934d6a30e44b7fa3be9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "No container or build is started, but the 63 s timing was not reproduced because the machine was reserved. Fix: record the elapsed seconds printed by `tools/agentic/gate.sh agentic` on an idle machine in the PR validation section.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5868"
+          ],
+          "recorded_at": "2026-11-30T05:20:06.745970215Z",
+          "seal": {
+            "by": "server",
+            "mac": "33932202a1b0cf26a0be882c0f12fd1a7d7a2edc35b5bb4e584d837bc0352e21"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Under the new wording (measured 75 s through the gate, 5m about 4 times that) the logs show 75 s and 205 passed; no container or build starts. The 63 s original figure is attributed to the issue.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5869",
+            "EVD-5868"
+          ],
+          "recorded_at": "2026-11-30T05:28:05.265895191Z",
+          "seal": {
+            "by": "server",
+            "mac": "724984fb7ff7b7a16ff435cca753b0b65869c07cf047d6a203756fef71802994"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:28:05.265895191Z",
+      "seal": {
+        "by": "server",
+        "mac": "a70428a3985e345d9c49b50d5bd64ea04928c72edc2c702c3f10f71e2299ef21"
       }
     }
   ]

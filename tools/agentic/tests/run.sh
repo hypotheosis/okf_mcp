@@ -2069,14 +2069,130 @@ test_gate_worker_timeout_returns_124() {
     want_rc 124; want_out "Treat this as a HANG"
 }
 
+# --- gate.sh agentic, and gate.sh test running the agentic suite (#1221) ---
+
+test_gate_agentic_runs_the_just_recipe_with_the_filter() {
+    new_fixtures; fake_just 'printf "%s\n" "$*" >"$GH_FIXTURES/just_args"; exit 0'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" agentic gate_ 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cat "$fx/just_args")" = "test-agentic gate_" ] \
+        || die "just got '$(cat "$fx/just_args")', want 'test-agentic gate_'"
+    want_out "gate.sh: agentic ran "
+    want_out "(exit 0)"
+}
+
+test_gate_agentic_returns_the_suites_failure() {
+    new_fixtures; fake_just 'exit 5'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" agentic 2>&1)
+    rc=$?
+    want_rc 5
+    want_out "(exit 5)"
+}
+
+test_gate_agentic_timeout_returns_124() {
+    new_fixtures; fake_just 'exec sleep 30'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_TIMEOUT_AGENTIC=1s \
+        "$tools/gate.sh" agentic 2>&1)
+    rc=$?
+    want_rc 124; want_out "Treat this as a HANG"
+}
+
+# It takes no lock: it runs while another gate holds the lock.
+test_gate_agentic_does_not_wait_for_the_gate_lock() {
+    new_fixtures; fake_just 'exit 0'
+    mkdir -p "$repo/.git/agentic"
+    # A 2 s limit: a gate that did wait for the lock would fail at once, not after 5 m.
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_TIMEOUT_AGENTIC=2s bash -c '
+        exec 8>>"$2"; flock 8
+        "$1/gate.sh" agentic 2>&1' _ "$tools" "$repo/.git/agentic/gates.lock")
+    case "$out" in *"for the lock"*) die "agentic waited for the lock: $out" ;; esac
+}
+
+test_gate_test_runs_the_agentic_suite_first_when_tools_agentic_is_touched() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo tools/agentic/gate.sh
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "gate.sh: running the agentic suite before test: the change touches tools/agentic/gate.sh"
+    want_out "gate.sh: the agentic suite passed"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-agentic\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-agentic then test"
+}
+
+test_gate_test_runs_the_agentic_suite_for_a_new_untracked_file() {
+    new_fixtures; fake_just_logging 'exit 0'
+    mkdir -p "$repo/tools/agentic/tests"; : >"$repo/tools/agentic/tests/new.sh"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "the change touches tools/agentic/tests/new.sh"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-agentic\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-agentic then test"
+}
+
+test_gate_test_skips_the_agentic_suite_when_tools_agentic_is_untouched() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo src/lib.rs
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "gate.sh: skipping the agentic suite: no tools/agentic change against origin/main"
+    [ "$(cat "$fx/recipes")" = test ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test"
+}
+
+test_gate_test_fails_when_the_agentic_suite_fails() {
+    new_fixtures; fake_just_logging 'exit 0' 'exit 9'
+    touch_in_repo tools/agentic/README.md
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 9
+    want_out "gate.sh: the agentic suite failed (exit 9), so test did not run"
+    [ "$(cat "$fx/recipes")" = test-agentic ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test-agentic"
+}
+
+test_gate_test_stops_an_agentic_suite_that_hangs_with_exit_124() {
+    new_fixtures; fake_just_logging 'exit 0' 'exec sleep 30'
+    touch_in_repo tools/agentic/lib.sh
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_TIMEOUT_AGENTIC=1s "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 124
+    want_out "the agentic suite failed (exit 124), so test did not run"
+    [ "$(cat "$fx/recipes")" = test-agentic ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test-agentic"
+}
+
+# A change that touches both runs both, the agentic suite first.
+test_gate_test_runs_both_suites_when_both_are_touched() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo tools/agentic/gate.sh
+    touch_in_repo justfile
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-agentic\ntest-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-agentic, test-release, test"
+}
+
+test_gate_lint_never_runs_the_agentic_suite() {
+    new_fixtures; fake_just_logging 'exit 0' 'exit 7'
+    touch_in_repo tools/agentic/gate.sh
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" lint 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cat "$fx/recipes")" = lint ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only lint"
+}
+
 # --- gate.sh test runs the release suite when the change touches its files (#1135) ---
 
-# fake_just_logging <test-release body>: a `just` that logs its recipe to
-# $fx/recipes and runs <test-release body> for test-release (the recipe the
-# release suite runs; the real one is never started).
+# fake_just_logging <test-release body> [<test-agentic body>]: a `just` that logs
+# its recipe to $fx/recipes and runs <test-release body> for test-release (the
+# recipe the release suite runs) and <test-agentic body> (default: exit 0) for
+# test-agentic; the real ones are never started.
 fake_just_logging() {
     fake_just 'printf "%s\n" "$1" >>"$GH_FIXTURES/recipes"
-if [ "$1" = test-release ]; then '"$1"'; fi; exit 0'
+if [ "$1" = test-release ]; then '"$1"'; fi
+if [ "$1" = test-agentic ]; then '"${2:-exit 0}"'; fi; exit 0'
 }
 
 # touch_in_repo <path>: commits a change to <path> on top of origin/main.
@@ -2176,8 +2292,8 @@ stall_git() {
 }
 
 # stalled_git_runs_the_suite <subcommand> <what>: with that git subcommand
-# stalled, gate.sh test stops it at AGENTIC_CALL_TIMEOUT, says so and runs the
-# suite, well inside the test's own bound.
+# stalled, gate.sh test stops it at AGENTIC_CALL_TIMEOUT, says so and runs both
+# suites (the agentic and the release one fail closed alike), well inside the test's own bound.
 stalled_git_runs_the_suite() {
     new_fixtures; fake_just_logging 'exit 0'
     touch_in_repo src/lib.rs
@@ -2188,8 +2304,8 @@ stalled_git_runs_the_suite() {
     want_rc 0
     [ $((SECONDS - start)) -lt 15 ] || die "the gate took $((SECONDS - start)) s with a stalled git"
     want_out "git did not answer in time to $2, so running it to be safe"
-    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
-        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-agentic\ntest-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want both suites then test"
 }
 
 test_gate_test_runs_the_release_suite_when_the_root_lookup_stalls() {
@@ -2215,8 +2331,8 @@ test_gate_test_runs_the_release_suite_when_the_merge_base_is_missing() {
     rc=$?
     want_rc 0
     want_out "no merge base with origin/main, so running it to be safe"
-    [ "$(cat "$fx/recipes")" = "$(printf 'test-release\ntest')" ] \
-        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-release then test"
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-agentic\ntest-release\ntest')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want both suites then test"
 }
 
 test_gate_lint_never_runs_the_release_suite() {

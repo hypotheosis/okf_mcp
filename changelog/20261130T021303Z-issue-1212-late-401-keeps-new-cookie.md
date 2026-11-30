@@ -7,11 +7,12 @@ A request that carried a console session's cookie and was answered 401 after tha
 - `src/http/api/testing.rs`: `Browser::apply_set_cookies`, the jar update `send` already did, split out so a test can deliver a late answer.
 - `docs/operations.md`: the `GET /api/v1/session` row and the Sessions section say a dead cookie is not cleared, and why.
 - `tests/ui_e2e/read.rs`: the helper's comment no longer says the 401 clears the cookie.
+- `tools/agentic/lessons.md`: the #1183 rule no longer says the 401 clears the cookie.
 
 ## Added
 - `a_late_401_for_the_old_session_leaves_the_new_sign_in_alone`: the held request is answered after a real `POST /signin` in the same browser; the late answer carries no clear, and the new session still reads as `alice`.
 - `a_dead_cookie_keeps_answering_401_and_opens_nothing`: a revoked session's cookie is refused on a read and a write and stays in the jar.
-- Three existing tests that asserted the clear now assert its absence.
+- Four existing tests that asserted the clear (or the jar emptied by it) now assert its absence.
 
 ## Notes
 - What relied on the clear: nothing found. The console and the reader read the 401 status (the reader wipes its copies and shows its signed-out screen on a 401; its account tag comes from `x-okf-account`, which a 401 never carries). `GET /signin` validates the session, so a dead cookie shows the form. A dead cookie authenticates nothing and carries no information: the server holds only the hash of a live session's id.

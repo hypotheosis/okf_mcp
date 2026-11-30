@@ -1,7 +1,9 @@
-// Changesets: the open changesets of the selected catalog (the key's own;
-// an admin sees every key's), with owner, idle state and file count. The
-// drawer shows the pending diff, computed by the server, and publishes or
-// discards. Everything a changeset carries (paths, messages, findings) is
+// Changesets: the open changesets of the selected catalog (the ones you
+// opened through any of your own keys and connections; an admin sees every
+// key's), with owner, idle state and file count. The drawer shows the
+// pending diff, computed by the server, and publishes or discards (discard
+// only for a changeset this credential opened, or as an admin). An admin
+// may tick an explicit lint override on Publish. Everything a changeset carries (paths, messages, findings) is
 // drawn as text through h(), never as markup.
 import { h, fill, pill } from '../core/dom.js';
 import { api, enc } from '../core/api.js';
@@ -31,7 +33,9 @@ const COLUMNS = [
 
 export async function render(main) {
     const catalog = store.catalog;
-    const scope = store.can('admin') ? "Every key's open changesets" : "Your key's open changesets";
+    const scope = store.can('admin')
+        ? "Every key's open changesets"
+        : 'Open changesets from your own keys and connections';
     // The last publish's outcome: it outlives the drawer, which a publish closes.
     const result = h('section', { id: 'changesets-result', class: 'notice', role: 'status', hidden: true });
     const table = listTable(COLUMNS, [], { onRow: row => show(main, row, load, result), empty: 'No open changesets.' });
@@ -81,7 +85,8 @@ async function show(main, row, reload, result) {
     const writable = store.canOn('write', row.catalog);
     const diff = h('div', { id: 'changeset-diff' }, h('p', { class: 'muted' }, 'Loading the diff...'));
     const publisher = writable ? publishForm(row, key, ticket, reload, result) : null;
-    const discardButton = writable
+    // The server lets only the opening credential, or an admin, discard.
+    const discardButton = writable && (row.own || store.can('admin'))
         ? guard(h('button', { type: 'button', id: 'changeset-discard', class: 'danger',
             onclick: () => once(key, () => discardOne(row, reload)) }, 'Discard'), key)
         : null;
@@ -115,11 +120,22 @@ function publishForm(row, key, ticket, reload, result) {
     const message = h('textarea', { id: 'changeset-message', name: 'message', rows: '2',
         placeholder: 'What changed, as on every revision this writes', 'aria-label': 'Revision message' });
     const blank = () => message.value.trim() === '';
+    // Admin only: the server refuses it from anyone else (403), so the
+    // control is not drawn for them. It waives lint errors, nothing else.
+    const override = store.can('admin')
+        ? h('input', { type: 'checkbox', id: 'changeset-override-lint', name: 'override_lint' })
+        : null;
+    const overrideBlock = override
+        ? h('div', { class: 'notice warn small', id: 'changeset-override' },
+            h('label', {}, override, ' Publish even if lint reports errors'),
+            h('p', { class: 'muted' }, 'Admin override: the lint errors are published as they are and listed afterwards for later cleanup. Conflicts and secret or front matter checks still refuse.'))
+        : null;
     const publish = guard(h('button', { type: 'submit', id: 'changeset-publish' }, 'Publish'), key, () => !blank());
     const refusal = h('div', { id: 'changeset-publish-error', class: 'error small', role: 'alert', hidden: true });
     message.addEventListener('input', () => recheck(publish));
     const form = h('form', { id: 'changeset-publish-form' },
         h('label', {}, 'Revision message', message),
+        overrideBlock,
         h('div', { class: 'drawer-actions' }, publish),
         refusal);
     form.addEventListener('submit', event => {
@@ -129,17 +145,20 @@ function publishForm(row, key, ticket, reload, result) {
             return;
         }
         once(key, async () => {
+            const overridden = !!override?.checked;
             const ok = await confirmDialog({
-                title: 'Publish this changeset?',
-                message: `${count(row.paths.length, 'pending file')} in ${row.catalog_label} will be published with the message "${message.value.trim()}", and the handle ${row.changeset} closed.`,
+                title: overridden ? 'Publish despite lint errors?' : 'Publish this changeset?',
+                message: `${count(row.paths.length, 'pending file')} in ${row.catalog_label} will be published with the message "${message.value.trim()}", and the handle ${row.changeset} closed.${overridden ? ' Lint errors will not stop it.' : ''}`,
                 action: 'Publish',
-                danger: false,
+                danger: overridden,
             });
             if (!ok) return;
             refusal.hidden = true;
             let answer;
             try {
-                answer = await api.post(`/changesets/${enc(row.changeset)}/publish`, { message: message.value });
+                const body = { message: message.value };
+                if (overridden) body.override_lint = true;
+                answer = await api.post(`/changesets/${enc(row.changeset)}/publish`, body);
             } catch (error) {
                 if (ticket.current()) showRefusal(refusal, ...refusalDetails(error));
                 return;
@@ -181,7 +200,8 @@ function refusalDetails(error) {
         }
     }
     const note = body.error === 'Conflict' || body.error === 'LintFailed'
-        ? 'Nothing was published; the changeset is still open. Fix it through the agent or an MCP client, then publish again.'
+        ? 'Nothing was published; the changeset is still open. Fix it through the agent or an MCP client, then publish again'
+            + (body.error === 'LintFailed' && store.can('admin') ? ', or tick the admin lint override.' : '.')
         : null;
     return [h('p', {}, `Not published: ${error.message}`),
         lines.length ? h('ul', { dataset: { test: 'publish-refusal-details' } }, ...lines.map(line => h('li', { class: 'mono' }, line))) : null,
@@ -198,6 +218,10 @@ function showResult(el, answer) {
         h('p', { 'data-test': 'publish-summary' }, written),
         answer.revisions.length
             ? h('ul', {}, ...answer.revisions.map(rev => h('li', { class: 'mono small' }, `${rev.op} ${rev.path} (revision ${rev.revision})`)))
+            : null,
+        answer.lint_overridden?.length
+            ? [h('p', { class: 'error', 'data-test': 'publish-overridden' }, 'Published despite these lint errors (fix them in a later changeset):'),
+                h('ul', {}, ...answer.lint_overridden.map(f => h('li', { class: 'mono small' }, `${f.file}:${f.line} ${f.rule}: ${f.message}`)))]
             : null,
         answer.warnings.length
             ? [h('p', {}, 'Lint warnings:'),

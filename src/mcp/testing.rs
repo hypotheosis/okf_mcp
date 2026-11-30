@@ -1172,6 +1172,30 @@ pub(crate) async fn stored_secret(
     reach: &[&str],
     maintenance_report: bool,
 ) -> String {
+    stored_secret_of(
+        test,
+        crate::db::TEST_USER,
+        name,
+        access,
+        reach,
+        maintenance_report,
+    )
+    .await
+}
+
+/// [`stored_secret`] for the user `user`, which must exist
+/// ([`crate::db::another_user`] makes one).
+///
+/// # Panics
+/// If the store refuses the key.
+pub(crate) async fn stored_secret_of(
+    test: &TestApp,
+    user: &str,
+    name: &str,
+    access: Access,
+    reach: &[&str],
+    maintenance_report: bool,
+) -> String {
     let names: Vec<String> = reach.iter().map(|catalog| catalog.to_string()).collect();
     let new = crate::store::keys::NewKey {
         name,
@@ -1184,7 +1208,7 @@ pub(crate) async fn stored_secret(
         },
         default_catalog: reach.first().copied(),
         actor: name,
-        user: crate::db::TEST_USER,
+        user,
         self_issued: false,
         expires_at: None,
         levels: &[],

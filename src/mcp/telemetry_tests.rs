@@ -578,6 +578,11 @@ async fn the_tool_span_parent_falls_back_to_current_then_root() {
 
 /// A write key named `name` for `pg`, for the tests that open a changeset.
 async fn write_key(served: &Served, name: &str) -> String {
+    write_key_of(served, name, crate::db::TEST_USER).await
+}
+
+/// [`write_key`] for the user `user` (which must exist).
+async fn write_key_of(served: &Served, name: &str, user: &str) -> String {
     keys::create(
         served.test.app.accounts().executor(),
         &NewKey {
@@ -587,7 +592,7 @@ async fn write_key(served: &Served, name: &str) -> String {
             grants: Grants::Catalogs(&["pg".into()]),
             default_catalog: None,
             actor: name,
-            user: crate::db::TEST_USER,
+            user,
             self_issued: false,
             expires_at: None,
             levels: &[],
@@ -791,7 +796,10 @@ async fn note_catalog_tracks_one_name_then_multiple() {
 async fn a_foreign_changeset_handle_records_no_catalog() {
     let served = Served::start().await;
     let owner = write_key(&served, "owner").await;
-    let stranger = write_key(&served, "stranger").await;
+    // Another user's key: a key of the owner's own user may resolve the
+    // handle (issue #1344), and then the span rightly names its catalog.
+    crate::db::another_user(served.test.app.accounts().executor(), "outsider").await;
+    let stranger = write_key_of(&served, "stranger", "outsider").await;
     for filter in FILTERS {
         let observer = Observer::start("off", filter, "off", LogFormat::Text);
         let probe = McpProbe::open(&served.endpoint, &owner).await;

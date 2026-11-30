@@ -754,6 +754,31 @@ async fn with_fixture_user(db: pg_support::TestDb) -> pg_support::TestDb {
     db
 }
 
+/// Creates a user besides [`TEST_USER`], for a test of what one user may not
+/// do with another's keys (issue #1344).
+///
+/// # Arguments
+/// * `pool` - the account database.
+/// * `name` - the user's name.
+///
+/// # Panics
+/// If the store refuses the user (a name taken twice in one test, say).
+#[cfg(test)]
+pub(crate) async fn another_user(pool: &PgPool, name: &str) {
+    let new = crate::store::users::NewUser {
+        name,
+        display_name: &crate::labels::DisplayName::default(),
+    };
+    crate::store::users::create(
+        pool,
+        &new,
+        &crate::store::audit::AuditActor::cli(),
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("create another user");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -410,6 +410,7 @@ async fn a_resident_catalog_that_grows_past_the_budget_is_not_kept() {
     };
     let changeset = pending_entry(&test, &handle, &edit).await;
     let input = PublishInput {
+        lint_override: false,
         changeset: &changeset,
         actor: "writer",
         message: "grow",
@@ -462,6 +463,7 @@ async fn a_refused_publish_after_a_growing_refresh_still_reweighs() {
     let generation = import_behind(test.app.accounts().executor(), "pg", &[("a.md", &big)]).await;
 
     let input = PublishInput {
+        lint_override: false,
         changeset: &changeset,
         actor: "writer",
         message: "refused",

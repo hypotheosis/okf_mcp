@@ -53,6 +53,9 @@ pub struct PublishReport {
     pub warnings: Vec<Finding>,
     /// `/`-prefixed paths whose bookkeeping (log, index listings) was replayed onto newer text.
     pub replayed: Vec<String>,
+    /// Lint errors an admin's explicit `override_lint` let through: the findings that would have refused this publish with LintFailed. Absent unless the override was requested and there were errors. Fix them in a later changeset.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lint_overridden: Vec<Finding>,
 }
 
 /// One revision a publish wrote.
@@ -94,6 +97,13 @@ pub struct PublishInput<'a> {
     pub actor: &'a str,
     /// Recorded on every revision.
     pub message: &'a str,
+    /// Publish despite lint errors in changed files and links into deleted
+    /// paths: they come back as [`PublishReport::lint_overridden`] instead of
+    /// refusing with [`OkfError::LintFailed`]. The caller must already have
+    /// authorized it as an admin; nothing here checks. The content rules
+    /// (secrets, front matter), the overlay, conflicts and every lock are
+    /// unchanged.
+    pub lint_override: bool,
 }
 
 /// The publish's identity: what every row it writes records.
@@ -197,6 +207,7 @@ async fn publish_locked(
         changeset,
         actor,
         message,
+        lint_override,
     } = *input;
     // The catalog's store: every read and write of the publish goes to it.
     let db = app.store_db(state.store()).await?;
@@ -261,7 +272,7 @@ async fn publish_locked(
     let merged = merge(entries, &current)?;
 
     // Step 4: the rules, lint and links on the result.
-    let (overlay, warnings) = check(base, &locked, merged.entries, now)
+    let (overlay, warnings, overridden) = check(base, &locked, merged.entries, now, lint_override)
         .instrument(tracing::info_span!("okf.publish.lint"))
         .await?;
 
@@ -293,17 +304,24 @@ async fn publish_locked(
         let mut changed = None;
         if !revisions.is_empty() {
             let generation = catalogs::bump_generation(&mut tx, state.id()).await?;
+            let mut details = serde_json::json!({
+                // The diff stays in the catalog's history, found by the handle.
+                "changeset": locked.handle,
+                "files": revisions.len(),
+                "generation_from": generation - 1,
+                "generation_to": generation,
+            });
+            // An admin's lint override is part of the record, with how many
+            // errors it let through; a normal publish adds nothing.
+            if lint_override {
+                details["lint_override"] = serde_json::json!(true);
+                details["lint_errors_overridden"] = serde_json::json!(overridden.len());
+            }
             let entry = CatalogEntry {
                 action: Action::CatalogPublished,
                 catalog_id: state.id(),
                 catalog: state.name(),
-                // The diff stays in the catalog's history, found by the handle.
-                details: serde_json::json!({
-                    "changeset": locked.handle,
-                    "files": revisions.len(),
-                    "generation_from": generation - 1,
-                    "generation_to": generation,
-                }),
+                details,
             };
             // In the store transaction: it commits with the revisions it records.
             audit::record_catalog(&mut tx, &resolved, &entry, now).await?;
@@ -356,6 +374,7 @@ async fn publish_locked(
         revisions,
         warnings,
         replayed: merged.replayed,
+        lint_overridden: overridden,
     })
 }
 
@@ -554,19 +573,20 @@ pub(crate) fn replayed_text(
 /// The checks on the post-replay result (design "Publish", step 4).
 ///
 /// # Returns
-/// The overlay to write from (the current snapshot plus the entries) and
-/// the lint advice.
+/// The overlay to write from (the current snapshot plus the entries), the
+/// lint advice and, only with `lint_override`, the lint errors it let through.
 ///
 /// # Errors
 /// A content rule's error; an overlay that does not apply;
-/// [`OkfError::LintFailed`].
+/// [`OkfError::LintFailed`] unless `lint_override`.
 #[tracing::instrument(level = "trace", skip_all)]
 async fn check(
     base: Arc<Loaded>,
     changeset: &ChangesetRow,
     entries: Vec<EntryRow>,
     now: DateTime<Utc>,
-) -> Result<(Overlay, Vec<Finding>), OkfError> {
+    lint_override: bool,
+) -> Result<(Overlay, Vec<Finding>, Vec<Finding>), OkfError> {
     let changed: BTreeSet<String> = entries.iter().map(|entry| entry.path.clone()).collect();
     let deleted: BTreeSet<String> = entries
         .iter()
@@ -582,7 +602,11 @@ async fn check(
     })
     .await;
     if findings.errors.is_empty() {
-        Ok((overlay, findings.warnings))
+        Ok((overlay, findings.warnings, Vec::new()))
+    } else if lint_override {
+        // The content rules and the overlay build ran above and still refuse;
+        // only the lint verdict is waived, and its errors are returned.
+        Ok((overlay, findings.warnings, findings.errors))
     } else {
         Err(OkfError::LintFailed {
             errors: findings.errors,
@@ -1034,6 +1058,7 @@ mod tests {
         let app = Arc::clone(&test.app);
         let publishing = tokio::spawn(async move {
             let input = PublishInput {
+                lint_override: false,
                 changeset: &changeset,
                 actor: "writer",
                 message: "through the second state",

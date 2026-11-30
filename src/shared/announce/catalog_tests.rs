@@ -110,6 +110,7 @@ async fn edit(ctx: &ToolContext, handle: &str, path: &str, old: &str, new: &str)
 /// Publishes the changeset `handle`.
 async fn publish_now(ctx: &ToolContext, handle: &str) {
     let params = PublishParams {
+        override_lint: false,
         message: "test".to_string(),
         changeset: handle.to_string(),
     };
@@ -539,6 +540,7 @@ async fn an_edit_on_a_lagging_replica_records_the_fresh_base_and_publishes_clean
         "the entry's base is the current revision"
     );
     let params = PublishParams {
+        override_lint: false,
         message: "test".to_string(),
         changeset: handle.clone(),
     };

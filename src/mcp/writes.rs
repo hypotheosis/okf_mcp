@@ -1718,6 +1718,7 @@ mod repair_tests {
 
     async fn publish_as(ctx: &ToolContext, handle: &str) -> Result<Published, OkfError> {
         let params = PublishParams {
+            override_lint: false,
             message: "repair".to_string(),
             changeset: handle.to_string(),
         };
@@ -2173,6 +2174,7 @@ mod folder_summary_tests {
 
     async fn publish_as(ctx: &ToolContext, handle: &str) -> Result<Published, OkfError> {
         let params = PublishParams {
+            override_lint: false,
             message: "folders".to_string(),
             changeset: handle.to_string(),
         };
@@ -2832,6 +2834,7 @@ mod frontmatter_replay_tests {
         handle: &str,
     ) -> Result<crate::mcp::changesets::Published, OkfError> {
         let params = PublishParams {
+            override_lint: false,
             message: "m".to_string(),
             changeset: handle.to_string(),
         };

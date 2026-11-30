@@ -15,9 +15,10 @@
   still checked on every code.
 - Tests: a plan test for the unassigned statements (100,000 assigned keys and
   codes, no `Seq Scan`, the partial indexes used), a plan test for a page of
-  every user's codes (index range, at most 101 rows, also deep in the list), a
-  correctness test that the unassigned lists equal the full lists' unassigned
-  rows in every state and order, and an HTTP test that walks the code list by
+  every user's codes (index range, at most 101 rows, also deep in the list),
+  a plan test of a scoped (reach-bound) page, for the values-known and the
+  generic plan, a correctness test that the unassigned lists equal the full
+  lists' unassigned rows in every state (revoked, expired, redeemed) and order, and an HTTP test that walks the code list by
   page for an every-catalog and a scoped admin.
 
 ## Changed

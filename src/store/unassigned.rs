@@ -280,7 +280,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn the_unassigned_lists_show_every_state_in_the_order_of_the_full_lists() {
         // Arrange: legacy keys (one revoked) and legacy codes (one revoked,
-        // one expired) among assigned rows.
+        // one expired, one redeemed) among assigned rows.
         let db = test_db().await;
         insert_legacy_test_key(&db.pool, "legacy-b", Access::Read, "b", now()).await;
         insert_legacy_test_key(&db.pool, "legacy-a", Access::Write, "a", now()).await;
@@ -288,7 +288,7 @@ mod tests {
             .execute(&db.pool)
             .await
             .unwrap();
-        for name in ["old", "revoked", "expired", "assigned"] {
+        for name in ["old", "revoked", "expired", "redeemed", "assigned"] {
             let created = codes::create(
                 &db.pool,
                 &code(name),
@@ -307,6 +307,13 @@ mod tests {
             match name {
                 "revoked" => {
                     sqlx::query("UPDATE sign_in_codes SET revoked_at = now() WHERE id = $1")
+                        .bind(&created.id)
+                        .execute(&db.pool)
+                        .await
+                        .unwrap();
+                }
+                "redeemed" => {
+                    sqlx::query("UPDATE sign_in_codes SET redeemed_at = now() WHERE id = $1")
                         .bind(&created.id)
                         .execute(&db.pool)
                         .await
@@ -346,7 +353,8 @@ mod tests {
         assert_eq!(found.codes, expected_codes);
         assert_eq!(found.keys.len(), 2);
         assert!(found.keys.iter().any(|key| key.revoked_at.is_some()));
-        assert_eq!(found.codes.len(), 3);
+        assert_eq!(found.codes.len(), 4);
+        assert!(found.codes.iter().any(|code| code.redeemed_at.is_some()));
         assert!(found.codes.iter().all(|code| code.name != "assigned"));
         assert!(found.codes.iter().any(|code| code.revoked_at.is_some()));
     }

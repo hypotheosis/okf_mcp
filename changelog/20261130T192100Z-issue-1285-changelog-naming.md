@@ -10,8 +10,8 @@ timestamp command, so implementers on issue work chose a form themselves.
 ## Changed
 
 - The bullet names one timestamp command, `date -u +%Y%m%dT%H%M%SZ` (compact), replacing
-  `date -u +%Y-%m-%dT%H-%M-%SZ`. The most recent 100 entries on main (at 4167ba49) all use the
-  compact form.
+  `date -u +%Y-%m-%dT%H-%M-%SZ`. On main (at 4167ba49) the last 50 entries are all compact; of the
+  last 100, 97 are compact and 3 are release-script names.
 - The bullet says existing entries with other timestamp forms are not renamed. The
   `## Added`, `## Changed` and `## Notes` guidance is kept.
 

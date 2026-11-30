@@ -2871,6 +2871,65 @@ test_expect_start_list_done() {
     want_no_out "ex-list"
 }
 
+test_expect_start_writes_the_entry_and_leaves_no_temp_file() {
+    # #1267: the normal path still writes the entry, through a temp file that
+    # the capture's exit then has nothing left to remove.
+    new_fixtures; expect_wt ex-write
+    expect_start "$work/ex-write" "task 7"
+    local entry="$repo/.git/agentic-expect/ex-write"
+    [ -f "$entry" ] || die "no entry written"
+    grep -qx "label=task 7" "$entry" || die "label missing: $(cat "$entry")"
+    grep -qx "path=$work/ex-write" "$entry" || die "path missing: $(cat "$entry")"
+    grep -q "^start=$t0\$" "$entry" || die "start missing: $(cat "$entry")"
+    [ "$(ls -A "$repo/.git/agentic-expect")" = ex-write ] \
+        || die "stray files: $(ls -A "$repo/.git/agentic-expect")"
+}
+
+# expect_mktemp_stub <extra stub line>: a `mktemp` that, for the ledger's
+# `.new.*` template only (lib.sh's own temp files go to the real one), creates
+# the file with the real one, runs <extra stub line> ($f is the file) and prints
+# the name.
+expect_mktemp_stub() {
+    mkdir -p "$fx/bin"
+    # shellcheck disable=SC2016 # the stub's source, written as it is
+    printf '%s\n' '#!/usr/bin/env bash' \
+        'case "$*" in *.new.*) ;; *) exec "$(command -p -v mktemp)" "$@" ;; esac' \
+        'f=$(command -p mktemp "$@")' "$1" 'echo "$f"' >"$fx/bin/mktemp"
+    chmod +x "$fx/bin/mktemp"
+}
+
+test_expect_start_signal_does_not_leak_the_temp_file() {
+    # #1267, modelled on the #1219 test: a group-wide INT or TERM right after
+    # mktemp created the file (the stub signals its own session, where expect.sh
+    # runs too) must end expect.sh by that signal with no .new.* file and no entry.
+    local sig status
+    for sig in INT TERM; do
+        new_fixtures; expect_wt "ex-sig-$sig"
+        expect_mktemp_stub "kill -$sig 0"
+        status=130
+        [ "$sig" = TERM ] && status=143
+        rc=0
+        out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_NOW_CMD=fake-now \
+            setsid --wait "$tools/expect.sh" start "$work/ex-sig-$sig" x 2>&1) || rc=$?
+        want_rc "$status"; want_no_out "expecting a report"
+        [ -z "$(ls -A "$repo/.git/agentic-expect")" ] \
+            || die "$sig left files: $(ls -A "$repo/.git/agentic-expect")"
+    done
+}
+
+test_expect_start_failed_write_leaves_no_temp_file() {
+    # #1267: a write that fails (the file is read-only) fails the command and
+    # removes the temp file; no entry appears.
+    new_fixtures; expect_wt ex-fail
+    expect_mktemp_stub 'chmod 400 "$f"'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_NOW_CMD=fake-now \
+        "$tools/expect.sh" start "$work/ex-fail" x 2>&1); rc=$?
+    [ "$rc" != 0 ] || die "a failed write exited 0: $out"
+    want_no_out "expecting a report"
+    [ -z "$(ls -A "$repo/.git/agentic-expect")" ] \
+        || die "left files: $(ls -A "$repo/.git/agentic-expect")"
+}
+
 test_expect_rejects_a_missing_worktree_and_bad_usage() {
     new_fixtures
     out=$(cd "$repo" && "$tools/expect.sh" start "$work/nowhere" 2>&1); rc=$?

@@ -49,19 +49,20 @@ impl Unassigned {
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "unassigned.list"))]
 pub async fn list(pool: &PgPool) -> Result<Unassigned, OkfError> {
-    // The key and code listings already carry `user`; filtering them reuses
-    // their joins instead of repeating them. The tables hold at most a few
-    // thousand rows, so reading them whole is cheap.
-    let keys = keys::list(pool)
-        .await?
-        .into_iter()
-        .filter(|key| key.user.is_none())
-        .collect();
-    let codes = codes::list(pool)
-        .await?
-        .into_iter()
-        .filter(|code| code.user.is_none())
-        .collect();
+    // Each listing has its own `user_id IS NULL` statement over the shared
+    // key and code SELECT (issue #1249), so the partial indexes
+    // `api_keys_unassigned` and `sign_in_codes_unassigned` answer it and the
+    // read costs the unassigned rows, not every key and code. No cap or
+    // paging, because the set is finite. No create path gives a key or code
+    // no user: the only unassigned rows are those from before migration 0009
+    // and the grants made by redeeming a live legacy unassigned code, which
+    // inherits the code's `NULL` user (`codes::redeem`), at most one per such
+    // code. A code redeems once and only until it expires or is revoked, and
+    // none can be made, so the set cannot grow past the legacy keys plus the
+    // legacy codes. Deleting a user deletes its rows (`ON DELETE CASCADE`,
+    // migration 0013) and assigning one removes the row from the set.
+    let keys = keys::list_unassigned(pool).await?;
+    let codes = codes::list_unassigned(pool).await?;
     let catalogs =
         sqlx::query_scalar("SELECT name FROM catalogs WHERE owner_team_id IS NULL ORDER BY name")
             .fetch_all(pool)
@@ -180,5 +181,186 @@ mod tests {
         let found = list(&db.pool).await.unwrap();
 
         assert!(found.is_empty(), "{found:?}");
+    }
+
+    /// Inserts `count` assigned keys and codes (of [`TEST_USER`]) straight
+    /// into the tables, then analyzes them.
+    async fn bulk_assigned(pool: &sqlx::PgPool, count: i32) {
+        sqlx::query(
+            "INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at, user_id) \
+             SELECT 'bulk' || n, decode(md5(n::text) || md5('k' || n::text), 'hex'), 'read', true, 'a', \
+                    timestamptz '2026-01-01 00:00:00+00' + n * interval '1 second', \
+                    (SELECT id FROM users WHERE name = $2) \
+             FROM generate_series(1, $1) AS n",
+        )
+        .bind(count)
+        .bind(TEST_USER)
+        .execute(pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO sign_in_codes (name, sha256, access, all_catalogs, actor, created_at, \
+                                        expires_at, user_id) \
+             SELECT 'bulk', decode(md5(n::text) || md5('c' || n::text), 'hex'), 'read', true, 'a', \
+                    timestamptz '2026-01-01 00:00:00+00' + n * interval '1 second', \
+                    now() + interval '1 hour', (SELECT id FROM users WHERE name = $2) \
+             FROM generate_series(1, $1) AS n",
+        )
+        .bind(count)
+        .bind(TEST_USER)
+        .execute(pool)
+        .await
+        .unwrap();
+        for table in ["api_keys", "sign_in_codes"] {
+            sqlx::query(sqlx::AssertSqlSafe(format!("ANALYZE {table}")))
+                .execute(pool)
+                .await
+                .unwrap();
+        }
+    }
+
+    /// `EXPLAIN ANALYZE` of `sql`, which binds nothing.
+    async fn plan_of(pool: &sqlx::PgPool, sql: &str) -> String {
+        // `AssertSqlSafe`: the text is one of this crate's constants.
+        let explain = sqlx::AssertSqlSafe(format!(
+            "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF) {sql}"
+        ));
+        sqlx::query_scalar::<_, String>(explain)
+            .fetch_all(pool)
+            .await
+            .unwrap()
+            .join("\n")
+    }
+
+    /// Issue #1249: with 100,000 assigned keys and codes, the unassigned
+    /// statements read their partial indexes, not the tables.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_unassigned_reads_use_their_partial_indexes_not_a_scan_of_every_row() {
+        // Arrange: 100,000 assigned rows of each kind and 2 legacy keys and
+        // 2 legacy codes (one revoked, one expired).
+        let db = test_db().await;
+        bulk_assigned(&db.pool, 100_000).await;
+        insert_legacy_test_key(&db.pool, "legacy-a", Access::Read, "a", now()).await;
+        insert_legacy_test_key(&db.pool, "legacy-b", Access::Read, "b", now()).await;
+        sqlx::query(
+            "INSERT INTO sign_in_codes (name, sha256, access, all_catalogs, actor, created_at, \
+                                        expires_at, revoked_at) \
+             SELECT 'legacy' || n, decode(md5('l' || n::text) || md5(n::text), 'hex'), 'read', \
+                    true, 'a', timestamptz '2025-01-01 00:00:00+00', \
+                    timestamptz '2025-01-02 00:00:00+00', \
+                    CASE WHEN n = 1 THEN timestamptz '2025-01-01 12:00:00+00' END \
+             FROM generate_series(1, 2) AS n",
+        )
+        .execute(&db.pool)
+        .await
+        .unwrap();
+        for table in ["api_keys", "sign_in_codes"] {
+            sqlx::query(sqlx::AssertSqlSafe(format!("ANALYZE {table}")))
+                .execute(&db.pool)
+                .await
+                .unwrap();
+        }
+
+        // Act
+        let keys_plan = plan_of(&db.pool, keys::UNASSIGNED_SQL).await;
+        let codes_plan = plan_of(&db.pool, codes::UNASSIGNED_SQL).await;
+        let found = list(&db.pool).await.unwrap();
+
+        // Assert
+        assert_eq!(found.keys.len(), 2);
+        assert_eq!(found.codes.len(), 2);
+        for (plan, table, index) in [
+            (&keys_plan, "api_keys", "api_keys_unassigned"),
+            (&codes_plan, "sign_in_codes", "sign_in_codes_unassigned"),
+        ] {
+            assert!(plan.contains(index), "{plan}");
+            assert!(!plan.contains(&format!("Seq Scan on {table}")), "{plan}");
+            assert!(!plan.contains("Rows Removed by Filter"), "{plan}");
+        }
+    }
+
+    /// Issue #1249: the unassigned lists keep what `keys::list` and
+    /// `codes::list` showed for them: every state (revoked, expired,
+    /// redeemed), their order, and nothing assigned.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_unassigned_lists_show_every_state_in_the_order_of_the_full_lists() {
+        // Arrange: legacy keys (one revoked) and legacy codes (one revoked,
+        // one expired, one redeemed) among assigned rows.
+        let db = test_db().await;
+        insert_legacy_test_key(&db.pool, "legacy-b", Access::Read, "b", now()).await;
+        insert_legacy_test_key(&db.pool, "legacy-a", Access::Write, "a", now()).await;
+        sqlx::query("UPDATE api_keys SET revoked_at = now() WHERE id = 'legacy-b'")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        for name in ["old", "revoked", "expired", "redeemed", "assigned"] {
+            let created = codes::create(
+                &db.pool,
+                &code(name),
+                &crate::store::audit::AuditActor::cli(),
+                now(),
+            )
+            .await
+            .unwrap();
+            if name != "assigned" {
+                sqlx::query("UPDATE sign_in_codes SET user_id = NULL WHERE id = $1")
+                    .bind(&created.id)
+                    .execute(&db.pool)
+                    .await
+                    .unwrap();
+            }
+            match name {
+                "revoked" => {
+                    sqlx::query("UPDATE sign_in_codes SET revoked_at = now() WHERE id = $1")
+                        .bind(&created.id)
+                        .execute(&db.pool)
+                        .await
+                        .unwrap();
+                }
+                "redeemed" => {
+                    sqlx::query("UPDATE sign_in_codes SET redeemed_at = now() WHERE id = $1")
+                        .bind(&created.id)
+                        .execute(&db.pool)
+                        .await
+                        .unwrap();
+                }
+                "expired" => {
+                    sqlx::query(
+                        "UPDATE sign_in_codes SET expires_at = created_at + interval '1 second' \
+                         WHERE id = $1",
+                    )
+                    .bind(&created.id)
+                    .execute(&db.pool)
+                    .await
+                    .unwrap();
+                }
+                _ => {}
+            }
+        }
+
+        // Act
+        let found = list(&db.pool).await.unwrap();
+
+        // Assert: exactly the full lists' unassigned rows, in their order.
+        let expected_keys: Vec<_> = keys::list(&db.pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .filter(|key| key.user.is_none())
+            .collect();
+        let expected_codes: Vec<_> = codes::list(&db.pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .filter(|code| code.user.is_none())
+            .collect();
+        assert_eq!(found.keys, expected_keys);
+        assert_eq!(found.codes, expected_codes);
+        assert_eq!(found.keys.len(), 2);
+        assert!(found.keys.iter().any(|key| key.revoked_at.is_some()));
+        assert_eq!(found.codes.len(), 4);
+        assert!(found.codes.iter().any(|code| code.redeemed_at.is_some()));
+        assert!(found.codes.iter().all(|code| code.name != "assigned"));
+        assert!(found.codes.iter().any(|code| code.revoked_at.is_some()));
     }
 }

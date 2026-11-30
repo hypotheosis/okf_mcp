@@ -1385,3 +1385,46 @@ async fn the_keys_page_loads_more_keys_a_page_at_a_time() {
     })
     .await;
 }
+
+/// Issue #1249: `GET /oauth/codes` answers a page of 100 at a time, and the
+/// console follows `next` to the end, so a code past the first page still
+/// shows. Seeds 101 live codes, one more than a page (the console uses the
+/// default page size), `bulk-000` the newest and `bulk-100` the oldest, which
+/// is alone on the second page.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_codes_table_shows_codes_past_the_first_page() {
+    let server = server().await;
+    let root = server
+        .key("console-root", Access::Admin, &[], Some("main"))
+        .await;
+    sqlx::query(
+        "INSERT INTO sign_in_codes (name, sha256, access, all_catalogs, actor, created_at, \
+                                    expires_at, user_id) \
+         SELECT 'bulk-' || lpad(n::text, 3, '0'), \
+                decode(md5(n::text) || md5('c' || n::text), 'hex'), 'read', true, 'bulk', \
+                now() - n * interval '1 second', now() + interval '1 hour', \
+                (SELECT id FROM users WHERE name = $1) \
+         FROM generate_series(0, 100) AS n",
+    )
+    .bind(OWNER)
+    .execute(&server.db.pool)
+    .await
+    .expect("insert codes");
+    drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/keys");
+        ui.wait_visible("[data-test=code-bulk-000]");
+        // The oldest code is on the second page: it shows only if the
+        // console asked for it with the first page's cursor.
+        ui.wait_visible("[data-test=code-bulk-100]");
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelectorAll('[data-test^=code-bulk-]').length",
+                json!(null)
+            ),
+            json!(101),
+            "every distinct code once"
+        );
+    })
+    .await;
+}

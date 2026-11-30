@@ -15,7 +15,7 @@
 
 use std::sync::Arc;
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::{delete, get, put};
 use axum::{Extension, Json, Router};
 use chrono::{DateTime, Utc};
@@ -26,6 +26,8 @@ use crate::auth::Principal;
 use crate::clock::format_timestamp;
 use crate::error::OkfError;
 use crate::http::api::keys::{manages_grants, parse_access, requested_grants, AssignUserBody};
+use crate::http::api::paging::CredentialPageQuery;
+use crate::http::api::people::code_page;
 use crate::http::api::require_admin;
 use crate::http::AppError;
 use crate::store::oauth::codes::{self, NewSignInCode, SignInCodeRecord};
@@ -116,6 +118,9 @@ impl SignInCodeView {
 pub(crate) struct SignInCodeList {
     /// The codes the caller manages, newest first, in every state.
     pub codes: Vec<SignInCodeView>,
+    /// The `after` of the next page; absent on the last page (issue #1249).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<String>,
     /// `oauth.code_max_expiry` in seconds: the longest a new code may stay
     /// valid, so a client can offer only the choices the server accepts.
     pub max_expiry_secs: u64,
@@ -219,34 +224,45 @@ async fn managed_code(
         })
 }
 
-/// `GET /oauth/codes`: the codes the caller manages.
+/// `GET /oauth/codes?after=&limit=`: one page of the codes the caller
+/// manages, newest first, with `next` while more follow (issue #1249). Each
+/// page seeks the index `sign_in_codes_page` to the cursor, so the read costs
+/// the page, not every code.
 ///
 /// # Errors
-/// 403 below admin; 500 if the codes cannot be read.
+/// 403 below admin; 400 for a malformed `after`; 500 if the codes cannot be
+/// read.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_codes(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
+    Query(query): Query<CredentialPageQuery>,
 ) -> Result<Json<SignInCodeList>, AppError> {
     require_admin(&principal)?;
+    // Before anything is read: a malformed cursor is a 400.
+    let after = codes::CodeCursor::parse(query.after.as_deref())?;
     let now = app.clock().now();
     // The database narrows to the caller's reach (issue #1080); the same
     // check still runs on every code that comes back.
     let reaching = crate::http::api::keys::reach_names(&principal);
-    let codes = codes::list_filtered(
-        app.accounts().executor(),
-        &codes::CodeFilter {
+    let page = code_page(
+        &app,
+        codes::CodeFilter {
             reaching: reaching.as_deref(),
             ..Default::default()
         },
+        after,
+        query.size(),
+        |code| manages_grants(&principal, code.all_catalogs, &code.catalogs),
     )
-    .await?
-    .into_iter()
-    .filter(|code| manages_grants(&principal, code.all_catalogs, &code.catalogs))
-    .map(|code| SignInCodeView::new(code, now))
-    .collect();
+    .await?;
     Ok(Json(SignInCodeList {
-        codes,
+        codes: page
+            .items
+            .into_iter()
+            .map(|code| SignInCodeView::new(code, now))
+            .collect(),
+        next: page.next,
         max_expiry_secs: app.config().oauth.code_max_expiry.as_secs(),
     }))
 }
@@ -725,6 +741,78 @@ mod tests {
             assert_eq!(status.as_u16(), 200, "{id}: {body}");
             assert_eq!(body["state"], "revoked");
         }
+    }
+
+    /// Issue #1249: `GET /oauth/codes` pages like the other credential
+    /// listings: `limit` and `next`, every code once and in order across the
+    /// pages for an every-catalog admin and for a scoped one (whose pages
+    /// skip what it does not manage), and a bad `after` is a 400.
+    #[tokio::test]
+    async fn the_code_list_pages_with_limit_and_next_for_every_caller() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        for (name, catalog) in [("a", "main"), ("b", "other"), ("c", "main"), ("d", "other")] {
+            stored(&test, name, catalog).await;
+        }
+        let walk = |key: String| {
+            let test = &test;
+            async move {
+                let mut names = Vec::new();
+                let mut after: Option<String> = None;
+                for _ in 0..10 {
+                    let uri = match &after {
+                        None => "/api/v1/oauth/codes?limit=1".to_string(),
+                        Some(after) => format!("/api/v1/oauth/codes?limit=1&after={after}"),
+                    };
+                    let (status, page) = send(test, "GET", &uri, Some(&key), None).await;
+                    assert_eq!(status.as_u16(), 200, "{page}");
+                    let codes = page["codes"].as_array().unwrap();
+                    assert!(codes.len() <= 1, "{page}");
+                    names.extend(
+                        codes
+                            .iter()
+                            .map(|code| code["name"].as_str().unwrap().to_string()),
+                    );
+                    match page["next"].as_str() {
+                        Some(next) => after = Some(next.to_string()),
+                        None => return names,
+                    }
+                }
+                panic!("the pages never ended");
+            }
+        };
+
+        let everything = walk(root.clone()).await;
+        let scoped = walk(keys.admin.clone()).await;
+        let (whole_status, whole) =
+            send(&test, "GET", "/api/v1/oauth/codes", Some(&root), None).await;
+        let (bad, _) = send(
+            &test,
+            "GET",
+            "/api/v1/oauth/codes?after=not-a-cursor",
+            Some(&root),
+            None,
+        )
+        .await;
+
+        let mut sorted = everything.clone();
+        sorted.sort();
+        assert_eq!(sorted, ["a", "b", "c", "d"]);
+        let mut scoped_sorted = scoped.clone();
+        scoped_sorted.sort();
+        assert_eq!(scoped_sorted, ["a", "c"]);
+        // One page of the default size is the whole list, with no `next`.
+        assert_eq!(whole_status.as_u16(), 200);
+        assert!(whole.get("next").is_none(), "{whole}");
+        let whole_names: Vec<&str> = whole["codes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|code| code["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(whole_names, everything);
+        assert_eq!(bad.as_u16(), 400);
     }
 
     #[tokio::test]

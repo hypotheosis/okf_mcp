@@ -131,6 +131,18 @@ async fn a_code_by_id_is_found_unknown_ids_and_nul_ids_are_none() {
     assert!(nul.is_none());
 }
 
+/// Tells the planner the table has 100,000 distinct users, as it has at the
+/// scale these plans are for (issue #1249): with the test's two users it
+/// would assume each owns half the codes, and then a walk of
+/// `sign_in_codes_page` filtered by user looks as cheap as the user's own
+/// index. Run before `ANALYZE`.
+async fn assume_many_users(pool: &PgPool) {
+    sqlx::query("ALTER TABLE sign_in_codes ALTER COLUMN user_id SET (n_distinct = 100000)")
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
 /// The plan of `sql` with the given binds, sequential scans left on. A
 /// filtered read binds the user, the reach, a position and a limit.
 async fn plan_of(
@@ -210,6 +222,7 @@ async fn the_per_user_and_by_id_reads_use_an_index_not_a_scan_of_every_code() {
     for name in ["one", "two", "three"] {
         mint(&db.pool, name, "alice", Grants::Catalogs(&main)).await;
     }
+    assume_many_users(&db.pool).await;
     sqlx::query("ANALYZE sign_in_codes")
         .execute(&db.pool)
         .await
@@ -309,6 +322,7 @@ async fn a_page_deep_inside_a_group_of_equal_creation_times_does_not_rescan_the_
     seed_user(&db.pool, "bob", None).await;
     bulk_tied(&db.pool, "bob", 100_000).await;
     bulk(&db.pool, "bob", 20).await;
+    assume_many_users(&db.pool).await;
     sqlx::query("ANALYZE sign_in_codes")
         .execute(&db.pool)
         .await
@@ -499,4 +513,156 @@ fn a_cursor_round_trips_and_only_one_this_server_gave_parses() {
             "{error:?}"
         );
     }
+}
+
+/// Issue #1249: with many codes, a page of every user's codes (`GET
+/// /oauth/codes`) reads a range of `sign_in_codes_page` in the listing's
+/// order and stops at its limit, with no scan of the table, whether the
+/// server plans it for the values or generically; and a page deep in the
+/// list is a seek, not a walk from the start.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_of_every_users_codes_reads_an_index_range_not_every_code() {
+    // Arrange: 100,000 codes of one user and 3 of another, with a cursor
+    // in the middle of the first user's.
+    let db = with_catalogs().await;
+    seed_user(&db.pool, "alice", None).await;
+    seed_user(&db.pool, "bob", None).await;
+    bulk(&db.pool, "bob", 100_000).await;
+    let main = ["main".to_string()];
+    for name in ["one", "two", "three"] {
+        mint(&db.pool, name, "alice", Grants::Catalogs(&main)).await;
+    }
+    assume_many_users(&db.pool).await;
+    sqlx::query("ANALYZE sign_in_codes")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let deep: String = sqlx::query_scalar(
+        "SELECT id FROM sign_in_codes WHERE name = 'bulk' \
+         ORDER BY created_at DESC, id OFFSET 50000 LIMIT 1",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let deep_at: DateTime<Utc> =
+        sqlx::query_scalar("SELECT created_at FROM sign_in_codes WHERE id = $1")
+            .bind(&deep)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    let first = (DateTime::from_timestamp(END_OF_TIME, 0).unwrap(), "");
+
+    // Act
+    let from_start = plan_of(&db.pool, FILTERED_SQL, None, first).await;
+    let from_deep = plan_of(&db.pool, FILTERED_SQL, None, (deep_at, deep.as_str())).await;
+
+    // Assert
+    for plan in [&from_start, &from_deep] {
+        assert!(plan.contains("using sign_in_codes_page"), "{plan}");
+        assert!(!plan.contains("Seq Scan on sign_in_codes"), "{plan}");
+        assert!(!plan.contains("Rows Removed by Filter"), "{plan}");
+        let most = plan
+            .lines()
+            .filter(|line| line.contains("using sign_in_codes_page"))
+            .map(rows_scanned)
+            .max()
+            .expect("the index scans");
+        assert!(most <= 101, "an index scan read more than a page:\n{plan}");
+        assert!(buffers_of(plan) < 1_500, "{plan}");
+    }
+}
+
+/// Issue #1249: a scoped caller's page (a reach bound) of every user's codes
+/// still reads `sign_in_codes_page` in order and stops at its limit when the
+/// codes pass the reach test, with no scan of the table, for the plan made
+/// for the values and for the generic plan. (When the caller manages few of
+/// many codes the walk reads past the rest, a page's worth at a time: the
+/// reach test cannot be indexed.)
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scoped_page_of_every_users_codes_reads_an_index_range_and_stops_at_its_limit() {
+    // Arrange: 100,000 codes with no catalog and not all-catalogs (inside
+    // every reach), of one user.
+    let db = with_catalogs().await;
+    seed_user(&db.pool, "bob", None).await;
+    sqlx::query(
+        "INSERT INTO sign_in_codes (name, sha256, access, all_catalogs, actor, created_at, \
+                                    expires_at, user_id) \
+         SELECT 'bulk', decode(md5('s' || n::text) || md5(n::text || 's'), 'hex'), 'read', false, \
+                'a', timestamptz '2026-01-01 00:00:00+00' + n * interval '1 second', \
+                now() + interval '1 hour', (SELECT id FROM users WHERE name = 'bob') \
+         FROM generate_series(1, 100000) AS n",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    assume_many_users(&db.pool).await;
+    sqlx::query("ANALYZE sign_in_codes")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let end = DateTime::from_timestamp(END_OF_TIME, 0).unwrap();
+    let main = vec!["main".to_string()];
+
+    for generic in [false, true] {
+        // Act
+        let mut conn = db.pool.acquire().await.unwrap();
+        if generic {
+            sqlx::query("SET plan_cache_mode = force_generic_plan")
+                .execute(&mut *conn)
+                .await
+                .unwrap();
+        }
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "PREPARE scoped (text, text[], timestamptz, text, bigint) AS {FILTERED_SQL}"
+        )))
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+        let plan = sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!(
+            "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF) EXECUTE scoped \
+             (NULL, ARRAY['main'], '{}', '', 101)",
+            end.to_rfc3339()
+        )))
+        .fetch_all(&mut *conn)
+        .await
+        .unwrap()
+        .join("\n");
+        sqlx::query("DEALLOCATE scoped")
+            .execute(&mut *conn)
+            .await
+            .unwrap();
+        sqlx::query("RESET plan_cache_mode")
+            .execute(&mut *conn)
+            .await
+            .unwrap();
+
+        // Assert
+        assert!(plan.contains("using sign_in_codes_page"), "{plan}");
+        assert!(!plan.contains("Seq Scan on sign_in_codes"), "{plan}");
+        let most = plan
+            .lines()
+            .filter(|line| line.contains("using sign_in_codes_page"))
+            .map(rows_scanned)
+            .max()
+            .expect("the index scans");
+        assert!(
+            most <= 101,
+            "generic {generic}: read more than a page:\n{plan}"
+        );
+    }
+    // The same page through the function the route calls returns a page.
+    let page = list_filtered(
+        &db.pool,
+        &CodeFilter {
+            user_name: None,
+            reaching: Some(&main),
+            page: Some(CodePage {
+                after: None,
+                limit: 101,
+            }),
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(page.len(), 101);
 }

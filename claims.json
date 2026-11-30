@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3329,
+  "next_claim_seq": 3340,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "f0e27b77f8b5100bf16f8ded6a6979f44eace3c234cb652513131ec43c64e0d2"
+    "mac": "7f976394937d057bb7b3363e6fea903e9184eab55628f608e80db556ee343e8e"
   },
-  "next_evidence_seq": 5672,
+  "next_evidence_seq": 5684,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a1f2f49c1b0995b64ef6b715df143b5c8ec89ea85852d2b7be52c82ed83bcc9e"
+    "mac": "394041fef0bed6a0a8600c0bfa26a4cef2df2c0a56febb02f5a93af1d19da38a"
   },
   "claims": [
     {
@@ -286499,6 +286499,714 @@
       "seal": {
         "by": "server",
         "mac": "b3b781152c15a662a25a7484b9c053888a4bb33a14d5697281d8bfb6c7ede27c"
+      }
+    },
+    {
+      "id": "CLM-3329",
+      "statement": "Issue #1129 is resolved: the Help page feedback browser test mocks and asserts the console endpoint's hourly-limit wording instead of the old MCP wording, with no production code change.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "hypotheosis/okf_mcp#1129",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/help.rs"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5682",
+          "kind": "analysis",
+          "locator": "children of CLM-3329",
+          "summary": "Children 3330-3337 are supported: mock, wait and negative assertion changed (help.rs:296-308), literal with source comment, console wording confirmed in src, no pub item available, no src change, two-file inventory. Only the changelog's mutation-run statement (CLM-3338) is not_enough_info; it is a side remark and does not affect the fix.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T00:38:09.357946214Z",
+          "seal": {
+            "by": "server",
+            "mac": "44358dd0bb9e6c74562f456a07a8a952ec9649834da59ed0122da6b86d794beb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All requirement-bearing children (3330-3337) are supported; the unverified child is a side remark that does not bear on the issue's requirements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5682"
+          ],
+          "recorded_at": "2026-11-30T00:38:14.918038158Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b27bdbdb22f4ff30209a7c688d39a75c7b7185c0d279e7eb096fa254e0e39bb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:37:03.901355472Z",
+      "updated_at": "2026-11-30T00:38:14.918038158Z",
+      "seal": {
+        "by": "server",
+        "mac": "e1c5fa183cde6650b339bdfc61016bd751be1b3547532f6c408d10d8c326874a"
+      }
+    },
+    {
+      "id": "CLM-3330",
+      "statement": "In tests/ui_e2e/help.rs the mocked 422 body for POST /api/v1/feedback is exactly \"you have sent 10 feedback messages in the last hour\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"the mocked 422 body is \\\"you have sent 10 feedback messages in the last hour\\\"\"",
+      "source_anchor": {
+        "path": "tests/ui_e2e/help.rs",
+        "lines": {
+          "start": 296,
+          "end": 301
+        },
+        "commit": "7a43b70a232d487a5d418156fbbf253465758d5a"
+      },
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/help.rs"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5672",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/help.rs:296-301",
+          "summary": "fail_next(\"POST\", \"/api/v1/feedback\", 422, \"you have sent 10 feedback messages in the last hour\") at head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/help.rs",
+              "lines": {
+                "start": 296,
+                "end": 301
+              },
+              "commit": "7a43b70a232d487a5d418156fbbf253465758d5a"
+            }
+          },
+          "recorded_at": "2026-11-30T00:37:34.523301116Z",
+          "seal": {
+            "by": "server",
+            "mac": "a57913633f0bfad5ebb4bfc3beaa01d6908a98d3bfbb8e24fc3e223789f27eb8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Literal at help.rs:300 matches exactly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5672"
+          ],
+          "recorded_at": "2026-11-30T00:37:59.760570873Z",
+          "seal": {
+            "by": "server",
+            "mac": "b13dd7b3c492b37c89d47806c732d17a617b452ebb9a0e3b99153398eeaae494"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:37:03.901355472Z",
+      "updated_at": "2026-11-30T00:37:59.760570873Z",
+      "seal": {
+        "by": "server",
+        "mac": "699fd8e3a23537a176ae842907621e41c90a37d1b129e5cf67bcc402138944fc"
+      }
+    },
+    {
+      "id": "CLM-3331",
+      "statement": "The test waits for #feedback-status text containing \"Not sent: you have sent 10\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"the wait expects \\\"Not sent: you have sent 10\\\"\"",
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/help.rs"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5673",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/help.rs:303-304; tests/ui_e2e/harness.rs:529-536",
+          "summary": "ui.wait_text(\"#feedback-status\", \"Not sent: you have sent 10\"); wait_text polls until the text contains the string. src/http/ui/js/components/feedback.js:53 builds `Not sent: ${error.message}`, so the string is consistent with the mock.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/help.rs",
+              "lines": {
+                "start": 303,
+                "end": 304
+              },
+              "commit": "7a43b70a232d487a5d418156fbbf253465758d5a"
+            }
+          },
+          "recorded_at": "2026-11-30T00:37:34.708604105Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebe4db6318e0169babae43cbe6abd6d323e088b8acbbf6bff0816142667b512e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "help.rs:304 waits for that text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5673"
+          ],
+          "recorded_at": "2026-11-30T00:37:59.945488980Z",
+          "seal": {
+            "by": "server",
+            "mac": "85cb387444621c83219886ab0443fbf8ecb634eb6b550537bffb8457a6bdf9cb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:37:03.901355472Z",
+      "updated_at": "2026-11-30T00:37:59.945488980Z",
+      "seal": {
+        "by": "server",
+        "mac": "e897be5999a74399e81f9c82f2c7d7a52ae2635e5806577a69155ca674db83c4"
+      }
+    },
+    {
+      "id": "CLM-3332",
+      "statement": "The test asserts the #feedback-status text does not contain \"this credential\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"a new assertion checks the #feedback-status text does not contain \\\"this credential\\\"\"",
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/help.rs"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5674",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/help.rs:305-308",
+          "summary": "assert!(!ui.text(\"#feedback-status\").contains(\"this credential\"), ...) follows the wait that guarantees the status holds the error text; ui.text returns the element text content (harness.rs:568).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/help.rs",
+              "lines": {
+                "start": 305,
+                "end": 308
+              },
+              "commit": "7a43b70a232d487a5d418156fbbf253465758d5a"
+            }
+          },
+          "recorded_at": "2026-11-30T00:37:34.891965726Z",
+          "seal": {
+            "by": "server",
+            "mac": "cdd311477dd8f920b6024133d0ca0e8c911d45bf8c113c61177714d749de509d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "help.rs:305-308 asserts the negation, after the wait.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5674"
+          ],
+          "recorded_at": "2026-11-30T00:38:00.132917146Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c26a948ef3ad1e824631e6c4d786e30e1b73f2f691377f8b62efb1f89843aa2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:37:03.901355472Z",
+      "updated_at": "2026-11-30T00:38:00.132917146Z",
+      "seal": {
+        "by": "server",
+        "mac": "0d9c67d23a4e66e8380a0710a6fc8e9910c0b8b368a951a5c221e3bc807e90f1"
+      }
+    },
+    {
+      "id": "CLM-3333",
+      "statement": "The mocked message stays a literal, with a code comment naming Caller::User in src/mail/feedback.rs as its source.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"The mocked message stays a literal, with a comment naming `Caller::User` in `src/mail/feedback.rs` as its source.\"",
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/help.rs"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5675",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/help.rs:291-301",
+          "summary": "The mock is a string literal (line 300) and the comment at 292-294 names `Caller::User` in src/mail/feedback.rs and says subject() is private.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/help.rs",
+              "lines": {
+                "start": 291,
+                "end": 301
+              },
+              "commit": "7a43b70a232d487a5d418156fbbf253465758d5a"
+            }
+          },
+          "recorded_at": "2026-11-30T00:37:35.075113585Z",
+          "seal": {
+            "by": "server",
+            "mac": "80fcec12b82907d02c065d8a2ce20881245fc0e8895bcb88ab8f7d72d44a49e2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Literal plus comment naming Caller::User at help.rs:292-294.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5675"
+          ],
+          "recorded_at": "2026-11-30T00:38:00.326705026Z",
+          "seal": {
+            "by": "server",
+            "mac": "304e9264455327c3f6ec1fb2abdafdcd33e103a9df02892f765b0b04a8d08950"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:37:03.901355472Z",
+      "updated_at": "2026-11-30T00:38:00.326705026Z",
+      "seal": {
+        "by": "server",
+        "mac": "5466045e2a912948911912644a002f3222590dca7905da5b4a58b352b63fc366"
+      }
+    },
+    {
+      "id": "CLM-3334",
+      "statement": "The real console feedback endpoint uses Caller::User, whose rate-limit refusal reads \"you have sent N feedback messages in the last hour\" (so the new mock matches the server).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Since #798 the console endpoint says \\\"you have sent N feedback messages in the last hour\\\" (`Caller::User` in `src/mail/feedback.rs`)\"",
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "src/mail/feedback.rs",
+        "src/http/api/feedback.rs"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5676",
+          "kind": "inspection",
+          "locator": "src/mail/feedback.rs:254-278,360-368; src/http/api/feedback.rs:150-157",
+          "summary": "Caller::User.subject() is \"you have\"; submit formats \"{subject} sent {max_per_hour} feedback messages in the last hour, ...\" in OkfError::LimitExceeded; the console POST handler passes caller: Caller::User with credential_kind \"session\". LimitExceeded maps to 422 (per the existing #798 mock/status convention; not separately traced).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/feedback.rs",
+              "lines": {
+                "start": 254,
+                "end": 278
+              },
+              "commit": "7a43b70a232d487a5d418156fbbf253465758d5a"
+            }
+          },
+          "recorded_at": "2026-11-30T00:37:35.257547802Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a045dec8593f9b5c87c068bf6546b7021b8b5abfd728875fa334ef7df0adda9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Console handler passes Caller::User; subject() gives \"you have\"; format string matches. 422 mapping is exercised by src/http/api/feedback.rs:374 test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5676"
+          ],
+          "recorded_at": "2026-11-30T00:38:00.510015387Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a35a95d04707f5017aab34335c9ddd87300f40a598cdbc59a52e5834ee2df16"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:37:03.901355472Z",
+      "updated_at": "2026-11-30T00:38:00.510015387Z",
+      "seal": {
+        "by": "server",
+        "mac": "c959db394a925d0cea1fa82cdfdaaf48527abc8ba576e801b0c032de9cced0ad"
+      }
+    },
+    {
+      "id": "CLM-3335",
+      "statement": "Caller::subject() is private and no pub item in src/ gives the exact console message (it is built inline by a format! in submit), so building the mock from the server would need a new pub item.",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"`Caller::subject()` is private, and no pub item gives the exact console message, so building it from the server would need a new pub item in `src/` just for a test.\"",
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "src/mail/feedback.rs"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5677",
+          "kind": "inspection",
+          "locator": "src/mail/feedback.rs:270-277 (private fn subject), :360-368 (inline format!)",
+          "summary": "`fn subject(self)` has no pub; the full message is assembled inline in submit's format! with max_per_hour and a tail clause, not exposed as a const or fn.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mail/feedback.rs",
+              "lines": {
+                "start": 270,
+                "end": 277
+              },
+              "commit": "7a43b70a232d487a5d418156fbbf253465758d5a"
+            }
+          },
+          "recorded_at": "2026-11-30T00:37:35.441837797Z",
+          "seal": {
+            "by": "server",
+            "mac": "6491fb48e9cc1175c7b1cf8075ef940a52eb76bcb8db618d407dc563cd1e9baf"
+          }
+        },
+        {
+          "id": "EVD-5678",
+          "kind": "inspection",
+          "locator": "git grep -nE 'pub.*(you have|this credential has|subject\\()' -- src/mail src/http/api/feedback.rs",
+          "summary": "Search for any pub item carrying the console or credential subject text finds none; the only other pub in the area (src/mail/mod.rs:35 `pub subject: String`) is a mail field. Rest of src not exhaustively searched beyond the feedback modules, but the message text exists only at feedback.rs:272-273, 364 (also asserted in tests).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "pub (const|static|fn)[^(=]*(you_have|credential_has|sent_message|limit_message)",
+              "case_insensitive": true,
+              "scope": [
+                "src"
+              ],
+              "hits": 0,
+              "commit": "7a43b70a232d487a5d418156fbbf253465758d5a"
+            }
+          },
+          "recorded_at": "2026-11-30T00:37:35.635140669Z",
+          "seal": {
+            "by": "server",
+            "mac": "89bf51b59062f6f7e60d362f8d605b3b0e8d5f71cfd8d743bca0b06e60ff4fb9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "subject() is private (feedback.rs:270) and the full message is built inline at :364; no pub const/fn exposes it. Search of pub items with a zero-hit pattern is a heuristic, backed by reading both sites. Note: pub Caller and pub submit exist but neither yields the message without a database.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5677",
+            "EVD-5678"
+          ],
+          "recorded_at": "2026-11-30T00:38:00.691707822Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0902314ffc4620926d3c278cc3fd0fce89a632095ad2f50318a6377943fb52e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:37:03.901355472Z",
+      "updated_at": "2026-11-30T00:38:00.691707822Z",
+      "seal": {
+        "by": "server",
+        "mac": "d5462b4278324eeb24848c0832543dafcdd1f5badd3796d696a3bf8b71ae4fe4"
+      }
+    },
+    {
+      "id": "CLM-3336",
+      "statement": "The change makes no change under src/.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"No change under `src/`.\"",
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "src"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5679",
+          "kind": "log",
+          "locator": "git diff --name-only base-main HEAD | grep -c '^src/'",
+          "summary": "Name list of base-main..HEAD is two paths (changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md, tests/ui_e2e/help.rs); count of src/ paths is 0. One commit in range (7a43b70a).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T00:37:35.811818552Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dec7a031d606cfacdfbac91bcea65726e65176ec815f0bd90b773e07614d0f9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counted from git diff --name-only: 0 src/ paths of 2.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5679"
+          ],
+          "recorded_at": "2026-11-30T00:38:00.877557493Z",
+          "seal": {
+            "by": "server",
+            "mac": "81f61ce766eb3366e52e640a11c39c2a86b0aebdbd993db21b3c3202d014ae4f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:37:03.901355472Z",
+      "updated_at": "2026-11-30T00:38:00.877557493Z",
+      "seal": {
+        "by": "server",
+        "mac": "a0f834b56b790cef9d7218221a60b7fbfebcb5bc88ea84ac204346c527521a5d"
+      }
+    },
+    {
+      "id": "CLM-3337",
+      "statement": "The change adds a changelog/ entry named <UTC ts>-issue-1129-<slug>.md, and the only files changed are that entry and tests/ui_e2e/help.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"`changelog/` entry for issue 1129.\"; issue requirement of a changelog entry",
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded by a claim that inventories the final PR diff including claims.json (review comment 4733979356): the old statement held only for the pre-ledger commit 7a43b70a.",
+        "retired_at": "2026-11-30T00:44:47.779043830Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5680",
+          "kind": "log",
+          "locator": "git diff --name-only base-main HEAD",
+          "summary": "Exactly 2 files: changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md (UTC ts, issue-1129, slug) and tests/ui_e2e/help.rs. Note the ledger claims.json is not yet changed in this range (it will be committed afterwards).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T00:37:35.992210480Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7b64b7d740297412189fcf15a3bbf3009ea2fe6e2745cb99eae9d6318dc0499"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exactly two files; name matches the required pattern.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5680"
+          ],
+          "recorded_at": "2026-11-30T00:38:01.061897447Z",
+          "seal": {
+            "by": "server",
+            "mac": "e122b08fbb4636f33c44a4d68674d0e3cefbaea18a31d2b9f05cdbdef995c1d1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:37:03.901355472Z",
+      "updated_at": "2026-11-30T00:44:47.779043830Z",
+      "seal": {
+        "by": "server",
+        "mac": "500a0aa404e71b5e61c35401e96982e2f2ce4a7bc3401245f5fa0d69d01bf92d"
+      }
+    },
+    {
+      "id": "CLM-3338",
+      "statement": "The changelog states that restoring the old \"this credential has sent 10 ...\" mock with unchanged assertions makes the test fail (a mutation check that was run).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md Notes",
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5681",
+          "kind": "other",
+          "locator": "changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md:17-18",
+          "summary": "The mutation run is only described in the changelog, which is the producer's own account; it was not repeatable here (browser suite not run, as instructed). By static reading, the old mock would fail wait_text(\"Not sent: you have sent 10\") at help.rs:304, which is consistent but not a run.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T00:37:36.168066529Z",
+          "seal": {
+            "by": "server",
+            "mac": "03d718a44d85edd7c72c9018e06d381103d84ae662e1ac3f345779c9e44197d9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Only the producer's own account; not repeatable here. Fix: either run the old-mock mutation against the ui_e2e help test and record the failing output, or reword the changelog line to say the old mock would fail the \"Not sent: you have sent 10\" wait by construction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T00:38:09.165058678Z",
+          "seal": {
+            "by": "server",
+            "mac": "54b77dea95b0d5488d46f6b8946282fb3d72d0ea4afe6ceab97bb238213be08e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:37:03.901355472Z",
+      "updated_at": "2026-11-30T00:38:09.165058678Z",
+      "seal": {
+        "by": "server",
+        "mac": "193c3f1c3a85476dfc9b1d08158e0be2077d9a431eb05ad1de624a842f6713e3"
+      }
+    },
+    {
+      "id": "CLM-3339",
+      "statement": "The final PR diff (git diff --name-only origin/main...HEAD) changes exactly three files: the changelog entry changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md, tests/ui_e2e/help.rs and claims.json; nothing under src/ changes.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source": "PR body \"Changes\" section, corrected after review comment 4733979356",
+      "derived_from": [
+        "CLM-3329"
+      ],
+      "artifacts": [
+        "changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md",
+        "tests/ui_e2e/help.rs",
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:1129"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5683",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main...HEAD (head 7f0fa13f)",
+          "summary": "Output was exactly 3 lines: changelog/20261130T001842Z-issue-1129-help-feedback-limit-wording.md, claims.json, tests/ui_e2e/help.rs. 0 paths under src/. The ledger's own update from this review round is a further commit to claims.json, which is already in the list.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T00:44:51.401757228Z",
+          "seal": {
+            "by": "server",
+            "mac": "f58ded060372e467c3a5ac9123415fe3cc9182c7d6df976d50477325f7b90179"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The final diff names exactly three files, none under src/.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5683"
+          ],
+          "recorded_at": "2026-11-30T00:44:54.746041589Z",
+          "seal": {
+            "by": "server",
+            "mac": "e422804babf9b582b1736b81918c744584eb2f315036b7c45cffd86dc1b4c085"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:44:47.970168109Z",
+      "updated_at": "2026-11-30T00:44:54.746041589Z",
+      "seal": {
+        "by": "server",
+        "mac": "94f8e27c8798c954e4907dfce35b834d242715d25021dfd90ceb89bc1b20b020"
       }
     }
   ]

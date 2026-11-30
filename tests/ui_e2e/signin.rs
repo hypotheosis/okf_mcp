@@ -607,6 +607,10 @@ async fn the_sign_in_report_names_the_refusal_the_page_shows() {
         ui.fill("#signin-password", "not-the-password-at-all");
         ui.click("#signin-submit");
         ui.wait_text("#signin-error", "incorrect");
+        // The error can be drawn while the document is still "interactive"
+        // (issue #1276); the report only names the state it finds, so wait
+        // for the load to finish before asserting the name.
+        ui.poll_eval("() => document.readyState === 'complete'");
         let report = ui.eval(SIGN_IN_REPORT, serde_json::json!(null));
         assert_eq!(report["href"], address);
         assert_eq!(report["navigation_status"], 401);

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3381,
+  "next_claim_seq": 3397,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "236a075ccddf0062e8bdd2e398199b0b2338e14d6c7f47e2c11b3c3192a0869a"
+    "mac": "00576a4bc4266585c54e56c7764ef30e7fef6ed8643b475e6727d33afdf3ae63"
   },
-  "next_evidence_seq": 5738,
+  "next_evidence_seq": 5756,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "e623aa15b0cdd914adce8fa8631b6a92dfe4f0029e107d4b6528b26bb61fc9c5"
+    "mac": "1751362f780332d277f6f40e5c95da62279c8f5bb541f1357a43811797bacd43"
   },
   "claims": [
     {
@@ -37262,6 +37262,28 @@
             "by": "server",
             "mac": "a00f1de70f1ac728788edbf6f9b789dd4952267ad9816695006bf15cc48bd6b6"
           }
+        },
+        {
+          "id": "EVD-5755",
+          "kind": "inspection",
+          "locator": "docs/reference/reader.md:21-37 at cd989b2c",
+          "summary": "Re-audit after the #1171 diff inserted lines 34-39: lines 21-26 still describe the reader's own 'You are signed out' screen with a Sign in button (no redirect); git grep 'Catalog Reader' finds only the old plan doc docs/superpowers/plans/2026-11-20-mobile-reader-pwa.md:129 (a historical manifest sample), not reader.md or operations.md.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/reader.md",
+              "lines": {
+                "start": 21,
+                "end": 26
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:57:04.137430145Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4b29b9c063b99192e135e30ff76548ed283c6c89b97976eaeabebd4ae72e992"
+          }
         }
       ],
       "verdicts": [
@@ -37290,13 +37312,26 @@
             "by": "server",
             "mac": "33bed6d365f53b5576dbb0b370a2295ab0fe88e162a903a6ae80299ea297ba62"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head cd989b2c after reader.md changed: the signed-out screen text is intact and no doc but a historical plan says 'Catalog Reader'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5755"
+          ],
+          "recorded_at": "2026-11-30T01:57:08.287784214Z",
+          "seal": {
+            "by": "server",
+            "mac": "654db98d257efad95403eb77b8f1079fbde3dae121bb39a859afbe328988401a"
+          }
         }
       ],
       "created_at": "2026-11-21T22:56:19.448666366Z",
-      "updated_at": "2026-11-27T17:46:40.118473409Z",
+      "updated_at": "2026-11-30T01:57:08.287784214Z",
       "seal": {
         "by": "server",
-        "mac": "55c7cf43ae41819526114375f036d520eb9da5ca70a9666d0cd6e10bb7e80347"
+        "mac": "fbbf5f0cf54683610ccd5fb97f19a295227c0174b94bd2f0231aa4ce98a52eed"
       }
     },
     {
@@ -290290,6 +290325,1120 @@
       "seal": {
         "by": "server",
         "mac": "47ff88d87efb1c54cc357153533a25c099f5758c70f5b1118d237f929b3982e1"
+      }
+    },
+    {
+      "id": "CLM-3381",
+      "statement": "Issue #1171 is delivered as option 1: the account-switching procedure (sign out, then sign in) is documented in docs/reference/reader.md and the console, with no /signin?switch=1, no Account action and no change to sign-in behaviour.",
+      "kind": "documentation",
+      "level": "system",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1171 decision comment 2026-11-28 and PR body Summary",
+      "derived_from": [],
+      "artifacts": [
+        "docs/reference/reader.md",
+        "src/http/ui/js/pages/account.js"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5754",
+          "kind": "analysis",
+          "locator": "children of CLM-3381",
+          "summary": "All children are supported: reader.md and account.js carry the sign-out-first instruction, the sign-in behaviour statements match signin.rs, no Rust file changed and no switch option exists, and operations.md and README do not contradict.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T01:56:28.700291387Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc02bdea30f5f6459ea3dc117ea3ba477705358974600159a570c933b3fb7fb1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 15 children supported; docs and console say sign out first, nothing in behaviour changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5754"
+          ],
+          "recorded_at": "2026-11-30T01:56:34.567195213Z",
+          "seal": {
+            "by": "server",
+            "mac": "53c9335ed587c4544276957338c2ddd3814667298649e6ed46e631da0a943911"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:34.567195213Z",
+      "seal": {
+        "by": "server",
+        "mac": "fe150cdac72c4e222db3a90d51e5dc02df3df0f8120cd8ab97c1f76134bffa73"
+      }
+    },
+    {
+      "id": "CLM-3382",
+      "statement": "reader.md says that while a session is live, GET /signin never shows the form, whatever return_to says: sign_in_page answers 303 for any session signed_in_user accepts, with return_to only passed through safe_return_to.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "reader.md:34-38: \"While a session is live, `/signin` never shows the form, whatever `return_to` says\"",
+      "source_anchor": {
+        "path": "docs/reference/reader.md",
+        "lines": {
+          "start": 34,
+          "end": 38
+        },
+        "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+      },
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "docs/reference/reader.md",
+        "src/http/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5738",
+          "kind": "inspection",
+          "locator": "src/http/signin.rs:335-357",
+          "summary": "sign_in_page computes return_to = safe_return_to(query), then if signed_in_user returns Ok(Some(_)) it returns Cache-Control no-store plus Redirect::to(return_to) (303) before building the form; the form is drawn only for Ok(None) or Err. No query value skips the redirect.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/signin.rs",
+              "lines": {
+                "start": 335,
+                "end": 357
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:41.315930950Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdf1f5a1ed5f7508af76ee800e03b86d6f7516705372a203730b02715a2ef7ca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "sign_in_page redirects every request with an accepted session before any form is built; return_to cannot bypass it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5738"
+          ],
+          "recorded_at": "2026-11-30T01:56:25.214464781Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff5ee0607b092313c822aafdc81ede913e7639eb88689ba6859056ea42c1caf0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:25.214464781Z",
+      "seal": {
+        "by": "server",
+        "mac": "d398a75b5c9122876d2adf7b7daca64c766f63fb759d68ffd7543ec0652f77e8"
+      }
+    },
+    {
+      "id": "CLM-3383",
+      "statement": "reader.md says return_to only picks where the redirect goes: the 303 Location is safe_return_to(return_to), which is the path if it starts /ui/, /read/ or /oauth/authorize? and is visible ASCII without backslash, else /ui/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "reader.md:36-38: \"`return_to` only picks where the redirect goes\"; changelog: \"`return_to` only chooses the redirect target\"",
+      "source_anchor": {
+        "path": "docs/reference/reader.md",
+        "lines": {
+          "start": 36,
+          "end": 38
+        },
+        "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+      },
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "docs/reference/reader.md",
+        "src/http/pages.rs"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5739",
+          "kind": "inspection",
+          "locator": "src/http/pages.rs:218-243",
+          "summary": "safe_return_to returns the raw path only if is_safe_return_to (all visible ASCII, no backslash, starts /ui/, /read/ or /oauth/authorize?), else DEFAULT_RETURN_TO \"/ui/\"; sign_in_page uses it only as the Redirect target.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/pages.rs",
+              "lines": {
+                "start": 218,
+                "end": 243
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:41.631427554Z",
+          "seal": {
+            "by": "server",
+            "mac": "13d27a623eb03ec2661907b8134a3625efcfb1566aa9edccb7278a30a5c091d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "return_to is used only as the checked Location target, defaulting to /ui/.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5739"
+          ],
+          "recorded_at": "2026-11-30T01:56:25.409153510Z",
+          "seal": {
+            "by": "server",
+            "mac": "378cc2d6e884d9a6892635fec9635d447895f8663f50151b2803a1010bc0b28f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:25.409153510Z",
+      "seal": {
+        "by": "server",
+        "mac": "5f32d9c446bcc15b874114be1b3805beda0dd2f822bb9c2fafcd40d8f5fe1d22"
+      }
+    },
+    {
+      "id": "CLM-3384",
+      "statement": "reader.md says there is no switch-account option on /signin, and the code has none (no switch parameter or switch-account route).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "reader.md:36: \"there is no switch-account option on it\"",
+      "source_anchor": {
+        "path": "docs/reference/reader.md",
+        "lines": {
+          "start": 35,
+          "end": 37
+        },
+        "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+      },
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "docs/reference/reader.md",
+        "src/http/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5740",
+          "kind": "analysis",
+          "locator": "git grep -n -i 'switch=1|switch.account|switch_account' -- src",
+          "summary": "Zero matches in src for any switch parameter or switch-account route; SignInQuery carries return_to and notice only.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "switch=1|switch.?account|switch_account",
+              "case_insensitive": true,
+              "scope": [
+                "src"
+              ],
+              "hits": 0,
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:41.993382250Z",
+          "seal": {
+            "by": "server",
+            "mac": "cde4b55803f5861ea8d6eb90695d8d15a71fe9bf7dd348a3400f95738512b191"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search over src for any switch option, and sign_in_page reads only return_to and notice.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5740"
+          ],
+          "recorded_at": "2026-11-30T01:56:25.595982213Z",
+          "seal": {
+            "by": "server",
+            "mac": "c02740b5eab5ab99699885c9452665ea43ec12938a374f647995d644b177f333"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:25.595982213Z",
+      "seal": {
+        "by": "server",
+        "mac": "ed396f9c4c1c98cbb889e003395ec6f5a7ec17b08020aafc3f78830ef571a335"
+      }
+    },
+    {
+      "id": "CLM-3385",
+      "statement": "reader.md says to sign out from Account in the reader or the console: the reader's Account screen has a Sign out button and the console's Account page has a Sign out for the current session.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "reader.md:37-38: \"Sign out from **Account** in the reader or the console\"",
+      "source_anchor": {
+        "path": "docs/reference/reader.md",
+        "lines": {
+          "start": 37,
+          "end": 38
+        },
+        "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+      },
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "docs/reference/reader.md",
+        "src/http/read/js/screens/me.js",
+        "src/http/ui/js/pages/account.js"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5741",
+          "kind": "inspection",
+          "locator": "src/http/read/js/screens/me.js:53; src/http/ui/js/pages/account.js:384-392",
+          "summary": "Reader Account screen (#/me, bottom tab Account) builds a Sign out button (id sign-out). Console Account page's session table offers Sign out for the current session (signOutHere, confirm 'Sign this browser out?', then DELETE /me/sessions and signedOut).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/account.js",
+              "lines": {
+                "start": 384,
+                "end": 392
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:42.511464343Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb70a747b4d9d71855f5112b520ae79da369ab301fd0ed6a239ff1f069ce31c7"
+          }
+        },
+        {
+          "id": "EVD-5742",
+          "kind": "inspection",
+          "locator": "src/http/read/js/screens/me.js:53",
+          "summary": "Reader Account screen creates the 'Sign out' button.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read/js/screens/me.js",
+              "lines": {
+                "start": 53,
+                "end": 53
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:42.809917555Z",
+          "seal": {
+            "by": "server",
+            "mac": "46b9564a57e1f018440391d80da322ff17e8cf58e0dfb68ffa2502cfaa597144"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both surfaces have a Sign out on their Account screen/page.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5741",
+            "EVD-5742"
+          ],
+          "recorded_at": "2026-11-30T01:56:25.788727276Z",
+          "seal": {
+            "by": "server",
+            "mac": "089697d9a5f4b002862944e50d9c878645da9befa754c15e716cecf471bede71"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:25.788727276Z",
+      "seal": {
+        "by": "server",
+        "mac": "3a53c88550dc223b1600a77b5a8451f8c7db1d13cfdb1d680ed3fd7f12028974"
+      }
+    },
+    {
+      "id": "CLM-3386",
+      "statement": "reader.md says that after signing out, the same /signin link shows the form (the session is gone, so signed_in_user returns None and sign_in_page draws the form).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "reader.md:38: \"and the same link then shows the form\"",
+      "source_anchor": {
+        "path": "docs/reference/reader.md",
+        "lines": {
+          "start": 38,
+          "end": 38
+        },
+        "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+      },
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "docs/reference/reader.md",
+        "src/http/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5743",
+          "kind": "inspection",
+          "locator": "src/http/console_session.rs:405-417; src/http/signin.rs:3578 (no_live_session_still_gets_the_form)",
+          "summary": "signed_in_user returns None when there is no cookie or touch finds no live session (ended session), so sign_in_page falls through to the form. An existing test covers idle, expired, revoked sessions getting the form.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/console_session.rs",
+              "lines": {
+                "start": 405,
+                "end": 417
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:43.109073859Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea82a7c79328f41f37c4be3792dcc567be87a94f4058b393aff4e300a286bf2f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "An ended session yields None from signed_in_user, so the form is drawn.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5743"
+          ],
+          "recorded_at": "2026-11-30T01:56:26.011824850Z",
+          "seal": {
+            "by": "server",
+            "mac": "de267ea30050f4bcc3b5e9c309e0a51adb77fb9338a54d90d6998f812738a08b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:26.011824850Z",
+      "seal": {
+        "by": "server",
+        "mac": "4388ecc9c8648479d0e8f7c4270771b3730b713ea263a3763c411d98840aaf22"
+      }
+    },
+    {
+      "id": "CLM-3387",
+      "statement": "No passage in reader.md, docs/operations.md or README.md implies GET /signin shows the form to a browser with a live session; each mention of the redirect says it answers 303 (or is silent about signed-in browsers).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1171 requirement: operations.md and README must not describe /signin as showing the form to a signed-in browser",
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "docs/reference/reader.md",
+        "docs/operations.md",
+        "README.md"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5744",
+          "kind": "inspection",
+          "locator": "docs/reference/reader.md:27-38; docs/operations.md:3040; README.md:387-388",
+          "summary": "reader.md 27-38 says signed-in gets 303 and never the form. operations.md:3040 says a live session is not shown the form (303 to checked return_to; expired/idle/revoked/unchecked gets the form). README 387-388 describe only that the page is always served and the POST needs public_url. git grep for another/different/switch account, already signed in across the three files finds no contradicting passage; operations.md:5106 (oauth/authorize sends them to /signin first) concerns people without a session.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3040,
+                "end": 3040
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:43.430862783Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d60f0c5a4334ebf2f5c52bb5687173d81b3aa287e22053b88753a8db4adc099"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three files agree; no passage implies the form for a signed-in browser.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5744"
+          ],
+          "recorded_at": "2026-11-30T01:56:26.245290409Z",
+          "seal": {
+            "by": "server",
+            "mac": "55a730c32cddf4e58019bf26f9a76776f3d63ddc741f9f60404f03fcaf77bb48"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:26.245290409Z",
+      "seal": {
+        "by": "server",
+        "mac": "a1b2a41e4ea8640c4143ada37674339a8d300794d0730e43a82e64c6a37861e7"
+      }
+    },
+    {
+      "id": "CLM-3388",
+      "statement": "The two other reader.md edits (offline-copies table row \"after signing out\", closing note \"signing out, signing in as someone else\") are consistent with the new rule: an account change follows a sign-out.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Two existing mentions (the offline-copies table row and the closing note) now say the account change follows a sign-out.\"",
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "docs/reference/reader.md"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5745",
+          "kind": "inspection",
+          "locator": "docs/reference/reader.md:157 and :212",
+          "summary": "Row 157 now reads 'You sign in as another account, after signing out (a tag the worker has not seen)'; line 212 reads 'signing out, signing in as someone else and going offline'. Both match the sign-out-first rule (a live session makes /signin redirect, so a new account's tag can only arrive after sign-out or a session end) and change no behaviour description.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/reader.md",
+              "lines": {
+                "start": 157,
+                "end": 157
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:43.720007296Z",
+          "seal": {
+            "by": "server",
+            "mac": "448353440aee49548548f313b334918aaa5ff9225fb854dfe4f284cbbeeaa728"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both edited mentions read as the PR says and fit the rule.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5745"
+          ],
+          "recorded_at": "2026-11-30T01:56:26.507242052Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b6798400cc07e98ca3aea4cdad3c789ae1193d642d130cf53067cf6044cc32d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:26.507242052Z",
+      "seal": {
+        "by": "server",
+        "mac": "07aca588d8edb78f8c6b13d5e3601dc92ec1e656d9ea99d85e90cf88fdc57cc7"
+      }
+    },
+    {
+      "id": "CLM-3389",
+      "statement": "The Account page subtitle in account.js now ends \"To use a different account, sign out, then sign in as that account.\", exactly the text the changelog and PR body quote.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes and changelog Changed bullet for account.js",
+      "source_anchor": {
+        "path": "src/http/ui/js/pages/account.js",
+        "lines": {
+          "start": 35,
+          "end": 35
+        },
+        "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+      },
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/account.js",
+        "changelog/20261129T000000Z-issue-1171-switch-accounts-sign-out-first.md"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5746",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/account.js:35 vs changelog line 8 and PR body Changes",
+          "summary": "Line 35 subtitle is 'How you sign in, where you are signed in, and what your account may reach. To use a different account, sign out, then sign in as that account.' The changelog and PR body quote the added sentence verbatim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/account.js",
+              "lines": {
+                "start": 35,
+                "end": 35
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:44.020006883Z",
+          "seal": {
+            "by": "server",
+            "mac": "99071c5fedc1faa9b83c7acf36f7cbe0464fa73457c51ab9593631649979430a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Subtitle text matches the changelog and body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5746"
+          ],
+          "recorded_at": "2026-11-30T01:56:26.790216666Z",
+          "seal": {
+            "by": "server",
+            "mac": "a69bdd620e1d509832e430e03a65a40e8b02756dd8b82dfc1eb2ba908de06a16"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:26.790216666Z",
+      "seal": {
+        "by": "server",
+        "mac": "dedff0af6faab1f46b3611aa7b706495c8227c239b68fba658728072694c981d"
+      }
+    },
+    {
+      "id": "CLM-3390",
+      "statement": "The console has no Help page: its help entries are sidebar links (Documentation, Send feedback) drawn by drawHelp, so the Account page is the console place for the instruction.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body and changelog: \"The console has no Help page (its help entries are sidebar links)\"",
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "src/http/ui/index.html",
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5747",
+          "kind": "inspection",
+          "locator": "src/http/ui/index.html:77-80; src/http/ui/js/core/shell.js:142-160; ls src/http/ui/js/pages",
+          "summary": "The sidebar help-links group holds only the Documentation link; drawHelp sets docs, billing and feedback links and the feedback button. The pages directory has no help page and no #/help nav entry exists in index.html.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/shell.js",
+              "lines": {
+                "start": 142,
+                "end": 160
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:44.322383547Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca90dcbbf9a91371f14b77156a4b6bdc6e0967909eff2608c4673449a21f5345"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Help is sidebar links only; no help page.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5747"
+          ],
+          "recorded_at": "2026-11-30T01:56:27.091223330Z",
+          "seal": {
+            "by": "server",
+            "mac": "88f26e43cb8e4bbbc345a3e0e59c72b9295d4e63f724e7f332efd33f6cb16200"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:27.091223330Z",
+      "seal": {
+        "by": "server",
+        "mac": "e2ed390844a8d06b7938e1241ecbc8c7fe3f666506cb3a00e17d7140c8729066"
+      }
+    },
+    {
+      "id": "CLM-3391",
+      "statement": "The change alters no sign-in behaviour: the diff touches no Rust file and the only JS change is the Account subtitle string.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1171 requirement and PR body: \"no change to sign-in behaviour\"; \"the JS change is a string\"",
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/account.js"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5748",
+          "kind": "log",
+          "locator": "git diff --name-only d482c38c..HEAD",
+          "summary": "Three files changed (changelog, reader.md, account.js); no .rs file; the account.js hunk replaces one string literal in the subtitle paragraph.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/account.js",
+              "lines": {
+                "start": 32,
+                "end": 35
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:44.661242662Z",
+          "seal": {
+            "by": "server",
+            "mac": "7707faa02d10dcf0c6ca3727473844a54cb89d9730742034241ef7318a42afb0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No Rust file in the diff; the JS hunk is a string literal.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5748"
+          ],
+          "recorded_at": "2026-11-30T01:56:27.367848473Z",
+          "seal": {
+            "by": "server",
+            "mac": "7cafa2925014f21f0f1ed93d52da00e00e86c37906bbc430be754110bcfee9f0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:27.367848473Z",
+      "seal": {
+        "by": "server",
+        "mac": "411a992c7c42b9cebb8ca6fce6451dfc60662b16fbb58a2add1bd70480ccc6b3"
+      }
+    },
+    {
+      "id": "CLM-3392",
+      "statement": "The changelog says since #1168 GET /signin with a live session answers 303 to the checked return_to and never draws the form; that is what sign_in_page does (303 with Cache-Control no-store, for a session signed_in_user accepts).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "changelog line 3: \"Since #1168, `GET /signin` with a live session answers 303 to the checked `return_to` and never draws the form.\"",
+      "source_anchor": {
+        "path": "changelog/20261129T000000Z-issue-1171-switch-accounts-sign-out-first.md",
+        "lines": {
+          "start": 3,
+          "end": 3
+        },
+        "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+      },
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "changelog/20261129T000000Z-issue-1171-switch-accounts-sign-out-first.md",
+        "src/http/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5749",
+          "kind": "inspection",
+          "locator": "src/http/signin.rs:323-357; git log fdc13327 (#1168 fix, merged in #1170)",
+          "summary": "303 (Redirect::to) to safe_return_to with no-store for a live session, form never drawn on that path; the redirect came from the #1168 fix commit fdc13327.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/signin.rs",
+              "lines": {
+                "start": 323,
+                "end": 357
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:44.992333434Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2c6ede71ad1c3984cea8f36d8108c3aeaf5ce3251cc181a587c0747387c27dc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "303, checked return_to, no form: matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5749"
+          ],
+          "recorded_at": "2026-11-30T01:56:27.621428848Z",
+          "seal": {
+            "by": "server",
+            "mac": "cfb3d864f81bdc47fbfe5025fe5189c1ff45d8ad44d517f6fa396a8d5b0603da"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:27.621428848Z",
+      "seal": {
+        "by": "server",
+        "mac": "911b1ec4408519b766fc0ed9492fb4c43b96bdf7f55e0c8866edb33ed573ebd9"
+      }
+    },
+    {
+      "id": "CLM-3393",
+      "statement": "The changelog makes no statement about CI or gate results.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Audit instruction: changelog claims nothing about CI",
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "changelog/20261129T000000Z-issue-1171-switch-accounts-sign-out-first.md"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5750",
+          "kind": "analysis",
+          "locator": "git grep -n -i -E 'CI|gate|clippy|cargo|actions|pipeline' changelog/20261129T000000Z-issue-1171-switch-accounts-sign-out-first.md",
+          "summary": "Zero matches; the 8-line changelog describes only behaviour and the three doc/JS changes.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\bCI\\b|gate|clippy|cargo|actions|pipeline|passed|tests?",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261129T000000Z-issue-1171-switch-accounts-sign-out-first.md"
+              ],
+              "hits": 0,
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:45.284238016Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f6f0767a9fa8b2d4f80ef8c63b27278f338b96af85b2f40221fd11234b15cd0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search of the changelog for CI/gate terms.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5750"
+          ],
+          "recorded_at": "2026-11-30T01:56:27.838703103Z",
+          "seal": {
+            "by": "server",
+            "mac": "c248bc7e04c9cc9a6048b75b101cc81fe34ee1f1fd6f2a5c7d6f5b849c1e638a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:27.838703103Z",
+      "seal": {
+        "by": "server",
+        "mac": "4dcb28fd5e380a24a5e9b85ee266b20dbeacbe8a536708d50f521998bc855fd7"
+      }
+    },
+    {
+      "id": "CLM-3394",
+      "statement": "The PR body quotes pgrace's 2026-11-28 decision on #1171 exactly.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Summary blockquote",
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5751",
+          "kind": "log",
+          "locator": "gh issue view 1171 -R hypotheosis/okf_mcp --comments",
+          "summary": "The comment reads: 'Leave it -- log out and log back in as a manual process makes the most sense and 99.9% of users will never have a reason to log out and sign in as another user.' Matches the body's blockquote (date 2026-11-28 taken from the task brief, not re-read).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T01:55:45.548902515Z",
+          "seal": {
+            "by": "server",
+            "mac": "03c0a2f3b2920ecae9b976ab28c20a6f3debaed20383e9b5a38ddeb6cd45d39b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Quoted text matches the issue comment verbatim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5751"
+          ],
+          "recorded_at": "2026-11-30T01:56:28.047652740Z",
+          "seal": {
+            "by": "server",
+            "mac": "d155ab0ea30c933af5f5aca52031f88c756416d841ebf8d153b0c813a86f28e4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:28.047652740Z",
+      "seal": {
+        "by": "server",
+        "mac": "fb1908eda35b2a2ad033b06b4dea5310933a807b9f86f39a7d6626c5be09fb02"
+      }
+    },
+    {
+      "id": "CLM-3395",
+      "statement": "The PR's file inventory is accurate: the diff from d482c38c is exactly docs/reference/reader.md, src/http/ui/js/pages/account.js and the changelog file (claims.json is added by the later ledger commit, making 4), and docs/operations.md and README.md are unchanged.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes list; \"docs/operations.md and README.md ... unchanged\"; final diff is 4 files",
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5752",
+          "kind": "log",
+          "locator": "git diff --stat d482c38c..HEAD",
+          "summary": "3 files changed, 17 insertions, 3 deletions: the changelog, docs/reference/reader.md, src/http/ui/js/pages/account.js. operations.md, README.md and claims.json are absent from the diff; claims.json is the fourth file the later ledger commit adds (not yet verifiable).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T01:55:45.786814862Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9ddece299f5bcf993616a668be351351dc5fa3760d62acfacaadef45cd127e6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff is exactly the three listed files; the fourth (claims.json) is the later ledger commit, to be rechecked with git diff --stat once it exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5752"
+          ],
+          "recorded_at": "2026-11-30T01:56:28.262531086Z",
+          "seal": {
+            "by": "server",
+            "mac": "28632d83237d3e78702ca8683b64f470046506f55a2d3b4407ce403271be6bdf"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:28.262531086Z",
+      "seal": {
+        "by": "server",
+        "mac": "006a0e3c519144793eee10d1d17f0c1f5f70e3b5838ed1c5a19c481dff55d8de"
+      }
+    },
+    {
+      "id": "CLM-3396",
+      "statement": "The PR body says docs/operations.md and README.md already describe the redirect correctly: operations.md states a live session gets 303 to the checked return_to, and README's GET /signin row does not say otherwise.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`docs/operations.md` and `README.md` already describe the redirect correctly; unchanged.\"",
+      "derived_from": [
+        "CLM-3381"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "README.md"
+      ],
+      "tags": [
+        "from-issue:1171"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5753",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3040; README.md:387",
+          "summary": "operations.md:3040 says a live session is shown no form and gets 303 to the checked return_to; README:387 is silent on signed-in browsers and says nothing contrary.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 387,
+                "end": 388
+              },
+              "commit": "cd989b2c910a05272284a6775bae4896278e084c"
+            }
+          },
+          "recorded_at": "2026-11-30T01:55:46.006738644Z",
+          "seal": {
+            "by": "server",
+            "mac": "350aad1a8616ff7675d7ed693eaaadd95f1a7dbf664578c38d0632930b6deac9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "operations.md:3040 states the redirect; README does not contradict.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5753"
+          ],
+          "recorded_at": "2026-11-30T01:56:28.478151556Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f702927c614affe51b672c55c21b253ca3f5b1126160d225cdb05ce0158d9d8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:54:43.406593437Z",
+      "updated_at": "2026-11-30T01:56:28.478151556Z",
+      "seal": {
+        "by": "server",
+        "mac": "4ac8d9fe57b6056f1345c7cfd8f894f41255ce4ebfff0e895e2a5a1a6f1cbe18"
       }
     }
   ]

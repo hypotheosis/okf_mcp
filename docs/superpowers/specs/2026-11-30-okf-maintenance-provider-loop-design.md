@@ -11,7 +11,7 @@ Keep the existing Claude Code CLI path, with its metered USD budgets, for
 operators who want it. Leave room for a future metered OpenAI-compatible
 provider.
 
-The motivating provider is a flat-rate gateway (LunaRoute) serving a
+The motivating provider is a flat-rate OpenAI-compatible gateway serving a
 reasoning model. A probe on 2026-11-30 against it showed:
 
 - `chat/completions` with Bearer authentication.

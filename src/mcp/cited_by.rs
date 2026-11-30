@@ -458,6 +458,92 @@ mod tests {
         assert_eq!(listed(&all).len(), 3);
     }
 
+    /// A concept citing `count` distinct sources `s000`, `s001`, ... each with its own resource.
+    fn many_sources(count: usize) -> String {
+        let cites: Vec<(String, String)> = (0..count)
+            .map(|n| (format!("s{n:03}"), format!("r{n:03}")))
+            .collect();
+        let refs: Vec<(&str, &str)> = cites
+            .iter()
+            .map(|(id, res)| (id.as_str(), res.as_str()))
+            .collect();
+        citing(&refs)
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn no_filter_clamps_a_larger_limit_to_200_and_truncates_only_above_it() {
+        // One concept holds every source, so the setup stays cheap; all tie on one
+        // citation, so the id breaks the tie and `s200` is the one cut.
+        let over = many_sources(201);
+        let exact = many_sources(200);
+        let test = app_with(
+            &[("pg", &[("a.md", &over)]), ("work", &[("b.md", &exact)])],
+            Config::default(),
+        )
+        .await;
+        let mut huge = params(None, None);
+        huge.limit = Some(100_000);
+        let ctx = context(&test, principal(&[], None), Some(&["pg"]));
+        let at_limit = context(&test, principal(&[], None), Some(&["work"]));
+
+        let clamped = run(&ctx, huge.clone()).await.unwrap();
+        let exactly = run(&at_limit, huge).await.unwrap();
+
+        let kept = listed(&clamped);
+        assert_eq!(kept.len(), 200);
+        assert!(clamped.truncated);
+        assert_eq!(kept[0].0, Some("s000"));
+        assert_eq!(kept[199].0, Some("s199"));
+        assert_eq!(listed(&exactly).len(), 200);
+        assert!(!exactly.truncated);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn no_filter_keeps_resources_differing_in_case_apart_but_merges_id_case() {
+        // `SourceMatch` ignores case in the id and not in the resource; so does the listing.
+        let a = citing(&[("D1", "Diary"), ("D1", "diary")]);
+        let b = citing(&[("d1", "Diary")]);
+        let test = app_with(&[("pg", &[("a.md", &a), ("b.md", &b)])], Config::default()).await;
+        let ctx = context(&test, principal(&[], Some("pg")), None);
+
+        let found = run(&ctx, params(None, None)).await.unwrap();
+
+        // Count descending; `Diary` is cited by two concepts, `diary` by one.
+        assert_eq!(
+            listed(&found),
+            [
+                (Some("D1"), Some("Diary"), 2),
+                (Some("D1"), Some("diary"), 1)
+            ]
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn no_filter_orders_equal_counts_with_the_same_id_by_resource() {
+        // Inserted out of order, in separate concepts, so neither entry order nor
+        // path order can produce the expected order by accident.
+        let a = citing(&[("x", "Zeta")]);
+        let b = citing(&[("x", "Alpha")]);
+        let c = citing(&[("x", "Mid")]);
+        let test = app_with(
+            &[("pg", &[("a.md", &a), ("b.md", &b), ("c.md", &c)])],
+            Config::default(),
+        )
+        .await;
+        let ctx = context(&test, principal(&[], Some("pg")), None);
+
+        let found = run(&ctx, params(None, None)).await.unwrap();
+
+        assert_eq!(
+            listed(&found),
+            [
+                (Some("x"), Some("Alpha"), 1),
+                (Some("x"), Some("Mid"), 1),
+                (Some("x"), Some("Zeta"), 1),
+            ]
+        );
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn no_filter_through_a_changeset_counts_the_drafts() {
         let plain = "---\ntype: Note\ntitle: Plain\n---\nBody.\n";

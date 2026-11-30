@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3739,
+  "next_claim_seq": 3750,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "2491cd4b70c1ee75821346c22bafa8d08f8bd7a6acc4c1dd5d33ff36c7ff86ad"
+    "mac": "f47f54aa2cd30dc4cd3f22bc5a5e7bb9becebd3914f95cd4ec51b3e2cdb320e6"
   },
-  "next_evidence_seq": 6241,
+  "next_evidence_seq": 6259,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "aec78f7906e7a1b0d4efaacd0c88e242f40e73a64b08aefc819518fb168d8a24"
+    "mac": "b88ba46c4fd22e67005dae8c02e8729178cc8989d987e907fe13efe225279f2d"
   },
   "claims": [
     {
@@ -228244,7 +228244,9 @@
         "from-issue:1083"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1275: the 4-attempt short backoff it describes was replaced (CLM-3742).",
+        "retired_at": "2026-11-30T17:23:07.226732691Z"
       },
       "evidence": [
         {
@@ -228257,6 +228259,28 @@
           "seal": {
             "by": "server",
             "mac": "1545bd9b4569bb1097588ef001a67a1fde9c06607c61d4c63c6535ec09c85d90"
+          }
+        },
+        {
+          "id": "EVD-6253",
+          "kind": "inspection",
+          "locator": "tests/support/pg.rs:80-98",
+          "summary": "The claim says 'up to 4 attempts with a short backoff'; at head START_ATTEMPTS is 6 with a 1/2/4/8/8 s backoff. The other parts (only transient errors, logged, Docker-free classification test) still hold.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tests/support/pg.rs",
+              "lines": {
+                "start": 80,
+                "end": 98
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:22:02.331125370Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2e279e31702e3454806d5093c6a644276a8158a60fd2cb7898e76430d74eb40"
           }
         }
       ],
@@ -228273,13 +228297,26 @@
             "by": "server",
             "mac": "fa3c57f7b03d51a6ec1c3f4bb16dde4548dee979a3838fa4430da76a908ca3d8"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "'Up to 4 attempts with a short backoff' no longer holds (6 attempts, 1-8 s backoff). Ours: superseded by this change. Fix: retire CLM-2567 and its child CLM-2568 as pre-#1275 history; the new issue claim covers current behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6253"
+          ],
+          "recorded_at": "2026-11-30T17:22:32.116076024Z",
+          "seal": {
+            "by": "server",
+            "mac": "23239910dc53f13e5a149ff2fdd7501b609ceb5fb21b540d7c1d3fbd97d6f932"
+          }
         }
       ],
       "created_at": "2026-11-28T11:23:40.297730895Z",
-      "updated_at": "2026-11-28T11:24:52.140758159Z",
+      "updated_at": "2026-11-30T17:23:07.226732691Z",
       "seal": {
         "by": "server",
-        "mac": "02b8b5a4efc0016f5f66c4bddd6c03adfc238e7cf3013a4f77b346106ce2b874"
+        "mac": "4e4ee8d6764b856d9c733b675b5a354b10440f0be33d0abe1443e531f61c98c4"
       }
     },
     {
@@ -228300,7 +228337,9 @@
         "from-issue:1083"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1275: START_ATTEMPTS is 6 with capped exponential backoff (CLM-3742).",
+        "retired_at": "2026-11-30T17:23:06.793780712Z"
       },
       "evidence": [
         {
@@ -228324,6 +228363,28 @@
             "by": "server",
             "mac": "7e8c02c417a4d22f94df0bfd61a64d208e9ddc7dc2fd2192745fe14ece485740"
           }
+        },
+        {
+          "id": "EVD-6252",
+          "kind": "inspection",
+          "locator": "tests/support/pg.rs:85-98,1024-1050",
+          "summary": "At head 3850e53c START_ATTEMPTS is 6, START_BACKOFF is 1 s with doubling to an 8 s cap via retry_pause; START_BACKOFF * attempt no longer exists. The claim's description of current code is false (it described the code before #1275).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tests/support/pg.rs",
+              "lines": {
+                "start": 85,
+                "end": 98
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:22:02.127352663Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f7cd1ee4e5cdc61f78bcfc1a0a712cc0fddc98ff18efb48788580210a82b5a1"
+          }
         }
       ],
       "verdicts": [
@@ -228339,13 +228400,26 @@
             "by": "server",
             "mac": "5e11730388be43d17227cc35bdd30f9c7b59fd38c9d4a55b1dbb8273517e9087"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Superseded by #1275: START_ATTEMPTS is now 6 with a doubling capped backoff. Ours: this diff made it false, an intended change. Fix: retire CLM-2568 (it described pre-#1275 code) and rely on the new retry_pause claim for the current schedule.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6252"
+          ],
+          "recorded_at": "2026-11-30T17:22:31.907605100Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6a139861a096f15bbdbe0d35d47d57acb869d1d6a1b12922dc68315151eaae6"
+          }
         }
       ],
       "created_at": "2026-11-28T11:23:40.297730895Z",
-      "updated_at": "2026-11-28T11:24:20.052047216Z",
+      "updated_at": "2026-11-30T17:23:06.793780712Z",
       "seal": {
         "by": "server",
-        "mac": "1e6f7c7bed7013b212517d246a5c6cd880f418d0bc5f7e057b55ab93bafde723"
+        "mac": "857d343e56cb8f69916690172541c699b7f8d0de5f46c6d00f21b738a47c50ce"
       }
     },
     {
@@ -228366,7 +228440,9 @@
         "from-issue:1083"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1275: the transient text list now has four entries (CLM-3744).",
+        "retired_at": "2026-11-30T17:23:07.028973303Z"
       },
       "evidence": [
         {
@@ -228390,6 +228466,28 @@
             "by": "server",
             "mac": "71acee32f551424162d995b764262f5ddcf4bd9f1b8f2f56ff7685f6927c8d13"
           }
+        },
+        {
+          "id": "EVD-6254",
+          "kind": "inspection",
+          "locator": "tests/support/pg.rs:105-111,1147-1155",
+          "summary": "The retry gate is still is_transient_start_error, but the text list is now four entries including 'failed programming external connectivity'; the claim enumerates three, so the enumeration is stale (behavior of 'retries only when transient; others panic at once' still holds).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tests/support/pg.rs",
+              "lines": {
+                "start": 105,
+                "end": 111
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:22:02.533333089Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8813bf6f0be9dfc81bf8b46f0762ebf6fd6fd72c03032addb573bda1f8caf16"
+          }
         }
       ],
       "verdicts": [
@@ -228405,13 +228503,26 @@
             "by": "server",
             "mac": "5473b35fbb28976044c8f8af461ef206ded40f9cda7c656f6cc85d8e73f09d02"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The list of three texts is now four. Ours: superseded (the add is intended). Fix: retire CLM-2569 and re-register it with four texts, or accept the verdict as superseded history.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6254"
+          ],
+          "recorded_at": "2026-11-30T17:22:32.383171373Z",
+          "seal": {
+            "by": "server",
+            "mac": "24076795e44e337a973caa843ec590258ec469f0cb3a1190585ff1a44b0abb15"
+          }
         }
       ],
       "created_at": "2026-11-28T11:23:40.297730895Z",
-      "updated_at": "2026-11-28T11:24:20.339712105Z",
+      "updated_at": "2026-11-30T17:23:07.028973303Z",
       "seal": {
         "by": "server",
-        "mac": "195fbff488c3015efc794bc05841f9fc9e29246bc989a4f2f8f930f8b4d43974"
+        "mac": "6cdc4acebf2ebd9dcb330bfd34006517e3f4d343af0652a74dccab7958fb6f5f"
       }
     },
     {
@@ -228456,6 +228567,28 @@
             "by": "server",
             "mac": "a61f2411b9c8c9fd258c87578d58e67bdabfd84fc0742fbe1c6c64725ad9f2ad"
           }
+        },
+        {
+          "id": "EVD-6255",
+          "kind": "inspection",
+          "locator": "tests/support/pg.rs:1040-1047",
+          "summary": "Re-read at head: the eprintln! with image, attempt, START_ATTEMPTS and error, and the tracing::warn!, both still run for each retried error.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/pg.rs",
+              "lines": {
+                "start": 1040,
+                "end": 1047
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:22:02.734731143Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd4ca117e703081e77bd5647da080de95f37847d08e551fd637d4c2ea322ebe5"
+          }
         }
       ],
       "verdicts": [
@@ -228471,13 +228604,26 @@
             "by": "server",
             "mac": "191a85e66397a1ff05e563ec1863a9c51dd76a4fb2d62b3c529ff4061c51e303"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-read at the head: both log calls remain with the same content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6255"
+          ],
+          "recorded_at": "2026-11-30T17:22:32.589961500Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bf2920c6806f0a18f14a747496987d008d4ca575050f3e86f45ee7be20a77fe"
+          }
         }
       ],
       "created_at": "2026-11-28T11:23:40.297730895Z",
-      "updated_at": "2026-11-28T11:24:20.573728016Z",
+      "updated_at": "2026-11-30T17:22:32.589961500Z",
       "seal": {
         "by": "server",
-        "mac": "22eb28ef4e2e9a7acbcb2b9037867a9e79d091bf9e469ac8f0dd1a9c3ca556c6"
+        "mac": "a0991e50f4229318d3fa89cfb9c32ded28c61812617e1fe5525098bd13048c50"
       }
     },
     {
@@ -228589,6 +228735,28 @@
             "by": "server",
             "mac": "97c47e539fde6adcf31c5d65c1a202307f5298efa621d44fd23271cff132d2cc"
           }
+        },
+        {
+          "id": "EVD-6256",
+          "kind": "test",
+          "locator": "cargo test --test it -- tls::only_transient (passed); tests/tls.rs:315-350",
+          "summary": "Re-run at head: passes. It still asserts true for the earlier port texts, timeout text and TimedOut, false for no-such-image, invalid-reference, denied, NotFound; it now has a fourth true case. 'three port texts' in the claim is now four, but the claim's assertions still hold (the test only added a case).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 314,
+                "end": 350
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:22:02.937409874Z",
+          "seal": {
+            "by": "server",
+            "mac": "616538d574863e2fc75de367aa7fa4fcbf7cb83b0253dd826d137614c6cd6d79"
+          }
         }
       ],
       "verdicts": [
@@ -228604,13 +228772,26 @@
             "by": "server",
             "mac": "a901d5752f7f72a55cdb979ab0b33073086db0d86778d6f6c162e4f1c0248314"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The test passes and still asserts everything the claim lists; the fourth true case is additive.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6256"
+          ],
+          "recorded_at": "2026-11-30T17:22:32.844793626Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f448863f59bf6faf47d1f0059929c167aa7480f26f129cca507de537e0c7b4e"
+          }
         }
       ],
       "created_at": "2026-11-28T11:23:40.297730895Z",
-      "updated_at": "2026-11-28T11:24:21.127395572Z",
+      "updated_at": "2026-11-30T17:22:32.844793626Z",
       "seal": {
         "by": "server",
-        "mac": "6c95cc90002d604213cb366eb8506590346077f59e9154868a7ea640a9d66b86"
+        "mac": "f8a4bbc0edf83e4684fc5f949420b49d5c64d538226968ee938a4a1027d0ac27"
       }
     },
     {
@@ -317999,6 +318180,751 @@
       "seal": {
         "by": "server",
         "mac": "432d73dd27dd8b5dc7840fc808dabc04a99cb6d417ca68ad581520f832711a48"
+      }
+    },
+    {
+      "id": "CLM-3739",
+      "statement": "Issue #1275 is delivered: the Postgres test container start retry uses a longer capped exponential backoff with jitter, keeps its log lines, leaves classification unchanged unless wrong, and the tls tests and test support are checked for fixed host ports.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1275",
+      "derived_from": [],
+      "artifacts": [
+        "tests/support/pg.rs",
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6258",
+          "kind": "analysis",
+          "locator": "children of CLM-3739",
+          "summary": "Children cover the four issue requirements: fixed ports (CLM-3740, 3741), backoff (3742, 3745), log lines (3743), classification (3744); the nextest-group decision (3746) and no-src (3748) also hold. The test-run numbers (CLM-3749) are not_enough_info and a PR-body wording claim (CLM-3747) is refuted, neither a delivery requirement.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:22:38.483172449Z",
+          "seal": {
+            "by": "server",
+            "mac": "98ea55591187948f73659016ddca84c579156e81260b336fce5802c9f232adfa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four issue requirements are met by supported children; the one refuted child is PR/changelog wording and does not affect delivery.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6258"
+          ],
+          "recorded_at": "2026-11-30T17:22:43.514702470Z",
+          "seal": {
+            "by": "server",
+            "mac": "3701c5a4d1798916892c75cf16f25cf65edba169a94386383ef567c6976373ce"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:43.514702470Z",
+      "seal": {
+        "by": "server",
+        "mac": "a8a31ab2d538808175d77bdb9cc56d8d22082a24b3203afa893f2c6d2d72d7ea"
+      }
+    },
+    {
+      "id": "CLM-3740",
+      "statement": "Neither tests/tls.rs nor the Postgres start in tests/support/pg.rs publishes a fixed host port; both use a Docker-assigned ephemeral port read back with get_host_port_ipv4, and the only fixed mapping in tests/ and src/ is Redis's with_mapped_port in tests/support/redis.rs.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1275: 'Check whether the tls tests publish a fixed port or a range that collides.'; PR body: 'No fixed host port is involved.'",
+      "derived_from": [
+        "CLM-3739"
+      ],
+      "artifacts": [
+        "tests/tls.rs",
+        "tests/support/pg.rs",
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6241",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:107-113; tests/support/pg.rs:682-686",
+          "summary": "postgres_with_tls starts via start_with_retry and reads the port with get_host_port_ipv4(5432); the shared postgres start does the same. No fixed port in either request.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 107,
+                "end": 113
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:21:36.982398911Z",
+          "seal": {
+            "by": "server",
+            "mac": "48f526ac84a45ff472b04f8e6078ca842bab9e2224eba03192a08e1de3ede48f"
+          }
+        },
+        {
+          "id": "EVD-6242",
+          "kind": "analysis",
+          "locator": "git grep -nE \"with_mapped_port|with_exposed_host_port|HostPort\" -- tests src",
+          "summary": "Only hits are tests/support/redis.rs:180 and :214 (with_mapped_port). No hit in tests/tls.rs or tests/support/pg.rs. (Search anchor zero-hit scope is tls.rs and pg.rs.)",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "with_mapped_port|with_exposed_host_port|HostPort|free_port",
+              "case_insensitive": true,
+              "scope": [
+                "tests/support/pg.rs",
+                "tests/tls.rs"
+              ],
+              "hits": 0,
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:21:37.184766560Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f56d10be497c7bc93d8bd3fca81ec82cc82bf146adb2edf04c21d778add9144"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both start paths read the Docker-assigned port after start; the only with_mapped_port hits in tests/ and src/ are in redis.rs; zero-hit search on tls.rs and pg.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6241",
+            "EVD-6242"
+          ],
+          "recorded_at": "2026-11-30T17:22:29.968171295Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd7d32f4514c645e7e4f0edb6acd4845a83aeb17c93e7f9e861d2a2ea5d91431"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:29.968171295Z",
+      "seal": {
+        "by": "server",
+        "mac": "13a2698d3f73d8d865836bf973af2e22820974aaaa3e69c25a9ede3cd9f4d67d"
+      }
+    },
+    {
+      "id": "CLM-3741",
+      "statement": "No tls test starts a Redis container.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'no tls test starts Redis'",
+      "derived_from": [
+        "CLM-3740"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6243",
+          "kind": "analysis",
+          "locator": "git grep -i redis -- tests/tls.rs tests/support/pg.rs",
+          "summary": "Zero hits for redis in tests/tls.rs and tests/support/pg.rs; tls tests start only postgres via pg::start_with_retry(tls_request).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "redis",
+              "case_insensitive": true,
+              "scope": [
+                "tests/support/pg.rs",
+                "tests/tls.rs"
+              ],
+              "hits": 0,
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:21:37.388953749Z",
+          "seal": {
+            "by": "server",
+            "mac": "d25f5c7f87d144045685ccd521be5202ceec2eddf14fa7539a92e7ccf8a84cf0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero redis hits in tls.rs and pg.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6243"
+          ],
+          "recorded_at": "2026-11-30T17:22:30.179311221Z",
+          "seal": {
+            "by": "server",
+            "mac": "c15d788d035ca54da64cd8af5983976eb49f02967d32ad000ad92288d1eed06f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:30.179311221Z",
+      "seal": {
+        "by": "server",
+        "mac": "92658b0235427def9fcdede8a2db395cab2ad2b8921d78c02df4ee08b2d10d6e"
+      }
+    },
+    {
+      "id": "CLM-3742",
+      "statement": "retry_pause in tests/support/pg.rs gives the pause after failed attempt n as a nominal 1 s doubled per attempt and capped at 8 s (1, 2, 4, 8, 8 s), plus up to a quarter of it as jitter from a seed, and returns None after START_ATTEMPTS = 6 attempts or when the pauses would pass START_RETRY_BUDGET = 30 s.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1275: 'A longer, jittered backoff ... (for example 1, 2, 4, 8 s, capped, with a total-time bound)'; PR body: 'waits 1, 2, 4, 8 and 8 s (capped, doubling, plus up to 25% jitter, 30 s total bound) between up to 6 start attempts'",
+      "derived_from": [
+        "CLM-3739"
+      ],
+      "artifacts": [
+        "tests/support/pg.rs"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6244",
+          "kind": "inspection",
+          "locator": "tests/support/pg.rs:85-98,1068-1086",
+          "summary": "START_ATTEMPTS=6; nominal = 1s * 2^(attempt-1) (checked_shl) .min(8s); jitter up to nominal/4 ms from a splitmix64 of seed; None if attempt>=6 or slept+pause>30s. Pure fn (no IO, no async).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/pg.rs",
+              "lines": {
+                "start": 1068,
+                "end": 1086
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:21:37.588427534Z",
+          "seal": {
+            "by": "server",
+            "mac": "5dee9b2e87fcbd7c033154e4ae7a5f8cb664a8a663689768682a0c13d1beb4d5"
+          }
+        },
+        {
+          "id": "EVD-6257",
+          "kind": "test",
+          "locator": "cargo test --test it -- tls::start_retry_pauses (1 passed)",
+          "summary": "Docker-free test of retry_pause passes at head 3850e53c: values, cap, 30 s bound, None at attempt 6.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 352,
+                "end": 391
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:22:38.282920441Z",
+          "seal": {
+            "by": "server",
+            "mac": "e38841e6dad15ef7cf8f36b5ff13d7effcf0babd01afc64cc3d554f19e2a7fed"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading plus the passing unit test show values 1,2,4,8,8 s with the jitter bound, None at attempt 6 and over budget.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6244",
+            "EVD-6257"
+          ],
+          "recorded_at": "2026-11-30T17:22:43.297821139Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9e6df8b669b56d5aa752de86fc66532169d33e2d2bbc4c7e1c4e8b9eb4608bc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:43.297821139Z",
+      "seal": {
+        "by": "server",
+        "mac": "fadf396a0d61be45e6ee7e9a049f76ca1f1500c035e98de30bdb50c302947e43"
+      }
+    },
+    {
+      "id": "CLM-3743",
+      "statement": "start_with_retry sleeps the pause from retry_pause between attempts, still prints (eprintln!) the line '<image> container start N/START_ATTEMPTS failed (transient), retrying: <error>' for each retried error, and panics at once on a non-transient error.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1275: 'Keep the log lines.'; PR body: 'log line unchanged'",
+      "derived_from": [
+        "CLM-3739"
+      ],
+      "artifacts": [
+        "tests/support/pg.rs"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6245",
+          "kind": "inspection",
+          "locator": "tests/support/pg.rs:1024-1057",
+          "summary": "On Err, pause = retry_pause(...).filter(is_transient_start_error); None panics with the unchanged message 'start a {image} container (is docker reachable?): {error}'; otherwise eprintln!('{image} container start {attempt}/{START_ATTEMPTS} failed (transient), retrying: {error}') (same text as the diff's removed side), tracing::warn!, then tokio::time::sleep(pause). Since START_ATTEMPTS is 6 the N/M becomes N/6, which is the intended format.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/pg.rs",
+              "lines": {
+                "start": 1024,
+                "end": 1057
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:21:37.797917317Z",
+          "seal": {
+            "by": "server",
+            "mac": "1264e25d42ea44c8cc8c5fbb04639c1b5fb522ae954245a6a69c5c51303156ae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The eprintln! format string is textually the same as before (N/START_ATTEMPTS, '(transient), retrying: {error}'); non-transient yields None from filter and panics. Not exercised by a test (needs Docker), read only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6245"
+          ],
+          "recorded_at": "2026-11-30T17:22:30.493304333Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b09d77094f44cd5e8f4d019242e2a19b17b1f503746d477da49c4af85cf3c52"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:30.493304333Z",
+      "seal": {
+        "by": "server",
+        "mac": "90452be0adea151d861c053a62184b3761a2d9b049360605f4f28f0196129017"
+      }
+    },
+    {
+      "id": "CLM-3744",
+      "statement": "The only change to retry classification is that TRANSIENT_START_TEXTS gains 'failed programming external connectivity', which Docker's actual message contains and the old 'failed to program external connectivity' text does not match; is_transient_start_error is otherwise unchanged.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1275 (error 'already classified as transient'); PR body: 'TRANSIENT_START_TEXTS gains \"failed programming external connectivity\" (the old \"failed to program ...\" text never matched Docker's wording)'",
+      "derived_from": [
+        "CLM-3739"
+      ],
+      "artifacts": [
+        "tests/support/pg.rs",
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6246",
+          "kind": "test",
+          "locator": "cargo test --test it -- tls::only_transient tls::start_retry_pauses (2 passed); tests/support/pg.rs:105-111,1147-1155; tests/tls.rs:315-350",
+          "summary": "Diff adds one array entry (3 to 4 texts); is_transient_start_error body unchanged (timeout class or lowercase substring match). The test adds the real Docker text 'driver failed programming external connectivity' and passes. 'failed to program external connectivity' is not a substring of 'failed programming external connectivity', so the old text could not match it. The new test's Docker text is asserted true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/pg.rs",
+              "lines": {
+                "start": 105,
+                "end": 111
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:21:37.999949326Z",
+          "seal": {
+            "by": "server",
+            "mac": "6be905bc9d2b12423fa83f310f50581eb2a7067558be2da8e50699aa0167a20b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff adds one text and the new test asserts the real message is transient; the substring argument shows the old text could not match it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6246"
+          ],
+          "recorded_at": "2026-11-30T17:22:30.696089783Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5803f1c203caaf1fda8b66947e3455ec09667e62765a2fe3b6ef22be05511bd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:30.696089783Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb3c74024d41209cfa279d62450da0543e143cdd34527e38ef144fed50887180"
+      }
+    },
+    {
+      "id": "CLM-3745",
+      "statement": "The test start_retry_pauses_double_cap_and_stay_within_the_budget in tests/tls.rs calls retry_pause without Docker and asserts the pause values (each nominal 1, 2, 4, 8, 8 s with at most 25% jitter), the 8 s cap, the 30 s total bound, None after the last attempt, seed determinism, and refusal of a pause past the budget.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1275 and PR body: 'new test start_retry_pauses_double_cap_and_stay_within_the_budget'",
+      "derived_from": [
+        "CLM-3742"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6247",
+          "kind": "test",
+          "locator": "cargo test --test it -- tls::start_retry_pauses tls::only_transient (2 passed, 0 failed); tests/tls.rs:352-391",
+          "summary": "I reran it on head 3850e53c: passes with no Docker. It is a plain #[test] (no async, no container). For 5 seeds it asserts each pause in [base, base*1.25] for 1,2,4,8,8 (the cap: attempt 5 would be 16 s uncapped), total <= 30 s, retry_pause(6)==None, determinism, a seed-varying jitter, and None at slept=29 s / Some at 1 s.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 352,
+                "end": 391
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:21:38.199685863Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e912733be2226662cbb93802cd0b277cb13fd0bd43829789460478cf57c74f0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran: passes without Docker; assertions read cover values, cap, total bound.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6247"
+          ],
+          "recorded_at": "2026-11-30T17:22:30.901468354Z",
+          "seal": {
+            "by": "server",
+            "mac": "9070932dce102d8527612e834e7d9cb7375dbf3d4a11a3d3eca9b569650b0ddc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:30.901468354Z",
+      "seal": {
+        "by": "server",
+        "mac": "d5fb10353fee35088947377a3350cf24124caa1af64d20d5eb3fae33d53e920d"
+      }
+    },
+    {
+      "id": "CLM-3746",
+      "statement": "No nextest test group was added.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'No nextest test group added'",
+      "derived_from": [
+        "CLM-3739"
+      ],
+      "artifacts": [
+        ".config/nextest.toml"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6248",
+          "kind": "inspection",
+          "locator": ".config/nextest.toml; git diff --stat origin/main..HEAD",
+          "summary": "The diff touches only tests/support/pg.rs, tests/tls.rs and a changelog; .config/nextest.toml is untouched and has no test-groups table.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "test-groups",
+              "scope": [
+                ".config"
+              ],
+              "hits": 0,
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:21:38.403260808Z",
+          "seal": {
+            "by": "server",
+            "mac": "f91590dec556388bf702f0006ed50095508320beddb1452578a66f74d6c65d24"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff does not touch .config; no test-groups anywhere in it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6248"
+          ],
+          "recorded_at": "2026-11-30T17:22:31.096507020Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8c9d465b9e657e81ad9f004d287a00d4a912c0621b5ee38a290dd1be5d2702a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:31.096507020Z",
+      "seal": {
+        "by": "server",
+        "mac": "5d178e22af11d227445fda44cf6dc6d8545bcb30578a44a9d7fb02eeed71bdbe"
+      }
+    },
+    {
+      "id": "CLM-3747",
+      "statement": "The PR body and changelog say 'every test binary starts containers'; every integration test binary does start containers.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'the pressure is daemon-wide (every test binary starts containers)'; changelog/20261130T170914Z-issue-1275-pg-start-backoff.md",
+      "derived_from": [
+        "CLM-3740"
+      ],
+      "artifacts": [
+        "changelog/20261130T170914Z-issue-1275-pg-start-backoff.md"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6249",
+          "kind": "analysis",
+          "locator": "ls tests/*.rs; git grep -lE \"testcontainers|ContainerAsync|TestDb|start_with_retry\" -- 'tests/*.rs'",
+          "summary": "Test binaries without any container start exist: e.g. tests/grafana_dashboard.rs, prometheus_alerts.rs, cimd_no_proxy.rs, skills.rs are not in the list of files that use container helpers (it.rs aggregates the container tests). Many binaries do not start containers, so the universal 'every test binary' is false; many do.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T17:21:38.602183601Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8dccfc334268ffd20ed7ffee35b3d4bec6dd3f90dbb69a480fd430eed7f0584"
+          }
+        },
+        {
+          "id": "EVD-6251",
+          "kind": "analysis",
+          "locator": "Cargo.toml [[test]] targets; grep -cE \"testcontainers|TestDb|start_with_retry|pg::|support::\" tests/{telemetry_sdk_disabled,cimd_no_proxy}.rs",
+          "summary": "Cargo.toml has six test binaries (it, telemetry_install, telemetry_sdk_disabled, cimd_no_proxy, redis_acl_startup, snapshot_weight). tests/telemetry_sdk_disabled.rs and tests/cimd_no_proxy.rs have 0 references to containers or test support, so not every binary starts containers; the bulk of the suite is the single 'it' binary.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "Cargo.toml",
+              "lines": {
+                "start": 14,
+                "end": 40
+              },
+              "commit": "3850e53cd9c4240baa6927e80008bb9b082174e6"
+            }
+          },
+          "recorded_at": "2026-11-30T17:21:50.866190360Z",
+          "seal": {
+            "by": "server",
+            "mac": "92874552c7e0102bc83db17eb5692cde6de7a4c66b7d6c5135463b2ec5599144"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Cargo.toml lists six test binaries; telemetry_sdk_disabled and cimd_no_proxy reference no containers. The statement is a universal claim and is false as worded (the container-starting tests are nearly all in the single 'it' binary). Ours: PR body and changelog wording. Fix: reword both to 'nearly every integration test starts containers (the it binary)' or 'the pressure is daemon-wide, not tls-specific'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6251"
+          ],
+          "recorded_at": "2026-11-30T17:22:31.303212037Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b24d5319e03b87bca97f5504c1e3ad525df5b05e230f6784356a4f5b9d74f12"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:31.303212037Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa0aca8ec495d742772ad7a7b1914e31cde5a4a8532c7fc14d682424d90dddb8"
+      }
+    },
+    {
+      "id": "CLM-3748",
+      "statement": "The diff changes no file under src/ and adds a changelog file changelog/20261130T170914Z-issue-1275-pg-start-backoff.md.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'build-release: not run, no src/ change'; 'changelog/20261130*-issue-1275-pg-start-backoff.md'",
+      "derived_from": [
+        "CLM-3739"
+      ],
+      "artifacts": [
+        "changelog/20261130T170914Z-issue-1275-pg-start-backoff.md"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6250",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "Changed files: changelog/20261130T170914Z-issue-1275-pg-start-backoff.md (new), tests/support/pg.rs, tests/tls.rs. Nothing under src/. (claims.json is uncommitted, not yet in the range.)",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:21:38.797421197Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3aac9630b83145fe557a70a28f108348cd58996b5463562c49711580a5d686e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --stat shows no src/ path and the changelog file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6250"
+          ],
+          "recorded_at": "2026-11-30T17:22:31.500702754Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ac15e4ac2761b9bfc8296081817157bc278e024700033d2fd0a95063baaa910"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:31.500702754Z",
+      "seal": {
+        "by": "server",
+        "mac": "d3fff318d7399155e660d2c1a3c30c01e3f1d8f63eb6b341038f71a5e41131f9"
+      }
+    },
+    {
+      "id": "CLM-3749",
+      "statement": "gate.sh fmt, lint and dylint exit 0, gate.sh test on head 3850e53c exits 0 with 4068 passed and 20 skipped, no FLAKY lines or transient-retry lines appeared, and the three mutation checks fail as described.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body, Validation section",
+      "derived_from": [
+        "CLM-3739"
+      ],
+      "artifacts": [
+        "tests/support/pg.rs"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Gate and mutation-run numbers could not be rerun by this audit (no full gates). I did rerun the two touched tests: both pass. Fix: attach the gate.sh test log (4068 passed, 20 skipped) for head 3850e53c, or have the author state it as reported not audited.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T17:22:31.710976687Z",
+          "seal": {
+            "by": "server",
+            "mac": "14d9205a15aea5b8f6ad4653f7afa4d36bbf3ffacb4912d1dd74d6899dbca889"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:21:11.153051888Z",
+      "updated_at": "2026-11-30T17:22:31.710976687Z",
+      "seal": {
+        "by": "server",
+        "mac": "42416a3ee0b0261f952b370b698ac6246adfd88fb5e2a80d6e8d6759508dd31a"
       }
     }
   ]

@@ -20,10 +20,9 @@ port (`start_pinned`, via `free_port`), and no tls test starts Redis.
 - `START_ATTEMPTS` is 6. The retry log line is unchanged.
 - `TRANSIENT_START_TEXTS` gains "failed programming external connectivity",
   the daemon's actual wording; the old "failed to program ..." never matched
-  it. (The logged failures were retried because the elided tail of the error
-  carried another known text.)
-- No nextest test group: the pressure is daemon-wide (every test binary
-  starts containers), so limiting only the tls tests would not lower it, and
+  it.
+- No nextest test group: the pressure is daemon-wide (most container tests are in the `it` binary
+  and not tls-specific), so limiting only the tls tests would not lower it, and
   a group would serialise the tls tests.
 
 ## Evidence and limits

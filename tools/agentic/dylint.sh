@@ -38,7 +38,7 @@ status=${PIPESTATUS[0]}
 
 if [ "$status" = 0 ] && ! grep -Eq '^ *(Checking|Compiling) okf_mcp v' "$log"; then
     echo "dylint.sh: cargo dylint exited 0 but never checked okf_mcp, so nothing was linted (#1263)." >&2
-    echo "dylint.sh: it reported a stale cache as green. Run 'cargo dylint list --all' (must list uninstrumented_fn) and 'touch src/lib.rs', then retry." >&2
+    echo "dylint.sh: check that the package is still named okf_mcp, that 'cargo dylint list --all' lists uninstrumented_fn, and that no build-script or environment change hides cargo's 'Checking' lines." >&2
     exit 1
 fi
 exit "$status"

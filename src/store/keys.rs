@@ -546,6 +546,18 @@ pub async fn create_with_id(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<CreatedKey, OkfError> {
+    audit::restart_on_owner_move(|| create_with_id_once(pool, new, audit, now)).await
+}
+
+/// One attempt of [`create_with_id`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.create_with_id_once"))]
+async fn create_with_id_once(
+    pool: &PgPool,
+    new: &NewKey<'_>,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<CreatedKey, OkfError> {
     let mut tx = pool.begin().await?;
     lock_new_key(&mut tx, new, audit, audit::RowLock::KeyShare).await?;
     let created = insert_key(&mut tx, new, now).await?;
@@ -714,6 +726,19 @@ async fn insert_key(
 /// [`create`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.create_self_issued"))]
 pub async fn create_self_issued(
+    pool: &PgPool,
+    new: &NewKey<'_>,
+    max_live: u32,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<CreatedKey, OkfError> {
+    audit::restart_on_owner_move(|| create_self_issued_once(pool, new, max_live, audit, now)).await
+}
+
+/// One attempt of [`create_self_issued`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.create_self_issued_once"))]
+async fn create_self_issued_once(
     pool: &PgPool,
     new: &NewKey<'_>,
     max_live: u32,
@@ -1608,6 +1633,22 @@ async fn set_maintenance_report_with(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| {
+        set_maintenance_report_with_once(pool, selector, enabled, audit, now)
+    })
+    .await
+}
+
+/// One attempt of [`set_maintenance_report_with`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.set_maintenance_report_with_once"))]
+async fn set_maintenance_report_with_once(
+    pool: &PgPool,
+    selector: Selector<'_>,
+    enabled: bool,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
     let mut tx = pool.begin().await?;
     let id = select(&mut tx, selector).await?;
     audit::lock_credential_people(&mut tx, audit, &id, false, &audit::People::default()).await?;
@@ -1720,6 +1761,18 @@ pub async fn revoke_by_id(
 /// The body of [`revoke_target`] and [`revoke_by_id`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.revoke_with"))]
 async fn revoke_with(
+    pool: &PgPool,
+    selector: Selector<'_>,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| revoke_with_once(pool, selector, audit, now)).await
+}
+
+/// One attempt of [`revoke_with`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.revoke_with_once"))]
+async fn revoke_with_once(
     pool: &PgPool,
     selector: Selector<'_>,
     audit: &AuditActor,
@@ -1883,6 +1936,19 @@ pub async fn revoke_idle_grants(
 /// [`OkfError::Refused`] from `lock_credential_people`; [`OkfError::Database`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.revoke_if_idle"))]
 async fn revoke_if_idle(
+    pool: &PgPool,
+    id: &str,
+    idle_before: DateTime<Utc>,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Option<DateTime<Utc>>, OkfError> {
+    audit::restart_on_owner_move(|| revoke_if_idle_once(pool, id, idle_before, audit, now)).await
+}
+
+/// One attempt of [`revoke_if_idle`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.revoke_if_idle_once"))]
+async fn revoke_if_idle_once(
     pool: &PgPool,
     id: &str,
     idle_before: DateTime<Utc>,
@@ -2243,6 +2309,19 @@ pub async fn assign_user_by_id(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| assign_user_by_id_once(pool, id, user, audit, now)).await
+}
+
+/// One attempt of [`assign_user_by_id`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.assign_user_by_id_once"))]
+async fn assign_user_by_id_once(
+    pool: &PgPool,
+    id: &str,
+    user: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
     let mut tx = pool.begin().await?;
     let name = set_user(&mut tx, id, user, audit, now)
         .await?
@@ -2272,6 +2351,21 @@ pub async fn assign_user_by_id(
 /// unknown user; [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.assign_user_target"))]
 pub async fn assign_user_target(
+    pool: &PgPool,
+    target: &str,
+    actor: Option<&str>,
+    user: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| assign_user_target_once(pool, target, actor, user, audit, now))
+        .await
+}
+
+/// One attempt of [`assign_user_target`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.assign_user_target_once"))]
+async fn assign_user_target_once(
     pool: &PgPool,
     target: &str,
     actor: Option<&str>,

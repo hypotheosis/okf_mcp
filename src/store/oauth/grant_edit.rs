@@ -181,6 +181,23 @@ pub async fn set_own_catalogs(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<bool, OkfError> {
+    audit::restart_on_owner_move(|| {
+        set_own_catalogs_once(pool, grant_id, user_id, levels, audit, now)
+    })
+    .await
+}
+
+/// One attempt of [`set_own_catalogs`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "grant_edit.set_own_catalogs_once"))]
+async fn set_own_catalogs_once(
+    pool: &PgPool,
+    grant_id: &str,
+    user_id: &str,
+    levels: &BTreeMap<String, Access>,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<bool, OkfError> {
     // The same answer for an unknown grant, a key and another user's grant,
     // so a grant's existence is never revealed.
     let not_found = || OkfError::NotFound {

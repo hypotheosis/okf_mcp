@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3723,
+  "next_claim_seq": 3739,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "5668b4ed1870d267f2640fd853f419f33c2e963121a996d36455942e16759819"
+    "mac": "2491cd4b70c1ee75821346c22bafa8d08f8bd7a6acc4c1dd5d33ff36c7ff86ad"
   },
-  "next_evidence_seq": 6217,
+  "next_evidence_seq": 6241,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "69f33dc4ec18d78d2be5e3fac780fc40ffb58ebbd446ec7cf52addae25bce14e"
+    "mac": "aec78f7906e7a1b0d4efaacd0c88e242f40e73a64b08aefc819518fb168d8a24"
   },
   "claims": [
     {
@@ -276165,6 +276165,28 @@
             "by": "server",
             "mac": "a5295c25e502c629dd0df3a5a8485a48593ed794b6997d20c8db9b9cc444bd01"
           }
+        },
+        {
+          "id": "EVD-6236",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:1227-1239,1257-1272,1138-1170 at 848cff79",
+          "summary": "catalog_teams still reads catalogs.owner_team_id, then (via resolve_owner_teams) calls require_team_person_locked (FOR KEY SHARE OF u NOWAIT, 55P03 -> Busy OWNER_MOVED) before audit_team_ref. Same order, one extra layer. Narrow rerun: 9 owner_race_tests pass on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 1227,
+                "end": 1272
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:02:48.566620858Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4464569c2a2396108425a4a17dd5c3d14426f6383d00c7a8e1381827dd85c8b"
+          }
         }
       ],
       "verdicts": [
@@ -276181,13 +276203,26 @@
             "by": "server",
             "mac": "430647921d75276881f06528908ff61819059b18536112f64e3c5280b314186a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head after the catalog_teams refactor: the probe-then-resolve order and the Busy mapping are unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6236"
+          ],
+          "recorded_at": "2026-11-30T17:02:57.711967478Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9d1110bdb0228992333964345acc30eb95e53a2beefb3bfe764b6ae72f13729"
+          }
         }
       ],
       "created_at": "2026-11-29T20:33:25.075654887Z",
-      "updated_at": "2026-11-29T20:35:02.324041421Z",
+      "updated_at": "2026-11-30T17:02:57.711967478Z",
       "seal": {
         "by": "server",
-        "mac": "4612390815f001e8528e99315580706765cccdc36f5da12e004b12c9fb73b920"
+        "mac": "cccddbb037c492a12f38d9032470aaeae01f9bdbdddddee9b4f6a1f217d327ec"
       }
     },
     {
@@ -276392,6 +276427,28 @@
             "by": "server",
             "mac": "12b16057bab44e4b3dd65952e36b22477f2038d3daaf0b9f0a33bd3cd27aca33"
           }
+        },
+        {
+          "id": "EVD-6237",
+          "kind": "inspection",
+          "locator": "src/store/ceiling.rs:670,1120,1254; src/store/unlocks.rs:454,652; src/store/keys.rs:2067,2203 at 848cff79",
+          "summary": "The seven named wrappers still call audit::restart_on_owner_move (the earlier 7-hit search now hits 14 because #1273 added 7 more wrappers in keys.rs; none of the seven was removed or changed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 2060,
+                "end": 2069
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:02:48.784797666Z",
+          "seal": {
+            "by": "server",
+            "mac": "476a680ae9b55821ccc2a66fcb897047c0ce4ce443bfaa11ccd7722e00cf112b"
+          }
         }
       ],
       "verdicts": [
@@ -276407,13 +276464,26 @@
             "by": "server",
             "mac": "889e7fd1ccb0ef8b97233004d67d5734fb3489bde6930fa9a59761583413af5a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: the hit count drift is from added wrappers; all seven named functions still wrapped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6237"
+          ],
+          "recorded_at": "2026-11-30T17:02:57.917205477Z",
+          "seal": {
+            "by": "server",
+            "mac": "4479e862c2f3f47b182dc22dec1f704537b67610f62e757f6b9bf7abc5c80aeb"
+          }
         }
       ],
       "created_at": "2026-11-29T20:33:25.075654887Z",
-      "updated_at": "2026-11-29T20:35:03.185006370Z",
+      "updated_at": "2026-11-30T17:02:57.917205477Z",
       "seal": {
         "by": "server",
-        "mac": "bac4217cab40296225c607bea16746842852453874be62335ede2812224f6ae7"
+        "mac": "0b895c875b6ff2296c7d0f614f437bdcf6f5cc267b4cabd267c8ed2521fda354"
       }
     },
     {
@@ -276723,6 +276793,28 @@
             "by": "server",
             "mac": "17901fbd008dc116fde8f5c15cc1fc9046a89ee96db63760b09ad002f69b47af"
           }
+        },
+        {
+          "id": "EVD-6238",
+          "kind": "test",
+          "locator": "src/store/catalogs_owner_race_tests.rs:87-170; tools/agentic/gate.sh narrow owner_race_tests at 848cff79",
+          "summary": "race() now delegates to race_holding(TransferLock::NoKeyUpdate, ..), which keeps the original interleaving (the added FOR UPDATE runs only for TransferLock::Update). The #1272 tests (details, maintenance, second transfer, delete, 2 restart tests) all pass on head: 9 passed, 0 failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs_owner_race_tests.rs",
+              "lines": {
+                "start": 87,
+                "end": 170
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:02:48.986253926Z",
+          "seal": {
+            "by": "server",
+            "mac": "30178b651f4368cc21ca14fa035a3a9dc6fad51d28c8f0bc3e2291059414da3f"
+          }
         }
       ],
       "verdicts": [
@@ -276738,13 +276830,26 @@
             "by": "server",
             "mac": "74c14f83000ee869892d7066fb73cc95cd01d31677cc3d1505da072b1c82db92"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: the harness refactor preserves the interleaving and all #1272 tests pass on head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6238"
+          ],
+          "recorded_at": "2026-11-30T17:02:58.115798510Z",
+          "seal": {
+            "by": "server",
+            "mac": "420842d605c90178ef23ce37b762b609678fa6f0a6a2b20e1a51b14dcd623ed3"
+          }
         }
       ],
       "created_at": "2026-11-29T20:33:25.075654887Z",
-      "updated_at": "2026-11-29T20:35:04.297864325Z",
+      "updated_at": "2026-11-30T17:02:58.115798510Z",
       "seal": {
         "by": "server",
-        "mac": "8a974a3ac62bc2f9195a3744a00ed9f155e8efa6a7855434ac8a8edfeb91eaa3"
+        "mac": "a54638af264f357f411fe1b76f464e90bee37e457630e47fa73200cf9b17cf15"
       }
     },
     {
@@ -276868,6 +276973,18 @@
             "by": "server",
             "mac": "a7fdd55e728678bb7a8679630472caaeb5075860fad249ab25779252e36f8fcf"
           }
+        },
+        {
+          "id": "EVD-6239",
+          "kind": "test",
+          "locator": "detached worktree at 848cff79 with the require_team_person_locked call removed from resolve_owner_teams; gate.sh narrow owner_race_tests",
+          "summary": "On head's refactored harness, removing the probe makes the #1272 deletion, details-change and maintenance-change interleavings fail with 'the writer was aborted by a lock cycle with the deletion: Err(Busy ...)'; with it they pass (9/9). The refactor kept the reproduction.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:02:49.182737836Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9bed1b8dd2c5daea2224e81aaa037aeb9cbd8cd17d218bf005b7a71b3e2df71"
+          }
         }
       ],
       "verdicts": [
@@ -276896,13 +277013,26 @@
             "by": "server",
             "mac": "d1e4aca99f7ba431130b18594cd127f8a23b8f167bb37f32c09c7d268d0bf67b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited with a fresh run: without the probe the #1272 interleavings still fail with the lock-cycle Busy on the refactored harness.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6239"
+          ],
+          "recorded_at": "2026-11-30T17:02:58.317666566Z",
+          "seal": {
+            "by": "server",
+            "mac": "04e19bea80b4e2fb7d6a84bf5b4bb42d4eee544471fc6d1722287c49a72527a4"
+          }
         }
       ],
       "created_at": "2026-11-29T20:33:25.075654887Z",
-      "updated_at": "2026-11-29T20:38:51.839398372Z",
+      "updated_at": "2026-11-30T17:02:58.317666566Z",
       "seal": {
         "by": "server",
-        "mac": "75f3fd10e2eab7e34056bac928b8bf2f0975337fe1e83080fcd20a0638162158"
+        "mac": "a3d430096cc3b7b331a21eee9141e2519a3b945ec795f65a580bea91a32b6c87"
       }
     },
     {
@@ -276948,6 +277078,28 @@
             "by": "server",
             "mac": "2c74ed0077a86ccb69a2499330b56082be80544877237fb8948561606a951802"
           }
+        },
+        {
+          "id": "EVD-6240",
+          "kind": "inspection",
+          "locator": "tools/agentic/lessons.md:8 at 848cff79",
+          "summary": "The line was extended, not rewritten: it still names audit::catalog_teams, audit::require_team_person_locked, audit::restart_on_owner_move and src/store/catalogs_owner_race_tests.rs, and now also key_teams and code_teams.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lessons.md",
+              "lines": {
+                "start": 8,
+                "end": 8
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:02:49.384323906Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa04582c2f2d8fe7112639d3de4cb1e1a37960d494e37fd05f5d7bd2ec147c14"
+          }
         }
       ],
       "verdicts": [
@@ -276963,13 +277115,26 @@
             "by": "server",
             "mac": "042dd94cca5d8fd3d56c59a2bc349fb667a1a31533affdcea428bd92f4e939e1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: line 8 was extended and still names every item the claim lists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6240"
+          ],
+          "recorded_at": "2026-11-30T17:02:58.513338847Z",
+          "seal": {
+            "by": "server",
+            "mac": "0684a319e6e3ded76a10b7a79c1ec0678287e88fa19e0ca0e0cc12c315a670d3"
+          }
         }
       ],
       "created_at": "2026-11-29T20:33:25.075654887Z",
-      "updated_at": "2026-11-29T20:35:05.115054706Z",
+      "updated_at": "2026-11-30T17:02:58.513338847Z",
       "seal": {
         "by": "server",
-        "mac": "e3d2a82e26dc8426e1643c40267a4792e2687ac97dfe5142b7450291227556be"
+        "mac": "bc7ad966652610c0c77d3f070f11a803cdeac0aa8d25a73c04ec4b99e78190c7"
       }
     },
     {
@@ -316793,6 +316958,1047 @@
       "seal": {
         "by": "server",
         "mac": "5835175adaf33d87d85ce9e5be22776eb191e0a4c0c859476bf04f2c4ce070d4"
+      }
+    },
+    {
+      "id": "CLM-3723",
+      "statement": "Issue #1273 is delivered: reachability of the key_teams/code_teams moved-owner lock-order problem is proved by forced interleaving, and because it is reachable both resolvers go through the same NOWAIT probe and restart_on_owner_move as catalog_teams, every caller is inside a retry-capable path with no new error class, regression tests fail without the fix, and no migration is added.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1273",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/audit.rs",
+        "src/store/catalogs_owner_race_tests.rs",
+        "src/store/keys.rs",
+        "src/store/oauth"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6235",
+          "kind": "analysis",
+          "locator": "children of CLM-3723",
+          "summary": "Reachability is proved by three forced-interleaving tests that fail without the fix and pass with it (my own run); both resolvers go through the shared probe; every caller is a restart_on_owner_move wrapper with no new error class; regression tests including a mutation set of 7 fail without the probe; no migration; docs and lesson updated; gate logs show a green suite.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:02:10.501352821Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b41b390d58ccf0ab9b743a168f7a20c247a0ab238c33800a8f61319d361ec78"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 15 children are supported; together they cover the issue's three requirements (reachability proof, fix with reused helpers and retry-capable callers, regression tests failing without the fix, no migration).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6235"
+          ],
+          "recorded_at": "2026-11-30T17:02:21.597719185Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b41903518267900d83d3279f01bac3263c0089af6d758a3db33a670132f07b6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:21.597719185Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa594c8a3fa324ff3205d7ace22fd2114abf345446c7981f22e9cd62aaaaa58b"
+      }
+    },
+    {
+      "id": "CLM-3724",
+      "statement": "src/store/catalogs_owner_race_tests.rs has three new forced-interleaving tests (key creation, sign-in code creation, sign-in code redemption) that queue the writer behind an uncommitted transfer holding the catalog FOR UPDATE, detect the queued writer by polling pg_locks (no fixed sleep), commit the transfer, then assert neither the writer nor the deletion is aborted.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"three forced-interleaving tests (key creation, sign-in code creation, code redemption; `src/store/catalogs_owner_race_tests.rs`)\"; issue #1273 requirement 1: \"forced-interleaving test (lock waiters via pg_locks, no sleeps)\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "src/store/catalogs_owner_race_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6217",
+          "kind": "inspection",
+          "locator": "src/store/catalogs_owner_race_tests.rs:116-200,238-322; src/test_locks.rs:223",
+          "summary": "race_holding takes the catalog FOR UPDATE in the uncommitted transfer (TransferLock::Update), spawns the writer, waits with expect_row_lock_waiter(pool, transfer_pid, \"catalogs\") (polls pg_locks/pg_stat_activity with a bounded poll loop, no fixed sleep), commits the transfer, waits for the writer to wait on the deletion's user row, then asserts the deletion's catalog lock and the writer both succeed. Three tests (key create_with_id, codes::create, codes::redeem) call it with TransferLock::Update.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs_owner_race_tests.rs",
+              "lines": {
+                "start": 116,
+                "end": 200
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:01:04.144236603Z",
+          "seal": {
+            "by": "server",
+            "mac": "617a59a7789731030d351ac405e8c4c22e5c2e21729687cc5dbab14402e5e4c1"
+          }
+        },
+        {
+          "id": "EVD-6218",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow owner_race_tests (head 848cff79)",
+          "summary": "Reran on head: 9 passed, 0 failed, including a_key_created_, a_sign_in_code_created_ and a_sign_in_code_redeemed_racing_an_ownership_transfer_never_takes_the_new_owner_late.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:01:04.346129816Z",
+          "seal": {
+            "by": "server",
+            "mac": "e735d7f989940b9282ff840e63d83844163a99260420b611af3748932e3e4b79"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows the forced interleaving with pg_locks-based waiting and the three callers; the rerun passes 9/9 on head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6217",
+            "EVD-6218"
+          ],
+          "recorded_at": "2026-11-30T17:02:01.942788483Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c796064f8616abd545240042f26275778d6b847d6d326ec66e47d69d89c302f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:01.942788483Z",
+      "seal": {
+        "by": "server",
+        "mac": "8d592a9723283b9076355920113a2c365ab64d0f3ddf4e09ff53252e54e49da5"
+      }
+    },
+    {
+      "id": "CLM-3725",
+      "statement": "The three new interleaving tests fail on the pre-fix audit.rs with the writer aborted by Postgres as a lock cycle (Busy, \"the database aborted this request to resolve a lock conflict\"), and pass with the fix.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"fail without the fix with the writer aborted by Postgres as a lock cycle (`Busy`, \\\"the database aborted this request to resolve a lock conflict\\\"), and pass with it\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "src/store/audit.rs",
+        "src/store/catalogs_owner_race_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6219",
+          "kind": "test",
+          "locator": "detached worktree at 848cff79 with `git checkout origin/main -- src/store/audit.rs`; tools/agentic/gate.sh narrow owner_race_tests",
+          "summary": "With only audit.rs reverted to origin/main (all wrappers and tests at head): 6 passed, 3 failed; the failures are exactly the key, code-create and code-redeem interleavings, each panicking at catalogs_owner_race_tests.rs:178 with 'the writer was aborted by a lock cycle with the deletion: Err(Busy { reason: \"the database aborted this request to resolve a lock conflict\" })'. The same tests pass on head (9 passed).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:01:04.551910698Z",
+          "seal": {
+            "by": "server",
+            "mac": "70b7430b58a7c01ed49d9e213201bea2858b41e58510370a17e159030f234843"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "My own run with audit.rs reverted to main fails exactly the three tests with the quoted Busy message; they pass on head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6219"
+          ],
+          "recorded_at": "2026-11-30T17:02:02.137496476Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab3db4c6a7bbb945fbecb97367d72d6ed9782985789536ae8ac7c437e0df7569"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:02.137496476Z",
+      "seal": {
+        "by": "server",
+        "mac": "7c5234cd37f789bc71ca15d8d6ee9ff7e0faaead84e686181c160684eff64052"
+      }
+    },
+    {
+      "id": "CLM-3726",
+      "statement": "Before the change, audit_team_ref (which key_teams and code_teams called in SQL over catalogs.owner_team_id) took the personal owner's users row FOR KEY SHARE and waited for it, so a grant's catalog FOR KEY SHARE could be held before the new owner's row was taken.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"`audit::key_teams` and `audit::code_teams` resolved catalog owners through SQL `audit_team_ref`, which takes the personal owner's user row `FOR KEY SHARE` and waits for it\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "migrations/accounts/0014_audit_row_locks.sql",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6220",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0014_audit_row_locks.sql:27-36,62-77",
+          "summary": "audit_team_ref calls audit_person(personal_of) for a personal team; audit_person does SELECT ... FROM users WHERE id = p_user_id FOR KEY SHARE (a blocking lock, waits for a FOR UPDATE holder). The old key_teams/code_teams SQL (git show origin/main:src/store/audit.rs) called audit_team_ref(t.owner_team_id) over catalogs.owner_team_id with no probe.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0014_audit_row_locks.sql",
+              "lines": {
+                "start": 27,
+                "end": 36
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:01:04.751996546Z",
+          "seal": {
+            "by": "server",
+            "mac": "f589caa869419aedf04cf6ec25ece70cce762f35a6dbb23913d696d6c6a03c68"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Migration 0014 shows audit_person takes the user row FOR KEY SHARE (blocking) and audit_team_ref calls it for personal teams; the old SQL had no probe.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6220"
+          ],
+          "recorded_at": "2026-11-30T17:02:02.344875359Z",
+          "seal": {
+            "by": "server",
+            "mac": "b39c3cc09f74daa8b28b0b7462ea127c8a75aaf8bfd985fdf512adbf904db867"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:02.344875359Z",
+      "seal": {
+        "by": "server",
+        "mac": "606bc6a34370ba7bec8100b34978f97789abce9fac40d906db9c8f7c987ce54c"
+      }
+    },
+    {
+      "id": "CLM-3727",
+      "statement": "audit.rs has a private resolve_owner_teams that probes each personal owner with require_team_person_locked, then calls audit_team_ref, and returns the distinct ids in id order; catalog_teams, key_teams and code_teams all call it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"new private `resolve_owner_teams` (probe each personal owner with `require_team_person_locked`, then `audit_team_ref`, distinct ids in id order). `catalog_teams`, `key_teams` and `code_teams` all use it.\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6221",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:1227-1239,1257-1272,1295-1306,1319-1329",
+          "summary": "resolve_owner_teams loops owners, calls require_team_person_locked(conn, Some(owner)) then SELECT audit_team_ref($1), extends teams, then sort_unstable + dedup (id order, distinct). catalog_teams (None => empty, Some => resolve_owner_teams(&[owner])), key_teams and code_teams each fetch DISTINCT owner_team_id and return resolve_owner_teams(conn, &owners).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 1257,
+                "end": 1272
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:01:04.965226752Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3f2b0c7cd779db37c7de61a0f19892973645aca88594fcda4f9720e6232585e"
+          }
+        },
+        {
+          "id": "EVD-6222",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow key_and_code_teams_refuse; narrow owner_race_tests (head)",
+          "summary": "Reran on head: the unit test passes (1 passed) and 9 owner_race_tests pass; the existing key_teams_is_the_distinct_owners_of_its_grants_and_nothing_else test (audit.rs:3971) is in the head gate test run (4067 passed).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:01:05.171389731Z",
+          "seal": {
+            "by": "server",
+            "mac": "e853c5b66269001bf6e800538d12185eaf3f941ca641a1afd47c2966b95fb6d8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code at audit.rs:1257-1329 matches the statement and tests pass on head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6221",
+            "EVD-6222"
+          ],
+          "recorded_at": "2026-11-30T17:02:02.580235257Z",
+          "seal": {
+            "by": "server",
+            "mac": "641ea98b2999d3443183a71348b7660b4ad040bde665681123b4c752af7238a4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:02.580235257Z",
+      "seal": {
+        "by": "server",
+        "mac": "2792bc29f995ee214500f463343685b2fd936ea341f6373bf691c5cc568c9692"
+      }
+    },
+    {
+      "id": "CLM-3728",
+      "statement": "Every function that owns a transaction and reaches key_teams or code_teams runs through audit::restart_on_owner_move: keys::{create_with_id, create_self_issued, set_maintenance_report_with, revoke_with, revoke_if_idle, assign_user_by_id, assign_user_target, grant_with, ungrant_with}, oauth::codes::{create, revoke, redeem}, oauth::grants::create_self_issued and oauth::grant_edit::set_own_catalogs; no other production path reaches them.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"Every function that owns a transaction and reaches `key_teams`/`code_teams` now runs through `audit::restart_on_owner_move` ... `grant_with` and `ungrant_with` already were.\"; issue #1273 requirement 2: \"every caller inside a retry-capable path\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs",
+        "src/store/oauth/grants.rs",
+        "src/store/oauth/grant_edit.rs"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6223",
+          "kind": "analysis",
+          "locator": "git grep -nE 'key_teams\\(|code_teams\\(' src (head); callers traced to their transaction owners",
+          "summary": "Production callers of key_teams/code_teams: keys.rs record_created (called only by create_with_id_once and create_self_issued_once), set_user (assign_user_by_id_once, assign_user_target_once), record_change (set_maintenance_report_with_once and record_revocation, which only revoke_with_once and revoke_if_idle_once call; grant_with/ungrant_with already wrapped on main at keys.rs:2067/2203); oauth/codes.rs create_once, revoke_once, redeem_once; oauth/grants.rs create_self_issued_once; oauth/grant_edit.rs set_own_catalogs_once (two calls). Each owning function is a thin wrapper calling audit::restart_on_owner_move(|| X_once(..)). create_provisioner and codes::assign_user do not reach key_teams/code_teams (assign_user records teams: &[]). No other callers found.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "audit::(key_teams|code_teams)\\(",
+              "scope": [
+                "src"
+              ],
+              "hits": 9,
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:01:34.540796552Z",
+          "seal": {
+            "by": "server",
+            "mac": "442eaeead9478eca0e50c77f624388d40745e89ee504b469564a9e9ac0cd5361"
+          }
+        },
+        {
+          "id": "EVD-6224",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:549,735,1636,1769,1945,2312,2361; src/store/oauth/codes.rs:312,759,910; src/store/oauth/grants.rs:219; src/store/oauth/grant_edit.rs:184",
+          "summary": "All 13 new wrappers read `audit::restart_on_owner_move(|| <name>_once(...)).await` with the original signature and the body moved to a `_once` fn that keeps its own pool.begin().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 543,
+                "end": 560
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:01:34.741472387Z",
+          "seal": {
+            "by": "server",
+            "mac": "33296ffbc0d2cb60e887f941d81508cd3e90a1d29eaa5b03919508f1dbe32f12"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A repository-wide search found all 9 production calls; each traces to a function that is a restart_on_owner_move wrapper (13 new plus grant_with/ungrant_with already on main).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6223",
+            "EVD-6224"
+          ],
+          "recorded_at": "2026-11-30T17:02:02.782784392Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd40d289d9f8c4c68c1f72ebcf91a95de25d00b5ea5b1b8253d94bb9c186abfe"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:02.782784392Z",
+      "seal": {
+        "by": "server",
+        "mac": "90796c138a69be5c3e3e67eb3a17dab6c9b387187d8d35b4cc395ff0f28cf280"
+      }
+    },
+    {
+      "id": "CLM-3729",
+      "statement": "The change adds no new error class: restart_on_owner_move is unchanged and returns the existing retryable Busy (OWNER_MOVED) after 3 attempts.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"After 3 attempts the existing retryable `Busy` is returned; no new error class.\"; issue #1273 requirement 2: \"a Busy must not become a new error class\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "src/store/audit.rs",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6225",
+          "kind": "analysis",
+          "locator": "git diff --name-only origin/main..HEAD; src/store/audit.rs:1186-1207",
+          "summary": "The diff touches no src/error.rs; the only error produced is OkfError::Busy { reason: OWNER_MOVED } from the existing require_team_person_locked (unchanged). restart_on_owner_move (1186-1203) and OWNER_ATTEMPTS = 3 (1207) are outside every diff hunk and return `other` (the Busy) when attempts reach 3. Reaching key_teams/code_teams via a wrapper therefore returns the same retryable Busy a #1272 path already did.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 1186,
+                "end": 1207
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:01:34.941587389Z",
+          "seal": {
+            "by": "server",
+            "mac": "72f3e46e9c727893ad0af560452179c1d9ec8b1e74a2d84715c758d1a7eb1b88"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No error type is added or changed; the Busy comes from unchanged code and is returned unchanged after 3 attempts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6225"
+          ],
+          "recorded_at": "2026-11-30T17:02:02.988994601Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc1dafc9ac03c3eb00eb7799cf8c5c1bac18ab89e04ed5f9ca63796689eb4ede"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:02.988994601Z",
+      "seal": {
+        "by": "server",
+        "mac": "e3d47f792b23d7c3cc56d9729e2d486c43170714cee281adf384221c44bf28ef"
+      }
+    },
+    {
+      "id": "CLM-3730",
+      "statement": "audit::tests::key_and_code_teams_refuse_a_personal_owner_held_by_another_change shows key_teams and code_teams return Busy OWNER_MOVED at once for a personal owner whose user row another transaction holds FOR UPDATE, and still resolve a shared owner.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"`audit::tests::key_and_code_teams_refuse_a_personal_owner_held_by_another_change`\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6226",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow key_and_code_teams_refuse_a_personal_owner_held_by_another_change",
+          "summary": "Reran on head: 1 passed. Code reading (audit.rs:4025-4093): a transaction holds the personal owner's users row FOR UPDATE; key_teams (personal key), code_teams (personal code), each under SET LOCAL lock_timeout 10s, must return Busy with reason OWNER_MOVED; key_teams on a shared owner returns 1 team.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 4020,
+                "end": 4093
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:01:35.152249347Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a5ed82ab4549f6e2a180582def4cd584adde467e8ef386f8d32eb046b69c43d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test's assertions (Busy OWNER_MOVED for personal key and code, 1 team for shared) match the claim, and it passes on head and fails with the probe removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6226"
+          ],
+          "recorded_at": "2026-11-30T17:02:03.182244417Z",
+          "seal": {
+            "by": "server",
+            "mac": "989157456282565b195351e47564163427c14428fa2cb0ad211d57eef4c36ae1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:03.182244417Z",
+      "seal": {
+        "by": "server",
+        "mac": "ada7dfd55bd81853c96c8e0b980c6247f86fd41b486c9429828a8ccb970a4a15"
+      }
+    },
+    {
+      "id": "CLM-3731",
+      "statement": "With the require_team_person_locked probe line removed from resolve_owner_teams, exactly 7 tests fail: the 3 new interleavings, the new unit test, and 3 of #1272's interleavings (deletion, details change, maintenance change).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"with the probe line removed from `resolve_owner_teams`, 7 tests failed (the 3 new interleavings, the new unit test, and 3 of #1272's, which share the resolver)\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6227",
+          "kind": "test",
+          "locator": "detached worktree at 848cff79 with the line `require_team_person_locked(conn, Some(owner)).await?;` deleted from resolve_owner_teams; gate.sh narrow owner_race_tests; gate.sh narrow key_and_code_teams_refuse",
+          "summary": "Own rerun of the mutation: owner_race_tests 3 passed, 6 failed (key_created, sign_in_code_created, sign_in_code_redeemed, deletion, details_change, maintenance_change); key_and_code_teams_refuse 1 failed. Total 7, the same set the PR names. Worktree removed afterwards.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:01:35.348463142Z",
+          "seal": {
+            "by": "server",
+            "mac": "bef79a3920f7bc71fbb25e7d8eb525519edc5a4710081c6190c272bac93cd0da"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "My own mutation run reproduced exactly 7 failures, the named set.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6227"
+          ],
+          "recorded_at": "2026-11-30T17:02:03.404074060Z",
+          "seal": {
+            "by": "server",
+            "mac": "b97fffc43599e34232b3ea5906bba2f8cae484e571fd60bd722246cf6f384165"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:03.404074060Z",
+      "seal": {
+        "by": "server",
+        "mac": "f30f002f59b500bcdd7d980f2ee3257c37d6c20baa53d99546e9ea95ac8ccbcc"
+      }
+    },
+    {
+      "id": "CLM-3732",
+      "statement": "The change adds no migration.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"No migration.\"; issue #1273 requirement 3: \"no migration unless unavoidable\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "migrations"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6228",
+          "kind": "analysis",
+          "locator": "git diff --name-only origin/main..HEAD",
+          "summary": "The 8 changed files are the changelog entry, audit.rs, catalogs_owner_race_tests.rs, keys.rs, oauth/{codes,grant_edit,grants}.rs and tools/agentic/lessons.md; none is under migrations/.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:01:35.557382193Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b18f76507505e9255ac288335825c92b2ae45b2d09fcd1056e91f603038f3a0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff file list contains no migrations path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6228"
+          ],
+          "recorded_at": "2026-11-30T17:02:03.616315264Z",
+          "seal": {
+            "by": "server",
+            "mac": "b22b6cc589f4e7e51ac70f33daec0c72bc9bc7a209cb7e6b66fd63888f525217"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:03.616315264Z",
+      "seal": {
+        "by": "server",
+        "mac": "600d79bf02c10d99672069b20f72f58f0e21f9cfefac7b6a2f8fe91e0970f681"
+      }
+    },
+    {
+      "id": "CLM-3733",
+      "statement": "The revoke, assign, maintenance-report and grant-edit wrappers have no forced interleaving test of their own; only key creation, sign-in code creation and code redemption do (plus the shared resolver unit test).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"Not covered by their own forced interleaving: the revoke, assign, maintenance-report and grant-edit wrappers\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "src/store/catalogs_owner_race_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6229",
+          "kind": "inspection",
+          "locator": "src/store/catalogs_owner_race_tests.rs (test list at head)",
+          "summary": "The file has 9 tests: #1272's six (details, maintenance, set_owner-second-transfer, delete, restart bounds x2) plus the three new ones; none calls revoke, assign_user, set_maintenance_report or set_own_catalogs. The PR statement is accurate.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "revoke_target|revoke_by_id|assign_user|set_maintenance_report|set_own_catalogs|revoke_idle",
+              "scope": [
+                "src/store/catalogs_owner_race_tests.rs"
+              ],
+              "hits": 0,
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:01:35.775176082Z",
+          "seal": {
+            "by": "server",
+            "mac": "9286f98243eafd56298423eb1a1d7014da55e2a065264e22321d767b7b1076cd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A zero-hit search over the race test file for the four paths' functions, plus the test list, shows only the three new interleavings.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6229"
+          ],
+          "recorded_at": "2026-11-30T17:02:03.811658828Z",
+          "seal": {
+            "by": "server",
+            "mac": "f57de278d1059514e83c281fc75f22292e3674444887858c8176d0eb908107f0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:03.811658828Z",
+      "seal": {
+        "by": "server",
+        "mac": "c8f0ad816fc2872dfdbf65a328801f20616868ad5a601b4a537c07356a04bf78"
+      }
+    },
+    {
+      "id": "CLM-3734",
+      "statement": "The \"deletion\" in the new interleavings is modelled as a transaction that holds the new owner's user row FOR UPDATE and then asks for the catalog FOR UPDATE; no real users::delete path is driven.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"modelled the way #1272's are: a transaction that holds the new owner's user row `FOR UPDATE` and then asks for the catalog `FOR UPDATE`; no real `users::delete` path was driven\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "src/store/catalogs_owner_race_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6230",
+          "kind": "inspection",
+          "locator": "src/store/catalogs_owner_race_tests.rs:136-146",
+          "summary": "The deletion is a plain transaction running SELECT 1 FROM users WHERE id = $1 FOR UPDATE, later SELECT 1 FROM catalogs WHERE name = 'pg' FOR UPDATE; no call to users::delete.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs_owner_race_tests.rs",
+              "lines": {
+                "start": 136,
+                "end": 146
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:01:35.975443875Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bedb949854f92146024935d523d819caa55edb5c9854d039f355f486c041c54"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The harness code uses raw FOR UPDATE statements, not users::delete.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6230"
+          ],
+          "recorded_at": "2026-11-30T17:02:04.027252436Z",
+          "seal": {
+            "by": "server",
+            "mac": "edc56fd92f5e59be00527d63341cfce5abc24ef9a8a25f8fa5466a1df243536a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:04.027252436Z",
+      "seal": {
+        "by": "server",
+        "mac": "8c0dd29d3c5e36375a0b7e67575e58c8565348b9dfe5353dfab1fcc8a762e359"
+      }
+    },
+    {
+      "id": "CLM-3735",
+      "statement": "tools/agentic/lessons.md's audit lock-order rule names audit::catalog_teams, key_teams and code_teams as the owner resolvers sharing one NOWAIT-probing resolver, and changelog/20261130T163257Z-issue-1273-key-code-teams-owner-move.md exists.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`tools/agentic/lessons.md`: the audit lock-order rule names the three resolvers.\" and \"`changelog/20261130T163257Z-issue-1273-key-code-teams-owner-move.md`.\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "tools/agentic/lessons.md",
+        "changelog/20261130T163257Z-issue-1273-key-code-teams-owner-move.md"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6231",
+          "kind": "inspection",
+          "locator": "tools/agentic/lessons.md:8; changelog/20261130T163257Z-issue-1273-key-code-teams-owner-move.md",
+          "summary": "Line 8 now says 'Resolve a catalog's owner team only through audit::catalog_teams, audit::key_teams or audit::code_teams (all three share one NOWAIT-probing resolver, issue #1273 ...)'. The dated changelog file exists (57 lines) with cause, proof, changes and tests sections.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lessons.md",
+              "lines": {
+                "start": 8,
+                "end": 8
+              },
+              "commit": "848cff791acc30abcf503f58b5ae539b0f21dd34"
+            }
+          },
+          "recorded_at": "2026-11-30T17:01:36.184835537Z",
+          "seal": {
+            "by": "server",
+            "mac": "18796679c5283ff252a7e8b42a0c86b0aafe4cd3983ea536e8f5a90b49822842"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both files read as stated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6231"
+          ],
+          "recorded_at": "2026-11-30T17:02:04.221349246Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd4cda24352a2976a5b2e6889e9bb6157e3f8d19c3d155eda91a4aa6f2ecef24"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:04.221349246Z",
+      "seal": {
+        "by": "server",
+        "mac": "18dc677568d7a7812950d4db7d47a6291bbaa92bc8ce99cc6e96a5747394e241"
+      }
+    },
+    {
+      "id": "CLM-3736",
+      "statement": "Through tools/agentic/gate.sh on the head commit, fmt, lint, dylint, build-release and test all exit 0.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`fmt`, `lint`, `dylint`, `build-release`, `test` all exit 0\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "target/i1273-logs/summary.log"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6232",
+          "kind": "log",
+          "locator": "target/i1273-logs/summary.log",
+          "summary": "summary.log reads 'fmt exit 0, dylint exit 0, lint exit 0, build-release exit 0, test exit 0'. Not rerun by the auditor (full suite excluded); the log files are dated 11:42-11:52 and the head commit 11:53:14, so the gates ran on the tree that was committed, which cannot be proven from the log alone.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:01:36.391198637Z",
+          "seal": {
+            "by": "server",
+            "mac": "67ea0b830d78574df06fc256921ab382debe71b1802831e825e4cccf5984471f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "summary.log records the five exit 0 lines. This rests on the author's log (full suite not rerun by instruction); gates ran just before the commit, so the tree identity is inferred from timestamps. Narrow reruns of the touched tests on head also pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6232"
+          ],
+          "recorded_at": "2026-11-30T17:02:04.448377369Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b62e3f46caeff6e6155de130cb77c26ffe6910ea327fed0616b9b988e51c835"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:04.448377369Z",
+      "seal": {
+        "by": "server",
+        "mac": "c52fd0bc00a98120ef14af8ca86671ee1ff928f29521444c5beb08c32f614fc2"
+      }
+    },
+    {
+      "id": "CLM-3737",
+      "statement": "The gate `test` run executed 4067 tests, all passed, 20 skipped in each of the two store modes (same, separate); doc tests 30 passed; the agentic suite 219 passed; no FLAKY lines.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"4067 run, 4067 passed, 20 skipped in each of the two store modes (same, separate); doc tests 30 passed; agentic suite 219 passed; no FLAKY lines\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [
+        "target/i1273-logs/test.log"
+      ],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6233",
+          "kind": "log",
+          "locator": "target/i1273-logs/test.log lines 372,4443,4481,8555,8593,223",
+          "summary": "test.log: two nextest runs each 'Starting 4067 tests across 9 binaries (20 tests skipped)'; Summary '4067 tests run: 4067 passed (2 slow), 20 skipped' and '4067 tests run: 4067 passed, 20 skipped'; doc tests 'ok. 30 passed' twice; '219 passed, 0 failed' for the agentic suite; no FLAKY line. The command line shows the loop 'for mode in same separate'. Log evidence only, not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:01:36.608685734Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bfab28b57048534bfc9b8fa6cb9d52a9b1e9f8d35a615a16a8f35352c7c28e1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "test.log shows every figure in the statement for both store modes; log evidence, not rerun (full suite excluded by instruction).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6233"
+          ],
+          "recorded_at": "2026-11-30T17:02:04.671527687Z",
+          "seal": {
+            "by": "server",
+            "mac": "97258639ff111905d940b3e9f08100e5abf14ebc0297e46cc5e71aa74f4c29f9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:04.671527687Z",
+      "seal": {
+        "by": "server",
+        "mac": "f9c89d11140bcd9f678dd0df5d79b0ac1d8e517b39d25ce43cce3ddccb5b1ce3"
+      }
+    },
+    {
+      "id": "CLM-3738",
+      "statement": "test-ui was not run because no UI file is touched by the change.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"`test-ui` not run: no UI file touched.\"",
+      "derived_from": [
+        "CLM-3723"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1273"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6234",
+          "kind": "analysis",
+          "locator": "git diff --name-only origin/main..HEAD; target/i1273-logs/summary.log",
+          "summary": "No changed path is a UI file (no html/css/js/web/ or tests/ui_e2e); summary.log lists no test-ui gate.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T17:01:36.863538475Z",
+          "seal": {
+            "by": "server",
+            "mac": "808bfa93ac55d911512523a9fab47e6d89a0c373da65e5a86ba1a26dcf226746"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No UI path changed and no test-ui gate in the summary.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6234"
+          ],
+          "recorded_at": "2026-11-30T17:02:04.897010085Z",
+          "seal": {
+            "by": "server",
+            "mac": "92b38241269042a8c1599d9426cb9997993a2a86da9720448f40f05cfdb79041"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:00:41.919199953Z",
+      "updated_at": "2026-11-30T17:02:04.897010085Z",
+      "seal": {
+        "by": "server",
+        "mac": "432d73dd27dd8b5dc7840fc808dabc04a99cb6d417ca68ad581520f832711a48"
       }
     }
   ]

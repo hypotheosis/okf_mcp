@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3313,
+  "next_claim_seq": 3329,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "d18c9fb758f6413089694c5bbe83fc0c5e1be879ff5acc527032af15c568988a"
+    "mac": "f0e27b77f8b5100bf16f8ded6a6979f44eace3c234cb652513131ec43c64e0d2"
   },
-  "next_evidence_seq": 5658,
+  "next_evidence_seq": 5672,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6e2b5debc0f61fc2821f3d293cd0c02a501c1d95b25637f50dab8a8759632a15"
+    "mac": "a1f2f49c1b0995b64ef6b715df143b5c8ec89ea85852d2b7be52c82ed83bcc9e"
   },
   "claims": [
     {
@@ -172371,6 +172371,28 @@
             "by": "server",
             "mac": "abefcdc9542353b68e419ee29d28c7cef105da260eaf171d0ef9885c9d2af20e"
           }
+        },
+        {
+          "id": "EVD-5671",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:366-460,548-; git diff HEAD~1 HEAD (additions only, no deletions)",
+          "summary": "Anchor 352-487 changed only because this PR inserted 86 lines inside that range (461-545); the four named tests (no_filter_counts_each_source, no_filter_respects_the_limit, no_filter_through_a_changeset, empty-filter test) are untouched.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "async fn (no_filter_counts_each_source|no_filter_respects_the_limit|no_filter_through_a_changeset|an_empty_filter_is_refused)",
+              "scope": [
+                "src/mcp/cited_by.rs"
+              ],
+              "hits": 4,
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:15:42.144636595Z",
+          "seal": {
+            "by": "server",
+            "mac": "3067ccf034346df6e23a8df6f516a5bf5a39c289c46c960d706548bdeebc1a92"
+          }
         }
       ],
       "verdicts": [
@@ -172386,13 +172408,26 @@
             "by": "server",
             "mac": "d3479c5126947f0b24eee5d31ee21a190b3b303cb6ed7d256d71f7dab8b59c9f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: all four tests still present (4 hits) and unmodified; the anchor changed only by insertion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5671"
+          ],
+          "recorded_at": "2026-11-30T00:15:45.152697425Z",
+          "seal": {
+            "by": "server",
+            "mac": "85bef047079ff0c13b5bc26a58858c37d5eb73ec5a0d7da19ee4d77ba1c502a0"
+          }
         }
       ],
       "created_at": "2026-11-26T19:43:25.406271457Z",
-      "updated_at": "2026-11-26T19:44:37.909013770Z",
+      "updated_at": "2026-11-30T00:15:45.152697425Z",
       "seal": {
         "by": "server",
-        "mac": "fd869477b5ff998ad505fba4cab6f789ef6321a7be4c7e6ec1f6e69f35b7a9d0"
+        "mac": "fb75015f8cd440ba6509bd07fc8a97ae89781d6c31b9aa49233fa26c9710d3ee"
       }
     },
     {
@@ -285509,6 +285544,961 @@
       "seal": {
         "by": "server",
         "mac": "8d926cd2f727e40613531761c04dac37765c26b562bd68d8d510bf8a548cc68b"
+      }
+    },
+    {
+      "id": "CLM-3313",
+      "statement": "Issue #1119 is delivered: tests pin the cited_by no-filter sources listing's 200 clamp, resource case-sensitivity and resource tie-break, test-only",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "hypotheosis/okf_mcp#1119",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:13:56.563561016Z",
+      "seal": {
+        "by": "server",
+        "mac": "3fb495698844354821df266958c0716b49f55e57cdee13013170a4820254dba4"
+      }
+    },
+    {
+      "id": "CLM-3314",
+      "statement": "A test gives the no-filter listing a limit above 200 and asserts exactly 200 sources come back with truncated true when more than 200 exist",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1119 requirement (1)",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5658",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:473-499",
+          "summary": "Sets limit 100_000 on 201 sources (pg) and on 200 (work); asserts kept.len()==200, clamped.truncated, first s000, last s199 (index 199). Without the clamp 201 would be returned, so the assertion discriminates.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/cited_by.rs",
+              "lines": {
+                "start": 473,
+                "end": 499
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:35.593601650Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c5c6b12d14c50d5e0078b8d1560791cf90458ecaf260b2e6327c191e08f66f7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read directly; they fail without the clamp.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5658"
+          ],
+          "recorded_at": "2026-11-30T00:15:12.852149953Z",
+          "seal": {
+            "by": "server",
+            "mac": "126062712ba2dd98db6809356239ba244246e99a8f66e3a50b477cfe1ad0b10c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:12.852149953Z",
+      "seal": {
+        "by": "server",
+        "mac": "fd60207a1b2d88408427146af91482b9573d5c0518893f67655b77e9ee2e3e58"
+      }
+    },
+    {
+      "id": "CLM-3315",
+      "statement": "The production code clamps limit to 200 and sets truncated only when more than the limit exist (false at exactly 200)",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1119 requirement (1); PR body: \"The code agrees with the issue's rules; no spec/code disagreement.\"",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs",
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5659",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:31,127,145-157; src/okf/search.rs:1034-1045",
+          "summary": "MAX_LIMIT=200; limit = params.limit.map_or(MAX_LIMIT, |l| l.min(MAX_LIMIT)); SourceTally::top computes truncated = all.len() > limit, so false at exactly 200 and true at 201.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1034,
+                "end": 1045
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:35.776499770Z",
+          "seal": {
+            "by": "server",
+            "mac": "f736b71895676f8626a7db2d767f48888442afee1aadf2fe3c88de230032461d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows min(MAX_LIMIT) and truncated = len > limit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5659"
+          ],
+          "recorded_at": "2026-11-30T00:15:13.030062265Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf927182c3bb3b29934148380b2fce2c9faedfc20a6d68600cb5499aaeb6d8a2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:13.030062265Z",
+      "seal": {
+        "by": "server",
+        "mac": "117734e4105d1c3b1017ef17bcd814f76bf3ae01d4d05a5c387f59a3bf630162"
+      }
+    },
+    {
+      "id": "CLM-3316",
+      "statement": "A test cites one id with resources Diary and diary and asserts they list as two sources, with id case merged like SourceMatch",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1119 requirement (2)",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5660",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:501-520",
+          "summary": "a.md cites (D1,Diary),(D1,diary); b.md cites (d1,Diary). Asserts [(D1,Diary,2),(D1,diary,1)]: two sources for the resource case split, id-case merged (count 2, spelling D1). I traced the expected values against SourceTally::add/top; they follow.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/cited_by.rs",
+              "lines": {
+                "start": 501,
+                "end": 520
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:35.960516665Z",
+          "seal": {
+            "by": "server",
+            "mac": "a669dab3abf92a2d324ebdfd27e9df7abcc5a7c988572000218015d8aa12028f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Expected values hand-traced against production grouping; assertion distinguishes case-sensitive resource.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5660"
+          ],
+          "recorded_at": "2026-11-30T00:15:13.218386995Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a612fec177476b604d1e839101c11c264df55efb354ece5ab86c6e1bbc98201"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:13.218386995Z",
+      "seal": {
+        "by": "server",
+        "mac": "f42eac2d15b26ea44b698bee8e94a5d7f12f786e3379f49ecf611a5668e0cb6d"
+      }
+    },
+    {
+      "id": "CLM-3317",
+      "statement": "The production code groups on lowercased id and exact resource, matching SourceMatch",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1119 requirement (2)",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5661",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:970-1015 vs 376-421",
+          "summary": "SourceTally key = (id.to_lowercase(), resource as given); SourceMatch lowercases id and compares resource exactly (id_matches / resource_matches). Same comparisons.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 970,
+                "end": 1004
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:36.143009083Z",
+          "seal": {
+            "by": "server",
+            "mac": "769d67312a3bad781c4a3d5614414f5d6a05b13c1baebca86ce95c2b62285842"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both lowercase id and keep resource as given.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5661"
+          ],
+          "recorded_at": "2026-11-30T00:15:13.397998766Z",
+          "seal": {
+            "by": "server",
+            "mac": "13be9d4464854ad4830cf1b54b1eead06f697cde78bb4dbec83038bca157c8ad"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:13.397998766Z",
+      "seal": {
+        "by": "server",
+        "mac": "0365061ee098b54d36bfccddf76e2e4daa7d7c62ee0f7a5bb822ce4b2a190182"
+      }
+    },
+    {
+      "id": "CLM-3318",
+      "statement": "A test with equal counts and the same id and differing resources asserts the listing is ordered by resource, inserted out of order",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1119 requirement (3)",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5662",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:521-545",
+          "summary": "Three concepts a.md/b.md/c.md cite x with Zeta/Alpha/Mid (count 1 each, reverse of expected); asserts order Alpha, Mid, Zeta. Reversing the resource comparison in top would fail it (HashMap order is also arbitrary, so it cannot pass by accident).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/cited_by.rs",
+              "lines": {
+                "start": 521,
+                "end": 545
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:36.323849451Z",
+          "seal": {
+            "by": "server",
+            "mac": "babf5eaa2a479d8f3ae4bd2a5c35a54588b2fd5d817ab9c1ca8e38db6c5c4f5a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Input order differs from expected order; assertion pins resource ordering.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5662"
+          ],
+          "recorded_at": "2026-11-30T00:15:13.583144398Z",
+          "seal": {
+            "by": "server",
+            "mac": "39197fa60217b29fa22ea2c844de19f847b5f46336409ac97795323a59d259c9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:13.583144398Z",
+      "seal": {
+        "by": "server",
+        "mac": "b0e8f00c2387c8c1941d43eb38b873ea50f9a61d08091dd20f145dca109a3b3a"
+      }
+    },
+    {
+      "id": "CLM-3319",
+      "statement": "The production code orders sources by count descending, then id, then resource",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1119 requirement (3)",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5663",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:1030-1040",
+          "summary": "order closure: b.cited_by.cmp(&a.cited_by) then a.source_id.cmp(&b.source_id) then a.resource.cmp(&b.resource); applied via select_nth_unstable_by and sort_unstable_by.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1030,
+                "end": 1040
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:36.500998809Z",
+          "seal": {
+            "by": "server",
+            "mac": "47ca8024831bcbe702723a7657b6fde14f93b2549ec40a817a503025bb825b90"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Closure read directly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5663"
+          ],
+          "recorded_at": "2026-11-30T00:15:13.768611763Z",
+          "seal": {
+            "by": "server",
+            "mac": "f31eba0db3de1c72e42c0c3447eab1126e6e8e6f4e7116f0303916cc1c56924f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:13.768611763Z",
+      "seal": {
+        "by": "server",
+        "mac": "57104801da1ad777bdac139c22caa82916d9dbf5268d9c8f5e85d9524f968027"
+      }
+    },
+    {
+      "id": "CLM-3320",
+      "statement": "The new tests reuse the existing helpers and patterns of src/mcp/cited_by.rs (app_with, context, principal, params, run, citing, listed) and the setup is cheap (201 sources in one concept)",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1119: tests follow existing patterns; setup is cheap",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5664",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:461-545",
+          "summary": "Tests use app_with, context, principal, params, run, citing, listed exactly as existing tests (e.g. :366-401, :437-458) do, #[tokio::test(flavor = \"multi_thread\")]. many_sources builds 201 sources inside one concept string, so 2 apps with 2 concepts total, not 201 documents.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/cited_by.rs",
+              "lines": {
+                "start": 461,
+                "end": 545
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:36.681483056Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e6cfc9bafc391f8055d8b4257ada23cdbade975b0fed2ed845f30d2841f68b8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Same helpers as existing tests; one concept holds all sources.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5664"
+          ],
+          "recorded_at": "2026-11-30T00:15:13.951774384Z",
+          "seal": {
+            "by": "server",
+            "mac": "c32e375d88a2729446afacd01440346ed3ae7c8acc39a027004bb843edaf255d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:13.951774384Z",
+      "seal": {
+        "by": "server",
+        "mac": "6e9f4913cca7a1ec1bf40de7bbacfc5113af837eb31a734d7afe61a7792cba2c"
+      }
+    },
+    {
+      "id": "CLM-3321",
+      "statement": "A changelog entry changelog/<UTC ts>-issue-1119-<slug>.md exists in the commit",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1119: changelog entry required",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "changelog/20261129T235540Z-issue-1119-cited-by-source-boundaries.md"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5665",
+          "kind": "inspection",
+          "locator": "git diff --name-only HEAD~1 HEAD",
+          "summary": "The commit adds changelog/20261129T235540Z-issue-1119-cited-by-source-boundaries.md (31 lines) describing the three tests and helper. Name matches the pattern.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261129T235540Z-issue-1119-cited-by-source-boundaries.md",
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:36.865667483Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a1c69ff726624a3dae699d97bdaafbc2c06a60d32511b96a5281a081313ea22"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File exists in the commit with the required name shape.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5665"
+          ],
+          "recorded_at": "2026-11-30T00:15:14.138015532Z",
+          "seal": {
+            "by": "server",
+            "mac": "424b380eb9f222602c46d8ec7e9298d205cf0eb3715b88530da92c40f436fd7d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:14.138015532Z",
+      "seal": {
+        "by": "server",
+        "mac": "48e826338a33150ea44fb2d5173555fcb34dd1c1f5e28244fffdbeaf3225406a"
+      }
+    },
+    {
+      "id": "CLM-3322",
+      "statement": "The change is test-only: every src/ hunk lies inside the #[cfg(test)] mod tests of src/mcp/cited_by.rs and no other src file changes",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1119 (test-only); PR body: \"Test-only; no production code changes.\"",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5666",
+          "kind": "analysis",
+          "locator": "git diff HEAD~1 HEAD -- src (one hunk @@ -458,6 +458,92 @@)",
+          "summary": "Only src/mcp/cited_by.rs changes, one hunk of 86 added lines at 461-545, inside mod tests (#[cfg(test)] at 228-229). No deleted lines; no other src file. The diff base is HEAD~1 (the clone's origin/main is stale, so origin/main..HEAD is not the commit range).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/cited_by.rs",
+              "lines": {
+                "start": 228,
+                "end": 229
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:37.047207385Z",
+          "seal": {
+            "by": "server",
+            "mac": "6559de068b879392ffdd585cde9cb7da6afe85e8fe127b799997ae4cc9286b37"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The only src hunk is additions inside mod tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5666"
+          ],
+          "recorded_at": "2026-11-30T00:15:14.324667733Z",
+          "seal": {
+            "by": "server",
+            "mac": "927b7474b7617bbab6f58e81a55f6081e697ffe2405e408c4164566cf8c77434"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:14.324667733Z",
+      "seal": {
+        "by": "server",
+        "mac": "114d4518db93b05de5c589a7a34a9433b1297ca3730c40a95d7e2ff1e6ebb9bb"
+      }
+    },
+    {
+      "id": "CLM-3323",
+      "statement": "PR body file inventory is complete: the commit changes exactly src/mcp/cited_by.rs and the changelog file (claims.json is added afterwards)",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: Changes section listing src/mcp/cited_by.rs and changelog/20261129T235540Z-issue-1119-cited-by-source-boundaries.md",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5667",
+          "kind": "analysis",
+          "locator": "git diff --stat HEAD~1 HEAD",
+          "summary": "2 files changed, 117 insertions: the changelog file (31) and src/mcp/cited_by.rs (86), exactly the PR body's list. claims.json is not in the commit (modified in the working tree only, by this audit).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T00:14:37.230333246Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4957e58af414119728006f042a6ca93791ee8944df710cd75764a7fb4b33da4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --stat counts 2 files, matching the list.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5667"
+          ],
+          "recorded_at": "2026-11-30T00:15:14.508926020Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbf2cdd025c7dc1a457b0cc4a4b795ba44f21187bc2dc3191186b5a1bf0865cc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:14.508926020Z",
+      "seal": {
+        "by": "server",
+        "mac": "bbf2cfa9835ad00198cfc95b79178c5294449ae3ce131f92ded8eaee3bdce115"
+      }
+    },
+    {
+      "id": "CLM-3324",
+      "statement": "PR body: the clamp test with limit 100000 on 201 sources returns 200 (s000..s199) with truncated true; on exactly 200 sources returns 200 with truncated false",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"limit 100000 on 201 sources returns 200 (`s000`..`s199`) with `truncated` true; on exactly 200 sources returns 200 with `truncated` false.\"",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5668",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:473-499",
+          "summary": "Matches: limit 100_000, 201 vs 200 sources, 200 kept, s000 first and s199 last, truncated true/false.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/cited_by.rs",
+              "lines": {
+                "start": 473,
+                "end": 499
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:37.482724690Z",
+          "seal": {
+            "by": "server",
+            "mac": "0717770804d85e490a7faa6b984b2ee18a230202505c27da1366548f1b57dab7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test content matches the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5668"
+          ],
+          "recorded_at": "2026-11-30T00:15:14.696882818Z",
+          "seal": {
+            "by": "server",
+            "mac": "69766df6b3a218a50ed6f88adf55464dfdb9142d95f3a2935add2e054591de16"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:14.696882818Z",
+      "seal": {
+        "by": "server",
+        "mac": "5059341c8ed46ad7025f40b1d22514ac80174be87a40ba3a4695919018826094"
+      }
+    },
+    {
+      "id": "CLM-3325",
+      "statement": "PR body: the case test asserts id D1 with resources Diary and diary is two sources and that d1 and D1 merge",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"id `D1` with resources `Diary` and `diary` is two sources; `d1` and `D1` merge.\"",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5669",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:501-520",
+          "summary": "Test asserts D1/Diary (2) and D1/diary (1) as separate sources; the d1 citation in b.md merges into D1/Diary (count 2).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/cited_by.rs",
+              "lines": {
+                "start": 501,
+                "end": 520
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:37.691255351Z",
+          "seal": {
+            "by": "server",
+            "mac": "603f8fd68c97f1479a08237e01ed528b758adbc9ad3244c3f29335f4c2820ef7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test content matches the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5669"
+          ],
+          "recorded_at": "2026-11-30T00:15:14.882768994Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f14481df90e0c024ba550a6bedca046880f655651821453572529e92342451a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:14.882768994Z",
+      "seal": {
+        "by": "server",
+        "mac": "2601a5685ba82e21a1abe662d4070421818636204abfcc7de2a851be9c5185bc"
+      }
+    },
+    {
+      "id": "CLM-3326",
+      "statement": "PR body: the tie-break test uses equal count, same id, resources Zeta/Alpha/Mid and expects Alpha, Mid, Zeta",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"equal count, same id, resources `Zeta`/`Alpha`/`Mid` come back `Alpha`, `Mid`, `Zeta`.\"",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5670",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:521-545",
+          "summary": "Matches: id x, resources Zeta (a.md), Alpha (b.md), Mid (c.md), one citation each; expected Alpha, Mid, Zeta.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/cited_by.rs",
+              "lines": {
+                "start": 521,
+                "end": 545
+              },
+              "commit": "630c0e1748f5a7d90440bba9d9083b862175ea99"
+            }
+          },
+          "recorded_at": "2026-11-30T00:14:37.889509316Z",
+          "seal": {
+            "by": "server",
+            "mac": "6bdd952fc45e24f20becc4372014439820aea6b043b6b4687c416077d2794829"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test content matches the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5670"
+          ],
+          "recorded_at": "2026-11-30T00:15:15.065068640Z",
+          "seal": {
+            "by": "server",
+            "mac": "d75b5ac69237928af678fdc3b865ce19ff0a07628af6cd25741f3309dd6fd62f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:15.065068640Z",
+      "seal": {
+        "by": "server",
+        "mac": "9846b323a6bbc2cc89a08343be07341ab2fe02978982a6041581b8ad22f52dd2"
+      }
+    },
+    {
+      "id": "CLM-3327",
+      "statement": "PR body: gate.sh fmt, lint, dylint and build-release exit 0, and gate.sh test ran 3996, passed 3996, skipped 20 with no flaky retries",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body Validation section",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The auditor was told not to run cargo or tests, so gate results and counts are unverified. Fix: rerun gate.sh fmt, lint, dylint, build-release and test on commit 630c0e17 and record the printed counts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T00:15:15.247733049Z",
+          "seal": {
+            "by": "server",
+            "mac": "6288ba23d4a3e82ea91e3e27a9e4bcce401856bc957af81155a5af8c81300542"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:15.247733049Z",
+      "seal": {
+        "by": "server",
+        "mac": "1a4a9a0ef761e6ef4b66912f4110ff10f840d32d69d9e4565208eca48ec97383"
+      }
+    },
+    {
+      "id": "CLM-3328",
+      "statement": "PR body: mutation checks (removing .min(MAX_LIMIT); lowercasing the resource in the grouping key; reversing the resource comparison in SourceTally::top) each fail the matching new test, and the mutations were restored",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body Validation section, mutation checks",
+      "derived_from": [
+        "CLM-3313"
+      ],
+      "artifacts": [
+        "src/mcp/cited_by.rs",
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1119"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Mutations are transient and tests were not run; code reading says each mutation would break the matching test but not the extra claim that three existing tests also fail. Fix: re-apply each of the three mutations in turn, run cited_by tests, and record the failing test names.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T00:15:15.428362086Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c80110010bc8e834e391a418d4e09cb57d033f02dda7dea4edabcde4a02b41a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T00:13:56.563561016Z",
+      "updated_at": "2026-11-30T00:15:15.428362086Z",
+      "seal": {
+        "by": "server",
+        "mac": "b3b781152c15a662a25a7484b9c053888a4bb33a14d5697281d8bfb6c7ede27c"
       }
     }
   ]

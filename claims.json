@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3796,
+  "next_claim_seq": 3803,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "8007f00fb55316e8abdcd6aa8be46d6f7c922a28582596ca8df1784b2ac79fc8"
+    "mac": "5e8c29c683ce54640a18af58e02bafa0bbe18e2d4d05f69e5fe0f0ab9a539610"
   },
-  "next_evidence_seq": 6340,
+  "next_evidence_seq": 6351,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "0be9eb8b295fa075fdc80b88603d87c2ec2f783663a43717a2b4a5cd78f361a9"
+    "mac": "1055e336e6d047e6d5db532934549b55634a3182319e91cc9f53ab6eac4f88c9"
   },
   "claims": [
     {
@@ -287020,6 +287020,28 @@
             "by": "server",
             "mac": "50b9cac468e8d370e68ca6b38672bbf35b4135ead1befdaa4118354460804fa8"
           }
+        },
+        {
+          "id": "EVD-6346",
+          "kind": "test",
+          "locator": "src/http/telemetry_tests.rs:1051-1052,1058-1064,1072-1076; cargo narrow trace_id_header_on_mcp_oauth (1 passed)",
+          "summary": "Re-audit on head 19a86d6b after the diff shifted the anchored lines: (\"/no/such/path\", TraceHeader::Absent) is still present, status want is NOT_FOUND for that label, the Absent arm asserts no x-trace-id; test passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1051,
+                "end": 1052
+              },
+              "commit": "19a86d6bd8abe38d05565ba7c88f6c4b809cb3d8"
+            }
+          },
+          "recorded_at": "2026-11-30T19:43:40.476363747Z",
+          "seal": {
+            "by": "server",
+            "mac": "f40f42c692fb2b7f49b869fb141a9ebe19f5ade4242757287a67129ea625f8e0"
+          }
         }
       ],
       "verdicts": [
@@ -287035,13 +287057,26 @@
             "by": "server",
             "mac": "ca7bcbec086442d4b68cb969fe06456e541d31438678cad49a8e7ab9aee662f0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head after the line shift; unmatched-route row, 404 and no-header assertion intact and the test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6346"
+          ],
+          "recorded_at": "2026-11-30T19:43:45.479110333Z",
+          "seal": {
+            "by": "server",
+            "mac": "665a857f5caf5ce0439e0739736164eb721819de107549a8405c73854092487a"
+          }
         }
       ],
       "created_at": "2026-11-29T23:49:50.318994474Z",
-      "updated_at": "2026-11-29T23:51:10.513171088Z",
+      "updated_at": "2026-11-30T19:43:45.479110333Z",
       "seal": {
         "by": "server",
-        "mac": "ac6d5accb9cf0b00e2f28e9a1b58adc88e156562db3cdcd81c246257bb476b52"
+        "mac": "b21510f4b64db711c485be1eeb5644ab006f22f31f7c63f57c0ebd725dc831dc"
       }
     },
     {
@@ -322859,6 +322894,524 @@
       "seal": {
         "by": "server",
         "mac": "6a3139e26d037b70d82facb71745887c68a2d1f6353499d664461ae8dbd4e7c4"
+      }
+    },
+    {
+      "id": "CLM-3796",
+      "statement": "Issue #1287: the X-Trace-Id table test pins X-Trace-Id on GET /read/shell.json, which really reaches the handler and gets a real 200 JSON answer, and other routed non-static JSON routes missing from the table are reported.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1287 and task requirement",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/telemetry_tests.rs",
+        "changelog/20261130T193355Z-issue-1287-shell-json-trace-id.md"
+      ],
+      "tags": [
+        "from-issue:1287"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6347",
+          "kind": "analysis",
+          "locator": "children of CLM-3796",
+          "summary": "The row, 200 status, JSON files body and passing test children all hold, so the pin and the real-answer requirement are met. The report-other-routes part is only partly met: the changelog's list of unpinned routes is incomplete (CLM-3802 refuted), and the mutation check is undecided (CLM-3801).",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T19:43:40.768557069Z",
+          "seal": {
+            "by": "server",
+            "mac": "60135327a842a8690c5e2853a5678af28e1e83c30ab4ac5526765f0594caf220"
+          }
+        },
+        {
+          "id": "EVD-6350",
+          "kind": "analysis",
+          "locator": "children of CLM-3796",
+          "summary": "Re-audit on 0a0006cd: all six children (CLM-3797 to CLM-3802) are now supported, covering the row, the real 200 JSON answer, the passing test, no production change, the mutation check and the complete other-routes report.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:44:26.013921883Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef473e6d9b8e4315cfbaa690e496d9f2225af76e8b6ea8a26a18d049daf5d5b9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The test change meets the issue, but the required report of other unpinned routed JSON routes is incomplete in the changelog. Fix: extend the changelog's 'Other routes' paragraph with the passkey, well-known /mcp variant, archive and OIDC link routes (see the refuted child), then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6347"
+          ],
+          "recorded_at": "2026-11-30T19:43:45.784068665Z",
+          "seal": {
+            "by": "server",
+            "mac": "badc8288e7a7660f63605ff608e080d2939c077a5ee7f96dac3dac5037da014f"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children are supported on 0a0006cd.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6350"
+          ],
+          "recorded_at": "2026-11-30T19:44:28.976706834Z",
+          "seal": {
+            "by": "server",
+            "mac": "fce890b12d9e2c45cebf5a101b439f05ed8aaaa7b1ca44c84c2940c00d5ce060"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:42:33.833132Z",
+      "updated_at": "2026-11-30T19:44:28.976706834Z",
+      "seal": {
+        "by": "server",
+        "mac": "0cc496a7389765638cbf32ae6dd25238f76f12502c9b0c7f5da16c0069e65261"
+      }
+    },
+    {
+      "id": "CLM-3797",
+      "statement": "trace_id_header_on_mcp_oauth_console_reader_and_unmatched_routes has a row for GET /read/shell.json expecting X-Trace-Id present and equal to the trace id of the exported 'GET /read/shell.json' request span.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft: 'one table row, /read/shell.json expecting a header equal to the GET /read/shell.json span's trace id'",
+      "derived_from": [
+        "CLM-3796"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1287"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6340",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1047-1050,1072-1092",
+          "summary": "Row (\"/read/shell.json\", TraceHeader::Matches(\"GET /read/shell.json\")); the Matches branch finds the named span, requires the x-trace-id header, asserts it equals the span's trace id and is not 32 zeros.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1047,
+                "end": 1050
+              },
+              "commit": "19a86d6bd8abe38d05565ba7c88f6c4b809cb3d8"
+            }
+          },
+          "recorded_at": "2026-11-30T19:42:52.916983488Z",
+          "seal": {
+            "by": "server",
+            "mac": "54656fe716c96fc9c6d7883ba99c688ca937acd3b6908d682268a6ec3a840383"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The row exists and the shared Matches branch compares the header to the named span's trace id.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6340"
+          ],
+          "recorded_at": "2026-11-30T19:43:06.981250980Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccc2c98e740d779a356945d34b10715ecc280857abeb6fb0a6e1608c69562290"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:42:33.833132Z",
+      "updated_at": "2026-11-30T19:43:06.981250980Z",
+      "seal": {
+        "by": "server",
+        "mac": "869741822c019606808d1152c3c2412198eaa434fbe3283b64ec8deed0b550d4"
+      }
+    },
+    {
+      "id": "CLM-3798",
+      "statement": "The /read/shell.json row asserts a 200 status and a JSON body with a 'files' array, so the request must have reached the shell handler rather than a fallback or error page.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Task requirement; PR draft: 'the existing status check asserts 200, and a new check parses the body as JSON with a files array'",
+      "derived_from": [
+        "CLM-3796"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs",
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1287"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6341",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:1058-1071; src/http/read.rs:149,242-243",
+          "summary": "Only /no/such/path wants 404; every other label (including /read/shell.json) is asserted StatusCode::OK, then body parsed as JSON and listing[\"files\"].is_array() asserted. The route is registered at read.rs:149 and the `shell` handler returns Json(shell_listing(..)) with a files array, so a 200 JSON files body can only come from the handler (the /read/{*path} fallback is a file lookup, not that JSON). No credential is sent and the test passes, so the route needs none.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 1058,
+                "end": 1071
+              },
+              "commit": "19a86d6bd8abe38d05565ba7c88f6c4b809cb3d8"
+            }
+          },
+          "recorded_at": "2026-11-30T19:42:53.278627464Z",
+          "seal": {
+            "by": "server",
+            "mac": "858c9c1b78f5c69cdd14207152872cb143f5560ab82baa037d98756342a2734e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Status OK and files-array JSON are asserted for the row, and only the shell handler produces that body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6341"
+          ],
+          "recorded_at": "2026-11-30T19:43:07.313359828Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e5d742902a2daa38a514d7954843860949bcd6e9d2a352ca1c1f1d3652c6a2c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:42:33.833132Z",
+      "updated_at": "2026-11-30T19:43:07.313359828Z",
+      "seal": {
+        "by": "server",
+        "mac": "31f19c76983ae4b5d246d3e5755c57b078f7cd28c80fc669dabede05be8f5793"
+      }
+    },
+    {
+      "id": "CLM-3799",
+      "statement": "`cargo test trace_id_header_on_mcp_oauth` passes on the head commit (1 test run, 0 failed).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Gate: narrow run allowed by task",
+      "derived_from": [
+        "CLM-3796"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1287"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6342",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow trace_id_header_on_mcp_oauth",
+          "summary": "Run twice on head 19a86d6b: 'test http::telemetry_tests::trace_id_header_on_mcp_oauth_console_reader_and_unmatched_routes ... ok'; 1 passed; 0 failed; gate exit 0.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:42:53.623633917Z",
+          "seal": {
+            "by": "server",
+            "mac": "69c3b9b3ce39a5f660f7a99ae2b561f4dca638d009f3b740729d4458b0cd1734"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Rerun by me on head; passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6342"
+          ],
+          "recorded_at": "2026-11-30T19:43:07.648928110Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba8f3b2c68cf96e23a8ee815162ca0f2d5c720c8f6931442d7d6f115cece629a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:42:33.833132Z",
+      "updated_at": "2026-11-30T19:43:07.648928110Z",
+      "seal": {
+        "by": "server",
+        "mac": "33018fc014f46001c7d3635ed3650c26ae870c6474781ac92a4485093dc052e6"
+      }
+    },
+    {
+      "id": "CLM-3800",
+      "statement": "No production code changed: the commit range touches only src/http/telemetry_tests.rs and one changelog file.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR draft: 'No production code changed.'; changelog: 'No production code changed.'",
+      "derived_from": [
+        "CLM-3796"
+      ],
+      "artifacts": [
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1287"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6343",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "Two files changed: changelog/20261130T193355Z-issue-1287-shell-json-trace-id.md (new) and src/http/telemetry_tests.rs (+13/-3, all inside the test fn and its doc comment). claims.json is not in the range.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:42:53.995059375Z",
+          "seal": {
+            "by": "server",
+            "mac": "d1cf5c404317fd162f3e3ee1ef4988323d6e3e6c9342bd0ba685e84ce60c8b12"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff stat lists only the test file and a changelog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6343"
+          ],
+          "recorded_at": "2026-11-30T19:43:08.114326475Z",
+          "seal": {
+            "by": "server",
+            "mac": "83faa4d75e5715665400be4c32843538df4b2d946433cd8c47e9ab679b0054f3"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:42:33.833132Z",
+      "updated_at": "2026-11-30T19:43:08.114326475Z",
+      "seal": {
+        "by": "server",
+        "mac": "149fbce82041ec72ff304d49f6b9bb31d6409d9624fa304fcfc69a86e8aad59b"
+      }
+    },
+    {
+      "id": "CLM-3801",
+      "statement": "Changelog: making `shell` return `static_file(Json(..).into_response())` makes the test fail with 'info /read/shell.json: no trace id header' (the row bites).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "changelog/20261130T193355Z-issue-1287-shell-json-trace-id.md 'Check that the row bites'",
+      "derived_from": [
+        "CLM-3796"
+      ],
+      "artifacts": [
+        "changelog/20261130T193355Z-issue-1287-shell-json-trace-id.md",
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1287"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6344",
+          "kind": "analysis",
+          "locator": "src/http/mod.rs:786-799; src/http/telemetry_tests.rs:1085-1088",
+          "summary": "By reading: request_telemetry skips the header when the response has the StaticFile extension, and the test then panics with \"{filter} {label}: no trace id header\" (filter text 'info' is in FILTERS). This predicts the claimed failure but I did not perform the mutation (no repo edits allowed), and the changelog's run is not reproducible from the committed tree.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 786,
+                "end": 799
+              },
+              "commit": "19a86d6bd8abe38d05565ba7c88f6c4b809cb3d8"
+            }
+          },
+          "recorded_at": "2026-11-30T19:42:54.348918967Z",
+          "seal": {
+            "by": "server",
+            "mac": "42636ec99bd7d71b1195d79934ce528b644219f62ff203e66eaa6ccfea97d063"
+          }
+        },
+        {
+          "id": "EVD-6348",
+          "kind": "log",
+          "locator": "target/i1287-logs/mut.log:7-14 (in the okf-mcp-1287 worktree)",
+          "summary": "The author's captured run of the narrow test shows the test FAILED, panicking at telemetry_tests.rs:1084 with \"info /read/shell.json: no trace id header\", the exact text the changelog quotes. The log does not record the mutation diff itself (the mutated source was reverted), and I did not reproduce it; it is consistent with my reading of mod.rs:789.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:44:16.575283323Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1200eda5c582e7f720fb7e957c1ec6e4fe9ce76cb2d360d9576fa29a4c2f8dd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The mutation run is not repeatable from the committed tree and I was barred from editing files; code reading predicts the failure but is not the run. Fix: in a scratch worktree wrap shell's response in static_file(..), run `tools/agentic/gate.sh narrow trace_id_header_on_mcp_oauth`, and record the failure text as test evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6344"
+          ],
+          "recorded_at": "2026-11-30T19:43:08.584977172Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ab6ce44ce93a968bbfb4c52b2d4562d4880840c8c767d3b4e5843b4139ab47c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The author's log shows the mutated test failing with the quoted message; it matches the middleware logic I read. The mutation diff itself is not preserved, which is a limit I accept.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6348"
+          ],
+          "recorded_at": "2026-11-30T19:44:25.804815286Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce8e6c494d9c75d48657e96aac9abddeebcefaf324a5aace36835a18ecfa0212"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:42:33.833132Z",
+      "updated_at": "2026-11-30T19:44:25.804815286Z",
+      "seal": {
+        "by": "server",
+        "mac": "0e1b5531a499b725ccc4f735f6b7ec20e2ebd351e562d1ff47574989924f863b"
+      }
+    },
+    {
+      "id": "CLM-3802",
+      "statement": "Changelog 'Other routes' correctly names the routed non-static JSON routes that neither telemetry test pins, leaving none out.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "changelog 'Other routes'; task: report any other routed non-static JSON route missing from that table",
+      "derived_from": [
+        "CLM-3796"
+      ],
+      "artifacts": [
+        "changelog/20261130T193355Z-issue-1287-shell-json-trace-id.md"
+      ],
+      "tags": [
+        "from-issue:1287"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6345",
+          "kind": "inspection",
+          "locator": "src/http/passkeys.rs:234-259; src/oauth/metadata.rs:141-149; src/http/oidc.rs:143",
+          "summary": "Changelog omits routed JSON POST routes /auth/passkey/setup|signin/{start,finish} and /me/passkeys/register|confirm/... (passkeys.rs:234-259, JSON API, not static, not in either telemetry test), and the /.well-known/oauth-protected-resource/mcp variant (metadata.rs:144-147; the changelog names only two well-known documents). Also unlisted: archive export/import (archives.rs:50-51) and /me/identities/{provider}/link (oidc.rs:143-144). The changelog's 'the rest of /api/v1' covers api::routes only. Its other items are accurate: well-known documents, POST /oauth/revoke (token.rs:49), /oauth/register (clients.rs:998-999) are indeed unpinned; the pinned list matches the two tests.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/passkeys.rs",
+              "lines": {
+                "start": 234,
+                "end": 259
+              },
+              "commit": "19a86d6bd8abe38d05565ba7c88f6c4b809cb3d8"
+            }
+          },
+          "recorded_at": "2026-11-30T19:42:54.738480453Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e29ee34f0cfb9efcdabb8403493c403fc8c6cf1b2ab20732032341709c8013d"
+          }
+        },
+        {
+          "id": "EVD-6349",
+          "kind": "inspection",
+          "locator": "changelog/20261130T193355Z-issue-1287-shell-json-trace-id.md \"Other routes\" at 0a0006cd",
+          "summary": "Re-audit on 0a0006cd: the list now names the well-known documents with the /mcp variant, POST /oauth/revoke, client registration, passkey POST routes, archive export/import, the identity link route and the rest of /api/v1, and states it is not exhaustive. Cross-checked against my full .route( listing: every remaining unlisted route is HTML or a redirect (signin pages, /ui, /read pages, OIDC start/callback) or already pinned. Nothing omitted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T193355Z-issue-1287-shell-json-trace-id.md",
+              "lines": {
+                "start": 25,
+                "end": 43
+              },
+              "commit": "0a0006cd08b41e60501181a6bb88dd70d2de783d"
+            }
+          },
+          "recorded_at": "2026-11-30T19:44:19.943151466Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa1ad8ee68764e44bca9d5f73ae70d68ce8af02c9cda561b37543c38b6874557"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The list leaves out routed non-static JSON routes the tests do not pin: passkey POST routes, the /.well-known/oauth-protected-resource/mcp variant, archive export/import and the OIDC link route. Fix: extend the changelog's 'Other routes' paragraph to name /auth/passkey/{setup,signin}/{start,finish}, /me/passkeys/{register,confirm}/..., /.well-known/oauth-protected-resource/mcp, /catalogs/{name}/export and import, and /me/identities/{provider}/link (src/http/passkeys.rs:234-259, src/http/archives.rs:50-51, src/http/oidc.rs:143), or say the list is not exhaustive.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6345"
+          ],
+          "recorded_at": "2026-11-30T19:43:08.996971655Z",
+          "seal": {
+            "by": "server",
+            "mac": "119da639f94e83a3b17d1250ebd6621e0d4be97d53dafc0a4e043ebb031fb771"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 0a0006cd: the earlier omissions are now listed and no further routed non-static JSON route is missing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6349"
+          ],
+          "recorded_at": "2026-11-30T19:44:25.596615534Z",
+          "seal": {
+            "by": "server",
+            "mac": "da4e1e451813e6d177cd1b4fe78bd9063d8bbfcf7d75b10de915c2fcae046803"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:42:33.833132Z",
+      "updated_at": "2026-11-30T19:44:25.596615534Z",
+      "seal": {
+        "by": "server",
+        "mac": "12ef1a6b6bce006d614018b290ebc005f7ddc8e8ae188e7b017783864f454bbe"
       }
     }
   ]

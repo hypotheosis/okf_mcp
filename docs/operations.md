@@ -474,14 +474,18 @@ The `separate_stores` setting (`true` or `false`, default `false`) decides
 whether a store in a database of its own can be **added**. While it is off,
 `POST /api/v1/stores` and `okf-mcp stores add` refuse with a message that
 names the setting and how to turn it on (HTTP 409), before they touch the
-new database. Turn it on with `okf-mcp settings set separate_stores on`, or
+new database. Both read the setting from the database at the moment of the
+add, not from the settings cache, so a change applies to the next add at
+once on every replica; if the API cannot read it the add is refused (409,
+"try again"). Turn it on with `okf-mcp settings set separate_stores on`, or
 in the console under Settings, then add the store.
 
 It gates only the add. Turning it off, or never turning it on, never cuts
 off a store that is already registered: that store keeps serving, so do the
 catalogs on it, and `stores set-default`, `stores pin` and `stores unpin`,
 and `catalog create --store` onto it, keep working. `main` is never affected.
-The Stores page shows the setting's state and disables its Add form while
+The Stores page shows the setting's state (from the settings cache, so it
+can lag a change briefly) and disables its Add form while
 the setting is off; it is changed in Settings, not on that page. Each change
 of the setting is audited like any setting (`setting.changed`).
 

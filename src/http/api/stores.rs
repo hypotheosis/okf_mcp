@@ -196,7 +196,8 @@ pub(crate) struct StoresView {
     pub stores: Vec<StoreView>,
     /// The `separate_stores` setting: whether a store in a database of its
     /// own may be added now. `false` refuses `POST /stores`; the listed
-    /// stores keep working either way.
+    /// stores keep working either way. Read from the settings cache, so it
+    /// can lag a change briefly; the add itself reads the database.
     pub separate_stores: bool,
 }
 
@@ -282,6 +283,9 @@ async fn list_stores(
     let summaries = stores::summaries(app.accounts().executor()).await?;
     Ok(Json(StoresView {
         stores: summaries.into_iter().map(StoreView::from).collect(),
+        // The cached path: this flag only decorates the page and can lag a
+        // change briefly. `POST /stores` does not use it; it reads the
+        // database.
         separate_stores: app.fresh_settings().await.separate_stores,
     }))
 }
@@ -293,7 +297,8 @@ async fn list_stores(
 ///
 /// # Errors
 /// 403 unless the caller is an admin reaching every catalog; 409 while the
-/// `separate_stores` setting is off (the reply says how to turn it on), and
+/// `separate_stores` setting is off in the database (the reply says how to
+/// turn it on), when that setting cannot be read (the add is refused), and
 /// when the
 /// store cannot be reached with these settings (the reply names no host,
 /// port or credential), or for a
@@ -307,9 +312,21 @@ async fn add_store(
     Json(body): Json<AddStoreBody>,
 ) -> Result<(StatusCode, Json<StoreView>), AppError> {
     require_every_catalog(&principal)?;
-    // The gate reads the settings fresh, so a change made on another
-    // replica or the command line applies at once.
-    let current = app.fresh_settings().await;
+    // The gate reads `separate_stores` from the database, never from the
+    // cached snapshot (`App::settings`, `App::fresh_settings`), which can lag
+    // a change by `credential_ttl` and survives a failed reload. An add is a
+    // rare admin write, so one query is cheap, and the answer is exact. If
+    // the read fails the add is refused: a stale value never allows it.
+    let current = settings::load(app.accounts().executor(), &app.config().auth)
+        .await
+        .map_err(|error| {
+            tracing::warn!(%error, "could not read the separate_stores setting");
+            OkfError::Refused {
+                reason: "the add was refused because the separate_stores setting could not be \
+                         read; try again"
+                    .to_string(),
+            }
+        })?;
     settings::require_separate_stores(&current)?;
     let row = StoreRow {
         name: body.name,
@@ -440,7 +457,7 @@ mod tests {
     use crate::http::api::testing::{
         app, assert_matrix_with, every_catalog_admin, keys, send, Row,
     };
-    use crate::mcp::testing::enable_separate_stores;
+    use crate::mcp::testing::{enable_separate_stores, set_separate_stores};
     use crate::store::audit::testing::entries;
 
     #[tokio::test]
@@ -622,6 +639,69 @@ mod tests {
         assert_eq!(on_body["name"], "shared-1");
         assert_eq!(listed_on["separate_stores"], true);
         assert_eq!(listed_on["stores"].as_array().map(Vec::len), Some(2));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_gate_reads_the_database_not_a_stale_settings_cache() {
+        let test = app().await;
+        crate::db::main_in_the_account_database(test.app.accounts().executor()).await;
+        let root = every_catalog_admin(&test).await;
+        let (host, port, database) = test.empty_store_database("shared1").await;
+        let body = json!({
+            "name": "shared-1", "host": host, "port": port, "database": database,
+            "credential_kind": "env",
+            "credential_ref": crate::db::pg::STORE_PASSWORD_VAR,
+        });
+        // Writes the setting straight to the database, as a lost
+        // notification would leave it: no admin_generation bump, so the
+        // cached settings are not told.
+        let write = |value: bool| {
+            let pool = test.app.accounts().executor().clone();
+            async move {
+                sqlx::query(
+                    "INSERT INTO server_settings (key, value, updated_at, updated_by) \
+                     VALUES ('separate_stores', $1, now(), 'test') \
+                     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+                )
+                .bind(serde_json::json!(value))
+                .execute(&pool)
+                .await
+                .expect("write the setting");
+            }
+        };
+
+        // Cache on, database off: refused.
+        enable_separate_stores(&test).await;
+        assert!(
+            test.app.settings().separate_stores,
+            "the cache is warm and on"
+        );
+        write(false).await;
+        assert!(test.app.settings().separate_stores, "the cache is stale");
+        let (refused, refused_body) = send(
+            &test,
+            "POST",
+            "/api/v1/stores",
+            Some(&root),
+            Some(body.clone()),
+        )
+        .await;
+
+        // Cache off, database on: allowed.
+        // (The stored value must differ for `set` to bump the generation.)
+        write(true).await;
+        set_separate_stores(&test, "off").await;
+        assert!(
+            !test.app.fresh_settings().await.separate_stores,
+            "the cache is warm and off"
+        );
+        write(true).await;
+        assert!(!test.app.settings().separate_stores, "the cache is stale");
+        let (allowed, allowed_body) =
+            send(&test, "POST", "/api/v1/stores", Some(&root), Some(body)).await;
+
+        assert_eq!(refused.as_u16(), 409, "{refused_body}");
+        assert_eq!(allowed.as_u16(), 201, "{allowed_body}");
     }
 
     #[tokio::test(flavor = "multi_thread")]

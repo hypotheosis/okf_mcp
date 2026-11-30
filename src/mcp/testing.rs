@@ -1326,17 +1326,26 @@ pub(crate) async fn require_unlock(test: &TestApp) {
 /// # Panics
 /// If the setting cannot be written: a broken test setup.
 pub(crate) async fn enable_separate_stores(test: &TestApp) {
+    set_separate_stores(test, "on").await;
+}
+
+/// Sets the `separate_stores` setting to `value` (`on` or `off`) as `settings
+/// set` does, and waits for the app to apply it.
+///
+/// # Panics
+/// If the setting cannot be written: a broken test setup.
+pub(crate) async fn set_separate_stores(test: &TestApp, value: &str) {
     use crate::store::settings::{self, SettingKey};
     applied(&test.app, async {
         settings::set(
             test.app.accounts().executor(),
             SettingKey::SeparateStores,
-            "on",
+            value,
             &AuditActor::cli(),
             Utc::now(),
         )
         .await
-        .expect("turn separate_stores on");
+        .expect("set separate_stores");
     })
     .await;
 }

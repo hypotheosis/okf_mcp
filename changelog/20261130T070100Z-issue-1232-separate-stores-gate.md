@@ -15,10 +15,18 @@ catalog stores plan, removed in M21.20). The decision on the issue was
   migration (`server_settings.key` is free text).
 - `settings::require_separate_stores`: refuses with `OkfError::Refused` (HTTP
   409) while the setting is off, naming the setting and the command that turns
-  it on. `POST /api/v1/stores` (read fresh, so another replica's change
-  applies at once) and `okf-mcp stores add` (read from the database at the
-  time of the command) call it before they touch the new database.
-- `GET /api/v1/stores` answers `separate_stores`, the setting's state.
+  it on. `POST /api/v1/stores` and `okf-mcp stores add` call it before they
+  touch the new database. Both read `separate_stores` from the database at
+  the time of the add, never from the settings cache (which can lag a change
+  by `credential_ttl` and keeps its value when a reload fails). If the read
+  fails the API refuses the add (409, "could not be read; try again"), and
+  the CLI fails with the database error.
+- `GET /api/v1/stores` answers `separate_stores`, the setting's state, from
+  the settings cache, so the flag on the Stores page can lag a change briefly;
+  the add itself is exact.
+- A regression test warms the cache, changes the stored value directly (as a
+  lost notification would leave it) and checks the add follows the database
+  in both directions.
 - The Stores page shows the state and disables the Add form while it is off,
   pointing at Settings.
 - Tests: the setting's round trip; the API and CLI refusal and allowed path;

@@ -6,7 +6,7 @@
 failed on its first try in a full run and passed on the retry.
 
 The reader's page, manifest and `shell.json` take the product name from
-`App::settings()`. Every HTTP request first calls `App::fresh_settings()`
+`App::settings()`. Every request except `/healthz` first calls `App::fresh_settings()`
 (`src/http/mod.rs`), which reloads the snapshot only when it is older than
 `credential_ttl` (the test sets 100 ms). The test fetched the three paths one
 after another, so the snapshot could expire between them: `/read/`, fetched

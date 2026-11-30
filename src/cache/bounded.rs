@@ -343,14 +343,17 @@ pub struct Bounded<K, V> {
 /// as its first statement, in the same task as the poll, so program order
 /// makes the check exact.
 #[cfg(test)]
-async fn observe_join<T>(
-    single_flight: impl Future<Output = T>,
-    ran_own_load: &std::sync::atomic::AtomicBool,
-    joins: &AtomicU64,
-) -> T {
-    let mut single_flight = std::pin::pin!(single_flight);
+fn observe_join<'a, T>(
+    single_flight: impl Future<Output = T> + 'a,
+    ran_own_load: &'a std::sync::atomic::AtomicBool,
+    joins: &'a AtomicU64,
+) -> impl Future<Output = T> + 'a {
+    // Boxed here, eagerly: an `async fn` would keep the whole future inside
+    // its own state and double the stack every caller's frame carries, which
+    // overflows the test threads' stacks in the HTTP tests.
+    let mut single_flight = Box::pin(single_flight);
     let mut counted = false;
-    std::future::poll_fn(|cx| {
+    std::future::poll_fn(move |cx| {
         let polled = single_flight.as_mut().poll(cx);
         if polled.is_pending() && !counted && !ran_own_load.load(Ordering::SeqCst) {
             counted = true;
@@ -358,7 +361,6 @@ async fn observe_join<T>(
         }
         polled
     })
-    .await
 }
 
 impl<K, V> fmt::Debug for Bounded<K, V> {

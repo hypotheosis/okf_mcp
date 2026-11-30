@@ -20,6 +20,10 @@ so the assertion "B shared the old answer" failed.
   future stores a flag as its first statement).
 - `src/cache/directory.rs`: the test waits for `joined_followers_for_test() >= 1`.
 
+The wrapper boxes the moka future before polling it. A first version that kept it
+inside an `async fn` doubled the frame size and overflowed the stack of the HTTP
+tests' threads in the debug build.
+
 ## Why the signal is exact
 
 In moka 0.12.16 (`future/value_initializer.rs`, `try_init_or_read`) the only

@@ -705,6 +705,56 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
+    async fn an_unreadable_setting_refuses_the_add_and_never_falls_back_to_the_cache() {
+        let test = app().await;
+        crate::db::main_in_the_account_database(test.app.accounts().executor()).await;
+        let root = every_catalog_admin(&test).await;
+        let (host, port, database) = test.empty_store_database("shared1").await;
+        let body = json!({
+            "name": "shared-1", "host": host, "port": port, "database": database,
+            "credential_kind": "env",
+            "credential_ref": crate::db::pg::STORE_PASSWORD_VAR,
+        });
+        // The cache is warm and says the setting is on.
+        enable_separate_stores(&test).await;
+        assert!(
+            test.app.fresh_settings().await.separate_stores,
+            "the cache is on"
+        );
+        // Makes the settings query fail: this test's database is its own, so
+        // renaming the table affects no other test, and it is renamed back
+        // before anything is asserted.
+        let pool = test.app.accounts().executor();
+        sqlx::query("ALTER TABLE server_settings RENAME TO server_settings_hidden")
+            .execute(pool)
+            .await
+            .expect("hide the settings table");
+        let (status, reply) = send(&test, "POST", "/api/v1/stores", Some(&root), Some(body)).await;
+        sqlx::query("ALTER TABLE server_settings_hidden RENAME TO server_settings")
+            .execute(pool)
+            .await
+            .expect("restore the settings table");
+
+        assert_eq!(status.as_u16(), 409, "{reply}");
+        let reason = reply.to_string();
+        assert!(reason.contains("could not be read"), "{reason}");
+        assert!(reason.contains("try again"), "{reason}");
+        assert!(
+            test.app.settings().separate_stores,
+            "the cache still says on, and was not used"
+        );
+        let (_, listed) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+        assert_eq!(
+            listed["stores"].as_array().map(Vec::len),
+            Some(1),
+            "{listed}"
+        );
+        assert!(entries(test.app.accounts().executor(), "store.added")
+            .await
+            .is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn a_store_keeps_serving_its_catalog_with_the_setting_off() {
         let test = app().await;
         let root = every_catalog_admin(&test).await;

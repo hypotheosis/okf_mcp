@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3783,
+  "next_claim_seq": 3796,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "bd385518e6c462b660eb25657801de243f7325b9ffbf8df4dfa1abe5ecbb6e38"
+    "mac": "8007f00fb55316e8abdcd6aa8be46d6f7c922a28582596ca8df1784b2ac79fc8"
   },
-  "next_evidence_seq": 6325,
+  "next_evidence_seq": 6340,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "0fabec09c1ec81484cff6c7f79f336e1a5b4cb9c8d8cf9a2852385964d9a13af"
+    "mac": "0be9eb8b295fa075fdc80b88603d87c2ec2f783663a43717a2b4a5cd78f361a9"
   },
   "claims": [
     {
@@ -321968,6 +321968,897 @@
       "seal": {
         "by": "server",
         "mac": "4abf3a884f7af72ec041363883586282b4e6461124d9f0c5610975f854a366d2"
+      }
+    },
+    {
+      "id": "CLM-3783",
+      "statement": "Issue #1285 is resolved: tools/agentic/brief-common.md's Changelog bullet names the issue-work form, names one canonical timestamp command, and the change is doc-only.",
+      "kind": "documentation",
+      "level": "system",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1285 (brief-common.md: changelog naming covers only milestone tasks, not issue work)",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/brief-common.md"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6339",
+          "kind": "analysis",
+          "locator": "children of CLM-3783",
+          "summary": "The children show the bullet has both forms, one compact timestamp command, the no-rename note and sections, a doc-only diff, a compliant changelog entry, correct measured counts, and no conflicting rule or validator elsewhere.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:23:49.054677704Z",
+          "seal": {
+            "by": "server",
+            "mac": "daa0abaedeb0356b5181e2b42bfa8e04ade83c61f85d022931ebc60fafb5a158"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6339"
+          ],
+          "recorded_at": "2026-11-30T19:23:52.230819229Z",
+          "seal": {
+            "by": "server",
+            "mac": "5af31c863969a6f20e4071a0c7e17038d6eb1f5359b55f15678f0fc1cdc8333c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:23:52.230819229Z",
+      "seal": {
+        "by": "server",
+        "mac": "dcb3473454bc2b865770c094f8adc82fe6bbe247dc01cf3eb19d67edc4f2087d"
+      }
+    },
+    {
+      "id": "CLM-3784",
+      "statement": "The Changelog bullet gives `changelog/<UTC ts>-issue-<N>-<slug>.md` for an issue outside a milestone and keeps `changelog/<UTC ts>-m<N>-task-<NN>-<slug>.md` for milestone tasks.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1285 suggested fix: add the issue form to the same bullet; PR body Changes: 'adds changelog/<UTC ts>-issue-<N>-<slug>.md for an issue outside a milestone'",
+      "source_anchor": {
+        "path": "tools/agentic/brief-common.md",
+        "lines": {
+          "start": 16,
+          "end": 16
+        },
+        "commit": "33506e1ed2ae19cad782bd6a246166a6b2781312"
+      },
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "tools/agentic/brief-common.md"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6325",
+          "kind": "inspection",
+          "locator": "tools/agentic/brief-common.md:16",
+          "summary": "Line 16 gives `changelog/<UTC ts>-m<N>-task-<NN>-<slug>.md` for a milestone task (letter tasks use 07a) and `changelog/<UTC ts>-issue-<N>-<slug>.md` for an issue outside a milestone (burndown issue or follow-up), in the one bullet.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 16,
+                "end": 16
+              },
+              "commit": "33506e1ed2ae19cad782bd6a246166a6b2781312"
+            }
+          },
+          "recorded_at": "2026-11-30T19:22:33.987757809Z",
+          "seal": {
+            "by": "server",
+            "mac": "a60a1674c8425a3732509ae1f8c5a433c56b598332b965a837411f52233f1cdb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line 16 contains both forms.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6325"
+          ],
+          "recorded_at": "2026-11-30T19:22:57.925471484Z",
+          "seal": {
+            "by": "server",
+            "mac": "b79619d723b4b7f0c97bd2895c600788418f9d1370bd92777bbc13bc176f82a2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:22:57.925471484Z",
+      "seal": {
+        "by": "server",
+        "mac": "e06d743c87a38674ee10020f220de226f1906c0d1946d0f605f5daac4127ef21"
+      }
+    },
+    {
+      "id": "CLM-3785",
+      "statement": "The bullet names exactly one timestamp command, `date -u +%Y%m%dT%H%M%SZ` (compact), and the earlier dashed command `date -u +%Y-%m-%dT%H-%M-%SZ` no longer appears in it.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1285: say which timestamp format is canonical; PR body: 'names date -u +%Y%m%dT%H%M%SZ as the timestamp command'",
+      "source_anchor": {
+        "path": "tools/agentic/brief-common.md",
+        "lines": {
+          "start": 16,
+          "end": 16
+        },
+        "commit": "33506e1ed2ae19cad782bd6a246166a6b2781312"
+      },
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "tools/agentic/brief-common.md"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6326",
+          "kind": "inspection",
+          "locator": "tools/agentic/brief-common.md:16",
+          "summary": "The bullet's only timestamp instruction is \"Get the timestamp from `date -u +%Y%m%dT%H%M%SZ` (compact, for example `20261130T101500Z`)\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 16,
+                "end": 16
+              },
+              "commit": "33506e1ed2ae19cad782bd6a246166a6b2781312"
+            }
+          },
+          "recorded_at": "2026-11-30T19:22:34.213186623Z",
+          "seal": {
+            "by": "server",
+            "mac": "768a3fbfd74031150cf4172c5cf713ec830e7fd5beddebad995974b4f7c64a4a"
+          }
+        },
+        {
+          "id": "EVD-6327",
+          "kind": "analysis",
+          "locator": "git grep -E '%Y-%m-%dT%H-%M-%SZ' -- tools AGENTS.md .claude",
+          "summary": "The old dashed command string appears nowhere in tools/, AGENTS.md or .claude/ at head.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "%Y-%m-%dT%H-%M-%SZ",
+              "scope": [
+                ".claude",
+                "AGENTS.md",
+                "tools"
+              ],
+              "hits": 0,
+              "commit": "33506e1ed2ae19cad782bd6a246166a6b2781312"
+            }
+          },
+          "recorded_at": "2026-11-30T19:22:34.467063629Z",
+          "seal": {
+            "by": "server",
+            "mac": "423f19297439d9cced5c2655d160124baa67f1ff9d521f337f0cef01b96e650a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One compact command is named; the dashed command has zero hits in tools/, AGENTS.md, .claude/.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6326",
+            "EVD-6327"
+          ],
+          "recorded_at": "2026-11-30T19:22:58.172703144Z",
+          "seal": {
+            "by": "server",
+            "mac": "09703d1f659db6444723ffc92b11b170e649717c5a893660ea3e4b6afdc95f4a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:22:58.172703144Z",
+      "seal": {
+        "by": "server",
+        "mac": "982349072727b18fe49ba361e5f3691d94685b6ca23e4b6e9e90e9eadf7304b4"
+      }
+    },
+    {
+      "id": "CLM-3786",
+      "statement": "The bullet says existing entries with other timestamp forms are not renamed and keeps the `## Added`, `## Changed` and `## Notes` guidance.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'says existing entries with other timestamp forms are not renamed, keeps the ## Added, ## Changed and ## Notes guidance'",
+      "source_anchor": {
+        "path": "tools/agentic/brief-common.md",
+        "lines": {
+          "start": 16,
+          "end": 16
+        },
+        "commit": "33506e1ed2ae19cad782bd6a246166a6b2781312"
+      },
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "tools/agentic/brief-common.md"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6328",
+          "kind": "inspection",
+          "locator": "tools/agentic/brief-common.md:16",
+          "summary": "Line 16 starts \"one entry per task or issue, with `## Added`, `## Changed` and `## Notes`\" and ends \"Existing entries with other timestamp forms are not renamed.\"",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 16,
+                "end": 16
+              },
+              "commit": "33506e1ed2ae19cad782bd6a246166a6b2781312"
+            }
+          },
+          "recorded_at": "2026-11-30T19:22:34.696791432Z",
+          "seal": {
+            "by": "server",
+            "mac": "9226cf5cf205573eec533ddb4c0ac2a33b11be7a523570b445367725a3461729"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both the sections guidance and the no-rename sentence are in line 16.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6328"
+          ],
+          "recorded_at": "2026-11-30T19:22:58.431221388Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff6fd75fbfb81309123cba963b74256d200cc5dd5121c1a514a7d4921836df83"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:22:58.431221388Z",
+      "seal": {
+        "by": "server",
+        "mac": "ecc2888458a6c49628f1289b96599175bc357add43976fb38195a6ff72f36a9d"
+      }
+    },
+    {
+      "id": "CLM-3787",
+      "statement": "The diff origin/main..HEAD is doc-only: it changes only tools/agentic/brief-common.md and one new changelog entry, and no src/, scripts/ or test file.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1285: doc-only; changelog entry Notes: 'Doc only; no code changed.'",
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "tools/agentic/brief-common.md",
+        "changelog/20261130T192100Z-issue-1285-changelog-naming.md"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6329",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main..HEAD",
+          "summary": "Output is exactly two paths: changelog/20261130T192100Z-issue-1285-changelog-naming.md and tools/agentic/brief-common.md (one commit, 33506e1e); git status clean at the time.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:22:34.927703950Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4be3348b131fbf15fb2dc7252d63b7fd844b5a49d984c05f06e427a015a297b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The name list shows two markdown files only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6329"
+          ],
+          "recorded_at": "2026-11-30T19:22:58.693539030Z",
+          "seal": {
+            "by": "server",
+            "mac": "b80082c82ba1ef5b7a35d3b07e2e35cbe685455840c8c69695a5181e56904b7a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:22:58.693539030Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d3a1087442712051538ab7f7b5917e05eb9ca3b9b2b55747bedfed8fb27506a"
+      }
+    },
+    {
+      "id": "CLM-3788",
+      "statement": "The PR's own changelog entry is named by the new rule (compact UTC timestamp, -issue-1285-, slug), has no later timestamp than now, and does not claim CI runs anything.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Requirement (4): the PR's own changelog entry follows the new rule; (5) no claim that CI runs anything",
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "changelog/20261130T192100Z-issue-1285-changelog-naming.md"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6330",
+          "kind": "inspection",
+          "locator": "changelog/20261130T192100Z-issue-1285-changelog-naming.md; date -u +%Y%m%dT%H%M%SZ (20261130T192149Z)",
+          "summary": "Name is 20261130T192100Z-issue-1285-changelog-naming.md (compact ts, issue form, slug); it has Added, Changed, Notes sections; the clock read 20261130T192149Z so the timestamp is not in the future; a case-insensitive scan of the diff for CI, continuous or actions found nothing.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T192100Z-issue-1285-changelog-naming.md",
+              "commit": "33506e1ed2ae19cad782bd6a246166a6b2781312"
+            }
+          },
+          "recorded_at": "2026-11-30T19:22:35.166040189Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdd3afce2e14b63d7279a9ffb3a4d3d0da0185d34eac6901ffdb3c07680eeb4a"
+          }
+        },
+        {
+          "id": "EVD-6338",
+          "kind": "inspection",
+          "locator": "git diff --name-only origin/main..HEAD at 802cbe0d; changelog/20261130T192100Z-issue-1285-changelog-naming.md",
+          "summary": "At 802cbe0d the diff is still the same two files; the entry keeps its compact-ts issue-form name and Added/Changed/Notes sections, the 802cbe0d change only rewrites the recent-entries count (2 lines), and the entry has no CI claim (grep for CI: no hits).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T192100Z-issue-1285-changelog-naming.md",
+              "commit": "802cbe0daba7225d5d4265c422ad60febf54234e"
+            }
+          },
+          "recorded_at": "2026-11-30T19:23:43.029784914Z",
+          "seal": {
+            "by": "server",
+            "mac": "920f5ace075e34b5886a9cdebf3a5a168719928851d15d8f9d0dd4bf9218ebbf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Name, sections, timestamp and the absence of CI claims all checked. Its text still repeats the false 'most recent 100 all compact' sentence, tracked separately as a refuted statement; that does not affect this claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6330"
+          ],
+          "recorded_at": "2026-11-30T19:22:58.980617342Z",
+          "seal": {
+            "by": "server",
+            "mac": "2504a0748c11b0748e3538ef368e6ea63f21343512c0ec0a9d53a7684b06e8c7"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 802cbe0d: still named and structured by the new rule, now without the false count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6330",
+            "EVD-6338"
+          ],
+          "recorded_at": "2026-11-30T19:23:48.809716733Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5834fe475a6e49b7ea2cc15d409fb2770f7e970933fadc372308ea50a5f27e1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:23:48.809716733Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1a7a0d8d1a10e3a9b14577329f95b8a03aa1db6a1aec296f4d76bd85e216df7"
+      }
+    },
+    {
+      "id": "CLM-3789",
+      "statement": "changelog/ at origin/main 4167ba49 holds 686 entries: 280 milestone (`-m<N>-task-`), 217 issue (`-issue-<N>-`), 189 other.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'By form: 280 milestone (-m<N>-task-), 217 issue (-issue-<N>-), 189 other (plans, analyses, releases).'",
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6331",
+          "kind": "log",
+          "locator": "git ls-tree --name-only origin/main changelog/ | wc -l; grep -c -- '-m[0-9]*-task-'; grep -c -- '-issue-[0-9]'",
+          "summary": "At origin/main 4167ba49: 686 files; 280 match -m<N>-task-; 217 match -issue-<N>; none match both; 686-280-217 = 189 other.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:22:35.393363001Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ed99f57de83772681161d643bbb52cd8f69a4e9560eb7ea91cff990c0c8a8ce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counted myself at 4167ba49: 686/280/217/189.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6331"
+          ],
+          "recorded_at": "2026-11-30T19:22:59.265823514Z",
+          "seal": {
+            "by": "server",
+            "mac": "addfabc9c4f3affcdda2d897056d5f018889907c178776d46ec8813d56b5846c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:22:59.265823514Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa44ea3c5464055bc122db9e5e93da4c9998e864fcbeacae9e1b724c11c94b06"
+      }
+    },
+    {
+      "id": "CLM-3790",
+      "statement": "By timestamp form, changelog/ at origin/main 4167ba49 holds 116 compact (YYYYMMDDTHHMMSSZ), 367 dashed (YYYY-MM-DDTHH-MM-SSZ) and 203 date-plus-compact-time (YYYY-MM-DDTHHMMSSZ) entries.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'By timestamp: 116 compact, 367 dashed, 203 date plus compact time'",
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6332",
+          "kind": "log",
+          "locator": "grep -cE on the 686 names at origin/main 4167ba49: '^[0-9]{8}T[0-9]{6}Z', '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}Z', '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z'",
+          "summary": "Counts 116 compact, 367 dashed, 203 date-plus-compact-time (sum 686; 38 of 42 release names are in the third group, 165 non-release entries too).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:22:35.629818863Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1620f7c907b677739ac6c50b4fb1906ce609dec72cbfaf40709c86f00d8f16c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counted myself: 116/367/203, sum 686.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6332"
+          ],
+          "recorded_at": "2026-11-30T19:22:59.506969555Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ceeca46fdeebee606be257f9e9950d5d1c9b1fa05288fc9ad4a9d71b9786072"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:22:59.506969555Z",
+      "seal": {
+        "by": "server",
+        "mac": "3630b7d6c5ff357ad38eb732545730fec726e0a3c78b73264cbd0a12c686954b"
+      }
+    },
+    {
+      "id": "CLM-3791",
+      "statement": "The most recent 50 entries and the most recent 100 entries in changelog/ at origin/main 4167ba49 all use the compact timestamp form.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'The most recent 50 entries and the most recent 100 entries all use the compact form'; changelog entry: 'The most recent 100 entries on main (at 4167ba49) all use the compact form.'",
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "changelog/",
+        "changelog/20261130T192100Z-issue-1285-changelog-naming.md"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Refuted as written (\"all 100 compact\"); the author corrected the changelog entry and PR body in 802cbe0d, so it is replaced by a claim stating the corrected text.",
+        "retired_at": "2026-11-30T19:23:36.689882165Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6333",
+          "kind": "log",
+          "locator": "git log origin/main --diff-filter=A --name-only -- changelog (first 50 and 100 names), and the last 50/100 names sorted by name, each classified with grep -cE",
+          "summary": "Last 50: 50 compact. Last 100: 97 compact and 3 date-plus-compact-time (the release entries 2026-11-27T203602Z-release-v0.34.0, 2026-11-28T180446Z-release-v0.35.0, 2026-11-28T190258Z-release-v0.35.1). Both orderings (by add order and by name) agree. So the 50 half holds and the 100 half is false by 3 entries, all written by scripts/release.py.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T19:22:35.867540290Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3ac942aef8d85811702916c021e25abcbccff2de6e8fdade2e27d86669ff733"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The last 50 are all compact, but the last 100 are 97 compact plus 3 release-script entries in the date-plus-compact form, in either ordering. Both the PR body and the changelog entry say all 100. Ours (PR description and changelog statement). Fix: in the PR body and in changelog/20261130T192100Z-issue-1285-changelog-naming.md replace 'the most recent 100 entries all use the compact form' with 'the last 50 are all compact; of the last 100, 97 are compact and 3 are release-script names (2026-11-27T203602Z-release-v0.34.0, 2026-11-28T180446Z-release-v0.35.0, 2026-11-28T190258Z-release-v0.35.1)', then commit and re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6333"
+          ],
+          "recorded_at": "2026-11-30T19:22:59.773198696Z",
+          "seal": {
+            "by": "server",
+            "mac": "667309a2e755e52190339538703a75d2de6b4058a474804b749f59b7082929eb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:23:36.689882165Z",
+      "seal": {
+        "by": "server",
+        "mac": "030ea81ae65efa71aa9cb4ce6f4c3fd1ca7623e4332e17f4c29f38f58be76c6c"
+      }
+    },
+    {
+      "id": "CLM-3792",
+      "statement": "The last 200 entries in changelog/ at origin/main 4167ba49 are 116 compact, 74 dashed and 10 date-plus-compact-time.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'the last 200 are 116 compact, 74 dashed, 10 date plus compact time'",
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6334",
+          "kind": "log",
+          "locator": "tail -n 200 of the name-sorted list at origin/main 4167ba49, classified with grep -cE",
+          "summary": "Last 200 by name: 116 compact, 74 dashed, 10 date-plus-compact-time. By add order the split is 117/73/10 (a one-entry difference at the boundary).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:22:36.104690414Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec29878691aa5d136d3bbadad8eef10ce1bb69967ed211445c371e4b541d7d42"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counted by name order: 116/74/10 as stated (add order differs by one at the boundary).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6334"
+          ],
+          "recorded_at": "2026-11-30T19:23:00.016756328Z",
+          "seal": {
+            "by": "server",
+            "mac": "21cbc86c1a23de4a543bd56b5c069e93f6a1fdb038131e084881e17ef2b57a28"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:23:00.016756328Z",
+      "seal": {
+        "by": "server",
+        "mac": "c288f4fcff20f40387b27452d6ff099c19b4af6ffb3337162cc6d7e4afd3347b"
+      }
+    },
+    {
+      "id": "CLM-3793",
+      "statement": "Nothing else in tools/agentic/, AGENTS.md, CLAUDE.md files, docs/ or README.md states a changelog naming or timestamp-command rule that conflicts with the new bullet.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Requirement (3); PR body: 'Other statements of the rule: none in AGENTS.md, tools/agentic/README.md, lessons.md or docs/. .claude/CLAUDE.md says only to date-and-timestamp entries and is consistent.'",
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "AGENTS.md",
+        "tools/agentic/README.md",
+        "tools/agentic/lessons.md",
+        ".claude/CLAUDE.md",
+        "docs/",
+        "README.md"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6335",
+          "kind": "analysis",
+          "locator": "git grep -iE 'changelog' over AGENTS.md, tools/agentic/*.md, .claude, README.md, docs (excluding docs/superpowers historical plans)",
+          "summary": "Only .claude/CLAUDE.md:26 (\"date-and-timestamp the markdown files\", consistent), README.md:42 and :720 (an example link to an existing dashed-name file; \"one dated note per change\"), docs/operations.md:5830 and :6031 (release notes, \"<UTC-timestamp>-release-v<version>.md\") mention changelog names; none states the milestone/issue form or a timestamp command. docs/superpowers/plans (historical plans) carry older dashed forms by design and are not rules.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": ".claude/CLAUDE.md",
+              "lines": {
+                "start": 26,
+                "end": 26
+              },
+              "commit": "33506e1ed2ae19cad782bd6a246166a6b2781312"
+            }
+          },
+          "recorded_at": "2026-11-30T19:22:36.344766691Z",
+          "seal": {
+            "by": "server",
+            "mac": "9575de7769c5a4c83b506ec537b6fc996967f703ff564bd6357640f8e5173afd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Searched changelog mentions repo-wide; none states a competing rule. Minor: README.md:42 links an existing dashed-name file as an example, not a rule.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6335"
+          ],
+          "recorded_at": "2026-11-30T19:23:00.286284865Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2b0439ea6680b60477aa2769ac998ee3fd3acc0c749b203cf95955b4fa34e1f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:23:00.286284865Z",
+      "seal": {
+        "by": "server",
+        "mac": "2d01538d71253e0a0422d81982fd7e12071ed3ec463f9c5b5758ac925858c0fc"
+      }
+    },
+    {
+      "id": "CLM-3794",
+      "statement": "No script or test validates changelog file names; scripts/release.py writes its own `<date>T<HHMMSS>Z-release-v<N>.md` names.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'No script or test validates changelog names; scripts/release.py writes its own <date>T<HHMMSS>Z-release-v<N>.md names'",
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "scripts/release.py",
+        "scripts/test_release.py"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6336",
+          "kind": "inspection",
+          "locator": "scripts/release.py:109-116; scripts/test_release.py:164,321; git grep -n changelog -- scripts tests tools src '*.sh' justfile .github",
+          "summary": "release.py builds `changelog/{filename_time}-release-v{new}.md` from `date -u +%Y-%m-%dT%H:%M:%SZ` with colons removed (the date-plus-compact form); test_release.py only globs `*-release-v0.9.1.md`. No other script, test, justfile or workflow in the repo reads changelog names (only sprawl.rs test strings mention the word).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/release.py",
+              "lines": {
+                "start": 109,
+                "end": 116
+              },
+              "commit": "33506e1ed2ae19cad782bd6a246166a6b2781312"
+            }
+          },
+          "recorded_at": "2026-11-30T19:22:36.594086678Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6206ff3260fc22e1475bbaa9e5ee2c61591f249acaea36667a098cc324a0f2c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "release.py writes its own names; the test only globs the release suffix; nothing else reads names.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6336"
+          ],
+          "recorded_at": "2026-11-30T19:23:00.560088222Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b0688077a17c1e581bd40c13b0f7928b01451b895cfdd4a04ea423bdbfbd377"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:22:04.551226948Z",
+      "updated_at": "2026-11-30T19:23:00.560088222Z",
+      "seal": {
+        "by": "server",
+        "mac": "aff4bb67eaefc93cc85bd32542a0f46d8b4296d0927967bc434a42a1c6325c98"
+      }
+    },
+    {
+      "id": "CLM-3795",
+      "statement": "On main at 4167ba49 the last 50 changelog entries are all compact-timestamp, and of the last 100, 97 are compact and 3 are release-script names, as the corrected changelog entry states.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261130T192100Z-issue-1285-changelog-naming.md lines 13-14 at 802cbe0d; PR body",
+      "source_anchor": {
+        "path": "changelog/20261130T192100Z-issue-1285-changelog-naming.md",
+        "lines": {
+          "start": 13,
+          "end": 14
+        },
+        "commit": "802cbe0daba7225d5d4265c422ad60febf54234e"
+      },
+      "derived_from": [
+        "CLM-3783"
+      ],
+      "artifacts": [
+        "changelog/20261130T192100Z-issue-1285-changelog-naming.md"
+      ],
+      "tags": [
+        "from-issue:1285"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6337",
+          "kind": "analysis",
+          "locator": "changelog/20261130T192100Z-issue-1285-changelog-naming.md:13-14 vs my counts (see EVD-6333 method)",
+          "summary": "Corrected text says last 50 all compact; of last 100, 97 compact and 3 release-script names. My earlier count at 4167ba49: last 50 = 50 compact; last 100 = 97 compact + 3 release names (v0.34.0, v0.35.0, v0.35.1), same by name and add order. Text matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T192100Z-issue-1285-changelog-naming.md",
+              "lines": {
+                "start": 13,
+                "end": 14
+              },
+              "commit": "802cbe0daba7225d5d4265c422ad60febf54234e"
+            }
+          },
+          "recorded_at": "2026-11-30T19:23:42.769377256Z",
+          "seal": {
+            "by": "server",
+            "mac": "47df737a618468bfb4f1ded6af3930ab1dc4322a1a60ce9a30fa496fb4d922b0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Corrected wording matches the counts I made.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6337"
+          ],
+          "recorded_at": "2026-11-30T19:23:48.570665920Z",
+          "seal": {
+            "by": "server",
+            "mac": "16371aa904f65782118c31e2df49fce80d559fa7e93880220ca10f2adf8b0d64"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:23:36.942723342Z",
+      "updated_at": "2026-11-30T19:23:48.570665920Z",
+      "seal": {
+        "by": "server",
+        "mac": "6a3139e26d037b70d82facb71745887c68a2d1f6353499d664461ae8dbd4e7c4"
       }
     }
   ]

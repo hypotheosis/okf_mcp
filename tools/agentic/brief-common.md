@@ -13,7 +13,7 @@ The coordinator gives each agent a short task brief (the issue, its worktree and
   - no `.unwrap()` outside tests;
   - `thiserror` errors;
   - no emoji.
-- **Changelog:** one entry per task, `changelog/<UTC ts>-m<N>-task-<NN>-<slug>.md` (letter tasks use `07a`), with `## Added`, `## Changed` and `## Notes`. Get the timestamp from `date -u +%Y-%m-%dT%H-%M-%SZ`.
+- **Changelog:** one entry per task or issue, with `## Added`, `## Changed` and `## Notes`. Name it `changelog/<UTC ts>-m<N>-task-<NN>-<slug>.md` for a milestone task (letter tasks use `07a`), or `changelog/<UTC ts>-issue-<N>-<slug>.md` for an issue outside a milestone, such as a burndown issue or a follow-up. Get the timestamp from `date -u +%Y%m%dT%H%M%SZ` (compact, for example `20261130T101500Z`). Existing entries with other timestamp forms are not renamed.
 - **Test databases:** each DB test starts a throwaway Postgres container, so Docker is needed. Re-run a failing test alone before concluding the failure is yours.
 - **Builds:** build and test with `SQLX_OFFLINE=true`, which the justfile exports. Never set `DATABASE_URL` while building.
 - **Browser tests** (`just test-ui`) use rustwright. Leave `RUSTWRIGHT_CHROMIUM` unset.

@@ -1902,15 +1902,29 @@ mod tests {
         write_journal(&state.catalog_dir("fresh").unwrap(), "fresh", None, false);
         state.catalog_dir("beta").unwrap();
         // Act / Assert
-        assert_eq!(state.unresolved().unwrap(), vec!["alpha".to_string()]);
+        assert_eq!(
+            state.scan().unwrap(),
+            JournalScan { unresolved: vec!["alpha".to_string()], damaged: 0 }
+        );
     }
 
     #[test]
-    fn a_journal_in_the_wrong_directory_is_refused() {
+    fn a_damaged_journal_is_counted_left_alone_and_does_not_hide_the_others() {
+        // Arrange: one unparsable journal, one bound to another catalog, and
+        // one healthy unfinished journal.
         let dir = root();
         let state = LoopState::open(&dir.path().join("state")).unwrap();
-        write_journal(&state.catalog_dir("alpha").unwrap(), "other", Some("run-1"), false);
-        assert_eq!(state.unresolved().err(), Some(RunnerError::Journal));
+        let broken = state.catalog_dir("broken").unwrap().join("journal.json");
+        std::fs::write(&broken, "{not json").unwrap();
+        std::fs::set_permissions(&broken, std::fs::Permissions::from_mode(0o600)).unwrap();
+        write_journal(&state.catalog_dir("moved").unwrap(), "other", Some("run-1"), false);
+        write_journal(&state.catalog_dir("alpha").unwrap(), "alpha", Some("run-2"), false);
+        // Act
+        let scan = state.scan().unwrap();
+        // Assert: the healthy journal is still found; the damaged ones are
+        // counted and their files are unchanged.
+        assert_eq!(scan, JournalScan { unresolved: vec!["alpha".to_string()], damaged: 2 });
+        assert_eq!(std::fs::read_to_string(&broken).unwrap(), "{not json");
     }
 }
 ```
@@ -2026,33 +2040,56 @@ impl LoopState {
         self.directory.sync_all().map_err(|_| RunnerError::Io)
     }
 
-    /// Catalogs whose journals hold an unfinished run, sorted by id.
+    /// Scan the per-catalog journals. A directory whose journal cannot be
+    /// read, does not parse, or names a catalog that does not hash to the
+    /// directory is counted in `damaged` and left untouched; it never hides
+    /// the other catalogs. (That catalog's own turn fails when `JournalStore`
+    /// refuses the same file, and the loop sets the catalog aside.)
     ///
     /// # Errors
-    /// `Journal` when a journal does not parse or its catalog does not hash
-    /// to its directory name.
+    /// `Io` only when `catalogs/` itself cannot be listed.
     #[tracing::instrument(level = "debug", skip_all)]
-    pub fn unresolved(&self) -> Result<Vec<String>, RunnerError> {
-        use super::journal::private_file;
-        let mut found = Vec::new();
+    pub fn scan(&self) -> Result<JournalScan, RunnerError> {
+        let mut scan = JournalScan::default();
         let entries = std::fs::read_dir(self.root.join("catalogs")).map_err(|_| RunnerError::Io)?;
         for entry in entries {
-            let entry = entry.map_err(|_| RunnerError::Io)?;
-            let name = entry.file_name().into_string().map_err(|_| RunnerError::Journal)?;
-            let Some(file) = private_file(&entry.path().join("journal.json"), self.uid)? else {
-                continue;
-            };
-            let journal: Journal = serde_json::from_reader(file).map_err(|_| RunnerError::Journal)?;
-            if hex_sha256(&journal.binding.catalog) != name {
-                return Err(RunnerError::Journal);
-            }
-            if !journal.terminal && journal.run_id.is_some() {
-                found.push(journal.binding.catalog);
+            // `Ok(None)`: no journal yet. `Err`: damaged, counted below.
+            match self.read_entry(entry) {
+                Ok(Some(journal)) if !journal.terminal && journal.run_id.is_some() => {
+                    scan.unresolved.push(journal.binding.catalog);
+                }
+                Ok(_) => {}
+                Err(_) => scan.damaged += 1,
             }
         }
-        found.sort();
-        Ok(found)
+        scan.unresolved.sort();
+        Ok(scan)
     }
+
+    // One `catalogs/` entry's journal, checked against the directory name.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn read_entry(&self, entry: std::io::Result<std::fs::DirEntry>) -> Result<Option<Journal>, RunnerError> {
+        let entry = entry.map_err(|_| RunnerError::Io)?;
+        let name = entry.file_name().into_string().map_err(|_| RunnerError::Journal)?;
+        let Some(file) = super::journal::private_file(&entry.path().join("journal.json"), self.uid)? else {
+            return Ok(None);
+        };
+        let journal: Journal = serde_json::from_reader(file).map_err(|_| RunnerError::Journal)?;
+        if hex_sha256(&journal.binding.catalog) != name {
+            return Err(RunnerError::Journal);
+        }
+        Ok(Some(journal))
+    }
+}
+
+/// What a scan of the per-catalog journal directories found.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct JournalScan {
+    /// Catalogs whose journals hold an unfinished run, sorted by id.
+    pub unresolved: Vec<String>,
+    /// Directories whose journal is unreadable, unparsable or bound to
+    /// another catalog. Never modified by the loop.
+    pub damaged: usize,
 }
 
 /// Unsupported platform: `run-loop` fails before touching any state.
@@ -2064,7 +2101,7 @@ impl LoopState {
     pub fn catalog_dir(&self, _: &str) -> Result<PathBuf, RunnerError> { Err(RunnerError::Config) }
     pub fn cursor(&self) -> Result<Option<String>, RunnerError> { Err(RunnerError::Config) }
     pub fn set_cursor(&self, _: &str) -> Result<(), RunnerError> { Err(RunnerError::Config) }
-    pub fn unresolved(&self) -> Result<Vec<String>, RunnerError> { Err(RunnerError::Config) }
+    pub fn scan(&self) -> Result<JournalScan, RunnerError> { Err(RunnerError::Config) }
 }
 
 #[tracing::instrument(level = "trace", skip_all)]
@@ -2107,7 +2144,10 @@ use std::{collections::VecDeque, sync::{Arc, Mutex}, time::Duration};
 use tokio_util::sync::CancellationToken;
 
 use super::*;
-use crate::investigator::{client::DirectoryEntry, config::LoopSettings, error::RunnerError, types::RunSummary};
+use crate::investigator::{
+    client::DirectoryEntry, config::LoopSettings, error::RunnerError, loop_state::JournalScan,
+    types::RunSummary,
+};
 
 fn summary(reason: &str, run: bool) -> RunSummary {
     RunSummary {
@@ -2120,6 +2160,7 @@ fn summary(reason: &str, run: bool) -> RunSummary {
 struct Fake {
     listed: Vec<DirectoryEntry>,
     unresolved: Vec<String>,
+    damaged: usize,
     // Scripted results per catalog; an empty script means "no work".
     results: std::collections::HashMap<String, VecDeque<Result<RunSummary, RunnerError>>>,
     turns: Arc<Mutex<Vec<String>>>,
@@ -2130,7 +2171,9 @@ struct Fake {
 
 impl Turns for Fake {
     async fn catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> { Ok(self.listed.clone()) }
-    fn unresolved(&self) -> Result<Vec<String>, RunnerError> { Ok(self.unresolved.clone()) }
+    fn journals(&self) -> Result<JournalScan, RunnerError> {
+        Ok(JournalScan { unresolved: self.unresolved.clone(), damaged: self.damaged })
+    }
     async fn turn(&mut self, catalog: &str, _: CancellationToken) -> Result<RunSummary, RunnerError> {
         let mut turns = self.turns.lock().unwrap();
         turns.push(catalog.to_owned());
@@ -2247,6 +2290,61 @@ async fn a_lap_of_set_aside_catalogs_is_idle() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_damaged_journal_never_stops_healthy_catalogs() {
+    // "a" has the damaged journal: the scan counts it and its own turn fails
+    // on the journal, as JournalStore would. "b" keeps getting turns.
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false), entry("b", false)],
+        damaged: 1,
+        cancel_after: Some(3),
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results.insert("a".into(), VecDeque::from(vec![Err(RunnerError::Journal)]));
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    assert_eq!(*fake.turns.lock().unwrap(), ["a", "b", "b"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_refused_recovery_is_not_progress_and_is_set_aside_after_three_turns() {
+    // An unfinished run whose catalog now refuses access: every turn returns
+    // the old run id and invocation count with reason "permission".
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        unresolved: vec![],
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results.insert("a".into(), VecDeque::from(vec![
+        Ok(summary("permission", true)), Ok(summary("permission", true)), Ok(summary("permission", true)),
+    ]));
+    let stopper = cancel.clone();
+    tokio::spawn(async move { tokio::time::sleep(Duration::from_secs(10_000)).await; stopper.cancel() });
+    let started = tokio::time::Instant::now();
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    // Three turns, each followed by a backoff (60, 120, 240), never an
+    // immediate retry; then the catalog is set aside and only idle laps remain.
+    assert_eq!(fake.turns.lock().unwrap().len(), 3);
+    assert_eq!(started.elapsed(), Duration::from_secs(10_000));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_failed_turn_between_successes_does_not_count_toward_set_aside() {
+    let cancel = CancellationToken::new();
+    let mut fake = Fake { listed: vec![entry("a", false)], cancel: cancel.clone(), ..Fake::default() };
+    fake.results.insert("a".into(), VecDeque::from(vec![
+        Ok(summary("permission", true)), Ok(summary("permission", true)), Ok(summary("completed", true)),
+        Ok(summary("permission", true)), Ok(summary("permission", true)),
+    ]));
+    fake.cancel_after = Some(6);
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    // The success resets the count, so "a" is still served on turn 6.
+    assert_eq!(fake.turns.lock().unwrap().len(), 6);
+}
+
+#[tokio::test(start_paused = true)]
 async fn configuration_errors_stop_the_loop() {
     let cancel = CancellationToken::new();
     let mut fake = Fake { listed: vec![entry("a", false)], cancel: cancel.clone(), ..Fake::default() };
@@ -2267,13 +2365,21 @@ Expected: compile error.
 //!
 //! One turn at a time, so at most one model call is in flight. Laps with no
 //! work back off; a busy provider or a refused credential ends the lap; a
-//! catalog whose journal fails is set aside until the process restarts.
+//! catalog whose journal is unusable, or whose run stays unfinished for
+//! `FAILED_TURNS` turns in a row, is set aside until the process restarts.
 
-use std::{collections::HashSet, future::Future, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    future::Future,
+    time::Duration,
+};
 
 use tokio_util::sync::CancellationToken;
 
-use super::{client::DirectoryEntry, config::LoopSettings, error::RunnerError, types::RunSummary};
+use super::{
+    client::DirectoryEntry, config::LoopSettings, error::RunnerError, loop_state::JournalScan,
+    types::RunSummary,
+};
 
 /// Tracing target of the loop's one line per turn and per lap. The CLI's
 /// fixed filter lets it through; its fields are catalog ids and fixed codes.
@@ -2283,8 +2389,8 @@ pub const LOOP_LOG_TARGET: &str = "okf_maintenance::loop";
 pub trait Turns {
     /// Every catalog the key reaches, sorted by id.
     fn catalogs(&mut self) -> impl Future<Output = Result<Vec<DirectoryEntry>, RunnerError>>;
-    /// Catalogs with an unfinished journal, sorted by id.
-    fn unresolved(&self) -> Result<Vec<String>, RunnerError>;
+    /// Unfinished and damaged per-catalog journals.
+    fn journals(&self) -> Result<JournalScan, RunnerError>;
     /// One `run_once` for `catalog`, with its own journal and connection.
     fn turn(&mut self, catalog: &str, cancel: CancellationToken) -> impl Future<Output = Result<RunSummary, RunnerError>>;
     /// The last catalog served.
@@ -2293,28 +2399,47 @@ pub trait Turns {
     fn set_cursor(&mut self, catalog: &str) -> Result<(), RunnerError>;
 }
 
+/// Failed turns in a row after which a catalog is set aside.
+const FAILED_TURNS: u32 = 3;
+
 // How one turn ended, for the loop's bookkeeping.
+#[derive(Debug, PartialEq, Eq)]
 enum Verdict {
+    // The run closed, or met its invocation limit, during this turn.
     Worked,
+    // Nothing to do for this catalog right now.
     Idle,
     // Affects every catalog: end the lap.
     Global,
-    // Only this catalog: skip it for the rest of the process.
+    // This catalog's run is still unfinished: retry on a later lap, and set
+    // the catalog aside after FAILED_TURNS of these in a row.
+    Failed,
+    // This catalog's journal is unusable: skip it for the rest of the process.
     SetAside,
 }
 
+// Judged only by how this turn ended. `run_id` and `invocations` are never
+// progress: a recovered run carries both from earlier turns, so a refused
+// recovery would otherwise look like work on every lap.
 #[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "per-element predicate: a pure check called per item"))]
 fn verdict(result: &Result<RunSummary, RunnerError>) -> Verdict {
     match result {
         Ok(summary) => match summary.reason.as_str() {
+            "completed" | "budget" => Verdict::Worked,
+            "empty" => Verdict::Idle,
+            // Owners turned maintenance off before anything was claimed.
+            // With a run already open, the run is stranded: a failure.
+            "maintenance_off" if summary.run_id.is_none() => Verdict::Idle,
             "provider_busy" | "transport" => Verdict::Global,
-            _ if summary.run_id.is_some() || summary.invocations > 0 => Verdict::Worked,
-            _ => Verdict::Idle,
+            // permission, lease_lost, unknown_accounting, child, deadline...:
+            // the run is left unfinished for a later recovery.
+            _ => Verdict::Failed,
         },
         // Lock held by another process for this catalog: try again next lap.
         Err(RunnerError::Busy) => Verdict::Idle,
         Err(RunnerError::Transport | RunnerError::ProviderBusy) => Verdict::Global,
-        Err(_) => Verdict::SetAside,
+        Err(RunnerError::Journal | RunnerError::Io) => Verdict::SetAside,
+        Err(_) => Verdict::Failed,
     }
 }
 
@@ -2329,6 +2454,7 @@ pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: C
     let max = Duration::from_secs(settings.idle_max_seconds);
     let mut idle_sleep = min;
     let mut set_aside: HashSet<String> = HashSet::new();
+    let mut failures: HashMap<String, u32> = HashMap::new();
     while !cancel.is_cancelled() {
         let (order, mut global) = match lap_order(turns, &set_aside).await {
             Ok(order) => (order, false),
@@ -2356,9 +2482,22 @@ pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: C
             };
             tracing::info!(target: LOOP_LOG_TARGET, %catalog, %reason, "turn");
             turns.set_cursor(&catalog)?;
-            match verdict(&result) {
+            let verdict = verdict(&result);
+            if verdict != Verdict::Failed {
+                failures.remove(&catalog);
+            }
+            match verdict {
                 Verdict::Worked => worked = true,
                 Verdict::Idle => {}
+                Verdict::Failed => {
+                    // A failed turn is not work, so the lap still backs off.
+                    let count = failures.entry(catalog.clone()).or_insert(0);
+                    *count += 1;
+                    if *count >= FAILED_TURNS {
+                        failures.remove(&catalog);
+                        set_aside.insert(catalog);
+                    }
+                }
                 Verdict::SetAside => {
                     set_aside.insert(catalog);
                 }
@@ -2405,8 +2544,12 @@ async fn lap_order(turns: &mut impl Turns, set_aside: &HashSet<String>) -> Resul
     // Index of the first catalog sorting after the cursor (wraps to 0).
     let start = cursor.map_or(0, |c| listed.partition_point(|name| name.as_str() <= c.as_str()));
     let rotated = listed[start..].iter().chain(&listed[..start]).cloned();
+    let journals = turns.journals()?;
+    if journals.damaged > 0 {
+        tracing::warn!(target: LOOP_LOG_TARGET, damaged = journals.damaged, "damaged journals left untouched");
+    }
     let mut order: Vec<String> = Vec::new();
-    for catalog in turns.unresolved()?.into_iter().chain(rotated) {
+    for catalog in journals.unresolved.into_iter().chain(rotated) {
         if !set_aside.contains(&catalog) && !unavailable.contains(&catalog) && !order.contains(&catalog) {
             order.push(catalog);
         }
@@ -2589,7 +2732,7 @@ impl<B: Backend> Turns for ProductionTurns<'_, B> {
         directory.list_catalogs().await
     }
     #[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "one-line adapter that only delegates to an instrumented function"))]
-    fn unresolved(&self) -> Result<Vec<String>, RunnerError> { self.state.unresolved() }
+    fn journals(&self) -> Result<JournalScan, RunnerError> { self.state.scan() }
     #[tracing::instrument(level = "trace", skip_all)]
     async fn turn(&mut self, catalog: &str, cancel: CancellationToken) -> Result<RunSummary, RunnerError> {
         let journal_dir = self.state.catalog_dir(catalog)?;

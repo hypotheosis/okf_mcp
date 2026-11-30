@@ -16,7 +16,7 @@
 - Tests: a plan test for the unassigned statements (100,000 assigned keys and
   codes, no `Seq Scan`, the partial indexes used), a plan test for a page of
   every user's codes (index range, at most 101 rows, also deep in the list),
-  a plan test of a scoped (reach-bound) page, for the values-known and the
+  a ui_e2e journey that the console shows the 101st code (the second page), a plan test of a scoped (reach-bound) page, for the values-known and the
   generic plan, a correctness test that the unassigned lists equal the full
   lists' unassigned rows in every state (revoked, expired, redeemed) and order, and an HTTP test that walks the code list by
   page for an every-catalog and a scoped admin.
@@ -24,8 +24,9 @@
 ## Changed
 - `unassigned::list` no longer reads `keys::list` and `codes::list` whole and
   filters in memory. Its "a few thousand rows" comment is replaced with why no
-  cap is needed: only rows from before migration 0009 can be unassigned and
-  the set only shrinks.
+  cap is needed: the unassigned rows are the legacy keys and codes plus one
+  grant per live legacy code that is redeemed, a finite set that stops growing
+  once those codes expire, are revoked or are redeemed.
 - The console follows `next` on `GET /oauth/codes` until the end, so the
   sign-in code table still shows every code.
 - `docs/operations.md`: the credential-listing section covers
@@ -38,5 +39,5 @@
   index, so a scoped page narrows rows read in index order.
 - Scoped code list: paged (and given an all-users index) because paging is
   the only thing that bounds it; an index cannot hold the reach test.
-- Past the page size an unassigned list is not capped: its rows are legacy
-  only and shrink.
+- Past the page size an unassigned list is not capped: its rows are the
+  legacy keys and codes and the grants of redeemed legacy codes, a finite set.

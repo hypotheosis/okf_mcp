@@ -53,9 +53,14 @@ pub async fn list(pool: &PgPool) -> Result<Unassigned, OkfError> {
     // key and code SELECT (issue #1249), so the partial indexes
     // `api_keys_unassigned` and `sign_in_codes_unassigned` answer it and the
     // read costs the unassigned rows, not every key and code. No cap or
-    // paging: only rows from before migration 0009 can be unassigned (every
-    // create path names a user, and `user_id` is `ON DELETE RESTRICT`), so
-    // the set can only shrink as admins assign it.
+    // paging, because the set is finite. No create path gives a key or code
+    // no user: the only unassigned rows are those from before migration 0009
+    // and the grants made by redeeming a live legacy unassigned code, which
+    // inherits the code's `NULL` user (`codes::redeem`), at most one per such
+    // code. A code redeems once and only until it expires or is revoked, and
+    // none can be made, so the set cannot grow past the legacy keys plus the
+    // legacy codes. Deleting a user deletes its rows (`ON DELETE CASCADE`,
+    // migration 0013) and assigning one removes the row from the set.
     let keys = keys::list_unassigned(pool).await?;
     let codes = codes::list_unassigned(pool).await?;
     let catalogs =

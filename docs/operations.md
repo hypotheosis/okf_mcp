@@ -5130,12 +5130,16 @@ the rows it may not manage (see "Reach applies on every page").
   manages few of many reads far past them before its page fills, in
   `limit`-sized steps, never all rows in one answer.
 - **`GET /unassigned` is not paged.** It lists the keys, grants, codes and
-  catalogs with no user or owner. Only rows from before migration 0009 can
-  be unassigned (every create path names a user or owner and the columns are
-  `ON DELETE RESTRICT`), so the list can only shrink as admins assign it. It
-  reads the partial indexes `api_keys_unassigned` and
-  `sign_in_codes_unassigned` (0051, 0052), which hold only those rows, so it
-  costs the unassigned rows, not every key and code.
+  catalogs with no user or owner. Every create path names a user or owner,
+  so the unassigned keys and codes are bounded: the keys and codes from
+  before migration 0009, plus one grant for each live legacy unassigned code
+  that is redeemed (a grant inherits its code's user, `NULL` included).
+  That bound is finite and stops growing once those codes expire, are
+  revoked or are redeemed; assigning a row or deleting its user (the user
+  keys are `ON DELETE CASCADE`) removes it. The statements read the partial
+  indexes `api_keys_unassigned` and `sign_in_codes_unassigned` (0051, 0052),
+  which hold only those rows, so a request costs the unassigned rows, not
+  every key and code.
 - **Migrations 0050 to 0052 build their indexes `CONCURRENTLY`**, as 0047 to
   0049 do (each is its own `no-transaction` file), so replicas still serving
   keep writing while they build. On a large `sign_in_codes` table 0050 takes

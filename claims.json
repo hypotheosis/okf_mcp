@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3565,
+  "next_claim_seq": 3581,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6cb0896a05ed9a946552c58d7750bb0d0cee82dbdbadabbe968c87cd0e79856e"
+    "mac": "86c898b12c754ee3e659a43dfc8679e57ed462f5e0b8d0254917f9b948472a8b"
   },
-  "next_evidence_seq": 5994,
+  "next_evidence_seq": 6014,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "226c7b9fe341d6a0d9612b7124a596a78ba207e5a298add292601071aae2aac0"
+    "mac": "94dce1a66a51c5007debfba872d1d031f42764d6a6b5225da84952d6f4b1a679"
   },
   "claims": [
     {
@@ -244509,7 +244509,9 @@
         "from-issue:1037"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1239: the test no longer polls the sharing_callers counter for >= 2; it polls joined_followers_for_test() >= 1. See CLM-3566.",
+        "retired_at": "2026-11-30T09:41:45.996461185Z"
       },
       "evidence": [
         {
@@ -244551,10 +244553,10 @@
         }
       ],
       "created_at": "2026-11-28T22:32:38.089143880Z",
-      "updated_at": "2026-11-28T22:33:26.443410445Z",
+      "updated_at": "2026-11-30T09:41:45.996461185Z",
       "seal": {
         "by": "server",
-        "mac": "f4140f4d0de34c312b17d3735818a92637f95ebe7800fa4711e7d57c7180060e"
+        "mac": "a7fc7114ead2897d7f53fba206c6f1eddb02d28e8543e51ea351516da0478877"
       }
     },
     {
@@ -244905,7 +244907,9 @@
         "from-issue:1037"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1239: the counter incremented before the join was removed; the signal now fires only after moka parks the caller. See CLM-3567.",
+        "retired_at": "2026-11-30T09:41:46.181585612Z"
       },
       "evidence": [
         {
@@ -244947,10 +244951,10 @@
         }
       ],
       "created_at": "2026-11-28T22:32:38.089143880Z",
-      "updated_at": "2026-11-28T22:33:28.031446299Z",
+      "updated_at": "2026-11-30T09:41:46.181585612Z",
       "seal": {
         "by": "server",
-        "mac": "a9a524313764dfd21116c5bc35f0c37e9eddd675fc1d6981d6941e45e8ea33e1"
+        "mac": "7942d5248894108d21572b251ab988eb9de69fd09955f85dadca0a62241ffeee"
       }
     },
     {
@@ -245004,7 +245008,9 @@
         "from-issue:1037"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1239: there is no 'counter reaches 2' any more; the call path it describes is covered by CLM-3570.",
+        "retired_at": "2026-11-30T09:41:46.361763037Z"
       },
       "evidence": [
         {
@@ -245046,10 +245052,10 @@
         }
       ],
       "created_at": "2026-11-28T22:32:48.477517697Z",
-      "updated_at": "2026-11-28T22:33:28.327742544Z",
+      "updated_at": "2026-11-30T09:41:46.361763037Z",
       "seal": {
         "by": "server",
-        "mac": "4bdf607700a506f609a64c75aa99bc679c6b7097875d19a393c66f7dd562a910"
+        "mac": "3b40cd57ce80d4d054987bc63dc21f05670d9137afc2b16ef5e43bec0a256818"
       }
     },
     {
@@ -245070,7 +245076,9 @@
         "from-issue:1037"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1239: sharing_callers and sharing_callers_for_test were removed; see CLM-3575.",
+        "retired_at": "2026-11-30T09:41:46.542349164Z"
       },
       "evidence": [
         {
@@ -245112,10 +245120,10 @@
         }
       ],
       "created_at": "2026-11-28T22:33:54.737488972Z",
-      "updated_at": "2026-11-28T22:34:14.196771443Z",
+      "updated_at": "2026-11-30T09:41:46.542349164Z",
       "seal": {
         "by": "server",
-        "mac": "2223293a1e8c1ec62f3c646127708fffe2b7e82eb213520514919090124e5697"
+        "mac": "3bddff99232463d1faf1ffa11fb2e903d3681b1f574b418cf0d1f569e76930f6"
       }
     },
     {
@@ -304645,6 +304653,1135 @@
       "seal": {
         "by": "server",
         "mac": "bd16a38441e0073311e32fd0a70bc8c7cbc672a653df9058dd3090d19aefd027"
+      }
+    },
+    {
+      "id": "CLM-3565",
+      "statement": "Issue #1239 is resolved: a_reader_that_joins_an_overtaken_read_does_not_remember_its_absence releases leader A only after a synchronization point that proves B joined A's in-flight load, with no sleep added, production behaviour unchanged except cfg(test) instrumentation, the assertion kept, the test not ignored, and a changelog file named <UTC ts>-issue-1239-<slug>.md that does not claim CI runs anything.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1239",
+      "derived_from": [],
+      "artifacts": [
+        "src/cache/bounded.rs",
+        "src/cache/directory.rs",
+        "changelog/20261130T090106Z-issue-1239-overtaken-read-join-signal.md"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6005",
+          "kind": "analysis",
+          "locator": "children of CLM-3565",
+          "summary": "Substance holds: the signal (Pending without own init) proves B parked on A's waiter, A uncountable, no sleep, assertion kept, not ignored, changelog fine. Two children are refuted, both description-wording issues: the 'No non-test code changed' sentence is literally false (try_get_with call rebound outside cfg(test)), and the pre-init await enumeration omits the second cache read. Two producer-run validation claims are not_enough_info.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T09:41:45.811812010Z",
+          "seal": {
+            "by": "server",
+            "mac": "302af61495daa829b247c8320858a77c4ee1147c84a25fa4d917d34aad5173fd"
+          }
+        },
+        {
+          "id": "EVD-6010",
+          "kind": "analysis",
+          "locator": "children of CLM-3565",
+          "summary": "At 6fa4f48c the changelog and doc comment are corrected and the code claims stay supported. Two small PR-body-draft inaccuracies remain, as refuted children CLM-3579 (stale 'step 3') and CLM-3580 ('cfg(test) only' bullet). CLM-3576 and CLM-3577 remain not_enough_info.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T09:43:48.005784016Z",
+          "seal": {
+            "by": "server",
+            "mac": "9305e201bb7ab63195362a9a4755074e7f490c3716975b480bbeb3587ad834b0"
+          }
+        },
+        {
+          "id": "EVD-6013",
+          "kind": "analysis",
+          "locator": "children of CLM-3565",
+          "summary": "All active children are supported (CLM-3566 to 3570, 3572, 3574, 3575, 3578 to 3580) except CLM-3576 and CLM-3577, which are producer-run results and not_enough_info. Together they cover the synchronization point, no sleep, production unchanged apart from the disclosed rebinding, assertion kept, not ignored, changelog naming.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T09:44:30.439574915Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd523a149b7b28b54a4b41c39b9cf72652a22bc65d3a4e0fb9c9477d496cdf4f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The mechanism and requirements are met, but two PR-description statements are inaccurate (CLM-3571, CLM-3573); the roll-up follows its refuted children. Fix: reword the PR body and changelog per CLM-3571 and CLM-3573 (non-test behaviour unchanged, try_get_with rebinding disclosed; list the second cache read and the no-cancelled-moka-op assumption), commit, and re-audit those two claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6005"
+          ],
+          "recorded_at": "2026-11-30T09:41:52.183345892Z",
+          "seal": {
+            "by": "server",
+            "mac": "322545832b13546859c2065035ae2f0a5342510054b3620140a5a00477798739"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Mechanism and requirements met; roll-up follows two remaining wording refutations in the PR body draft. Fix: apply the edits in CLM-3579 (step 3 to step 4, reorder) and CLM-3580 (bounded.rs bullet) in pr-1239-body-draft.md, then re-audit those two claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6010"
+          ],
+          "recorded_at": "2026-11-30T09:43:52.991913949Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf0638282d1857fac81c2f87b54d5906e264a4ede53b0f9da7e3ceed29654fa9"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child that bears on the statement is supported. CLM-3576 and CLM-3577 are producer-run validation claims from the PR description, not requirements in this statement, and stay not_enough_info; nothing was executed in this audit, so flake removal rests on the moka analysis.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6013"
+          ],
+          "recorded_at": "2026-11-30T09:44:36.674064227Z",
+          "seal": {
+            "by": "server",
+            "mac": "20aa6056902b2fa00013bc53adf236f12b3d8c08d53f9756b97f970c35fbbb8a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:44:36.674064227Z",
+      "seal": {
+        "by": "server",
+        "mac": "92167a454ec43903a4068034144e5a2277eb1814b71a8f6888ddfa7fe9f5318f"
+      }
+    },
+    {
+      "id": "CLM-3566",
+      "statement": "The test releases A (release.send) only after polling joined_followers_for_test() >= 1 under a timeout, and the assertion 'B shared the old answer' is unchanged and the test carries no #[ignore].",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1239: keep the assertion; do not #[ignore]",
+      "source_anchor": {
+        "path": "src/cache/directory.rs",
+        "lines": {
+          "start": 1316,
+          "end": 1340
+        },
+        "commit": "ef2f1a7b0e8facb2f8702f307b0248ff1b9afb05"
+      },
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5994",
+          "kind": "inspection",
+          "locator": "src/cache/directory.rs:1316-1340",
+          "summary": "Loop yields until joined_followers_for_test() >= 1 under timeout(BOUND), then release.send; assert!(answered.unwrap().is_none(), \"B shared the old answer\") present and unchanged in diff; test attribute is #[tokio::test(flavor=\"multi_thread\")] with no #[ignore]; diff adds no sleep/ignore lines.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/directory.rs",
+              "lines": {
+                "start": 1280,
+                "end": 1340
+              },
+              "commit": "ef2f1a7b0e8facb2f8702f307b0248ff1b9afb05"
+            }
+          },
+          "recorded_at": "2026-11-30T09:40:58.152420284Z",
+          "seal": {
+            "by": "server",
+            "mac": "76ed9864f5e1bda20cf150058fe3980af96d108678c6e2bd41cefbc1f4d9ff2c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Read the test at head: release only after the >=1 poll, assertion text and logic unchanged, no ignore, no sleep. Test not executed by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5994"
+          ],
+          "recorded_at": "2026-11-30T09:41:31.705495698Z",
+          "seal": {
+            "by": "server",
+            "mac": "83f74c1aa1b68cdc94d160526c39b3af26172325beda72f42c33849d53e84774"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:41:31.705495698Z",
+      "seal": {
+        "by": "server",
+        "mac": "e7a02f58dcaebf4d464bbcb5d7e94594f133fe5b127deefd7319c28164229af7"
+      }
+    },
+    {
+      "id": "CLM-3567",
+      "statement": "observe_join counts a caller in joined_followers (once per caller) only when the try_get_with future returns Pending while ran_own_load is still false, and the init future stores ran_own_load=true as its first statement (cfg(test)).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body draft: 'counts a caller the first time that future returns Pending while the caller's own init future has not started. The init future stores a flag as its first statement.'",
+      "source_anchor": {
+        "path": "src/cache/bounded.rs",
+        "lines": {
+          "start": 345,
+          "end": 366
+        },
+        "commit": "ef2f1a7b0e8facb2f8702f307b0248ff1b9afb05"
+      },
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5995",
+          "kind": "inspection",
+          "locator": "src/cache/bounded.rs:345-366, 1018-1051",
+          "summary": "poll_fn polls the boxed future; when polled.is_pending() && !counted && !ran_own_load.load, sets counted and fetch_add(1). counted is a per-call local so once per caller. The init async block's first statement is #[cfg(test)] ran_own_load.store(true) before self.begin. Wrapper is applied via #[cfg(test)] let single_flight = observe_join(...).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/bounded.rs",
+              "lines": {
+                "start": 345,
+                "end": 366
+              },
+              "commit": "ef2f1a7b0e8facb2f8702f307b0248ff1b9afb05"
+            }
+          },
+          "recorded_at": "2026-11-30T09:40:58.345949414Z",
+          "seal": {
+            "by": "server",
+            "mac": "227a11a1c48f8c5a0168996c0b10f620eee272bf0c9565a33bdccc86864cb59e"
+          }
+        },
+        {
+          "id": "EVD-5996",
+          "kind": "inspection",
+          "locator": "src/cache/bounded.rs:1020-1030",
+          "summary": "First statement of the init block is the cfg(test) ran_own_load.store(true, SeqCst), before begin(), load() etc.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/bounded.rs",
+              "lines": {
+                "start": 1020,
+                "end": 1030
+              },
+              "commit": "ef2f1a7b0e8facb2f8702f307b0248ff1b9afb05"
+            }
+          },
+          "recorded_at": "2026-11-30T09:40:58.543787315Z",
+          "seal": {
+            "by": "server",
+            "mac": "59124344cabe19d45decce6f0e8372d3f1dc949d9c8d7a9c99fb9c439c551ae6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code matches the statement; flag store is first in the init block and the wrapper is polled in the same task, so the check is ordered. Not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5995",
+            "EVD-5996"
+          ],
+          "recorded_at": "2026-11-30T09:41:31.888132085Z",
+          "seal": {
+            "by": "server",
+            "mac": "0672ecbc6b8d52fe87ba4d3b59fcd1fe65250fe8fc76417ff539eff688edd01d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:41:31.888132085Z",
+      "seal": {
+        "by": "server",
+        "mac": "97e30d2950ccadff5c10eee063ebb8f90f7e889639a4d509e2721becc48757ea"
+      }
+    },
+    {
+      "id": "CLM-3568",
+      "statement": "In moka 0.12.16, for the awaits reached in this test (no interrupted ops, uncontended fresh waiter), a try_get_with caller whose init future has not started can return Pending only at existing_waiter.read().await in try_init_or_read.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body draft, 'Why the signal is airtight'",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5997",
+          "kind": "analysis",
+          "locator": "moka-0.12.16 src/future/cache.rs:1737-1747,1773-1800; value_initializer.rs:150-250; base_cache.rs:243-262,701-731",
+          "summary": "Awaits before init in a try_get_with caller: (a) get_with_hash(record_read=true): retry_interrupted_ops loops only while interrupted_op_ch has an entry (only after a cancelled moka write/listener future; none in this test), a miss does no other await; (b) waiter.write().await on a fresh uncontended RwLock (async-lock 3.5.0 has no yield_now/coop); (c) try_insert_waiter, sync; (d) if a waiter exists: existing_waiter.read().await; (e) as inserter: get_with_hash(record_read=false) so no retry_interrupted_ops, then init. Hence under no interrupted ops the only Pending-capable await before init is (d). Residual assumption: no cancelled moka future earlier on the same Bounded in the test; true for this test.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T09:40:58.802896041Z",
+          "seal": {
+            "by": "server",
+            "mac": "b160a211b49ad339bb3544fc7f9e7894ff518cfdae0509f856be7bbe548c1e09"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Walked every await in the moka path; only existing_waiter.read() can pend absent interrupted ops, which need a previously cancelled moka future (none in this test; record the assumption in the comment).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5997"
+          ],
+          "recorded_at": "2026-11-30T09:41:32.068002678Z",
+          "seal": {
+            "by": "server",
+            "mac": "3be4e7e5529242e9a2347e4bc4751b51418e6404e059d42d57152d3a81f13d57"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:41:32.068002678Z",
+      "seal": {
+        "by": "server",
+        "mac": "ef7c2696e8e3abab2c2120f7a0e741ee1482d5c4761acaf7467ca4bce5be9c7d"
+      }
+    },
+    {
+      "id": "CLM-3569",
+      "statement": "In moka 0.12.16 a caller parked at existing_waiter.read().await is waiting on the in-flight leader's waiter: the leader takes its waiter's write lock before try_insert_waiter registers it and holds it (WaiterGuard) until it publishes its result, so the follower returns that leader's answer.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body draft: 'The leader takes its waiter's write lock before it registers the waiter, and holds it until it publishes its result'",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5998",
+          "kind": "analysis",
+          "locator": "moka-0.12.16 src/future/value_initializer.rs:160-215 and 85-111",
+          "summary": "Code order: lock = waiter.write().await; then loop try_insert_waiter; on Some(existing) existing_waiter.read().await and on Ready(Ok) return ReadExisting. WaiterGuard::new(.., lock) keeps the write guard until set_waiter_value (assigns the value, removes the waiter) or Drop. So any caller whose try_insert_waiter finds an entry is blocked on the registered leader's write lock until it publishes, and takes its value; the leader's init (A parked in its loader) runs while the guard is held.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T09:40:58.989167437Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e72640f64b5d1cd606dc46b943271dece8b2c75d5ef8fd68c216e731327ab7c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Verified lock-before-register ordering and guard lifetime in moka source.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5998"
+          ],
+          "recorded_at": "2026-11-30T09:41:32.248676156Z",
+          "seal": {
+            "by": "server",
+            "mac": "2818270e2b6235a2154c7542ea3886f94780d146da40a133cd07f0e42ea771d7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:41:32.248676156Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ab95fef6238762a293fe009c34aaf1dc45250ea5939735af91f39034d026e75"
+      }
+    },
+    {
+      "id": "CLM-3570",
+      "statement": "In the test only A (get_or_load) and B (resolve -> resolve_by -> get_or_load) call load_present_once on directory.rows for key x, and A cannot be counted as a join because its loader sends `reading` only after its init future stored ran_own_load.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1239: signal must prove B joined A's in-flight load",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs",
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5999",
+          "kind": "inspection",
+          "locator": "src/cache/directory.rs:1283-1330, 457-470; src/cache/bounded.rs:555-570,1011-1050",
+          "summary": "A: rows.get_or_load -> load_once -> load_present_once; its loader sends `reading` only after its init ran (flag stored first), and the test waits on `started` before spawning B, so A never returned Pending with ran_own_load false. B: directory.resolve -> resolve_by -> rows.get_or_load, same Bounded and key; only these two callers touch rows. B's counted Pending therefore means B parked on A's waiter (A holds it throughout: loader awaits `released`).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/directory.rs",
+              "lines": {
+                "start": 1283,
+                "end": 1330
+              },
+              "commit": "ef2f1a7b0e8facb2f8702f307b0248ff1b9afb05"
+            }
+          },
+          "recorded_at": "2026-11-30T09:40:59.178521697Z",
+          "seal": {
+            "by": "server",
+            "mac": "e14d328784ebae513af3245f419e548986990410eaa08fd6a07274fa13ef4e28"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both callers traced through the same Bounded path; A's Pending always follows its flag store, so the counter can only be B's.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5999"
+          ],
+          "recorded_at": "2026-11-30T09:41:32.429215312Z",
+          "seal": {
+            "by": "server",
+            "mac": "14d5e9b61378fb733313666c150a41c0a089dbf96f8b0229cc0abe036353e2da"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:41:32.429215312Z",
+      "seal": {
+        "by": "server",
+        "mac": "6226466c7d8c314798ca5c1d9ad1d417babaeef9c91a123c445aabc35ca2f8b8"
+      }
+    },
+    {
+      "id": "CLM-3571",
+      "statement": "PR body draft: 'No non-test code changed: every new item is behind #[cfg(test)].'",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body draft: 'No non-test code changed: every new item is behind `#[cfg(test)]`.'",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The quoted sentence was reworded in 6fa4f48c / the PR draft; superseded by a re-audit claim on the revised text. Its refutation stands as history.",
+        "retired_at": "2026-11-30T09:43:20.571563959Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6000",
+          "kind": "inspection",
+          "locator": "git diff a3910781..HEAD -- src/cache/bounded.rs (hunk at 1018-1051)",
+          "summary": "Non-cfg(test) lines changed: the `self.cache.try_get_with(key.clone(), async {...}).await` expression is now `let single_flight = self.cache.try_get_with(...);` (init body re-indented) followed by `let loaded = single_flight.await;`. Behaviour is the same, but it is a non-test-gated edit, so 'No non-test code changed' is literally false.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/cache/bounded.rs",
+              "lines": {
+                "start": 1018,
+                "end": 1052
+              },
+              "commit": "ef2f1a7b0e8facb2f8702f307b0248ff1b9afb05"
+            }
+          },
+          "recorded_at": "2026-11-30T09:40:59.365065994Z",
+          "seal": {
+            "by": "server",
+            "mac": "eed4200a96dae6e85e1283229ce2f3573e1521daa5cf197e052c2a0bc5f2cfea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The try_get_with call in load_present_once is edited outside cfg(test) (bound to a local, body re-indented, awaited separately). Semantically identical, but the sentence says no non-test code changed. Fix: reword the PR body and changelog to 'non-test behaviour is unchanged; the only non-test-gated edit rebinds the try_get_with future to a local before awaiting it'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6000"
+          ],
+          "recorded_at": "2026-11-30T09:41:32.610788534Z",
+          "seal": {
+            "by": "server",
+            "mac": "f51ba0c26c47937caf076a90f05ab5e0ea751c3214d42993b56f78601f3adb46"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:43:20.571563959Z",
+      "seal": {
+        "by": "server",
+        "mac": "e56e9893b08195c8293dde7ee318b74f7a68bf12ae3cd1287a0a25c925ba4fad"
+      }
+    },
+    {
+      "id": "CLM-3572",
+      "statement": "The diff a3910781..HEAD adds no sleep, and the only non-test-gated change in bounded.rs is that the try_get_with call is re-indented and bound to a local before being awaited, with identical arguments, init body and await.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Task: no sleeps added; production code unchanged except cfg(test)-only instrumentation",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs",
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6001",
+          "kind": "inspection",
+          "locator": "git diff a3910781..HEAD -- src; grep sleep|ignore in added lines (0 hits)",
+          "summary": "Added lines contain no sleep/ignore. In non-test builds the try_get_with arguments (key.clone(), init block) and the single await are unchanged; the future is bound to a local then awaited in the same expression order, so semantics and drop order are identical. All other additions (field, accessor, observe_join, flag, wrapper call) are cfg(test).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/bounded.rs",
+              "lines": {
+                "start": 1018,
+                "end": 1052
+              },
+              "commit": "ef2f1a7b0e8facb2f8702f307b0248ff1b9afb05"
+            }
+          },
+          "recorded_at": "2026-11-30T09:40:59.548747327Z",
+          "seal": {
+            "by": "server",
+            "mac": "2cde2e1151ecf1bd5c1e68f46793b09b6febbda85e9fe519a575cc9ce114c879"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No sleeps added; the single production-visible edit is a rebinding with identical semantics.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6001"
+          ],
+          "recorded_at": "2026-11-30T09:41:32.789646123Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcf8bcaa0804a9ab68090c79648c01027a97f19411218ec9d5246cb0b74eb262"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:41:32.789646123Z",
+      "seal": {
+        "by": "server",
+        "mac": "e9545043b5fed252017d04feb44a3713e111f365298a551dabf2da6eaf81ee2f"
+      }
+    },
+    {
+      "id": "CLM-3573",
+      "statement": "PR body draft and changelog: before the init future runs a caller awaits only (1) the cache read, (2) its own waiter write lock, (3) existing_waiter.read().await.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body draft: 'a caller awaits (1) the cache read ..., (2) its own freshly created waiter's write lock ..., and (3) if a waiter for the key already exists, existing_waiter.read().await'",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The enumeration was rewritten in 6fa4f48c / the PR draft; superseded by a re-audit claim on the revised text. Its refutation stands as history.",
+        "retired_at": "2026-11-30T09:43:20.759560475Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6002",
+          "kind": "analysis",
+          "locator": "moka-0.12.16 src/future/value_initializer.rs:224-228, cache.rs:1737-1747",
+          "summary": "There are two cache reads, not one: get_or_try_insert_with_hash_and_fun reads first, and try_init_or_read reads again after registering its waiter (record_read=false, so it cannot hit retry_interrupted_ops). The draft's three-item list omits the second read; it cannot return Pending, so the conclusion stands, but the enumeration as written is incomplete.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T09:40:59.732643491Z",
+          "seal": {
+            "by": "server",
+            "mac": "89c434a994a092d05e6341f6e4d7ac3f376bab02de0ad6f93905b06d2d74dce8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The enumeration omits the second cache read after waiter registration; harmless to the argument but incomplete as stated. Fix: in the PR body (and optionally the observe_join doc comment) add the post-registration cache read (record_read=false, cannot pend) and state the assumption that no moka operation was cancelled earlier on this cache, which is what keeps retry_interrupted_ops from pending.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6002"
+          ],
+          "recorded_at": "2026-11-30T09:41:32.967310926Z",
+          "seal": {
+            "by": "server",
+            "mac": "8143b15a8763ee33a39e629430604767a8ef3a466f3f679fa119c201619fc2ae"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:43:20.759560475Z",
+      "seal": {
+        "by": "server",
+        "mac": "fe81862855553c56dba2975e903ab0710abc04739ecb57b9efe5b643687526bd"
+      }
+    },
+    {
+      "id": "CLM-3574",
+      "statement": "The changelog file is named 20261130T090106Z-issue-1239-overtaken-read-join-signal.md (UTC timestamp, issue number, slug) and neither claims nor mentions CI running anything.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Task: changelog file named <UTC ts>-issue-1239-<slug>.md that does not claim CI runs anything",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "changelog/20261130T090106Z-issue-1239-overtaken-read-join-signal.md"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6003",
+          "kind": "inspection",
+          "locator": "changelog/20261130T090106Z-issue-1239-overtaken-read-join-signal.md; grep -in 'ci\\b|gate|pipeline' (0 hits)",
+          "summary": "File name matches <UTC ts>-issue-1239-<slug>.md; the text has no mention of CI, gate or pipeline; its Evidence section only points at the PR description. Its moka paragraph has the same incomplete enumeration as the PR draft but not a CI claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T090106Z-issue-1239-overtaken-read-join-signal.md",
+              "commit": "ef2f1a7b0e8facb2f8702f307b0248ff1b9afb05"
+            }
+          },
+          "recorded_at": "2026-11-30T09:40:59.916039443Z",
+          "seal": {
+            "by": "server",
+            "mac": "82d6e43902d751f67947fbd3cecba2b3fdaf8fac7d3c3e59dec272b2f380b09b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Name and content satisfy the requirement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6003"
+          ],
+          "recorded_at": "2026-11-30T09:41:33.146635768Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7e0cc09e6f584b166934a9b6595d4bca79e812437fdc6897b46054c275e02ba"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:41:33.146635768Z",
+      "seal": {
+        "by": "server",
+        "mac": "b946428a024b7eb0ef223693ad88603cf883c4783bc132d9a192d9555b405fff"
+      }
+    },
+    {
+      "id": "CLM-3575",
+      "statement": "No reference to sharing_callers or sharing_callers_for_test remains in any .rs file in the repository; the replacements joined_followers and joined_followers_for_test are #[cfg(test)]-gated.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body draft: 'the sharing_callers field and accessor are replaced by joined_followers and joined_followers_for_test'",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs",
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6004",
+          "kind": "inspection",
+          "locator": "git grep -n sharing_callers -- '*.rs' (0 hits); bounded.rs:326-328,958-961",
+          "summary": "No .rs file mentions sharing_callers; joined_followers (field, line 327) and joined_followers_for_test (line 959) each have #[cfg(test)]. Old changelog 20261128T224500Z-issue-1037 still names sharing_callers_for_test, a dated historical record.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "sharing_callers",
+              "scope": [
+                "src"
+              ],
+              "hits": 0,
+              "commit": "ef2f1a7b0e8facb2f8702f307b0248ff1b9afb05"
+            }
+          },
+          "recorded_at": "2026-11-30T09:41:00.108687059Z",
+          "seal": {
+            "by": "server",
+            "mac": "9cc3bd217651480ce5dcb191bd24f34f86c425963d854b2870201558818f12df"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search plus cfg(test) gates seen.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6004"
+          ],
+          "recorded_at": "2026-11-30T09:41:33.326330831Z",
+          "seal": {
+            "by": "server",
+            "mac": "62fa04d245d511a6d9a12ca5c54fa9480a21dfab4ead6b960b185c025e73f8b8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:41:33.326330831Z",
+      "seal": {
+        "by": "server",
+        "mac": "78c735813489275978c74666931b504dd07ac35cf409ddaf5d7e3d8563291f47"
+      }
+    },
+    {
+      "id": "CLM-3576",
+      "statement": "PR body draft: an async fn version of the wrapper overflowed the HTTP tests' thread stacks, so observe_join boxes the future.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body draft: 'The wrapper boxes the future: an async fn version overflowed the HTTP tests' thread stacks.'",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Producer's own run; cannot rerun builds here. Fix: record the test name and command that overflowed, or drop the sentence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T09:41:33.506435855Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc1117763f8fc7bc4c3d8ce6b011c27b375bbe1f5016304478386de6cbcd9934"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:41:33.506435855Z",
+      "seal": {
+        "by": "server",
+        "mac": "1a8fab8e199007190f9447d44975406f837e22067e7be6efe59109e335f7de0c"
+      }
+    },
+    {
+      "id": "CLM-3577",
+      "statement": "PR body draft Validation: the single test passed 200 sequential runs; with a temporary 300 ms sleep between the old counter and the join the old test fails with 'B shared the old answer' while the new code passes; counting at entry to observe_join with the same sleep fails the test.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body draft, Validation section",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Producer's own runs and temporary edits, not verifiable from the repo. Fix: rerun gate.sh narrow x200 and the injected-sleep mutation on head and record the counts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T09:41:33.686006038Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a1798ecfc3d0a4b34b4963b54a802e6de4637f769fc5eaea0043f074a7f3734"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:40:16.603465121Z",
+      "updated_at": "2026-11-30T09:41:33.686006038Z",
+      "seal": {
+        "by": "server",
+        "mac": "908fbcaa8fb2407a9931814eeb030f766ecab28fb60ea39128e455281add5293"
+      }
+    },
+    {
+      "id": "CLM-3578",
+      "statement": "At 6fa4f48c the changelog opening and the PR body draft say non-test behaviour is unchanged and disclose that the only edit outside #[cfg(test)] is binding the try_get_with future to a local before awaiting it (same arguments, body, await).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Re-audit of CLM-3571 after commit 6fa4f48c",
+      "source_anchor": {
+        "path": "changelog/20261130T090106Z-issue-1239-overtaken-read-join-signal.md",
+        "lines": {
+          "start": 3,
+          "end": 5
+        },
+        "commit": "6fa4f48c8707dde4f49a58a27014da6cd9936678"
+      },
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "changelog/20261130T090106Z-issue-1239-overtaken-read-join-signal.md",
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6006",
+          "kind": "inspection",
+          "locator": "changelog/20261130T090106Z-issue-1239-overtaken-read-join-signal.md:3-5; pr-1239-body-draft.md line 10; src/cache/bounded.rs:1018-1052",
+          "summary": "Changelog opening and PR body line 10 both say non-test behaviour is unchanged and name the single non-cfg(test) edit (try_get_with future bound to a local, same arguments, body, await). Matches the code at 6fa4f48c, which is unchanged from ef2f1a7b in that hunk.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T090106Z-issue-1239-overtaken-read-join-signal.md",
+              "lines": {
+                "start": 3,
+                "end": 5
+              },
+              "commit": "6fa4f48c8707dde4f49a58a27014da6cd9936678"
+            }
+          },
+          "recorded_at": "2026-11-30T09:43:34.675530731Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6ab255704fe44ca4e28907ad562e05b3ba863aa8b5195ef8b6a4566594bb0ab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Revised wording is accurate against the diff and discloses the single non-cfg(test) edit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6006"
+          ],
+          "recorded_at": "2026-11-30T09:43:47.442556359Z",
+          "seal": {
+            "by": "server",
+            "mac": "76b216af6cb809258162fbc1dc05a2e88ecc2bd0e3412f5addfa5ef18af1388a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:43:20.378786934Z",
+      "updated_at": "2026-11-30T09:43:47.442556359Z",
+      "seal": {
+        "by": "server",
+        "mac": "2e4e746fafa32e310fe9092825a03e0b3bb77df66889fec8d2e21de211732cf1"
+      }
+    },
+    {
+      "id": "CLM-3579",
+      "statement": "At 6fa4f48c the account of what moka awaits before the init future is accurate and consistent in the changelog, the observe_join doc comment and the PR body draft: it names the cancelled-operation assumption, the second cache read, and (in the PR body) numbers the existing_waiter step correctly.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Re-audit of CLM-3573 after commit 6fa4f48c",
+      "source_anchor": {
+        "path": "src/cache/bounded.rs",
+        "lines": {
+          "start": 332,
+          "end": 346
+        },
+        "commit": "6fa4f48c8707dde4f49a58a27014da6cd9936678"
+      },
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "changelog/20261130T090106Z-issue-1239-overtaken-read-join-signal.md",
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6007",
+          "kind": "inspection",
+          "locator": "changelog lines 31-41; bounded.rs:332-346",
+          "summary": "Changelog and observe_join doc comment now state the cancelled-operation assumption (retry_interrupted_ops); the changelog also names the second cache read (no read recorded, cannot wait). Both match moka's code (EVD-5997, EVD-6002) and no moka operation is cancelled in any cache test (timeouts wrap futures that complete).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/bounded.rs",
+              "lines": {
+                "start": 332,
+                "end": 346
+              },
+              "commit": "6fa4f48c8707dde4f49a58a27014da6cd9936678"
+            }
+          },
+          "recorded_at": "2026-11-30T09:43:34.868813845Z",
+          "seal": {
+            "by": "server",
+            "mac": "766d6c08ef9802cd5187cfb0d6b5caf38de2f3a75c75073497b7224de7356716"
+          }
+        },
+        {
+          "id": "EVD-6008",
+          "kind": "inspection",
+          "locator": "pr-1239-body-draft.md line 13",
+          "summary": "The PR body now lists (1) first read, (2) own lock, (3) second cache read, (4) existing_waiter.read(), but its conclusion still says a Pending caller 'is parked on A's waiter at step 3'. Step 3 is now the second cache read, which cannot wait; the existing_waiter step is 4. The list also orders (3) before (4) although (3) runs only for a registrant, after the alternative (4) is excluded.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T09:43:35.053610811Z",
+          "seal": {
+            "by": "server",
+            "mac": "c43bc41c0870a1a41f06a06ea0299f0da373eeb1465801968851e635dbc515cf"
+          }
+        },
+        {
+          "id": "EVD-6011",
+          "kind": "inspection",
+          "locator": "pr-1239-body-draft.md line 13 (revised)",
+          "summary": "Now lists (1) first read with the cancelled-operation assumption, (2) own waiter lock, then either (3) existing_waiter.read() or (3') the second cache read after registering; conclusion says parked at step 3 on A's waiter. Matches moka's code (EVD-5997, EVD-5998, EVD-6002); step numbering is consistent.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T09:44:22.544777764Z",
+          "seal": {
+            "by": "server",
+            "mac": "29a8ebd861a45835dcb8eb8364399a5463f05fbca45577fc537591045f351b6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Changelog and doc comment are now accurate (EVD-6007), but the PR body still ends its argument with 'parked on A's waiter at step 3' after renumbering made step 3 the second cache read (EVD-6008). Fix: in pr-1239-body-draft.md line 13 change 'at step 3' to 'at step 4', and put the second-read item after the existing_waiter item (or word it as an alternative), so the numbering matches the conclusion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6008"
+          ],
+          "recorded_at": "2026-11-30T09:43:47.632070541Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d1a086c319feaaf781c49924e7d308d2c4a45f9714c05155cd3732caa30cbf3"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Changelog, doc comment and revised PR body all give the accurate enumeration with consistent numbering.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6007",
+            "EVD-6011"
+          ],
+          "recorded_at": "2026-11-30T09:44:29.855043456Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b11962a1a1da5e8a0f85af2c04719f70e9b7491d6954c6089dd5d2033d92845"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:43:20.378786934Z",
+      "updated_at": "2026-11-30T09:44:29.855043456Z",
+      "seal": {
+        "by": "server",
+        "mac": "f44ab7d93e7352f3244eb6a57acc828881c8145d479563e32b26bee825082107"
+      }
+    },
+    {
+      "id": "CLM-3580",
+      "statement": "PR body draft Changes bullet describes src/cache/bounded.rs as '(#[cfg(test)] only)', consistent with the rest of the body.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body draft: '`src/cache/bounded.rs` (`#[cfg(test)]` only)' versus 'the only edit outside it is that load_present_once binds the try_get_with future to a local'",
+      "derived_from": [
+        "CLM-3565"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1239"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6009",
+          "kind": "inspection",
+          "locator": "pr-1239-body-draft.md lines 5 and 10; git diff a3910781..6fa4f48c -- src/cache/bounded.rs",
+          "summary": "Line 5 heads the bounded.rs bullet '(#[cfg(test)] only)', yet line 10 and the diff show one non-cfg(test) edit in that file (the try_get_with rebinding and re-indent).",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T09:43:35.241646977Z",
+          "seal": {
+            "by": "server",
+            "mac": "59b2ca15eb28f7ec8faf6e6b8017c3e3db5d43da63f380ae3b0deee03a208548"
+          }
+        },
+        {
+          "id": "EVD-6012",
+          "kind": "inspection",
+          "locator": "pr-1239-body-draft.md lines 5 and 10 (revised)",
+          "summary": "Line 5 now reads \"(#[cfg(test)] instrumentation, plus the one rebinding noted below)\"; line 10 names the rebinding. Consistent with the diff.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T09:44:22.890191828Z",
+          "seal": {
+            "by": "server",
+            "mac": "15dd3cf516536ec47e7d3adb1093f1d84511f20355464a8dff59b1e12807204c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The Changes bullet says bounded.rs is cfg(test) only, but the file has one non-cfg(test) edit (EVD-6009). Fix: in pr-1239-body-draft.md line 5 replace '(`#[cfg(test)]` only)' with '(`#[cfg(test)]` instrumentation, plus the one rebinding noted below)'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6009"
+          ],
+          "recorded_at": "2026-11-30T09:43:47.819618715Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bdb850bad3a207fee86653c64ab2926cff6610b20ddd46c432366633fbd7c09"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The bullet label now matches the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6012"
+          ],
+          "recorded_at": "2026-11-30T09:44:30.141112056Z",
+          "seal": {
+            "by": "server",
+            "mac": "933e491054e8218eab57398ac57d13be94fa33e2d3a2c80d1885c1c01bd46024"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T09:43:20.378786934Z",
+      "updated_at": "2026-11-30T09:44:30.141112056Z",
+      "seal": {
+        "by": "server",
+        "mac": "60f5a57002161f3b9b835064575639a032596ddb534944f1a06768c83b6ad56b"
       }
     }
   ]

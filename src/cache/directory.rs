@@ -1317,11 +1317,13 @@ mod tests {
             let directory = Arc::clone(&directory);
             tokio::spawn(async move { directory.resolve("x").await })
         };
-        // B has reached the shared read once the cache counts a second caller
-        // (A is the first). Wait for that, however long a loaded machine
-        // takes, rather than for a fixed time.
+        // B has joined A's read once moka has parked it on A's load: B
+        // returned Pending from the shared call without running a load of its
+        // own (see `observe_join`). A cannot finish before that, so B cannot
+        // read the seeded row itself. Wait for it, however long a loaded
+        // machine takes, rather than for a fixed time.
         timeout(BOUND, async {
-            while directory.rows.sharing_callers_for_test() < 2 {
+            while directory.rows.joined_followers_for_test() < 1 {
                 tokio::task::yield_now().await;
             }
         })

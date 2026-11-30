@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "080f8412ac1ff86e8e55de0ca59f4bfd8c823e0ae2fdcff312d210249aeaa461"
   },
-  "next_evidence_seq": 5710,
+  "next_evidence_seq": 5711,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "d0600223620eb37d73bad8fba59958a7f167070142db09cbb43e3da46fcbee16"
+    "mac": "4bc41864f579910ebf5f1008c7bd60faf0ba6af7354c098f011d70886cf785fa"
   },
   "claims": [
     {
@@ -288385,6 +288385,24 @@
             "by": "server",
             "mac": "ccf4ea14c5e062ffa1b0edd7208c1e8041c98bacec3a86b658cfe2eaeed204a7"
           }
+        },
+        {
+          "id": "EVD-5710",
+          "kind": "inspection",
+          "locator": "git diff --name-only origin/main...HEAD at d05e3bab",
+          "summary": "After the review fix the diff is still exactly 7 files: the changelog entry, claims.json, core/locate.js, pages/browse.js, console-browse.test.mjs, esm-hooks.mjs and page.mjs. The fix edited one line of the changelog (removed the CI claim) and added no file.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T005034Z-issue-1132-browse-link-parser-tests.md",
+              "commit": "d05e3bab0e484a921e26e78a52a3926a177834f3"
+            }
+          },
+          "recorded_at": "2026-11-30T01:13:40.975307948Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1a507321267dd29bcdd56f9517b0d86ed80b6a3f75b0131f91234cf645110c7"
+          }
         }
       ],
       "verdicts": [
@@ -288400,13 +288418,26 @@
             "by": "server",
             "mac": "f9bb7e1996784b7ea160c34d2d1ea1e85946240c1f815e4fbb6708d57c8c2006"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-anchored after a one-line changelog edit in review round 1; the file inventory is unchanged (7 files including claims.json), per EVD-5710.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5710"
+          ],
+          "recorded_at": "2026-11-30T01:13:44.444575663Z",
+          "seal": {
+            "by": "server",
+            "mac": "3838ec6364631def8a599c3d84abacc6956428226e1f2f3ba4efe5dce59d2677"
+          }
         }
       ],
       "created_at": "2026-11-30T01:06:52.393994814Z",
-      "updated_at": "2026-11-30T01:08:46.388180872Z",
+      "updated_at": "2026-11-30T01:13:44.444575663Z",
       "seal": {
         "by": "server",
-        "mac": "a12b2ebc63ba68d648eca6f90c1ee39995d4ab7743fd02e41c215369d0834b23"
+        "mac": "857a07ee89a2e2ede9f5c05296a4bf46b221ad55f9e432b736570f54720234a2"
       }
     },
     {

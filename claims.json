@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3772,
+  "next_claim_seq": 3782,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "d8b3f5056dba581f7fe595c11c6aad37d40426bc0027adfa0597eb2517c0881a"
+    "mac": "e7534424726bf513ff5e48942872bfff0664b9af633f7f31c1d2e08d38355ba8"
   },
-  "next_evidence_seq": 6294,
+  "next_evidence_seq": 6313,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "f7cc922e60d9b00cc93c086d87bd87ea9f27cb48f11d9ed62a571f9899f8ec62"
+    "mac": "234ef60e24370456f450b09f4199318b41ff08b72ce4546eb78cdc74850bfd11"
   },
   "claims": [
     {
@@ -152259,6 +152259,28 @@
             "by": "server",
             "mac": "dcc789d5bbcd5297b4d396f0d86a3b9375101546a0b5dd3ad673d24df71850bd"
           }
+        },
+        {
+          "id": "EVD-6311",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- tests/support/redis.rs (no CONFIG/FLUSH/SELECT added)",
+          "summary": "Recheck after #1281: the diff adds no Redis command at all except the unchanged CLUSTER INFO read; the anchored region (connect_when_ready/announce area) changed only by recording errors in LastSeen. No CONFIG SET, FLUSH*, SELECT or SCAN introduced.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 362,
+                "end": 430
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:43.007908029Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bd253dd5ff014d856fc704d09caf90bb719e9065c1e4b98baa542fa1126db26"
+          }
         }
       ],
       "verdicts": [
@@ -152275,13 +152297,26 @@
             "by": "server",
             "mac": "1bc33aa2bb2a5fc5264715adccd3e3a81e76ed6a53397c2fd6dcd8042184b03f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 75d40afa: the diff introduces none of the listed commands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6311"
+          ],
+          "recorded_at": "2026-11-30T18:47:06.473923488Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d14dfaa454fcf21e201d88444cbf93cf1f82e3dbf3f297a26f4d438e2d8936c"
+          }
         }
       ],
       "created_at": "2026-11-26T05:22:57.116522812Z",
-      "updated_at": "2026-11-26T05:24:30.060996144Z",
+      "updated_at": "2026-11-30T18:47:06.473923488Z",
       "seal": {
         "by": "server",
-        "mac": "282afc47809b14017801e27543cb33e55a2a679e42fdc7932194de74b991a7e2"
+        "mac": "7803d0924583a12bbaf6ee0923f0a26f91b561a6b25d154743ea17c6633e31c9"
       }
     },
     {
@@ -281416,6 +281451,28 @@
             "by": "server",
             "mac": "dc50f58bd3b2b70507be362400325f36807e48da58d839ae9063d9345eb9d63f"
           }
+        },
+        {
+          "id": "EVD-6307",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:337-347 at 75d40afa",
+          "summary": "Recheck after #1281: start_again still does `let Ok(info) = waited else { panic }` then assert_owns_all_slots(&info) inside the cluster branch; assert_owns_all_slots (469) still requires cluster_slots_assigned:16384.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 331,
+                "end": 347
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:41.605434084Z",
+          "seal": {
+            "by": "server",
+            "mac": "4697a92cab7084682b7bac6e7d6a369ad966c180c44189e16a13dc1c6ef39f08"
+          }
         }
       ],
       "verdicts": [
@@ -281431,13 +281488,26 @@
             "by": "server",
             "mac": "a4b0b99914edb8345621199a4e43b7677df06940b41d2d55245451119d1c1fb7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 75d40afa: still holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6307"
+          ],
+          "recorded_at": "2026-11-30T18:47:05.488657915Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bd016adb959f97f59d8220ab8e21733f5257a4842f686ac96ae089492d9b9d4"
+          }
         }
       ],
       "created_at": "2026-11-29T22:38:58.091271009Z",
-      "updated_at": "2026-11-29T22:39:59.854469307Z",
+      "updated_at": "2026-11-30T18:47:05.488657915Z",
       "seal": {
         "by": "server",
-        "mac": "b12475d6357a997d7f34fe0da4cfb3a1d4184f1a6dbb97c112d70abe0192035f"
+        "mac": "f3f4dc86e57e0262ba5a081ca3c496e02f54b69fec3aa5d11956c5c2cf38af98"
       }
     },
     {
@@ -281482,6 +281552,28 @@
             "by": "server",
             "mac": "3f0ea2e482a6a0a6b96b9acbecbedd44621d7e1880fdd4acbca2bcfc0f7e49bc"
           }
+        },
+        {
+          "id": "EVD-6308",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:455-480 at 75d40afa",
+          "summary": "Recheck after #1281: assert_owns_all_slots now gets `seen` from slot_state_lines (same lines as before: trimmed, cluster_slots_ / cluster_state: prefixes) and its assert! message still quotes `{seen:?}`; behavior unchanged by the refactor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 455,
+                "end": 480
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:41.935127740Z",
+          "seal": {
+            "by": "server",
+            "mac": "609f0d4781da9e0a6e822b64e7b052496f595b1a71d71d7f06d8caf758334143"
+          }
         }
       ],
       "verdicts": [
@@ -281497,13 +281589,26 @@
             "by": "server",
             "mac": "f46eb101953979a71f78a0074eacdd271801650597d2da2aeb0f4845d640f5fe"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 75d40afa: message unchanged in content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6308"
+          ],
+          "recorded_at": "2026-11-30T18:47:05.750055256Z",
+          "seal": {
+            "by": "server",
+            "mac": "b41798664c14f12df85b62bc0cee502112d7f954ca5a856d45cc79561d549476"
+          }
         }
       ],
       "created_at": "2026-11-29T22:38:58.091271009Z",
-      "updated_at": "2026-11-29T22:40:00.027003880Z",
+      "updated_at": "2026-11-30T18:47:05.750055256Z",
       "seal": {
         "by": "server",
-        "mac": "cada917879adfe9cba102de67d3c8afc4ecada8c2e86cf593aa71948c717a21b"
+        "mac": "e4fbeecd1dd2df221ad50a5f84d0921ecbc2252591631f816ce608d478d173e7"
       }
     },
     {
@@ -281548,6 +281653,28 @@
             "by": "server",
             "mac": "02dcab50ede8f7f666c6c7913d2dca5d6dbea416d6c5db941b72b9f123b89d2f"
           }
+        },
+        {
+          "id": "EVD-6309",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:336-345,374,449 at 75d40afa",
+          "summary": "Recheck after #1281: wait is still one timeout(30 s) around the existing wait_for_cluster loop; the only sleeps (374, 449) are the pre-existing 100 ms retry sleeps; no new sleep, loop or timeout was added.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 336,
+                "end": 345
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:42.304855774Z",
+          "seal": {
+            "by": "server",
+            "mac": "cdd8dbe02d450e737f8038f1a59454de1c9a1bdc07dbed8816ea48fcec354de1"
+          }
         }
       ],
       "verdicts": [
@@ -281563,13 +281690,26 @@
             "by": "server",
             "mac": "e490c0514c2b347a530498a274595d7feeebc6a6279812245c151a5f7e8ba385"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 75d40afa: bound and sleeps unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6309"
+          ],
+          "recorded_at": "2026-11-30T18:47:05.976087700Z",
+          "seal": {
+            "by": "server",
+            "mac": "9dd10890363702e2974623070591fef249d6d65172fd8d668c17f7fb10977b56"
+          }
         }
       ],
       "created_at": "2026-11-29T22:38:58.091271009Z",
-      "updated_at": "2026-11-29T22:40:00.196408926Z",
+      "updated_at": "2026-11-30T18:47:05.976087700Z",
       "seal": {
         "by": "server",
-        "mac": "e9afeddb10ba7dd9d739a24362a1e30e28aecc5bece5cb5786f7a9441ee06d9a"
+        "mac": "5eb37ef558e698047b8b92af551cac8025c138979b85fd58773c19566ed644a9"
       }
     },
     {
@@ -281742,6 +281882,28 @@
             "by": "server",
             "mac": "896fff087b065b600f4da3ee8a6c22d033e4e9926c7bde0810c68735276e3ce4"
           }
+        },
+        {
+          "id": "EVD-6310",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:340,435-451 at 75d40afa",
+          "summary": "Recheck after #1281: wait_for_cluster (now with a `seen` parameter) still returns the String whose text contains cluster_state:ok; start_again passes it to assert_owns_all_slots on success. The sentence still holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 435,
+                "end": 451
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:42.652672876Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e4fb77a899c328020f78791eea05cd167b4a9b5e361261c14a1d77988bfca91"
+          }
         }
       ],
       "verdicts": [
@@ -281757,13 +281919,26 @@
             "by": "server",
             "mac": "8ebfdb302e6afc4390f49e2a0342b9226260839936e458a451e777f409a9efa0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 75d40afa: still holds despite the added parameter.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6310"
+          ],
+          "recorded_at": "2026-11-30T18:47:06.213752772Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1e73e30309ce7bc6ea99922dbac0bf96c7365e4585194bb8aaedb30c0ba17c9"
+          }
         }
       ],
       "created_at": "2026-11-29T22:38:58.091271009Z",
-      "updated_at": "2026-11-29T22:40:00.704634624Z",
+      "updated_at": "2026-11-30T18:47:06.213752772Z",
       "seal": {
         "by": "server",
-        "mac": "15d8022d837daa1572045c28179288a8a1211ba2d9e99434531fa9f46221cb25"
+        "mac": "0d4c0f08d658d805c473a766b27e1394ce7c3c92381935633668f0559a6b62b3"
       }
     },
     {
@@ -320644,6 +320819,736 @@
       "seal": {
         "by": "server",
         "mac": "3c14bbdb661e31d890c1cc9dd50b01fcaad2f172d4c6250c29de879da8366d7f"
+      }
+    },
+    {
+      "id": "CLM-3772",
+      "statement": "Issue #1281 is delivered: a timed-out cluster restart wait in TestRedis::start_again reports the last CLUSTER INFO instead of only \"Elapsed\".",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1281",
+      "derived_from": [],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6312",
+          "kind": "analysis",
+          "locator": "children of CLM-3772",
+          "summary": "The children cover each requirement of the issue (keep the text, keep the 30 s bound, the exact panic message, one shared filter, the never-read case, a Docker-free pure-function test) and the PR-body statements. All are supported. Residual gaps, not refutations: the start_again timeout path itself is not run (needs Docker), and the test does not assert the literal \"; last CLUSTER INFO: \" separator.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:47:13.387505259Z",
+          "seal": {
+            "by": "server",
+            "mac": "96d160e9631bd52d648fffa0e760fc946ef124048a07603fdcd0a74e9851d601"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All nine children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6312"
+          ],
+          "recorded_at": "2026-11-30T18:47:17.066307246Z",
+          "seal": {
+            "by": "server",
+            "mac": "e47e119f2f7eb99073ef58fc3e8a6d8136827f7ae4929225b875013ca97055e0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:45:50.928092560Z",
+      "updated_at": "2026-11-30T18:47:17.066307246Z",
+      "seal": {
+        "by": "server",
+        "mac": "21708a69de2a775e0f685b3379adca3e503eed3998ba19c24b64ed47961ad9f7"
+      }
+    },
+    {
+      "id": "CLM-3773",
+      "statement": "start_again keeps the last CLUSTER INFO text the restart wait read: wait_for_cluster stores each text that does not say cluster_state:ok in a LastSeen owned by start_again, and start_again reads it after the timeout drops the wait.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1281: \"keep the last CLUSTER INFO text\"",
+      "derived_from": [
+        "CLM-3772"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6294",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:331-347,435-451",
+          "summary": "start_again declares `let mut seen = LastSeen::default()` before the timeout, passes &mut seen into connect_when_ready and wait_for_cluster; wait_for_cluster does `seen.cluster_info = Some(info)` for each text lacking cluster_state:ok; on Err the else-branch panics with timeout_message(&seen). The async block's mutable borrow ends when the timeout drops it, and the file compiles and its tests run, so the borrow is valid. Text that says ok is returned, not stored (not needed for a timeout).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 331,
+                "end": 347
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:24.062029658Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd27a349e55641a986e88c84c86613426dbe45cb3e8c57abcc3192d15d442376"
+          }
+        },
+        {
+          "id": "EVD-6295",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:435-451",
+          "summary": "wait_for_cluster records the text just before its 100 ms sleep, so the stored text is the last one read before any timeout.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 435,
+                "end": 451
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:24.323877692Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee411bf292747be17eaefb4ddb826c32427385cdddfb6154fc09a542705a2768"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code path read end to end: LastSeen owned by start_again, filled in the wait loop, read after timeout.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6294",
+            "EVD-6295"
+          ],
+          "recorded_at": "2026-11-30T18:47:03.302763170Z",
+          "seal": {
+            "by": "server",
+            "mac": "76523111cf5aefd910254e877a8a53a9884cc240d2c81dc3e605e4c3aea12c29"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:45:50.928092560Z",
+      "updated_at": "2026-11-30T18:47:03.302763170Z",
+      "seal": {
+        "by": "server",
+        "mac": "cf2ac65f655424bffa1e7e16f94cf89cea723a56f9f0f061e0c4aa4f9e18f4f2"
+      }
+    },
+    {
+      "id": "CLM-3774",
+      "statement": "The 30 s bound on the cluster restart wait is kept: start_again still wraps connect_when_ready, announce and wait_for_cluster in tokio::time::timeout(Duration::from_secs(30)), and the diff adds no other wait or sleep.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1281: \"keep the 30 s bound\"",
+      "derived_from": [
+        "CLM-3772"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6296",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:337-343; git diff origin/main..HEAD",
+          "summary": "tokio::time::timeout(Duration::from_secs(30), async { connect_when_ready; announce; wait_for_cluster }) is unchanged in structure. The only sleeps in the file are at 374 and 449, both 100 ms and both pre-existing lines (the diff context shows them as unchanged); the diff adds no loop, sleep or timeout.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 336,
+                "end": 345
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:24.632034598Z",
+          "seal": {
+            "by": "server",
+            "mac": "98f20ea010e4c6dae2aea685cbf8547432e16ff0c5a3e95ea4481b98d2243ace"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "30 s timeout wrapper intact; no new sleep or wait in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6296"
+          ],
+          "recorded_at": "2026-11-30T18:47:03.541935878Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9750748c8834524cf4ff56720f972f452596677f789bcf58741f632db619b84"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:45:50.928092560Z",
+      "updated_at": "2026-11-30T18:47:03.541935878Z",
+      "seal": {
+        "by": "server",
+        "mac": "3695319867c5e5c95594d75b61c0b8ccb6dfb75d15157ed42d02f4f5ce977248"
+      }
+    },
+    {
+      "id": "CLM-3775",
+      "statement": "On timeout start_again panics with a message beginning \"the restarted cluster did not reach cluster_state:ok within 30 s; last CLUSTER INFO: \" followed by the cluster_state and cluster_slots_* lines of the last text read.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1281: panic with \"the restarted cluster did not reach cluster_state:ok within 30 s; last CLUSTER INFO: ...\" showing the cluster_state and cluster_slots_assigned lines",
+      "derived_from": [
+        "CLM-3772"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6297",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:393-408",
+          "summary": "timeout_message builds head \"the restarted cluster did not reach cluster_state:ok within 30 s\" and, when info is present, format!(\"{head}; last CLUSTER INFO: {:?}\", slot_state_lines(info)), giving a bracketed list of the cluster_state and cluster_slots_* lines. start_again panics with exactly this string (line 344).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 393,
+                "end": 408
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:24.911336684Z",
+          "seal": {
+            "by": "server",
+            "mac": "653f568629a71f2a4294fc59cf676e6b33fb0ec57124d7cf8c250016f3ead781"
+          }
+        },
+        {
+          "id": "EVD-6298",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test redis_acl_startup the_timeout_message (2 passed, 0 failed)",
+          "summary": "the_timeout_message_quotes_the_state_and_slot_lines_only asserts the message contains \"did not reach cluster_state:ok within 30 s\", \"cluster_state:fail\" and \"cluster_slots_assigned:0\" and not \"cluster_known_nodes\". It does not assert the literal \"; last CLUSTER INFO: \" separator (minor gap; the format string is fixed in code). The start_again panic path itself needs Docker and is not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 519,
+                "end": 536
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:25.183271499Z",
+          "seal": {
+            "by": "server",
+            "mac": "d53a1578cfe0e9ef306489de5665210da5b2109e38626586ca4dd70027b4cbc2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The format string matches the issue text and the unit test checks the head and the filtered lines; the Docker-dependent panic itself is not run, but it is a direct panic!(\"{}\", timeout_message(&seen)).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6297",
+            "EVD-6298"
+          ],
+          "recorded_at": "2026-11-30T18:47:03.809156764Z",
+          "seal": {
+            "by": "server",
+            "mac": "c32b6dce94e0cbfd378e4bfade47af2c400f9673dc5a030d763adc7ad0231cd9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:45:50.928092560Z",
+      "updated_at": "2026-11-30T18:47:03.809156764Z",
+      "seal": {
+        "by": "server",
+        "mac": "76f436dea5ae3b9aafb54bac8e60ee37414cae94fb908bfd2f8c728b784eb5ab"
+      }
+    },
+    {
+      "id": "CLM-3776",
+      "statement": "The line filter that selects the cluster_state and cluster_slots_* lines is one function, slot_state_lines, used by both timeout_message and assert_owns_all_slots; no second copy of the filter remains.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1281: \"using the SAME line filter assert_owns_all_slots uses (factored out)\"",
+      "derived_from": [
+        "CLM-3772"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6299",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:397,455-461,470",
+          "summary": "slot_state_lines (455) holds the trim plus starts_with cluster_slots_ / cluster_state: filter; timeout_message (397) and assert_owns_all_slots (470) both call it. The old inline filter in assert_owns_all_slots was deleted in the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 455,
+                "end": 471
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:25.473426650Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ce74c1dee339cc48c4029d9f3781afb9da0e0079a00bfcacc4c334c2029ab25"
+          }
+        },
+        {
+          "id": "EVD-6300",
+          "kind": "analysis",
+          "locator": "git grep -nE 'starts_with\\(\"cluster_slots_\"\\)' (1 hit)",
+          "summary": "Whole-repo search finds the filter predicate only at tests/support/redis.rs:458, inside slot_state_lines.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "starts_with\\(\"cluster_slots_\"\\)",
+              "scope": [
+                "."
+              ],
+              "hits": 1,
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:25.807571385Z",
+          "seal": {
+            "by": "server",
+            "mac": "f83c96ecf0edb15731f30d9be8a2686b505db8773381106c692972b8d23cb6c5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Single definition, two callers, one repo-wide hit for the predicate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6299",
+            "EVD-6300"
+          ],
+          "recorded_at": "2026-11-30T18:47:04.038045619Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd1db6cce442acce3f989c10923cdcee2bb359ce9ccd09e66ccd4e60f2d8e280"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:45:50.928092560Z",
+      "updated_at": "2026-11-30T18:47:04.038045619Z",
+      "seal": {
+        "by": "server",
+        "mac": "714cbad1686dd7ab0073d64ab6f22ab7de1725a11ef25076ff0f0d81750c1433"
+      }
+    },
+    {
+      "id": "CLM-3777",
+      "statement": "When no CLUSTER INFO was ever read, the timeout message says so and names the last connection error recorded by connect_when_ready (or that no connection was tried).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1281: \"if nothing was ever read say so with the last error\"",
+      "derived_from": [
+        "CLM-3772"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6301",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test redis_acl_startup the_timeout_message (2 passed)",
+          "summary": "the_timeout_message_names_the_last_connection_error_when_nothing_was_read asserts \"no CLUSTER INFO was ever read\" and \"last connection error: refused\" for a LastSeen with only a connect error, and \"no connection was tried\" for LastSeen::default(). connect_when_ready stores error.to_string() at line 373 on each failed connect.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 538,
+                "end": 556
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:26.075716575Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3e2dda22dd50eae77e280914d7c2ed33ae694198b0e69a414680121780d6403"
+          }
+        },
+        {
+          "id": "EVD-6302",
+          "kind": "analysis",
+          "locator": "tests/support/redis.rs:367-380",
+          "summary": "Edge case, not a refutation: connect_error is never cleared after a successful connect, so if the connection works but announce stalls until the timeout, the message reports \"no CLUSTER INFO was ever read; last connection error: <earlier refusal>\". The wording is still true; the error may be stale.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 367,
+                "end": 380
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:26.435229565Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8960e521b5d3fe4c62345822566ea0dae0845a2e4b721e1d3a417f9a8445577"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts both never-read variants; the stale-error edge case is neutral evidence, not a refutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6301"
+          ],
+          "recorded_at": "2026-11-30T18:47:04.287157639Z",
+          "seal": {
+            "by": "server",
+            "mac": "9088433b5adbf26dfe92e2b516b7c43220803eedf6441c6b295bd1621de195d5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:45:50.928092560Z",
+      "updated_at": "2026-11-30T18:47:04.287157639Z",
+      "seal": {
+        "by": "server",
+        "mac": "18ac17cbb325ce8e0ff236614ed693bb7722963d75fbb15da06bf93b19f41a25"
+      }
+    },
+    {
+      "id": "CLM-3778",
+      "statement": "The message formatting is the pure function timeout_message(&LastSeen) -> String, unit-tested without Docker for a fail-state sample and for the never-read case.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1281: \"the message formatting is a pure function unit-tested Docker-free (fail-state sample, never-read case)\"",
+      "derived_from": [
+        "CLM-3772"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6303",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test redis_acl_startup the_timeout_message (2 passed, 0 failed)",
+          "summary": "timeout_message(&LastSeen) -> String (393) is a plain fn with no I/O, async or Docker; both tests call it directly on constructed LastSeen values (fail-state sample FAIL_INFO; never-read with and without an error) and pass without a container. The module is compiled into the redis_acl_startup binary, which ran them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 393,
+                "end": 408
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:26.788991202Z",
+          "seal": {
+            "by": "server",
+            "mac": "a490b816bdf0047905b1d589155cbf9cd5a791b2fb9bebc457f881974f0f9af2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Pure fn tested without Docker; tests ran and passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6303"
+          ],
+          "recorded_at": "2026-11-30T18:47:04.534329591Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf154a9ca70f2a340fdc971b70f39d930aefa8c8818f7479d613a1c36d9663aa"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:45:50.928092560Z",
+      "updated_at": "2026-11-30T18:47:04.534329591Z",
+      "seal": {
+        "by": "server",
+        "mac": "41f9bd98e67d32f76693e864971d2a22bc686133eeaa3ccf15a946cae4e6c71c"
+      }
+    },
+    {
+      "id": "CLM-3779",
+      "statement": "PR body: \"`LastSeen` (last INFO text, last connect error) is owned by `start_again`, filled by `connect_when_ready` and `wait_for_cluster`, and read after the unchanged 30 s timeout drops the wait.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1281-body.md, Changes",
+      "derived_from": [
+        "CLM-3772"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6304",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:336-344,367-376,380-388,448",
+          "summary": "LastSeen has cluster_info and connect_error fields (380-388); start_again owns it (336); connect_when_ready writes connect_error (373); wait_for_cluster writes cluster_info (448); it is read after the 30 s timeout in the else branch (344). Matches the sentence. (form_cluster also passes a throwaway LastSeen, not mentioned, harmless.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 336,
+                "end": 344
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:27.144998879Z",
+          "seal": {
+            "by": "server",
+            "mac": "e82b6a191736892dd3a3f8f3407263e5ec30f50498f36a31300e49bfe8849528"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each element of the sentence is located in the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6304"
+          ],
+          "recorded_at": "2026-11-30T18:47:04.787186967Z",
+          "seal": {
+            "by": "server",
+            "mac": "b40b9cd12541c671a5b1b3219c805b8464dd9363e4cef16ec29051da26e6086c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:45:50.928092560Z",
+      "updated_at": "2026-11-30T18:47:04.787186967Z",
+      "seal": {
+        "by": "server",
+        "mac": "dbac71b9ce6005db55562fa35a1f3ea994fc05b67c1151bdaeca14e57f2f4895"
+      }
+    },
+    {
+      "id": "CLM-3780",
+      "statement": "PR body: \"Two Docker-free unit tests (fail-state sample; never-read with and without a connection error).\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "target/pr-1281-body.md, Changes",
+      "derived_from": [
+        "CLM-3772"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6305",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test redis_acl_startup the_timeout_message (2 passed, 0 failed); gate.sh fmt (exit 0)",
+          "summary": "Exactly two new #[test] fns (519-556), no Docker (LastSeen built by hand), covering the fail-state sample, never-read with an error, and never-read without any (inside the second test). cargo fmt --check passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 519,
+                "end": 556
+              },
+              "commit": "75d40afa88014ced00feaf9e11f5cecf4296b81f"
+            }
+          },
+          "recorded_at": "2026-11-30T18:46:27.448478505Z",
+          "seal": {
+            "by": "server",
+            "mac": "8476f4a6374be3314cb33eb60b8bc6ce55abc5afe7fe06f0b8060457fbff8e4c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two test fns, Docker-free, passing, covering the three listed cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6305"
+          ],
+          "recorded_at": "2026-11-30T18:47:05.013463691Z",
+          "seal": {
+            "by": "server",
+            "mac": "299b7981c24305a4671c304a33e4eef65739031f4a59002db7e41208339493d3"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:45:50.928092560Z",
+      "updated_at": "2026-11-30T18:47:05.013463691Z",
+      "seal": {
+        "by": "server",
+        "mac": "bea2b526dd5d5f551fccc72b23bdc7a4b45634b8c39062d1bad9abf1377cce7b"
+      }
+    },
+    {
+      "id": "CLM-3781",
+      "statement": "PR body: \"Test support only; no `src/` change.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1281-body.md, Changes",
+      "derived_from": [
+        "CLM-3772"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs",
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6306",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main..HEAD",
+          "summary": "Output: changelog/20261130T183618Z-issue-1281-cluster-wait-report.md and tests/support/redis.rs only; nothing under src/. (claims.json is not yet in the range; it will be committed later.)",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:46:27.742194801Z",
+          "seal": {
+            "by": "server",
+            "mac": "93a3c4f576c6e48484b3e8e7b35902dcda17a1591c87401f38f5a811ae100af0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changed files are only the test support file and a changelog entry.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6306"
+          ],
+          "recorded_at": "2026-11-30T18:47:05.245222729Z",
+          "seal": {
+            "by": "server",
+            "mac": "beabdc617d22df84bc2a9cfaf22ce4bf1dce34b6465e5537be7a10d326627e8e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:45:50.928092560Z",
+      "updated_at": "2026-11-30T18:47:05.245222729Z",
+      "seal": {
+        "by": "server",
+        "mac": "576ddc278e9f498f0ae7f5a3a6c145868b1d5c202a1522c849740516cd188025"
       }
     }
   ]

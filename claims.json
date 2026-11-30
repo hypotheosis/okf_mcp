@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "df49f69738fdd2186a3a6ffca7d168cfc4359184b7c222f913e5a24bca034527"
   },
-  "next_evidence_seq": 5869,
+  "next_evidence_seq": 5871,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "d9cef0b1bae3033ccd1ae4215ccea45d118ccd6d8d5e8fe3380f6cdbe9d12caa"
+    "mac": "790ba7adbef33d8376363300a1732cec893cdac7c760b8ec17274ee3afbddd2d"
   },
   "claims": [
     {
@@ -297630,13 +297630,40 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-5870",
+          "kind": "analysis",
+          "locator": "children of CLM-3476",
+          "summary": "The children cover the gate (3477-3479, 3488), the auto-run trigger and its sharing, release-message stability, fail-closed and non-recursion (3480-3484 and 3484), tests (3485), docs (3486) and changelog (3487); all are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T05:28:05.447826413Z",
+          "seal": {
+            "by": "server",
+            "mac": "3332a388a95cd44c66a855107b15bc991e3e51191a12744b860d7973285b6eaa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children (3477-3488) are supported and together cover the issue's requirements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5870"
+          ],
+          "recorded_at": "2026-11-30T05:28:08.011395977Z",
+          "seal": {
+            "by": "server",
+            "mac": "a118887805e825248d82bd2ffc7cd6f85fd99dcca8ae215dbc47a182a66b2d9f"
+          }
+        }
+      ],
       "created_at": "2026-11-30T05:19:10.950800187Z",
-      "updated_at": "2026-11-30T05:19:10.950800187Z",
+      "updated_at": "2026-11-30T05:28:08.011395977Z",
       "seal": {
         "by": "server",
-        "mac": "97920b12a9a2ccbe80c812c7ee6d838632d489010bf3e9a1ad004f61a16e1be4"
+        "mac": "2582a77ec2f08b3650f8e2814e66838903c50c0f867c99c0c89f27cd5d6e63ef"
       }
     },
     {
@@ -298437,6 +298464,28 @@
             "by": "server",
             "mac": "80325dd547a63d16507eb6a056736b881cd2e5d7a24766a968c8c94c4b83ed30"
           }
+        },
+        {
+          "id": "EVD-5869",
+          "kind": "log",
+          "locator": "target/i1221-logs/agentic.log (last lines); target/i1221-logs/test.log:2,210",
+          "summary": "I read the logs: agentic.log ends '205 passed, 0 failed (jobs: 4)' then 'gate.sh: agentic ran 75 s (exit 0)'; 300 s / 75 s = 4. test.log shows 'running the agentic suite before test' and 'the agentic suite passed'. The 63 s figure comes from the issue and is not reproduced. The gate.sh comment now says '63 s at 4 jobs (75 s measured through this gate); 5m is about 4 times that'. Absence of docker/cargo build starts was shown earlier.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 84,
+                "end": 87
+              },
+              "commit": "7ddc3e04b6c96c7b9daeca2351d858b0fdd7139a"
+            }
+          },
+          "recorded_at": "2026-11-30T05:28:01.131704717Z",
+          "seal": {
+            "by": "server",
+            "mac": "45fea22680ccf66f36a0224736aedd40e19a466f1a720934d6a30e44b7fa3be9"
+          }
         }
       ],
       "verdicts": [
@@ -298452,13 +298501,27 @@
             "by": "server",
             "mac": "33932202a1b0cf26a0be882c0f12fd1a7d7a2edc35b5bb4e584d837bc0352e21"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Under the new wording (measured 75 s through the gate, 5m about 4 times that) the logs show 75 s and 205 passed; no container or build starts. The 63 s original figure is attributed to the issue.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5869",
+            "EVD-5868"
+          ],
+          "recorded_at": "2026-11-30T05:28:05.265895191Z",
+          "seal": {
+            "by": "server",
+            "mac": "724984fb7ff7b7a16ff435cca753b0b65869c07cf047d6a203756fef71802994"
+          }
         }
       ],
       "created_at": "2026-11-30T05:19:10.950800187Z",
-      "updated_at": "2026-11-30T05:20:06.745970215Z",
+      "updated_at": "2026-11-30T05:28:05.265895191Z",
       "seal": {
         "by": "server",
-        "mac": "4a9c6a905174b68c3bf92af74b291f3d8d2ae4a25768fc5951b20fc1fce0fe4c"
+        "mac": "a70428a3985e345d9c49b50d5bd64ea04928c72edc2c702c3f10f71e2299ef21"
       }
     }
   ]

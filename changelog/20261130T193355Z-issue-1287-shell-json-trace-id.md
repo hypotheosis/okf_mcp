@@ -27,8 +27,17 @@ reverted and the file touched. No production code changed.
 
 The two telemetry tests pin the header on `/api/v1/.../health`, `/healthz`,
 `/ui/brand.json`, `/ui/manifest.json`, `POST /mcp`, `POST /oauth/token` and
-`GET /oauth/authorize`. Not pinned by either, found by listing the
-`.route(` calls: the `/.well-known/oauth-protected-resource` and
-`/.well-known/oauth-authorization-server` documents, `POST /oauth/revoke`,
-the client registration route in `src/oauth/clients.rs`, and the rest of
-`/api/v1`. They are left for follow-up issues.
+`GET /oauth/authorize`. This list is not exhaustive. Routed non-static JSON
+routes that neither test pins, found by listing the `.route(` calls:
+
+- the `/.well-known/oauth-protected-resource` (and its `/mcp` variant) and
+  `/.well-known/oauth-authorization-server` documents;
+- `POST /oauth/revoke` and the client registration route
+  (`src/oauth/clients.rs`);
+- the passkey POST routes under `/auth/passkey/` and `/me/passkeys/`
+  (`src/http/passkeys.rs`);
+- `/catalogs/{name}/export` and `/import` (`src/http/archives.rs`);
+- `/me/identities/{provider}/link` (`src/http/oidc.rs`);
+- the rest of `/api/v1`, pinned only through its health route.
+
+They are left for follow-up issues.

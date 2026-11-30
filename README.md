@@ -378,7 +378,7 @@ only).
 
 | Route | Key | Does |
 |---|---|---|
-| `GET /healthz` | none | `{"database": "ok", "cached_catalogs": N, "clock": ..., "redis": ...}`: 200, or 503 when the database does not answer within 2 s; `cached_catalogs` is how many catalogs this replica has cached (not how many exist); `clock` is the last clock check (`docs/operations.md`, "Health and time"); `redis` is `"ok"`, `"unavailable"` or `null` without `[redis]`, and never changes the status |
+| `GET /healthz` | none | `{"database": "ok", "cached_catalogs": N, "clock": ..., "redis": ..., "rate_limits": ...}`: 200, or 503 when the database does not answer within 2 s; `cached_catalogs` is how many catalogs this replica has cached (not how many exist); `clock` is the last clock check (`docs/operations.md`, "Health and time"); `redis` is `"ok"`, `"unavailable"` or `null` without `[redis]`, and never changes the status; `rate_limits` is `"shared"`, `"degraded"` (the last shared rate-limit call failed, so each replica counts its own buckets) or `null` without `[redis]`, and never changes the status |
 | `POST/GET/DELETE /mcp` | any | MCP streamable HTTP |
 | `GET /catalogs/{name}/export` | `read` on the catalog | The catalog as `application/gzip`, `Content-Disposition: attachment; filename="<stem>-<name>.tar.gz"` (the stem is the sanitised label, see `docs/operations.md`, "Display names and labels"; `<name>.tar.gz` when it is empty) |
 | `POST /catalogs/{name}/import[?replace=true&only_machinery=true&expect_generation=N]` | `write` on the catalog | Imports the uploaded `.tar.gz` and answers with the import report |

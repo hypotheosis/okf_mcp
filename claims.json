@@ -324869,12 +324869,26 @@
           }
         }
       ],
-      "verdicts": [],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff besides the ledger is two markdown files, lessons.md and the changelog entry. The one child without a verdict basis, CLM-3827 (gate results), is a validation statement, not part of this claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6388"
+          ],
+          "recorded_at": "2026-11-30T22:50:34.197373793Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4ba9ef51459e4020a6a9095523f3340ce79f89f6b090048a146ff5f9da8bd27"
+          }
+        }
+      ],
       "created_at": "2026-11-30T22:47:57.165235703Z",
-      "updated_at": "2026-11-30T22:48:15.913092350Z",
+      "updated_at": "2026-11-30T22:50:34.197373793Z",
       "seal": {
         "by": "server",
-        "mac": "497c7969bf4e081052d01da52815f933e6c62d907f1f368defb376f35136fd83"
+        "mac": "a36595e54b6402ee2d09cd04ec12c40feaaed44c93df3520486c377c3e939808"
       }
     },
     {
@@ -324941,12 +324955,27 @@
           }
         }
       ],
-      "verdicts": [],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "lessons.md:66 states the rule; its children CLM-3820, CLM-3821 and CLM-3822 are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6380",
+            "EVD-6389"
+          ],
+          "recorded_at": "2026-11-30T22:50:33.990070858Z",
+          "seal": {
+            "by": "server",
+            "mac": "21022dcff5c3a49780a13b7759a9e6fefda1934acde38263cbf2b050638eda72"
+          }
+        }
+      ],
       "created_at": "2026-11-30T22:47:57.165235703Z",
-      "updated_at": "2026-11-30T22:48:34.382109125Z",
+      "updated_at": "2026-11-30T22:50:33.990070858Z",
       "seal": {
         "by": "server",
-        "mac": "d973f0294872e86ba543008ffd0b34eb4bfb8a3926f95b6aaf571a49cc444016"
+        "mac": "587f164585a6abf889ff277e3030d5554f0697ac232a65e790f5cd8a9ff490e6"
       }
     },
     {

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3762,
+  "next_claim_seq": 3772,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "5dfe20cd9903d4a9378ca50a4b086cb02e320d363d7715ee6ec9067f524985ae"
+    "mac": "d8b3f5056dba581f7fe595c11c6aad37d40426bc0027adfa0597eb2517c0881a"
   },
-  "next_evidence_seq": 6273,
+  "next_evidence_seq": 6294,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "be39cc659b6c74eb889698e32bcdd03d93770e1ea72c1494647d0cb74f6d9e19"
+    "mac": "f7cc922e60d9b00cc93c086d87bd87ea9f27cb48f11d9ed62a571f9899f8ec62"
   },
   "claims": [
     {
@@ -279855,7 +279855,9 @@
         "replaces:CLM-0197"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3769: the README row now also lists rate_limits (issue #1278), so a claim naming only four keys no longer describes the row.",
+        "retired_at": "2026-11-30T18:28:49.809781170Z"
       },
       "evidence": [
         {
@@ -279887,10 +279889,10 @@
         }
       ],
       "created_at": "2026-11-29T21:34:07.382247469Z",
-      "updated_at": "2026-11-29T21:35:12.161041398Z",
+      "updated_at": "2026-11-30T18:28:49.809781170Z",
       "seal": {
         "by": "server",
-        "mac": "cacab7ed313217eaf545488d6eb2993c0713df90746f601671fee4e85eb447d1"
+        "mac": "f17a39afae240266500979d5c8f042895f2bcccab3d7201598831a52ebd4b0ce"
       }
     },
     {
@@ -319708,6 +319710,940 @@
       "seal": {
         "by": "server",
         "mac": "2832049dda924e78599e0f3fc8be6000dafd19525913198252814a918fd833f3"
+      }
+    },
+    {
+      "id": "CLM-3762",
+      "statement": "Issue #1278 is resolved: README.md's Routes row for GET /healthz lists rate_limits in its body example and has a clause after the redis clause saying rate_limits is \"shared\", \"degraded\" or null without [redis] and never changes the status, matching the handler and docs/operations.md section 7.",
+      "kind": "documentation",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1278",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 381,
+          "end": 381
+        },
+        "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "README.md",
+        "src/http/mod.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1278"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6293",
+          "kind": "analysis",
+          "locator": "children of CLM-3762",
+          "summary": "Children cover the example key, the values, degraded meaning, null without redis, never-changes-status, clause placement and docs agreement, plus the whole-row check (key set, 200/503/2 s, redis); all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:29:55.256505289Z",
+          "seal": {
+            "by": "server",
+            "mac": "243c8b8e6af78c116e8a755d02fc538d17f22168f27ec60b1b46583a5c9a9cbc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All nine children (CLM-3763 to CLM-3771) are supported; together they cover the issue's two requirements and the whole-row re-check.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6293"
+          ],
+          "recorded_at": "2026-11-30T18:30:22.957904912Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6c419d603c711293abdb467cb50dc7895de49bf5be7569dc91789cc685b10d9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:28:45.800502931Z",
+      "updated_at": "2026-11-30T18:30:22.957904912Z",
+      "seal": {
+        "by": "server",
+        "mac": "c93d3539536172d79d4908b7c4bec38c2dc05ea47c7c0cef19d4a83169a808a1"
+      }
+    },
+    {
+      "id": "CLM-3763",
+      "statement": "README.md's /healthz Routes row body example lists rate_limits as a key, after redis.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"body example gains \\\"rate_limits\\\": ...\"",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 381,
+          "end": 381
+        },
+        "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+      },
+      "derived_from": [
+        "CLM-3762"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1278"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6273",
+          "kind": "inspection",
+          "locator": "README.md:381",
+          "summary": "Body example reads {\"database\": \"ok\", \"cached_catalogs\": N, \"clock\": ..., \"redis\": ..., \"rate_limits\": ...}: rate_limits is the fifth key, after redis.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 381,
+                "end": 381
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:18.450778965Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8ed754e851bb1dbe30927a083053ca93cf8b7e3fac7add22b556b3b27880049"
+          }
+        },
+        {
+          "id": "EVD-6274",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:205-227",
+          "summary": "Health struct declares database, cached_catalogs, clock, redis, rate_limits in that order; serialized as the body.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 205,
+                "end": 227
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:18.708378095Z",
+          "seal": {
+            "by": "server",
+            "mac": "6577c6bd1775288bf79337e97cedc0d3a04dae1a99f4e9cdf1d77c13c2481d72"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "README.md:381 example lists rate_limits after redis; it is the Health struct's fifth field.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6273",
+            "EVD-6274"
+          ],
+          "recorded_at": "2026-11-30T18:29:49.028784171Z",
+          "seal": {
+            "by": "server",
+            "mac": "2baeafc9d32669605ab1328cd8c584837dfbb3136eae7a4e9b1368c06c50b36c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:28:45.800502931Z",
+      "updated_at": "2026-11-30T18:29:49.028784171Z",
+      "seal": {
+        "by": "server",
+        "mac": "d75add43f4ffb0a9469ae0b5b508a5fec09bee7bb3bae11c9f44dc82c52dd95f"
+      }
+    },
+    {
+      "id": "CLM-3764",
+      "statement": "README.md's /healthz Routes row says rate_limits is \"shared\" or \"degraded\" (or null), and the handler emits exactly those two strings for rate_limits when [redis] is configured.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1278 requirement: rate_limits is \"shared\", \"degraded\" or null without [redis]",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 381,
+          "end": 381
+        },
+        "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+      },
+      "derived_from": [
+        "CLM-3762"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1278"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6275",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:253-259",
+          "summary": "rate_limits = app.redis().map(|shared| if shared.limits_degraded() { \"degraded\" } else { \"shared\" }): only those two strings, or None (null).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 253,
+                "end": 259
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:18.960258342Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8828383449afd7f7f917110cd648647da114caea56a3d551b107f0eaa65a174"
+          }
+        },
+        {
+          "id": "EVD-6276",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:1827-1840 (healthz_reports_a_degraded_rate_limiter_without_changing_its_status)",
+          "summary": "Test asserts rate_limits == \"shared\" with Redis configured, then == \"degraded\" after set_limits_degraded(true). Not yet run by this audit at the time of recording; see the run evidence if present.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 1818,
+                "end": 1841
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:19.216799817Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e77e8a57f2fa891fafb1835a210c7d293a453032fea3ebbb04ea7a77c17ef21"
+          }
+        },
+        {
+          "id": "EVD-6287",
+          "kind": "test",
+          "locator": "cargo test --lib healthz (head 64382365)",
+          "summary": "7 passed, 0 failed, including healthz_reports_a_degraded_rate_limiter_without_changing_its_status (shared then degraded).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:29:33.432187807Z",
+          "seal": {
+            "by": "server",
+            "mac": "420bac835b7871c762ad7a4a73d3ff9e07c090c3af7d1492a44cfc2144b39f80"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Handler emits only \"shared\"/\"degraded\" (or None); the test passes and asserts both values.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6275",
+            "EVD-6276",
+            "EVD-6287"
+          ],
+          "recorded_at": "2026-11-30T18:29:49.260974556Z",
+          "seal": {
+            "by": "server",
+            "mac": "da5008cfc9c7a1eae2035289cad5ef89e39e1349a8f3408971f019e3fabad223"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:28:45.800502931Z",
+      "updated_at": "2026-11-30T18:29:49.260974556Z",
+      "seal": {
+        "by": "server",
+        "mac": "2527239721571d9a3331018ac2cb25e1f9d087cbfe89a5a26d3f78a41c056d66"
+      }
+    },
+    {
+      "id": "CLM-3765",
+      "statement": "README.md's /healthz row says \"degraded\" means the last shared rate-limit call failed, so each replica counts its own buckets, and the code sets the flag on a failed shared limiter call and clears it on a successful one.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"`rate_limits` is ... \\\"degraded\\\" (the last shared rate-limit call failed, so each replica counts its own buckets)\"",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 381,
+          "end": 381
+        },
+        "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+      },
+      "derived_from": [
+        "CLM-3762"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/shared/limits.rs",
+        "src/shared/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1278"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6277",
+          "kind": "inspection",
+          "locator": "src/shared/limits.rs:175-192",
+          "summary": "take_or: on Ok sets set_limits_degraded(false); on Err counts a fallback and sets set_limits_degraded(true), then the caller falls back to the replica-local bucket (the `local` closure).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/shared/limits.rs",
+              "lines": {
+                "start": 175,
+                "end": 192
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:19.477724731Z",
+          "seal": {
+            "by": "server",
+            "mac": "e57ce16d6d4179364fdb946fc961fd17dc6e4ca63f24a368435edb93a0ba126c"
+          }
+        },
+        {
+          "id": "EVD-6278",
+          "kind": "inspection",
+          "locator": "src/shared/mod.rs:217-250; docs/operations.md:5774-5778",
+          "summary": "limits_degraded documented as \"the shared rate limiter's last Redis call failed, so every limit is being decided by this replica's own bucket\"; docs section 7 says the same (\"each replica is then deciding from its own buckets\").",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/shared/mod.rs",
+              "lines": {
+                "start": 217,
+                "end": 250
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:19.771986132Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ca99c642a10fca9d84b79fd614e8c845599d239acdc66ee6abd45182ea7d6ab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The flag is set true on a failed shared call and false on success; its docs and docs/operations.md describe per-replica buckets. README wording agrees.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6277",
+            "EVD-6278"
+          ],
+          "recorded_at": "2026-11-30T18:29:49.486989556Z",
+          "seal": {
+            "by": "server",
+            "mac": "a49b2183a57908bd5a5e9373d811c1ca3319d5daee768c74ddbfdcd7249cf635"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:28:45.800502931Z",
+      "updated_at": "2026-11-30T18:29:49.486989556Z",
+      "seal": {
+        "by": "server",
+        "mac": "aee0014fde6a2ba4aee9b711ecc3658bc5dedcf1c14174e5fc382ad1f55fb3dd"
+      }
+    },
+    {
+      "id": "CLM-3766",
+      "statement": "README.md's /healthz row says rate_limits is null without [redis], and the handler emits null for it when no Redis is configured.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1278 requirement: \"null without [redis]\"",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 381,
+          "end": 381
+        },
+        "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+      },
+      "derived_from": [
+        "CLM-3762"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1278"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6279",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:253 (app.redis().map)",
+          "summary": "rate_limits is Option mapped from app.redis(); without [redis] redis() is None (src/app.rs:543-545 returns self.redis.as_ref()), so it serializes as null.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 253,
+                "end": 259
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:20.027445653Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2f8607eab9762d64c0ec2b68bec631018af291200eddeba693d54a270576927"
+          }
+        },
+        {
+          "id": "EVD-6280",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:1785-1795 (healthz_gives_up_after_its_own_deadline)",
+          "summary": "Test with no Redis asserts the whole body equals {\"database\":\"unreachable\",\"cached_catalogs\":0,\"clock\":null,\"redis\":null,\"rate_limits\":null}: the key is present and null.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 1780,
+                "end": 1796
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:20.276713389Z",
+          "seal": {
+            "by": "server",
+            "mac": "187e0349015b7a3c6fcfb1d783c13bb36de6f4636051ba1e7709551d004322c1"
+          }
+        },
+        {
+          "id": "EVD-6288",
+          "kind": "test",
+          "locator": "cargo test --lib healthz (head 64382365)",
+          "summary": "7 passed, 0 failed, including healthz_gives_up_after_its_own_deadline, whose exact-body assertion has \"rate_limits\": null with no Redis.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:29:33.671103070Z",
+          "seal": {
+            "by": "server",
+            "mac": "c08d5efd58b3e38b1946f2510460e1d74624e9c570f277aa26af0afcb781e566"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "rate_limits derives from app.redis(), None without [redis]; the exact-body test sees null.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6279",
+            "EVD-6280",
+            "EVD-6288"
+          ],
+          "recorded_at": "2026-11-30T18:29:49.716263730Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f3397aae7c6f6ebc909f9243965bde87ba42f67add9ce95f1c061c50402587b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:28:45.800502931Z",
+      "updated_at": "2026-11-30T18:29:49.716263730Z",
+      "seal": {
+        "by": "server",
+        "mac": "c0f711b2137343a06772e078c3a38b62e14117124c499edfd44630d845759cf0"
+      }
+    },
+    {
+      "id": "CLM-3767",
+      "statement": "README.md's /healthz row says rate_limits never changes the status, and the handler derives the status from the database probe alone.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1278 requirement: \"never changes the status\"",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 381,
+          "end": 381
+        },
+        "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+      },
+      "derived_from": [
+        "CLM-3762"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1278"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6281",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:239-266",
+          "summary": "status = OK if `reachable` (the SELECT 1 probe) else SERVICE_UNAVAILABLE; rate_limits is read only into the body and never into the status. Doc comment on the field says \"It never changes the status.\"",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 239,
+                "end": 266
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:20.525248392Z",
+          "seal": {
+            "by": "server",
+            "mac": "cdfc275b8b126421c02a9b3cbd3799a904602dedc501b9d30e8e1c06dae304ca"
+          }
+        },
+        {
+          "id": "EVD-6282",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:1834-1840",
+          "summary": "Test sets limits degraded and asserts the response status is StatusCode::OK while rate_limits == \"degraded\". Run result recorded separately if available.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 1834,
+                "end": 1840
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:20.776179644Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdf80dec5b8847548287c917b10256d6c3c5b52f8249d433dfb01e99dc1f75ae"
+          }
+        },
+        {
+          "id": "EVD-6289",
+          "kind": "test",
+          "locator": "cargo test --lib healthz (head 64382365)",
+          "summary": "7 passed, 0 failed, including the degraded test that asserts HTTP 200 while rate_limits is \"degraded\".",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:29:33.918264827Z",
+          "seal": {
+            "by": "server",
+            "mac": "48b02e3c79152463235d6a0ebcb4ad15043b153b39a3a87abe5c8048130807b5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Status comes from the DB probe only; the passing test asserts 200 with rate_limits degraded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6281",
+            "EVD-6282",
+            "EVD-6289"
+          ],
+          "recorded_at": "2026-11-30T18:29:49.946323677Z",
+          "seal": {
+            "by": "server",
+            "mac": "a78bd9cc9cd6b199380a28730fac67b07dff089b63029ea4a9bbc8d7b92b447e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:28:45.800502931Z",
+      "updated_at": "2026-11-30T18:29:49.946323677Z",
+      "seal": {
+        "by": "server",
+        "mac": "84ce8d7a79c2cd0ba9080f32e041a77d27cbe337ca3ac68d6d9dba323658b25b"
+      }
+    },
+    {
+      "id": "CLM-3768",
+      "statement": "README.md's rate_limits clause comes after the redis clause in the /healthz row, and agrees with docs/operations.md section 7's rate_limits bullet (values, degraded meaning, null without [redis], never changes the status).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1278: \"a clause after the redis clause ... verified against ... docs/operations.md section 7\"",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 381,
+          "end": 381
+        },
+        "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+      },
+      "derived_from": [
+        "CLM-3762"
+      ],
+      "artifacts": [
+        "README.md",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1278"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6283",
+          "kind": "inspection",
+          "locator": "README.md:381 vs docs/operations.md:5774-5782",
+          "summary": "README row order is ...redis clause (\"and never changes the status\"), then the rate_limits clause. Docs bullet gives the same values (\"shared\", \"degraded\", null without [redis]), same degraded meaning (last call failed, per-replica buckets) and \"never changes the status code\". No disagreement; docs add the ACL cause, startup check and alert advice, which the README row does not repeat.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5774,
+                "end": 5782
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:21.029065515Z",
+          "seal": {
+            "by": "server",
+            "mac": "172d00dec8767ece46102b018976ad2c26d8175dc053209148b254a15778c580"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Clause order and content agree with docs section 7; no disagreement found between README, docs and handler.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6283"
+          ],
+          "recorded_at": "2026-11-30T18:29:50.164281534Z",
+          "seal": {
+            "by": "server",
+            "mac": "8848e21911803eb094068ee03f53d4af115d74c26f39735580ee30995789e660"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:28:45.800502931Z",
+      "updated_at": "2026-11-30T18:29:50.164281534Z",
+      "seal": {
+        "by": "server",
+        "mac": "b5a98e9c2db0872461ed626200b7abe1708db9f88cb8f7a88c09b1bbcd414009"
+      }
+    },
+    {
+      "id": "CLM-3769",
+      "statement": "README.md's /healthz Routes row describes a body of exactly the keys database, cached_catalogs, clock, redis and rate_limits (the handler's Health fields), with cached_catalogs meaning how many catalogs this replica has cached, not how many exist.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Replaces CLM-3202 (README row lists database, cached_catalogs, clock and redis), now incomplete after the rate_limits addition",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 381,
+          "end": 381
+        },
+        "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+      },
+      "derived_from": [
+        "CLM-3762"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1278",
+        "replaces:CLM-3202"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6284",
+          "kind": "inspection",
+          "locator": "README.md:381; src/http/mod.rs:205-227,239-266",
+          "summary": "README example keys database, cached_catalogs, clock, redis, rate_limits equal the Health fields (no others, none missing). cached_catalogs text matches the field doc (\"how many catalogs this replica holds in its catalog cache... not how many exist\").",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 205,
+                "end": 227
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:21.279965338Z",
+          "seal": {
+            "by": "server",
+            "mac": "c5873b449d913a7646f75ed716c382c1a286fd5c701d5c1ee50b6c055dcfece5"
+          }
+        },
+        {
+          "id": "EVD-6290",
+          "kind": "test",
+          "locator": "cargo test --lib healthz (head 64382365)",
+          "summary": "7 passed; healthz_gives_up_after_its_own_deadline asserts the exact body key set {database, cached_catalogs, clock, redis, rate_limits}.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:29:34.151946239Z",
+          "seal": {
+            "by": "server",
+            "mac": "437e3a4f291d1589e3098d960520ced3260d8207f440dbe83942cb740d06e3c6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Row key set equals the Health fields; exact-body test passes; cached_catalogs gloss matches the field doc.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6284",
+            "EVD-6290"
+          ],
+          "recorded_at": "2026-11-30T18:29:50.409395512Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cd34fe694b106a2c1fbe3c08573898cfd3b59cc80517be8c74f4ac294cc17e4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:28:45.800502931Z",
+      "updated_at": "2026-11-30T18:29:50.409395512Z",
+      "seal": {
+        "by": "server",
+        "mac": "73f6380041c9b9368fe3d67453ccfd568a4aafde569ffa25a27f726fddc66b33"
+      }
+    },
+    {
+      "id": "CLM-3770",
+      "statement": "README.md's /healthz row says the status is 200, or 503 when the database does not answer within 2 s, and the handler returns 200 when SELECT 1 answers within HEALTH_TIMEOUT (2 s) and 503 otherwise.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Whole-row re-check requested for issue #1278 (README row text)",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 381,
+          "end": 381
+        },
+        "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+      },
+      "derived_from": [
+        "CLM-3762"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1278"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6285",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:94-98,239-266",
+          "summary": "HEALTH_TIMEOUT = 2 s wraps the SELECT 1; reachable -> 200, else 503. Test at 1785-1795 asserts 503 SERVICE_UNAVAILABLE with database \"unreachable\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 239,
+                "end": 266
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:21.520511518Z",
+          "seal": {
+            "by": "server",
+            "mac": "c53d715b874c1d4dcddbe07338fd6653789e6d21f824fe416230195fe392125b"
+          }
+        },
+        {
+          "id": "EVD-6291",
+          "kind": "test",
+          "locator": "cargo test --lib healthz (head 64382365)",
+          "summary": "7 passed, including healthz_reports_an_unreachable_database_as_503 and healthz_gives_up_after_its_own_deadline (503) and the without-redis test (200).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:29:34.388095991Z",
+          "seal": {
+            "by": "server",
+            "mac": "22add9efcd4dc9a017acbbd30bbbde50d80f47cb18427cb42c708c30a62647d4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "2 s HEALTH_TIMEOUT on SELECT 1, 200 vs 503 as the row says; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6285",
+            "EVD-6291"
+          ],
+          "recorded_at": "2026-11-30T18:29:50.635465983Z",
+          "seal": {
+            "by": "server",
+            "mac": "925e2e59c985d81f79e63e6ff59690ba01d1bdd7320f4fbbcec558c114deaeff"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:28:45.800502931Z",
+      "updated_at": "2026-11-30T18:29:50.635465983Z",
+      "seal": {
+        "by": "server",
+        "mac": "87551746c6d57ae075436ab8df64694c1681c773223526a6ffc10e89220e4d2a"
+      }
+    },
+    {
+      "id": "CLM-3771",
+      "statement": "README.md's /healthz row says redis is \"ok\", \"unavailable\" or null without [redis] and never changes the status, and the handler emits those values for redis without affecting the status.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Whole-row re-check requested for issue #1278 (README row text)",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 381,
+          "end": 381
+        },
+        "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+      },
+      "derived_from": [
+        "CLM-3762"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1278"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6286",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:215-218,267-292",
+          "summary": "redis_health returns None without [redis], else Some(\"ok\") on a PING answer or Some(\"unavailable\") on error or timeout; status is computed from the database probe only. Field doc: \"never changes the status\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 267,
+                "end": 292
+              },
+              "commit": "64382365a28ecb5970ff0163fe88ebd3a6acf8be"
+            }
+          },
+          "recorded_at": "2026-11-30T18:29:21.796860105Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3a7b45980fa1fe8fd6d187dbd98e2f082b27c9ba402145384ced99d167bcce2"
+          }
+        },
+        {
+          "id": "EVD-6292",
+          "kind": "test",
+          "locator": "cargo test --lib healthz (head 64382365)",
+          "summary": "7 passed, including healthz_reports_redis_without_changing_its_status, healthz_reports_a_redis_cluster_without_changing_its_status and the without-redis null test.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T18:29:34.627392025Z",
+          "seal": {
+            "by": "server",
+            "mac": "04b5bace7f3da01e4f9912caa1f8b161a1be511cee2a7d31cb4b83ebe5080273"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "redis_health yields None/\"ok\"/\"unavailable\"; status never depends on it; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6286",
+            "EVD-6292"
+          ],
+          "recorded_at": "2026-11-30T18:29:50.862094215Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad8ff037faed38796120126dad070a68bd63aa8c62317e3a52ce992dfff5bfbb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T18:28:45.800502931Z",
+      "updated_at": "2026-11-30T18:29:50.862094215Z",
+      "seal": {
+        "by": "server",
+        "mac": "3c14bbdb661e31d890c1cc9dd50b01fcaad2f172d4c6250c29de879da8366d7f"
       }
     }
   ]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3782,
+  "next_claim_seq": 3783,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "e7534424726bf513ff5e48942872bfff0664b9af633f7f31c1d2e08d38355ba8"
+    "mac": "bd385518e6c462b660eb25657801de243f7325b9ffbf8df4dfa1abe5ecbb6e38"
   },
-  "next_evidence_seq": 6313,
+  "next_evidence_seq": 6325,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "234ef60e24370456f450b09f4199318b41ff08b72ce4546eb78cdc74850bfd11"
+    "mac": "0fabec09c1ec81484cff6c7f79f336e1a5b4cb9c8d8cf9a2852385964d9a13af"
   },
   "claims": [
     {
@@ -320851,6 +320851,18 @@
             "by": "server",
             "mac": "96d160e9631bd52d648fffa0e760fc946ef124048a07603fdcd0a74e9851d601"
           }
+        },
+        {
+          "id": "EVD-6324",
+          "kind": "analysis",
+          "locator": "children of CLM-3772",
+          "summary": "All active children (3773-3782) are supported at head 9a77d5dd: the last-INFO capture, the unchanged 30 s bound, the exact panic message, the shared filter, the never-read states (including connected-but-no-INFO), the Docker-free pure-function tests, and the PR-body statements, now corrected. Together they deliver the issue.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:12:48.232905851Z",
+          "seal": {
+            "by": "server",
+            "mac": "5640a179332ad630bff03fc57d84e7c6715ff0b0f7340b3ca1d004d3f530c7dc"
+          }
         }
       ],
       "verdicts": [
@@ -320866,13 +320878,26 @@
             "by": "server",
             "mac": "e47e119f2f7eb99073ef58fc3e8a6d8136827f7ae4929225b875013ca97055e0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Roll-up re-recorded: every child supported at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6324"
+          ],
+          "recorded_at": "2026-11-30T19:12:52.117419790Z",
+          "seal": {
+            "by": "server",
+            "mac": "8305afdfe5dc6449f5edd389dfa04bee60bff0d7a09b31bfef5d04286ce8d2d9"
+          }
         }
       ],
       "created_at": "2026-11-30T18:45:50.928092560Z",
-      "updated_at": "2026-11-30T18:47:17.066307246Z",
+      "updated_at": "2026-11-30T19:12:52.117419790Z",
       "seal": {
         "by": "server",
-        "mac": "21708a69de2a775e0f685b3379adca3e503eed3998ba19c24b64ed47961ad9f7"
+        "mac": "42290bddf00c7e0c80e90f85037c0fda60f0118158c26a6834141366c7dc07fc"
       }
     },
     {
@@ -321006,6 +321031,28 @@
             "by": "server",
             "mac": "98f20ea010e4c6dae2aea685cbf8547432e16ff0c5a3e95ea4481b98d2243ace"
           }
+        },
+        {
+          "id": "EVD-6319",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:337-343",
+          "summary": "Re-read at head: start_again still wraps connect_when_ready, announce, wait_for_cluster in tokio::time::timeout(30 s); the new commit adds no wait (the new test's 10 s timeout is in test code only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 337,
+                "end": 343
+              },
+              "commit": "9a77d5ddf6951f51133eec0f2dd1ebe0b029a0ea"
+            }
+          },
+          "recorded_at": "2026-11-30T19:10:17.335715786Z",
+          "seal": {
+            "by": "server",
+            "mac": "326fd0ec48c344ad93310773944c1f4a64b9fef3569c6293f98ce213c7cb3646"
+          }
         }
       ],
       "verdicts": [
@@ -321021,13 +321068,26 @@
             "by": "server",
             "mac": "d9750748c8834524cf4ff56720f972f452596677f789bcf58741f632db619b84"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "30 s bound intact at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6319"
+          ],
+          "recorded_at": "2026-11-30T19:10:36.264459966Z",
+          "seal": {
+            "by": "server",
+            "mac": "5eaec7905ced313d25d6bca687675a552aff731a046282f526ff0f8b969bdaab"
+          }
         }
       ],
       "created_at": "2026-11-30T18:45:50.928092560Z",
-      "updated_at": "2026-11-30T18:47:03.541935878Z",
+      "updated_at": "2026-11-30T19:10:36.264459966Z",
       "seal": {
         "by": "server",
-        "mac": "3695319867c5e5c95594d75b61c0b8ccb6dfb75d15157ed42d02f4f5ce977248"
+        "mac": "c2a8fc402c64a6754cbd1b94a3e6b1b32efa6d7adbba5e986c99b3ada1de291a"
       }
     },
     {
@@ -321094,6 +321154,28 @@
             "by": "server",
             "mac": "d53a1578cfe0e9ef306489de5665210da5b2109e38626586ca4dd70027b4cbc2"
           }
+        },
+        {
+          "id": "EVD-6314",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:400-405,533-548; start_again 336-343",
+          "summary": "At head, with cluster_info set timeout_message returns \"the restarted cluster did not reach cluster_state:ok within 30 s; last CLUSTER INFO: {slot_state_lines:?}\"; the test now asserts the full prefix \"...within 30 s; last CLUSTER INFO: \" and state/slot lines; start_again panics with it after the 30 s timeout.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 400,
+                "end": 405
+              },
+              "commit": "9a77d5ddf6951f51133eec0f2dd1ebe0b029a0ea"
+            }
+          },
+          "recorded_at": "2026-11-30T19:10:15.915115821Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a81bd5b2ade5f6dd44db60070822eca065a73a5908b6e66c6f21c26005a0af2"
+          }
         }
       ],
       "verdicts": [
@@ -321110,13 +321192,26 @@
             "by": "server",
             "mac": "c32b6dce94e0cbfd378e4bfade47af2c400f9673dc5a030d763adc7ad0231cd9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 9a77d5dd: message prefix and filtered lines unchanged in form.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6314"
+          ],
+          "recorded_at": "2026-11-30T19:10:34.834337076Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e09787eb8f71b40faf504be187dddee1e78abec9f171655501f0cb4b473cc91"
+          }
         }
       ],
       "created_at": "2026-11-30T18:45:50.928092560Z",
-      "updated_at": "2026-11-30T18:47:03.809156764Z",
+      "updated_at": "2026-11-30T19:10:34.834337076Z",
       "seal": {
         "by": "server",
-        "mac": "76f436dea5ae3b9aafb54bac8e60ee37414cae94fb908bfd2f8c728b784eb5ab"
+        "mac": "a85306851657bf0a65aab350b0e3d7fc92ad7bddaa9c1d6ff12c3824325c28d4"
       }
     },
     {
@@ -321272,6 +321367,28 @@
             "by": "server",
             "mac": "f8960e521b5d3fe4c62345822566ea0dae0845a2e4b721e1d3a417f9a8445577"
           }
+        },
+        {
+          "id": "EVD-6315",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:400-418,549-577",
+          "summary": "At head, with no INFO: no error and not connected -> \"no CLUSTER INFO was ever read and no connection was tried\"; error and not connected -> \"never connected, no CLUSTER INFO was ever read; last connection error: <e>\"; connected -> also says so, keeping the earlier error. Test the_timeout_message_tells_untried_and_never_connected_apart asserts untried and refused forms; the earlier-refusal test covers the connected form.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 400,
+                "end": 418
+              },
+              "commit": "9a77d5ddf6951f51133eec0f2dd1ebe0b029a0ea"
+            }
+          },
+          "recorded_at": "2026-11-30T19:10:16.152134237Z",
+          "seal": {
+            "by": "server",
+            "mac": "4757ceba4c9713b2558546b043c8f70e7caf2763114bcebd8e4cc527e8009cbd"
+          }
         }
       ],
       "verdicts": [
@@ -321287,13 +321404,26 @@
             "by": "server",
             "mac": "9088433b5adbf26dfe92e2b516b7c43220803eedf6441c6b295bd1621de195d5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: never-read message says so and names the last connection error (or that no connection was tried); the connected case now says connected while keeping the error.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6315"
+          ],
+          "recorded_at": "2026-11-30T19:10:35.069693767Z",
+          "seal": {
+            "by": "server",
+            "mac": "39d6700ea62477e81949ff5de4a987e938c78e6ca80efb5b0a6590f48eb50ac4"
+          }
         }
       ],
       "created_at": "2026-11-30T18:45:50.928092560Z",
-      "updated_at": "2026-11-30T18:47:04.287157639Z",
+      "updated_at": "2026-11-30T19:10:35.069693767Z",
       "seal": {
         "by": "server",
-        "mac": "18ac17cbb325ce8e0ff236614ed693bb7722963d75fbb15da06bf93b19f41a25"
+        "mac": "2c23108f76f867cbccc18dee857152ef1d2c8ac2bdd35babbfd582dd128fdb14"
       }
     },
     {
@@ -321338,6 +321468,28 @@
             "by": "server",
             "mac": "a490b816bdf0047905b1d589155cbf9cd5a791b2fb9bebc457f881974f0f9af2"
           }
+        },
+        {
+          "id": "EVD-6316",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:400 (fn timeout_message(seen: &LastSeen) -> String), tests 533-626",
+          "summary": "timeout_message remains a pure function of &LastSeen (no I/O). Unit tests at head cover fail-state sample and never-read states (untried, never connected, connected); none need Docker (the listener test uses a local TcpListener only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 396,
+                "end": 418
+              },
+              "commit": "9a77d5ddf6951f51133eec0f2dd1ebe0b029a0ea"
+            }
+          },
+          "recorded_at": "2026-11-30T19:10:16.413454932Z",
+          "seal": {
+            "by": "server",
+            "mac": "95f18918cf3733cd5882709c8d11df788354c385c4d01deeea961ffd4f30c6d4"
+          }
         }
       ],
       "verdicts": [
@@ -321353,13 +321505,26 @@
             "by": "server",
             "mac": "bf154a9ca70f2a340fdc971b70f39d930aefa8c8818f7479d613a1c36d9663aa"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: still pure, Docker-free tests for fail-state and never-read cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6316"
+          ],
+          "recorded_at": "2026-11-30T19:10:35.299414807Z",
+          "seal": {
+            "by": "server",
+            "mac": "6146f83d8a4ca55e9023ed650e1ca001c6988cb65becfb06ff1a624267ac88e0"
+          }
         }
       ],
       "created_at": "2026-11-30T18:45:50.928092560Z",
-      "updated_at": "2026-11-30T18:47:04.534329591Z",
+      "updated_at": "2026-11-30T19:10:35.299414807Z",
       "seal": {
         "by": "server",
-        "mac": "41f9bd98e67d32f76693e864971d2a22bc686133eeaa3ccf15a946cae4e6c71c"
+        "mac": "1abf4fcf1eb6a9b973793646cad5ed212c0c7663c6425d105ae4fbfb8fc8a6d4"
       }
     },
     {
@@ -321404,6 +321569,50 @@
             "by": "server",
             "mac": "e82b6a191736892dd3a3f8f3407263e5ec30f50498f36a31300e49bfe8849528"
           }
+        },
+        {
+          "id": "EVD-6317",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:336-343,383-394",
+          "summary": "Still true at head: LastSeen is created in start_again, filled by connect_when_ready and wait_for_cluster, read after the unchanged 30 s timeout. It now also holds a connected flag (the parenthetical \"(last INFO text, last connect error)\" is incomplete, not false).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 336,
+                "end": 343
+              },
+              "commit": "9a77d5ddf6951f51133eec0f2dd1ebe0b029a0ea"
+            }
+          },
+          "recorded_at": "2026-11-30T19:10:16.804690497Z",
+          "seal": {
+            "by": "server",
+            "mac": "c07d8c42725576c97ab65cbe3f4ffc5c9a4daf45ab0ecc39196453792815a3b9"
+          }
+        },
+        {
+          "id": "EVD-6323",
+          "kind": "inspection",
+          "locator": "target/pr-1281-body.md:5 vs tests/support/redis.rs:336-343,383-394",
+          "summary": "Corrected PR line 5 names the last INFO text, the last connect error kept as history, and the connected flag; start_again owns LastSeen, connect_when_ready and wait_for_cluster fill it, read after the unchanged 30 s timeout. Matches code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 383,
+                "end": 394
+              },
+              "commit": "9a77d5ddf6951f51133eec0f2dd1ebe0b029a0ea"
+            }
+          },
+          "recorded_at": "2026-11-30T19:12:41.439481323Z",
+          "seal": {
+            "by": "server",
+            "mac": "83c4896e72367c6d83fba07ce59643f33f16826c3a838d90803ae4986fc93df4"
+          }
         }
       ],
       "verdicts": [
@@ -321419,13 +321628,39 @@
             "by": "server",
             "mac": "b40b9cd12541c671a5b1b3219c805b8464dd9363e4cef16ec29051da26e6086c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still true at head; LastSeen also carries a connected flag, the parenthetical is incomplete but not wrong.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6317"
+          ],
+          "recorded_at": "2026-11-30T19:10:35.779927044Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8d2ce04f177c8d9647bfecf98c9bfdb54a08eb879c8bdf333bb1a51137e20a7"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Corrected body matches code including the connected flag.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6323"
+          ],
+          "recorded_at": "2026-11-30T19:12:47.881510747Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bf7f2a2ba4ce6cd95d26b5e65db13048decc414def44569c3ab03434fbfc54a"
+          }
         }
       ],
       "created_at": "2026-11-30T18:45:50.928092560Z",
-      "updated_at": "2026-11-30T18:47:04.787186967Z",
+      "updated_at": "2026-11-30T19:12:47.881510747Z",
       "seal": {
         "by": "server",
-        "mac": "dbac71b9ce6005db55562fa35a1f3ea994fc05b67c1151bdaeca14e57f2f4895"
+        "mac": "6bd1caeda2a57341298062d3b640413ed88bddbfd69602309bf448ca2bc170ef"
       }
     },
     {
@@ -321470,6 +321705,50 @@
             "by": "server",
             "mac": "8476f4a6374be3314cb33eb60b8bc6ce55abc5afe7fe06f0b8060457fbff8e4c"
           }
+        },
+        {
+          "id": "EVD-6321",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:533-625 (mod tests)",
+          "summary": "The quoted wording is stale: tests at head are four Docker-free tests (fail-state sample; untried and never-connected; connected with earlier refusal; connect_when_ready against a local listener), not \"two ... never-read with and without a connection error\". True at first audit, no longer matches. Behavior is covered more fully.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 533,
+                "end": 625
+              },
+              "commit": "9a77d5ddf6951f51133eec0f2dd1ebe0b029a0ea"
+            }
+          },
+          "recorded_at": "2026-11-30T19:10:23.062359809Z",
+          "seal": {
+            "by": "server",
+            "mac": "b46dea773b632647ad2558c1db9007565d4ebe63727bf475251380ab6bf718f9"
+          }
+        },
+        {
+          "id": "EVD-6322",
+          "kind": "inspection",
+          "locator": "target/pr-1281-body.md:8 vs tests/support/redis.rs:533-625",
+          "summary": "Corrected PR line 8 says four Docker-free tests: fail-state sample; untried and never-connected; connected with earlier refusal; connect_when_ready against a local listener. Matches the four #[test]/#[tokio::test] fns in mod tests (the_timeout_message_quotes_..., ..._tells_untried_and_never_connected_apart, ..._keeps_an_earlier_refusal_after_connecting, a_connection_then_a_stall_reports_connected_but_no_info). The old quoted wording (\"Two ...\") no longer appears in the body.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 533,
+                "end": 625
+              },
+              "commit": "9a77d5ddf6951f51133eec0f2dd1ebe0b029a0ea"
+            }
+          },
+          "recorded_at": "2026-11-30T19:12:40.947202595Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7d573c27cd31ac35ca17d1e103f416aa6342fcf3245c1023bfbeedc8b18cf3a"
+          }
         }
       ],
       "verdicts": [
@@ -321485,13 +321764,39 @@
             "by": "server",
             "mac": "299b7981c24305a4671c304a33e4eef65739031f4a59002db7e41208339493d3"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The PR body sentence no longer matches: the file now has four Docker-free tests with different splits, not two.  Fix: update the PR description sentence to \"Four Docker-free unit tests: fail-state sample; untried and never-connected; connected with an earlier refusal; connect_when_ready against a local listener\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6321"
+          ],
+          "recorded_at": "2026-11-30T19:10:35.539234734Z",
+          "seal": {
+            "by": "server",
+            "mac": "d589f2971e4e941d36df79464ec6b2388671be5f306df17da982af2b1b87c2aa"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Corrected body now matches the four tests in the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6322"
+          ],
+          "recorded_at": "2026-11-30T19:12:47.489303689Z",
+          "seal": {
+            "by": "server",
+            "mac": "e57ecb3d8513ab540241933e70b0f2bf2eb3211a261bdb6b3cc64bb6d9f961fa"
+          }
         }
       ],
       "created_at": "2026-11-30T18:45:50.928092560Z",
-      "updated_at": "2026-11-30T18:47:05.013463691Z",
+      "updated_at": "2026-11-30T19:12:47.489303689Z",
       "seal": {
         "by": "server",
-        "mac": "bea2b526dd5d5f551fccc72b23bdc7a4b45634b8c39062d1bad9abf1377cce7b"
+        "mac": "ab4f13f0c0a235c17d2bab49ff528afef090e0bb3cc0af0b1a1099341fd6d0e3"
       }
     },
     {
@@ -321527,6 +321832,18 @@
             "by": "server",
             "mac": "93a3c4f576c6e48484b3e8e7b35902dcda17a1591c87401f38f5a811ae100af0"
           }
+        },
+        {
+          "id": "EVD-6318",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/main..HEAD -- . ':!claims.json' ':!changelog'",
+          "summary": "Re-run at head 9a77d5dd: only tests/support/redis.rs differs outside claims.json and changelog; no src/ change.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T19:10:17.072990556Z",
+          "seal": {
+            "by": "server",
+            "mac": "87dd7b4164aec347d31a8423c455443590b871adf0ae37cf0f5e976b596e06fc"
+          }
         }
       ],
       "verdicts": [
@@ -321542,13 +321859,115 @@
             "by": "server",
             "mac": "beabdc617d22df84bc2a9cfaf22ce4bf1dce34b6465e5537be7a10d326627e8e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "No src/ change at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6318"
+          ],
+          "recorded_at": "2026-11-30T19:10:36.022528651Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dfecebd1ab19feae31523a44e080fcaa78d3e30ffbebb586c001e9b229aac47"
+          }
         }
       ],
       "created_at": "2026-11-30T18:45:50.928092560Z",
-      "updated_at": "2026-11-30T18:47:05.245222729Z",
+      "updated_at": "2026-11-30T19:10:36.022528651Z",
       "seal": {
         "by": "server",
-        "mac": "576ddc278e9f498f0ae7f5a3a6c145868b1d5c202a1522c849740516cd188025"
+        "mac": "e01b5105e0f713d0035d0a46ed5b6664a8904bab93f0ccda9787e3fa51d616f5"
+      }
+    },
+    {
+      "id": "CLM-3782",
+      "statement": "When no CLUSTER INFO was read but a connection succeeded, the timeout message says \"connected, but no CLUSTER INFO was ever read\" (not \"no connection was tried\"), and an earlier connection refusal is kept as \"last connection error\" history; connect_when_ready sets LastSeen.connected on success without clearing connect_error, and a Docker-free test drives connect_when_ready against a local TcpListener and asserts the message.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1281 (if nothing was ever read, say so, with the last connection error); PR review: connected-but-no-INFO must be distinguished from untried",
+      "derived_from": [
+        "CLM-3772"
+      ],
+      "artifacts": [
+        "tests/support/redis.rs"
+      ],
+      "tags": [
+        "from-issue:1281"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6313",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs:367-380,400-418",
+          "summary": "connect_when_ready sets seen.connected=true on success and never clears connect_error; timeout_message returns \"connected, but no CLUSTER INFO was ever read\" plus \"; last connection error: ...\" history when connected, \"no connection was tried\" only when !connected and no error.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 367,
+                "end": 418
+              },
+              "commit": "9a77d5ddf6951f51133eec0f2dd1ebe0b029a0ea"
+            }
+          },
+          "recorded_at": "2026-11-30T19:10:15.532322517Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddf000b3e14e620e86cdff3240ca21c1ec6039d0ad234d5945544762806f103e"
+          }
+        },
+        {
+          "id": "EVD-6320",
+          "kind": "inspection",
+          "locator": "tests/support/redis.rs tests the_timeout_message_keeps_an_earlier_refusal_after_connecting and a_connection_then_a_stall_reports_connected_but_no_info (561-625)",
+          "summary": "Read both tests. The first asserts connected+refused yields \"connected, but no CLUSTER INFO\" and \"last connection error: refused\". The second binds a local TcpListener answering +OK per RESP command, runs connect_when_ready under a 10 s timeout, asserts it completed, then asserts the message contains \"connected, but no CLUSTER INFO\" and not \"no connection was tried\". Docker-free. Not executed by me (told not to run cargo); the +OK-per-'*' handshake assumption is by reading only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/redis.rs",
+              "lines": {
+                "start": 561,
+                "end": 625
+              },
+              "commit": "9a77d5ddf6951f51133eec0f2dd1ebe0b029a0ea"
+            }
+          },
+          "recorded_at": "2026-11-30T19:10:22.679545335Z",
+          "seal": {
+            "by": "server",
+            "mac": "94ea8bb859c76446b24f396095bea314a0c6e6d01be6c1c847f5ab6cac9336b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code sets connected on success, keeps connect_error, message branches distinguish states; tests assert them, including via connect_when_ready. Test execution not done by this audit (read only).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6313",
+            "EVD-6320"
+          ],
+          "recorded_at": "2026-11-30T19:10:34.593692586Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9e8aadc21d491a48f8decf70b426ca245c01869bd98155edc78ed369077046a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T19:09:54.452229042Z",
+      "updated_at": "2026-11-30T19:10:34.593692586Z",
+      "seal": {
+        "by": "server",
+        "mac": "4abf3a884f7af72ec041363883586282b4e6461124d9f0c5610975f854a366d2"
       }
     }
   ]

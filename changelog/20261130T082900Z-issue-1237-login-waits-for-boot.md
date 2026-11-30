@@ -10,7 +10,7 @@ text of the boot view before the replacement view took its place.
   once its render has settled (returned or thrown). A view still awaiting its
   API answers is the `#main .view` without it. Nothing in the console reads
   the attribute; it is a test-friendly signal (the pages share no loading
-  marker: each draws its own "Loading..." text).
+  marker; only some draw their own "Loading..." text).
 - Test harness (`tests/ui_e2e/harness.rs`): new `Ui::wait_booted` waits for a
   `#main .view[data-rendered]`. `Ui::login` and `Ui::sign_in_password` call it
   after the shell shows, so both sign-in helpers share one wait. New

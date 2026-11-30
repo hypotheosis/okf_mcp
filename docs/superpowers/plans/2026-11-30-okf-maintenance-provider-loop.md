@@ -21,6 +21,44 @@
 - No real hostnames, domains, registries or personal names in code, tests, docs or commit messages: use `example.com` / `example.internal`.
 - No test calls a real provider or a real server.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- One changelog entry per task: `changelog/<UTC ts>-m22-task-<NN>-<slug>.md`, with the timestamp from `date -u +%Y-%m-%dT%H-%M-%SZ`.
+- Integration tests live in the single `it` test binary (`tests/it.rs` includes `tests/investigator.rs` and `tests/investigator_cli.rs` as modules), so filter them as `--test it investigator::...`.
+- Loopback network tests bound every wait with `crate::test_net::bounded` and use `crate::test_net::Refused` for a refusing address (lessons.md: every wait has a timeout).
+- The code in this plan has not been compiled. If an implementation has to differ, fix this plan in the same PR (inline, or with a dated `> **Corrected (issue #N).**` note), then grep later tasks for the changed symbol.
+
+## Decisions taken while planning (2026-11-30)
+
+- Scope is operator-wide over every catalog the key reaches; catalog owners keep the opt-out (`maintenance` defaults to on).
+- `claude_cli` stays; the new kind is `openai_compatible_flatrate`, leaving room for a future `openai_compatible_metered`.
+- The loop wraps `run_once` (one `run_once` per catalog turn) rather than a new scheduler.
+- A flat-rate invocation reserves 0 microdollars, and the journal's "reservation strictly increases" rule is dropped, rather than reserving a nominal 1 microdollar.
+- A catalog named in `list_catalogs`' `unavailable` (its store is down) is skipped for that lap only, even when it has an unfinished journal; it is never set aside.
+
+## Verified facts the code relies on
+
+Checked against `origin/main` at a68a0999 and the registry sources.
+
+- reqwest 0.13.5: `ClientBuilder::tls_backend_rustls` (`src/async_impl/client.rs:2170`), `ClientBuilder::retry` (`client.rs:1411`), `retry::never` (`src/retry.rs:88`), `Response::chunk` (`src/async_impl/response.rs:310`). The MCP client already builds this way (`src/investigator/client.rs:83-86`).
+- tokio `test-util` is a dev-dependency, so `#[tokio::test(start_paused = true)]` works (`Cargo.toml:268-270`).
+- The process-wide inference lock is `static PROCESS_LOCK` (`src/investigator/claude.rs:34`), taken at `claude.rs:285`.
+- The journal refuses `accounting_known` while any work is unresolved (`src/investigator/journal.rs:317`); `unresolved` is at `journal.rs:169` and `follows` at `journal.rs:442`. A flat-rate failure sets `usage = Some(zero)`, so the item is resolved.
+- `list_catalogs` returns `catalogs`, `next`, `selection`, `write_target`, `selection_error` and, since #1312's base, `unavailable` (ids of catalogs on the page whose store could not be reached) (`src/mcp/catalogs.rs:80-97`).
+- `crate::test_net::{Refused, bounded}` exist for loopback tests (`src/test_net.rs:37-66`).
+
+## Task dependencies
+
+```
+T1 -> T4, T5, T6, T10
+T2 -> T3, T4, T6, T8
+T4 -> T5, T6
+T6 -> T7
+T3, T8 -> T10
+T9 -> T10
+T5, T7, T8, T9, T10 -> T11
+T1..T11 -> T12
+```
+
+T1, T2 and T9 have no dependencies and can start at once. T2 and T4 both edit `config.rs`/`supervisor.rs`, and T4 and T9 both edit `journal.rs`: expect conflicts there and keep both sides.
 
 ## File map
 
@@ -255,7 +293,7 @@ Add `use okf_mcp::investigator::config::ProviderConfig;` to the imports.
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `tools/agentic/gate.sh narrow --test investigator investigator_config`
+Run: `tools/agentic/gate.sh narrow --test it investigator::investigator_config`
 Expected: compile errors (`claude`, `metered`, `ProviderConfig`, `provider` do not exist).
 
 - [ ] **Step 3: Restructure `config.rs`.** Replace `RunnerConfig`, `ConfigInput`, the `From` impl and `validate`/`validate_consent` with the following, keeping `load`, `binding`, `endpoint_url` and the default functions (add the three new defaults; keep the `cfg_attr` allow on each default fn).
@@ -607,7 +645,7 @@ and compare the version with `claude.expected_claude_version`.
 
 - [ ] **Step 8: Run the config tests and the whole investigator surface**
 
-Run: `tools/agentic/gate.sh narrow --test investigator` then `tools/agentic/gate.sh narrow --lib investigator::` then `tools/agentic/gate.sh narrow --bin okf-maintenance`
+Run: `tools/agentic/gate.sh narrow --test it investigator::` then `tools/agentic/gate.sh narrow --lib investigator::` then `tools/agentic/gate.sh narrow --bin okf-maintenance`
 Expected: PASS.
 
 - [ ] **Step 9: fmt, lint, commit**
@@ -674,7 +712,7 @@ Import `LoopConfig` from `okf_mcp::investigator::config`.
 
 - [ ] **Step 2: Run to see it fail**
 
-Run: `tools/agentic/gate.sh narrow --test investigator investigator_loop_config`
+Run: `tools/agentic/gate.sh narrow --test it investigator::investigator_loop_config`
 Expected: compile error, `LoopConfig` not found.
 
 - [ ] **Step 3: Implement `LoopConfig`** in `config.rs`:
@@ -743,7 +781,7 @@ impl LoopConfig {
 
 - [ ] **Step 4: Run tests**
 
-Run: `tools/agentic/gate.sh narrow --test investigator`
+Run: `tools/agentic/gate.sh narrow --test it investigator::`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -1193,7 +1231,8 @@ async fn cancellation_wins_during_a_request() {
     let call = tokio::spawn({ let cancel = cancel.clone(); async move { adapter(&base).infer(request(), cancel).await } });
     tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     cancel.cancel();
-    assert_eq!(call.await.unwrap().err(), Some(RunnerError::Cancelled));
+    let result = crate::test_net::bounded("the cancelled provider call", call).await;
+    assert_eq!(result.unwrap().err(), Some(RunnerError::Cancelled));
 }
 
 #[test]
@@ -1622,7 +1661,7 @@ git commit -m "feat(maintenance): pick the inference adapter by provider kind"
     }
 ```
 
-In `client_tests.rs`, following the file's existing loopback-server pattern (it serves scripted MCP replies to `McpClient::loopback`), add a test that a directory client pages through two `list_catalogs` pages (`next: "b"` then none), returns `[("a", false), ("b", true)]` for a page where `b` has a `suspended` object, and that any non-`ListCatalogs` call on a directory client fails with `Contract` before sending anything. Add a test that a repeated `next` cursor fails with `Contract`.
+In `client_tests.rs`, following the file's existing loopback-server pattern (it serves scripted MCP replies to `McpClient::loopback`), add a test that a directory client pages through two `list_catalogs` pages (`next: "b"` then none), returns `a` (neither flag), `b` (`suspended: true`) and `c` (`unavailable: true`) for pages where `b` has a `suspended` object and `c` is named in `unavailable`, and that any non-`ListCatalogs` call on a directory client fails with `Contract` before sending anything. Add a test that a repeated `next` cursor fails with `Contract`.
 
 - [ ] **Step 2: Run to see them fail**
 
@@ -1672,6 +1711,9 @@ pub struct DirectoryEntry {
     pub name: String,
     /// Its owner team is suspended; the runner skips it.
     pub suspended: bool,
+    /// Its store could not be reached for this listing (named in the page's
+    /// `unavailable`); the runner skips it for this lap only.
+    pub unavailable: bool,
 }
 ```
 
@@ -1696,7 +1738,13 @@ impl McpClient {
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn list_catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
         #[derive(serde::Deserialize)]
-        struct Page { catalogs: Vec<Entry>, #[serde(default)] next: Option<String> }
+        struct Page {
+            catalogs: Vec<Entry>,
+            #[serde(default)]
+            next: Option<String>,
+            #[serde(default)]
+            unavailable: Vec<String>,
+        }
         #[derive(serde::Deserialize)]
         struct Entry { name: String, #[serde(default)] suspended: Option<Value> }
         let mut entries = Vec::new();
@@ -1709,7 +1757,13 @@ impl McpClient {
             let page: Page = serde_json::from_value(value).map_err(|_| RunnerError::Contract)?;
             entries.extend(page.catalogs.into_iter().map(|e| DirectoryEntry {
                 suspended: e.suspended.is_some_and(|s| !s.is_null()),
+                unavailable: false,
                 name: e.name,
+            }));
+            entries.extend(page.unavailable.into_iter().map(|name| DirectoryEntry {
+                name,
+                suspended: false,
+                unavailable: true,
             }));
             match page.next {
                 None => {
@@ -2088,7 +2142,12 @@ impl Turns for Fake {
     fn set_cursor(&mut self, catalog: &str) -> Result<(), RunnerError> { self.cursor = Some(catalog.into()); Ok(()) }
 }
 
-fn entry(name: &str, suspended: bool) -> DirectoryEntry { DirectoryEntry { name: name.into(), suspended } }
+fn entry(name: &str, suspended: bool) -> DirectoryEntry {
+    DirectoryEntry { name: name.into(), suspended, unavailable: false }
+}
+fn down(name: &str) -> DirectoryEntry {
+    DirectoryEntry { name: name.into(), suspended: false, unavailable: true }
+}
 fn settings() -> LoopSettings { LoopSettings { idle_min_seconds: 60, idle_max_seconds: 240 } }
 
 #[tokio::test(start_paused = true)]
@@ -2118,6 +2177,21 @@ async fn unresolved_journals_go_first_even_when_unlisted() {
     };
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
     assert_eq!(*fake.turns.lock().unwrap(), ["b", "gone", "a"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_unavailable_store_is_skipped_for_the_lap_even_with_an_unfinished_journal() {
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false), down("b")],
+        unresolved: vec!["b".into()],
+        cancel_after: Some(2),
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    // "b" is neither turned nor set aside: it is tried again once listed.
+    assert_eq!(*fake.turns.lock().unwrap(), ["a", "a"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -2312,14 +2386,19 @@ pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: C
 }
 
 // Unfinished journals first (listed or not), then the listed, unsuspended
-// catalogs starting after the cursor. Set-aside catalogs are left out.
+// catalogs starting after the cursor. Set-aside catalogs, and catalogs whose
+// store is unavailable for this listing, are left out.
 #[tracing::instrument(level = "trace", skip_all)]
 async fn lap_order(turns: &mut impl Turns, set_aside: &HashSet<String>) -> Result<Vec<String>, RunnerError> {
-    let listed: Vec<String> = turns
-        .catalogs()
-        .await?
+    let directory = turns.catalogs().await?;
+    let unavailable: HashSet<String> = directory
+        .iter()
+        .filter(|entry| entry.unavailable)
+        .map(|entry| entry.name.clone())
+        .collect();
+    let listed: Vec<String> = directory
         .into_iter()
-        .filter(|entry| !entry.suspended)
+        .filter(|entry| !entry.suspended && !entry.unavailable)
         .map(|entry| entry.name)
         .collect();
     let cursor = turns.cursor()?;
@@ -2328,7 +2407,7 @@ async fn lap_order(turns: &mut impl Turns, set_aside: &HashSet<String>) -> Resul
     let rotated = listed[start..].iter().chain(&listed[..start]).cloned();
     let mut order: Vec<String> = Vec::new();
     for catalog in turns.unresolved()?.into_iter().chain(rotated) {
-        if !set_aside.contains(&catalog) && !order.contains(&catalog) {
+        if !set_aside.contains(&catalog) && !unavailable.contains(&catalog) && !order.contains(&catalog) {
             order.push(catalog);
         }
     }
@@ -2580,7 +2659,7 @@ fn flatrate_example_config_loads_as_a_loop_config() {
 
 - [ ] **Step 2: Run to see it fail**
 
-Run: `tools/agentic/gate.sh narrow --test investigator_cli flatrate_example`
+Run: `tools/agentic/gate.sh narrow --test it investigator_cli::flatrate_example`
 Expected: FAIL, file not found (`Io`).
 
 - [ ] **Step 3: Write the example:**
@@ -2623,7 +2702,7 @@ idle_max_seconds = 3600
 - [ ] **Step 6: Run and commit**
 
 ```bash
-tools/agentic/gate.sh narrow --test investigator_cli
+tools/agentic/gate.sh narrow --test it investigator_cli::
 tools/agentic/gate.sh fmt && tools/agentic/gate.sh lint
 git add examples docs changelog tests/investigator_cli.rs README.md
 git commit -m "docs(maintenance): document provider kinds and run-loop"

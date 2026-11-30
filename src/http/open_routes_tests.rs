@@ -14,9 +14,8 @@
 //! 2. **A probe** sends each listed route, and each `/api/v1` route the
 //!    scan found, a request with no credentials to the real [`router`] and
 //!    checks the answer against the route's entry: a keyed or `/api/v1`
-//!    route must answer 401 (a wrong method gets 405 before the key check,
-//!    so every method is tried and at least one must be 401, none may
-//!    succeed or fail otherwise); an open route must never answer with the credential gate's 401 (a
+//!    route must answer 401 to every method, `HEAD`, `OPTIONS`, `TRACE` and
+//!    `CONNECT` included (the gate wraps a route's 405 as well); an open route must never answer with the credential gate's 401 (a
 //!    sign-in form's own 401 for a bad password is not one), and
 //!    one that needs a feature answers 404 while the feature is off.
 //!    It runs against three routers: OAuth, passkeys and sign-in off (no
@@ -330,7 +329,9 @@ fn concrete(path: &str) -> String {
 const FALLBACK: &str = "<fallback>";
 
 /// The methods tried on a route.
-const METHODS: [&str; 5] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+const METHODS: [&str; 9] = [
+    "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE", "CONNECT",
+];
 
 /// An answer to a request with no credentials.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -377,16 +378,21 @@ async fn probe_all(router: &Router, uri: &str) -> Vec<(&'static str, Answer)> {
     answers
 }
 
-/// A route that needs a credential: 401 for at least one method, 405 for
-/// the rest, nothing else.
+/// A route that needs a credential: every method, the unusual ones included
+/// (`HEAD`, `OPTIONS`, `TRACE`, `CONNECT`), is refused by the credential
+/// gate. There is no allowance for a 405: `route_layer` wraps a route's
+/// method-not-allowed answer too, so a gated path answers 401 to every
+/// method, and any other answer names the method that got past the gate.
 fn expect_refused(failures: &mut Vec<String>, label: &str, uri: &str, answers: &[(&str, Answer)]) {
-    let refused = answers.iter().any(|(_, a)| a.gate_refusal);
-    let only_refusals = answers
+    let open: Vec<String> = answers
         .iter()
-        .all(|(_, a)| a.gate_refusal || a.status == StatusCode::METHOD_NOT_ALLOWED);
-    if !(refused && only_refusals) {
+        .filter(|(_, a)| !a.gate_refusal)
+        .map(|(method, a)| format!("{method} answered {}", a.status))
+        .collect();
+    if !open.is_empty() {
         failures.push(format!(
-            "{label}: {uri} is not behind a credential check (no-credential answers: {answers:?})"
+            "{label}: {uri} is not behind the credential check for every method: {}",
+            open.join(", ")
         ));
     }
 }

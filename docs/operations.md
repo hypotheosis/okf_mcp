@@ -62,7 +62,8 @@ changesets and the routes in detail.
   "Web console". `/api/v1` takes a key or a console session cookie. A test
   (`src/http/open_routes_tests.rs`) lists the open routes, checks that each
   still answers without a credential and that every `/api/v1` and keyed route
-  refuses one, and fails when a route is registered in `src/http` or
+  refuses one for each of nine methods (`GET`, `POST`, `PUT`, `PATCH`,
+  `DELETE`, `HEAD`, `OPTIONS`, `TRACE`, `CONNECT`), and fails when a route is registered in `src/http` or
   `src/oauth` by a literal or `const` path that the list does not name (a
   route registered elsewhere, or in a test module, is not seen). The
   separate metrics listener is not part of this router.

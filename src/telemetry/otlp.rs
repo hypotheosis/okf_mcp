@@ -22,6 +22,7 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 
 use super::config::OtlpConfig;
+use super::metrics::closed_set;
 use crate::error::OkfError;
 
 /// How long one export request may take (the client's and the exporter's
@@ -45,10 +46,9 @@ pub enum Signal {
     Metrics,
 }
 
-impl Signal {
-    /// Every signal, in a fixed order.
-    pub const ALL: [Signal; 3] = [Signal::Traces, Signal::Logs, Signal::Metrics];
+closed_set!(Signal: Traces, Logs, Metrics);
 
+impl Signal {
     /// The URL path segment OTLP/HTTP uses for this signal.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
@@ -107,15 +107,9 @@ pub enum FailureReason {
     Other,
 }
 
-impl FailureReason {
-    /// Every reason, in a fixed order.
-    pub const ALL: [FailureReason; 4] = [
-        FailureReason::Timeout,
-        FailureReason::Transport,
-        FailureReason::Rejected,
-        FailureReason::Other,
-    ];
+closed_set!(FailureReason: Timeout, Transport, Rejected, Other);
 
+impl FailureReason {
     /// The closed label value for this reason.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",

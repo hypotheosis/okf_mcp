@@ -50,6 +50,23 @@ impl TestApp {
 }
 
 impl TestApp {
+    /// Makes an empty second database on the test's server, for a store
+    /// added through the API or the command line.
+    ///
+    /// # Arguments
+    /// * `suffix` - a short name for the database.
+    ///
+    /// # Returns
+    /// The server's host and port, and the database's name.
+    ///
+    /// # Panics
+    /// If the database cannot be made: a broken test setup.
+    pub(crate) async fn empty_store_database(&self, suffix: &str) -> (String, u16, String) {
+        let database = self._db.extra_store_database(suffix).await;
+        let options = self._db.pool.connect_options();
+        (options.get_host().to_string(), options.get_port(), database)
+    }
+
     /// Registers a store of its own, a second database on the test's
     /// server, and places the catalog `name` on it, holding `entries`: the
     /// catalog is created through the app's registry, so its rows are on the
@@ -1299,6 +1316,36 @@ pub(crate) async fn require_unlock(test: &TestApp) {
         )
         .await
         .expect("turn require_unlock on");
+    })
+    .await;
+}
+
+/// Turns the `separate_stores` setting on, as `settings set` does, and waits
+/// for the app to apply it.
+///
+/// # Panics
+/// If the setting cannot be written: a broken test setup.
+pub(crate) async fn enable_separate_stores(test: &TestApp) {
+    set_separate_stores(test, "on").await;
+}
+
+/// Sets the `separate_stores` setting to `value` (`on` or `off`) as `settings
+/// set` does, and waits for the app to apply it.
+///
+/// # Panics
+/// If the setting cannot be written: a broken test setup.
+pub(crate) async fn set_separate_stores(test: &TestApp, value: &str) {
+    use crate::store::settings::{self, SettingKey};
+    applied(&test.app, async {
+        settings::set(
+            test.app.accounts().executor(),
+            SettingKey::SeparateStores,
+            value,
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("set separate_stores");
     })
     .await;
 }

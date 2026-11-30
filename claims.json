@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3529,
+  "next_claim_seq": 3553,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "cd986045b524105c3ef9b9bbfff33e24726a6356fdb541534f7c2eab04c5b6c8"
+    "mac": "dd13b17e65fe0f68c17b4670a4955f1a70c69cfcfca16ad04dd26e006d5e548d"
   },
-  "next_evidence_seq": 5935,
+  "next_evidence_seq": 5973,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "9e0fdfd77e4e428a251d3b1d5bc5d412f32c523c3573c9feb5be3a827b0d01a2"
+    "mac": "3a3a3d1a71ecabc7fcc68d3e765a8c6dc13941942253359edb1a941ac255acbc"
   },
   "claims": [
     {
@@ -165815,7 +165815,9 @@
         "from-issue:978"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3544: the add now also requires the separate_stores setting to be on, which this statement omitted.",
+        "retired_at": "2026-11-30T07:44:25.971432643Z"
       },
       "evidence": [
         {
@@ -165880,10 +165882,10 @@
         }
       ],
       "created_at": "2026-11-26T13:07:09.972084068Z",
-      "updated_at": "2026-11-26T13:07:53.148714738Z",
+      "updated_at": "2026-11-30T07:44:25.971432643Z",
       "seal": {
         "by": "server",
-        "mac": "81acee9a3283a8015a187d1178624264435cbc28b95b258f68a2976bc99c4350"
+        "mac": "b99f57acbcd98c18e4566de40e6076e8c622556ba7dd6ae3c4a9a29d19d347d2"
       }
     },
     {
@@ -242728,7 +242730,9 @@
         "from-issue:1031"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1232: a separate_stores setting now gates adding separate stores, so the statement no longer holds (it described the pre-fix state the issue reported).",
+        "retired_at": "2026-11-30T07:44:25.792150144Z"
       },
       "evidence": [
         {
@@ -242794,10 +242798,10 @@
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:12.019431025Z",
+      "updated_at": "2026-11-30T07:44:25.792150144Z",
       "seal": {
         "by": "server",
-        "mac": "c4c113bb2466b7b4f988219093093f294f81c5c1a247860609ea0a09da483f90"
+        "mac": "fac5d782e2b0b14a619b0ced5ada28d9c05b2942d6dbb8797d7a5f84ee340003"
       }
     },
     {
@@ -301641,6 +301645,1980 @@
       "seal": {
         "by": "server",
         "mac": "8d06af0b9d11e340c3dc877200c342a4e08231f1dbdf1a63d5705c3dddc86083"
+      }
+    },
+    {
+      "id": "CLM-3529",
+      "statement": "Issue #1232 is delivered: a real gate on adding a separate store (setting separate_stores, default off) is implemented, enforced, shown on the Stores page, documented and tested.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1232 (comment 2: implement the gate)",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/settings.rs",
+        "src/http/api/stores.rs",
+        "src/cli/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5954",
+          "kind": "analysis",
+          "locator": "children of CLM-3529",
+          "summary": "Setting, API and CLI refusal, scope limit, Stores page, help/docs/plan/changelog, upgrade behavior, tests and PR statements are each supported by independently gathered evidence.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T07:44:29.736168280Z",
+          "seal": {
+            "by": "server",
+            "mac": "37b2a1f9380d0dc37e1c97033b6fcdc9fa1de2711f50d53570db1be29272fd74"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5954"
+          ],
+          "recorded_at": "2026-11-30T07:44:35.165800876Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a6f01a71c9c67738a1512aaf025d184fa3d49d9bd9d5d089572ff18ce14f58f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:44:35.165800876Z",
+      "seal": {
+        "by": "server",
+        "mac": "f0b63b8e069156f4ca4e096a44705e5bdc2dfed2e810a6174afe502c04eb0628"
+      }
+    },
+    {
+      "id": "CLM-3530",
+      "statement": "SettingKey has a boolean SeparateStores key named separate_stores beside password_sign_in: it defaults to off, is parsed (true/false/on/off, other values refused), stored as a JSON boolean, loaded into Settings.separate_stores, listed by settings list (SettingKey::ALL) and audited, and is editable like the other boolean settings by settings set/reset and the Settings page.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1232 requirement 1: runtime bool setting separate_stores in SettingKey",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/store/settings.rs",
+        "src/http/ui/js/pages/settings.js"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5935",
+          "kind": "test",
+          "locator": "src/store/settings.rs:1840 separate_stores_defaults_off_round_trips_and_is_recorded; f-test.log (suite passed)",
+          "summary": "Test asserts default false, \"yes\" refused (LimitExceeded), on/false set and load, settings list row value/overridden, reset returns to default, and two setting.changed audit entries {from,to}. Code: key in enum/ALL (l.329,352), as_str, parse_boolean (l.592), apply (l.693), display (l.799), audited_value (l.961). Settings page: settings.js adds a MEANING label and BOOLEAN_SETTINGS entry; the page lists keys from the API generically via SettingKey::parse/ALL.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/settings.rs",
+              "lines": {
+                "start": 1838,
+                "end": 1912
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:42:58.348579892Z",
+          "seal": {
+            "by": "server",
+            "mac": "1dcc6163ce6d3650ff4fad61e2b73b8c04386e775107aead14cd0c640b32f781"
+          }
+        },
+        {
+          "id": "EVD-5936",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/settings.js:50-53",
+          "summary": "separate_stores added to MEANING and to BOOLEAN_SETTINGS, so the Settings page renders it as a true/false chooser like password_sign_in. No ui_e2e test drives the toggle for this key specifically (rows are generic).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/settings.js",
+              "lines": {
+                "start": 50,
+                "end": 53
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:42:58.538617225Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1270ac49061ee72c34fafe61ba037143627ddb969f5e9418b549be8a237b88f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Round-trip test asserts every listed property; Settings page wiring is by inspection and generic rows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5935",
+            "EVD-5936"
+          ],
+          "recorded_at": "2026-11-30T07:44:22.944799371Z",
+          "seal": {
+            "by": "server",
+            "mac": "2970a4a923e9e23b964f03483390779dadaf8744fce62bdb9af8d6c6242e8160"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:44:22.944799371Z",
+      "seal": {
+        "by": "server",
+        "mac": "673c4fa7c2704607b056ce067b321648cbd5d8dc42dc1ad5e5f54d9a8b649dca"
+      }
+    },
+    {
+      "id": "CLM-3531",
+      "statement": "No migration is needed for separate_stores: server_settings.key is free text with no CHECK or enum constraining keys, and an absent row falls back to the default off.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1232 requirement 1 (state whether a migration is needed)",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "migrations/accounts/0010_user_login.sql",
+        "src/store/settings.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5937",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0010_user_login.sql:126-131; git grep server_settings migrations",
+          "summary": "server_settings(key text PRIMARY KEY, value jsonb) has no CHECK on key; the only other migration touching it (0036) inserts default_store; no migration constrains keys. Settings::from defaults sets separate_stores false (settings.rs ~l.217) so an absent row means off.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0010_user_login.sql",
+              "lines": {
+                "start": 126,
+                "end": 131
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:42:58.727595744Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1b925aa84dd0400cb0a316b844b65829a677b725f0e4b7934d1f9ca67fc3fb9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No migration constrains server_settings keys; default applies when absent.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5937"
+          ],
+          "recorded_at": "2026-11-30T07:44:23.125017663Z",
+          "seal": {
+            "by": "server",
+            "mac": "acacc00822c0304d85bb51b83449d56db6041c3fcb304eb01d14c4c1d55adb09"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:44:23.125017663Z",
+      "seal": {
+        "by": "server",
+        "mac": "a6aac24a2fcb41fb207625f3d4cfd53cf3508cde59d4e6e919ae9745d297eeb6"
+      }
+    },
+    {
+      "id": "CLM-3532",
+      "statement": "While separate_stores is off, POST /api/v1/stores refuses adding a store with HTTP 409 before touching the new database, and the message names the setting and how to turn it on; while on, the add returns 201.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1232 requirement 2",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5938",
+          "kind": "test",
+          "locator": "src/http/api/stores.rs:587 adding_a_separate_store_is_refused_until_the_setting_is_on_and_then_works; mutation.log",
+          "summary": "Test POSTs a real reachable store: off gives 409 whose body contains \"separate_stores\" and \"settings set separate_stores on\", listing shows separate_stores false and 1 store; after enabling, 201 and 2 stores. Handler calls require_separate_stores (l.313) right after require_every_catalog and before StoresRow/stores::add (l.324). mutation.log shows removing the call makes this test see 201 instead of 409.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 585,
+                "end": 622
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:42:58.916817174Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee047a1eeb76d7a291be1590b6959f1ef6a852147d55c6ee029d6fc9603a4525"
+          }
+        },
+        {
+          "id": "EVD-5962",
+          "kind": "inspection",
+          "locator": "src/http/api/stores.rs:312-333 at aac30c04",
+          "summary": "After the fix the gate (DB read then require_separate_stores, line 332) still runs after require_every_catalog and before StoreRow/stores::add, so 409 comes before the new database is touched. adding_a_separate_store_is_refused_until_the_setting_is_on_and_then_works (line ~604) is unchanged and still asserts 409 with the message, then 201.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 312,
+                "end": 335
+              },
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:28.715624227Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f7b83385c3787231ba47af5bf6d5255b0a082ab16e564bdbf09fec958910dce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts 409 with the how-to message off and 201 on; gate precedes any store work.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5938"
+          ],
+          "recorded_at": "2026-11-30T07:44:23.308305635Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2297b2d4cf1ad72fa3a4d99ede5c46263e7317ebc4d23a348c1a0f9c56c02b2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at aac30c04: gate order and test unchanged in effect; the earlier test evidence still applies.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5938",
+            "EVD-5962"
+          ],
+          "recorded_at": "2026-11-30T07:53:07.619722890Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe81b1622b8aeb697e00d07088f7e641e93bb7a1916f5ba7f1c5a3c257de81ea"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:53:07.619722890Z",
+      "seal": {
+        "by": "server",
+        "mac": "0ea01c66ef1c6eb383ae52c42b84e00d43db34bc156d5bb77f4b964a59751466"
+      }
+    },
+    {
+      "id": "CLM-3533",
+      "statement": "While separate_stores is off, okf-mcp stores add refuses with an error naming the setting and `okf-mcp settings set separate_stores on`, reading the setting from the database at command time; while on, it adds the store.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1232 requirement 2",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/cli/stores.rs",
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5939",
+          "kind": "test",
+          "locator": "src/cli/stores.rs:229 adding_a_separate_store_is_refused_until_the_setting_is_on_and_then_works; mutation.log",
+          "summary": "Test: off gives an error containing \"separate_stores\" and \"settings set separate_stores on\" and list stays at 1 line; after enabling via settings::set, output \"added store shared-1\" and list has 2 lines. The CLI reads settings::load(pool, defaults) at command time (l.60) before building the row. mutation.log: dropping the call makes unwrap_err see Ok.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli/stores.rs",
+              "lines": {
+                "start": 227,
+                "end": 268
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:42:59.108210111Z",
+          "seal": {
+            "by": "server",
+            "mac": "e70fdc6ee44f4ce9632d47d59bcef2503cff464881b81520d4b2334b6e9a80af"
+          }
+        },
+        {
+          "id": "EVD-5963",
+          "kind": "inspection",
+          "locator": "src/cli/stores.rs:58-61 at aac30c04; git diff 95dc147c..HEAD --stat (no change to src/cli)",
+          "summary": "The CLI is untouched by aac30c04 and still reads settings::load(pool, defaults) on every add, so it never uses the cache; its test is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli/stores.rs",
+              "lines": {
+                "start": 56,
+                "end": 62
+              },
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:28.905751500Z",
+          "seal": {
+            "by": "server",
+            "mac": "321478a61cd23d17f854c078b3999f7f12fc3bfccd28541f1e4a61741884ef06"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "CLI test asserts refusal text off and success on; setting read at command time.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5939"
+          ],
+          "recorded_at": "2026-11-30T07:44:23.484756705Z",
+          "seal": {
+            "by": "server",
+            "mac": "973642d95f6545bfff95a9ce6106f64496e848c50e87f5c8a02c97f085f4621f"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "CLI untouched and still reads the database per command.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5939",
+            "EVD-5963"
+          ],
+          "recorded_at": "2026-11-30T07:53:07.935686404Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c9e52940326edfa23b1360d8ba8d3d53150b5701309939ca4aac244e959f797"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:53:07.935686404Z",
+      "seal": {
+        "by": "server",
+        "mac": "bba028305c67aa0754a5a2ed569b99b013b47e751a94da4be4d21857eeebe114"
+      }
+    },
+    {
+      "id": "CLM-3534",
+      "statement": "The gate refuses only adding a store: require_separate_stores is called only from the API add and the CLI add, and with the setting off an already-registered store keeps serving (catalog read, catalog create with a store, set-default, pin, unpin).",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1232 requirement 2 (nothing else is refused)",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs",
+        "src/cli/stores.rs",
+        "src/store/settings.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5940",
+          "kind": "analysis",
+          "locator": "git grep -n require_separate_stores -- src tests",
+          "summary": "Non-test callers are exactly src/cli/stores.rs:60 (Add arm) and src/http/api/stores.rs:313 (add_store); no call in set-default, pin, unpin, catalog create or catalog routes.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "require_separate_stores\\(",
+              "scope": [
+                "src",
+                "tests"
+              ],
+              "hits": 5,
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:42:59.311618099Z",
+          "seal": {
+            "by": "server",
+            "mac": "4388caa5cdee519c272ee2fe4e5116b5d32d54d962e507420326ed4758b461c6"
+          }
+        },
+        {
+          "id": "EVD-5941",
+          "kind": "test",
+          "locator": "src/http/api/stores.rs:628 a_store_keeps_serving_its_catalog_with_the_setting_off; src/cli/stores.rs:270 turning_the_setting_off_keeps_a_registered_store_usable",
+          "summary": "API test (setting never enabled) registers a store with a catalog, then asserts GET /stores shows separate_stores false, PUT default_store 200, GET document 200 containing the content, POST /catalogs with store 201. CLI test adds a store with the gate on, turns it off, then set-default, pin and unpin all succeed. Together they cover every operation named.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 626,
+                "end": 669
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:42:59.496490415Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8f16473daccf900789177f6fcfb2280c33cd78446d6456f23f5a43193a85e37"
+          }
+        },
+        {
+          "id": "EVD-5969",
+          "kind": "analysis",
+          "locator": "git grep -n \"require_separate_stores(\" -- src at aac30c04",
+          "summary": "Production call sites unchanged: src/cli/stores.rs:60 and add_store in src/http/api/stores.rs; the other matches are the definition and tests in settings.rs. The new settings::load feeds the same gate and nothing else.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "require_separate_stores\\(",
+              "scope": [
+                "src"
+              ],
+              "hits": 5,
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:34.073680746Z",
+          "seal": {
+            "by": "server",
+            "mac": "92a28b1d8c5371a3581bdc85fbf80dc21578a13a15b6d98f52035c72f4226fb5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only two call sites; tests exercise the other operations with the gate off.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5940",
+            "EVD-5941"
+          ],
+          "recorded_at": "2026-11-30T07:44:23.661379085Z",
+          "seal": {
+            "by": "server",
+            "mac": "c60cc84db805ca8bf07a860f37ef13b5b0ab9504246f37b3975accad2fceb073"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Call sites unchanged at aac30c04; tests unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5941",
+            "EVD-5969"
+          ],
+          "recorded_at": "2026-11-30T07:53:08.249135040Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c5be807ee74045a0080bacda3157b56feb9a8c6355ba1fc5be6481a08f16011"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:53:08.249135040Z",
+      "seal": {
+        "by": "server",
+        "mac": "aa6f4b9d611f09c35fc1507045506a375190edfed8bb259c2a3cff867c131ae5"
+      }
+    },
+    {
+      "id": "CLM-3535",
+      "statement": "The Stores page shows the gate's state (GET /api/v1/stores carries separate_stores), disables the Add form with an explaining note when it is off, and the no-credential scan in tests/ui_e2e/stores.rs runs in both new states.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1232 requirement 3 (and #1031)",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/stores.js",
+        "tests/ui_e2e/stores.rs",
+        "src/http/api/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5942",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:461 and :488; f-test-ui.log (363 passed, 0 failed)",
+          "summary": "Off test waits for #store-gate-note text \"Separate stores are off\", \"separate_stores setting in Settings\", \"keep working\", #store-add-fields[disabled] and the submit :disabled, also that Set default and Pin stay enabled, then assert_no_credential. On test asserts \"Separate stores are enabled\" and fields/submit enabled, then assert_no_credential. stores.js showGate() (l.215) sets the note and recheck(fields); fields guard is () => separateStores (l.176); GET /stores answers separate_stores (api/stores.rs:285). Initial state is disabled until the first read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 459,
+                "end": 506
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:43:40.544281471Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae1f9d1d33cb53e2eda77eb8742a8d6a15a7c2386df3cadb35aeee4cfb581347"
+          }
+        },
+        {
+          "id": "EVD-5943",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/stores.js:155-180, 213-224; src/core/pending.js update()",
+          "summary": "guard(fields, WRITE, () => separateStores): update() computes disabled = !allowed() || pending, so the fieldset is disabled while off; gateNote explains and points at Settings. Not covered: docs \"The Stores page\" section (operations.md:567-597) was not updated to mention the note or disabled form (the gate section at l.484 does).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/stores.js",
+              "lines": {
+                "start": 155,
+                "end": 224
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:43:40.731406764Z",
+          "seal": {
+            "by": "server",
+            "mac": "52954bd1ad5a327294ef00d0ee897209641a64a523cb640fc38b03e64e6b1a5d"
+          }
+        },
+        {
+          "id": "EVD-5964",
+          "kind": "inspection",
+          "locator": "src/http/api/stores.rs:283-290 at aac30c04",
+          "summary": "The page flag still comes from GET /stores via app.fresh_settings() (cached), now documented as able to lag; the page and ui_e2e tests are unchanged and still drive both states (the tests turn the setting on through settings::set, which bumps the generation, and the flag is read after).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 280,
+                "end": 291
+              },
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:29.210023126Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c2d9a76701553ea170288d01b905f15f68e788568eaf9ccf71a70df1afe6109"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "ui_e2e tests drive both states with the credential scan; page code matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5942",
+            "EVD-5943"
+          ],
+          "recorded_at": "2026-11-30T07:44:23.838963268Z",
+          "seal": {
+            "by": "server",
+            "mac": "551fa6ed263aa1b82230378d7697b4cbcb4ef1f01e98268d7a1505567616a9b8"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Page, flag path and ui_e2e tests intact; the flag is cached and documented as such.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5942",
+            "EVD-5964"
+          ],
+          "recorded_at": "2026-11-30T07:53:08.524355371Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b56960de030433109f6f1ac1f448851e7555ea0de4b570bd093436e75377877"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:53:08.524355371Z",
+      "seal": {
+        "by": "server",
+        "mac": "7dde93eff4e0a9fcfb0b29c571cc939ef64bed57ee112ce34487cb6418bb01e4"
+      }
+    },
+    {
+      "id": "CLM-3536",
+      "statement": "The stores add help no longer says separate stores are refused until enabled but names the separate_stores setting and what it gates, and the StoresCommand doc comment says a catalog's store is chosen by catalog create --store else by placement.",
+      "kind": "documentation",
+      "level": "software",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1232 body and comment 1",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5944",
+          "kind": "inspection",
+          "locator": "src/cli.rs:544-562",
+          "summary": "Doc comment now says a catalog's store is chosen by `catalog create --store` or else by placement; Add help says \"Refused while the separate_stores setting is off (the default): turn it on with okf-mcp settings set separate_stores on\" and what it does not gate. The old sentence is gone (git grep \"until they are enabled\" in src finds nothing).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 544,
+                "end": 562
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:43:40.917658664Z",
+          "seal": {
+            "by": "server",
+            "mac": "8676e03b5e340612a560cbd95287a95aa5fed1ac9213a983cc837a270704ddf5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Help and doc comment text read at src/cli.rs:544-562.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5944"
+          ],
+          "recorded_at": "2026-11-30T07:44:24.015738339Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a912075ce8690ea9ea6abc97c24e5d6786f22155bc41b6b7b6457317a5330b0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:44:24.015738339Z",
+      "seal": {
+        "by": "server",
+        "mac": "dde6c1eb7eadfff07b3a1f224bf78c29061db5a84c05733c426be5d77fe5e0e5"
+      }
+    },
+    {
+      "id": "CLM-3537",
+      "statement": "docs/operations.md documents the gate in Catalog stores (a The separate_stores gate section), Adding a store, Catalog stores API (GET and POST rows), the settings list, and an upgrade note, consistently with the code.",
+      "kind": "documentation",
+      "level": "software",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1232 requirement 4",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5945",
+          "kind": "inspection",
+          "locator": "docs/operations.md:457-495, 681-690, 3653, 4693, 4697",
+          "summary": "Gate section (l.471), Adding a store (l.493), upgrade note (l.681: no migration, setting starts off, existing stores keep working, only new adds refused), settings list row (l.3653), API GET and POST rows (l.4692-4693) and CLI sentence all agree with the code. Gap (non-blocking): the \"The Stores page\" section (l.567-597) does not describe the state note or disabled Add form.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 471,
+                "end": 494
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:43:41.104291665Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e6e69433ff04d93ae7e42a217edde32c83c998486b7e4ece344a45165b968a0"
+          }
+        },
+        {
+          "id": "EVD-5965",
+          "kind": "inspection",
+          "locator": "docs/operations.md:471-490, 585-590, 4698-4699 at aac30c04",
+          "summary": "Gate section now says both adds read the setting from the database at the moment of the add, refuse with 409 \"try again\" when the API cannot read it, and that the Stores page state comes from the cache and can lag; both statements match the code. The Stores page section (l.585-589) now names the disabled Add form, closing the earlier gap. The API table rows (4698-4699) remain accurate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 471,
+                "end": 492
+              },
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:29.403597369Z",
+          "seal": {
+            "by": "server",
+            "mac": "ceca98ecec4e4d13bc8dc802dddfd94995de957421d49c8aa1c275a350dc76ed"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All named docs locations updated and consistent with code. The The Stores page section is not updated; not listed in requirement 4, so non-blocking.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5945"
+          ],
+          "recorded_at": "2026-11-30T07:44:24.192865061Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb2d81bed0c7a6b72835059ad87bf26a224cf095a4a14cb502d2a5bb5166982b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Docs updated for the DB read and cached listing flag; Stores page section gap now closed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5945",
+            "EVD-5965"
+          ],
+          "recorded_at": "2026-11-30T07:53:08.829487890Z",
+          "seal": {
+            "by": "server",
+            "mac": "79dc70beeabc686a61bafcf066ba7c54aa327e3eb71c4c72a4d9239ae8301dda"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:53:08.829487890Z",
+      "seal": {
+        "by": "server",
+        "mac": "daa6cfc5d5492bd7865e30da0fe4630e0a186b03dd7c3241b562a284cb118b4e"
+      }
+    },
+    {
+      "id": "CLM-3538",
+      "statement": "After upgrade a deployment has separate_stores off (default false, no stored row), existing separate stores keep serving, and only new adds are refused.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1232 requirement 4",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/store/settings.rs",
+        "src/http/api/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5946",
+          "kind": "analysis",
+          "locator": "src/store/settings.rs:217 (Settings default separate_stores: false); migrations/accounts (no migration adds a row); src/http/api/stores.rs:628 test",
+          "summary": "An upgraded deployment has no separate_stores row so the default false applies; only add_store/stores add call the gate; the API test registers a store without enabling the setting and it serves reads, default and catalog creation. Registry/pool code is untouched by the diff (git diff --stat).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/settings.rs",
+              "lines": {
+                "start": 214,
+                "end": 218
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:43:41.290609225Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba57b728ef8428a8ebc00a53c0a254980a2c1329da9f23157f05ff12b8bbc14f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Default off without migration; test shows an ungated registered store serving.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5946"
+          ],
+          "recorded_at": "2026-11-30T07:44:24.369249590Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f0351003e12d2de15e6baab2849c84b351e398379cbfd4cd571453ba4b5641b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:44:24.369249590Z",
+      "seal": {
+        "by": "server",
+        "mac": "9c3cfc6ffdc39fb0fb1c74c0dffe813cbdfcb85314197b4be1075df410d1e2ef"
+      }
+    },
+    {
+      "id": "CLM-3539",
+      "statement": "Tests cover: the setting's round trip (settings.rs), API refusal and allowed path, CLI refusal and allowed path, registered stores serving with the gate off (API and CLI), and the Stores page showing the state in ui_e2e.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1232 requirement 5",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/store/settings.rs",
+        "src/http/api/stores.rs",
+        "src/cli/stores.rs",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5947",
+          "kind": "test",
+          "locator": "settings.rs:1840; api/stores.rs:587,628; cli/stores.rs:229,270; tests/ui_e2e/stores.rs:461,488; f-test.log, f-test-ui.log",
+          "summary": "Seven new tests, one per listed coverage item. Gate logs show the lib/integration suite passed (one known-flaky TLS test retried per the caller) and test-ui 363 passed 0 failed. Gap: no test for catalog create --store through the CLI with the gate off (only the API POST /catalogs path) and none for API pin/unpin with the gate off; the gate code is not on those paths.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "separate_stores|SeparateStores|enable_separate_stores",
+              "scope": [
+                "src/cli/stores.rs",
+                "src/http/api/stores.rs",
+                "tests/ui_e2e/stores.rs"
+              ],
+              "hits": 36,
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:43:41.481719552Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c7e4afa33e77ebde6d391fba53c11f883bce3584fc244090dbb2303cebdd4e2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every listed coverage item has a named test; extra gaps noted are outside the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5947"
+          ],
+          "recorded_at": "2026-11-30T07:44:24.546992544Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6e9bfb416ba60b2979c5bf1a352290f67e70476c7de875693d3ebc374c08125"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:44:24.546992544Z",
+      "seal": {
+        "by": "server",
+        "mac": "88065fb762ba517b92cedb486e459ba03f0a2fa4e43dfe51e6c98ffb3673d84f"
+      }
+    },
+    {
+      "id": "CLM-3540",
+      "statement": "Existing tests that add a store through the API, CLI or form enable the setting in their setup, and no production path adds a store at startup that the default-off gate would break (the only non-test callers of stores::add are the CLI add and the API add).",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1232 requirement 5",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/cli/stores.rs",
+        "src/http/api/stores.rs",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5948",
+          "kind": "analysis",
+          "locator": "git grep -n \"stores::add(\" -- src tests; grep for provisioner/bootstrap/stores add in tools, scripts, deploy",
+          "summary": "Non-test callers of stores::add: src/cli/stores.rs:71 (gated at l.60) and src/http/api/stores.rs:324 (gated at l.313). tests/stores.rs:105, tests/ui_e2e/stores.rs:81 and tests/ui_e2e/catalogs.rs:1470,1567 call the store-layer add directly, so the gate does not apply. Tests that go through the gate (api adding_an_unreachable_store..., cli adding_a_store_that_cannot_be_reached..., ui_e2e an_admin_adds_a_store..., the_add_form_cannot_change...) call enable_separate_stores first. No stores add in tools/ scripts/ deploy; StoreLocation::Host construction in non-test code is only the registry load, store/stores.rs and these two adds.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "stores::add\\(",
+              "scope": [
+                "src",
+                "tests",
+                "tools"
+              ],
+              "hits": 4,
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:43:41.679746552Z",
+          "seal": {
+            "by": "server",
+            "mac": "536b9784253e2ebb5a1e6baa6591a753917d10e6c65556c3195516aa862865c5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only two production callers, both gated by design; gated-path tests enable the setting.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5948"
+          ],
+          "recorded_at": "2026-11-30T07:44:24.725239180Z",
+          "seal": {
+            "by": "server",
+            "mac": "958ff3c6bd1b2d83f92e6a37167722727fa14fc954ded8587dca0f219845fba8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:44:24.725239180Z",
+      "seal": {
+        "by": "server",
+        "mac": "de9d42f981351fab0043ac33f3f4175184546adff2274dfb8e5d0b33391e9757"
+      }
+    },
+    {
+      "id": "CLM-3541",
+      "statement": "changelog/20261130T070100Z-issue-1232-separate-stores-gate.md exists and does not claim that any CI runs anything.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1232 requirement 6",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "changelog/20261130T070100Z-issue-1232-separate-stores-gate.md"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5949",
+          "kind": "inspection",
+          "locator": "changelog/20261130T070100Z-issue-1232-separate-stores-gate.md; grep -n -i \"CI|continuous|github actions\"",
+          "summary": "File exists (52 lines). Case-insensitive grep for CI, continuous and GitHub Actions finds no match; it names no pipeline and states no test run.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\bCI\\b|continuous integration|github actions|workflow",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261130T070100Z-issue-1232-separate-stores-gate.md"
+              ],
+              "hits": 0,
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:43:41.869489494Z",
+          "seal": {
+            "by": "server",
+            "mac": "7dd9b3566044dc4978ed811907c7321e281382f0e13c5928bf1a2d10b4e89f7a"
+          }
+        },
+        {
+          "id": "EVD-5966",
+          "kind": "inspection",
+          "locator": "grep -n -i \"\\bCI\\b|github actions|continuous\" changelog/20261130T070100Z-issue-1232-separate-stores-gate.md at aac30c04",
+          "summary": "The changelog was edited in aac30c04 (now 60 lines); it still has zero matches for CI, GitHub Actions or continuous integration.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\bCI\\b|continuous integration|github actions",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261130T070100Z-issue-1232-separate-stores-gate.md"
+              ],
+              "hits": 0,
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:29.597846205Z",
+          "seal": {
+            "by": "server",
+            "mac": "407d8b5a0f2d850e215e82434445502e0f9814bd52ce333c9d6c9b88e534fb7a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File exists; zero-hit search for CI wording.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5949"
+          ],
+          "recorded_at": "2026-11-30T07:44:24.903456875Z",
+          "seal": {
+            "by": "server",
+            "mac": "42b1905fd04c70222f00ce4f536bc6b617a0f7b3a04571d314d5857dea4e2b84"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-searched after the changelog edit: no CI wording.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5966"
+          ],
+          "recorded_at": "2026-11-30T07:53:09.113393399Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3c4b4927c2fc88997021f1d4677e37fb1205bc7cbe3a6e2066c4b3df6864663"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:53:09.113393399Z",
+      "seal": {
+        "by": "server",
+        "mac": "0003d0ce2c37b8f8b40848a03707254d670803e070e6adfc89d7f196010d8750"
+      }
+    },
+    {
+      "id": "CLM-3542",
+      "statement": "The PR text's file inventory of 11 files changed vs main (excluding claims.json) matches git diff --stat 7cd5910d..HEAD, which lists 11 files.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: 11 files changed vs main",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1232",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5950",
+          "kind": "log",
+          "locator": "git diff --stat 7cd5910d..HEAD",
+          "summary": "\"11 files changed, 601 insertions(+), 31 deletions(-)\": changelog, docs/operations.md, the plan, src/cli.rs, src/cli/stores.rs, src/http/api/stores.rs, settings.js, stores.js, src/mcp/testing.rs, src/store/settings.rs, tests/ui_e2e/stores.rs. The draft's Changes section names the same set (changelog, docs and plan as \"above\"). claims.json is not in the range.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T07:43:42.053775487Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac08fc86794f46e7a86bc0a61ddf49bf0239ef10bdb64a2e61ad6f81e81a97c6"
+          }
+        },
+        {
+          "id": "EVD-5967",
+          "kind": "log",
+          "locator": "git diff --stat 7cd5910d..HEAD (aac30c04) | grep -v claims.json",
+          "summary": "The 11 non-ledger files are the same set as before (aac30c04 touched only files already in it); the total including claims.json is 12.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T07:52:29.786546643Z",
+          "seal": {
+            "by": "server",
+            "mac": "e37e41ae81f90ed7a86d530c6b3537d96e7a71cde372e0ea55132b188938062f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --stat lists 11 files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5950"
+          ],
+          "recorded_at": "2026-11-30T07:44:25.079906815Z",
+          "seal": {
+            "by": "server",
+            "mac": "e082dcff6275a53332bba29826defc037faa0d9c79d539e51e560336e1d8d31e"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The 11 non-ledger files are unchanged as a set.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5967"
+          ],
+          "recorded_at": "2026-11-30T07:53:09.375260687Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b96dd4cc59ace3e09b3bfff453d8990452815bc38c15c57a8223dea835a3aef"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:53:09.375260687Z",
+      "seal": {
+        "by": "server",
+        "mac": "363c7a9a68335527a24d8091be8d497ab1bab805ec8cce5d69eda463cfdd5f65"
+      }
+    },
+    {
+      "id": "CLM-3543",
+      "statement": "docs/superpowers/plans/2026-11-23-okf-mcp-catalog-stores.md has a dated `> **Corrected (issue #1232, 2026-11-30)` note under P8.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1232 requirement 7",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-11-23-okf-mcp-catalog-stores.md"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5951",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-11-23-okf-mcp-catalog-stores.md:89",
+          "summary": "Line 89, indented under the P8 bullet (l.88): \"> **Corrected (issue #1232, 2026-11-30).**\" describing the permanent gate, with a pointer to operations.md.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-11-23-okf-mcp-catalog-stores.md",
+              "lines": {
+                "start": 88,
+                "end": 89
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:43:42.239989807Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b45dfd09cb36a7ee643b1d70fb62691bedb8ce5348f3e56ee880e59024a6887"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Dated Corrected note present under P8.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5951"
+          ],
+          "recorded_at": "2026-11-30T07:44:25.257567258Z",
+          "seal": {
+            "by": "server",
+            "mac": "750cfadc290c72361ed0b59fadd38f7b493ea41ff2e529399075efd562392a5f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:44:25.257567258Z",
+      "seal": {
+        "by": "server",
+        "mac": "0e392dd1b131ba46eb62175d361ad41b0463ea158317cfaa9aee1d6683878abc"
+      }
+    },
+    {
+      "id": "CLM-3544",
+      "statement": "POST /api/v1/stores and okf-mcp stores add add a host store (its own database), once the separate_stores setting is on and the store can be reached and its schema migrated: the store row is stored and the new database answers to the store's name.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Replaces CLM-1758, whose statement omitted the separate_stores gate this change adds",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs",
+        "src/cli/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5952",
+          "kind": "test",
+          "locator": "src/http/api/stores.rs:587 and src/cli/stores.rs:229 (allowed paths)",
+          "summary": "With the setting on both tests add a store in a real second database and see 201 and \"added store shared-1\", and the store listing then has two entries. The pre-existing add checks (reachable, migrate, identity) are unchanged by the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli/stores.rs",
+              "lines": {
+                "start": 227,
+                "end": 268
+              },
+              "commit": "667515feebdf6a8047a687fbad62933e5e78ca34"
+            }
+          },
+          "recorded_at": "2026-11-30T07:43:42.424691461Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca8aa6a2cc3cc164e9ebee082cc5e5a6408c750375510c9a4c93e7b42258074a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Allowed-path tests add a real store with the setting on.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5952"
+          ],
+          "recorded_at": "2026-11-30T07:44:25.434775381Z",
+          "seal": {
+            "by": "server",
+            "mac": "f69b6f62b3fbe2dcccbf30d255e156aea2767e63f19bc99a643d958afa783bad"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:44:25.434775381Z",
+      "seal": {
+        "by": "server",
+        "mac": "9d378531f0b7ad44e712eec0fa7fadf513efc009d8d0c163d0a6fac6a7a857c3"
+      }
+    },
+    {
+      "id": "CLM-3545",
+      "statement": "PR body: dropping the gate call in the API handler and in the CLI each made adding_a_separate_store_is_refused_until_the_setting_is_on_and_then_works fail in http::api::stores and cli::stores.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft, Mutation check",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs",
+        "src/cli/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5953",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1232/target/i1232-logs/mutation.log",
+          "summary": "Log shows the two named tests FAILED (API: left 201 right 409 at stores.rs:612; CLI: unwrap_err on Ok \"added store shared-1\") while settings round trip and the replica test passed. The log does not itself say which call was removed in which run; both failures are consistent with the gate call being dropped from both paths. I did not rerun it.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T07:43:42.609854018Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf415d1430ca3ddd91b88dafa35d0040949cbfd8b5e3c98942b2ca9098389976"
+          }
+        },
+        {
+          "id": "EVD-5968",
+          "kind": "log",
+          "locator": "mut2.log (API gate switched to fresh_settings); mutation.log (CLI)",
+          "summary": "The original claim (dropping the gate fails the add-refused tests) holds from mutation.log. At aac30c04 the API add-refused test still passes with the gate present; the new mutation is covered by the updated claim with the stale-cache test. The claim as worded remains true but the PR text should use the new wording.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T07:52:29.969077440Z",
+          "seal": {
+            "by": "server",
+            "mac": "896fa4d9e151964864d2e329185df0875aed8f4618424df88af207595867f6b7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mutation.log shows both tests failing with exactly the symptom of a missing gate; each test exercises only its own path, so each alone would fail. Not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5953"
+          ],
+          "recorded_at": "2026-11-30T07:44:25.613421507Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad973ed99650f8b49a92bae5f43c366ab382ad4146f55f9e0d1f170335319eb0"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Original claim still true from mutation.log; superseded in the PR text by CLM-3550.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5953",
+            "EVD-5968"
+          ],
+          "recorded_at": "2026-11-30T07:53:09.645622252Z",
+          "seal": {
+            "by": "server",
+            "mac": "bfefbef236e26a40fbf2e9cce7bb1136694a0731228b65b6a8c83d78e8cf5c05"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:42:29.010461316Z",
+      "updated_at": "2026-11-30T07:53:09.645622252Z",
+      "seal": {
+        "by": "server",
+        "mac": "24b712a7d1f8a4c89d745b5e9640fab7c6ff9fb331618ea83770325203d7eccd"
+      }
+    },
+    {
+      "id": "CLM-3546",
+      "statement": "POST /api/v1/stores reads separate_stores from the database (settings::load on the accounts executor) at the time of the add, not from the cached App settings, and refuses the add with 409 Refused ('could not be read; try again') when that read fails.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Re-audit request for aac30c04: the API gate reads the database, not the cache, and the add is refused when the read fails",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5955",
+          "kind": "inspection",
+          "locator": "src/http/api/stores.rs:312-331",
+          "summary": "add_store calls settings::load(app.accounts().executor(), &app.config().auth), maps any error to OkfError::Refused \"the add was refused because the separate_stores setting could not be read; try again\" (409 per the Refused mapping), then require_separate_stores on that value. No cached App::settings/fresh_settings in the POST path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 312,
+                "end": 331
+              },
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:02.395966166Z",
+          "seal": {
+            "by": "server",
+            "mac": "33ccd1d21c43d84fdee6c44cae63d39358ef6c912a673b429fd97c5f8bb31a41"
+          }
+        },
+        {
+          "id": "EVD-5956",
+          "kind": "test",
+          "locator": "src/http/api/stores.rs:644 the_gate_reads_the_database_not_a_stale_settings_cache; mut2.log",
+          "summary": "The test's two directions only pass if the handler reads the database. mut2.log: reverting the gate to fresh_settings fails it with 201 vs 409. The read-failure branch (409 try again) has no test; it is shown by code reading only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 644,
+                "end": 705
+              },
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:02.578644450Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab1bf355c063cd3619fd6ddeaf0e926a47a9ffd75bbce7781eb7541c580a14db"
+          }
+        },
+        {
+          "id": "EVD-5972",
+          "kind": "test",
+          "locator": "src/http/api/stores.rs:707-755 an_unreadable_setting_refuses_the_add_and_never_falls_back_to_the_cache; own mutations at dd4097ae",
+          "summary": "The read-failure branch of add_store (settings::load error mapped to OkfError::Refused \"could not be read; try again\", lines 321-330) is now exercised: the test passes on the head and fails (201 vs 409) when the error falls back to the cache or maps to allowed. Code re-read at dd4097ae, unchanged since aac30c04. This closes the earlier gap that the failure branch had no test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 312,
+                "end": 331
+              },
+              "commit": "dd4097ae7c19740cf8dd395581b6bee0edb5743f"
+            }
+          },
+          "recorded_at": "2026-11-30T08:13:02.828221629Z",
+          "seal": {
+            "by": "server",
+            "mac": "c692915d0ae5e3c5b62c65c991dda923484394db439efc4560977e5314f43424"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reads the DB and maps a read failure to a 409 Refused; the stale-cache test proves the DB read. The failure branch has no test (code reading only), noted for the author.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5955",
+            "EVD-5956"
+          ],
+          "recorded_at": "2026-11-30T07:53:05.840158635Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccea616def744094543a37dbfcab66152db2a23595b2e6d6a77bd6a586d85d53"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code unchanged since aac30c04 and now covered by a test of the read-failure branch that fails under both mutations.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5955",
+            "EVD-5956",
+            "EVD-5972"
+          ],
+          "recorded_at": "2026-11-30T08:13:09.730495734Z",
+          "seal": {
+            "by": "server",
+            "mac": "65e8fd713fb8ec1379a58d69dcabc882a1e1e1219cdd301c9aa52f6c28a676b9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:51:37.199254734Z",
+      "updated_at": "2026-11-30T08:13:09.730495734Z",
+      "seal": {
+        "by": "server",
+        "mac": "9effb036f8b51affa45f42dc614181d67240efdc3e0d1dea9c962bb8072ffd14"
+      }
+    },
+    {
+      "id": "CLM-3547",
+      "statement": "The regression test http::api::stores::tests::the_gate_reads_the_database_not_a_stale_settings_cache covers both directions: cache on with the database written off directly gives a 409, and cache off with the database written on directly gives a 201.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Re-audit request for aac30c04 (b)",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs",
+        "src/mcp/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5957",
+          "kind": "test",
+          "locator": "src/http/api/stores.rs:644-705; src/mcp/testing.rs set_separate_stores",
+          "summary": "Phase 1: enable (cache on, asserted warm), write(false) straight to server_settings with no generation bump, asserts the cache still on, POST gives refused, asserted 409. Phase 2: write(true), set off through settings::set (value differs so generation bumps), asserts cache off via fresh_settings, write(true) directly, asserts the cache still off, POST asserted 201. Both stale states are asserted before each request.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 644,
+                "end": 705
+              },
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:02.763785272Z",
+          "seal": {
+            "by": "server",
+            "mac": "76473b86d6dd4aa5b8647e741910413f092e6ebb2e37b4cdf0ab82a0a93f3301"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts both stale states and both outcomes (409 then 201).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5957"
+          ],
+          "recorded_at": "2026-11-30T07:53:06.120610343Z",
+          "seal": {
+            "by": "server",
+            "mac": "2496911adb1244df96337b6fbdc9f7d0b41e2f88f9a1b1a34a31c2b8f01f8e43"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:51:37.199254734Z",
+      "updated_at": "2026-11-30T07:53:06.120610343Z",
+      "seal": {
+        "by": "server",
+        "mac": "acab53cbd878a340a72769ea3c1fd77a4aee71ef0a77d3096813dc64b5a6733c"
+      }
+    },
+    {
+      "id": "CLM-3548",
+      "statement": "The listing flag separate_stores in GET /api/v1/stores comes from the settings cache, and the docs (operations.md gate section) and the changelog say it can lag a change briefly while the add itself is exact.",
+      "kind": "documentation",
+      "level": "software",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Re-audit request for aac30c04 (c)",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs",
+        "docs/operations.md",
+        "changelog/20261130T070100Z-issue-1232-separate-stores-gate.md"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5958",
+          "kind": "inspection",
+          "locator": "src/http/api/stores.rs:196-201, 283-290; docs/operations.md:473-490; changelog lines 15-30",
+          "summary": "list_stores still uses app.fresh_settings() with a comment saying it can lag; the StoresView doc says \"Read from the settings cache, so it can lag a change briefly; the add itself reads the database\"; operations.md says the Stores page state is \"from the settings cache, so it can lag a change briefly\"; the changelog says the same.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 473,
+                "end": 490
+              },
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:02.948120902Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3d05734c91ec0d4170d185f2064b4468d48256e717f1ff3932887101a6cbcf8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code, docs and changelog all state the flag is cached and may lag.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5958"
+          ],
+          "recorded_at": "2026-11-30T07:53:06.410563352Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb73a3d9c80b162411d720773c37ee3778b247634c8878654fc0ddeb7b24e17a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:51:37.199254734Z",
+      "updated_at": "2026-11-30T07:53:06.410563352Z",
+      "seal": {
+        "by": "server",
+        "mac": "861fda51302109beda619c00ea81f3e505841c55b0cbef8c6b5b70f2a6736cf4"
+      }
+    },
+    {
+      "id": "CLM-3549",
+      "statement": "git diff --stat 7cd5910d..HEAD lists 12 files changed vs main: the 11 non-ledger files of the change plus claims.json.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Re-audit request for aac30c04 (d)",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:1232",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5959",
+          "kind": "log",
+          "locator": "git diff --stat 7cd5910d..HEAD (HEAD aac30c04)",
+          "summary": "\"12 files changed, 1903 insertions(+), 42 deletions(-)\": claims.json plus the changelog, docs/operations.md, the plan, src/cli.rs, src/cli/stores.rs, src/http/api/stores.rs, settings.js, stores.js, src/mcp/testing.rs, src/store/settings.rs, tests/ui_e2e/stores.rs (11). claims.json will change again after this audit; the file count stays 12.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T07:52:03.132058641Z",
+          "seal": {
+            "by": "server",
+            "mac": "0fe4443350b1345a29359308d5c7ac4f3c937134104cce91b5a69dc76d0a9e84"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --stat shows 12 files including claims.json.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5959"
+          ],
+          "recorded_at": "2026-11-30T07:53:06.694809773Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc4ff81b8ae9e596f961d86a72849bdc4e7c3f5bf81584b8535b0dbfb77b05e3"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:51:37.199254734Z",
+      "updated_at": "2026-11-30T07:53:06.694809773Z",
+      "seal": {
+        "by": "server",
+        "mac": "d5f6edccd662cb88ccaaea15203305ddf515c5c8af69cbcc1a7128a6592a84c6"
+      }
+    },
+    {
+      "id": "CLM-3550",
+      "statement": "PR body (updated): switching the API gate back to the cached fresh_settings makes the_gate_reads_the_database_not_a_stale_settings_cache fail (201 instead of 409), and dropping the CLI gate fails the CLI test adding_a_separate_store_is_refused_until_the_setting_is_on_and_then_works.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Re-audit request for aac30c04, CLM-3545 wording",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs",
+        "src/cli/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5960",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1232/target/i1232-logs/mut2.log; mutation.log",
+          "summary": "mut2.log: with the API gate switched back to the cache, the_gate_reads_the_database_not_a_stale_settings_cache FAILED (left 201 right 409; 7 passed, 1 failed). mutation.log (earlier run): the CLI test adding_a_separate_store_is_refused... failed with unwrap_err on Ok when the gate was dropped. Not rerun by me.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T07:52:03.318510328Z",
+          "seal": {
+            "by": "server",
+            "mac": "24a86610a6220a3cdbf40c2f505acfae9ed479970f4a1846a62b69275f0392ba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mut2.log shows the new test failing 201 vs 409 under the cache mutation; mutation.log shows the CLI test failing. Neither rerun by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5960"
+          ],
+          "recorded_at": "2026-11-30T07:53:06.994879225Z",
+          "seal": {
+            "by": "server",
+            "mac": "251a8085b79b9a40ca66308afe8d0e3e193607d5004b21ffb08e7c82f240cf95"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:51:37.199254734Z",
+      "updated_at": "2026-11-30T07:53:06.994879225Z",
+      "seal": {
+        "by": "server",
+        "mac": "77fb8ed37ef4ee1c6bbd88ef934e775209079fe0aab48cbbeb05510b6be91fb2"
+      }
+    },
+    {
+      "id": "CLM-3551",
+      "statement": "No doc, changelog or code comment in the change still says the API gate uses fresh_settings or that the API gate applies at once through the settings cache.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Re-audit request for aac30c04",
+      "derived_from": [
+        "CLM-3529"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261130T070100Z-issue-1232-separate-stores-gate.md",
+        "src/http/api/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5961",
+          "kind": "analysis",
+          "locator": "git grep -n -i \"applies at once|read fresh|reads the settings fresh|fresh_settings\" -- src/http/api/stores.rs src/cli src/store/settings.rs docs/operations.md changelog/20261130T070100Z-issue-1232-separate-stores-gate.md",
+          "summary": "Remaining fresh_settings hits: stores.rs:289 (listing, commented as cached), :316 (comment saying the gate does not use it), :695 (test). The only \"at once\" hits in operations.md (lines 2192, 3761) concern other settings and are unrelated. The old changelog and code comment wording is gone.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "applies at once|read fresh|reads the settings fresh",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261130T070100Z-issue-1232-separate-stores-gate.md",
+                "src/cli",
+                "src/http/api/stores.rs",
+                "src/store/settings.rs"
+              ],
+              "hits": 0,
+              "commit": "aac30c04571aefee1a43c6aba0b184c88313faa0"
+            }
+          },
+          "recorded_at": "2026-11-30T07:52:03.517807257Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7a4c192ac73d9893207002bdc3760d325d6944112d4e2780006bec8d70e40cf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search for the stale wording; remaining fresh_settings mentions are accurate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5961"
+          ],
+          "recorded_at": "2026-11-30T07:53:07.312447385Z",
+          "seal": {
+            "by": "server",
+            "mac": "07f5d7b8b9fd65c638c2d827e3a3fb83248c7c2c09c0c0c34ddbbc4480361623"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T07:51:37.199254734Z",
+      "updated_at": "2026-11-30T07:53:07.312447385Z",
+      "seal": {
+        "by": "server",
+        "mac": "780df494ad5ea6a1985c3d5f9149f4c46ba390bc90d84b5fcc7505c9cd90bd61"
+      }
+    },
+    {
+      "id": "CLM-3552",
+      "statement": "The regression test http::api::stores::tests::an_unreadable_setting_refuses_the_add_and_never_falls_back_to_the_cache warms the settings cache with separate_stores on, makes the settings query fail by renaming server_settings in the test's isolated database (renamed back before asserting), POSTs a valid add, and asserts HTTP 409 with a body containing 'could not be read' and 'try again', no new store row and no store.added audit entry; it fails (201) when the read error falls back to the cached settings or maps to allowed.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/stores.rs"
+      ],
+      "tags": [
+        "issue-1232"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5970",
+          "kind": "test",
+          "locator": "cargo test --lib an_unreadable_setting_refuses (1 passed, 0 failed) at dd4097ae",
+          "summary": "I read the test (src/http/api/stores.rs:707-755): it warms and asserts the cache on, renames server_settings in the test's own database, POSTs a valid add, renames the table back, then asserts 409, a body containing \"could not be read\" and \"try again\", the cache still on, one store listed and no store.added audit entry. I ran it on the unmodified head: 1 passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 707,
+                "end": 755
+              },
+              "commit": "dd4097ae7c19740cf8dd395581b6bee0edb5743f"
+            }
+          },
+          "recorded_at": "2026-11-30T08:13:02.454799336Z",
+          "seal": {
+            "by": "server",
+            "mac": "228e2d87144ed0b08d5c2676ecd445c600e6b9cbf275174308829868f020cd3f"
+          }
+        },
+        {
+          "id": "EVD-5971",
+          "kind": "test",
+          "locator": "own mutation in scratch clone: add_store error arm falls back to (*app.settings()).clone(); and error arm sets separate_stores = true; cargo test --lib an_unreadable_setting_refuses",
+          "summary": "Mutation A (read error falls back to the cached settings, which say on): the test FAILED, left 201 right 409. Mutation B (read error treated as allowed via separate_stores = true): the test FAILED, left 201 right 409. The source was restored after each (git diff shows no src change); only claims.json differs in the clone.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T08:13:02.640977330Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2f96699ed5527d7c16b08d0d4b5084bfef85db1e9d02b12a2b1f15083e98438"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I read the test, ran it (passes), and two independent mutations (cache fallback, error treated as allowed) each made it fail with 201 instead of 409.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5970",
+            "EVD-5971"
+          ],
+          "recorded_at": "2026-11-30T08:13:09.544785911Z",
+          "seal": {
+            "by": "server",
+            "mac": "7fc8df03db0017b23ef5356084685d7c78b055f593f78b75c48cb9e25dda1bd8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:02:44.875698990Z",
+      "updated_at": "2026-11-30T08:13:09.544785911Z",
+      "seal": {
+        "by": "server",
+        "mac": "0d4e8f9faca8e573f853b62e89d9559635e4a769f6eef70c3755f157fd87ccab"
       }
     }
   ]

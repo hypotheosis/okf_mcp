@@ -541,15 +541,21 @@ pub enum SettingsCommand {
     },
 }
 
-/// `okf-mcp stores ...`: where new catalogs are created (catalog stores
-/// design, "Placement and the admin surface"). A catalog's store is chosen
-/// when it is created and never changes: none of these moves a catalog.
+/// `okf-mcp stores ...`: the catalog stores, where catalogs live (catalog
+/// stores design, "Placement and the admin surface"). A catalog's store is
+/// chosen when it is created, by `catalog create --store` or else by
+/// placement (its team's pin, then the default store), and never changes:
+/// none of these moves a catalog.
 #[derive(Debug, Subcommand)]
 pub enum StoresCommand {
     /// List every store, marking the default.
     List,
     /// Add a store in a database of its own, after checking that it can be
-    /// reached. Separate stores are refused until they are enabled.
+    /// reached. Refused while the `separate_stores` setting is off (the
+    /// default): turn it on with `okf-mcp settings set separate_stores on`.
+    /// The setting gates only adding a store; stores already added, their
+    /// catalogs, `set-default` and `catalog create --store` keep working
+    /// when it is off.
     Add {
         /// Its name (`[a-z0-9-]+`, at most 63 characters).
         #[arg(value_parser = parse_store_name)]
@@ -1104,7 +1110,7 @@ async fn dispatch(
             let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config));
             print!(
                 "{}",
-                stores::stores(&pool, &stores, command, clock.now()).await?
+                stores::stores(&pool, &stores, &config.auth, command, clock.now()).await?
             );
         }
         Command::Mail(command) => {

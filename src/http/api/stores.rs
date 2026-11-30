@@ -27,6 +27,7 @@ use crate::http::api::{require_admin, require_every_catalog};
 use crate::http::AppError;
 use crate::store::audit::AuditActor;
 use crate::store::keys::Access;
+use crate::store::settings;
 use crate::store::stores::{self, CredentialKind, StoreLocation, StoreRow, StoreSummary};
 use crate::store::teams;
 use crate::stores::StoreName;
@@ -193,6 +194,11 @@ impl From<StoreSummary> for StoreView {
 pub(crate) struct StoresView {
     /// Every store, in name order.
     pub stores: Vec<StoreView>,
+    /// The `separate_stores` setting: whether a store in a database of its
+    /// own may be added now. `false` refuses `POST /stores`; the listed
+    /// stores keep working either way. Read from the settings cache, so it
+    /// can lag a change briefly; the add itself reads the database.
+    pub separate_stores: bool,
 }
 
 /// `POST /stores`' body: a store in its own database.
@@ -277,6 +283,10 @@ async fn list_stores(
     let summaries = stores::summaries(app.accounts().executor()).await?;
     Ok(Json(StoresView {
         stores: summaries.into_iter().map(StoreView::from).collect(),
+        // The cached path: this flag only decorates the page and can lag a
+        // change briefly. `POST /stores` does not use it; it reads the
+        // database.
+        separate_stores: app.fresh_settings().await.separate_stores,
     }))
 }
 
@@ -286,7 +296,10 @@ async fn list_stores(
 /// 201 and the store.
 ///
 /// # Errors
-/// 403 unless the caller is an admin reaching every catalog; 409 when the
+/// 403 unless the caller is an admin reaching every catalog; 409 while the
+/// `separate_stores` setting is off in the database (the reply says how to
+/// turn it on), when that setting cannot be read (the add is refused), and
+/// when the
 /// store cannot be reached with these settings (the reply names no host,
 /// port or credential), or for a
 /// name or host, port and database already in use; 422 for a malformed
@@ -299,6 +312,22 @@ async fn add_store(
     Json(body): Json<AddStoreBody>,
 ) -> Result<(StatusCode, Json<StoreView>), AppError> {
     require_every_catalog(&principal)?;
+    // The gate reads `separate_stores` from the database, never from the
+    // cached snapshot (`App::settings`, `App::fresh_settings`), which can lag
+    // a change by `credential_ttl` and survives a failed reload. An add is a
+    // rare admin write, so one query is cheap, and the answer is exact. If
+    // the read fails the add is refused: a stale value never allows it.
+    let current = settings::load(app.accounts().executor(), &app.config().auth)
+        .await
+        .map_err(|error| {
+            tracing::warn!(%error, "could not read the separate_stores setting");
+            OkfError::Refused {
+                reason: "the add was refused because the separate_stores setting could not be \
+                         read; try again"
+                    .to_string(),
+            }
+        })?;
+    settings::require_separate_stores(&current)?;
     let row = StoreRow {
         name: body.name,
         location: StoreLocation::Host {
@@ -428,6 +457,7 @@ mod tests {
     use crate::http::api::testing::{
         app, assert_matrix_with, every_catalog_admin, keys, send, Row,
     };
+    use crate::mcp::testing::{enable_separate_stores, set_separate_stores};
     use crate::store::audit::testing::entries;
 
     #[tokio::test]
@@ -537,6 +567,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn adding_an_unreachable_store_through_the_api_leaks_nothing() {
         let test = app().await;
+        enable_separate_stores(&test).await;
         let root = every_catalog_admin(&test).await;
         let refusing = crate::test_net::Refused::new();
         let closed = refusing.port();
@@ -567,6 +598,204 @@ mod tests {
         assert!(entries(test.app.accounts().executor(), "store.added")
             .await
             .is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn adding_a_separate_store_is_refused_until_the_setting_is_on_and_then_works() {
+        let test = app().await;
+        crate::db::main_in_the_account_database(test.app.accounts().executor()).await;
+        let root = every_catalog_admin(&test).await;
+        let (host, port, database) = test.empty_store_database("shared1").await;
+        let body = json!({
+            "name": "shared-1", "host": host, "port": port, "database": database,
+            "credential_kind": "env",
+            "credential_ref": crate::db::pg::STORE_PASSWORD_VAR,
+        });
+
+        let (off_status, off_body) = send(
+            &test,
+            "POST",
+            "/api/v1/stores",
+            Some(&root),
+            Some(body.clone()),
+        )
+        .await;
+        let (_, listed_off) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+        enable_separate_stores(&test).await;
+        let (on_status, on_body) =
+            send(&test, "POST", "/api/v1/stores", Some(&root), Some(body)).await;
+        let (_, listed_on) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+
+        assert_eq!(off_status.as_u16(), 409, "{off_body}");
+        let reason = off_body.to_string();
+        assert!(reason.contains("separate_stores"), "{reason}");
+        assert!(
+            reason.contains("settings set separate_stores on"),
+            "{reason}"
+        );
+        assert_eq!(listed_off["separate_stores"], false);
+        assert_eq!(listed_off["stores"].as_array().map(Vec::len), Some(1));
+        assert_eq!(on_status.as_u16(), 201, "{on_body}");
+        assert_eq!(on_body["name"], "shared-1");
+        assert_eq!(listed_on["separate_stores"], true);
+        assert_eq!(listed_on["stores"].as_array().map(Vec::len), Some(2));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_gate_reads_the_database_not_a_stale_settings_cache() {
+        let test = app().await;
+        crate::db::main_in_the_account_database(test.app.accounts().executor()).await;
+        let root = every_catalog_admin(&test).await;
+        let (host, port, database) = test.empty_store_database("shared1").await;
+        let body = json!({
+            "name": "shared-1", "host": host, "port": port, "database": database,
+            "credential_kind": "env",
+            "credential_ref": crate::db::pg::STORE_PASSWORD_VAR,
+        });
+        // Writes the setting straight to the database, as a lost
+        // notification would leave it: no admin_generation bump, so the
+        // cached settings are not told.
+        let write = |value: bool| {
+            let pool = test.app.accounts().executor().clone();
+            async move {
+                sqlx::query(
+                    "INSERT INTO server_settings (key, value, updated_at, updated_by) \
+                     VALUES ('separate_stores', $1, now(), 'test') \
+                     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+                )
+                .bind(serde_json::json!(value))
+                .execute(&pool)
+                .await
+                .expect("write the setting");
+            }
+        };
+
+        // Cache on, database off: refused.
+        enable_separate_stores(&test).await;
+        assert!(
+            test.app.settings().separate_stores,
+            "the cache is warm and on"
+        );
+        write(false).await;
+        assert!(test.app.settings().separate_stores, "the cache is stale");
+        let (refused, refused_body) = send(
+            &test,
+            "POST",
+            "/api/v1/stores",
+            Some(&root),
+            Some(body.clone()),
+        )
+        .await;
+
+        // Cache off, database on: allowed.
+        // (The stored value must differ for `set` to bump the generation.)
+        write(true).await;
+        set_separate_stores(&test, "off").await;
+        assert!(
+            !test.app.fresh_settings().await.separate_stores,
+            "the cache is warm and off"
+        );
+        write(true).await;
+        assert!(!test.app.settings().separate_stores, "the cache is stale");
+        let (allowed, allowed_body) =
+            send(&test, "POST", "/api/v1/stores", Some(&root), Some(body)).await;
+
+        assert_eq!(refused.as_u16(), 409, "{refused_body}");
+        assert_eq!(allowed.as_u16(), 201, "{allowed_body}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_unreadable_setting_refuses_the_add_and_never_falls_back_to_the_cache() {
+        let test = app().await;
+        crate::db::main_in_the_account_database(test.app.accounts().executor()).await;
+        let root = every_catalog_admin(&test).await;
+        let (host, port, database) = test.empty_store_database("shared1").await;
+        let body = json!({
+            "name": "shared-1", "host": host, "port": port, "database": database,
+            "credential_kind": "env",
+            "credential_ref": crate::db::pg::STORE_PASSWORD_VAR,
+        });
+        // The cache is warm and says the setting is on.
+        enable_separate_stores(&test).await;
+        assert!(
+            test.app.fresh_settings().await.separate_stores,
+            "the cache is on"
+        );
+        // Makes the settings query fail: this test's database is its own, so
+        // renaming the table affects no other test, and it is renamed back
+        // before anything is asserted.
+        let pool = test.app.accounts().executor();
+        sqlx::query("ALTER TABLE server_settings RENAME TO server_settings_hidden")
+            .execute(pool)
+            .await
+            .expect("hide the settings table");
+        let (status, reply) = send(&test, "POST", "/api/v1/stores", Some(&root), Some(body)).await;
+        sqlx::query("ALTER TABLE server_settings_hidden RENAME TO server_settings")
+            .execute(pool)
+            .await
+            .expect("restore the settings table");
+
+        assert_eq!(status.as_u16(), 409, "{reply}");
+        let reason = reply.to_string();
+        assert!(reason.contains("could not be read"), "{reason}");
+        assert!(reason.contains("try again"), "{reason}");
+        assert!(
+            test.app.settings().separate_stores,
+            "the cache still says on, and was not used"
+        );
+        let (_, listed) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+        assert_eq!(
+            listed["stores"].as_array().map(Vec::len),
+            Some(1),
+            "{listed}"
+        );
+        assert!(entries(test.app.accounts().executor(), "store.added")
+            .await
+            .is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_store_keeps_serving_its_catalog_with_the_setting_off() {
+        let test = app().await;
+        let root = every_catalog_admin(&test).await;
+        // The store is registered, as one added before the setting existed.
+        let store = test
+            .catalog_on_new_store("shared-1", "far", &[("index.md", "# Far\n")])
+            .await;
+        let (_, listed) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+
+        let (default_status, _) = send(
+            &test,
+            "PUT",
+            "/api/v1/settings/default_store",
+            Some(&root),
+            Some(json!({"value": store.to_string()})),
+        )
+        .await;
+        let (read_status, read) = send(
+            &test,
+            "GET",
+            "/api/v1/catalogs/far/documents/index.md",
+            Some(&root),
+            None,
+        )
+        .await;
+        let (create_status, created) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({
+                "name": "second", "owner": crate::db::TEST_TEAM, "store": store.to_string(),
+            })),
+        )
+        .await;
+
+        assert_eq!(listed["separate_stores"], false, "{listed}");
+        assert_eq!(default_status.as_u16(), 200);
+        assert_eq!(read_status.as_u16(), 200, "{read}");
+        assert!(read.to_string().contains("Far"), "{read}");
+        assert_eq!(create_status.as_u16(), 201, "{created}");
     }
 
     #[tokio::test]

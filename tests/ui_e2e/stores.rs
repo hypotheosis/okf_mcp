@@ -2,12 +2,15 @@
 //! credential reference and counts, Add store (a success, and a connection
 //! check the server refuses), Set default, Pin and Unpin; what an admin that
 //! does not reach every catalog sees. No credential value reaches the page.
+//! The `separate_stores` gate (#1232): the page says whether adding a store is
+//! on, and the Add form is disabled while it is off.
 
 use chrono::Utc;
 use okf_mcp::config::Config;
 use okf_mcp::labels::DisplayName;
 use okf_mcp::store::audit::AuditActor;
 use okf_mcp::store::keys::Access;
+use okf_mcp::store::settings::{self, SettingKey};
 use okf_mcp::store::stores::{self as store_rows, CredentialKind, StoreLocation, StoreRow};
 use okf_mcp::store::teams::{self, NewTeam};
 use okf_mcp::stores::StoreName;
@@ -33,6 +36,22 @@ async fn server() -> TestServer {
         .await
         .expect("create the team");
     server
+}
+
+/// Turns the `separate_stores` setting on, as `okf-mcp settings set` does.
+///
+/// # Panics
+/// If the setting cannot be written.
+async fn enable_separate_stores(server: &TestServer) {
+    settings::set(
+        &server.db.pool,
+        SettingKey::SeparateStores,
+        "on",
+        &AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .expect("turn separate_stores on");
 }
 
 /// The host and port of the test database server, as a store row names them.
@@ -176,6 +195,7 @@ async fn the_list_shows_each_store_and_never_a_credential() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_admin_adds_a_store_and_a_refused_check_echoes_nothing() {
     let server = server().await;
+    enable_separate_stores(&server).await;
     let database = server.db.extra_store_database("beta").await;
     let (host, port) = server_address(&server);
     let password = store_password();
@@ -391,6 +411,7 @@ async fn an_admin_who_does_not_reach_every_catalog_sees_the_list_without_control
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_add_form_cannot_change_while_its_request_is_held() {
     let server = server().await;
+    enable_separate_stores(&server).await;
     let database = server.db.extra_store_database("gamma").await;
     let (host, port) = server_address(&server);
     let admin = server.key("console-admin", Access::Admin, &[], None).await;
@@ -434,4 +455,52 @@ async fn the_add_form_cannot_change_while_its_request_is_held() {
     })
     .await;
     assert!(!summary(&server, "gamma").await.is_default);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn with_separate_stores_off_the_page_says_so_and_the_add_form_is_disabled() {
+    let server = server().await;
+    register(&server, "acme").await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let password = store_password();
+    drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.watch_page_load(&[]);
+        ui.open("/stores");
+        ui.wait_visible("[data-test=store-name-acme]");
+        // The state and where to change it; what keeps working.
+        ui.wait_text("#store-gate-note", "Separate stores are off");
+        ui.wait_text("#store-gate-note", "separate_stores setting in Settings");
+        ui.wait_text("#store-gate-note", "keep working");
+        ui.wait_visible("#store-add-fields[disabled]");
+        ui.wait_visible("#store-add-form button[type=submit]:disabled");
+        // Stores already added are not cut off: their controls are live.
+        ui.wait_visible("[data-test=store-set-default-acme]:not([disabled])");
+        ui.select("[data-test=store-pin-select-acme]", "family");
+        ui.wait_visible("[data-test=store-pin-acme]:not([disabled])");
+        assert_no_credential(ui, &password, "the list with separate stores off");
+        ui.assert_no_console_errors();
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn with_separate_stores_on_the_page_says_so_and_the_add_form_is_enabled() {
+    let server = server().await;
+    // Registering a store also gives the harness its password to scan for.
+    register(&server, "acme").await;
+    enable_separate_stores(&server).await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let password = store_password();
+    drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.watch_page_load(&[]);
+        ui.open("/stores");
+        ui.wait_visible("[data-test=store-name-acme]");
+        ui.wait_text("#store-gate-note", "Separate stores are enabled");
+        ui.wait_visible("#store-add-fields:not([disabled])");
+        ui.wait_visible("#store-add-form button[type=submit]:not([disabled])");
+        assert_no_credential(ui, &password, "the list with separate stores on");
+    })
+    .await;
 }

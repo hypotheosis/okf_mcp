@@ -16,10 +16,7 @@ pinned by tag in `[workspace.metadata.dylint]` in the root `Cargo.toml`. Only it
 
 **Level.** The lint is at deny (`just dylint` passes `-D uninstrumented_fn`). A new
 function needs `#[tracing::instrument]` or a reason-bearing exemption, and
-`tools/agentic/gate.sh dylint` is a required gate before every push. Changing the level
-in the `justfile` needs `touch src/lib.rs src/main.rs src/bin/okf-maintenance.rs`
-afterwards: the flag is not part of cargo's fingerprint, so a cached run replays the old
-level's diagnostics. The library sets `#![recursion_limit = "256"]` because the nightly
+`tools/agentic/gate.sh dylint` is a required gate before every push. The library sets `#![recursion_limit = "256"]` because the nightly
 `dylint` builds with overflows the default query depth on `app::load`'s future.
 
 ## Running
@@ -40,9 +37,15 @@ ignored: "No libraries were found"). That is why `Cargo.toml` has an otherwise e
 checkout, whose branches may predate the table, from failing with "current package believes
 it's in a workspace when it's not".
 
-Changing the lint level (`-W` to `-D`) does not invalidate Cargo's cache, because lint flags
-are not part of the fingerprint: a cached run replays the old diagnostics. After changing the
-level, `touch src/lib.rs src/main.rs src/bin/okf-maintenance.rs` before running the gate.
+The lint level (`-W` to `-D`) is not part of Cargo's fingerprint, and
+Cargo decides a crate is fresh by comparing source mtimes with the cached fingerprint. A run
+could therefore replay old diagnostics, or report green without linting `okf_mcp` at all when a
+changed file's mtime is older than the fingerprint (a restored or copied tree, a seeded target;
+reproduced in #1263). `just dylint` runs `tools/agentic/dylint.sh`, which touches
+`src/lib.rs`, `src/main.rs` and `src/bin/okf-maintenance.rs` first, so the crates are always
+rebuilt and every module linted, and which exits 1 when `cargo dylint` exits 0 without printing a
+`Checking okf_mcp` (or `Compiling okf_mcp`) line. Nothing needs to be touched by hand any more.
+The touch bumps those files' mtimes, so the next `just lint` or `just test` rebuilds `okf_mcp`.
 
 ## Instrumenting a function
 

@@ -1993,6 +1993,109 @@ test_gate_dylint_timeout_returns_124() {
     want_rc 124; want_out "Treat this as a HANG"
 }
 
+# tools/agentic/dylint.sh (#1263): what `just dylint` runs. A stub cargo stands in
+# for `cargo dylint`; it logs its arguments and the variables the script sets, prints
+# <body>, and exits with <status>.
+fake_dylint_cargo() {
+    mkdir -p "$fx/bin"
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >"$GH_FIXTURES/cargo_args"\nprintf "%%s|%%s|%%s|%%s\\n" "$DYLINT_RUSTFLAGS" "$CARGO_TERM_COLOR" "$CARGO_TERM_QUIET" "$CARGO_TERM_VERBOSE" >"$GH_FIXTURES/cargo_env"\n%s\n' "$1" >"$fx/bin/fake-cargo"
+    chmod +x "$fx/bin/fake-cargo"
+}
+
+# run_dylint_sh: runs the script in the fixture repository with the stub cargo.
+run_dylint_sh() {
+    out=$(cd "$repo" && AGENTIC_DYLINT_CARGO="$fx/bin/fake-cargo" "$tools/dylint.sh" 2>&1)
+    rc=$?
+}
+
+test_dylint_sh_runs_cargo_dylint_at_deny_and_passes_a_checked_run() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; exit 0'
+    run_dylint_sh
+    want_rc 0; want_out "Checking okf_mcp v0.1.0"
+    [ "$(cat "$fx/cargo_args")" = "dylint --all -- --all-targets" ] \
+        || die "cargo got '$(cat "$fx/cargo_args")'"
+    [ "$(cut -d'|' -f1 "$fx/cargo_env")" = "-D uninstrumented_fn" ] \
+        || die "DYLINT_RUSTFLAGS was '$(cut -d'|' -f1 "$fx/cargo_env")'"
+}
+
+test_dylint_sh_fails_a_green_run_that_never_checked_okf_mcp() {
+    new_fixtures; fake_dylint_cargo 'echo "    Finished dev profile in 0.1s"; exit 0'
+    run_dylint_sh
+    want_rc 1; want_out "never checked okf_mcp"
+}
+
+test_dylint_sh_accepts_a_compiling_line_for_okf_mcp() {
+    new_fixtures; fake_dylint_cargo 'echo "   Compiling okf_mcp v0.1.0 (/x)"; exit 0'
+    run_dylint_sh
+    want_rc 0; want_no_out "never checked"
+}
+
+test_dylint_sh_does_not_count_another_crate_with_the_name_as_a_prefix() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp_derive v0.1.0 (/x)"; exit 0'
+    run_dylint_sh
+    want_rc 1; want_out "never checked okf_mcp"
+}
+
+test_dylint_sh_keeps_cargos_failure_status_without_the_extra_message() {
+    new_fixtures; fake_dylint_cargo 'echo "error: function is not instrumented"; exit 101'
+    run_dylint_sh
+    want_rc 101; want_out "function is not instrumented"; want_no_out "never checked"
+}
+
+test_dylint_sh_fails_a_red_run_that_checked_okf_mcp_with_cargos_status() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; echo "error: boom"; exit 1'
+    run_dylint_sh
+    want_rc 1; want_out "error: boom"; want_no_out "never checked"
+}
+
+test_dylint_sh_touches_the_crate_roots_so_an_old_mtime_cannot_hide_a_change() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; exit 0'
+    mkdir -p "$repo/src/bin"
+    for f in src/lib.rs src/main.rs src/bin/okf-maintenance.rs src/other.rs; do
+        echo "// x" >"$repo/$f"
+        touch -d 2020-01-01 "$repo/$f"
+    done
+    run_dylint_sh
+    want_rc 0
+    for f in src/lib.rs src/main.rs src/bin/okf-maintenance.rs; do
+        [ "$(date -r "$repo/$f" +%Y)" != 2020 ] || die "$f was not touched"
+    done
+    [ "$(date -r "$repo/src/other.rs" +%Y)" = 2020 ] || die "src/other.rs was touched"
+}
+
+test_dylint_sh_runs_from_a_subdirectory_of_the_repository() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; pwd >"$GH_FIXTURES/cargo_cwd"; exit 0'
+    mkdir -p "$repo/src/deep"
+    out=$(cd "$repo/src/deep" && AGENTIC_DYLINT_CARGO="$fx/bin/fake-cargo" "$tools/dylint.sh" 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cat "$fx/cargo_cwd")" = "$repo" ] || die "cargo ran in '$(cat "$fx/cargo_cwd")', want '$repo'"
+}
+
+test_dylint_sh_overrides_cargo_term_settings_that_hide_the_crate_line() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; exit 0'
+    out=$(cd "$repo" && CARGO_TERM_COLOR=always CARGO_TERM_QUIET=true CARGO_TERM_VERBOSE=true \
+        AGENTIC_DYLINT_CARGO="$fx/bin/fake-cargo" "$tools/dylint.sh" 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cut -d'|' -f2- "$fx/cargo_env")" = "never|false|false" ] \
+        || die "cargo saw '$(cut -d'|' -f2- "$fx/cargo_env")'"
+}
+
+test_dylint_sh_leaves_no_temp_file_behind() {
+    new_fixtures; fake_dylint_cargo 'echo "    Checking okf_mcp v0.1.0 (/x)"; exit 0'
+    mkdir "$fx/tmp"
+    out=$(cd "$repo" && TMPDIR="$fx/tmp" AGENTIC_DYLINT_CARGO="$fx/bin/fake-cargo" "$tools/dylint.sh" 2>&1)
+    rc=$?
+    want_rc 0
+    [ -z "$(ls -A "$fx/tmp")" ] || die "left $(ls "$fx/tmp")"
+}
+
+test_the_justfile_dylint_recipe_runs_the_script() {
+    out=$(grep -A1 '^dylint:' "$tools/../../justfile")
+    want_out "tools/agentic/dylint.sh"
+}
+
 # scripts/check-js.sh (#1057): the JavaScript syntax step of `just lint`.
 check_js() { out=$("$tools/../../scripts/check-js.sh" "$@" 2>&1); rc=$?; }
 

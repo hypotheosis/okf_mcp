@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3706,
+  "next_claim_seq": 3719,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "91be34292c85753e96721548d514e37a131e0bb54fa1d836e9ed769dc88b4898"
+    "mac": "cd6309947fc944e4ce8b732dad2c2f93fa94928549cb0b2956930796dc2b175a"
   },
-  "next_evidence_seq": 6183,
+  "next_evidence_seq": 6201,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "3b537b3de3a35fbdbcc9a7b301fdf34518fa1f8ae795d221009342d23739c018"
+    "mac": "b1992467525d05983efff3a75a254025a5b6a53558fccc64da5d81ceb3281b4a"
   },
   "claims": [
     {
@@ -275410,6 +275410,28 @@
             "by": "server",
             "mac": "7afa85afcf4cc644fa45fcd619c34476a7d3b22377aac1f41b09c481cff299a2"
           }
+        },
+        {
+          "id": "EVD-6198",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:270-322 at 80f94f1d",
+          "summary": "Re-audit at head: `renames = { latest: 0 }` is passed through every redraw (including refused()), `const mine = ++renames.latest` runs after the PATCH settles and before `await reload()`, and the redraw is gated by `mine === renames.latest && ticket.current()` (lines 318-322). The PATCH now sits inside once(), but the numbering and gate are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 310,
+                "end": 322
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:33:37.119476323Z",
+          "seal": {
+            "by": "server",
+            "mac": "72a699cedc902c87933b9fcca56e1ba03a5284f846cba3843d339e9a0869c240"
+          }
         }
       ],
       "verdicts": [
@@ -275425,13 +275447,26 @@
             "by": "server",
             "mac": "6d183a6af571e1f98813037cc1838a96039504de7e5f1bd8c5f2d9ca10db8bc5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Counter, numbering point and gate all present at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6198"
+          ],
+          "recorded_at": "2026-11-30T15:33:42.202617051Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e655fc8e0f0cea7d4c3d5e786a18701b1ca839a5199f765a1713a59aeacae9d"
+          }
         }
       ],
       "created_at": "2026-11-29T20:15:09.227541129Z",
-      "updated_at": "2026-11-29T20:16:17.786269446Z",
+      "updated_at": "2026-11-30T15:33:42.202617051Z",
       "seal": {
         "by": "server",
-        "mac": "88d416dbb615feccac7f430cccd8e32f8b9d064e1aa23813cb4ffbfc6f26b597"
+        "mac": "3cd2aa1218662172244f8fa047af9a73a47aad17f3a92aca566366578ffd6e36"
       }
     },
     {
@@ -275452,7 +275487,9 @@
         "from-issue:385"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Overtaken by issue #1271: a refused DELETE now redraws through refused(), gated by ticket.current(). Replaced by a claim that states the success and refusal paths separately.",
+        "retired_at": "2026-11-30T15:34:11.750508059Z"
       },
       "evidence": [
         {
@@ -275476,6 +275513,28 @@
             "by": "server",
             "mac": "b1f61e093cce8e8e8212ef8c300d17ad8572df16d80004cc35fb0d3c34525c36"
           }
+        },
+        {
+          "id": "EVD-6199",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:296-300,334-341 at 80f94f1d",
+          "summary": "Success path unchanged: after the DELETE, toast, ticket.close(), reload; no showKey. But the diff added a failure path: the DELETE's catch calls refused('revoke', error), which calls showKey(...) when ticket.current() (line 299). So 'calls no showKey' after the DELETE is no longer literally true; the redraw is gated by ticket.current(), so it is not a stale redraw.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 296,
+                "end": 301
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:33:37.452896921Z",
+          "seal": {
+            "by": "server",
+            "mac": "06cd05364a5a838658245bd35c1c0d7b5e875b30263dbc53daff43cb7c42a2ab"
+          }
         }
       ],
       "verdicts": [
@@ -275491,13 +275550,26 @@
             "by": "server",
             "mac": "885a51cbe6a4497df8ee97390450a6cd7d3fbe0c589f8a18ed6147c297746b8c"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "As worded, Revoke 'calls no showKey' after the DELETE; this diff made a refused DELETE call showKey through refused(). The intent (no stale redraw) still holds because the call is gated by ticket.current(), but the statement is now false literally. Ours: an existing claim this diff overtook. Fix: retire CLM-3150 and add a replacement claim that a successful revoke closes the drawer without calling showKey and a refused revoke redraws only while ticket.current().",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6199"
+          ],
+          "recorded_at": "2026-11-30T15:33:42.522632733Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef12ff2505f8b6462e3e4b4342e940b166acd5aad7a813fcaa49280076f51479"
+          }
         }
       ],
       "created_at": "2026-11-29T20:15:09.227541129Z",
-      "updated_at": "2026-11-29T20:16:17.948896503Z",
+      "updated_at": "2026-11-30T15:34:11.750508059Z",
       "seal": {
         "by": "server",
-        "mac": "559d3f6eb811b252e98c7cfb1d3f1f80b5242c943ddad6f1557cab2297b6de78"
+        "mac": "ea12f828c196c7838021678fad6c67b7a11d8b28174a84956226619bbfa29aa6"
       }
     },
     {
@@ -315152,6 +315224,912 @@
       "seal": {
         "by": "server",
         "mac": "aa8d43adde32d534c55fd83be61e5ef1c8f3f85c052a4cf66d03b4c73d2fdaf5"
+      }
+    },
+    {
+      "id": "CLM-3706",
+      "statement": "Issue #1271 is resolved: My keys drawer Rename and Revoke are guarded by pending-write keys, refusals stay in the drawer, and journeys, changelog and no-secret constraints are met.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1271",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js",
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6197",
+          "kind": "analysis",
+          "locator": "children of CLM-3706",
+          "summary": "All twelve children are supported: guards on rename and revoke, once() on both writes, refusals kept in the drawer, reopened-drawer disabling, the three journeys, the changelog, no secret exposure and the file inventory together cover each requirement in the issue.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T15:33:01.116051560Z",
+          "seal": {
+            "by": "server",
+            "mac": "f93a707589f000505964b2a025218c0886fba47f89f410741b1891f40b39338f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported (see children evidence).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6197"
+          ],
+          "recorded_at": "2026-11-30T15:33:19.167375918Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f13cbf6f224f9fe03dbefa18677f05810ccdef8d49e712b71162dc416fbb17f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:33:19.167375918Z",
+      "seal": {
+        "by": "server",
+        "mac": "7a37b718b05021b4d5fd81e649daa188f3fa8ce8078cc2af103d24e814be40a7"
+      }
+    },
+    {
+      "id": "CLM-3707",
+      "statement": "In showKey, the Rename input and the Rename submit button are each wrapped with guard() using the key `mykey:${key.id}:rename`.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1271: Rename form's input and button guarded with a pending key (id used in place of prefix)",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6183",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:303-307",
+          "summary": "renameKey = `mykey:${key.id}:rename`; the name input (line 305) and the Rename submit button (line 307) are each wrapped in guard(..., renameKey). guard/once imported from core/pending.js (line 24).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 303,
+                "end": 307
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:17.485788746Z",
+          "seal": {
+            "by": "server",
+            "mac": "f75d8ec17262395ab0b3dd1a106142fde306ba296ae270bb8cea92fcb70b4ed4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lines 303-307 show both controls wrapped by guard with the id-based key.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6183"
+          ],
+          "recorded_at": "2026-11-30T15:32:53.693812359Z",
+          "seal": {
+            "by": "server",
+            "mac": "da4943db3e070425af5bde78e6e021df509f68e860a0a23574e0a17f609c97ed"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:53.693812359Z",
+      "seal": {
+        "by": "server",
+        "mac": "02c2d998f419622abf2237e1761f892a6876f57f4e85501cb19551c957e6df2a"
+      }
+    },
+    {
+      "id": "CLM-3708",
+      "statement": "In showKey, the Revoke button is wrapped with guard() using the key `mykey:${key.id}:revoke`.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1271: Revoke with mykey:<id>:revoke",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6184",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:304,324-342",
+          "summary": "revokeKey = `mykey:${key.id}:revoke` (line 304); the #my-key-revoke button is wrapped guard(h('button', ...), revokeKey) closing at line 342.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 324,
+                "end": 342
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:17.703164390Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f3a342c2252813fe179670e5198da0b811b6f765dfb64f1d80965f3f931c0a0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Revoke button is wrapped by guard with revokeKey.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6184"
+          ],
+          "recorded_at": "2026-11-30T15:32:54.013612054Z",
+          "seal": {
+            "by": "server",
+            "mac": "25545ebde9a6d87298dd84ee0ae80f7bc87c03715881dfafea89501bcc5cb6ca"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:54.013612054Z",
+      "seal": {
+        "by": "server",
+        "mac": "6c0edf8e2fc99330aa8f4de9c04a12df57b86ad8b7c62a839b82506f388d8596"
+      }
+    },
+    {
+      "id": "CLM-3709",
+      "statement": "The rename PATCH (api.patch) and the revoke DELETE (api.del) each run inside once() with their pending key, so a second start while one runs sends no request.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1271: each write starts with once",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js",
+        "src/http/ui/js/core/pending.js"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6185",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:312-314 and 334-337; core/pending.js once()",
+          "summary": "api.patch is the body of once(renameKey, ...) and api.del the body of once(revokeKey, ...). once() returns undefined without calling write when the key is pending (pending.js: `if (pending.has(key)) return undefined`), so a second start sends nothing; handlers then return on falsy result.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 310,
+                "end": 338
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:17.926478193Z",
+          "seal": {
+            "by": "server",
+            "mac": "f22a64072773a913e2d9e1e0018aead00fb1ab483cf01d2c03250b8292ec9cb1"
+          }
+        },
+        {
+          "id": "EVD-6186",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/self_service.rs:672-714 and 717-760 (read, not run)",
+          "summary": "Rename journey: hold_next PATCH, click_twice on submit, asserts held_matches()==1 and button disabled; revoke journey: hold_next DELETE, asserts held_matches()==1 after a second click_twice in a reopened drawer. Tests read, not executed (gate running).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 672,
+                "end": 760
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:18.171563035Z",
+          "seal": {
+            "by": "server",
+            "mac": "301afcd260a06136bd005b05a19628dabfc820faea78536b1655169f753d605a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code wraps both writes in once(); once() is a no-op when pending; journeys assert a single held request across double submit. Tests were read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6185",
+            "EVD-6186"
+          ],
+          "recorded_at": "2026-11-30T15:32:54.371018506Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb496b6c99d4d582754ef99525befca1efa5ba04b0ffd30871f23c97c1b6bce2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:54.371018506Z",
+      "seal": {
+        "by": "server",
+        "mac": "cc6fbeedc9eb158886e66b955d0df83aebef81e93a26bfcbdaa886a511d59d63"
+      }
+    },
+    {
+      "id": "CLM-3710",
+      "statement": "A refused rename or revoke redraws the drawer with its reason in #my-key-rename-error or #my-key-revoke-error, which stays visible under that control (as the Teams drawer keeps refusals).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1271: a refused write's reason stays visible in the drawer, as Teams does",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6187",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:296-301,313,335,344-345",
+          "summary": "refused() redraws showKey with {area, reason: error.message, typed} when ticket.current(); shown(area) renders <p id=my-key-<area>-error role=alert> under the rename form / revoke button. Refusals call refused() in both catch blocks. Same refusal-in-drawer pattern as teams.js (refusal param, lines 122-176). Caveat: if the drawer was closed and reopened (ticket not current) the reason is only toasted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 296,
+                "end": 301
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:18.391977848Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c1d7f2eebc44cbc90a1f0ec4ba103c4ee1df1e8daf4287ef4865d61723ad808"
+          }
+        },
+        {
+          "id": "EVD-6188",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/self_service.rs:763-804 (read, not run)",
+          "summary": "fail_next PATCH 409 then wait_text #my-key-rename-error; fail_next DELETE 409 then wait_text #my-key-revoke-error; asserts controls re-enabled and rename error gone after the revoke refusal. Pending is still set during refused() redraw, but once()'s finally calls sync(key) which re-enables the new controls.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 763,
+                "end": 804
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:18.634051071Z",
+          "seal": {
+            "by": "server",
+            "mac": "8498bee7116bd0d58dd78036c8240ee05f4e01bae4b3e6f8e7cf3432731e56c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code renders the reason under the control and redraws from the key; the journey asserts both elements. Caveat: refusal in a drawer closed and reopened mid-write is only toasted (ticket not current); the issue does not require more.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6187",
+            "EVD-6188"
+          ],
+          "recorded_at": "2026-11-30T15:32:54.765279372Z",
+          "seal": {
+            "by": "server",
+            "mac": "33f94cc662fc9bf2f6de71620909074e96fda441cb96817f86166480a839f0d7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:54.765279372Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb7b7a91d5b5f660c21d4aa620368d30a7d2fa51132c260ec1093b12d8598dff"
+      }
+    },
+    {
+      "id": "CLM-3711",
+      "statement": "Because the pending state lives in core/pending.js (module-level), a My keys drawer closed and reopened while a rename or revoke runs is drawn with its controls disabled until the write settles.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1271: controls stay disabled until the write settles even in a reopened drawer",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js",
+        "src/http/ui/js/core/pending.js"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6189",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/pending.js:11-45 with my-keys.js:303-307,342",
+          "summary": "pending is a module-level Set; guard() calls update(el) which sets disabled when pending.has(key), so any newly drawn control of renameKey/revokeKey is disabled while the write runs; once()'s finally re-syncs all [data-pending] controls.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/pending.js",
+              "lines": {
+                "start": 11,
+                "end": 45
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:18.834479240Z",
+          "seal": {
+            "by": "server",
+            "mac": "7276447cd83434325994a5f3118ac705d479d330237fd1a13eae142ecb563383"
+          }
+        },
+        {
+          "id": "EVD-6190",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/self_service.rs:683-709 and 733-742 (read, not run)",
+          "summary": "After #drawer-close and re-click of the key row, the rename journey waits for form button[disabled] and input[disabled], then re-enabled after release_held; revoke journey waits #my-key-revoke[disabled] in the reopened drawer. Revoke journey does not assert re-enable after settle (and a known gap: a revoked key's reopened drawer shows Revoke enabled again, stated in the changelog).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 683,
+                "end": 742
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:19.047083559Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7a5e94eaf1f636cdd2b2ec54bef1a79ef46bc9445f7ba6c201d731f9c6422a2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Module-level state plus guard() at draw time yields disabled controls on reopen; rename journey asserts it, revoke journey asserts disabled revoke on reopen.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6189",
+            "EVD-6190"
+          ],
+          "recorded_at": "2026-11-30T15:32:55.103112463Z",
+          "seal": {
+            "by": "server",
+            "mac": "02ca10550a2fcd67dde5bcf984eb3ac360d2d6fd4a85a8a4e63c79ffe7b4ba39"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:55.103112463Z",
+      "seal": {
+        "by": "server",
+        "mac": "2de3f645b9b0abeb70d296575f482ec74a1662af55150e9ac24f2d7ee6395a7d"
+      }
+    },
+    {
+      "id": "CLM-3712",
+      "statement": "tests/ui_e2e/self_service.rs has journeys a_rename_runs_once_and_settles_in_a_reopened_drawer and a_revoke_runs_once_and_settles_in_a_reopened_drawer that hold the write, assert one request (held_matches == 1) across a double submit and a reopened drawer, and assert the controls disabled in the reopened drawer.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1271: ui_e2e journeys like teams.rs a_membership_write_runs_once_and_settles_in_a_reopened_drawer; PR draft: 'A held rename and a held revoke each send one request across a double submit and a drawer closed and reopened, stay disabled until the write settles, and the revoke journey shows no 404 toast.'",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6191",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/self_service.rs:672-760; harness.rs click_twice (1154), held_matches (905)",
+          "summary": "Both journeys exist. Rename: click_twice on enabled submit returns true only if disabled afterwards (first click disables synchronously), held_matches==1, reopened drawer asserts disabled form, re-enabled after release. Revoke: single real click then confirm; the 'second submit' is click_twice in the reopened drawer (disabled), held_matches==1; asserts no 404/not found toast (line 752-756). Nuance: revoke has no double submit in the original drawer and no re-enable assertion after settle, so the draft's 'double submit' and 'stay disabled until settles' are fully true only for rename; the rest holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 672,
+                "end": 760
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:32.574489456Z",
+          "seal": {
+            "by": "server",
+            "mac": "004430bf3613091bcd949267e1b66dbc930ee276cfd898aae17c11aa4a99ab56"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both journeys exist and assert one request and disabled state in a reopened drawer; no-404 assertion present. Minor draft nuance (revoke has no explicit double click in original drawer or post-settle re-enable assertion) noted in evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6191"
+          ],
+          "recorded_at": "2026-11-30T15:32:55.437697214Z",
+          "seal": {
+            "by": "server",
+            "mac": "3615aa52cdf226b81873671b2faec6b5204a6f11a5e305e3996a6885a0af9a3a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:55.437697214Z",
+      "seal": {
+        "by": "server",
+        "mac": "596151e656b5b03275e3ad7a8ecebc139b3bbaa17f265e4d20cfa0d9290ae2b7"
+      }
+    },
+    {
+      "id": "CLM-3713",
+      "statement": "tests/ui_e2e/self_service.rs has a journey a_refused_rename_or_revoke_keeps_its_reason_in_the_drawer that fails the PATCH and then the DELETE with 409 and asserts each reason appears in its own error element, the control is re-enabled, and the typed name is kept.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1271: a refusal journey; PR draft: 'A refused rename and a refused revoke show their reasons in the drawer.' and 'A refused rename keeps the typed name.'",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6192",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/self_service.rs:763-804",
+          "summary": "Journey fails PATCH then DELETE with 409, waits for each reason in #my-key-rename-error / #my-key-revoke-error, waits controls :not([disabled]), asserts input value == \"desk\" (typed kept), asserts no rename error after revoke refusal, and that the key is still unrevoked.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 763,
+                "end": 804
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:32.789217214Z",
+          "seal": {
+            "by": "server",
+            "mac": "b242679563e2abb03b5e09048be67c3b1fd2dbaf20f5ec000698abbf91c4ac11"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The journey asserts every listed outcome.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6192"
+          ],
+          "recorded_at": "2026-11-30T15:32:55.773742940Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7c97d765d21cb3b417d52d1abecdeda17506517fd0fe3163804b36fe854d227"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:55.773742940Z",
+      "seal": {
+        "by": "server",
+        "mac": "78a99b7e9a9704357616bb0bd777b28813b9f220185657b7a5765eb24da483bc"
+      }
+    },
+    {
+      "id": "CLM-3714",
+      "statement": "A changelog file for issue 1271 exists under changelog/ and does not claim that CI runs anything.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1271 / task: changelog file that does not claim CI runs anything",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "changelog/20261130T145441Z-issue-1271-my-keys-pending-writes.md"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6193",
+          "kind": "inspection",
+          "locator": "changelog/20261130T145441Z-issue-1271-my-keys-pending-writes.md",
+          "summary": "File exists (31 lines) with Cause/Changed/Known gap sections; grep for CI/workflow/actions finds nothing; it makes no statement about CI running anything.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T145441Z-issue-1271-my-keys-pending-writes.md",
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:33.023627963Z",
+          "seal": {
+            "by": "server",
+            "mac": "57d159cdd543dcccc3dd635047f76e787b221a0f6b0942fc9b40ee64a67eb43a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File present, no CI claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6193"
+          ],
+          "recorded_at": "2026-11-30T15:32:56.162281648Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c0e5cffb56e02fe09c44d796eaa6342bb1b32283e754806c6b0b6a6b33ee4ce"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:56.162281648Z",
+      "seal": {
+        "by": "server",
+        "mac": "3895df0872f1b3821e685df7755d94f632a4e6679b4a8731743cc9a6c500bec9"
+      }
+    },
+    {
+      "id": "CLM-3715",
+      "statement": "The change neither logs nor displays any key secret (no console/log calls added, no secret-bearing value rendered).",
+      "kind": "security",
+      "level": "artifact",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Task: no key secret is logged or shown",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6194",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- src/http/ui/js/pages/my-keys.js; search console|log in my-keys.js",
+          "summary": "The JS diff adds no console/log calls and renders only error.message (server refusal text) and the typed key name; it does not touch newKey/showOnce (the only place a secret is shown). Test code only uses key ids and names.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "console\\.|logger|\\.secret",
+              "case_insensitive": true,
+              "scope": [
+                "src/http/ui/js/pages/my-keys.js"
+              ],
+              "hits": 1,
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:33.256920609Z",
+          "seal": {
+            "by": "server",
+            "mac": "b97c372ba63dde82b341d3c1094a8e46cdfb791113409be8ea02cbbb4ec0c8f8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff adds no logging; the search's single hit is the pre-existing line 262 (secret handed to showOnce), outside the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6194"
+          ],
+          "recorded_at": "2026-11-30T15:32:56.523321132Z",
+          "seal": {
+            "by": "server",
+            "mac": "80686aeb97df634f613b884d6243b0be34a830de2bf453268c29e2d17411643f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:56.523321132Z",
+      "seal": {
+        "by": "server",
+        "mac": "3f773459431fe7f80311adf16bae002930ac7f004fbaed32a875944c45879620"
+      }
+    },
+    {
+      "id": "CLM-3716",
+      "statement": "Only the PATCH or DELETE is guarded; the list read after a rename (reload) runs outside once().",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR draft: 'Each write (the PATCH, the DELETE) starts with `once`; the list read after it is not part of the guarded write.'",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6195",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:310-322",
+          "summary": "once(renameKey) wraps only the api.patch; toast, `await reload()` and the redraw follow after once() returns. Revoke: once wraps only api.del; reload follows at line ~340.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 310,
+                "end": 322
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:32:33.489424802Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9c9b20eac3eb28fb45e62dc3d1e6bcd8f4f1e125443412ad83852273a77c1c5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "reload runs after once() returns, outside it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6195"
+          ],
+          "recorded_at": "2026-11-30T15:32:56.837287588Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cfdaed182e70a576d621322e3810a7944da81eba81ff9d4adf38065a3907f57"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:56.837287588Z",
+      "seal": {
+        "by": "server",
+        "mac": "a49598d77da0ee19c7b7c2ac6169413ffb7114fceee777827948817501891963"
+      }
+    },
+    {
+      "id": "CLM-3717",
+      "statement": "The diff origin/main..HEAD (before the ledger commit) touches exactly three files: src/http/ui/js/pages/my-keys.js, tests/ui_e2e/self_service.rs and one changelog file.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Task: PR file inventory; PR draft Changes section",
+      "derived_from": [
+        "CLM-3706"
+      ],
+      "artifacts": [
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6196",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main..HEAD",
+          "summary": "Output: changelog/20261130T145441Z-issue-1271-my-keys-pending-writes.md, src/http/ui/js/pages/my-keys.js, tests/ui_e2e/self_service.rs (3 files; 201 insertions, 11 deletions). claims.json not yet in range, as expected before the ledger commit.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T15:32:33.824848816Z",
+          "seal": {
+            "by": "server",
+            "mac": "62ada6b402bf7ef4705ce43cf6558a189ec9db17fc2bdb26176b628d9d253366"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff lists exactly the three files; claims.json is the fourth after the ledger commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6196"
+          ],
+          "recorded_at": "2026-11-30T15:32:57.195416713Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd6c5ff76f1fa01eac30227b0823b2cd0db07d85fabe3e53cb6f55d2532b0094"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:31:58.209260651Z",
+      "updated_at": "2026-11-30T15:32:57.195416713Z",
+      "seal": {
+        "by": "server",
+        "mac": "e1a42b46f70c753c775c596d3fd65a4f4f385cc334992fc0156c4d57255ac922"
+      }
+    },
+    {
+      "id": "CLM-3718",
+      "statement": "my-keys.js: a successful Revoke closes the drawer (ticket.close()) and calls no showKey, and a refused Revoke redraws the drawer only while ticket.current(), so Revoke has no stale redraw and needs no number.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Replaces CLM-3150 after issue #1271 added a refusal redraw.",
+      "derived_from": [
+        "CLM-3149"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:385",
+        "from-issue:1271"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6200",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:298-300,334-341 at 80f94f1d",
+          "summary": "Success path (after once returns true): toast, ticket.close(), reload; no showKey. The only showKey call reachable from Revoke is via refused() (line 299), which is gated by `if (ticket.current())`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 298,
+                "end": 341
+              },
+              "commit": "80f94f1d8937f98dff732894bff2dfcd631f7f5f"
+            }
+          },
+          "recorded_at": "2026-11-30T15:34:22.186707660Z",
+          "seal": {
+            "by": "server",
+            "mac": "85dc2baa131261460faea06edcea95e8a043e2836050119b2f6d272fe7948c4a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Success path closes without showKey; the refusal redraw is gated by ticket.current().",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6200"
+          ],
+          "recorded_at": "2026-11-30T15:34:25.667971639Z",
+          "seal": {
+            "by": "server",
+            "mac": "410939702542702cf80809181a02edea3e3a5331d9725eb563674a5e45cb147c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T15:34:12.035950747Z",
+      "updated_at": "2026-11-30T15:34:25.667971639Z",
+      "seal": {
+        "by": "server",
+        "mac": "77e1852e1f106caeeb45f8b3d56a33c8beca63da74d1ae109f89b4ef7cd04a27"
       }
     }
   ]

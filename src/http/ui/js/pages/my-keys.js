@@ -270,8 +270,13 @@ function newKey(main, account, reload) {
 // One key's drawer: its facts, then Rename and Revoke while it is active.
 // `ticket` is the drawer's claim; a re-render after a rename passes the one
 // it was opened with, and `renames` the count of the renames it saw (shared
-// by the redraws, so an older rename knows a newer one settled).
-function showKey(main, key, reload, ticket = drawerTicket(main), renames = { latest: 0 }) {
+// by the redraws, so an older rename knows a newer one settled). `refusal`
+// is the last refused write, {area: 'rename' | 'revoke', reason, typed}: its
+// reason stays in the drawer under that write's control until the next one.
+// Each write is a control of a stable key (`mykey:<id>:rename` and
+// `mykey:<id>:revoke`, core/pending.js), so a drawer closed and opened again
+// while it runs is drawn disabled too, and a second start sends nothing.
+function showKey(main, key, reload, ticket = drawerTicket(main), renames = { latest: 0 }, refusal = null) {
     const base = `/me/keys/${enc(key.id)}`;
     const state = keyState(key);
     const facts = h('dl', { class: 'facts' },
@@ -288,22 +293,33 @@ function showKey(main, key, reload, ticket = drawerTicket(main), renames = { lat
         ticket.open(key.name, `${state} key`, facts);
         return;
     }
-    const name = h('input', { name: 'name', value: key.name, required: true, autocomplete: 'off', 'aria-label': 'New name' });
+    // A refused write keeps its reason in the drawer, drawn again from the
+    // key as it was (a refusal changed nothing); the toast alone would go.
+    const refused = (area, error, typed = null) => {
+        if (ticket.current()) showKey(main, key, reload, ticket, renames, { area, reason: error.message, typed });
+    };
+    const shown = area => (refusal?.area === area
+        ? h('p', { id: `my-key-${area}-error`, class: 'error small', role: 'alert' }, refusal.reason) : null);
+    const renameKey = `mykey:${key.id}:rename`;
+    const revokeKey = `mykey:${key.id}:revoke`;
+    const name = guard(h('input', { name: 'name', value: refusal?.typed ?? key.name, required: true, autocomplete: 'off', 'aria-label': 'New name' }), renameKey);
     const rename = h('form', { id: 'my-key-rename-form', class: 'inline-form' },
-        name, h('button', { type: 'submit' }, 'Rename'));
-    rename.addEventListener('submit', async event => {
+        name, guard(h('button', { type: 'submit' }, 'Rename'), renameKey));
+    rename.addEventListener('submit', event => {
         event.preventDefault();
-        let updated;
-        try { updated = await api.patch(base, { name: name.value.trim() }); } catch { return; /* toasted */ }
-        // Numbered as the write settles, before the list is read again: an
-        // older rename whose list read answers late never redraws the
-        // drawer over a newer one.
-        const mine = ++renames.latest;
-        toast(`Renamed ${key.name} to ${updated.name}.`, 'ok');
-        if (main.isConnected) await reload();
-        if (mine === renames.latest && ticket.current()) showKey(main, updated, reload, ticket, renames);
+        once(renameKey, async () => {
+            let updated;
+            try { updated = await api.patch(base, { name: name.value.trim() }); } catch (error) { refused('rename', error, name.value); return; /* toasted */ }
+            // Numbered as the write settles, before the list is read again: an
+            // older rename whose list read answers late never redraws the
+            // drawer over a newer one.
+            const mine = ++renames.latest;
+            toast(`Renamed ${key.name} to ${updated.name}.`, 'ok');
+            if (main.isConnected) await reload();
+            if (mine === renames.latest && ticket.current()) showKey(main, updated, reload, ticket, renames);
+        });
     });
-    const revoke = h('button', {
+    const revoke = guard(h('button', {
         type: 'button', id: 'my-key-revoke', class: 'danger',
         onclick: async () => {
             const ok = await confirmDialog({
@@ -312,14 +328,16 @@ function showKey(main, key, reload, ticket = drawerTicket(main), renames = { lat
                 action: 'Revoke',
             });
             if (!ok) return;
-            // DELETE /me/keys/{id} revokes (the row stays, revoked).
-            try { await api.del(base); } catch { return; /* toasted */ }
-            toast(`Revoked ${key.name}.`, 'ok');
-            ticket.close();
-            if (main.isConnected) await reload();
+            await once(revokeKey, async () => {
+                // DELETE /me/keys/{id} revokes (the row stays, revoked).
+                try { await api.del(base); } catch (error) { refused('revoke', error); return; /* toasted */ }
+                toast(`Revoked ${key.name}.`, 'ok');
+                ticket.close();
+                if (main.isConnected) await reload();
+            });
         },
-    }, 'Revoke');
+    }, 'Revoke'), revokeKey);
     ticket.open(key.name, 'Your key', facts,
-        h('section', {}, h('h3', {}, 'Name'), rename),
-        h('div', { class: 'drawer-actions' }, revoke));
+        h('section', {}, h('h3', {}, 'Name'), rename, shown('rename')),
+        h('div', { class: 'drawer-actions' }, revoke, shown('revoke')));
 }

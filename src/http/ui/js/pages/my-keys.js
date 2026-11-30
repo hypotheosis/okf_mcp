@@ -305,19 +305,21 @@ function showKey(main, key, reload, ticket = drawerTicket(main), renames = { lat
     const name = guard(h('input', { name: 'name', value: refusal?.typed ?? key.name, required: true, autocomplete: 'off', 'aria-label': 'New name' }), renameKey);
     const rename = h('form', { id: 'my-key-rename-form', class: 'inline-form' },
         name, guard(h('button', { type: 'submit' }, 'Rename'), renameKey));
-    rename.addEventListener('submit', event => {
+    rename.addEventListener('submit', async event => {
         event.preventDefault();
-        once(renameKey, async () => {
-            let updated;
-            try { updated = await api.patch(base, { name: name.value.trim() }); } catch (error) { refused('rename', error, name.value); return; /* toasted */ }
-            // Numbered as the write settles, before the list is read again: an
-            // older rename whose list read answers late never redraws the
-            // drawer over a newer one.
-            const mine = ++renames.latest;
-            toast(`Renamed ${key.name} to ${updated.name}.`, 'ok');
-            if (main.isConnected) await reload();
-            if (mine === renames.latest && ticket.current()) showKey(main, updated, reload, ticket, renames);
+        // Only the PATCH is the guarded write: the list read after it is not,
+        // so a newer rename may start while an older one's read is out.
+        const updated = await once(renameKey, async () => {
+            try { return await api.patch(base, { name: name.value.trim() }); } catch (error) { refused('rename', error, name.value); return null; /* toasted */ }
         });
+        if (!updated) return;
+        // Numbered as the write settles, before the list is read again: an
+        // older rename whose list read answers late never redraws the
+        // drawer over a newer one.
+        const mine = ++renames.latest;
+        toast(`Renamed ${key.name} to ${updated.name}.`, 'ok');
+        if (main.isConnected) await reload();
+        if (mine === renames.latest && ticket.current()) showKey(main, updated, reload, ticket, renames);
     });
     const revoke = guard(h('button', {
         type: 'button', id: 'my-key-revoke', class: 'danger',
@@ -328,13 +330,14 @@ function showKey(main, key, reload, ticket = drawerTicket(main), renames = { lat
                 action: 'Revoke',
             });
             if (!ok) return;
-            await once(revokeKey, async () => {
-                // DELETE /me/keys/{id} revokes (the row stays, revoked).
-                try { await api.del(base); } catch (error) { refused('revoke', error); return; /* toasted */ }
-                toast(`Revoked ${key.name}.`, 'ok');
-                ticket.close();
-                if (main.isConnected) await reload();
+            // DELETE /me/keys/{id} revokes (the row stays, revoked).
+            const revoked = await once(revokeKey, async () => {
+                try { await api.del(base); return true; } catch (error) { refused('revoke', error); return false; /* toasted */ }
             });
+            if (!revoked) return;
+            toast(`Revoked ${key.name}.`, 'ok');
+            ticket.close();
+            if (main.isConnected) await reload();
         },
     }, 'Revoke'), revokeKey);
     ticket.open(key.name, 'Your key', facts,

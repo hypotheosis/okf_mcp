@@ -13,7 +13,8 @@ was not kept in the drawer.
 - `src/http/ui/js/pages/my-keys.js`: the Rename input and button are guarded
   with `mykey:<key id>:rename`, the Revoke button with `mykey:<key id>:revoke`
   (`core/pending.js`), and each write starts with `once`. The state lives in
-  the module, so a reopened drawer is drawn disabled until the write settles.
+  the module (only the PATCH or DELETE is guarded, not the list read after
+  it, so #385's overlapping-rename ordering still applies), so a reopened drawer is drawn disabled until the write settles.
   A refused write redraws the drawer from the key as it was and shows the
   reason in `#my-key-rename-error` or `#my-key-revoke-error` (as the Teams
   drawer does, #1269); a refused rename keeps what was typed. The key id, not

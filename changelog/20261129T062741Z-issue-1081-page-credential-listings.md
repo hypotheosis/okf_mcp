@@ -53,9 +53,11 @@
   that share their first 128 characters apart. The cursor carries the cut
   values and the digest (`md-5` crate), so its size limit
   (`cursor::MAX_CURSOR_LEN`) is derived and a `next` the server gives is one
-  it accepts. Normal names, actors and ids sort as before. Only two keys
-  sharing the first 128 characters of their name or actor now come by
-  creation time and id.
+  it accepts. Normal names, actors and ids sort as before. Only a name,
+  actor or id over 128 characters can move: two keys sharing the first 128
+  characters of their name or actor now come by creation time and id, two
+  sharing the first 128 characters of their id by its digest, and under a
+  locale collation two such long values may compare by their prefixes.
 - `docs/operations.md` scopes the paging guarantee: a row still at the
   position it had is never repeated or skipped, a row added after the cursor
   is shown, and a row added before it (a new code, which comes first) needs

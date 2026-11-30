@@ -4956,10 +4956,11 @@ the rows it may not manage (see "Reach applies on every page").
   bounded (under 1.5 KB, unpadded base64url) and a `next` this server gives
   is always accepted. Every name, actor and id of 128 characters or fewer,
   which is every one in normal use (new ids are UUIDs), sorts as before. The
-  order can differ only for a name or actor over 128 characters: two keys
-  sharing their first 128 characters come by creation time and id, and under
-  a locale collation two such long values may compare by their prefixes
-  differently than by their whole text. The code index (0049)
+  order can differ only for a name, actor or id over 128 characters: two
+  keys sharing the first 128 characters of their name or actor come by
+  creation time and id, two sharing the first 128 characters of their id by
+  its digest, and under a locale collation two such long values may compare
+  by their prefixes differently than by their whole text. The code index (0049)
   holds a `user_id`, a creation time and a code id, and code ids too have
   only ever been UUIDs that Postgres made.
 - **Order is unchanged.** Keys come by name, actor, creation time and id;

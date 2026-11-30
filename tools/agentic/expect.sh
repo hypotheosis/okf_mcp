@@ -24,6 +24,21 @@ resolve() {
     (cd "$1" && pwd -P)
 }
 
+# write_expectation <worktree> <label>: writes the ledger entry through a temp
+# file in the ledger directory, between agentic_cap_begin and agentic_cap_finish
+# (lib.sh, "Signals"). The temp file is registered by the statement that creates
+# it, so an INT or TERM or a failed write leaves nothing behind (#1267). After
+# the mv the registered name no longer exists, so the exit's removal is a no-op
+# and the entry stays. Returns 1 when a step fails or a signal is recorded.
+write_expectation() {
+    local tmp
+    agentic_cap_mktemp tmp "$dir/.new.XXXXXX" || return 1
+    agentic_cap_live || return 1
+    printf 'start=%s\npath=%s\nlabel=%s\n' "$(agentic_now)" "$1" "$2" >"$tmp" || return 1
+    agentic_cap_live || return 1
+    mv "$tmp" "$dir/$(basename "$1")"
+}
+
 command=${1:-}
 dir=$(agentic_expect_dir)
 case "$command" in
@@ -32,9 +47,12 @@ case "$command" in
         # One line, no control characters, so the file stays parseable.
         label=$(printf '%s' "${3:-}" | tr -d '\000-\037')
         mkdir -p "$dir"
-        tmp=$(mktemp "$dir/.new.XXXXXX")
-        printf 'start=%s\npath=%s\nlabel=%s\n' "$(agentic_now)" "$wt" "$label" >"$tmp"
-        mv "$tmp" "$dir/$(basename "$wt")"
+        start_status=0
+        agentic_cap_begin
+        write_expectation "$wt" "$label" || start_status=$?
+        # The exit removes the temp file if the mv never happened (a failed
+        # write, a signal) and re-raises a recorded INT or TERM (#1267).
+        agentic_cap_finish "$start_status" || exit $?
         echo "expecting a report from $(basename "$wt")"
         ;;
     done)

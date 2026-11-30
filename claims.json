@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3414,
+  "next_claim_seq": 3455,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "28f21196fd4896544e9c3486d6cab2ea64580b35ea6f1ee97558b55a25190f5c"
+    "mac": "e23f3362c4454180f375701f15c3d816154231c306ee3987b79030effaa16c11"
   },
-  "next_evidence_seq": 5787,
+  "next_evidence_seq": 5831,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1a34f9a9149a9ca3c6ea6d2e3d7cb3a50fb2463533d439fd5683979678d0ab86"
+    "mac": "ac3aa622ff253612790c547dad14213d64ec9571418cd9c62f2e628106c76fbb"
   },
   "claims": [
     {
@@ -62180,7 +62180,9 @@
         "from-issue:665"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3433 and CLM-3434: issue #1081 moved My grants and My keys from latest() to core/paged.js's numbered loads, so 'My grants and My keys use latest(view)' no longer holds.",
+        "retired_at": "2026-11-30T03:06:15.874476572Z"
       },
       "evidence": [
         {
@@ -62224,10 +62226,10 @@
         }
       ],
       "created_at": "2026-11-23T06:38:10.351347639Z",
-      "updated_at": "2026-11-23T06:41:17.279312044Z",
+      "updated_at": "2026-11-30T03:06:15.874476572Z",
       "seal": {
         "by": "server",
-        "mac": "3fda5c806313f5039cae76a2c640db3daf65d16e951f2c2b81dc3cf88a1bda55"
+        "mac": "10259e90fc9fe6864fa8a3e03dc91cc43522e8074ab12a8608192cf043918ada"
       }
     },
     {
@@ -62314,7 +62316,9 @@
         "from-issue:665"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3433: my-grants.js no longer uses latest()/current(); it reads through core/paged.js (issue #1081).",
+        "retired_at": "2026-11-30T03:05:45.198691808Z"
       },
       "evidence": [
         {
@@ -62356,10 +62360,10 @@
         }
       ],
       "created_at": "2026-11-23T06:38:10.351347639Z",
-      "updated_at": "2026-11-23T06:39:04.799791856Z",
+      "updated_at": "2026-11-30T03:05:45.198691808Z",
       "seal": {
         "by": "server",
-        "mac": "1f2382accdcc99e2b1b65b5dcd716ec8de000a98d05a7c9015d2ed21d1e255a6"
+        "mac": "4bf7d63218986e46daf7d94bb24ba5641ebb5144e5d4190e5d41d763578e9638"
       }
     },
     {
@@ -62380,7 +62384,9 @@
         "from-issue:665"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3434: my-keys.js no longer uses latest()/current(); it reads through core/paged.js (issue #1081).",
+        "retired_at": "2026-11-30T03:05:45.386322267Z"
       },
       "evidence": [
         {
@@ -62457,10 +62463,10 @@
         }
       ],
       "created_at": "2026-11-23T06:38:10.351347639Z",
-      "updated_at": "2026-11-28T00:46:28.772111700Z",
+      "updated_at": "2026-11-30T03:05:45.386322267Z",
       "seal": {
         "by": "server",
-        "mac": "623ac8dd9e3af91ec116b3ff503c966578313218c3a2036c9fe5df27880d05ec"
+        "mac": "ea4ff788a6bddbe33c86301eec6cda29a76a44bd3ade21833af2be713ba5fafe"
       }
     },
     {
@@ -62481,7 +62487,9 @@
         "from-issue:665"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3435: My keys' button and note are set only in pagedList's draw(), no current() guard remains (issue #1081).",
+        "retired_at": "2026-11-30T03:05:45.567544044Z"
       },
       "evidence": [
         {
@@ -62558,10 +62566,10 @@
         }
       ],
       "created_at": "2026-11-23T06:38:10.351347639Z",
-      "updated_at": "2026-11-28T00:46:29.020608376Z",
+      "updated_at": "2026-11-30T03:05:45.567544044Z",
       "seal": {
         "by": "server",
-        "mac": "4a7766414b9f2b4305b571bdca36fd9e75b23afad723c11ab15d9575bc7caa7d"
+        "mac": "8d37bf98e563cf45dce35600fbeea4c0c901d044691741c7846c2534919a152c"
       }
     },
     {
@@ -62648,7 +62656,9 @@
         "from-issue:665"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3433 and CLM-3434: since issue #1081, my-grants.js and my-keys.js no longer import core/latest.js, so 'imported in all four pages' no longer holds.",
+        "retired_at": "2026-11-30T03:06:16.062761883Z"
       },
       "evidence": [
         {
@@ -62693,10 +62703,10 @@
         }
       ],
       "created_at": "2026-11-23T06:38:10.351347639Z",
-      "updated_at": "2026-11-23T06:39:04.960990338Z",
+      "updated_at": "2026-11-30T03:06:16.062761883Z",
       "seal": {
         "by": "server",
-        "mac": "ba4354dde9f99400d47a66fd961f04d7243142d92e3cb21f41bf1baf4dfc00ec"
+        "mac": "45b4470af1e8aae18696448af3d97734fec26e3282f337177269c73a1ae45e7e"
       }
     },
     {
@@ -154803,7 +154813,9 @@
         "from-issue:741"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3437: issue #1081 added migrations 0047-0049, so 'no migration was added' no longer holds; the key statements rely on api_keys_page and api_keys_user_page.",
+        "retired_at": "2026-11-30T03:05:46.121495499Z"
       },
       "evidence": [
         {
@@ -154845,10 +154857,10 @@
         }
       ],
       "created_at": "2026-11-26T07:13:39.770543518Z",
-      "updated_at": "2026-11-26T07:13:52.065567515Z",
+      "updated_at": "2026-11-30T03:05:46.121495499Z",
       "seal": {
         "by": "server",
-        "mac": "5b0123c63b5ec95ada2302f82a411ebbb01c18a4dcb3fa4c476584ea79bcb07c"
+        "mac": "43bb55aebbdbedf41966b16b86d0dfbdb5c316cbc558a3374168f3410f82d04e"
       }
     },
     {
@@ -212239,7 +212251,9 @@
         "from-issue:943"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3435: my-keys.js load() with fresh/keys/ceiling locals and a current() guard is gone; account is now assigned only in pagedList's draw() (issue #1081).",
+        "retired_at": "2026-11-30T03:05:45.749086301Z"
       },
       "evidence": [
         {
@@ -212304,10 +212318,10 @@
         }
       ],
       "created_at": "2026-11-28T00:45:44.159636650Z",
-      "updated_at": "2026-11-28T00:46:29.451962311Z",
+      "updated_at": "2026-11-30T03:05:45.749086301Z",
       "seal": {
         "by": "server",
-        "mac": "3466a86216c848ab1ddc58033671b8ba78615c0fbd7d3844d3df6947fc40d46e"
+        "mac": "120faaf33780117ca5c674157456e7dcc8a3addfb186ef55f135f8075994da76"
       }
     },
     {
@@ -212417,7 +212431,9 @@
         "from-issue:943"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3436: My grants no longer uses latest(), so the statement's page list is wrong (issue #1081).",
+        "retired_at": "2026-11-30T03:05:45.931508062Z"
       },
       "evidence": [
         {
@@ -212459,10 +212475,10 @@
         }
       ],
       "created_at": "2026-11-28T00:45:44.159636650Z",
-      "updated_at": "2026-11-28T00:46:29.874507623Z",
+      "updated_at": "2026-11-30T03:05:45.931508062Z",
       "seal": {
         "by": "server",
-        "mac": "5e702bbb946780f4c05171328b88babd4dbb4b86c780d5b9b8119d202c27bc64"
+        "mac": "84c033fc492e153adfd393d10b38b48b88ec72932bd9385a0fcd6bb6968a483d"
       }
     },
     {
@@ -255781,7 +255797,9 @@
         "from-issue:1080"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-3438: the per-user code statement now uses sign_in_codes_user_page (migration 0049), so 'no migration' and the index name no longer hold.",
+        "retired_at": "2026-11-30T03:05:46.307680223Z"
       },
       "evidence": [
         {
@@ -255846,10 +255864,10 @@
         }
       ],
       "created_at": "2026-11-29T05:57:52.279511872Z",
-      "updated_at": "2026-11-29T05:59:08.036317461Z",
+      "updated_at": "2026-11-30T03:05:46.307680223Z",
       "seal": {
         "by": "server",
-        "mac": "2bf70177eef81b44df735d2207b3499434d1a07a80c4015b78ff526b8cd79691"
+        "mac": "80e7dfb7e77b849fbf2b365c4a9402401414ff29314d63a1a70223ca8cb70316"
       }
     },
     {
@@ -292978,6 +292996,3043 @@
       "seal": {
         "by": "server",
         "mac": "3c2da324fa7faa12acfbb06b02a8c2bd60a1cb6c8e7feb344a9e5c44968f0458"
+      }
+    },
+    {
+      "id": "CLM-3414",
+      "statement": "Issue #1081 is delivered: GET /keys, GET /me/keys, GET /me/grants and the keys and codes of GET /users/{name} are paged with a limit and a next cursor like GET /api/v1/catalogs, and the console paginates them.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1081 body and PgGrace comment 'Yes, paginate' (re-registered from CLM-2929 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/keys.rs",
+        "src/http/api/me.rs",
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "was:CLM-2929"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5787",
+          "kind": "inspection",
+          "locator": "src/http/api/keys.rs list_keys, me.rs owned/list_keys/list_grants, people.rs user_detail at HEAD 5262989f; git diff 65b2a1da HEAD for those files",
+          "summary": "GET /keys, /me/keys, /me/grants and /users/{name} (keys, codes) all take after/limit (or keys_after/codes_after) through fill_page and answer next/keys_next/codes_next; console pages keys.js, my-keys.js, my-grants.js use pagedList and users.js drawer has Load more per list. The merge (me.rs, keys.rs, people.rs) brought only unrelated grant-catalog editing and comment edits. Delivery claim holds at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/paging.rs",
+              "lines": {
+                "start": 74,
+                "end": 104
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:16.604043588Z",
+          "seal": {
+            "by": "server",
+            "mac": "063d59438b5d5a7f9b958fc6458b943f7840481dab106ac538128cd0cba9240b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All five listings are paged via fill_page with next cursors and the console uses pagedList or drawer Load more; the merge did not change this. Judged from code (EVD-5787).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5787"
+          ],
+          "recorded_at": "2026-11-30T03:13:40.465470577Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d0118e450f203ebfd3b7143e9043f0d941cd0f7dc253fcdfe8aaac85b8a885c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:40.465470577Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1857b9ecb7bdbfe32b44f97d861385e54633277a0654a0eb5c95c3c564a4c30"
+      }
+    },
+    {
+      "id": "CLM-3415",
+      "statement": "limit is 100 when absent or 0 and is cut at 1000; a non-number or negative limit on GET /keys is a 400.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"`limit`: 100 when absent or 0, cut at 1000; a non-number or negative is a 400.\" (re-registered from CLM-2930 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/http/api/paging.rs",
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2930"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5788",
+          "kind": "inspection",
+          "locator": "src/cache/directory.rs:134-139; src/http/api/paging.rs:17-40; credential_paging_tests.rs:269 the_limit_defaults_to_one_hundred_caps_at_one_thousand_and_a_bad_one_is_refused",
+          "summary": "page_size maps None/Some(0) to DEFAULT_PAGE=100 and caps at MAX_PAGE=1000; limit is Option<u32> in CredentialPageQuery so a non-number or negative fails Query extraction (400). The HTTP test at line 269 exercises these on GET /keys. Not run (no cargo); judged from code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/directory.rs",
+              "lines": {
+                "start": 134,
+                "end": 139
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:16.813666283Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d0faf468f014b4f98572e9b1ab0c29e1dc77ef265d73974fc674ff6655f7386"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "page_size gives 100 for none/0, cap 1000; Option<u32> limit makes non-number/negative a 400. Test reviewed, not run (EVD-5788).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5788"
+          ],
+          "recorded_at": "2026-11-30T03:13:40.654162015Z",
+          "seal": {
+            "by": "server",
+            "mac": "18e12a27c4877a4fa5e5087b19f13e9bf1b76e55fe27e68cde4f0b48b2befbf6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:40.654162015Z",
+      "seal": {
+        "by": "server",
+        "mac": "1174b94ace900620b8235de6369332ab1f66f68f8f5e02a53b5aea65b0d3ec22"
+      }
+    },
+    {
+      "id": "CLM-3416",
+      "statement": "A malformed or foreign `after` on GET /keys, /me/keys, /me/grants and the users keys_after/codes_after is a 400 naming `after`, and blank is no cursor.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"a malformed cursor is a 400 naming `after`\" (re-registered from CLM-2931 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/store/cursor.rs",
+        "src/http/api/credential_paging_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2931"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5789",
+          "kind": "inspection",
+          "locator": "src/store/cursor.rs:55-65,94-113; keys.rs:1209 KeyCursor::parse; codes.rs CodeCursor::parse; credential_paging_tests.rs:317",
+          "summary": "cursor::decode trims, treats empty as None, rejects over-long, non-base64url, non-canonical values with bad_cursor() = InvalidPath naming `after`. All five listings call KeyCursor::parse / CodeCursor::parse before reading; the cursor parsers are unchanged by the merge. Test a_cursor_this_server_did_not_give_is_a_400_naming_after_on_every_listing covers all of them (not run; judged from code and old ledger EVD-5070/5104).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/cursor.rs",
+              "lines": {
+                "start": 94,
+                "end": 113
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:16.999521835Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2baac2909ed453f47d68675a04f32c8e54a498db742924a11c42fba2949558c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "decode/bad_cursor give a 400 naming after for malformed or foreign cursors on every listing; blank is no cursor. Code read, test not run (EVD-5789).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5789"
+          ],
+          "recorded_at": "2026-11-30T03:13:40.843654525Z",
+          "seal": {
+            "by": "server",
+            "mac": "5dda2ed03eb4ca4468087147db37df47901889676356558c9374de0fe1c214bb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:40.843654525Z",
+      "seal": {
+        "by": "server",
+        "mac": "270fac83dddbb0959291dbe8aa36ed97f3e4b3a5b437476b734166519adc67c4"
+      }
+    },
+    {
+      "id": "CLM-3417",
+      "statement": "`next` is absent on the last page and set only when a row follows it, and cursors are unpadded base64url.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"`next` is absent on the last page and set only when a row follows.\"; \"unpadded base64url cursors\" (re-registered from CLM-2932 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/http/api/paging.rs",
+        "src/store/cursor.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2932"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5790",
+          "kind": "inspection",
+          "locator": "src/http/api/paging.rs:85-103; src/store/cursor.rs:82-92; skip_serializing_if on next fields",
+          "summary": "fill_page reads size+1 rows; more = kept.len() >= wanted; next is Some only when more, else None; the response structs skip serializing next when None. encode uses URL_SAFE_NO_PAD (unpadded base64url), and decode demands that canonical spelling.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/paging.rs",
+              "lines": {
+                "start": 85,
+                "end": 103
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:17.215402652Z",
+          "seal": {
+            "by": "server",
+            "mac": "daaf2d0f875222b9fa8688c512194850031bf50ccf0e53f9d835a8ad57e43d64"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "fill_page sets next only when a row follows; None skipped in serialization; URL_SAFE_NO_PAD encoding (EVD-5790).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5790"
+          ],
+          "recorded_at": "2026-11-30T03:13:41.037490071Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f89c286832544d5c8e36456b191608dafd167dcd54b223b48fcbc29cf42fba5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:41.037490071Z",
+      "seal": {
+        "by": "server",
+        "mac": "a41e511066a5969d4b90919ef1a2fb0e94bb58bbb743d653ff67a9b7f1abf3e2"
+      }
+    },
+    {
+      "id": "CLM-3418",
+      "statement": "Reach applies on every page: the database narrows by reach, the handler's manages check still runs on every row, and a page is filled from the following rows until it holds limit rows or the table ends.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR description: \"Reach applies on every page: ... a page is filled from the following rows until it holds `limit` of them or the table ends.\" (re-registered from CLM-2935 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/http/api/paging.rs",
+        "src/http/api/keys.rs",
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2935"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5791",
+          "kind": "inspection",
+          "locator": "src/http/api/paging.rs:51-104; keys.rs key_page + list_keys; people.rs user_detail keep closures; store KeyFilter.reaching / CodeFilter.reaching",
+          "summary": "The filter's `reaching` narrows in SQL (NOT EXISTS ... <> ALL), the handlers pass keep closures (manages / manages_grants) that run on every row, and fill_page loops reading further store pages until size+1 kept rows or a short store page (table end). Unit tests rows_the_check_refuses_are_skipped_and_the_page_still_fills and a_store_page_of_only_refused_rows_is_not_the_end exist.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/paging.rs",
+              "lines": {
+                "start": 73,
+                "end": 104
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:17.417191790Z",
+          "seal": {
+            "by": "server",
+            "mac": "669668d8fa85f355d9649f2597af42933052e8b5831d8202d8f269361523ab3e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL narrows by reach, keep closures run on every row, fill_page loops until full or table end (EVD-5791).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5791"
+          ],
+          "recorded_at": "2026-11-30T03:13:41.242612518Z",
+          "seal": {
+            "by": "server",
+            "mac": "08a4831269f0bbaee03102122a9cac1d98d50ebef438a6cc03eaf0ca0d8fe6f9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:41.242612518Z",
+      "seal": {
+        "by": "server",
+        "mac": "3de5e87e5109dce9ce924d36218d930c371ea13ac5ff0c8ef596a0fea4021bf1"
+      }
+    },
+    {
+      "id": "CLM-3419",
+      "statement": "GET /users/{name} takes keys_after, codes_after, one shared limit and list=keys|codes (an unknown list is a 400 naming `list`), answers keys_next and codes_next, returns the other list empty with no cursor when list is set, and returns entitlements whole.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"Query `keys_after`, `codes_after`, one shared `limit`, and `list=keys|codes` ... the answer adds `keys_next` and `codes_next`. With `list=keys` the codes come back empty with no cursor ... Entitlements are still returned whole.\" (re-registered from CLM-2936 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2936"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5792",
+          "kind": "inspection",
+          "locator": "src/http/api/people.rs:189-205 UserDetailQuery, 722-835 user_detail",
+          "summary": "UserDetailQuery has keys_after, codes_after, one limit, list. list=keys|codes selects read_keys/read_codes; any other value returns InvalidPath naming `list`. The unread list is Paged{items: [], next: None}. Response carries keys_next and codes_next; entitlements are untouched by the diff (read whole).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/people.rs",
+              "lines": {
+                "start": 722,
+                "end": 760
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:17.641229816Z",
+          "seal": {
+            "by": "server",
+            "mac": "585ef7d302b778c64ff473b120eecd5227e40bbdd33df6256f3b68e9ed1444d1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "UserDetailQuery and user_detail match every element: two cursors, shared limit, list validation naming list, empty other list, entitlements unchanged (EVD-5792).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5792"
+          ],
+          "recorded_at": "2026-11-30T03:13:41.541585081Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee0471605889e7cb809c6c81f33c1a1c6950929a15ec5e232c4c8bb9e66a435c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:41.541585081Z",
+      "seal": {
+        "by": "server",
+        "mac": "dc3bb365a72d7fac310dedd99c305670c6cbf05f2c194efb6532fe71379b2c46"
+      }
+    },
+    {
+      "id": "CLM-3420",
+      "statement": "Response shapes only gain next, keys_next and codes_next, and the CLI and MCP are unchanged (they read the store directly).",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR description: \"Response shapes only gain `next`, `keys_next` and `codes_next`. The CLI and MCP read the store directly and are unchanged.\" (re-registered from CLM-2937 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/http/api/keys.rs",
+        "src/http/api/me.rs",
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2937"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5793",
+          "kind": "inspection",
+          "locator": "git diff origin/main...HEAD --stat (no src/cli.rs, src/mcp); src/cli.rs:1698,1927 keys::list / codes::list",
+          "summary": "The PR's response structs only gain next / keys_next / codes_next (all skip_serializing_if None). cli.rs still calls the unpaged keys::list and codes::list (their ORDER BY unchanged); no cli or mcp file is in the diff. Note: the ceiling's value now covers the page's rows (documented), but the shape is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 1696,
+                "end": 1700
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:17.855946609Z",
+          "seal": {
+            "by": "server",
+            "mac": "803cce46cbd6dfbf7705d404e8a9d829250b4806717633de8f401de869fa8781"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only next fields are added; cli.rs still uses unpaged keys::list/codes::list and no cli/mcp file is in the diff (EVD-5793).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5793"
+          ],
+          "recorded_at": "2026-11-30T03:13:41.756556573Z",
+          "seal": {
+            "by": "server",
+            "mac": "17e58faec3345bf29249e03347a03ccb58bcbad1fab7ad7a0e36d8009eea7bfb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:41.756556573Z",
+      "seal": {
+        "by": "server",
+        "mac": "5adf9d9a497f01228c915e2152fa40195d34200e95c91c30757086cd9ebc0438"
+      }
+    },
+    {
+      "id": "CLM-3421",
+      "statement": "keys::list_filtered and codes::list_filtered take an optional keyset page, selecting the next ids from an index range and joining back to the rows for the aggregate.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"`keys::list_filtered` and `codes::list_filtered` take an optional keyset page. Each page selects the next ids from an index range, then joins back to the rows for the usual aggregate.\" (re-registered from CLM-2938 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2938"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5794",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1284-1321 (filtered!), 1360 list_filtered; src/store/oauth/codes.rs:435-470, 597 list_filtered",
+          "summary": "Both list_filtered take filter.page (KeyPage / CodePage with after and limit). The SQL selects page ids in a subselect `i` ordered by the index expressions with LIMIT, then JOINs back to api_keys k / sign_in_codes s for the aggregate (select_key_records_from / select_codes_from with GROUP BY).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1284,
+                "end": 1321
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:18.066648228Z",
+          "seal": {
+            "by": "server",
+            "mac": "f882189fbd0c3fc07a49048ad4c53e3b35ef9fae41927e6b6bf73600c71c014b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both list_filtered take a page and select ids in an index-ordered subselect with LIMIT, then join back for the aggregate (EVD-5794).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5794"
+          ],
+          "recorded_at": "2026-11-30T03:13:41.948535742Z",
+          "seal": {
+            "by": "server",
+            "mac": "0955fb9015e618e715e053a5e792a846514a4dbe00a068c30f80683ec3d237a2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:41.948535742Z",
+      "seal": {
+        "by": "server",
+        "mac": "0fa7c5a0fd517bfbab67cb87196cfe88b1a6ccce717cac78d0c1ee988171520f"
+      }
+    },
+    {
+      "id": "CLM-3422",
+      "statement": "Accounts migrations 0047 (api_keys_page), 0048 (api_keys_user_page) and 0049 (sign_in_codes_user_page) are built CONCURRENTLY and registered in CONCURRENT_INDEXES.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR description: \"Accounts migrations 0047 (`api_keys_page`), 0048 (`api_keys_user_page`) and 0049 (`sign_in_codes_user_page`), built `CONCURRENTLY` ... and registered in `CONCURRENT_INDEXES`.\" (re-registered from CLM-2939 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "migrations/accounts/0047_api_keys_page_index.sql",
+        "migrations/accounts/0048_api_keys_user_page_index.sql",
+        "migrations/accounts/0049_sign_in_codes_user_page_index.sql",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2939"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5795",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0047..0049; src/db.rs:75-88 CONCURRENT_INDEXES",
+          "summary": "0047_api_keys_page_index, 0048_api_keys_user_page_index, 0049_sign_in_codes_user_page_index each start with `-- no-transaction` and CREATE INDEX CONCURRENTLY IF NOT EXISTS (api_keys_page, api_keys_user_page, sign_in_codes_user_page); CONCURRENT_INDEXES (12 entries) lists all three. 0049 is the last migration.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 70,
+                "end": 88
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:18.265749317Z",
+          "seal": {
+            "by": "server",
+            "mac": "69697f6ab467c0197e5b3cf26faec02c13c9e6af6c963f06140d0e6a7682e2bd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "0047-0049 are no-transaction CREATE INDEX CONCURRENTLY and all three are in CONCURRENT_INDEXES (EVD-5795).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5795"
+          ],
+          "recorded_at": "2026-11-30T03:13:42.135589014Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c689a2d5d80d20ee1f24daecb0e60d020aa61f7aead9b84fa315c85f7197dbd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:42.135589014Z",
+      "seal": {
+        "by": "server",
+        "mac": "ab7324c84d5429fea0e25eb7a7c2db3c3c00907419b21c1b0f44b815a2fae942"
+      }
+    },
+    {
+      "id": "CLM-3423",
+      "statement": "Plan tests show each key page reads an index range of its limit with no sequential scan, for the call's values and for a forced generic plan.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"Plan tests show each page reads an index range of its limit with no sequential scan, for the call's values and for a forced generic plan.\" (keys) (re-registered from CLM-2941 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/store/keys/page_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2941"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5796",
+          "kind": "inspection",
+          "locator": "src/store/keys/page_tests.rs:484 each_page_reads_an_index_range_not_the_whole_table (plan_of generic true/false)",
+          "summary": "For generic in [false, true], the test EXPLAIN ANALYZEs FILTERED_SQL, FILTERED_BY_USER_ID_SQL and FILTERED_BY_USER_NAME_SQL with limit 101 and asserts an Index (Only) Scan using api_keys_page / api_keys_user_page with rows == 101 and no `Seq Scan on api_keys`. Generic mode uses PREPARE plus plan_cache_mode = force_generic_plan. Test file unchanged by the merge; not run here (no Postgres).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys/page_tests.rs",
+              "lines": {
+                "start": 484,
+                "end": 553
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:18.472526772Z",
+          "seal": {
+            "by": "server",
+            "mac": "9de1b53b8d33fa32ed417b20aadf18cf4079eb95a92ccf5669f5d0b0e05fbac9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The plan test asserts index scan rows == 101 and no Seq Scan for all three key statements, called and generic. Read, not run (EVD-5796).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5796"
+          ],
+          "recorded_at": "2026-11-30T03:13:42.350294125Z",
+          "seal": {
+            "by": "server",
+            "mac": "4425d502ddbc7e8c7c6f3a4605c96e22adbfd928fad8ddfa8738b6113562b892"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:42.350294125Z",
+      "seal": {
+        "by": "server",
+        "mac": "9149baa26ad973eeeaf4ca22027b211f9a49aa57c9e85a12b206a648c704e578"
+      }
+    },
+    {
+      "id": "CLM-3424",
+      "statement": "The plan test for a code page asserts an index range of its limit with no sequential scan, for the call's values and for a forced generic plan.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR description: \"Plan tests show each page reads an index range of its limit with no sequential scan, for the call's values and for a forced generic plan.\" (codes) (re-registered from CLM-2942 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/store/oauth/code_reads_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2942"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5797",
+          "kind": "inspection",
+          "locator": "src/store/oauth/code_reads_tests.rs:202 the_per_user_and_by_id_reads_use_an_index_not_a_scan_of_every_code",
+          "summary": "The test asserts, for the call's values (by_bob) and generic_plan_of (force_generic_plan), the plan uses sign_in_codes_user_page, has no `Seq Scan on sign_in_codes`, and the index scans read at most (max == 101) rows, the page limit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/code_reads_tests.rs",
+              "lines": {
+                "start": 202,
+                "end": 266
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:18.682152407Z",
+          "seal": {
+            "by": "server",
+            "mac": "55746d65383c9c9d8c55c992414d285588ccc120de23f48dfd0d6c9dcf1746c6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code plan test asserts user_page index, no Seq Scan and max 101 rows per scan for the call's values and a forced generic plan (EVD-5797).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5797"
+          ],
+          "recorded_at": "2026-11-30T03:13:42.550923855Z",
+          "seal": {
+            "by": "server",
+            "mac": "8abd9c113a26db460ce39332a2ddbefa09dcfcc1ba14d04f6cd900f66b0efb9b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:42.550923855Z",
+      "seal": {
+        "by": "server",
+        "mac": "42ffa4cfeb2771b08dcec437caaad969db3c3c13beb314a7308877a0542fe4c1"
+      }
+    },
+    {
+      "id": "CLM-3425",
+      "statement": "API keys, My keys and My grants show Load more through shared core/paged.js with numbered loads, a stale note and a failed continuation keeping its cursor; the user drawer has a Load more for its keys and one for its codes.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR description: \"API keys, My keys and My grants show Load more (shared `core/paged.js` ...). The user drawer has a Load more for its keys and one for its codes.\" (re-registered from CLM-2943 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/paged.js",
+        "src/http/ui/js/pages/keys.js",
+        "src/http/ui/js/pages/my-keys.js",
+        "src/http/ui/js/pages/my-grants.js",
+        "src/http/ui/js/pages/users.js"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2943"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5798",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:150-166, my-keys.js:87-115, my-grants.js:58-77, users.js:171-196; core/paged.js; node --test paged.test.mjs in scratch copy (8 pass)",
+          "summary": "keys.js, my-keys.js and my-grants.js each build their list with pagedList (numbered first-page loads, stale note, a failed continuation keeps its cursor: paged.test.mjs 8/8 pass in a scratch copy of HEAD). users.js pagedItems makes one Load more per list (user-keys-more, user-codes-more). Post-merge versions of my-grants.js and users.js still do this.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/paged.js",
+              "lines": {
+                "start": 28,
+                "end": 103
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:18.879191558Z",
+          "seal": {
+            "by": "server",
+            "mac": "cca87c5deb75a515bdc31873a125f3c029b677b145c86f6a9cadff06e5efac9f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "keys.js, my-keys.js, my-grants.js use pagedList (paged.test.mjs passes in scratch copy); users.js drawer has a Load more per list (EVD-5798).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5798"
+          ],
+          "recorded_at": "2026-11-30T03:13:42.750482272Z",
+          "seal": {
+            "by": "server",
+            "mac": "80deb1525c62b9703a9422e67a961a87b67da21562b510c56a1fd5f54f09d363"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:42.750482272Z",
+      "seal": {
+        "by": "server",
+        "mac": "00e1c112ebabc254952a9206a2bdbdc81b36cd0ac8cea1c3ca4a6baccd57f567"
+      }
+    },
+    {
+      "id": "CLM-3426",
+      "statement": "My keys merges the ceiling across loaded pages and says \"At least N of M keys in use\" while more follow.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR description: \"My keys merges the ceiling across the pages it has loaded and says \\\"At least N of M keys in use\\\" while more follow.\" (re-registered from CLM-2944 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js",
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2944"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5799",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:99-120; tests/ui_e2e/self_service.rs:1106",
+          "summary": "draw() does Object.assign(keysCeiling, page.ceiling) (reset only on a first page), and sets note to `${partial ? 'At least ' : ''}${live} of ${max} keys in use; load more keys to count the rest.` while keys.hasMore(). ui_e2e my_keys_loads_more_and_counts_what_it_has_loaded waits for \"At least 100 of 200 keys in use\" then \"105 of 200 keys in use.\" (not run).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 99,
+                "end": 120
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:19.070325869Z",
+          "seal": {
+            "by": "server",
+            "mac": "3656b748c782f3efccb76bd1a16e38ebef02e230949ba47c8968419303b50545"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "draw() merges the ceiling with Object.assign and writes \"At least N of M keys in use\" while hasMore (EVD-5799).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5799"
+          ],
+          "recorded_at": "2026-11-30T03:13:42.943897816Z",
+          "seal": {
+            "by": "server",
+            "mac": "1399a8dfae45d91e887ad275a057ae0d33797c204247fcd194fbd051ee8bcf7f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:42.943897816Z",
+      "seal": {
+        "by": "server",
+        "mac": "f9c8e39cd0b082aaf7eb2b503d3c930ecceed427dda9c173c14a8e3943e65381"
+      }
+    },
+    {
+      "id": "CLM-3427",
+      "statement": "New ui_e2e journeys cover each Load more: API keys, My keys, My grants, and the user drawer's keys list and codes list.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR description: \"New ui_e2e journeys cover each.\" (re-registered from CLM-2945 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/keys.rs",
+        "tests/ui_e2e/self_service.rs",
+        "tests/ui_e2e/users.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2945"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5800",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/keys.rs, self_service.rs (my_keys_loads_more..., my_grants_loads_more...), users.rs (a_users_drawer_loads_more_of_its_keys_and_codes_a_page_at_a_time)",
+          "summary": "git diff origin/main...HEAD adds five journeys: the_keys_page_loads_more_keys_a_page_at_a_time (#keys-more), my_keys_loads_more_and_counts_what_it_has_loaded (#my-keys-more), my_grants_loads_more_grants_a_page_at_a_time (#my-grants-more), and in users.rs the drawer test clicking #user-keys-more and #user-codes-more. Existence and assertions read; not run (needs Docker/Chromium).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 1106,
+                "end": 1142
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:19.263295956Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ff7f43934109553877bbf45d4a7a322343a18b288b47b2d9bd4862787623355"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Five new ui_e2e journeys exist covering each Load more; read, not run (EVD-5800).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5800"
+          ],
+          "recorded_at": "2026-11-30T03:13:43.127876857Z",
+          "seal": {
+            "by": "server",
+            "mac": "383857150a1dfecbea80e01bdbd10ef0f56f77aaad0a8052092b855ddfd21a88"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:43.127876857Z",
+      "seal": {
+        "by": "server",
+        "mac": "716eac5be04ca172b2b0b7b27b4617fc1ed0cd29f9d5417b031231de2442759f"
+      }
+    },
+    {
+      "id": "CLM-3428",
+      "statement": "GET /oauth/codes, GET /unassigned and a user's entitlements are not paged by this change.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR description: \"Not paged (out of scope): `GET /oauth/codes`, `GET /unassigned`, a user's entitlements.\" (re-registered from CLM-2946 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/http/api/oauth.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2946"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5801",
+          "kind": "inspection",
+          "locator": "src/http/api/oauth.rs:227-252 list_codes; git diff origin/main...HEAD --stat (oauth.rs absent); docs/operations.md Credential listings bullets",
+          "summary": "list_codes takes no after/limit and calls codes::list_filtered with page: None (Default); oauth.rs and the unassigned handler are untouched by the PR; entitlements in user_detail are unchanged; docs and changelog say these three are not paged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 227,
+                "end": 252
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:19.510890764Z",
+          "seal": {
+            "by": "server",
+            "mac": "7848c106b381449340adceffe7eb878e56a7433442159b5b9e44de00a97369ec"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "oauth.rs list_codes and unassigned are untouched and unpaged; entitlements unchanged (EVD-5801).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5801"
+          ],
+          "recorded_at": "2026-11-30T03:13:43.365043468Z",
+          "seal": {
+            "by": "server",
+            "mac": "a645a3bafe7de120ca78caece9bb1364bbd1fdcffb8465a2307caf11be9cb9e5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:43.365043468Z",
+      "seal": {
+        "by": "server",
+        "mac": "9f4c68d9017c475bea5a3d33bf87be569d45dcdf0a4460ded8c71ca940ba00b9"
+      }
+    },
+    {
+      "id": "CLM-3429",
+      "statement": "The migrations 0047-0049 are built CONCURRENTLY in the pattern of existing migrations 0025 and 0046, which already build an index concurrently (0005 and 0006 are transactional).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR description: \"built `CONCURRENTLY` in the pattern of 0025 and 0046 (the migrations that already build an index concurrently; 0005 and 0006 are transactional)\" (re-registered from CLM-2947 after merging main)",
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "migrations/accounts/0025_catalogs_member_reach.sql",
+        "migrations/accounts/0046_audit_key_assigned_index.sql",
+        "migrations/accounts/0005_key_names.sql",
+        "migrations/accounts/0006_maintenance.sql"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "pr-description",
+        "was:CLM-2947"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5802",
+          "kind": "inspection",
+          "locator": "head -3 migrations/accounts/{0025,0046,0005,0006}*.sql; grep INDEX",
+          "summary": "0025 and 0046 begin with `-- no-transaction` and use CREATE INDEX CONCURRENTLY IF NOT EXISTS; 0005 (CREATE UNIQUE INDEX api_keys_live_name_actor) and 0006 (plain CREATE INDEX statements) have no no-transaction marker and are plain transactional builds. 0047-0049 follow the 0025/0046 pattern.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0046_audit_key_assigned_index.sql",
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:19.713317344Z",
+          "seal": {
+            "by": "server",
+            "mac": "a92f3d2a067140315f8270ca7226c598692c6238424cebc58859faa744441aaa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "0025 and 0046 are no-transaction CONCURRENTLY builds; 0005 and 0006 are plain transactional index builds (EVD-5802).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5802"
+          ],
+          "recorded_at": "2026-11-30T03:13:43.558995975Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba0acf5557cfbe393267283eeb594c339db0b79e4d318b65baa2577d98219dd9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:43.558995975Z",
+      "seal": {
+        "by": "server",
+        "mac": "d8120ba13998ec907f169f1d19bd8c16f41574100f29c3759604c725910911e9"
+      }
+    },
+    {
+      "id": "CLM-3430",
+      "statement": "codes::list_filtered selects a page of ids as two separately bounded index ranges (created_at = position and id > position id; created_at < position) joined by UNION ALL with an outer ORDER BY and LIMIT, instead of an OR filter on one scan.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "inspection",
+      "source": "PR #1250 (re-registered from CLM-2950 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "was:CLM-2950"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5803",
+          "kind": "inspection",
+          "locator": "src/store/oauth/codes.rs:435-470 code_ids_in!/filtered_codes!",
+          "summary": "filtered_codes! builds two code_ids_in! legs, each its own SELECT ... ORDER BY ... LIMIT $5: `created_at = $3 AND id > $4` ordered by i.id, and `created_at < $3` ordered by created_at DESC, id; joined by UNION ALL inside an outer `ORDER BY u.created_at DESC, u.id LIMIT $5`. No OR filter between the two ranges.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/codes.rs",
+              "lines": {
+                "start": 435,
+                "end": 470
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:19.914319169Z",
+          "seal": {
+            "by": "server",
+            "mac": "41f4aaab977b7e95916bf4cb5384284b45d230604cf4f4c79b9977b9190e7c6a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "filtered_codes! is two bounded ranges joined by UNION ALL with an outer ORDER BY and LIMIT, no OR (EVD-5803).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5803"
+          ],
+          "recorded_at": "2026-11-30T03:13:43.749874730Z",
+          "seal": {
+            "by": "server",
+            "mac": "82ab29df5808de69df7688f4f3fd19cc5eb661197d48a5a0ed1bee163fc09ff2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:43.749874730Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa266be373277e196d364d1eb81ab3d250e2fb2329bfe45dbbec695121d40df8"
+      }
+    },
+    {
+      "id": "CLM-3431",
+      "statement": "Tests a_page_deep_inside_a_group_of_equal_creation_times_does_not_rescan_the_group (codes) and a_page_deep_inside_a_group_of_equal_names_actors_and_times_does_not_rescan_it (keys) EXPLAIN ANALYZE a page with the cursor deep inside a tie group, for the call's values and a generic plan, and assert no Rows Removed by Filter, no Seq Scan, and under 1500 buffers (codes also at most 101 rows per index scan).",
+      "kind": "performance",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR #1250 (re-registered from CLM-2951 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/oauth/code_reads_tests.rs",
+        "src/store/keys/page_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "was:CLM-2951"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5804",
+          "kind": "inspection",
+          "locator": "code_reads_tests.rs:305-348; page_tests.rs:555-605",
+          "summary": "Both tests exist with the named names. Codes test: 100,000 tied codes, cursor at the 50,000th, EXPLAIN ANALYZE for called and generic plans, asserts index user_page, no Seq Scan, no Rows Removed by Filter, each index scan rows <= 101, buffers < 1500. Keys test: 30,000 tied keys, called and generic plans for everyone and by-id, no Rows Removed by Filter, no Seq Scan, buffers < 1500. Matches the claim (keys has no 101-row assertion, as worded). Not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/code_reads_tests.rs",
+              "lines": {
+                "start": 305,
+                "end": 348
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:11:20.113936939Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5673a8bb88a26faaeeeb1654f14c4014f00ce1e4dd73b329bf613dfba59d260"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both named tests exist and assert exactly the listed plan properties, called and generic. Read, not run (EVD-5804).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5804"
+          ],
+          "recorded_at": "2026-11-30T03:13:43.939202980Z",
+          "seal": {
+            "by": "server",
+            "mac": "d15c99e4a99657e81bc65686a15edd0786c0ecb9940fc4ecde29ea781c1d44ae"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:43.939202980Z",
+      "seal": {
+        "by": "server",
+        "mac": "654e31dc61cd1355d087e5c03383cc496ccdd4b086c9fc3867d14b2271221935"
+      }
+    },
+    {
+      "id": "CLM-3432",
+      "statement": "Every `next` that GET /keys, /me/keys and /me/grants return, for any row they list including OAuth grants, is accepted as `after` (docs/operations.md: 'a `next` this server gives is always one it accepts').",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1081 review defect 1 (a cursor the server emits exceeded the accepted length); docs/operations.md Credential listings are paginated (re-registered from CLM-2954 after merging main)",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 4945,
+          "end": 4951
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "src/store/oauth/grants.rs",
+        "src/store/oauth/codes.rs",
+        "src/store/cursor.rs",
+        "src/store/keys.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "was:CLM-2954"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Refuted on wording (EVD-5805): it misquoted docs/operations.md, which says 'a `next` this server gives is always accepted'. Replaced by a re-worded claim.",
+        "retired_at": "2026-11-30T03:31:54.523609617Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5805",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4955-4957 vs the claim's quotation; src/store/cursor.rs MAX_CURSOR_LEN; store/keys.rs KeyCursor::of/parse",
+          "summary": "Substance holds: KeyCursor cuts name/actor/id to 128 chars plus a 32-digit digest, MAX_CURSOR_LEN is derived from those parts, so a next emitted for any key or OAuth grant parses back (test every_cursor_over_any_name_and_actor_size_is_accepted). But the claim's parenthetical quotes docs/operations.md as 'a `next` this server gives is always one it accepts', and the docs say 'a `next` this server gives is always accepted' (line 4956-4957); git grep finds no 'always one it accepts' anywhere. The quoted text is not what the doc says. Wording defect only; reword the quotation.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4953,
+                "end": 4958
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:02.269009648Z",
+          "seal": {
+            "by": "server",
+            "mac": "d04d86a2182e2c5284aad187921772c9cbffd470702ff1234e773176b97fdd12"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The behaviour holds, but the claim quotes docs/operations.md as 'a `next` this server gives is always one it accepts'; the doc says 'is always accepted' and the quoted text appears nowhere. Wording defect only; reword the quotation and re-register (EVD-5805).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5805"
+          ],
+          "recorded_at": "2026-11-30T03:13:44.130214956Z",
+          "seal": {
+            "by": "server",
+            "mac": "aaf00727fd0454a2c794eeda8ef89c103a4d0c02aad789b3af1efbbe5d5f51c9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:31:54.523609617Z",
+      "seal": {
+        "by": "server",
+        "mac": "5f2e860fc4dbeefee4c37d843787d2e3df5d4b08c42550cac5a82409313f49e4"
+      }
+    },
+    {
+      "id": "CLM-3433",
+      "statement": "my-grants.js reads its list through pagedList (core/paged.js), whose first-page load is numbered and draws nothing when a newer load started or the page was left (`mine !== loads || !view.isConnected`); it no longer uses latest().",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Replaces CLM-0660 (my-grants.js current()/latest guard) after issue #1081 moved the page to core/paged.js (re-registered from CLM-2955 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/my-grants.js",
+        "src/http/ui/js/core/paged.js"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "supersedes:CLM-0660",
+        "was:CLM-2955"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5806",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-grants.js:58-78 and core/paged.js:49-72; git diff 65b2a1da HEAD -- my-grants.js",
+          "summary": "Post-merge my-grants.js builds the list with pagedList(main, ...) and load = grants.load; paged.js load() numbers with ++loads and returns without drawing when `mine !== loads || !view.isConnected` (lines 57 and 63). git grep finds no latest import or call in my-grants.js (origin/main had latest(main) at line 60). The merge only added the grant-catalogs editor to the drawer.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-grants.js",
+              "lines": {
+                "start": 58,
+                "end": 78
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:02.557224389Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2bdf459f5de07082ebfe342ee4668fe7af74c9b74364331699de04b11710974"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Post-merge my-grants.js uses pagedList, no latest(); paged.js load guard as quoted (EVD-5806).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5806"
+          ],
+          "recorded_at": "2026-11-30T03:13:44.318928883Z",
+          "seal": {
+            "by": "server",
+            "mac": "14d319cfc17259af94b8fdf8d1967d8f4e47586d4029a342aedddb90e1ca861d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:44.318928883Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd134234ce963736989fc76011482a569eb12ddaf8f6c04c52ff47589b710d20"
+      }
+    },
+    {
+      "id": "CLM-3434",
+      "statement": "my-keys.js reads its list through pagedList (core/paged.js), whose numbered first-page load draws nothing when overtaken or after the page was left; it no longer uses latest() or a current() guard.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Replaces CLM-0661 (my-keys.js current()/latest guard) after issue #1081 moved the page to core/paged.js (re-registered from CLM-2956 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js",
+        "src/http/ui/js/core/paged.js"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "supersedes:CLM-0661",
+        "was:CLM-2956"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5807",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:87-118; git show origin/main:.../my-keys.js lines 16,86,98",
+          "summary": "my-keys.js reads the list through pagedList; no latest import or call remains (origin/main had import at line 16, latest(main) at 86 and `if (!current()) return` at 98, all gone). The only remaining `current()` is ticket.current() in the rename drawer (line 304) and a `renames.latest` counter property; neither guards the list read. paged.js load() draws nothing when overtaken or after the page was left.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 85,
+                "end": 118
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:02.833004636Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c1445da6fd9fe470edf496ae04c921274da7af4a72641a7de13fd6c86a2846b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "my-keys.js list read uses pagedList; the latest() import and list current() guard are gone (only ticket.current() in the drawer remains) (EVD-5807).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5807"
+          ],
+          "recorded_at": "2026-11-30T03:13:44.511202064Z",
+          "seal": {
+            "by": "server",
+            "mac": "548e0bbedd1a91a452212ee9c513cea5fec8fb845d32fff1606058d8cb54fb0e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:44.511202064Z",
+      "seal": {
+        "by": "server",
+        "mac": "3f2f0a91d97188c04f40eefc2d991a2869ecd2ad711279e85055ddb17270a28c"
+      }
+    },
+    {
+      "id": "CLM-3435",
+      "statement": "In My keys, an overtaken or post-navigation read changes neither the New key button, the note, the ceiling nor the page-level `account`: all four are set only inside draw(), which pagedList calls only after its load guard.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Replaces CLM-0662 and CLM-2373 (button, note and `account` set only after the current() guard) after issue #1081 moved the page to core/paged.js (re-registered from CLM-2957 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js",
+        "src/http/ui/js/core/paged.js"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "supersedes:CLM-0662",
+        "supersedes:CLM-2373",
+        "was:CLM-2957"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5808",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:81-123, core/shell.js:85 freshAccount",
+          "summary": "In my-keys.js `account`, keysCeiling, create.disabled and note.textContent are assigned only inside draw() (lines 99-117); read() only returns data (freshAccount() is a pure api.get('/me')). paged.js calls draw only after the `mine !== loads || !view.isConnected` guard, so an overtaken or post-navigation read changes none of them. The merge changed only showKey's rename counter.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 87,
+                "end": 118
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:03.090028228Z",
+          "seal": {
+            "by": "server",
+            "mac": "05a82e1cd0426138d923e234c67974c35215001e1c0c46b9ba1509cbf939e758"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The button, note, ceiling and account are set only inside draw(), which pagedList calls after its guard (EVD-5808).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5808"
+          ],
+          "recorded_at": "2026-11-30T03:13:44.704854539Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f92a0eefa3e7b5d8919b89d1d05f7ded3d3d424c709d11ddf9693a0c6f409bc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:44.704854539Z",
+      "seal": {
+        "by": "server",
+        "mac": "cd22ce7df2fc43924577ba1e437e12a2c53f6dc326a1cd25fd3f2a8b023c0773"
+      }
+    },
+    {
+      "id": "CLM-3436",
+      "statement": "In users.js the drawer's Load more for a user's keys or codes appends a page only if the drawer was not redrawn or closed since the read (`read === reads && ticket.current()`) and skips rows already shown; users.js's list load keeps its latest() guard unchanged by this PR.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Replaces CLM-2375 (every latest() page assigns state only after its guard, My grants included); My grants no longer uses latest() (re-registered from CLM-2958 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/users.js"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "supersedes:CLM-2375",
+        "was:CLM-2958"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5809",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/users.js:86-93,150-196; git diff 65b2a1da HEAD -- users.js",
+          "summary": "The drawer's Load more handler returns without appending when `read !== reads || !ticket.current()` (line 187), i.e. appends only if read === reads and the ticket is current; `read` is openDetail's own number (now possibly passed in by settle() after the merge, still the number of this drawn drawer), and it filters rows already in `seen`. The list load still uses `const listReads = latest(main)` and `const current = listReads()` (lines 88, 98-103); the merge touched openDetail/settle and renderUnassigned only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/users.js",
+              "lines": {
+                "start": 171,
+                "end": 197
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:03.287889212Z",
+          "seal": {
+            "by": "server",
+            "mac": "848058c6efa9d89241c53bad2857c7a849e2d28d0420f37646ef1ac7bbda939c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Drawer Load more guard is `read !== reads || !ticket.current()` with seen-filtering; list load keeps latest(); still true after the merge changed openDetail (EVD-5809).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5809"
+          ],
+          "recorded_at": "2026-11-30T03:13:44.957618856Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c4bd25bffb74fdcf8864b29f0068c203a94b5ad885e81a77e985f651548fb8c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:44.957618856Z",
+      "seal": {
+        "by": "server",
+        "mac": "e2c110ba305ab1dfe97a823b848638531242441003c2176ab0001b4bab50cdc9"
+      }
+    },
+    {
+      "id": "CLM-3437",
+      "statement": "The key listing statements use the indexes the change adds: api_keys_page (migration 0047) for all users and api_keys_user_page (0048) for one user, by id or by name, with no Seq Scan on api_keys, so the user filters no longer rely on api_keys_user_id alone.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Replaces CLM-1617 (no migration was added; api_keys_user_id serves the user filters) which migrations 0047-0049 of issue #1081 made false (re-registered from CLM-2959 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/keys/page_tests.rs",
+        "migrations/accounts/0047_api_keys_page_index.sql",
+        "migrations/accounts/0048_api_keys_user_page_index.sql"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "supersedes:CLM-1617",
+        "was:CLM-2959"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5810",
+          "kind": "inspection",
+          "locator": "src/store/keys/page_tests.rs:484-553; src/store/keys.rs:1284-1321; migrations 0047, 0048",
+          "summary": "FILTERED_SQL, FILTERED_BY_USER_ID_SQL and FILTERED_BY_USER_NAME_SQL order by the exact expressions of api_keys_page (0047) and api_keys_user_page (0048, user_id first), and each_page_reads_an_index_range_not_the_whole_table asserts for all three, called and generic, the index named (api_keys_page for everyone; api_keys_user_page for by-id and by-name) with no Seq Scan on api_keys. Not run; unchanged since earlier audit by the merge.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys/page_tests.rs",
+              "lines": {
+                "start": 484,
+                "end": 553
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:03.503016266Z",
+          "seal": {
+            "by": "server",
+            "mac": "77a45f4a15b965280b68540f25838aa49a0313ea8dc172b440a1adf7f449e5c0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Plan test asserts api_keys_page / api_keys_user_page for all, by-id and by-name with no Seq Scan (EVD-5810).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5810"
+          ],
+          "recorded_at": "2026-11-30T03:13:45.144188016Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf2c5e56248fcb08b195f81428286cfc1648dc5ea3d6a4ecda77eef995ca5a76"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:45.144188016Z",
+      "seal": {
+        "by": "server",
+        "mac": "f2c9b676e73a583201a7d82a8c12624fccb7867b18cb18ed76a77a2752c0973b"
+      }
+    },
+    {
+      "id": "CLM-3438",
+      "statement": "The per-user code statement uses sign_in_codes_user_page (migration 0049) and the by-id statement the primary key, with no Seq Scan on sign_in_codes over 100,000 other-user codes, for the call's values and a forced generic plan.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Replaces CLM-2921 (sign_in_codes_user_page replaces sign_in_codes_user_id and a migration was added by issue #1081) (re-registered from CLM-2960 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/oauth/codes.rs",
+        "src/store/oauth/code_reads_tests.rs",
+        "migrations/accounts/0049_sign_in_codes_user_page_index.sql"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "supersedes:CLM-2921",
+        "was:CLM-2960"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5811",
+          "kind": "inspection",
+          "locator": "src/store/oauth/code_reads_tests.rs:202-266",
+          "summary": "With 100,000 codes of bob and 3 of alice, the test asserts alice's page (the call's values) uses sign_in_codes_user_page with no Seq Scan on sign_in_codes, bob's page and a forced generic plan (generic_plan_of, plan_cache_mode = force_generic_plan) use it with no Seq Scan, and BY_ID_SQL uses sign_in_codes_pkey with no Seq Scan. Small imprecision: the generic plan is explained for bob, not an 'other user', but a generic plan is user independent. Not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/code_reads_tests.rs",
+              "lines": {
+                "start": 202,
+                "end": 266
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:03.707382503Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d2240aa6e96234b1eb3565aa00b54d7541b5944c33435686ed3397892277d2d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts user_page index and pkey with no Seq Scan over 100,000 codes, for called and forced generic plans (generic one is explained for bob, user independent) (EVD-5811).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5811"
+          ],
+          "recorded_at": "2026-11-30T03:13:45.331221118Z",
+          "seal": {
+            "by": "server",
+            "mac": "35a2da94ef8bf647391005a5370bc60fb5e2d87f19e0cc81532a573013a726d4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:45.331221118Z",
+      "seal": {
+        "by": "server",
+        "mac": "db6daedea1e3927c1da44d107334cb25c1db3c9b3c80b1a040503b3e5bca3f83"
+      }
+    },
+    {
+      "id": "CLM-3439",
+      "statement": "Test pages_of_keys_walk_the_whole_listing_in_order_through_additions_and_removals deletes (DELETE FROM api_keys) the last row of the first page and asserts the page after its cursor holds exactly the remaining rows plus the later-added one, and test a_page_continues_after_a_row_renamed_since_and_shows_it_once_by_its_new_place renames that row and asserts the same, with the renamed key shown once at its new place.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR #1250 (re-registered from CLM-2965 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/credential_paging_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "was:CLM-2965"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5812",
+          "kind": "inspection",
+          "locator": "src/http/api/credential_paging_tests.rs:108-160 and 163-196",
+          "summary": "pages_of_keys_walk_...: reads page 1 (limit 4), adds a-early and zz-late, runs `DELETE FROM api_keys WHERE id = $1` on the 4th row, reads after=next and asserts rest == whole[4..] + zz-late, sorted (a-early absent). a_page_continues_after_a_row_renamed_...: renames the 4th row to zz-renamed via rename_by_id and asserts the page after the cursor equals whole[4..] + zz-renamed sorted, so the renamed key appears exactly once at its new place. Files unchanged by the merge; not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/credential_paging_tests.rs",
+              "lines": {
+                "start": 108,
+                "end": 196
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:03.908488299Z",
+          "seal": {
+            "by": "server",
+            "mac": "27f7f08c285484a2f278037ac99093696ad656fb92fe5c9a1becbc14db51966b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both tests do exactly what is claimed (DELETE FROM api_keys of the 4th row; rename), with the asserted expected lists (EVD-5812). Read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5812"
+          ],
+          "recorded_at": "2026-11-30T03:13:45.518696971Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f579c188785cef3b2a6f16d2ec6b0982ca434c5da6ad73279feaaf37c3f9578"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:45.518696971Z",
+      "seal": {
+        "by": "server",
+        "mac": "d7549d108ed11302221557b62d1d18e48c97efb1df0959cc54816a42522da59a"
+      }
+    },
+    {
+      "id": "CLM-3440",
+      "statement": "No creation limit on a key's name or actor remains in the code (is_valid_name has no length bound, there is no check_actor or bounded_grant_name, and OAuth grant names and actors are as they were before #1081), and docs/operations.md and the changelog describe the 128-character prefix ordering of key pages and no longer claim 422 limits or a documented bad-cursor exception.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR #1250 (re-registered from CLM-2966 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/grants.rs",
+        "src/store/oauth/codes.rs",
+        "docs/operations.md",
+        "changelog/20261129T062741Z-issue-1081-page-credential-listings.md"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "was:CLM-2966"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5813",
+          "kind": "inspection",
+          "locator": "git grep check_actor|bounded_grant_name|MAX_.*NAME (none); src/store/keys.rs:300 is_valid_name; git diff origin/main...HEAD --stat (oauth/grants.rs absent); docs/operations.md:4929-4995; changelog",
+          "summary": "is_valid_name (keys.rs:300) checks emptiness and charset only; check_actor and bounded_grant_name do not exist; store/oauth/grants.rs is not in the PR diff (its own MAX_ACTOR_CHARS=100 predates it); the PR's keys.rs and codes.rs hunks add paging only. docs/operations.md and the changelog describe the 128-character prefix ordering, and contain no 422 limit on names/actors and no bad-cursor exception (grep for 422/exception/may not continue finds nothing in the new section or the changelog).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 298,
+                "end": 305
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:04.132641325Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1f00795c5db86d688f5b3f4a495781e1d745281601a302e7f729ca44c31eacc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No creation limit helpers exist, grants.rs unchanged, docs/changelog describe the 128-char prefix and carry no 422 or bad-cursor exception (EVD-5813).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5813"
+          ],
+          "recorded_at": "2026-11-30T03:13:45.711553113Z",
+          "seal": {
+            "by": "server",
+            "mac": "f60c82c52245989fc3ed70815ba57238d3817a702d4b3043459e1efeabf54f81"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:45.711553113Z",
+      "seal": {
+        "by": "server",
+        "mac": "85c80037dc07faf30528b93d5fcda9374a0e6bf4f9c80cf145797ac6398dd18e"
+      }
+    },
+    {
+      "id": "CLM-3441",
+      "statement": "docs/operations.md, the changelog and the doc comments of keys::list_filtered and codes::list_filtered describe a page as an index seek to the cursor's position reading forward (not as 'an index range of the requested limit'), and docs/operations.md and the changelog describe the 128-character prefix of name and actor that key pages order by.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR #1250 (re-registered from CLM-2967 after merging main)",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261129T062741Z-issue-1081-page-credential-listings.md"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "was:CLM-2967"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5814",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4934-4936,4944-4963; changelog 'Added' and 'Changed'; keys.rs:1347-1355 and codes.rs:582-590 doc comments",
+          "summary": "operations.md: 'Each page seeks an index ... to the cursor's position and reads forward from there'; changelog: 'A page is the next ids from an index seek to the cursor's position'; both list_filtered doc comments: 'each page a seek of the table's index to the cursor's position, reading forward from there'. git grep 'index range' finds none of those files using the phrase for a requested limit. operations.md and the changelog both describe the left(name,128)/left(actor,128) prefix order.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4929,
+                "end": 4963
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:04.345670782Z",
+          "seal": {
+            "by": "server",
+            "mac": "985bc3a46f71c515b849e09c627c8098cd90678ddfe6d2a54e5e7d7099634627"
+          }
+        },
+        {
+          "id": "EVD-5828",
+          "kind": "inspection",
+          "locator": "git diff 5262989f HEAD; docs/operations.md:4929-4964; changelog",
+          "summary": "The docs commit only rewords the long-value order sentence (names ids too) in operations.md and the changelog. The index-seek wording, the absence of 'index range of the requested limit', and the 128-character name/actor prefix description are untouched; keys.rs and codes.rs doc comments are unchanged. Claim still holds at 5c95a351.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4929,
+                "end": 4964
+              },
+              "commit": "5c95a35190df781aac10666fe77de3eb26a9ddaf"
+            }
+          },
+          "recorded_at": "2026-11-30T03:32:30.793934080Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb96f6a01d54d81ad7347d691bf1f1806703461a5992cb596622bba0a847ce23"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs, changelog and both list_filtered doc comments say index seek to the cursor's position reading forward; prefix ordering described (EVD-5814).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5814"
+          ],
+          "recorded_at": "2026-11-30T03:13:45.897185810Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1f9326630ba9246979daa9beabbbf8b38992894f02ce5da9c9b36958e6e6443"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Docs commit leaves the index-seek and prefix wording intact (EVD-5828).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5828"
+          ],
+          "recorded_at": "2026-11-30T03:32:39.263510122Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c4ce6ae813c32dff355e0f8b9b80f87e53106827c34465a6f0bc06366b9eea9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:32:39.263510122Z",
+      "seal": {
+        "by": "server",
+        "mac": "974357b7b1b3872b93ff502b19070936131f5fc4f0b216f901db979a218aa098"
+      }
+    },
+    {
+      "id": "CLM-3442",
+      "statement": "In core/paged.js, a continuation (Load more) that fails keeps the rows drawn and the cursor A it was asked from, shows the stale note and the Load more button again, and a retry sends cursor A again; tests/read_worker/paged.test.mjs 'a failed continuation keeps the rows and their cursor, and a retry sends it again' asserts this and goes red when loadMore clears the cursor before its read.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102060801 on PR #1250 (core/paged.js case 1) (re-registered from CLM-2970 after merging main)",
+      "source_anchor": {
+        "path": "tests/read_worker/paged.test.mjs",
+        "lines": {
+          "start": 42,
+          "end": 71
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3425"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/paged.js",
+        "tests/read_worker/paged.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-3",
+        "was:CLM-2970"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5815",
+          "kind": "test",
+          "locator": "scratch copy of HEAD under /tmp: node --test tests/read_worker/paged.test.mjs; mutation: insert `cursor = null;` after `continuing = mine;` in loadMore",
+          "summary": "Unmutated HEAD: all 8 paged tests pass (and console-browse.test.mjs, 18 total). With the cursor cleared before the read, 'a failed continuation keeps the rows and their cursor, and a retry sends it again' fails (hasMore false, retry sends nothing). Code read agrees: on failure loadMore keeps `cursor`, sets moreFailed (stale note shown) and show() unhides the button; the test asserts retry after === 'A'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/paged.test.mjs",
+              "lines": {
+                "start": 42,
+                "end": 71
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:04.551533794Z",
+          "seal": {
+            "by": "server",
+            "mac": "a734f3359e0c9fc14602cf2f3e8bde9286814eea4fb427fb9c4d1c09298f3ebb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Re-ran in a scratch copy: test passes unmutated and goes red when the cursor is cleared before the read (EVD-5815).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5815"
+          ],
+          "recorded_at": "2026-11-30T03:13:46.084022811Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b79a6e69086002991c4031f49f1945817aa43ae93125cbe7ba3a186c975fe2d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:46.084022811Z",
+      "seal": {
+        "by": "server",
+        "mac": "218b67436f58cb4a7ddbc2df3a99f3045f73a2abf5dc578fbf6461c6fb9ac52f"
+      }
+    },
+    {
+      "id": "CLM-3443",
+      "statement": "In core/paged.js, a continuation overtaken by a newer first-page load neither appends its rows nor replaces the newer page's cursor when it later resolves, and when it later fails it shows no stale note; the tests 'a continuation overtaken by a newer first page neither appends nor moves the cursor' and 'an overtaken continuation that fails leaves the newer rows unmarked' assert this and go red when loadMore's `mine !== loads` checks are removed.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102060801 on PR #1250 (core/paged.js case 2) (re-registered from CLM-2971 after merging main)",
+      "source_anchor": {
+        "path": "tests/read_worker/paged.test.mjs",
+        "lines": {
+          "start": 73,
+          "end": 102
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3425"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/paged.js",
+        "tests/read_worker/paged.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-3",
+        "was:CLM-2971"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5816",
+          "kind": "test",
+          "locator": "scratch copy of HEAD: node --test paged.test.mjs; mutation: delete every `mine !== loads || ` inside loadMore",
+          "summary": "Mutated: both 'a continuation overtaken by a newer first page neither appends nor moves the cursor' and 'an overtaken continuation that fails leaves the newer rows unmarked' fail (6 pass, 2 fail); unmutated both pass. Code: loadMore lines 86 and 92 return before touching rows/cursor/moreFailed when a newer load started.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/paged.test.mjs",
+              "lines": {
+                "start": 73,
+                "end": 102
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:04.753912684Z",
+          "seal": {
+            "by": "server",
+            "mac": "7494cdf9571535b5e5de8d34ddd3bc7a43557a6a7e46bf7809f84e157e7c3268"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Re-ran: both named tests pass unmutated and fail when loadMore's `mine !== loads` checks are removed (EVD-5816).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5816"
+          ],
+          "recorded_at": "2026-11-30T03:13:46.272149576Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4148facd9e2610e3b9182c5f139a5984d563ec535dd87a11cef6fc3cfe858b8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:46.272149576Z",
+      "seal": {
+        "by": "server",
+        "mac": "d7d00cab44d143ab2bb6f5b574d10fa560dd21c65b9a1827d8dd76faf60bc8cf"
+      }
+    },
+    {
+      "id": "CLM-3444",
+      "statement": "In core/paged.js, a continuation that resolves or fails after its view is no longer connected (the page was left) draws nothing and marks nothing; the tests 'a continuation that answers after the page was left is ignored' and 'a continuation that fails after the page was left marks nothing' assert this and go red when loadMore's `!view.isConnected` checks are removed.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102060801 on PR #1250 (core/paged.js case 3) (re-registered from CLM-2972 after merging main)",
+      "source_anchor": {
+        "path": "tests/read_worker/paged.test.mjs",
+        "lines": {
+          "start": 104,
+          "end": 122
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3425"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/paged.js",
+        "tests/read_worker/paged.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-3",
+        "was:CLM-2972"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5817",
+          "kind": "test",
+          "locator": "scratch copy of HEAD: node --test paged.test.mjs; mutation: delete every ` || !view.isConnected` inside loadMore",
+          "summary": "Mutated: 'a continuation that answers after the page was left is ignored' and 'a continuation that fails after the page was left marks nothing' both fail (6 pass, 2 fail); unmutated both pass. Code: loadMore lines 86 and 92 return silently once view.isConnected is false.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/paged.test.mjs",
+              "lines": {
+                "start": 104,
+                "end": 122
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:04.958924183Z",
+          "seal": {
+            "by": "server",
+            "mac": "6084ab3e3ae569462e69d639c5fd0c939006fdb78c92da2200e72171572d2927"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Re-ran: both named tests pass unmutated and fail when loadMore's `!view.isConnected` checks are removed (EVD-5817).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5817"
+          ],
+          "recorded_at": "2026-11-30T03:13:46.465270940Z",
+          "seal": {
+            "by": "server",
+            "mac": "00609f0ef52d6a02a1947834b6160b12ba3054c8b7dc1ddb0a9d5555894ed938"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:46.465270940Z",
+      "seal": {
+        "by": "server",
+        "mac": "fe50b79a3c9fd8d0f876daf419745c8ed851382feb1a4335770589ebb90043b7"
+      }
+    },
+    {
+      "id": "CLM-3445",
+      "statement": "In core/paged.js, a second Load more click while a continuation is pending sends no second read (the test 'a failed continuation keeps the rows ...' asserts one read and goes red when the `continuing === mine` guard is removed).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102060801 on PR #1250 (re-registered from CLM-2973 after merging main)",
+      "source_anchor": {
+        "path": "tests/read_worker/paged.test.mjs",
+        "lines": {
+          "start": 46,
+          "end": 51
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3425"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/paged.js",
+        "tests/read_worker/paged.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-3",
+        "was:CLM-2973"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5818",
+          "kind": "test",
+          "locator": "scratch copy of HEAD: node --test paged.test.mjs; mutation: drop `|| continuing === mine` from loadMore's guard",
+          "summary": "Mutated: 'a failed continuation keeps the rows and their cursor, and a retry sends it again' fails (7 pass, 1 fail) at its `calls.length === 2` assertion after the second click while pending; unmutated it passes. The test clicks via list.more.attrs.onclick, so the hidden attribute does not stop the second click, only the guard does.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/paged.test.mjs",
+              "lines": {
+                "start": 48,
+                "end": 53
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:05.159697787Z",
+          "seal": {
+            "by": "server",
+            "mac": "71cffa2fee34832db719dbac93acae032f8bd793f7cba13f8f9d3f01fad63e59"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Re-ran: test asserts one read after the second click and goes red when the `continuing === mine` guard is removed (EVD-5818).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5818"
+          ],
+          "recorded_at": "2026-11-30T03:13:46.655489293Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5534dd49702728859b7818b85c40fcd1e16935a74424e0b777df8080b04a62b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:46.655489293Z",
+      "seal": {
+        "by": "server",
+        "mac": "18902b57a749f0382f22300545456aad45ab0e82c45e00b6c55743b195c90c8b"
+      }
+    },
+    {
+      "id": "CLM-3446",
+      "statement": "tests/read_worker/paged.test.mjs runs under `just test-worker` (node --test tests/read_worker/*.test.mjs, also run first by `just test`): it imports core/paged.js through page.mjs's consoleModule('core/paged.js', '?doubles'), esm-hooks.mjs loads src/http/ui/js/ modules as ES modules and maps the ./dom.js of a core/ module loaded with ?doubles to the tree-doubles fake DOM, with no change to paged.js; main's console-browse.test.mjs still loads core/router.js and core/locate.js the same way.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Review 6102060801 on PR #1250 (re-registered from CLM-2974 after merging main)",
+      "source_anchor": {
+        "path": "tests/read_worker/esm-hooks.mjs",
+        "lines": {
+          "start": 10,
+          "end": 40
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3425"
+      ],
+      "artifacts": [
+        "tests/read_worker/esm-hooks.mjs",
+        "tests/read_worker/page.mjs",
+        "justfile"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-3",
+        "was:CLM-2974"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5819",
+          "kind": "inspection",
+          "locator": "tests/read_worker/esm-hooks.mjs:9-40, page.mjs:12-15, justfile:32,42-55; node --test of paged + console-browse tests in scratch copy (18 pass)",
+          "summary": "paged.test.mjs imports consoleModule('core/paged.js', '?doubles'); page.mjs resolves it to src/http/ui/js/<name>; esm-hooks load() forces format module for anything under src/http/ui/js/, and resolve() maps './dom.js' to tree-doubles/dom.mjs when the parent is under core/ and ends in ?doubles. paged.js is not changed for tests. console-browse.test.mjs imports core/router.js and core/locate.js through consoleModule and passes. justfile: `test: test-worker`, test-worker runs `node --test tests/read_worker/*.test.mjs`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/esm-hooks.mjs",
+              "lines": {
+                "start": 9,
+                "end": 40
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:34.506928399Z",
+          "seal": {
+            "by": "server",
+            "mac": "02d9dc141fa8649f0cd421eb064c5108260d39bfd2748529251f2a68048a5fdc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "esm-hooks, page.mjs, justfile behave as stated; paged and console-browse tests pass in scratch copy after the merge (EVD-5819).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5819"
+          ],
+          "recorded_at": "2026-11-30T03:13:46.845235154Z",
+          "seal": {
+            "by": "server",
+            "mac": "355d7dbe6f94ec4fd60ab7e0627637d96c7bb3d6775dd2aaf228f44f91d1bb53"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:46.845235154Z",
+      "seal": {
+        "by": "server",
+        "mac": "3a1aa46b3b8b2adb0b3901ae78596b51af51858c24b569bd55cabcb324d07b53"
+      }
+    },
+    {
+      "id": "CLM-3447",
+      "statement": "The key pages order and seek by (left(name,128), left(actor,128), created_at, left(id,128), md5(id)) as one row comparison, and accounts migrations 0047 (api_keys_page) and 0048 (api_keys_user_page) index exactly those expressions (0048 led by user_id), so every column of an index entry is bounded: name and id are ASCII by their check constraints (at most 128 bytes each), the actor prefix at most 128 characters, the time 8 bytes, the digest 32 hex digits, and user_id a users.id, which every code path leaves to its gen_random_uuid default.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review 6102182613 on PR #1250 (legacy ids); replaces CLM-2962 (re-registered from CLM-2975 after merging main)",
+      "source_anchor": {
+        "path": "migrations/accounts/0047_api_keys_page_index.sql",
+        "lines": {
+          "start": 1,
+          "end": 28
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3421"
+      ],
+      "artifacts": [
+        "migrations/accounts/0047_api_keys_page_index.sql",
+        "migrations/accounts/0048_api_keys_user_page_index.sql",
+        "src/store/keys.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4",
+        "supersedes:CLM-2962",
+        "was:CLM-2975"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5820",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1284-1321 filtered!, 289 PAGE_PREFIX_CHARS; migrations 0047, 0048; 0001_schema.sql:43; 0005_key_names.sql:10-11; 0009_users_teams.sql:9",
+          "summary": "The SQL compares (left(name,128), left(actor,128), created_at, left(id,128), md5(id)) > ($4..$8) as one row comparison and orders by the same; 0047 indexes exactly those expressions and 0048 the same led by user_id (partial WHERE user_id IS NOT NULL). api_keys.id check '^[A-Za-z0-9._-]+$' (0001) and name check (0005) make both ASCII; actor cut to 128 chars; created_at is 8 bytes; md5 is 32 hex digits; users.id defaults to gen_random_uuid()::text and the only non-test INSERT INTO users (store/users.rs:253) leaves id to the default.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1284,
+                "end": 1321
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:34.876188661Z",
+          "seal": {
+            "by": "server",
+            "mac": "e13b9b447ad99c7a4553c2c13f470e292e6daca469159dd959d7f6c2d6974d02"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL order/seek and migrations 0047/0048 use identical bounded expressions; every column's bound verified against checks and defaults (EVD-5820).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5820"
+          ],
+          "recorded_at": "2026-11-30T03:13:47.035109176Z",
+          "seal": {
+            "by": "server",
+            "mac": "e269c69a63261573388cb507673f9ffbb607373d7b09bbf48cba780c1b6f1827"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:47.035109176Z",
+      "seal": {
+        "by": "server",
+        "mac": "ddda89920d06c70f15ee51b80b372931190de578605da7e45109d60c3117ba20"
+      }
+    },
+    {
+      "id": "CLM-3448",
+      "statement": "Test migrations_0047_and_0048_build_over_names_and_actors_too_long_for_an_index_entry seeds, at schema 0004, two legacy keys whose ids are 2,600 incompressible characters sharing their first 128 characters, actor and creation time; at 0046 gives them a user and adds a 12,800-character OAuth actor and a 12,800-character name; runs migrations 0005 to the last successfully; and pages one row at a time, for everyone and for that user, returning each of the 5 rows (and both legacy keys) exactly once. Putting the raw id back in 0047 or 0048 makes it fail with 'index row size ... exceeds btree ... maximum 2704', and dropping md5(id) from the seek makes it skip a legacy key.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review 6102182613 on PR #1250; replaces CLM-2963 (re-registered from CLM-2976 after merging main)",
+      "source_anchor": {
+        "path": "src/db.rs",
+        "lines": {
+          "start": 1025,
+          "end": 1155
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3421"
+      ],
+      "artifacts": [
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4",
+        "supersedes:CLM-2963",
+        "was:CLM-2976"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5821",
+          "kind": "inspection",
+          "locator": "src/db.rs:1033-1155 test body (unchanged since 54ba3c4e except rustfmt); old ledger EVD-5148 (target/i1081-logs/old-claims.json, CLM-2976); not run (no Postgres)",
+          "summary": "Read the test: run_to(4) inserts two ids of 128 shared chars + 2472 (= 2,600) with the same actor and created_at; run_to(46) gives them a user and adds a 400*32 = 12,800-char OAuth actor, a 12,800-char revoked name and 'ordinary'; MIGRATOR.run finishes; walks limit 1 for everyone and for 'legacy-owner'; asserts the id set equals all 5 ids, the sizes list [(8,1),(12,12800),(2600,6),(2600,6),(12800,1)], and 2 distinct 2,600-char ids for the user. Code path dependence: raw id in 0047/0048 would exceed the 2704-byte btree entry limit at build; without md5(id) in the seek the two legacy ids tie on all other columns, so the row comparison would skip one. The mutation results (2704 error; skipped legacy key) are relied on from the earlier ledger's EVD-5148, which logged them at 54ba3c4e; I did not rerun them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 1033,
+                "end": 1155
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:35.226442664Z",
+          "seal": {
+            "by": "server",
+            "mac": "671c40d08579e9db36d2bb32a2a36df6103865abd0b28423f2f6efa46d02670f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test body matches every stated parameter and its assertions depend on the raw-id and md5 paths; test unchanged since the earlier audit that logged the mutation results (2704 error, skipped legacy key), which I relied on rather than rerunning (EVD-5821).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5821"
+          ],
+          "recorded_at": "2026-11-30T03:13:47.222901160Z",
+          "seal": {
+            "by": "server",
+            "mac": "49868732b012427ec13d043757feb6f542ef76a6ac607b3cfb1495ca3f1f76ac"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:47.222901160Z",
+      "seal": {
+        "by": "server",
+        "mac": "304cde21ce9c498f834b6d1dc33f922cce1165693d51ff2de3abfb795005e485"
+      }
+    },
+    {
+      "id": "CLM-3449",
+      "statement": "A key cursor holds (name prefix, actor prefix, created_at micros, id prefix, md5 of the id), the prefixes being the first 128 characters; KeyCursor::parse refuses a cursor holding a longer name, actor or id prefix or a digest that is not 32 lowercase hex digits; store::cursor::MAX_CURSOR_LEN is derived from those parts (no id-length assumption), so a cursor emitted for any key, of any name, actor and id length, is accepted (test every_cursor_over_any_name_and_actor_size_is_accepted, ids up to 20,000 characters).",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review 6102182613 on PR #1250; replaces CLM-2964 and CLM-2969 (re-registered from CLM-2977 after merging main)",
+      "source_anchor": {
+        "path": "src/store/keys.rs",
+        "lines": {
+          "start": 1119,
+          "end": 1221
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3421"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/cursor.rs",
+        "src/store/keys/page_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4",
+        "supersedes:CLM-2964",
+        "supersedes:CLM-2969",
+        "was:CLM-2977"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5822",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1130-1235 (KeyCursor, parse, is_id_digest:1116); src/store/cursor.rs:33-41 MAX_CURSOR_LEN; src/store/keys/page_tests.rs:295-348",
+          "summary": "KeyCursor(String,String,i64,String,String) = (name prefix, actor prefix, micros, id prefix, md5 hex), prefixes cut by prefix() to 128 chars. parse refuses name/actor/id prefixes over PAGE_PREFIX_CHARS and any digest not 32 chars of [0-9a-f] (is_id_digest). MAX_CURSOR_LEN = ceil((128 + 6*128 + 128 + 32 + 64)/3)*4, built only from PAGE_PREFIX_CHARS, digest and frame constants, with no id-length term. every_cursor_over_any_name_and_actor_size_is_accepted loops id_len [36,128,129,20000], names to 5000, actors 0..=300 and 5000 of control/4-byte/ASCII chars and asserts parse(encode(of(record))) == cursor. Not run (cargo not allowed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys/page_tests.rs",
+              "lines": {
+                "start": 295,
+                "end": 348
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:35.591937972Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ff9dbacaaaa9fb7ae0e8addaff54395b90f4882c211afd0bc87bc706f593020"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Cursor shape, parse refusals, derived MAX_CURSOR_LEN and the round-trip test (ids to 20,000 chars) all match; code read, not run (EVD-5822).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5822"
+          ],
+          "recorded_at": "2026-11-30T03:13:47.409707411Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0565d4ad5b2b9d719882906f5f1f101641837ce49a0069d1a4d44ca95781ea3"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:13:47.409707411Z",
+      "seal": {
+        "by": "server",
+        "mac": "5d74f21a45893a80a39a2aad90191e224ab1c14aedd91ad47091b1592233bcfe"
+      }
+    },
+    {
+      "id": "CLM-3450",
+      "statement": "Paging is keyset, never OFFSET, and the key page order equals the unpaged list order for every key whose name, actor and id are at most 128 characters (every UUID id); it differs only among keys sharing the first 128 characters of their name, actor or id; a code cursor holds (created_at, id) and code order is unchanged; a page continues after the last row shown even if it was deleted or renamed since.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102182613 on PR #1250; replaces CLM-2968 and CLM-2969 (re-registered from CLM-2978 after merging main)",
+      "source_anchor": {
+        "path": "src/store/keys.rs",
+        "lines": {
+          "start": 1263,
+          "end": 1301
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4",
+        "supersedes:CLM-2968",
+        "supersedes:CLM-2969",
+        "was:CLM-2978"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Refuted on wording (EVD-5823): 'differs only among keys sharing the first 128 characters' holds under byte order only; the code comment and docs also note the locale-collation case. Replaced by a re-worded claim.",
+        "retired_at": "2026-11-30T03:31:54.715882729Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5823",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1276-1283 (comment above filtered!); docs/operations.md:4958-4962; git log 760c83a0",
+          "summary": "The claim says the key page order differs from the unpaged order 'only among keys sharing the first 128 characters of their name, actor or id'. The PR's own comment and docs, added in 760c83a0 after the earlier audit, say otherwise: keys.rs:1280-1283 'by byte order only among rows sharing their first 128 characters, and under a locale collation possibly also between two such long values whose prefixes compare differently from the whole text', and operations.md:4960-4962 'under a locale collation two such long values may compare by their prefixes differently than by their whole text'. So under a non-C collation two long values with different prefixes can order differently; 'only' is false as worded (the unpaged `list` orders by whole text, keys.rs:1040-1049). The other parts (keyset not OFFSET; order equal for values <= 128 chars; code cursor (created_at, id) with code order unchanged; continues after a deleted or renamed last row) hold. Fix: say 'under byte order' or drop 'only'.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1276,
+                "end": 1283
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:35.979852220Z",
+          "seal": {
+            "by": "server",
+            "mac": "12aeaa3eb940de71db994e104a46fe8b50dba1e79b08200b6b2574e34d5a95ca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "'differs only among keys sharing the first 128 characters' is contradicted by the PR's own keys.rs comment (1280-1283) and docs/operations.md (4960-4962): under a locale collation long values with different prefixes can order differently. Rest of the claim holds (EVD-5823). Reword to 'under byte order'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5823"
+          ],
+          "recorded_at": "2026-11-30T03:13:47.594007562Z",
+          "seal": {
+            "by": "server",
+            "mac": "e15fdfc2ffe0f97b8edddaf241f63cb56e13c675ba1cf90a3b5098e413019ced"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:31:54.715882729Z",
+      "seal": {
+        "by": "server",
+        "mac": "14de59cbac95fa5dd4635ec58ab208818548a45a3ad42e7f86380b06eb64c8d3"
+      }
+    },
+    {
+      "id": "CLM-3451",
+      "statement": "sign_in_codes.id and users.id (the user_id of 0048 and 0049) have only ever been UUIDs Postgres generates: both columns default to gen_random_uuid()::text since their tables were created (0008, 0009), and no non-test insert supplies either, so migration 0049's (user_id, created_at DESC, id) entries are bounded; docs/operations.md, migrations 0047-0049 and the changelog state the bounded inputs instead of 'no row can fail the build'.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Coordinator brief, round 4, step 4 (re-registered from CLM-2979 after merging main)",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 4944,
+          "end": 4963
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "migrations/accounts/0049_sign_in_codes_user_page_index.sql",
+        "docs/operations.md",
+        "changelog/20261129T062741Z-issue-1081-page-credential-listings.md"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4",
+        "was:CLM-2979"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5824",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0008_oauth.sql:48, 0009_users_teams.sql:9; git grep -nE 'INSERT INTO (users|sign_in_codes)' at HEAD; docs/operations.md:4956-4963; migrations 0047-0049 headers; changelog",
+          "summary": "sign_in_codes.id and users.id both `DEFAULT gen_random_uuid()::text` from their creating migrations. Non-test inserts at HEAD: src/store/users.rs:253 (name, display_name, created_at) and src/store/oauth/codes.rs:361; neither supplies an id; every other hit is after the cfg(test) of its file (db.rs mod tests at 755, audit.rs tests at 3296, codes.rs 1077, users.rs 1737) or in tests/. No migration inserts into them. docs, 0047-0049 and changelog state the bounded inputs; git grep 'no row can fail' and 'can fail the build' find nothing.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0049_sign_in_codes_user_page_index.sql",
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:36.328394248Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5a9e13698ca527bceedeb7573fd736049947dc50b21159eb7f0514906358917"
+          }
+        },
+        {
+          "id": "EVD-5829",
+          "kind": "inspection",
+          "locator": "git diff 5262989f HEAD; docs/operations.md:4950-4964; changelog",
+          "summary": "The docs commit does not touch the statements about users.id and code ids: the docs still say users.id 'has only ever been a UUID that Postgres made' and 'code ids too have only ever been UUIDs that Postgres made' and state bounded inputs, with no 'no row can fail the build' wording. Code facts (column defaults, no non-test insert supplies an id) unchanged, docs-only commit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4944,
+                "end": 4964
+              },
+              "commit": "5c95a35190df781aac10666fe77de3eb26a9ddaf"
+            }
+          },
+          "recorded_at": "2026-11-30T03:32:31.132294942Z",
+          "seal": {
+            "by": "server",
+            "mac": "58520bdd3e70dc7dc4cca7b5b1d9756b9997322d20198fad2eaf02abcbd2eb74"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both id columns default to gen_random_uuid(), no non-test insert supplies one, and docs/migrations/changelog state the bounded inputs (EVD-5824).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5824"
+          ],
+          "recorded_at": "2026-11-30T03:13:47.793022987Z",
+          "seal": {
+            "by": "server",
+            "mac": "d58696c9203f00065ba1263725a0a027deb971d3c4d633278b80e9493eb916d3"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Docs commit leaves the UUID and bounded-input statements intact; code facts unchanged (EVD-5829).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5829"
+          ],
+          "recorded_at": "2026-11-30T03:32:39.612353901Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1733a9cfa986318932ac48b4b62122aa8faa09bfc5b08532e5cdd92cf040a41"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:32:39.612353901Z",
+      "seal": {
+        "by": "server",
+        "mac": "75a06dd39b844ac9caf8b8c927c4fa994dcb649148b946b2f3773cd0d52aef25"
+      }
+    },
+    {
+      "id": "CLM-3452",
+      "statement": "docs/operations.md ('Order is unchanged.' bullet of 'Credential listings are paginated') limits the no-repeat/no-skip guarantee to a row still at the position it had, says a row added after the cursor is shown when its page comes, and says a row added before the cursor (including a newly created code, since codes come newest first) is on no later page and needs the listing restarted with no `after`; this matches test pages_of_keys_walk_the_whole_listing_in_order_through_additions_and_removals, where 'a-early', added before the cursor, is absent from the next page. No other doc in the PR (reader.md, the changelog, cursor.rs's module doc) claims more.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Brooke review 6102280095, comment 4730830098 (round 5)",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 4965,
+          "end": 4975
+        },
+        "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+      },
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/http/api/credential_paging_tests.rs",
+        "changelog/20261129T062741Z-issue-1081-page-credential-listings.md",
+        "src/store/cursor.rs"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-5"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5825",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4965-4973; credential_paging_tests.rs:108-160; changelog 'docs/operations.md scopes the paging guarantee'; cursor.rs:1-11; reader.md diff; grep of the PR diff additions for skip/repeat/missed wording",
+          "summary": "The bullet says a row still at its position is never repeated or skipped, a row added after the cursor is shown when its page comes, and a row added before the cursor (a new code included, newest first) is on no later page: restart with no `after`. The test adds 'a-early' (sorts before the cursor) and 'zz-late', and asserts the next page equals whole[4..] + zz-late, so a-early is absent: matches. Other places: cursor.rs module doc says 'a walk never skips or repeats a row that stayed put' (scoped); the changelog repeats the scoped guarantee; reader.md diff is about the Node test runner; the test's own comment (nothing before the cursor repeats, nothing after it is missed) is consistent; docs line 'A key renamed between pages is shown, or missed, once'. A grep of every added line in the PR for skip/repeat/missed/once finds no unscoped promise.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4965,
+                "end": 4973
+              },
+              "commit": "5262989fb027f4842a5fb2ede03f58b1484ed3ff"
+            }
+          },
+          "recorded_at": "2026-11-30T03:12:36.558648345Z",
+          "seal": {
+            "by": "server",
+            "mac": "ede28242ed947ce6bbbcf7d18e1f1283ef5724e1232f47231f4542342f6d2b84"
+          }
+        },
+        {
+          "id": "EVD-5830",
+          "kind": "inspection",
+          "locator": "git diff 5262989f HEAD; docs/operations.md:4965-4974; changelog",
+          "summary": "The 'Order is unchanged.' bullet is byte-identical to the one judged at 5262989f; the docs commit only touched the long-value sentence in the preceding bullet and the changelog's matching sentence. The changelog's scoped paging-guarantee line is unchanged, and the reworded text makes no no-skip promise. Test and other docs as in EVD-5825.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4965,
+                "end": 4974
+              },
+              "commit": "5c95a35190df781aac10666fe77de3eb26a9ddaf"
+            }
+          },
+          "recorded_at": "2026-11-30T03:32:31.438958731Z",
+          "seal": {
+            "by": "server",
+            "mac": "a240b576d4ae88e09727025445110effaa243b3fa07e4390039ad7c7a76697ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The bullet is scoped as claimed and matches the test (a-early absent); no other doc or comment in the PR diff promises unscoped no-skip (EVD-5825).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5825"
+          ],
+          "recorded_at": "2026-11-30T03:13:47.981779315Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cebd844ab5f492984d07bc654c474b644507226dcd2fb60f3930190ad65b479"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The 'Order is unchanged.' bullet is untouched and the reworded text adds no no-skip promise (EVD-5830).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5830"
+          ],
+          "recorded_at": "2026-11-30T03:32:39.965986125Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b70e6535aaabcbf6b0278e489ab764ec755ea29b898203c1147980593d8305f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:05:17.453881506Z",
+      "updated_at": "2026-11-30T03:32:39.965986125Z",
+      "seal": {
+        "by": "server",
+        "mac": "bac44d6563cc8af6997331c6313b7d4f6c04af9af833a3f17f59c1f940fcf4fb"
+      }
+    },
+    {
+      "id": "CLM-3453",
+      "statement": "Every `next` that GET /keys, /me/keys and /me/grants return, for any row they list including OAuth grants, is accepted as `after`, as docs/operations.md says ('a `next` this server gives is always accepted').",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1081 review defect 1; replaces CLM-3432 (misquoted the doc)",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 4954,
+          "end": 4957
+        },
+        "commit": "5c95a35190df781aac10666fe77de3eb26a9ddaf"
+      },
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/store/oauth/grants.rs",
+        "src/store/oauth/codes.rs",
+        "src/store/cursor.rs",
+        "src/store/keys.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "supersedes:CLM-3432",
+        "was:CLM-2954"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5826",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4954-4958; src/store/keys.rs KeyCursor::of/parse; src/store/cursor.rs MAX_CURSOR_LEN; page_tests.rs:295",
+          "summary": "The doc now says 'a `next` this server gives is always accepted' (lines 4956-4957), matching the claim's quotation exactly. Substance as in EVD-5822: prefixes cut to 128, digest 32 hex, MAX_CURSOR_LEN derived from those, round-trip test over ids to 20,000 chars; OAuth grants are rows of the same listing and use the same cursor. Unchanged by 5c95a351 (docs only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4954,
+                "end": 4958
+              },
+              "commit": "5c95a35190df781aac10666fe77de3eb26a9ddaf"
+            }
+          },
+          "recorded_at": "2026-11-30T03:32:30.173595970Z",
+          "seal": {
+            "by": "server",
+            "mac": "003b0ce4c6d9dc16348e55b3205655bccc93afb29ad3cb206510ed832127080e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Quotation now matches the doc exactly; cursor bounds and round-trip test hold (EVD-5826).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5826"
+          ],
+          "recorded_at": "2026-11-30T03:32:38.649757388Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d082d06eacb8e012c787b6b8129a9f9b3a52f055a8af89a2b0295609d5b7b94"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:32:02.191238268Z",
+      "updated_at": "2026-11-30T03:32:38.649757388Z",
+      "seal": {
+        "by": "server",
+        "mac": "e1e5da3aa1408d8c773e06bd3b5c5563d60a66a34763e30695808b60c666527e"
+      }
+    },
+    {
+      "id": "CLM-3454",
+      "statement": "Paging is keyset, never OFFSET, and the key page order equals the unpaged list order for every key whose name, actor and id are at most 128 characters (every UUID id); it can differ only for a name, actor or id over 128 characters: under byte order only among keys sharing the first 128 characters of their name, actor or id, and under a locale collation possibly also between two such long values whose prefixes compare differently from their whole text, as the comment above keys.rs's filtered! macro and docs/operations.md say; a code cursor holds (created_at, id) and code order is unchanged; a page continues after the last row shown even if it was deleted or renamed since.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Review 6102182613 on PR #1250; replaces CLM-3450 (overstated 'only')",
+      "source_anchor": {
+        "path": "src/store/keys.rs",
+        "lines": {
+          "start": 1276,
+          "end": 1283
+        },
+        "commit": "5c95a35190df781aac10666fe77de3eb26a9ddaf"
+      },
+      "derived_from": [
+        "CLM-3414"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1081",
+        "review-round-4",
+        "supersedes:CLM-3450",
+        "was:CLM-2978"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5827",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1276-1283; docs/operations.md:4958-4964; credential_paging_tests.rs:108-196; codes.rs CodeCursor",
+          "summary": "Every clause matches: keyset (row comparison, no OFFSET); order equals the unpaged whole-text order for values <= 128 chars; the keys.rs comment and the updated docs both say it can differ only for a name, actor or id over 128 characters, by byte order only among rows sharing their first 128 characters, and under a locale collation possibly between long values with different prefixes (the wording the claim now mirrors, ids included); code cursor is (created_at, id) with code order unchanged; delete and rename walk tests assert continuation after the last row. Not run (no cargo).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1276,
+                "end": 1283
+              },
+              "commit": "5c95a35190df781aac10666fe77de3eb26a9ddaf"
+            }
+          },
+          "recorded_at": "2026-11-30T03:32:30.458722568Z",
+          "seal": {
+            "by": "server",
+            "mac": "99f5a29f15aa650e2c07eebf98f3e4c2755b2e89167a26ba67126c3a9568aa5f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Scoped wording matches the keys.rs comment and updated docs (names ids and the locale caveat); the other clauses hold as before (EVD-5827).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5827"
+          ],
+          "recorded_at": "2026-11-30T03:32:38.959880081Z",
+          "seal": {
+            "by": "server",
+            "mac": "78a50abdebd43e0f6335f47c73dedd6010160e82051cd0e307befc1b9bcaf6cb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T03:32:02.191238268Z",
+      "updated_at": "2026-11-30T03:32:38.959880081Z",
+      "seal": {
+        "by": "server",
+        "mac": "961b806652f1422d750125834d91f05a00fa746e182d5844047cd15600688c54"
       }
     }
   ]

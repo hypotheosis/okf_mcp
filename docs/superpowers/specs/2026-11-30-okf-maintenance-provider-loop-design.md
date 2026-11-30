@@ -217,6 +217,12 @@ journal recovered), the loop sleeps. The first idle sleep is
 `idle_max_seconds`. Any lap with work resets it to the minimum. Sleeps honour
 cancellation.
 
+A turn counts as work only when it ends `completed` or `budget` and the
+catalog's journal is no longer unfinished afterwards. The summary's reason is
+the run's first stop cause and survives a failed close, so a recovery that
+cannot finish the run can keep reporting `budget`; such a turn is a failure
+(backoff, and set aside after three in a row), not work.
+
 ### One call at a time
 
 Turns run sequentially and the adapter holds the process-wide lock, so at

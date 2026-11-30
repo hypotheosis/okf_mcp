@@ -2200,6 +2200,10 @@ struct Fake {
     hang_listing: bool,
     // After this many turns, every listed catalog becomes unsuspended.
     unsuspend_after: Option<usize>,
+    // Catalogs whose journal stays unfinished after each of their turns.
+    stuck: Vec<String>,
+    // When each turn started (paused clock).
+    times: Arc<Mutex<Vec<tokio::time::Instant>>>,
 }
 
 impl Turns for Fake {
@@ -2217,7 +2221,10 @@ impl Turns for Fake {
         if self.unsuspend_after == Some(turns.len()) {
             self.listed.iter_mut().for_each(|entry| entry.suspended = false);
         }
-        self.unresolved.retain(|c| c != catalog);
+        self.times.lock().unwrap().push(tokio::time::Instant::now());
+        if !self.stuck.contains(&catalog.to_owned()) {
+            self.unresolved.retain(|c| c != catalog);
+        }
         self.results.get_mut(catalog).and_then(VecDeque::pop_front).unwrap_or_else(|| Ok(summary("empty", false)))
     }
     fn cursor(&self) -> Result<Option<String>, RunnerError> { Ok(self.cursor.clone()) }
@@ -2387,6 +2394,43 @@ async fn a_refused_recovery_is_not_progress_and_is_set_aside_after_three_turns()
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_budget_summary_with_an_unfinished_journal_is_not_progress() {
+    // A budget-stopped run whose close failed: every recovery reports the
+    // stored stop reason "budget", but the journal stays unfinished.
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        unresolved: vec!["a".into()],
+        stuck: vec!["a".into()],
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results.insert("a".into(), VecDeque::from(vec![
+        Ok(summary("budget", true)), Ok(summary("budget", true)), Ok(summary("budget", true)),
+    ]));
+    let stopper = cancel.clone();
+    tokio::spawn(async move { tokio::time::sleep(Duration::from_secs(10_000)).await; stopper.cancel() });
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    // Three turns spaced by the backoff (60 s, then 120 s), never an
+    // immediate retry; then "a" is set aside and is not turned again.
+    let times = fake.times.lock().unwrap();
+    assert_eq!(times.len(), 3);
+    assert_eq!(times[1] - times[0], Duration::from_secs(60));
+    assert_eq!(times[2] - times[1], Duration::from_secs(120));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_budget_summary_with_a_finished_journal_is_progress() {
+    // The same reason with the journal closed: work, so no backoff.
+    let cancel = CancellationToken::new();
+    let mut fake = Fake { listed: vec![entry("a", false)], cancel: cancel.clone(), cancel_after: Some(2), ..Fake::default() };
+    fake.results.insert("a".into(), VecDeque::from(vec![Ok(summary("budget", true))]));
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    let times = fake.times.lock().unwrap();
+    assert_eq!(times[1] - times[0], Duration::ZERO);
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_failed_turn_between_successes_does_not_count_toward_set_aside() {
     let cancel = CancellationToken::new();
     let mut fake = Fake { listed: vec![entry("a", false)], cancel: cancel.clone(), ..Fake::default() };
@@ -2516,6 +2560,8 @@ enum Verdict {
 fn verdict(result: &Result<RunSummary, RunnerError>) -> Verdict {
     match result {
         Ok(summary) => match summary.reason.as_str() {
+            // Provisional: `run_loop` downgrades it to `Failed` when the
+            // catalog's journal is still unfinished after the turn.
             "completed" | "budget" => Verdict::Worked,
             "empty" => Verdict::Idle,
             // Owners turned maintenance off before anything was claimed.
@@ -2587,7 +2633,17 @@ pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: C
                 return Err(RunnerError::Config);
             }
             turns.set_cursor(&catalog)?;
-            let verdict = verdict(&result);
+            let mut verdict = verdict(&result);
+            // The reason alone cannot show the run finished: `summary` prefers
+            // the journal's first stop cause, so a budget-stopped run whose
+            // close failed keeps reporting "budget" on every later recovery.
+            // Work counts only when the journal is no longer unfinished; a
+            // scan that fails counts as unfinished.
+            if verdict == Verdict::Worked
+                && turns.journals().map_or(true, |scan| scan.unresolved.contains(&catalog))
+            {
+                verdict = Verdict::Failed;
+            }
             if verdict != Verdict::Failed {
                 failures.remove(&catalog);
             }

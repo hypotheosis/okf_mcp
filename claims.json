@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3618,
+  "next_claim_seq": 3646,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "7ce16936368be63702a9b31eb49363929c46413417c8f7bfab2dd93a710725da"
+    "mac": "ab6e41ac9d249da1d6a6c8ce374da5a74ffbe8217cfb0ea35635b46679a4e4b1"
   },
-  "next_evidence_seq": 6084,
+  "next_evidence_seq": 6114,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "194b60d15fc0d911d8ee6ab4bbb53ab4ff7edff9fe34b4e5957bb062acb5da11"
+    "mac": "b418c2b0314e5f4915c65a358fa80ba74751f78a1294ca6757d86a75f4012eb9"
   },
   "claims": [
     {
@@ -95928,6 +95928,28 @@
             "by": "server",
             "mac": "881dbe722a44520c698edfec5b1c251ab36c0392ccd51b288a2db615da3d355f"
           }
+        },
+        {
+          "id": "EVD-6104",
+          "kind": "inspection",
+          "locator": "src/store/unassigned.rs:51-72 at 95f4c43e",
+          "summary": "The unassigned list's catalogs read (owner_team_id IS NULL, by name, ordered) is unchanged by the diff; only the key and code reads moved to list_unassigned statements that add user_id IS NULL to the same SELECTs. They expose the same columns as before for rows the previous in-memory filter kept. The unprovisioned-row analysis is unaffected.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/unassigned.rs",
+              "lines": {
+                "start": 51,
+                "end": 72
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:06:40.795743147Z",
+          "seal": {
+            "by": "server",
+            "mac": "7350c35749323f8d39537d9ce0caa703f82672e97933dee185e8a43c0e913a9b"
+          }
         }
       ],
       "verdicts": [
@@ -95943,13 +95965,26 @@
             "by": "server",
             "mac": "fa3f6f298ffb3405a21146f2d78c84a8d940e6b6f39a7fed925006ba0649fee6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on head: EVD-6104.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6104"
+          ],
+          "recorded_at": "2026-11-30T12:07:49.204741548Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce9caac65589c4d3ac9b26594496c2d0002655de366fd7a054d53cc988699c65"
+          }
         }
       ],
       "created_at": "2026-11-23T20:37:18.408169187Z",
-      "updated_at": "2026-11-23T20:37:55.578017671Z",
+      "updated_at": "2026-11-30T12:07:49.204741548Z",
       "seal": {
         "by": "server",
-        "mac": "a48de6966bc7a25ac5b93766280e55e3392ff15b4c2bda0a1af0bd2c577e207a"
+        "mac": "4148e1eef08ab82e2c3143c52f8ce0965598daff6af52c0c0db8e812a2ff3918"
       }
     },
     {
@@ -256604,7 +256639,9 @@
         "from-issue:1080"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1249: list_codes reads one page through code_page, so 'reads every code' no longer holds. Replaced by a claim that it reads a page with the caller's reach and still applies manages_grants.",
+        "retired_at": "2026-11-30T12:10:34.891600528Z"
       },
       "evidence": [
         {
@@ -256650,6 +256687,28 @@
             "by": "server",
             "mac": "377dd212b03a95c796be05fbe9f0e0e86849aed28e82054b52579c99fa54fac4"
           }
+        },
+        {
+          "id": "EVD-6103",
+          "kind": "inspection",
+          "locator": "src/http/api/oauth.rs:227-268 at 95f4c43e",
+          "summary": "list_codes now reaches the store through people::code_page, which sets a CodePage (after, limit) on the filter and calls codes::list_filtered, applying manages_grants as keep. The first two halves of the claim still hold, but 'a caller reaching every catalog gets reaching=None and so reads every code' is false at head: it reads a page of at most 1000 (default 100) plus one.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 227,
+                "end": 268
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:06:40.499284082Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3d96d8540bef37ad6b11a3717b46ffecd36c1b2a478b52b29c71a818185c7f1"
+          }
         }
       ],
       "verdicts": [
@@ -256666,13 +256725,26 @@
             "by": "server",
             "mac": "86d5a5b3583f324bc332953213b9be7d2e91850f43bc7fe609dade0ccee8abad"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "list_codes now reads one page, so 'reads every code' no longer holds (EVD-6103). Fix: retire CLM-2919 and add a claim that oauth::list_codes reads a page through code_page with the caller's reach and still applies manages_grants to each code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6103"
+          ],
+          "recorded_at": "2026-11-30T12:07:48.984206892Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc4a5d60106e07b868737e7ac48f0e65c0617710201c8c1c5b203cbc9bddd099"
+          }
         }
       ],
       "created_at": "2026-11-29T05:57:52.279511872Z",
-      "updated_at": "2026-11-29T05:59:07.729923669Z",
+      "updated_at": "2026-11-30T12:10:34.891600528Z",
       "seal": {
         "by": "server",
-        "mac": "60e3a8d2c7b00bdc1448ca3adfa52975237b2701af79582638c59a50b4ea7731"
+        "mac": "3df773cac905214c36a24fd90b92a5028b580ede5081cbe6424c852a1f99c22b"
       }
     },
     {
@@ -294583,6 +294655,28 @@
             "by": "server",
             "mac": "69697f6ab467c0197e5b3cf26faec02c13c9e6af6c963f06140d0e6a7682e2bd"
           }
+        },
+        {
+          "id": "EVD-6105",
+          "kind": "inspection",
+          "locator": "src/db.rs:75-91 at 95f4c43e; migrations/accounts/0047..0049",
+          "summary": "CONCURRENT_INDEXES still lists api_keys_page, api_keys_user_page and sign_in_codes_user_page (lines 85-87) before the three new names; 0047-0049 are untouched by the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 75,
+                "end": 91
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:06:41.098402473Z",
+          "seal": {
+            "by": "server",
+            "mac": "fcd14bdc1ba3060017b86605029c733771894241c3a4c7875e74b824200adb35"
+          }
         }
       ],
       "verdicts": [
@@ -294598,13 +294692,26 @@
             "by": "server",
             "mac": "8c689a2d5d80d20ee1f24daecb0e60d020aa61f7aead9b84fa315c85f7197dbd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on head: EVD-6105.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6105"
+          ],
+          "recorded_at": "2026-11-30T12:07:49.444368554Z",
+          "seal": {
+            "by": "server",
+            "mac": "566004a61184f4807fc1c369f2b3084e1a4ed667089605c3603fd7150d8eabf0"
+          }
         }
       ],
       "created_at": "2026-11-30T03:05:17.453881506Z",
-      "updated_at": "2026-11-30T03:13:42.135589014Z",
+      "updated_at": "2026-11-30T12:07:49.444368554Z",
       "seal": {
         "by": "server",
-        "mac": "ab7324c84d5429fea0e25eb7a7c2db3c3c00907419b21c1b0f44b815a2fae942"
+        "mac": "9e7e6223580643608f348ddb4c720be93940fb039fd6dabf397b2a07a3c21398"
       }
     },
     {
@@ -294974,7 +295081,9 @@
         "was:CLM-2946"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1249: GET /oauth/codes is now paged. Replaced by a claim that only GET /unassigned and a user's entitlements stay unpaged.",
+        "retired_at": "2026-11-30T12:10:34.699007380Z"
       },
       "evidence": [
         {
@@ -294998,6 +295107,28 @@
             "by": "server",
             "mac": "7848c106b381449340adceffe7eb878e56a7433442159b5b9e44de00a97369ec"
           }
+        },
+        {
+          "id": "EVD-6102",
+          "kind": "inspection",
+          "locator": "src/http/api/oauth.rs:227-268 at 95f4c43e; docs/operations.md:5119-5124",
+          "summary": "At head list_codes takes Query<CredentialPageQuery> and answers a page with next; the docs bullet 'Not paged (out of scope): GET /oauth/codes' is removed and replaced by 'GET /oauth/codes was one unpaged answer; it now takes after and limit'. EVD-5801's 'takes no after/limit' no longer holds. GET /unassigned and entitlements remain unpaged. The claim described the earlier #1081 change, so it is superseded by #1249's intent rather than wrongly made.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 227,
+                "end": 268
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:06:40.217791803Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3451637ea0e9f55e549fbe10769d12a15cd7a5b98b7049b21b912fddd6d7bd1"
+          }
         }
       ],
       "verdicts": [
@@ -295013,13 +295144,26 @@
             "by": "server",
             "mac": "a645a3bafe7de120ca78caece9bb1364bbd1fdcffb8465a2307caf11be9cb9e5"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "At head GET /oauth/codes is paged (EVD-6102). The claim spoke of the earlier #1081 change, so it is superseded, not wrongly made. Fix: retire CLM-3428 as superseded by #1249 and keep a claim that only GET /unassigned and a user's entitlements stay unpaged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6102"
+          ],
+          "recorded_at": "2026-11-30T12:07:48.752130506Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf32f5df5c0d54a9759a4ef28268fcc66285717adc1dc08bd50069c4b8ec1980"
+          }
         }
       ],
       "created_at": "2026-11-30T03:05:17.453881506Z",
-      "updated_at": "2026-11-30T03:13:43.365043468Z",
+      "updated_at": "2026-11-30T12:10:34.699007380Z",
       "seal": {
         "by": "server",
-        "mac": "9f4c68d9017c475bea5a3d33bf87be569d45dcdf0a4460ded8c71ca940ba00b9"
+        "mac": "3ff09fc14bd0b2c7d820696ef1c56db3346dcb6b6283d7b20d6d16ecb77967bf"
       }
     },
     {
@@ -295679,6 +295823,28 @@
             "by": "server",
             "mac": "6d2240aa6e96234b1eb3565aa00b54d7541b5944c33435686ed3397892277d2d"
           }
+        },
+        {
+          "id": "EVD-6106",
+          "kind": "inspection",
+          "locator": "src/store/oauth/code_reads_tests.rs:210-266 at 95f4c43e",
+          "summary": "The diff adds only assume_many_users(&db.pool) before ANALYZE in this test (line 225); every assertion on sign_in_codes_user_page, no Seq Scan, 101 rows and the generic plan is unchanged. The added n_distinct override is test setup so the planner prefers the user index over the new all-users index; the test was not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/code_reads_tests.rs",
+              "lines": {
+                "start": 210,
+                "end": 266
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:06:41.406943409Z",
+          "seal": {
+            "by": "server",
+            "mac": "e783d11971b51476888a1fc972c15bcbf4898b5e4f7c6650f3261fcd51cdb38c"
+          }
         }
       ],
       "verdicts": [
@@ -295694,13 +295860,26 @@
             "by": "server",
             "mac": "35a2da94ef8bf647391005a5370bc60fb5e2d87f19e0cc81532a573013a726d4"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on head: EVD-6106 (read, not run).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6106"
+          ],
+          "recorded_at": "2026-11-30T12:07:49.688109223Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ea36a64df9eafd5e44f7e5b3323b67da51e16350976e350914786aa3f6c66ee"
+          }
         }
       ],
       "created_at": "2026-11-30T03:05:17.453881506Z",
-      "updated_at": "2026-11-30T03:13:45.331221118Z",
+      "updated_at": "2026-11-30T12:07:49.688109223Z",
       "seal": {
         "by": "server",
-        "mac": "db6daedea1e3927c1da44d107334cb25c1db3c9b3c80b1a040503b3e5bca3f83"
+        "mac": "8c2f6966711eec58a5a979bf987ba308877eeceb654bcb5a342ef595d0629c73"
       }
     },
     {
@@ -309221,6 +309400,1815 @@
       "seal": {
         "by": "server",
         "mac": "7a618bd095cd544838399567d092dbd9da6706ce67969dec9eabbff536c4a616"
+      }
+    },
+    {
+      "id": "CLM-3618",
+      "statement": "Issue #1249 is resolved: the unassigned listing and the scoped key and code lists no longer read every key and code.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1249",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/unassigned.rs"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6107",
+          "kind": "analysis",
+          "locator": "children of CLM-3618",
+          "summary": "The core read paths (unassigned statements, indexes, paging, console, docs, changelog) are supported. Refuted children: the scoped reach-filtered code page has no plan test; the equivalence test does not cover a redeemed code; the PR body's 'bounded by limit steps' sentence contradicts the docs.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T12:07:55.172393668Z",
+          "seal": {
+            "by": "server",
+            "mac": "d10fbb69baf145f3e48517002e8cd70f86afa1752c7b6255fcce387e16c0255e"
+          }
+        },
+        {
+          "id": "EVD-6113",
+          "kind": "analysis",
+          "locator": "children of CLM-3618",
+          "summary": "At f38e0647 every active child that can be decided from the repository is supported: unassigned statements and indexes, paging of GET /oauth/codes with the console following next, plan tests (unassigned, every-user page, scoped page), equivalence test with revoked, expired and redeemed codes, docs, changelog, reworded bounded-walk sentence. Four PR-body validation claims (mutation runs, gate exits, test counts, test-ui) are not_enough_info because they are the author's runs; they do not contradict the change.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T12:11:30.122587520Z",
+          "seal": {
+            "by": "server",
+            "mac": "f674c354bba0801ce7e2eb4cc0498e4f614db271a42e4212fe56893c0b7d77bf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Three children are refuted (EVD-6107): CLM-3627, CLM-3629, CLM-3635. Fix: resolve those three (add the reach-filtered plan assertion or reword, add a redeemed code to the equivalence test, correct the PR body sentence) and re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6107"
+          ],
+          "recorded_at": "2026-11-30T12:08:00.467043931Z",
+          "seal": {
+            "by": "server",
+            "mac": "0be0a16123ae904b8f260a0faab4c180dfa96df4aa6bfd1712cc6dbb879aa982"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on f38e0647: EVD-6113. Test-based claims were read, not run. Four author-run validation claims remain not_enough_info (CLM-3642 to CLM-3645).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6113"
+          ],
+          "recorded_at": "2026-11-30T12:11:35.361036688Z",
+          "seal": {
+            "by": "server",
+            "mac": "07a176cb983f5e4326b59e38a4df056f67ec7d8a6ce642f4ba27100106747cad"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:11:35.361036688Z",
+      "seal": {
+        "by": "server",
+        "mac": "10ff79cc82a02da8945d69a9bff732383b28a0b595b496a9b25a971bf220d524"
+      }
+    },
+    {
+      "id": "CLM-3619",
+      "statement": "unassigned::list gets its keys from keys::list_unassigned and its codes from codes::list_unassigned and no longer calls keys::list or codes::list and filters in memory.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 1: \"unassigned::list must not read keys::list and codes::list whole and filter in memory\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/unassigned.rs"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6084",
+          "kind": "inspection",
+          "locator": "src/store/unassigned.rs:51-62",
+          "summary": "list() calls keys::list_unassigned and codes::list_unassigned; the in-memory .filter(user.is_none()) over keys::list/codes::list is gone from the function.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/unassigned.rs",
+              "lines": {
+                "start": 51,
+                "end": 62
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:27.425653052Z",
+          "seal": {
+            "by": "server",
+            "mac": "15d3e393f046c9cbe53363568c3d05b02f3e4344cb1617f1f56bdfcc8246572d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "unassigned.rs:59-60 calls the new functions (EVD-6084).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6084"
+          ],
+          "recorded_at": "2026-11-30T12:07:43.240421855Z",
+          "seal": {
+            "by": "server",
+            "mac": "a092a872c156f3d474ab43afc69a291f61b4d7f3657a6d19997c8f6ce416d9a0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:43.240421855Z",
+      "seal": {
+        "by": "server",
+        "mac": "2e1d6c4c48ddbbb2f7204601c4ca301264b1dec5a8b04610056a70fb673b6a0b"
+      }
+    },
+    {
+      "id": "CLM-3620",
+      "statement": "keys::list_unassigned and codes::list_unassigned each run a WHERE user_id IS NULL statement built from the same select_key_records! / select_codes! SELECT-and-join fragments as keys::list and codes::list, with no copy of those joins.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 1: \"reusing the existing listings' SELECT/join fragments (no duplication)\"; PR body: \"built from the same SELECT macros as keys::list and codes::list\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6085",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1073-1077; src/store/oauth/codes.rs:437-441",
+          "summary": "keys UNASSIGNED_SQL = concat!(select_key_records!(\"\", \"WHERE k.user_id IS NULL\"), \" ORDER BY k.name, k.actor, k.created_at, k.id\"); codes UNASSIGNED_SQL = concat!(select_codes!(), \" WHERE s.user_id IS NULL GROUP BY s.id, d.name, u.name ORDER BY s.created_at DESC, s.id\"). The SELECT/join macros are reused. The GROUP BY and ORDER BY tail literals are repeated from list() (keys: ORDER BY at keys.rs:1048; codes: tail at codes.rs:411) rather than shared, a small duplication of the tail only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1073,
+                "end": 1077
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:27.692454003Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7fa8a3da3150aa631bdbb53edcbf0dac84df406f3cbd94821df5d3073c74962"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SELECT/join macros are reused (EVD-6085); only the one-line GROUP BY/ORDER BY tail is repeated, which does not copy the joins.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6085"
+          ],
+          "recorded_at": "2026-11-30T12:07:43.500120779Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e41a7f85744cb33df46e8a1c9cf44771b3f0408105bb0bc4d45a0ce58ddedf0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:43.500120779Z",
+      "seal": {
+        "by": "server",
+        "mac": "2d9776cbf5da19d013271ece0bcd1ea75153801ab711253bf11b260136cb6ef8"
+      }
+    },
+    {
+      "id": "CLM-3621",
+      "statement": "Accounts migrations 0050, 0051 and 0052 are each a no-transaction file holding one CREATE INDEX CONCURRENTLY IF NOT EXISTS statement, and 0051 and 0052 are partial on user_id IS NULL.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 1: \"each backed by a partial index created CONCURRENTLY in new accounts migrations (non-transactional, IF NOT EXISTS, following 0046/0048/0049)\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "migrations/accounts/0050_sign_in_codes_page_index.sql",
+        "migrations/accounts/0051_api_keys_unassigned_index.sql",
+        "migrations/accounts/0052_sign_in_codes_unassigned_index.sql"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6086",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0050..0052 (git diff c34865dd..HEAD)",
+          "summary": "Each file starts with '-- no-transaction' and holds one CREATE INDEX CONCURRENTLY IF NOT EXISTS: sign_in_codes_page (created_at DESC, id), api_keys_unassigned (created_at) WHERE user_id IS NULL, sign_in_codes_unassigned (created_at DESC, id) WHERE user_id IS NULL. 0050 is deliberately not partial (all-users page index).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0051_api_keys_unassigned_index.sql",
+              "lines": {
+                "start": 1,
+                "end": 16
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:27.954820992Z",
+          "seal": {
+            "by": "server",
+            "mac": "506a2b9081f354d7f7e9ae2067d30ce863215b36f14e4d33b91586db15ad7a78"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three files read as claimed (EVD-6086).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6086"
+          ],
+          "recorded_at": "2026-11-30T12:07:43.783336318Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb793a73642d53124fc286a8e4cf648fff3326c07e6e34f23c5a87e3d23d8e5c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:43.783336318Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0f4e32235159527f2e0214b46c4284f7e159c001cc736ff65a3e8d3dab5bf9d"
+      }
+    },
+    {
+      "id": "CLM-3622",
+      "statement": "db::CONCURRENT_INDEXES lists sign_in_codes_page, api_keys_unassigned and sign_in_codes_unassigned (and its length is 15).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"the three names are in db::CONCURRENT_INDEXES\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6087",
+          "kind": "inspection",
+          "locator": "src/db.rs:75-91",
+          "summary": "CONCURRENT_INDEXES is [&str; 15] and ends with sign_in_codes_page, api_keys_unassigned, sign_in_codes_unassigned.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 75,
+                "end": 91
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:28.226367545Z",
+          "seal": {
+            "by": "server",
+            "mac": "c91bd21ae84dce138bacfd9b0d1c23ee97ae6dfaff3839c542391153d1f85969"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "db.rs:75-91 (EVD-6087).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6087"
+          ],
+          "recorded_at": "2026-11-30T12:07:44.058403213Z",
+          "seal": {
+            "by": "server",
+            "mac": "74669771b61e92ce422dfadff4d86af09fbb1140c6aa1461ec65f11f76de2479"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:44.058403213Z",
+      "seal": {
+        "by": "server",
+        "mac": "1de74a1c9e5f3f15b96fb0eb126c11f4f10435f4b6f3941a81369b26a2185700"
+      }
+    },
+    {
+      "id": "CLM-3623",
+      "statement": "The scoped key list (GET /keys, #741) is left unchanged by this PR because it is already paged and read in index order over api_keys_page, and that choice is justified in the docs and changelog.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 2; PR body: \"Scoped key list (GET /keys, #741): no change. It is already paged and index-ordered by #1081 (api_keys_page).\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6090",
+          "kind": "inspection",
+          "locator": "src/http/api/keys.rs:425-500 key_page/GET /keys; src/store/keys.rs:1289-1300; docs/operations.md:5125-5131; changelog Notes",
+          "summary": "GET /keys pages through key_page/fill_page over key_rows::list_filtered, whose statements seek api_keys_page (comment at keys.rs:1289). The diff touches keys.rs only to add list_unassigned. Docs (5125-5131) and the changelog Notes give the reason (reach is a join with <> ALL and cannot be indexed). The docs concede a caller managing few rows of many reads far past them, in limit-sized steps, before a page fills.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/keys.rs",
+              "lines": {
+                "start": 425,
+                "end": 500
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:53.943545817Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3f25bf5d5b0e7bef6216e6c85d5d07402e02df7b7e3ce4b84ba223ce28f0dd8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Key list unchanged and already paged over api_keys_page; the choice is justified in docs and changelog (EVD-6090). The justification is paging, not a bound: the docs say a scoped caller may read past many rows (see the claim on 'bounded by limit steps').",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6090"
+          ],
+          "recorded_at": "2026-11-30T12:07:44.343658798Z",
+          "seal": {
+            "by": "server",
+            "mac": "405aee8466edf1a33f619fcd67ab52055ad3181895e5b8dcd36c19771e9514dd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:44.343658798Z",
+      "seal": {
+        "by": "server",
+        "mac": "659d9348149974c31a8195fb553b1d3bc05b79b98f59187a97140e51476f185d"
+      }
+    },
+    {
+      "id": "CLM-3624",
+      "statement": "GET /api/v1/oauth/codes takes after and limit, reads one page through code_page (the helper the user's code list uses), and answers next beside codes while more follow, with a malformed after answered 400.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"GET /api/v1/oauth/codes takes after and limit and answers next, through the code_page helper the user's code list uses.\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/http/api/oauth.rs",
+        "src/http/api/people.rs"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6088",
+          "kind": "inspection",
+          "locator": "src/http/api/oauth.rs:227-268; src/http/api/people.rs:681-710",
+          "summary": "list_codes extracts Query<CredentialPageQuery>, parses CodeCursor first (malformed after is an error before any read), calls the now pub(crate) people::code_page with the reach filter and manages_grants, and returns page.next in SignInCodeList.next (skipped when None). Test the_code_list_pages_with_limit_and_next_for_every_caller (oauth.rs:751) asserts bad cursor 400 and the page walk (not run).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 227,
+                "end": 268
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:28.489965320Z",
+          "seal": {
+            "by": "server",
+            "mac": "8fcfbfe8a097d1772c2e07a60fd2e9aacdf32051dadb5d523f146aae740230d5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Handler, helper and cursor parse read as claimed (EVD-6088); CodeCursor::parse documents a 400 naming after.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6088"
+          ],
+          "recorded_at": "2026-11-30T12:07:44.657676739Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcd27e751b2688ca016030e04d666b8f7e298972e53ae96db610849cbbf3843f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:44.657676739Z",
+      "seal": {
+        "by": "server",
+        "mac": "160c4e85a6366b915076412d4a2a6f154d8df88771f7f90427d4945acb7aaad2"
+      }
+    },
+    {
+      "id": "CLM-3625",
+      "statement": "The console's sign-in code table loads every code by following next on GET /oauth/codes until it is absent.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"The console follows next to the end, so its table is unchanged.\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/keys.js"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6089",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:433-447",
+          "summary": "load() loops do { get('/oauth/codes' + (after ? ?after=...)) ; push codes; after = answer.next ?? null } while (after !== null), then redraws with the accumulated codes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 433,
+                "end": 447
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:28.759168882Z",
+          "seal": {
+            "by": "server",
+            "mac": "23e78b19982f8a66021edf2873912e2b3a67e6df52f33e65322d58a157ae7668"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "keys.js:433-447 follows next to the end (EVD-6089).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6089"
+          ],
+          "recorded_at": "2026-11-30T12:07:44.955067520Z",
+          "seal": {
+            "by": "server",
+            "mac": "38b251b77ced3f81bfc3663efad907297978fc0b755c5b2031b326320c96c42b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:44.955067520Z",
+      "seal": {
+        "by": "server",
+        "mac": "d29a0ea9622910e3ca2580246a37a0ea18df570a81aefa4331b1b172715f0f8b"
+      }
+    },
+    {
+      "id": "CLM-3626",
+      "statement": "The new plan tests assert no Seq Scan on the big table and use of the intended index for the unassigned key statement, the unassigned code statement and a page of every user's codes.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 3: \"Query plans are asserted in tests (no Seq Scan on the big table), reusing the #1248 approach\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/unassigned.rs",
+        "src/store/oauth/code_reads_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6091",
+          "kind": "inspection",
+          "locator": "src/store/unassigned.rs:230-278; src/store/oauth/code_reads_tests.rs:524-573",
+          "summary": "Unassigned plan test: 100,000 assigned keys and codes, EXPLAIN ANALYZE of keys::UNASSIGNED_SQL and codes::UNASSIGNED_SQL, asserts the partial index name appears, no 'Seq Scan on <table>', no 'Rows Removed by Filter'. Code page test: 100,000 bulk codes, FILTERED_SQL with user None from the start and from a deep cursor, asserts 'using sign_in_codes_page', no Seq Scan, no Rows Removed by Filter, index rows <= 101, buffers < 1500. Same plan_of/rows_scanned approach as the existing #1248 tests. Tests not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/unassigned.rs",
+              "lines": {
+                "start": 230,
+                "end": 278
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:54.294162378Z",
+          "seal": {
+            "by": "server",
+            "mac": "e775f951467b17622c9fc9a517fc326d22f1f11c79b25e892eac39c8f6998f42"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read in both new plan tests (EVD-6091). Read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6091"
+          ],
+          "recorded_at": "2026-11-30T12:07:45.246763956Z",
+          "seal": {
+            "by": "server",
+            "mac": "a968fada6e58b5a4d0729a7ed330f4681f89b4e0f0d0d8067a78946a35bafd99"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:45.246763956Z",
+      "seal": {
+        "by": "server",
+        "mac": "e4e575e755e127ca55ce9bcd2a4fc0ea0d1958e9d037ce1a8bf62c445fe1a097"
+      }
+    },
+    {
+      "id": "CLM-3627",
+      "statement": "A plan test asserts the scoped (reach-filtered, reaching = Some) code page statement reads no more than a bounded number of index rows or avoids a Seq Scan on sign_in_codes.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirements 2 and 3: the scoped code list gets a reach-supporting index or paging, with plans asserted",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/oauth/code_reads_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6092",
+          "kind": "inspection",
+          "locator": "src/store/oauth/code_reads_tests.rs:524-573 and :150-170 plan_of",
+          "summary": "The new code-page plan test calls plan_of(.., FILTERED_SQL, None, position); plan_of binds None::<Vec<String>> for the reach ($2) every time, so no plan with a reach set is asserted. The test's doc comment says 'whether the server plans it for the values or generically' but it calls no generic_plan_of (that helper is called only at lines 236 and 341, in the older tests). The reach-filtered statement is unplanned in tests; its cost is argued in docs only.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/code_reads_tests.rs",
+              "lines": {
+                "start": 524,
+                "end": 573
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:54.603108179Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad4aeeb5821079d82820fefa980af24c7ae243637e4ac0d7f482d8e86e5521c9"
+          }
+        },
+        {
+          "id": "EVD-6108",
+          "kind": "inspection",
+          "locator": "src/store/oauth/code_reads_tests.rs:575-668 a_scoped_page_of_every_users_codes_reads_an_index_range_and_stops_at_its_limit (f38e0647)",
+          "summary": "The test inserts 100,000 codes (not all_catalogs, no catalogs, so inside every reach), then for generic=false and generic=true PREPAREs FILTERED_SQL and EXPLAIN ANALYZEs EXECUTE with ARRAY['main'] as the reach; asserts 'using sign_in_codes_page', no 'Seq Scan on sign_in_codes', and index rows scanned <= 101; then list_filtered with reaching Some(['main']) and limit 101 returns 101 rows. Limit: every code passes the reach, so the many-rejected case is not planned (the docs say so). Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/code_reads_tests.rs",
+              "lines": {
+                "start": 575,
+                "end": 668
+              },
+              "commit": "f38e064753963c519d49b5a5656800712f794efb"
+            }
+          },
+          "recorded_at": "2026-11-30T12:10:19.924290191Z",
+          "seal": {
+            "by": "server",
+            "mac": "b38915906969316c494e24cd7414deb5cfdbd9dceddd81152065caee4728d145"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "plan_of always binds a NULL reach, so no plan of the reach-filtered code page is asserted anywhere (EVD-6092); the new test's comment also promises a generic plan it never runs. Fix: add a plan assertion that binds a non-NULL reach array (e.g. Some(vec![\"main\"])) to FILTERED_SQL over the 100,000-code table and asserts no Seq Scan on sign_in_codes plus the rows scanned it reads, or drop the 'or generically' claim from the test's doc comment and record in docs that the scoped plan is unasserted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6092"
+          ],
+          "recorded_at": "2026-11-30T12:07:45.562270749Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7924b18950c7ba90dd84392cf910a6051e4944d72a2ea3c084cded5f5503726"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The new test binds a non-NULL reach and asserts index use, no Seq Scan and <= 101 rows for the values-known and the generic plan (EVD-6108). Read, not run. It covers codes that pass the reach only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6108"
+          ],
+          "recorded_at": "2026-11-30T12:10:34.306950607Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5836b5996343e141eee5ccad8d3d83f0050fd39efdcfcd065ecbbed91cb751e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:10:34.306950607Z",
+      "seal": {
+        "by": "server",
+        "mac": "35b5a74f0c283f2cea5f57287bcf93a3146fe9997c54b0efbe2b6647cafe714e"
+      }
+    },
+    {
+      "id": "CLM-3628",
+      "statement": "The unassigned keys and codes lists contain the same rows in the same order as keys::list and codes::list restricted to user is None, in every state (revoked, expired), as asserted by a test that compares the two.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 4: \"unassigned keys and codes list the same rows in the same order in every state (revoked, expired, redeemed)\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/unassigned.rs"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6093",
+          "kind": "inspection",
+          "locator": "src/store/unassigned.rs:281-352 the_unassigned_lists_show_every_state_in_the_order_of_the_full_lists",
+          "summary": "The test builds 2 legacy keys (one revoked) and 3 legacy codes (old, revoked, expired) plus an assigned one, then asserts found.keys == keys::list filtered to user None and found.codes == codes::list filtered to user None (full-record equality, so order and fields), with revoked present in both. Not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/unassigned.rs",
+              "lines": {
+                "start": 281,
+                "end": 352
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:54.938770805Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c4717955ce7f9d7bbd44f550c6cd5f04838b046c85b0007a4ab324284bbc14d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Full-record equality against the filtered full lists, revoked and expired states present (EVD-6093). Redeemed is a separate claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6093"
+          ],
+          "recorded_at": "2026-11-30T12:07:45.862820665Z",
+          "seal": {
+            "by": "server",
+            "mac": "e91ba3c3e569f305b9cd05c9b20348d07374f49b5f4693dce7eebb065ef93a0a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:45.862820665Z",
+      "seal": {
+        "by": "server",
+        "mac": "3c44d267766fe73b0f95230eef2bc99b2bfbf88e2509eb6ab5cd9a80cbd5905b"
+      }
+    },
+    {
+      "id": "CLM-3629",
+      "statement": "A redeemed unassigned code is covered by the unassigned-list equivalence test.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 4: states \"revoked, expired, redeemed\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/unassigned.rs"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6094",
+          "kind": "inspection",
+          "locator": "src/store/unassigned.rs:281-352; git grep redeemed_at -- src/store/unassigned.rs",
+          "summary": "The equivalence test sets revoked_at and a shortened expires_at; no row gets redeemed_at (or a redeem call). The word 'redeemed' appears only in the test's doc comment (line 279). The issue lists redeemed as a state to cover.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "redeemed_at|redeem\\(",
+              "case_insensitive": true,
+              "scope": [
+                "src/store/unassigned.rs"
+              ],
+              "hits": 0,
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:55.304990424Z",
+          "seal": {
+            "by": "server",
+            "mac": "736bb2f5132399647c202ab18b0eb9971e8a431d91c5852ee12d28e213c46cc4"
+          }
+        },
+        {
+          "id": "EVD-6109",
+          "kind": "inspection",
+          "locator": "src/store/unassigned.rs:281-361 the_unassigned_lists_show_every_state_in_the_order_of_the_full_lists (f38e0647)",
+          "summary": "The loop now runs [\"old\",\"revoked\",\"expired\",\"redeemed\",\"assigned\"]; the \"redeemed\" arm does UPDATE sign_in_codes SET redeemed_at = now(); assertions: found.codes == codes::list filtered to user None, found.codes.len() == 4, and any code has redeemed_at.is_some(). Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/unassigned.rs",
+              "lines": {
+                "start": 281,
+                "end": 361
+              },
+              "commit": "f38e064753963c519d49b5a5656800712f794efb"
+            }
+          },
+          "recorded_at": "2026-11-30T12:10:20.124726032Z",
+          "seal": {
+            "by": "server",
+            "mac": "cac402d8aa4811d1d3735cf2458d6b1d8133c01b9986f09bed02f6d87ce4a841"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "No code in the test is redeemed; the search for redeemed_at/redeem( in unassigned.rs has zero hits (EVD-6094), though the test comment and the issue name that state. The SQL does not branch on state, so behaviour is likely the same, but the coverage the issue asked for is absent. Fix: in the_unassigned_lists_show_every_state_in_the_order_of_the_full_lists add an unassigned code with redeemed_at set (UPDATE sign_in_codes SET redeemed_at = now() ...) and assert it appears in both lists equally (codes length 4).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6094"
+          ],
+          "recorded_at": "2026-11-30T12:07:46.163677983Z",
+          "seal": {
+            "by": "server",
+            "mac": "41515de1c57e1147205c29789f7a456363038e876f7c8951c50a3d7deeadb47d"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The equivalence test now includes a redeemed unassigned code and asserts 4 codes and a redeemed one present (EVD-6109). Read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6109"
+          ],
+          "recorded_at": "2026-11-30T12:10:34.508681235Z",
+          "seal": {
+            "by": "server",
+            "mac": "04f15bd8c53974378ddf98fe4539f75ef916784fbe24fcb485f56a75f9c128f9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:10:34.508681235Z",
+      "seal": {
+        "by": "server",
+        "mac": "65cd74f737450966586b8d790a9ba4ff93c182d54a06bd738953b8a123b12d99"
+      }
+    },
+    {
+      "id": "CLM-3630",
+      "statement": "The \"a few thousand rows\" comment in unassigned::list is replaced, and no \"few thousand\" text remains in src, docs or README.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 5",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/unassigned.rs"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6095",
+          "kind": "inspection",
+          "locator": "git grep -iE 'few thousand' -- src docs README.md; src/store/unassigned.rs:52-60",
+          "summary": "Zero hits for 'few thousand' in src, docs, README.md at head; the comment at unassigned.rs:52-58 now explains why no cap or paging is needed.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "few thousand",
+              "case_insensitive": true,
+              "scope": [
+                "README.md",
+                "docs",
+                "src"
+              ],
+              "hits": 0,
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:05:55.680024919Z",
+          "seal": {
+            "by": "server",
+            "mac": "dcc481ee01feb970ee23e2a92822dae7bc6fecd0dc5f812004109e2b6d8d65cc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search plus the new comment (EVD-6095).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6095"
+          ],
+          "recorded_at": "2026-11-30T12:07:46.429306474Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ed07d71fc7bd36518d59461c18bbf70da60ac5d81e00c97b5503dceed6932a1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:46.429306474Z",
+      "seal": {
+        "by": "server",
+        "mac": "752526e34430eb7544471f85228a3b0ae5991cd185ec8571be189a0910914a8c"
+      }
+    },
+    {
+      "id": "CLM-3631",
+      "statement": "docs/operations.md notes migrations 0050 to 0052, their indexes, their CONCURRENTLY builds and the INVALID-index check.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 5; PR body: \"docs/operations.md: the paging section covers the code list, the reach limit, the unassigned list and the CONCURRENTLY builds.\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6096",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5059-5066,5119-5148",
+          "summary": "The paging section says the index range is accounts migrations 0047 to 0050, and adds bullets: GET /oauth/codes paged on sign_in_codes_page (0050); GET /unassigned reads api_keys_unassigned and sign_in_codes_unassigned (0051, 0052); 'Migrations 0050 to 0052 build their indexes CONCURRENTLY' with the INVALID-index recovery and a pg_index check query naming all three indexes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5119,
+                "end": 5148
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:06:18.703884639Z",
+          "seal": {
+            "by": "server",
+            "mac": "534a5e44854f675db839f1ed92ac1e22bb496500bcf2bc082f19b2042442bd6e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-6096.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6096"
+          ],
+          "recorded_at": "2026-11-30T12:07:46.712185080Z",
+          "seal": {
+            "by": "server",
+            "mac": "04e35ace1056aa3c14c7d6a213c7148044902b27747ce3155116ceeaaab2f9ab"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:46.712185080Z",
+      "seal": {
+        "by": "server",
+        "mac": "c73adf9cbfe1529b13d5149c1dfdaff2d01c3950bc8025efa6a14a87dfaae2e1"
+      }
+    },
+    {
+      "id": "CLM-3632",
+      "statement": "The changelog file for #1249 under changelog/ does not claim that CI runs anything.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 6",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "changelog/20261130T112722Z-issue-1249-unassigned-and-code-list-indexes.md"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6097",
+          "kind": "inspection",
+          "locator": "git grep -iE '\\bCI\\b|workflow|actions|pipeline|gate' -- changelog/20261130T112722Z-issue-1249-unassigned-and-code-list-indexes.md",
+          "summary": "Zero hits for CI, workflow, actions, pipeline or gate in the changelog file; I read all 41 lines and the only validation text is the list of tests added.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\bCI\\b|workflow|actions|pipeline|gate",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261130T112722Z-issue-1249-unassigned-and-code-list-indexes.md"
+              ],
+              "hits": 0,
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:06:19.087207226Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7face7857246735c7fffd1b23504dba2cb735faeafe3422a93faa367aae142a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-6097.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6097"
+          ],
+          "recorded_at": "2026-11-30T12:07:47.040561185Z",
+          "seal": {
+            "by": "server",
+            "mac": "9cc03a2685082e2911da5a8f94855c36e46a5603fde69ad3676f4691d8615f2b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:47.040561185Z",
+      "seal": {
+        "by": "server",
+        "mac": "285a1f184b1ba71601be3d77828ecb4e5d3d7d706fdba64d897921f98383ed59"
+      }
+    },
+    {
+      "id": "CLM-3633",
+      "statement": "The PR touches 14 files in total counting claims.json (13 now plus the ledger).",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "audit task statement",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6098",
+          "kind": "log",
+          "locator": "git diff --name-only c34865dd HEAD | wc -l",
+          "summary": "13 files changed in c34865dd..HEAD, none of them claims.json (changelog, docs/operations.md, 3 migrations, db.rs, oauth.rs, people.rs, keys.js, store/keys.rs, code_reads_tests.rs, codes.rs, unassigned.rs). claims.json is tracked and will be the 14th once the audit commit lands; it is modified in the working tree by this audit.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T12:06:19.453861388Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c4f9258c7498a3eaf475ceb2883d3c5ff7732a61cf81b0118b59d7dff321325"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "13 files in the range, claims.json the 14th once committed (EVD-6098).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6098"
+          ],
+          "recorded_at": "2026-11-30T12:07:47.287837521Z",
+          "seal": {
+            "by": "server",
+            "mac": "f38d63f82a4c3dd39e3355b3087b561959e70f1e165cab60636612a581f4aadc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:47.287837521Z",
+      "seal": {
+        "by": "server",
+        "mac": "859fdaf596b857dadc30a11be42be245d5c8f8a2b4258e19c3175b47b24d3093"
+      }
+    },
+    {
+      "id": "CLM-3634",
+      "statement": "Only rows from before migration 0009 can be unassigned: every non-test create path for keys, grants and codes names a user, and the user_id columns are ON DELETE RESTRICT, so the set only shrinks.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Only rows from before migration 0009 can be unassigned (every create path names a user, and user_id is ON DELETE RESTRICT), so the set only shrinks.\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "migrations/accounts/0009_users_teams.sql",
+        "src/store/keys.rs",
+        "src/store/oauth/codes.rs"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6099",
+          "kind": "analysis",
+          "locator": "migrations/accounts/0009_users_teams.sql:35-39; src/store/keys.rs:468,651; src/store/oauth/codes.rs:361,922",
+          "summary": "0009 adds user_id columns REFERENCES users ON DELETE RESTRICT (nullable). Non-test inserts at keys.rs:468 (provisioner), keys.rs:651, codes.rs:361 (sign-in code) and codes.rs:922 (grant) all bind user_id. The other api_keys INSERTs found (keys.rs:821, oauth/testing.rs:75, codes.rs:1824) are test helpers (generate().expect('generate test key'), cfg(test) module). Catalogs' owner side is not part of this claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0009_users_teams.sql",
+              "lines": {
+                "start": 35,
+                "end": 39
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:06:19.793607314Z",
+          "seal": {
+            "by": "server",
+            "mac": "455c8640b4c3fe29369575e759828dc540419efa8afb909ff5b59f3837d84644"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-6099: every non-test insert binds user_id; columns are RESTRICT.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6099"
+          ],
+          "recorded_at": "2026-11-30T12:07:47.537152023Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae9c18666d2443bf6128fbc1dc1acdda86877466344b0385708d0e72481f9e2d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:47.537152023Z",
+      "seal": {
+        "by": "server",
+        "mac": "e2e9401b243358d5f0cba82aa4200c0c2588d12287cd0f111e7c9873bcf5f21a"
+      }
+    },
+    {
+      "id": "CLM-3635",
+      "statement": "A scoped caller's page of GET /keys or GET /oauth/codes is bounded by limit steps of the walk, because the reach test only narrows rows read in index order.",
+      "kind": "performance",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"it narrows rows read in index order and a page is bounded by limit steps of the walk\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/http/api/paging.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The PR body sentence it quoted ('a page is bounded by limit steps of the walk') was removed from the draft; replaced by a claim quoting the reworded sentence.",
+        "retired_at": "2026-11-30T12:10:35.085340571Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6100",
+          "kind": "inspection",
+          "locator": "src/http/api/paging.rs fill_page loop; docs/operations.md:5125-5131",
+          "summary": "fill_page re-reads the store with 'limit+1' rows per step and loops until size+1 rows pass keep or the store returns a short page, so one request can take unboundedly many steps when the caller manages few rows. The branch's own docs say so: 'A page is bounded by its limit only when the caller manages most rows; a caller that manages few of many reads far past them ... never all rows in one answer.' The PR body's 'a page is bounded by limit steps of the walk' contradicts that.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5125,
+                "end": 5131
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:06:20.097218898Z",
+          "seal": {
+            "by": "server",
+            "mac": "c37ef11c91b953839b98f28cfabf05c704c03083480b789bbbd5e91096015554"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "fill_page loops until a page fills, and the PR's own docs say a page is bounded by its limit only when the caller manages most rows (EVD-6100). Fix: change the PR body's sentence to say what the docs say (each store read is limit-sized, a caller that manages few rows reads many such steps before its page fills, never all in one answer), or add a cap or a reach index.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6100"
+          ],
+          "recorded_at": "2026-11-30T12:07:47.787961347Z",
+          "seal": {
+            "by": "server",
+            "mac": "a69231a1be04d3d42d40ae954f1bd4b5d5fec84e5e4a155b88b0b6d84566e9cd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:10:35.085340571Z",
+      "seal": {
+        "by": "server",
+        "mac": "f963658a8bb0c5aa713b311747f806ac5d5f2019b0eeedc3f4e2136b2b83818d"
+      }
+    },
+    {
+      "id": "CLM-3636",
+      "statement": "For a caller whose code list has at most 100 codes, GET /oauth/codes with no parameters answers the same codes in the same order as before, with no next.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1249 requirement 4: \"scoped lists return exactly what they did\"",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/http/api/oauth.rs"
+      ],
+      "tags": [
+        "from-issue:1249"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6101",
+          "kind": "inspection",
+          "locator": "src/http/api/oauth.rs:751-815; src/http/api/paging.rs CredentialPageQuery::size",
+          "summary": "With no limit the page size is 100 (page_size default). The new test asserts a default request returns the same names in the same order as the page walk and has no next (4 codes). More than 100 codes now answers 100 plus next, where the old route answered all; docs say so (5119-5124). Same codes, same order, per the same list_filtered statement; only the response shape for >100 codes differs by design. Test not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 751,
+                "end": 815
+              },
+              "commit": "95f4c43e9462b90bef404cf10f5f7f63cda6f128"
+            }
+          },
+          "recorded_at": "2026-11-30T12:06:20.385429563Z",
+          "seal": {
+            "by": "server",
+            "mac": "af126a738fdee2c487189444f2862e19349381689b16e618371085fe8deeb09f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-6101; same statement, same order, default page 100 holds the whole list in that case. The behaviour for more than 100 codes changes by design and is documented.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6101"
+          ],
+          "recorded_at": "2026-11-30T12:07:48.037729853Z",
+          "seal": {
+            "by": "server",
+            "mac": "17a17ccea6944f79604eb6ddf6a518b39765717b0a309552ac4b6d10433b62c5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:07:48.037729853Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f9951543a931c29c712c5fb50abd9f2d4aba4e057e87ccd21dee99b49fe5774"
+      }
+    },
+    {
+      "id": "CLM-3637",
+      "statement": "Mutation checks, each reverted afterwards: dropping 0050, 0051 or 0052 fails its plan test; removing either WHERE user_id IS NULL fails the correctness tests; paging the code route with a fixed unpaged read fails the HTTP paging test.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation section",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/unassigned.rs",
+        "src/http/api/oauth.rs"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The draft's mutation sentence was rewritten with named tests; replaced by a claim quoting the new text.",
+        "retired_at": "2026-11-30T12:10:35.291173942Z"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "These are results of the author's runs; I did not rerun them and may not run the suite. Reading shows that removing the keys WHERE would fail the plan test (it expects 2 keys among 100,000 assigned), but the correctness test has no assigned key, so that test alone would not catch it. Fix: rerun each mutation and quote the failing test names, or reword to 'removing either WHERE fails the plan test'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T12:07:48.291966894Z",
+          "seal": {
+            "by": "server",
+            "mac": "8559f529cb5b4c6f34909e6847646c6f80bf820f8667be9a8aea20bc154d552d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:10:35.291173942Z",
+      "seal": {
+        "by": "server",
+        "mac": "9c325768b036aeccff718f7d1b11b491e63a4a577bafcf146bb5d68ea1d6b28d"
+      }
+    },
+    {
+      "id": "CLM-3638",
+      "statement": "tools/agentic/gate.sh fmt, lint, dylint, build-release, test and test-ui were run on the head.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation section",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1249",
+        "pr-description"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The draft's gate sentence was rewritten with counts; replaced by claims quoting the new text.",
+        "retired_at": "2026-11-30T12:10:35.491824894Z"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "A run by the author that I may not repeat. Fix: paste the gate.sh output with counts for each gate on head 95f4c43e into the PR description.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T12:07:48.524031521Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c451d50ff12083c78cef3b11a5543781db3e0b24cb62f50e3c35111d2ad6cb5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:04:59.781018697Z",
+      "updated_at": "2026-11-30T12:10:35.491824894Z",
+      "seal": {
+        "by": "server",
+        "mac": "94f6a90abeba6709c95bd01884833d52a7feb0f34c1f60263394a3e4f0c91c0e"
+      }
+    },
+    {
+      "id": "CLM-3639",
+      "statement": "oauth::list_codes reads one page through people::code_page and codes::list_filtered with the caller's reach (keys::reach_names), and still applies manages_grants to each code.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "replaces retired CLM-2919 (#1249 pages GET /oauth/codes)",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/http/api/oauth.rs"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "was:CLM-2919"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6110",
+          "kind": "inspection",
+          "locator": "src/http/api/oauth.rs:227-268; src/http/api/people.rs:681-710",
+          "summary": "list_codes computes reaching = keys::reach_names(&principal), calls code_page(&app, CodeFilter{reaching,..}, after, query.size(), |code| manages_grants(&principal, code.all_catalogs, &code.catalogs)); code_page calls codes::list_filtered with a CodePage per step through fill_page, whose keep closure is the manages_grants check.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/oauth.rs",
+              "lines": {
+                "start": 227,
+                "end": 268
+              },
+              "commit": "f38e064753963c519d49b5a5656800712f794efb"
+            }
+          },
+          "recorded_at": "2026-11-30T12:11:06.268195940Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c64941712c5b07ee3447ba3de5c69f1ea99367800a8daaad1bf0d25145d8dc6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-6110.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6110"
+          ],
+          "recorded_at": "2026-11-30T12:11:21.924010394Z",
+          "seal": {
+            "by": "server",
+            "mac": "377789f1a5755eb8592229c2ae9390ad065628b359e0d1457d046735c88b5c47"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:10:53.080539329Z",
+      "updated_at": "2026-11-30T12:11:21.924010394Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b87dc740e5e0b2c738ed660b44ae2181e35f18c89fd9695256e50af5bcd73ae"
+      }
+    },
+    {
+      "id": "CLM-3640",
+      "statement": "After #1249, GET /unassigned and a user's entitlements are the unpaged answers that remain; GET /oauth/codes is paged.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "replaces retired CLM-3428; docs/operations.md paging section",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/http/api/people.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "was:CLM-3428"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6111",
+          "kind": "inspection",
+          "locator": "src/http/api/people.rs:1515-1525; docs/operations.md:5110-5140",
+          "summary": "The GET /unassigned handler takes no query and returns unassigned::list whole; user_detail's entitlements are a plain Vec, and the docs say 'Entitlements are not paged' and 'GET /unassigned is not paged' while the GET /oauth/codes bullet says it now pages.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5110,
+                "end": 5140
+              },
+              "commit": "f38e064753963c519d49b5a5656800712f794efb"
+            }
+          },
+          "recorded_at": "2026-11-30T12:11:06.468756241Z",
+          "seal": {
+            "by": "server",
+            "mac": "065b4b7b331bd4337253bf09613aa8186a4271761c67a0fbaedb7c0d15395a9e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "EVD-6111.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6111"
+          ],
+          "recorded_at": "2026-11-30T12:11:22.116385508Z",
+          "seal": {
+            "by": "server",
+            "mac": "378f5cdfd9cbc264eaef8e38641383ae4fdf06e28863a285c4392669784f96dd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:10:53.080539329Z",
+      "updated_at": "2026-11-30T12:11:22.116385508Z",
+      "seal": {
+        "by": "server",
+        "mac": "f544cd0a88d569a66975c0d9f97fb32fd1a264c4a7bfff3c53ff7f92a7491ef0"
+      }
+    },
+    {
+      "id": "CLM-3641",
+      "statement": "PR body: \"Each store read is `limit` rows; a caller that manages few of many rows takes many such reads to fill a page, never all rows in one answer.\"",
+      "kind": "performance",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body, Decisions per list (replaces retired CLM-3635)",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/http/api/paging.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description",
+        "was:CLM-3635"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6112",
+          "kind": "inspection",
+          "locator": "src/http/api/paging.rs:84-105 fill_page; docs/operations.md:5125-5131",
+          "summary": "fill_page reads with wanted = size+1 rows per store call and loops until size+1 rows pass keep or a short batch arrives, so each query is one page-plus-one in size, a caller keeping few rows takes more such reads, and no query returns every row. Two precisions: a read is limit+1 rows (the docs say 'plus one'), and with a caller that keeps none a single request still walks the whole table in those steps. The docs state the same bound ('bounded by its limit only when the caller manages most rows').",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/paging.rs",
+              "lines": {
+                "start": 84,
+                "end": 105
+              },
+              "commit": "f38e064753963c519d49b5a5656800712f794efb"
+            }
+          },
+          "recorded_at": "2026-11-30T12:11:06.663265675Z",
+          "seal": {
+            "by": "server",
+            "mac": "6804c1be59f00321481bebafce951389d72a9c489f02a98a94b7a2f3261e480a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The reworded sentence matches fill_page and the docs (EVD-6112), apart from the off-by-one (limit+1 per read) the docs already state.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6112"
+          ],
+          "recorded_at": "2026-11-30T12:11:22.315265342Z",
+          "seal": {
+            "by": "server",
+            "mac": "f06f8bc18a3e00c0e8e23958bb6bc3a40d7025731deca0f35fc4b91f5131edea"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:10:53.080539329Z",
+      "updated_at": "2026-11-30T12:11:22.315265342Z",
+      "seal": {
+        "by": "server",
+        "mac": "78444e06bfaf37082b9828eb0578155c9203ddf33cc7b4252fb6920d475d95f0"
+      }
+    },
+    {
+      "id": "CLM-3642",
+      "statement": "Mutation checks, each reverted afterwards: dropping 0050 fails a_page_of_every_users_codes_reads_an_index_range_not_every_code; dropping 0051 or 0052 fails the_unassigned_reads_use_their_partial_indexes_not_a_scan_of_every_row; removing the keys WHERE user_id IS NULL fails that plan test and unassigned_lists_exactly_the_rows_with_no_user_or_owner; removing the codes WHERE fails those and the_unassigned_lists_show_every_state_in_the_order_of_the_full_lists; reading the code route unpaged fails the_code_list_pages_with_limit_and_next_for_every_caller.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation (replaces retired CLM-3637)",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [
+        "src/store/unassigned.rs",
+        "src/http/api/oauth.rs"
+      ],
+      "tags": [
+        "from-issue:1249",
+        "pr-description",
+        "was:CLM-3637"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Author's mutation runs, not reproducible by me (the suite may not be run). All named tests exist at head. Fix: attach the failing-test output of each mutation run, or accept it as the author's report.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T12:11:22.574313478Z",
+          "seal": {
+            "by": "server",
+            "mac": "90949c307b514acc3ba74caa303c59184cdeaa3bc71fd28b2ab2147ca3a4c634"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:10:53.080539329Z",
+      "updated_at": "2026-11-30T12:11:22.574313478Z",
+      "seal": {
+        "by": "server",
+        "mac": "0fad4fddded32b509fc527004e6db800689419ea29054d80073ed2fbeb1ebfc7"
+      }
+    },
+    {
+      "id": "CLM-3643",
+      "statement": "tools/agentic/gate.sh fmt, lint, dylint and build-release exit 0 on the head.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation (replaces retired CLM-3638)",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1249",
+        "pr-description",
+        "was:CLM-3638"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Author-reported gate result; I did not run gates. Fix: attach the gate.sh exit codes on head f38e0647 (or the final head).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T12:11:22.790632461Z",
+          "seal": {
+            "by": "server",
+            "mac": "677864806aca561946e32fb09cefa0f4df594c115a1ea8ba55bc3e46702debad"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:10:53.080539329Z",
+      "updated_at": "2026-11-30T12:11:22.790632461Z",
+      "seal": {
+        "by": "server",
+        "mac": "ad89b165706058613a4f82b347f2873ed1204c06a58d9125fcbc9fcf9ebe0c77"
+      }
+    },
+    {
+      "id": "CLM-3644",
+      "statement": "tools/agentic/gate.sh test passed 4057 tests in each of its two passes with no flaky retries.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation (replaces retired CLM-3638)",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1249",
+        "pr-description",
+        "was:CLM-3638"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Author-reported test counts; I may not run the suite. Fix: attach the gate.sh test output with counts for the final head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T12:11:22.988612161Z",
+          "seal": {
+            "by": "server",
+            "mac": "b684d3c137b1418a27e1a5c38055f0b0c331c30a84ca568653746149e685609e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:10:53.080539329Z",
+      "updated_at": "2026-11-30T12:11:22.988612161Z",
+      "seal": {
+        "by": "server",
+        "mac": "87f3fbacfbcbfc8942c49fab3f14a7d333f3b14faa8846276309f1aadfcfdb06"
+      }
+    },
+    {
+      "id": "CLM-3645",
+      "statement": "test-ui (365 passed) was run on an earlier head with the same console code.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation (replaces retired CLM-3638)",
+      "derived_from": [
+        "CLM-3618"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1249",
+        "pr-description",
+        "was:CLM-3638"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Author-reported run on an earlier head; I did not run test-ui. The 'same console code' part is readable: keys.js is unchanged between 95f4c43e and f38e0647 (the second commit touches only tests and the changelog), but which earlier head ran is not stated. Fix: name the head the 365-test run used.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T12:11:23.268300781Z",
+          "seal": {
+            "by": "server",
+            "mac": "d647e072d5d9a840814baa3e9b6ea1649cb6fc5178880de7e3c05ad68eb7f959"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T12:10:53.080539329Z",
+      "updated_at": "2026-11-30T12:11:23.268300781Z",
+      "seal": {
+        "by": "server",
+        "mac": "95f7c2cfb815cdcb2de5c10d3b0374ec675a998912f266c8ebd12a99d52f3483"
       }
     }
   ]

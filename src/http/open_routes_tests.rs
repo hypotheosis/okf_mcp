@@ -23,11 +23,12 @@
 //!
 //! What this does not catch: a route registered outside `src/http` and
 //! `src/oauth`, a path built at run time rather than named by a literal or
-//! a `const`, and a route registered in a file's `#[cfg(test)]` module,
-//! or in code placed after a file's first `#[cfg(test)] mod x {` block or in a
-//! file named `*_tests.rs` or `testing.rs` (those are skipped), and a
-//! wildcard route is not checked to be served. A probe alone could not find a route nobody listed;
-//! the scan is what does, and it is only as wide as those directories.
+//! a `const`, and a route registered in a `#[cfg(test)]` item or in a file
+//! named `*_tests.rs` or `testing.rs` (those are skipped; code after a test
+//! module is scanned, by cutting each `#[cfg(test)]` item out by its braces),
+//! and a wildcard route is not checked to be served. A probe alone could not
+//! find a route nobody listed; the scan is what does, and it is only as wide
+//! as those directories.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -227,13 +228,142 @@ fn source_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// The file's text before its `#[cfg(test)] mod ... {` block.
-fn non_test_text(text: &str) -> &str {
-    let test_module =
-        Regex::new(r"#\[cfg\(test\)\]\s*\n\s*(pub\(crate\) )?mod \w+ \{").expect("a valid pattern");
-    test_module
-        .find(text)
-        .map_or(text, |found| &text[..found.start()])
+/// A copy of `text` with the inside of every comment, string literal and
+/// char literal blanked to spaces (newlines kept), so a brace or an attribute
+/// written in one is not mistaken for code. The copy is as long as `text`,
+/// byte for byte, so an offset found in it is an offset in `text`.
+fn mask_non_code(text: &str) -> Vec<u8> {
+    let bytes = text.as_bytes();
+    let mut masked = bytes.to_vec();
+    let blank = |masked: &mut Vec<u8>, from: usize, to: usize| {
+        for byte in &mut masked[from..to.min(bytes.len())] {
+            if *byte != b'\n' {
+                *byte = b' ';
+            }
+        }
+    };
+    let is_ident = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
+    let mut i = 0;
+    while i < bytes.len() {
+        let rest = &bytes[i..];
+        if rest.starts_with(b"//") {
+            let end = rest
+                .iter()
+                .position(|&b| b == b'\n')
+                .map_or(bytes.len(), |n| i + n);
+            blank(&mut masked, i, end);
+            i = end;
+        } else if rest.starts_with(b"/*") {
+            // Block comments nest in Rust.
+            let (mut depth, mut j) = (1, i + 2);
+            while j < bytes.len() && depth > 0 {
+                if bytes[j..].starts_with(b"/*") {
+                    depth += 1;
+                    j += 2;
+                } else if bytes[j..].starts_with(b"*/") {
+                    depth -= 1;
+                    j += 2;
+                } else {
+                    j += 1;
+                }
+            }
+            blank(&mut masked, i, j);
+            i = j;
+        } else if rest[0] == b'"' {
+            let mut j = i + 1;
+            while j < bytes.len() && bytes[j] != b'"' {
+                j += if bytes[j] == b'\\' { 2 } else { 1 };
+            }
+            blank(&mut masked, i, j + 1);
+            i = j + 1;
+        } else if rest[0] == b'r' && (i == 0 || !is_ident(bytes[i - 1]) || bytes[i - 1] == b'b') {
+            // A raw string `r"..."` or `r#"..."#` (a `b` before it is fine);
+            // otherwise an identifier starting with `r`.
+            let hashes = rest[1..].iter().take_while(|&&b| b == b'#').count();
+            if rest.get(1 + hashes) == Some(&b'"') {
+                let closer = [&b"\""[..], &vec![b'#'; hashes]].concat();
+                let body = i + 2 + hashes;
+                let end = bytes[body..]
+                    .windows(closer.len())
+                    .position(|w| w == closer.as_slice())
+                    .map_or(bytes.len(), |n| body + n + closer.len());
+                blank(&mut masked, i, end);
+                i = end;
+            } else {
+                i += 1;
+            }
+        } else if rest[0] == b'\'' {
+            // A char literal (`'x'`, `'\n'`, `'{'`) or a lifetime (`'a`).
+            let mut chars = text[i + 1..].chars();
+            let first = chars.next();
+            let end = match first {
+                Some('\\') => bytes[i + 2..]
+                    .iter()
+                    .position(|&b| b == b'\'')
+                    .map(|n| i + 2 + n + 1),
+                Some(c) if chars.next() == Some('\'') => Some(i + 1 + c.len_utf8() + 1),
+                _ => None,
+            };
+            match end {
+                Some(end) => {
+                    blank(&mut masked, i, end);
+                    i = end;
+                }
+                None => i += 1,
+            }
+        } else {
+            i += 1;
+        }
+    }
+    masked
+}
+
+/// The file's production code: `text` with every `#[cfg(test)]` item cut out,
+/// wherever it stands (issue #1296). An item runs from its attribute to the
+/// `}` that closes its first `{` (a `mod`, `fn` or `impl`), or to its `;` (a
+/// `use` or a `mod x;`), found on a copy with comments, strings and chars
+/// blanked, so a brace in one cannot end the item early. Code after a test
+/// module is kept, so a route registered there is still scanned. Only the
+/// plain `#[cfg(test)]` form is cut; `#[cfg(all(test, ..))]` is not.
+fn non_test_text(text: &str) -> String {
+    let masked = mask_non_code(text);
+    let masked_str = String::from_utf8_lossy(&masked).into_owned();
+    let attribute = Regex::new(r"#\[cfg\(test\)\]").expect("a valid pattern");
+    let mut kept = String::with_capacity(text.len());
+    let mut copied_to = 0;
+    for found in attribute.find_iter(&masked_str) {
+        if found.start() < copied_to {
+            continue; // inside an item already cut
+        }
+        let mut depth = 0usize;
+        let mut end = masked.len();
+        let mut in_use = false;
+        let item = masked_str[found.end()..].trim_start();
+        if item.starts_with("use ") || item.starts_with("pub use ") {
+            in_use = true;
+        }
+        for (offset, &byte) in masked[found.end()..].iter().enumerate() {
+            match byte {
+                b'{' => depth += 1,
+                b'}' => {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 && !in_use {
+                        end = found.end() + offset + 1;
+                        break;
+                    }
+                }
+                b';' if depth == 0 => {
+                    end = found.end() + offset + 1;
+                    break;
+                }
+                _ => {}
+            }
+        }
+        kept.push_str(&text[copied_to..found.start()]);
+        copied_to = end;
+    }
+    kept.push_str(&text[copied_to..]);
+    kept
 }
 
 /// The `const NAME: &str = "..."` values anywhere under `src/`.
@@ -276,7 +406,7 @@ fn scan_registered_routes() -> BTreeSet<Found> {
             .expect("under the manifest directory")
             .to_string_lossy()
             .into_owned();
-        for capture in registration.captures_iter(non_test_text(&text)) {
+        for capture in registration.captures_iter(&non_test_text(&text)) {
             let method = &capture[1];
             let path = if method.starts_with("fallback") {
                 // A catch-all has no path; any outside `src/http/api/` is
@@ -525,4 +655,50 @@ async fn only_the_listed_routes_are_open() {
     }
 
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// A route registered in production code after a test module is kept, and
+/// the test module's own routes are cut (issue #1296).
+#[test]
+fn production_code_after_a_test_module_is_scanned() {
+    let text = "fn a() { r.route(\"/before\", x); }\n\
+        #[cfg(test)]\n\
+        mod tests {\n    fn t() { r.route(\"/in-test\", x); }\n}\n\
+        fn b() { r.route(\"/after\", x); }\n";
+    let kept = non_test_text(text);
+    assert!(kept.contains("/before"));
+    assert!(
+        kept.contains("/after"),
+        "code after the test module is lost"
+    );
+    assert!(!kept.contains("/in-test"));
+}
+
+/// Braces in strings, raw strings, chars, lifetimes and comments inside a
+/// test module do not end it early, and several test items are all cut.
+#[test]
+fn braces_in_literals_and_comments_do_not_end_a_test_item() {
+    let text = concat!(
+        "#[cfg(test)]\nuse std::{fmt, io};\n",
+        "#[cfg(test)]\nmod tests {\n",
+        "    // a stray } in a comment\n    /* and { here /* nested } */ } */\n",
+        "    const S: &str = \"}}\\\"}\";\n    const R: &str = r#\"} \" }\"#;\n",
+        "    const C: char = '}'; const E: char = '\\''; fn f<'a>(x: &'a str) {}\n",
+        "    fn t() { r.route(\"/in-test\", x); }\n}\n",
+        "#[cfg(test)]\nfn helper() { r.route(\"/helper\", x); }\n",
+        "fn prod() { r.route(\"/prod\", x); }\n",
+    );
+    let kept = non_test_text(text);
+    assert!(kept.contains("/prod"), "kept: {kept}");
+    assert!(!kept.contains("/in-test"), "kept: {kept}");
+    assert!(!kept.contains("/helper"), "kept: {kept}");
+    assert!(!kept.contains("fmt"), "kept: {kept}");
+}
+
+/// A `#[cfg(test)]` written inside a string or comment cuts nothing.
+#[test]
+fn a_cfg_test_in_a_string_or_comment_is_not_an_item() {
+    let text =
+        "// #[cfg(test)]\nconst A: &str = \"#[cfg(test)]\";\nfn p() { r.route(\"/p\", x); }\n";
+    assert_eq!(non_test_text(text), text);
 }

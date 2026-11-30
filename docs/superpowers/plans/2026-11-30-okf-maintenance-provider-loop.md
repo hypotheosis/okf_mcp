@@ -2198,6 +2198,8 @@ struct Fake {
     cancel: CancellationToken,
     // The directory call never returns (a hung server).
     hang_listing: bool,
+    // After this many turns, every listed catalog becomes unsuspended.
+    unsuspend_after: Option<usize>,
 }
 
 impl Turns for Fake {
@@ -2212,6 +2214,9 @@ impl Turns for Fake {
         let mut turns = self.turns.lock().unwrap();
         turns.push(catalog.to_owned());
         if self.cancel_after == Some(turns.len()) { self.cancel.cancel(); }
+        if self.unsuspend_after == Some(turns.len()) {
+            self.listed.iter_mut().for_each(|entry| entry.suspended = false);
+        }
         self.unresolved.retain(|c| c != catalog);
         self.results.get_mut(catalog).and_then(VecDeque::pop_front).unwrap_or_else(|| Ok(summary("empty", false)))
     }
@@ -2269,6 +2274,23 @@ async fn an_unavailable_store_is_skipped_for_the_lap_even_with_an_unfinished_jou
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
     // "b" is neither turned nor set aside: it is tried again once listed.
     assert_eq!(*fake.turns.lock().unwrap(), ["a", "a"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_suspended_catalog_with_an_unfinished_journal_waits_for_unsuspension() {
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false), entry("b", true)],
+        unresolved: vec!["b".into()],
+        unsuspend_after: Some(2),
+        cancel_after: Some(4),
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    // Two laps skip suspended "b" (no turn, so no failure toward set-aside);
+    // once the listing shows it active, its journal goes first.
+    assert_eq!(*fake.turns.lock().unwrap(), ["a", "a", "b", "a"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -2607,15 +2629,18 @@ pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: C
     Ok(())
 }
 
-// Unfinished journals first (listed or not), then the listed, unsuspended
-// catalogs starting after the cursor. Set-aside catalogs, and catalogs whose
-// store is unavailable for this listing, are left out.
+// Unfinished journals first (listed or not), then the listed catalogs
+// starting after the cursor. Set-aside catalogs, and catalogs that this
+// listing shows suspended or with their store unavailable, are left out, even
+// with an unfinished journal: the server would refuse the recovery, and three
+// refusals would set the catalog aside until restart. They are tried again on
+// the first lap whose listing shows them active.
 #[tracing::instrument(level = "trace", skip_all)]
 async fn lap_order(turns: &mut impl Turns, set_aside: &HashSet<String>) -> Result<Vec<String>, RunnerError> {
     let directory = turns.catalogs().await?;
-    let unavailable: HashSet<String> = directory
+    let skipped: HashSet<String> = directory
         .iter()
-        .filter(|entry| entry.unavailable)
+        .filter(|entry| entry.suspended || entry.unavailable)
         .map(|entry| entry.name.clone())
         .collect();
     let listed: Vec<String> = directory
@@ -2633,7 +2658,7 @@ async fn lap_order(turns: &mut impl Turns, set_aside: &HashSet<String>) -> Resul
     }
     let mut order: Vec<String> = Vec::new();
     for catalog in journals.unresolved.into_iter().chain(rotated) {
-        if !set_aside.contains(&catalog) && !unavailable.contains(&catalog) && !order.contains(&catalog) {
+        if !set_aside.contains(&catalog) && !skipped.contains(&catalog) && !order.contains(&catalog) {
             order.push(catalog);
         }
     }

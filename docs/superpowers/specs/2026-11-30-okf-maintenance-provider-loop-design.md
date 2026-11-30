@@ -272,6 +272,10 @@ finish it with `run-once`. It never moves, merges or deletes a journal.
   first, then normal laps begin. Unresolved means not terminal and either
   holding a run id or a pending mutation (a claim whose response was lost
   has no run id yet).
+- A catalog the current listing shows suspended or with its store
+  unavailable is skipped for that lap even with an unfinished journal, so
+  refused recoveries never set it aside; its journal goes first on the
+  first lap that lists it active again.
 - An orphaned journal (its catalog no longer in `list_catalogs`: deleted, or
   reach lost) is still offered recovery each lap. If the server refuses, the
   catalog is set aside and logged for the operator.

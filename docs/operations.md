@@ -457,9 +457,10 @@ runs, each catalog's generation and the catalog audit
   Every existing catalog is on `main`.
 - A store on **its own database** (location `host`) keeps a team's catalog
   data apart, for example on another Postgres cluster. Add one with
-  `POST /api/v1/stores` or `okf-mcp stores add` ([Adding a store](#adding-a-store)).
-- Each catalog is on exactly one store, chosen when it is created (see
-  [Placement](#placement)) and never changed. Nothing moves a catalog between
+  `POST /api/v1/stores` or `okf-mcp stores add` ([Adding a store](#adding-a-store)),
+  once the `separate_stores` setting is on ([The `separate_stores` gate](#the-separate_stores-gate)).
+- Each catalog is on exactly one store, chosen when it is created (by
+  `catalog create --store`, else by [Placement](#placement)) and never changed. Nothing moves a catalog between
   stores.
 - Every store, `main` included, has a connection pool of its own, opened on
   its first use, and each pool's `search_path` is fixed at connect (`catalog`
@@ -467,12 +468,30 @@ runs, each catalog's generation and the catalog audit
   sent to a store, or the reverse, fails with "relation does not exist", even
   when the store is inside the account database.
 
+### The `separate_stores` gate
+
+The `separate_stores` setting (`true` or `false`, default `false`) decides
+whether a store in a database of its own can be **added**. While it is off,
+`POST /api/v1/stores` and `okf-mcp stores add` refuse with a message that
+names the setting and how to turn it on (HTTP 409), before they touch the
+new database. Turn it on with `okf-mcp settings set separate_stores on`, or
+in the console under Settings, then add the store.
+
+It gates only the add. Turning it off, or never turning it on, never cuts
+off a store that is already registered: that store keeps serving, so do the
+catalogs on it, and `stores set-default`, `stores pin` and `stores unpin`,
+and `catalog create --store` onto it, keep working. `main` is never affected.
+The Stores page shows the setting's state and disables its Add form while
+the setting is off; it is changed in Settings, not on that page. Each change
+of the setting is audited like any setting (`setting.changed`).
+
 ### Adding a store
 
 `okf-mcp stores add NAME --host H [--port 5432] --database D
 --credential-kind KIND --credential-ref REF`, or `POST /api/v1/stores`
 ([Catalog stores API](#catalog-stores-api)), needs an admin that reaches every
-catalog. Create the database and its login role first; the server creates the
+catalog, and the `separate_stores` setting on ([the gate](#the-separate_stores-gate)).
+Create the database and its login role first; the server creates the
 `catalog` schema and its tables itself. The add:
 
 1. refuses a name, or a host, port and database, that already has a row,
@@ -658,6 +677,16 @@ table, and the audit log reads them and the newer ones as one list, each
 exactly once ([Audit API](#audit-api)). The earlier releases of the milestone
 (registry, placement) upgrade rolling as usual, because every catalog is still
 on `main`. To go back, restore the snapshot.
+
+### Upgrading to the release with the `separate_stores` setting
+
+The release that adds the `separate_stores` setting ([the
+gate](#the-separate_stores-gate)) needs no migration and upgrades rolling as
+usual. A deployment starts with the setting **off**, whatever stores it has:
+the separate stores it already registered keep working, with their catalogs,
+and only a **new** add is refused until an admin turns the setting on
+(`okf-mcp settings set separate_stores on`). Nothing is cut off by the
+upgrade, and there is nothing to run for the stores already added.
 
 ### When a store cannot be reached
 
@@ -3621,6 +3650,7 @@ name when the server starts.
 | `require_unlock` | `false` | Whether operator credentials (admin keys, admin users' sessions) need an unlock, with a reason and a time limit, before they open a customer catalog's contents |
 | `unlock_max_hours` | `4` | The longest an unlock lasts, in hours, `1` to `72`; a longer one is refused (422, `limit: "unlock_max_hours"`) |
 | `unlock_notify_owners` | `true` | Whether the owners of a catalog's owner team (those with an email address) are emailed when it is unlocked: the catalog, the category and the end, never who or the reason |
+| `separate_stores` | `false` | Whether a store in a database of its own may be added (`POST /api/v1/stores`, `okf-mcp stores add`). Off refuses only the add; stores already added keep working, with their catalogs ([the gate](#the-separate_stores-gate)). No config-file key: change it with `settings set` or in Settings |
 
 ```sh
 okf-mcp settings list                      # key, value, then "default" or "set by WHO at T"
@@ -4653,20 +4683,21 @@ change needs an admin key that reaches every catalog (403 for any other key,
 a provisioner key included). A change is recorded in the [audit
 log](#audit-log) in its own transaction and sent to every replica, which
 drops its pool for the changed store. None of these moves a catalog: a
-catalog's store is chosen when it is created (its owner team's pin, else the
-default store) and never changes.
+catalog's store is chosen when it is created (named by `store` on
+`POST /api/v1/catalogs`, else its owner team's pin, else the default store)
+and never changes.
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/stores` | admin | `{stores}` in name order: `name`, `location` (`account-database` or `host`), `host`, `port`, `database`, `credential_kind`, `credential_ref` (a variable name, secret ARN or IAM identity, never the credential; all `null` for `main`), `created_at`, `is_default`, `pinned_teams` (a count), `pinned_team_names` (those teams' names, sorted), `catalogs` (how many catalogs it holds, a count) |
-| `POST /api/v1/stores` | admin, every catalog | Body `{name, host, port, database, credential_kind, credential_ref}` (`credential_kind` is `env`, `secrets-manager` or `iam`). Opens a connection to the new store first and answers 201 with the store only if that works. 409 when it cannot be reached (the reply names no host, port or credential; the cause is in the server log), when a name or a host, port and database is already used (refused before the store's database is touched), or when the store's schema cannot be migrated (a retry is safe: a database left claimed by an add that failed is re-claimed by the next add); 422 for a malformed body |
+| `GET /api/v1/stores` | admin | `{stores, separate_stores}`: `separate_stores` is the setting's state, `false` while adding a store is refused. `stores` in name order: `name`, `location` (`account-database` or `host`), `host`, `port`, `database`, `credential_kind`, `credential_ref` (a variable name, secret ARN or IAM identity, never the credential; all `null` for `main`), `created_at`, `is_default`, `pinned_teams` (a count), `pinned_team_names` (those teams' names, sorted), `catalogs` (how many catalogs it holds, a count) |
+| `POST /api/v1/stores` | admin, every catalog | Body `{name, host, port, database, credential_kind, credential_ref}` (`credential_kind` is `env`, `secrets-manager` or `iam`). Refused with 409 while the `separate_stores` setting is off, before the new database is touched, and the reply says how to turn it on ([the gate](#the-separate_stores-gate)); stores already added are unaffected. Opens a connection to the new store first and answers 201 with the store only if that works. 409 when it cannot be reached (the reply names no host, port or credential; the cause is in the server log), when a name or a host, port and database is already used (refused before the store's database is touched), or when the store's schema cannot be migrated (a retry is safe: a database left claimed by an add that failed is re-claimed by the next add); 422 for a malformed body |
 | `PUT /api/v1/settings/default_store` | admin, every catalog | Body `{value}`, a store's name. Answers `{key, value}`. 404 for an unknown store |
 | `PUT /api/v1/teams/{team}/store` | admin, every catalog | Body `{store}`. Pins the team: catalogs it owns are created there from now on. Answers `{team, store, changed}`. 404 for an unknown team or store |
 | `DELETE /api/v1/teams/{team}/store` | admin, every catalog | Removes the pin; answers `{team, store: null, changed}`. 404 for an unknown team |
 
 The command line has the same operations: `stores list`, `stores add NAME
 --host H [--port 5432] --database D --credential-kind env --credential-ref
-VAR`, `stores set-default STORE`, `stores pin TEAM STORE` and `stores unpin
+VAR` (refused while `separate_stores` is off), `stores set-default STORE`, `stores pin TEAM STORE` and `stores unpin
 TEAM`. They have no console control yet, so `stores` is not in the parity
 table above. There is no command or route to remove a store.
 

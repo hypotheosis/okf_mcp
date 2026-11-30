@@ -8,7 +8,9 @@ use sqlx::PgPool;
 
 use super::StoresCommand;
 use crate::clock::format_timestamp;
+use crate::config::AuthConfig;
 use crate::store::audit::AuditActor;
+use crate::store::settings;
 use crate::store::stores::{self, StoreLocation, StoreRow, StoreSummary};
 use crate::store::teams;
 use crate::stores::Stores;
@@ -18,6 +20,8 @@ use crate::stores::Stores;
 /// # Arguments
 /// * `pool` - the migrated account database.
 /// * `stores` - the registry, whose open path `add` checks a store with.
+/// * `defaults` - the `[auth]` section, the base `add` reads the
+///   `separate_stores` setting over.
 /// * `command` - which subcommand.
 /// * `now` - the time a change is recorded at.
 ///
@@ -25,12 +29,13 @@ use crate::stores::Stores;
 /// The text to print.
 ///
 /// # Errors
-/// A store that cannot be reached, is unknown, or a
-/// database error.
+/// `add` while `separate_stores` is off, a store that cannot be reached, is
+/// unknown, or a database error.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(super) async fn stores(
     pool: &PgPool,
     stores: &Stores,
+    defaults: &AuthConfig,
     command: StoresCommand,
     now: DateTime<Utc>,
 ) -> anyhow::Result<String> {
@@ -51,6 +56,8 @@ pub(super) async fn stores(
             credential_kind,
             credential_ref,
         } => {
+            // Read now, not at start-up: the setting may have changed since.
+            settings::require_separate_stores(&settings::load(pool, defaults).await?)?;
             let row = StoreRow {
                 name: name.clone(),
                 location: StoreLocation::Host {
@@ -179,6 +186,121 @@ mod tests {
         }
     }
 
+    fn defaults() -> AuthConfig {
+        AuthConfig::default()
+    }
+
+    /// Turns the `separate_stores` setting on, as `settings set` does.
+    async fn enable_separate_stores(pool: &PgPool) {
+        settings::set(
+            pool,
+            settings::SettingKey::SeparateStores,
+            "on",
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("turn the setting on");
+    }
+
+    /// The arguments of `stores add shared-1` for a database on `db`'s
+    /// server, with the `env` credential the harness provides.
+    fn add_args(db: &crate::db::pg_support::TestDb, database: &str) -> Vec<String> {
+        let options = db.pool.connect_options();
+        [
+            "add",
+            "shared-1",
+            "--host",
+            options.get_host(),
+            "--port",
+            &options.get_port().to_string(),
+            "--database",
+            database,
+            "--credential-kind",
+            "env",
+            "--credential-ref",
+            crate::db::pg::STORE_PASSWORD_VAR,
+        ]
+        .map(str::to_string)
+        .into()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn adding_a_separate_store_is_refused_until_the_setting_is_on_and_then_works() {
+        let db = test_db().await;
+        crate::db::main_in_the_account_database(&db.pool).await;
+        let stores = registry(&db.pool);
+        let database = db.extra_store_database("shared1").await;
+        let args = add_args(&db, &database);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let auth = defaults();
+        let add = || super::stores(&db.pool, &stores, &auth, command(&args), Utc::now());
+
+        let refused = add().await.unwrap_err();
+        let listed_while_off = super::stores(
+            &db.pool,
+            &stores,
+            &defaults(),
+            command(&["list"]),
+            Utc::now(),
+        )
+        .await
+        .unwrap();
+        enable_separate_stores(&db.pool).await;
+        let added = add().await.unwrap();
+        let listed_after = super::stores(
+            &db.pool,
+            &stores,
+            &defaults(),
+            command(&["list"]),
+            Utc::now(),
+        )
+        .await
+        .unwrap();
+
+        let text = format!("{refused:#}");
+        assert!(text.contains("separate_stores"), "{text}");
+        assert!(text.contains("settings set separate_stores on"), "{text}");
+        assert_eq!(listed_while_off.lines().count(), 1, "{listed_while_off}");
+        assert_eq!(added, "added store shared-1\n");
+        assert_eq!(listed_after.lines().count(), 2, "{listed_after}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn turning_the_setting_off_keeps_a_registered_store_usable() {
+        let db = test_db().await;
+        crate::db::main_in_the_account_database(&db.pool).await;
+        let stores = registry(&db.pool);
+        let database = db.extra_store_database("shared1").await;
+        enable_separate_stores(&db.pool).await;
+        let args = add_args(&db, &database);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        super::stores(&db.pool, &stores, &defaults(), command(&args), Utc::now())
+            .await
+            .unwrap();
+        settings::set(
+            &db.pool,
+            settings::SettingKey::SeparateStores,
+            "off",
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .unwrap();
+
+        let auth = defaults();
+        let run = |args: &'static [&'static str]| {
+            super::stores(&db.pool, &stores, &auth, command(args), Utc::now())
+        };
+        let set = run(&["set-default", "shared-1"]).await.unwrap();
+        let pinned = run(&["pin", TEAM_ARG, "shared-1"]).await.unwrap();
+        let unpinned = run(&["unpin", TEAM_ARG]).await.unwrap();
+
+        assert!(set.contains("store shared-1"), "{set}");
+        assert!(pinned.contains("shared-1"), "{pinned}");
+        assert!(unpinned.contains(TEST_TEAM), "{unpinned}");
+    }
+
     fn registry(pool: &PgPool) -> Stores {
         Stores::new(
             pool.clone(),
@@ -198,7 +320,7 @@ mod tests {
         let now = Utc::now();
         let run = |args: &'static [&'static str]| {
             let (pool, stores) = (db.pool.clone(), stores.clone());
-            async move { super::stores(&pool, &stores, command(args), now).await }
+            async move { super::stores(&pool, &stores, &defaults(), command(args), now).await }
         };
 
         let listed = run(&["list"]).await.unwrap();
@@ -220,6 +342,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn adding_a_store_that_cannot_be_reached_is_refused_and_names_no_host() {
         let db = test_db().await;
+        enable_separate_stores(&db.pool).await;
         let stores = registry(&db.pool);
         let refusing = crate::test_net::Refused::new();
         let closed = refusing.port().to_string();
@@ -229,6 +352,7 @@ mod tests {
             super::stores(
                 &db.pool,
                 &stores,
+                &defaults(),
                 command(&[
                     "add",
                     "shared-1",
@@ -323,7 +447,13 @@ mod tests {
 
         let failed = crate::test_net::bounded(
             "migrating a store at a refusing address",
-            super::stores(&db.pool, &stores, command(&["migrate"]), Utc::now()),
+            super::stores(
+                &db.pool,
+                &stores,
+                &defaults(),
+                command(&["migrate"]),
+                Utc::now(),
+            ),
         )
         .await
         .unwrap_err();

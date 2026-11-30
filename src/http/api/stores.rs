@@ -27,6 +27,7 @@ use crate::http::api::{require_admin, require_every_catalog};
 use crate::http::AppError;
 use crate::store::audit::AuditActor;
 use crate::store::keys::Access;
+use crate::store::settings;
 use crate::store::stores::{self, CredentialKind, StoreLocation, StoreRow, StoreSummary};
 use crate::store::teams;
 use crate::stores::StoreName;
@@ -193,6 +194,10 @@ impl From<StoreSummary> for StoreView {
 pub(crate) struct StoresView {
     /// Every store, in name order.
     pub stores: Vec<StoreView>,
+    /// The `separate_stores` setting: whether a store in a database of its
+    /// own may be added now. `false` refuses `POST /stores`; the listed
+    /// stores keep working either way.
+    pub separate_stores: bool,
 }
 
 /// `POST /stores`' body: a store in its own database.
@@ -277,6 +282,7 @@ async fn list_stores(
     let summaries = stores::summaries(app.accounts().executor()).await?;
     Ok(Json(StoresView {
         stores: summaries.into_iter().map(StoreView::from).collect(),
+        separate_stores: app.fresh_settings().await.separate_stores,
     }))
 }
 
@@ -286,7 +292,9 @@ async fn list_stores(
 /// 201 and the store.
 ///
 /// # Errors
-/// 403 unless the caller is an admin reaching every catalog; 409 when the
+/// 403 unless the caller is an admin reaching every catalog; 409 while the
+/// `separate_stores` setting is off (the reply says how to turn it on), and
+/// when the
 /// store cannot be reached with these settings (the reply names no host,
 /// port or credential), or for a
 /// name or host, port and database already in use; 422 for a malformed
@@ -299,6 +307,10 @@ async fn add_store(
     Json(body): Json<AddStoreBody>,
 ) -> Result<(StatusCode, Json<StoreView>), AppError> {
     require_every_catalog(&principal)?;
+    // The gate reads the settings fresh, so a change made on another
+    // replica or the command line applies at once.
+    let current = app.fresh_settings().await;
+    settings::require_separate_stores(&current)?;
     let row = StoreRow {
         name: body.name,
         location: StoreLocation::Host {
@@ -428,6 +440,7 @@ mod tests {
     use crate::http::api::testing::{
         app, assert_matrix_with, every_catalog_admin, keys, send, Row,
     };
+    use crate::mcp::testing::enable_separate_stores;
     use crate::store::audit::testing::entries;
 
     #[tokio::test]
@@ -537,6 +550,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn adding_an_unreachable_store_through_the_api_leaks_nothing() {
         let test = app().await;
+        enable_separate_stores(&test).await;
         let root = every_catalog_admin(&test).await;
         let refusing = crate::test_net::Refused::new();
         let closed = refusing.port();
@@ -567,6 +581,91 @@ mod tests {
         assert!(entries(test.app.accounts().executor(), "store.added")
             .await
             .is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn adding_a_separate_store_is_refused_until_the_setting_is_on_and_then_works() {
+        let test = app().await;
+        crate::db::main_in_the_account_database(test.app.accounts().executor()).await;
+        let root = every_catalog_admin(&test).await;
+        let (host, port, database) = test.empty_store_database("shared1").await;
+        let body = json!({
+            "name": "shared-1", "host": host, "port": port, "database": database,
+            "credential_kind": "env",
+            "credential_ref": crate::db::pg::STORE_PASSWORD_VAR,
+        });
+
+        let (off_status, off_body) = send(
+            &test,
+            "POST",
+            "/api/v1/stores",
+            Some(&root),
+            Some(body.clone()),
+        )
+        .await;
+        let (_, listed_off) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+        enable_separate_stores(&test).await;
+        let (on_status, on_body) =
+            send(&test, "POST", "/api/v1/stores", Some(&root), Some(body)).await;
+        let (_, listed_on) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+
+        assert_eq!(off_status.as_u16(), 409, "{off_body}");
+        let reason = off_body.to_string();
+        assert!(reason.contains("separate_stores"), "{reason}");
+        assert!(
+            reason.contains("settings set separate_stores on"),
+            "{reason}"
+        );
+        assert_eq!(listed_off["separate_stores"], false);
+        assert_eq!(listed_off["stores"].as_array().map(Vec::len), Some(1));
+        assert_eq!(on_status.as_u16(), 201, "{on_body}");
+        assert_eq!(on_body["name"], "shared-1");
+        assert_eq!(listed_on["separate_stores"], true);
+        assert_eq!(listed_on["stores"].as_array().map(Vec::len), Some(2));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_store_keeps_serving_its_catalog_with_the_setting_off() {
+        let test = app().await;
+        let root = every_catalog_admin(&test).await;
+        // The store is registered, as one added before the setting existed.
+        let store = test
+            .catalog_on_new_store("shared-1", "far", &[("index.md", "# Far\n")])
+            .await;
+        let (_, listed) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+
+        let (default_status, _) = send(
+            &test,
+            "PUT",
+            "/api/v1/settings/default_store",
+            Some(&root),
+            Some(json!({"value": store.to_string()})),
+        )
+        .await;
+        let (read_status, read) = send(
+            &test,
+            "GET",
+            "/api/v1/catalogs/far/documents/index.md",
+            Some(&root),
+            None,
+        )
+        .await;
+        let (create_status, created) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({
+                "name": "second", "owner": crate::db::TEST_TEAM, "store": store.to_string(),
+            })),
+        )
+        .await;
+
+        assert_eq!(listed["separate_stores"], false, "{listed}");
+        assert_eq!(default_status.as_u16(), 200);
+        assert_eq!(read_status.as_u16(), 200, "{read}");
+        assert!(read.to_string().contains("Far"), "{read}");
+        assert_eq!(create_status.as_u16(), 201, "{created}");
     }
 
     #[tokio::test]

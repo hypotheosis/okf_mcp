@@ -47,9 +47,10 @@ const MEANING = {
     require_unlock: 'Make operator staff unlock a customer\'s catalog, with a reason and a time limit, before opening it',
     unlock_max_hours: 'Longest unlock, in hours (1 to 72)',
     unlock_notify_owners: 'Email a catalog\'s owners when operator staff unlock it',
+    separate_stores: 'Allow adding a store in a database of its own (stores already added keep working when it is off)',
 };
 // The settings that are on or off, chosen from true and false.
-const BOOLEAN_SETTINGS = new Set(['password_sign_in', 'require_unlock', 'unlock_notify_owners']);
+const BOOLEAN_SETTINGS = new Set(['password_sign_in', 'require_unlock', 'unlock_notify_owners', 'separate_stores']);
 // The settings whose change shows in this console's own shell.
 const BRANDING = new Set(['product_name', 'feedback_url', 'docs_url', 'billing_url']);
 // GET /mail/queue's statuses, as pill kinds.

@@ -3,7 +3,10 @@
 // teams pinned to it and how many catalogs it holds), Add store, Set
 // default, and Pin / Unpin a team. Any admin reads it; changing anything
 // needs an admin that reaches every catalog, as Settings and Teams do, and
-// for any other the controls render disabled. The server enforces every
+// for any other the controls render disabled. The Add form is disabled too
+// while the server's `separate_stores` setting is off (issue #1232), with a
+// note that says so and where to turn it on; it gates only adding a store:
+// the stores listed keep working, and so do Set default and Pin. The server enforces every
 // rule; this page only explains what cannot work.
 //
 // No credential ever reaches this page. The API sends a store's credential
@@ -52,6 +55,9 @@ export async function render(main) {
     // The last answers drawn, kept for a redraw after a failed read.
     let storeRows = [];
     let teamRows = [];
+    // The server's `separate_stores` setting, from the last stores read.
+    // Unknown until the first read, so the Add form starts disabled.
+    let separateStores = false;
     // The last refusal of a change to a store or a pin, and of an Add.
     let refusal = null;
     let addRefusal = null;
@@ -147,6 +153,9 @@ export async function render(main) {
     const referenceHint = h('small', { class: 'muted', id: 'store-reference-hint' }, REFERENCE.env);
     kind.addEventListener('change', () => { referenceHint.textContent = REFERENCE[kind.value]; });
     const addError = h('div', { id: 'store-add-error-slot' });
+    // Says whether a store in a database of its own may be added, and what
+    // the setting does not touch. Redrawn from each read.
+    const gateNote = h('p', { class: 'small', id: 'store-gate-note', role: 'status' });
     const submit = guard(h('button', { type: 'submit' }, 'Add store'), WRITE, manager);
     // The fields sit in a fieldset guarded by the write's key, so while a
     // write runs (a slow connection check) nothing can be typed that the
@@ -164,8 +173,8 @@ export async function render(main) {
         referenceHint,
         h('p', { class: 'muted small', id: 'store-add-note' },
             'Never type the password here. The reference names where the server finds it; the server connects to check it before it adds the store.'),
-        submit), WRITE, true);
-    const form = h('form', { id: 'store-add-form' }, fields, addError);
+        submit), WRITE, () => separateStores);
+    const form = h('form', { id: 'store-add-form' }, gateNote, fields, addError);
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const data = new FormData(form);
@@ -202,6 +211,18 @@ export async function render(main) {
         h('section', { class: 'account-section' }, stale, actionError, table),
         h('section', { class: 'account-section', id: 'stores-add' }, h('h2', {}, 'Add a store'), form));
 
+    // Draws the gate's state and enables or disables the Add form with it.
+    function showGate() {
+        gateNote.className = separateStores ? 'muted small' : 'error small';
+        gateNote.textContent = separateStores
+            ? 'Separate stores are enabled: a store in a database of its own may be added.'
+            : 'Separate stores are off, so a store in a database of its own cannot be added. '
+              + 'Stores already added keep working, and so do their catalogs, Set default and Pin. '
+              + 'An admin turns on the separate_stores setting in Settings '
+              + '(or with okf-mcp settings set separate_stores on) to add one.';
+        recheck(fields);
+    }
+
     // Reads the stores and the teams (to pin) and redraws. Each is settled
     // on its own: a failed teams read keeps the last teams, a failed stores
     // read keeps the last stores, and either marks the page as possibly out
@@ -210,7 +231,11 @@ export async function render(main) {
         const current = reads();
         const [stores, teams] = await Promise.allSettled([api.get('/stores'), rowsOf('teams')]);
         if (!current()) return;
-        if (stores.status === 'fulfilled') storeRows = stores.value.stores;
+        if (stores.status === 'fulfilled') {
+            storeRows = stores.value.stores;
+            separateStores = stores.value.separate_stores === true;
+            showGate();
+        }
         if (teams.status === 'fulfilled') teamRows = teams.value;
         stale.hidden = stores.status === 'fulfilled' && teams.status === 'fulfilled';
         fill(actionError, refusal ? refusalNote(refusal, 'stores-error') : null);

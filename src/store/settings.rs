@@ -20,6 +20,7 @@
 //! | `require_unlock` | JSON boolean | `true`, `false`, `on`, `off` |
 //! | `unlock_max_hours` | JSON number | `1` to `72` |
 //! | `unlock_notify_owners` | JSON boolean | `true`, `false`, `on`, `off` |
+//! | `separate_stores` | JSON boolean | `true`, `false`, `on`, `off` |
 //!
 //! The branding settings (`product_name`, `support_contact`,
 //! `feedback_url`, `docs_url`, `billing_url`, `onboarding_url`) take their defaults from
@@ -31,7 +32,8 @@
 //! append-only trigger reads it from the same row
 //! (`migrations/accounts/0012_audit.sql`), and neither have the three unlock
 //! settings (spec Part 6; defaults off, [`unlocks::DEFAULT_MAX_HOURS`] and
-//! on).
+//! on), nor has `separate_stores` (issue #1232; default off, see
+//! [`require_separate_stores`]).
 //!
 //! [`set`] and [`reset`] record each change in the audit log
 //! (`setting.changed`, `setting.cleared`) in their own transaction.
@@ -164,6 +166,9 @@ pub struct Settings {
     /// Whether the owner team's owners are emailed when one of its
     /// catalogs is unlocked (on by default).
     pub unlock_notify_owners: bool,
+    /// Whether a store in a database of its own may be added (off by
+    /// default; stores already added keep working either way).
+    pub separate_stores: bool,
 }
 
 impl Settings {
@@ -209,6 +214,7 @@ impl Settings {
             require_unlock: false,
             unlock_max_hours: unlocks::DEFAULT_MAX_HOURS,
             unlock_notify_owners: true,
+            separate_stores: false,
         }
     }
 
@@ -233,6 +239,34 @@ impl Settings {
             billing_url: self.billing_url.clone(),
         }
     }
+}
+
+/// The gate on adding a store in a database of its own (issue #1232).
+/// `POST /api/v1/stores` and `okf-mcp stores add` call it before they touch
+/// anything. It refuses only the add: a store already registered keeps
+/// serving, and so do its catalogs, `set-default`, pins and
+/// `catalog create --store`, whatever this setting says now.
+///
+/// # Arguments
+/// * `settings` - the effective settings.
+///
+/// # Errors
+/// [`OkfError::Refused`] (409) while `separate_stores` is off, saying how to
+/// turn it on.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "trivial check: reads one flag, no I/O")
+)]
+pub fn require_separate_stores(settings: &Settings) -> Result<(), OkfError> {
+    if settings.separate_stores {
+        return Ok(());
+    }
+    Err(OkfError::Refused {
+        reason: "separate stores are not enabled: turn the separate_stores setting on \
+                 (`okf-mcp settings set separate_stores on`, or Settings in the console), \
+                 then add the store again"
+            .to_string(),
+    })
 }
 
 /// One setting's name. clap spells each exactly as stored
@@ -290,11 +324,14 @@ pub enum SettingKey {
     /// `unlock_notify_owners`.
     #[value(name = "unlock_notify_owners")]
     UnlockNotifyOwners,
+    /// `separate_stores`.
+    #[value(name = "separate_stores")]
+    SeparateStores,
 }
 
 impl SettingKey {
     /// Every key, in the order `settings list` shows them.
-    pub const ALL: [SettingKey; 17] = [
+    pub const ALL: [SettingKey; 18] = [
         SettingKey::PasswordSignIn,
         SettingKey::MaxKeysPerUser,
         SettingKey::MaxKeyLifetime,
@@ -312,6 +349,7 @@ impl SettingKey {
         SettingKey::DocsUrl,
         SettingKey::BillingUrl,
         SettingKey::OnboardingUrl,
+        SettingKey::SeparateStores,
     ];
 
     /// The stored name.
@@ -344,6 +382,7 @@ impl SettingKey {
             SettingKey::RequireUnlock => "require_unlock",
             SettingKey::UnlockMaxHours => "unlock_max_hours",
             SettingKey::UnlockNotifyOwners => "unlock_notify_owners",
+            SettingKey::SeparateStores => "separate_stores",
         }
     }
 
@@ -547,9 +586,10 @@ fn unlock_hours_range() -> String {
 fn parse_value(key: SettingKey, text: &str) -> Result<Value, String> {
     let text = text.trim();
     match key {
-        SettingKey::PasswordSignIn | SettingKey::RequireUnlock | SettingKey::UnlockNotifyOwners => {
-            parse_boolean(key, text)
-        }
+        SettingKey::PasswordSignIn
+        | SettingKey::RequireUnlock
+        | SettingKey::UnlockNotifyOwners
+        | SettingKey::SeparateStores => parse_boolean(key, text),
         // `u32` parsing refuses a sign, so "-1" fails here; the upper
         // bound is `apply`'s.
         SettingKey::MaxKeysPerUser => text.parse::<u32>().map(Value::from).map_err(|_| {
@@ -640,7 +680,7 @@ fn apply(settings: &mut Settings, key: SettingKey, value: &Value) -> Result<(), 
             }
         }
     };
-    // And the three boolean keys.
+    // And the boolean keys.
     let as_bool = |value: &Value| -> Result<bool, String> {
         value
             .as_bool()
@@ -650,6 +690,7 @@ fn apply(settings: &mut Settings, key: SettingKey, value: &Value) -> Result<(), 
         SettingKey::PasswordSignIn => settings.password_sign_in = as_bool(value)?,
         SettingKey::RequireUnlock => settings.require_unlock = as_bool(value)?,
         SettingKey::UnlockNotifyOwners => settings.unlock_notify_owners = as_bool(value)?,
+        SettingKey::SeparateStores => settings.separate_stores = as_bool(value)?,
         SettingKey::UnlockMaxHours => {
             settings.unlock_max_hours = value
                 .as_u64()
@@ -755,6 +796,7 @@ fn display(settings: &Settings, key: SettingKey) -> String {
         SettingKey::RequireUnlock => settings.require_unlock.to_string(),
         SettingKey::UnlockMaxHours => settings.unlock_max_hours.to_string(),
         SettingKey::UnlockNotifyOwners => settings.unlock_notify_owners.to_string(),
+        SettingKey::SeparateStores => settings.separate_stores.to_string(),
     }
 }
 
@@ -915,7 +957,8 @@ fn audited_value(key: SettingKey, value: &Value) -> Option<&Value> {
         | SettingKey::AuditRetentionDays
         | SettingKey::RequireUnlock
         | SettingKey::UnlockMaxHours
-        | SettingKey::UnlockNotifyOwners => Some(value),
+        | SettingKey::UnlockNotifyOwners
+        | SettingKey::SeparateStores => Some(value),
     }
 }
 
@@ -1791,6 +1834,81 @@ mod tests {
             .find(|row| row.key == SettingKey::AuditRetentionDays)
             .unwrap();
         assert_eq!(shown.value, "90");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn separate_stores_defaults_off_round_trips_and_is_recorded() {
+        let db = test_db().await;
+        let default_now = load(&db.pool, &defaults()).await.unwrap();
+        let refused = set(
+            &db.pool,
+            SettingKey::SeparateStores,
+            "yes",
+            &by("alice"),
+            now(),
+        )
+        .await;
+        let refusal_while_off = require_separate_stores(&default_now);
+
+        set(
+            &db.pool,
+            SettingKey::SeparateStores,
+            "on",
+            &by("alice"),
+            now(),
+        )
+        .await
+        .unwrap();
+        let on = load(&db.pool, &defaults()).await.unwrap();
+        let shown_on = list(&db.pool, &defaults()).await.unwrap();
+        set(
+            &db.pool,
+            SettingKey::SeparateStores,
+            "false",
+            &by("alice"),
+            now(),
+        )
+        .await
+        .unwrap();
+        let off_again = load(&db.pool, &defaults()).await.unwrap();
+        reset(&db.pool, SettingKey::SeparateStores, &by("alice"), now())
+            .await
+            .unwrap();
+        let reset_row = list(&db.pool, &defaults()).await.unwrap();
+
+        assert!(!default_now.separate_stores);
+        assert!(matches!(
+            refused,
+            Err(OkfError::LimitExceeded {
+                limit: "setting",
+                ..
+            })
+        ));
+        let Err(OkfError::Refused { reason }) = refusal_while_off else {
+            panic!("the gate must refuse while the setting is off");
+        };
+        assert!(
+            reason.contains("settings set separate_stores on"),
+            "{reason}"
+        );
+        assert!(on.separate_stores && require_separate_stores(&on).is_ok());
+        assert!(!off_again.separate_stores);
+        let row = |rows: &[SettingRow]| {
+            rows.iter()
+                .find(|row| row.key == SettingKey::SeparateStores)
+                .map(|row| (row.value.clone(), row.overridden))
+        };
+        assert_eq!(row(&shown_on), Some(("true".to_string(), true)));
+        assert_eq!(row(&reset_row), Some(("false".to_string(), false)));
+        let changed = audit::testing::entries(&db.pool, "setting.changed").await;
+        let details: Vec<&Value> = changed.iter().map(|entry| &entry.details).collect();
+        assert_eq!(
+            details,
+            [
+                &serde_json::json!({"from": null, "to": true}),
+                &serde_json::json!({"from": true, "to": false}),
+            ]
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]

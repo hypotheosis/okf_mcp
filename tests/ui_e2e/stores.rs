@@ -15,7 +15,7 @@ use serde_json::json;
 
 use crate::support::pg::STORE_PASSWORD_VAR;
 use crate::support::server::{files, TestServer, OWNER};
-use crate::ui_e2e::harness::drive;
+use crate::ui_e2e::harness::{drive, Ui};
 
 /// A server with the team `family`.
 async fn server() -> TestServer {
@@ -88,6 +88,50 @@ const EVERYTHING_SHOWN: &str = "() => { \
     const fields = [...document.querySelectorAll('input, textarea')].map(el => el.value); \
     return [page.textContent, ...attributes, ...fields].join(' '); }";
 
+/// What no state of the page may hold, whatever the admin typed: a
+/// connection string that would carry the credential.
+const CONNECTION_STRINGS: [&str; 2] = ["postgres://", "postgresql://"];
+
+/// Asserts that `state` of the Stores page holds no credential: the store
+/// password and a connection string are in none of the page's text, any
+/// attribute, any field's value, or any toast raised since the watch began.
+///
+/// Call it after [`Ui::watch_page_load`], so a toast that has already faded
+/// is still checked. What each state may legitimately hold (all of it the
+/// admin's own input or the server's reference, never the password):
+/// - the list: each store's credential reference (kind and variable name),
+///   with the Add form empty;
+/// - an add being refused: the fields hold what the admin typed (name,
+///   host, port, database and the reference's variable name), because the
+///   form keeps them for a correction; the refusal names none of them;
+/// - an add that succeeded: the form is empty and the toast names the store;
+/// - a lesser admin's list: the same as the list, every control disabled.
+///
+/// # Arguments
+/// * `ui` - the page, with a page-load watch running.
+/// * `password` - the store password the harness set.
+/// * `state` - the state's name, for the failure message.
+///
+/// # Panics
+/// When the password or a connection string is found, naming `state`.
+fn assert_no_credential(ui: &Ui, password: &str, state: &str) {
+    let page = ui.eval(EVERYTHING_SHOWN, json!(null));
+    let page = page.as_str().expect("the page's text");
+    let toasts = ui.page_load_record().toasts.join(" ");
+    for (place, shown) in [("the page", page), ("a toast", toasts.as_str())] {
+        assert!(
+            !shown.contains(password),
+            "{state}: {place} shows the store password"
+        );
+        for shape in CONNECTION_STRINGS {
+            assert!(
+                !shown.contains(shape),
+                "{state}: {place} shows a connection string ({shape})"
+            );
+        }
+    }
+}
+
 /// The store `name` as the database lists it.
 async fn summary(server: &TestServer, name: &str) -> store_rows::StoreSummary {
     store_rows::summaries(&server.db.pool)
@@ -105,9 +149,9 @@ async fn the_list_shows_each_store_and_never_a_credential() {
     let password = store_password();
     let admin = server.key("console-admin", Access::Admin, &[], None).await;
     let (_, port) = server_address(&server);
-    let shown = password.clone();
     drive(server.base.clone(), move |ui| {
         ui.login(&admin);
+        ui.watch_page_load(&[]);
         ui.click("a[data-nav=stores]");
         ui.wait_visible("[data-test=store-name-acme]");
         ui.wait_text("[data-test=store-flag-main]", "default");
@@ -122,10 +166,8 @@ async fn the_list_shows_each_store_and_never_a_credential() {
         ui.wait_text("[data-test=store-teams-acme]", "0 teams");
         ui.wait_text("[data-test=store-teams-main]", "0 teams");
         // The password is nowhere on the page: not in the text, a field or the markup.
-        let page = ui.eval(EVERYTHING_SHOWN, json!(null));
-        let page = page.as_str().expect("text");
-        assert!(!page.contains(&shown), "the page shows the store password");
-        assert!(page.contains("Never type the password here"));
+        assert_no_credential(ui, &password, "the list");
+        assert!(ui.text("body").contains("Never type the password here"));
         ui.assert_no_console_errors();
     })
     .await;
@@ -136,11 +178,15 @@ async fn an_admin_adds_a_store_and_a_refused_check_echoes_nothing() {
     let server = server().await;
     let database = server.db.extra_store_database("beta").await;
     let (host, port) = server_address(&server);
+    let password = store_password();
     let admin = server.key("console-admin", Access::Admin, &[], None).await;
     drive(server.base.clone(), move |ui| {
         ui.login(&admin);
         ui.open("/stores");
         ui.wait_visible("[data-test=store-name-main]");
+        // Every toast from here on is recorded, so a refusal's toast that
+        // fades before a read is still scanned.
+        ui.watch_page_load(&[]);
         // A store that cannot be reached: the reason shows, naming no host,
         // port, database or credential, and no store is added.
         ui.fill("#store-add-form input[name=name]", "lost");
@@ -171,6 +217,24 @@ async fn an_admin_adds_a_store_and_a_refused_check_echoes_nothing() {
             }
         }
         assert!(!ui.present("[data-test=store-name-lost]"));
+        assert_no_credential(
+            ui,
+            &password,
+            "a refused add (the reference's variable unset)",
+        );
+        // The same store with the reference that does resolve to the
+        // password: the server reads the password and the connection
+        // still fails, so the refusal is drawn from a resolved credential.
+        ui.fill(
+            "#store-add-form input[name=credential_ref]",
+            STORE_PASSWORD_VAR,
+        );
+        ui.mark("#store-add-error");
+        ui.click("#store-add-form button[type=submit]");
+        ui.wait_redrawn("#store-add-error");
+        ui.wait_text("#store-add-error", "cannot be reached");
+        assert!(!ui.present("[data-test=store-name-lost]"));
+        assert_no_credential(ui, &password, "a refused add (the password resolved)");
         // The corrected form is added, and the refusal goes.
         ui.fill("#store-add-form input[name=name]", "beta");
         ui.fill("#store-add-form input[name=host]", &host);
@@ -185,6 +249,7 @@ async fn an_admin_adds_a_store_and_a_refused_check_echoes_nothing() {
         ui.wait_hidden("#store-add-error");
         ui.wait_text("#toasts", "Added store beta");
         ui.wait_text("[data-test=store-credential-beta]", STORE_PASSWORD_VAR);
+        assert_no_credential(ui, &password, "a successful add");
         assert_eq!(
             ui.input_state("#store-add-form input[name=name]").1,
             "",
@@ -213,10 +278,12 @@ async fn an_admin_sets_the_default_store() {
     let server = server().await;
     register(&server, "acme").await;
     let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let password = store_password();
     drive(server.base.clone(), move |ui| {
         ui.login(&admin);
         ui.open("/stores");
         ui.wait_visible("[data-test=store-flag-main]");
+        ui.watch_page_load(&[]);
         ui.wait_visible("[data-test=store-set-default-main][disabled]");
         // Held, clicked twice and redrawn: one request goes out.
         let button = "[data-test=store-set-default-acme]";
@@ -227,11 +294,15 @@ async fn an_admin_sets_the_default_store() {
         ui.wait_redrawn(button);
         assert!(ui.click_twice(button), "the redrawn button is enabled");
         assert_eq!(ui.held_matches(), 1, "a second write was sent");
+        // The held write's page (pending, controls disabled) is replaced
+        // when the answer redraws it, so it is scanned before the release.
+        assert_no_credential(ui, &password, "a Set default held in flight");
         ui.release_held();
         ui.wait_visible("[data-test=store-flag-acme]");
         ui.wait_hidden("[data-test=store-flag-main]");
         ui.wait_visible("[data-test=store-set-default-acme][disabled]");
         ui.wait_text("#toasts", "New catalogs now go on acme");
+        assert_no_credential(ui, &password, "after Set default");
     })
     .await;
     assert!(summary(&server, "acme").await.is_default);
@@ -243,10 +314,12 @@ async fn an_admin_pins_and_unpins_a_team() {
     let server = server().await;
     register(&server, "acme").await;
     let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let password = store_password();
     drive(server.base.clone(), move |ui| {
         ui.login(&admin);
         ui.open("/stores");
         ui.wait_text("[data-test=store-pinned-acme]", "No team pinned");
+        ui.watch_page_load(&[]);
         ui.wait_visible("[data-test=store-pin-acme][disabled]");
         ui.select("[data-test=store-pin-select-acme]", "family");
         ui.wait_visible("[data-test=store-pin-acme]:not([disabled])");
@@ -254,9 +327,13 @@ async fn an_admin_pins_and_unpins_a_team() {
         ui.wait_text("[data-test=store-teams-acme]", "1 team");
         ui.wait_visible("[data-test=store-unpin-acme-family]");
         ui.wait_text("#toasts", "to acme");
+        // The pinned row is replaced by the unpinned one, so it is scanned
+        // before Unpin: its text, attributes and fields, and the Pin toast.
+        assert_no_credential(ui, &password, "after Pin (the pinned row)");
         ui.click("[data-test=store-unpin-acme-family]");
         ui.wait_text("[data-test=store-pinned-acme]", "No team pinned");
         ui.wait_text("[data-test=store-teams-acme]", "0 teams");
+        assert_no_credential(ui, &password, "after Unpin (the unpinned row)");
     })
     .await;
     assert!(summary(&server, "acme").await.pinned_team_names.is_empty());
@@ -267,10 +344,12 @@ async fn a_pin_the_server_refuses_keeps_its_reason_beside_the_table() {
     let server = server().await;
     register(&server, "acme").await;
     let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let password = store_password();
     drive(server.base.clone(), move |ui| {
         ui.login(&admin);
         ui.open("/stores");
         ui.wait_visible("[data-test=store-name-acme]");
+        ui.watch_page_load(&[]);
         // The server refuses the pin (a team deleted elsewhere since the
         // page drew it): its reason stays beside the table, and the next
         // read still draws the controls.
@@ -279,6 +358,7 @@ async fn a_pin_the_server_refuses_keeps_its_reason_beside_the_table() {
         ui.click("[data-test=store-pin-acme]");
         ui.wait_text("#stores-error", "no such team");
         ui.wait_visible("[data-test=store-pin-acme]");
+        assert_no_credential(ui, &password, "a refused pin");
     })
     .await;
 }
@@ -287,12 +367,14 @@ async fn a_pin_the_server_refuses_keeps_its_reason_beside_the_table() {
 async fn an_admin_who_does_not_reach_every_catalog_sees_the_list_without_controls() {
     let server = server().await;
     register(&server, "acme").await;
+    let password = store_password();
     let scoped = server
         .key("console-scoped", Access::Admin, &["main"], Some("main"))
         .await;
     drive(server.base.clone(), move |ui| {
         ui.login(&scoped);
         ui.open("/stores");
+        ui.watch_page_load(&[]);
         ui.wait_text("#stores-readonly", "every catalog");
         ui.wait_visible("[data-test=store-name-acme]");
         ui.wait_text("[data-test=store-flag-main]", "default");
@@ -301,6 +383,7 @@ async fn an_admin_who_does_not_reach_every_catalog_sees_the_list_without_control
         ui.wait_visible("[data-test=store-pin-select-acme][disabled]");
         ui.wait_visible("#store-add-form button[type=submit][disabled]");
         ui.wait_visible("#store-add-form input[name=name][disabled]");
+        assert_no_credential(ui, &password, "a lesser admin's list");
     })
     .await;
 }
@@ -311,10 +394,12 @@ async fn the_add_form_cannot_change_while_its_request_is_held() {
     let database = server.db.extra_store_database("gamma").await;
     let (host, port) = server_address(&server);
     let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let password = store_password();
     drive(server.base.clone(), move |ui| {
         ui.login(&admin);
         ui.open("/stores");
         ui.wait_visible("[data-test=store-name-main]");
+        ui.watch_page_load(&[]);
         ui.fill("#store-add-form input[name=name]", "gamma");
         ui.fill("#store-add-form input[name=host]", &host);
         ui.fill("#store-add-form input[name=port]", &port.to_string());
@@ -329,6 +414,7 @@ async fn the_add_form_cannot_change_while_its_request_is_held() {
         // disabled (a disabled fieldset disables its controls), so nothing
         // can be typed for the reset on success to discard.
         ui.wait_visible("#store-add-fields[disabled]");
+        assert_no_credential(ui, &password, "an add held in flight");
         assert_eq!(
             ui.eval(
                 "() => [...document.querySelectorAll('#store-add-form input, \
@@ -344,6 +430,7 @@ async fn the_add_form_cannot_change_while_its_request_is_held() {
         ui.wait_visible("[data-test=store-name-gamma]");
         ui.wait_visible("#store-add-fields:not([disabled])");
         assert_eq!(ui.input_state("#store-add-form input[name=name]").1, "");
+        assert_no_credential(ui, &password, "after a held add completes");
     })
     .await;
     assert!(!summary(&server, "gamma").await.is_default);

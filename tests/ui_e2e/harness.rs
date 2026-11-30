@@ -154,6 +154,82 @@ pub const SIGN_IN_REPORT: &str = "async () => { \
     } finally { clearTimeout(timer); } \
     return report; }";
 
+/// Watches the page from now on for what a page load must not show (see
+/// [`Ui::watch_page_load`]). It records the text of every element added
+/// under `#toasts`, and each of `arg` (CSS selectors) that an added element
+/// is or contains. Toasts are short-lived and a notice can be drawn and then
+/// replaced, so a one-shot check after the load could miss either. The watch
+/// is kept on `window.__pageLoadWatch`; an earlier one is disconnected
+/// first, so watching twice on one page never records an entry twice. It
+/// lasts while the document does: a hash route change keeps it, a reload
+/// drops it.
+const WATCH_PAGE_LOAD: &str = "(selectors) => {
+    window.__pageLoadWatch?.observer.disconnect();
+    const watch = { toasts: [], inserted: [] };
+    watch.observer = new MutationObserver(records => {
+        for (const record of records) {
+            for (const node of record.addedNodes) {
+                if (node.nodeType !== Node.ELEMENT_NODE) continue;
+                if (node.closest('#toasts')) watch.toasts.push(node.textContent);
+                for (const selector of selectors) {
+                    if ((node.matches(selector) || node.querySelector(selector))
+                        && !watch.inserted.includes(selector)) watch.inserted.push(selector);
+                }
+            }
+        }
+    });
+    watch.observer.observe(document.body, { childList: true, subtree: true });
+    window.__pageLoadWatch = watch;
+    return true;
+}";
+
+/// What [`Ui::watch_page_load`] saw since it started.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct PageLoadRecord {
+    /// The text of every toast added, in order.
+    pub toasts: Vec<String>,
+    /// The watched selectors that an added element was or contained, each
+    /// once, in the order first seen.
+    pub inserted: Vec<String>,
+}
+
+impl PageLoadRecord {
+    /// Reads the record from the watch's JSON, `{toasts, inserted}`.
+    ///
+    /// # Arguments
+    /// * `value` - what the page answered for its watch.
+    ///
+    /// # Returns
+    /// The record; a missing or non-string entry reads as absent.
+    fn from_json(value: &serde_json::Value) -> Self {
+        // `as_array` answers `None` for a missing key or a non-array, and
+        // `filter_map` drops entries that are not strings.
+        let strings = |key: &str| -> Vec<String> {
+            value[key]
+                .as_array()
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|item| item.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        Self {
+            toasts: strings("toasts"),
+            inserted: strings("inserted"),
+        }
+    }
+
+    /// Whether any toast's text contains `needle`.
+    ///
+    /// # Arguments
+    /// * `needle` - the text to look for, such as "needs an unlock".
+    pub fn toasted(&self, needle: &str) -> bool {
+        self.toasts.iter().any(|toast| toast.contains(needle))
+    }
+}
+
 /// One browser page on the console.
 pub struct Ui {
     /// The server, `http://127.0.0.1:<port>`.
@@ -640,6 +716,40 @@ impl Ui {
         .as_str()
         .unwrap_or_default()
         .to_string()
+    }
+
+    /// Starts watching the page for what a load must not show: every toast,
+    /// and any element matching one of `selectors` (a lock notice), even one
+    /// drawn and removed again. Call it before the navigation it covers,
+    /// then read [`Ui::page_load_record`] once the page has settled.
+    /// Calling it again on the same page replaces the earlier watch.
+    ///
+    /// # Arguments
+    /// * `selectors` - CSS selectors of elements the load must never insert.
+    ///
+    /// # Panics
+    /// When the page refuses the script.
+    pub fn watch_page_load(&self, selectors: &[&str]) {
+        self.eval(WATCH_PAGE_LOAD, serde_json::json!(selectors));
+    }
+
+    /// What the watch [`Ui::watch_page_load`] started has seen so far.
+    ///
+    /// # Panics
+    /// When no watch is running on this document (none was started, or the
+    /// page has reloaded since).
+    pub fn page_load_record(&self) -> PageLoadRecord {
+        let value = self.eval(
+            "() => window.__pageLoadWatch \
+                ? { toasts: window.__pageLoadWatch.toasts, inserted: window.__pageLoadWatch.inserted } \
+                : null",
+            serde_json::Value::Null,
+        );
+        assert!(
+            !value.is_null(),
+            "no page-load watch on this document: call watch_page_load first, and don't reload"
+        );
+        PageLoadRecord::from_json(&value)
     }
 
     /// Whether an element matching `selector` is in the page now (no wait).
@@ -1562,6 +1672,33 @@ impl Drop for DevTools {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The page-load record reads both lists, in order, and treats a
+    /// missing list or a non-string entry as absent.
+    #[test]
+    fn a_page_load_record_reads_its_lists_and_skips_what_is_not_text() {
+        let value = serde_json::json!({
+            "toasts": ["Ended the unlock of main", 7, "catalog \"main\" needs an unlock"],
+            "inserted": ["#browse-locked"],
+        });
+
+        let record = PageLoadRecord::from_json(&value);
+
+        assert_eq!(
+            record.toasts,
+            [
+                "Ended the unlock of main",
+                "catalog \"main\" needs an unlock"
+            ]
+        );
+        assert_eq!(record.inserted, ["#browse-locked"]);
+        assert!(record.toasted("needs an unlock"));
+        assert!(!record.toasted("is suspended"));
+        assert_eq!(
+            PageLoadRecord::from_json(&serde_json::json!({})),
+            PageLoadRecord::default()
+        );
+    }
 
     /// Issue #1101: the harness asks Chromium for port 0 exactly once, so
     /// rustwright reads the endpoint from `DevToolsActivePort` instead of

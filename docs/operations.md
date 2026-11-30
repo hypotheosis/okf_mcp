@@ -63,7 +63,9 @@ changesets and the routes in detail.
   (`src/http/open_routes_tests.rs`) lists the open routes, checks that each
   still answers without a credential and that every `/api/v1` and keyed route
   refuses one, and fails when a route is registered in `src/http` or
-  `src/oauth` that the list does not name.
+  `src/oauth` by a literal or `const` path that the list does not name (a
+  route registered elsewhere, or in a test module, is not seen). The
+  separate metrics listener is not part of this router.
 - **The command line** (`okf-mcp catalog`, `key`, `import`, `export`,
   `migrate`) talks to the database directly, not to the server. Each write
   sends a change message (Postgres `NOTIFY`) from its own transaction, so

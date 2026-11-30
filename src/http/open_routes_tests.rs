@@ -24,8 +24,10 @@
 //!
 //! What this does not catch: a route registered outside `src/http` and
 //! `src/oauth`, a path built at run time rather than named by a literal or
-//! a `const`, and a route registered in a file's `#[cfg(test)]` module
-//! (those are skipped). A probe alone could not find a route nobody listed;
+//! a `const`, and a route registered in a file's `#[cfg(test)]` module,
+//! or in code placed after a file's first `#[cfg(test)] mod x {` block or in a
+//! file named `*_tests.rs` or `testing.rs` (those are skipped), and a
+//! wildcard route is not checked to be served. A probe alone could not find a route nobody listed;
 //! the scan is what does, and it is only as wide as those directories.
 
 use std::collections::BTreeSet;
@@ -257,8 +259,10 @@ fn path_consts() -> std::collections::BTreeMap<String, String> {
 /// `src/oauth`.
 fn scan_registered_routes() -> BTreeSet<Found> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // A literal path, a bare `const` name, a `.fallback*(` call, or anything
+    // else after the parenthesis (captured so it fails loudly below).
     let registration = Regex::new(
-        r#"\.(?:route|route_service|nest|nest_service)\(\s*(?:"([^"]*)"|([A-Za-z_][A-Za-z0-9_]*))"#,
+        r#"\.(route|route_service|nest|nest_service|fallback|fallback_service)\(\s*(?:"([^"]*)"|([A-Za-z_][A-Za-z0-9_]*)\s*[,)]|([^\s]))"#,
     )
     .expect("a valid pattern");
     let consts = path_consts();
@@ -274,16 +278,28 @@ fn scan_registered_routes() -> BTreeSet<Found> {
             .to_string_lossy()
             .into_owned();
         for capture in registration.captures_iter(non_test_text(&text)) {
-            let path = match (capture.get(1), capture.get(2)) {
-                (Some(literal), _) => literal.as_str().to_string(),
-                (None, Some(name)) => consts.get(name.as_str()).cloned().unwrap_or_else(|| {
-                    panic!(
-                        "{relative}: a route path named by `{}` is not a literal or a `const` \
-                         the open-route guard can read; give it a literal path",
-                        name.as_str()
-                    )
-                }),
-                (None, None) => unreachable!("one of the two groups matched"),
+            let method = &capture[1];
+            let path = if method.starts_with("fallback") {
+                // A catch-all has no path; any outside `src/http/api/` is
+                // reported by name, since an open one would answer every
+                // unknown URL.
+                FALLBACK.to_string()
+            } else {
+                match (capture.get(2), capture.get(3)) {
+                    (Some(literal), _) => literal.as_str().to_string(),
+                    (None, Some(name)) => consts.get(name.as_str()).cloned().unwrap_or_else(|| {
+                        panic!(
+                            "{relative}: `.{method}(` names its path with `{}`, which is not \
+                                 a `const` the open-route guard can read; give it a literal path",
+                            name.as_str()
+                        )
+                    }),
+                    (None, None) => panic!(
+                        "{relative}: `.{method}(` takes a path that is neither a literal nor a \
+                         `const` name (it starts with `{}`); the open-route guard cannot read it",
+                        &capture[4]
+                    ),
+                }
             };
             found.insert(Found {
                 path,
@@ -309,6 +325,9 @@ fn concrete(path: &str) -> String {
         })
         .into_owned()
 }
+
+/// The path recorded for a `.fallback(` registration.
+const FALLBACK: &str = "<fallback>";
 
 /// The methods tried on a route.
 const METHODS: [&str; 5] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -421,7 +440,10 @@ async fn check_router(setup: Setup, test: &TestApp, scanned: &BTreeSet<Found>) -
     }
 
     // Every `/api/v1` route the scan found.
-    for found in scanned.iter().filter(|found| found.in_api) {
+    for found in scanned
+        .iter()
+        .filter(|found| found.in_api && found.path != FALLBACK)
+    {
         let uri = format!("/api/v1{}", concrete(&found.path));
         let answers = probe_all(&router, &uri).await;
         expect_refused(&mut failures, &label, &uri, &answers);

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3581,
+  "next_claim_seq": 3604,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "86c898b12c754ee3e659a43dfc8679e57ed462f5e0b8d0254917f9b948472a8b"
+    "mac": "5447a38aa3be7e32542c838904ebf53e35f4ee491239421146ff59b389d5d0ca"
   },
-  "next_evidence_seq": 6014,
+  "next_evidence_seq": 6065,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "94dce1a66a51c5007debfba872d1d031f42764d6a6b5225da84952d6f4b1a679"
+    "mac": "80b88f51faecd5e198305939ef382910fc4d8db9d9197d7093779080bb1ef4b9"
   },
   "claims": [
     {
@@ -138001,6 +138001,18 @@
             "by": "server",
             "mac": "28fe2560345a007a8a60ab4bd94cdbae37ca707037d90d7be95292cff35e70e3"
           }
+        },
+        {
+          "id": "EVD-6039",
+          "kind": "test",
+          "locator": "git diff origin/main..HEAD -- migrations/catalog/0004_revisions_user_backfill.sql src/db.rs (empty); test.log db::tests::the_user_backfill_follows_revision_changeset_key_to_user_where_it_resolves PASS in both modes",
+          "summary": "The diff changes neither 0004 nor src/db.rs; the recorded test still passes at HEAD in both modes. The claim says what 0004 does, not that its credits are right; 0007 corrects them later and does not change 0004. The recheck item (evidence src/db.rs:2655-2770) is only 'moved'.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:21:11.738495537Z",
+          "seal": {
+            "by": "server",
+            "mac": "84303634d5bab1505d8f0cb63fe6c18ab9e75d06e02308dd75340334e19ba7c0"
+          }
         }
       ],
       "verdicts": [
@@ -138016,13 +138028,26 @@
             "by": "server",
             "mac": "236ae294693fad42cea07bb2e016bd178829451a013caeea78b1fcc577745fe9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: 0004, src/db.rs and the test are untouched and the test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6039"
+          ],
+          "recorded_at": "2026-11-30T10:21:29.237526558Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc945aa568dfbd2956c4cf1c1769c10556fe124882214e378ab8c2730aaeb046"
+          }
         }
       ],
       "created_at": "2026-11-25T12:52:23.376028669Z",
-      "updated_at": "2026-11-25T13:00:43.714240098Z",
+      "updated_at": "2026-11-30T10:21:29.237526558Z",
       "seal": {
         "by": "server",
-        "mac": "c75c18984c1c603e70d6329d704e9048adb2fbac2267455f8b26b10047f4571b"
+        "mac": "7d2af7757c8561bb9e67abdba3fa8420d4d5c5158f5cc3d2eee581a27cbef2b4"
       }
     },
     {
@@ -139120,6 +139145,28 @@
             "by": "server",
             "mac": "690877ee99d14692c13222c48a184dfb18c2835ef653561e92ffa68e255f13e4"
           }
+        },
+        {
+          "id": "EVD-6040",
+          "kind": "inspection",
+          "locator": "migrations/catalog/0004_revisions_user_backfill.sql:19-31 at HEAD (unchanged by origin/main..HEAD)",
+          "summary": "0004 is untouched by the diff: one DO block guarded by to_regclass('public.api_keys'), one UPDATE joining changesets.key_id to api_keys. The statement about 0004 holds as before. No recheck item for this claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0004_revisions_user_backfill.sql",
+              "lines": {
+                "start": 19,
+                "end": 31
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:21:11.998552975Z",
+          "seal": {
+            "by": "server",
+            "mac": "d66aaa68660ab12fa36944bce838a8d2c2aa01b97fa109063fe1a7b23f51cb57"
+          }
         }
       ],
       "verdicts": [
@@ -139135,13 +139182,26 @@
             "by": "server",
             "mac": "b252e3cee347f8fce37eb70f17aebff02140b48c91dffc6bd1da7e5068d6a53c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: 0004 is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6040"
+          ],
+          "recorded_at": "2026-11-30T10:21:29.440022687Z",
+          "seal": {
+            "by": "server",
+            "mac": "191eff03a616a2fbdb5a688712cc193df49931fe0f2d8d9e3c8780b5113a0e11"
+          }
         }
       ],
       "created_at": "2026-11-25T12:52:23.376028669Z",
-      "updated_at": "2026-11-25T13:00:44.463142212Z",
+      "updated_at": "2026-11-30T10:21:29.440022687Z",
       "seal": {
         "by": "server",
-        "mac": "0fc59da0d678151bad7998bbd8c9ecc88a33f3fee0663d007cdb2e90e0c1c82a"
+        "mac": "c8745865693424eac98178b19cfc83d3ed86ca5446f9d0e7af96101019ae4482"
       }
     },
     {
@@ -249956,6 +250016,28 @@
             "by": "server",
             "mac": "c61a487d2ebfda79980e5fd1573e06f8f6e9471198754877141f3c154783d605"
           }
+        },
+        {
+          "id": "EVD-6041",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2344-2406 at HEAD; git diff origin/main..HEAD -- docs/operations.md (hunks at 2404 and 2825)",
+          "summary": "The anchors on this paragraph read 'changed' because the new section was inserted directly before '### Store cleanup', the last line of the anchored range; the paragraph text itself is byte-identical to origin/main (verified by matching the old 16-line block at origin/main:2392). The text still lists the stay-null revisions, 200 ids per round, no write and no memory of unresolved ids; resolve() is unchanged. New text adds that a set-back revision stays null, consistent with the existing 'made before its key was given to its current user' item.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2392,
+                "end": 2406
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:21:12.207076142Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce85dece7c23c06b0d971824cfec79870148f72b11174431533d9af511b73da3"
+          }
         }
       ],
       "verdicts": [
@@ -249997,13 +250079,26 @@
             "by": "server",
             "mac": "b2d1c92a0ec3651f68aed536013093320732cd463796b62579a417c7f29d53c9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: the paragraph text is unchanged; only the anchored range's final heading line now follows the new section.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6041"
+          ],
+          "recorded_at": "2026-11-30T10:21:29.638627784Z",
+          "seal": {
+            "by": "server",
+            "mac": "897b7190df0b77814cf4890bdf1d57eb0cba5593728bad61cadeb214fc46a283"
+          }
         }
       ],
       "created_at": "2026-11-29T02:46:06.616983065Z",
-      "updated_at": "2026-11-29T03:24:32.829146148Z",
+      "updated_at": "2026-11-30T10:21:29.638627784Z",
       "seal": {
         "by": "server",
-        "mac": "43837b83991144a2953c0047962c48f252723a0ae32ec63198b95dba3636c410"
+        "mac": "c2732b2ff37c087f6d167d76a819e592498c6540ad47b54a61d6ab19b04ce00d"
       }
     },
     {
@@ -250080,6 +250175,28 @@
             "by": "server",
             "mac": "29097c79c8399c59ba4f470100ff149a0502423f26df1b4880c40364e1a5530a"
           }
+        },
+        {
+          "id": "EVD-6042",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2403-2406; src/store/cleanups.rs clear_key! (unchanged)",
+          "summary": "The deleted-key sentence is unchanged by this diff (only text inserted after it); cleanups.rs is not in the diff. The recheck 'changed' status comes from earlier commits, not this diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2403,
+                "end": 2406
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:21:12.550584019Z",
+          "seal": {
+            "by": "server",
+            "mac": "116040860495163b94f5755003bd423dacd19ee61fbd9914466d21f6a6a27bec"
+          }
         }
       ],
       "verdicts": [
@@ -250108,13 +250225,26 @@
             "by": "server",
             "mac": "7b6820b81e0c0b7d4d01b18bdf1223661c421439ad5bcb0bf0b798fd45895cb0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: the sentence and cleanups.rs are not changed by this diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6042"
+          ],
+          "recorded_at": "2026-11-30T10:21:29.837005970Z",
+          "seal": {
+            "by": "server",
+            "mac": "5aa06f419f1c775c536ef76156f93355188a810a48ef7434719e7a7c48f22887"
+          }
         }
       ],
       "created_at": "2026-11-29T02:46:06.616983065Z",
-      "updated_at": "2026-11-29T02:59:25.130491776Z",
+      "updated_at": "2026-11-30T10:21:29.837005970Z",
       "seal": {
         "by": "server",
-        "mac": "1a128f97bba953164f502faef5a14690f4480733ac7515692bbb3ff016220287"
+        "mac": "329268ee1e824a541b9bd66dd44f666cc5248473966ae20fdad3dfc83643d72f"
       }
     },
     {
@@ -250324,6 +250454,28 @@
             "by": "server",
             "mac": "a8aea757b9a11c39b9d8abea2ea4d2f9705b0921862cbd4a728c00cd07aeea81"
           }
+        },
+        {
+          "id": "EVD-6043",
+          "kind": "inspection",
+          "locator": "src/store/revision_users.rs:1-60 at HEAD; git diff origin/main..HEAD -- src/store/revision_users.rs (6 added //! lines at 28-33)",
+          "summary": "The added paragraph says the backfill touches only user_id IS NULL and that 0007 sets back persons 0004 wrote; it adds no claim about index entries. The paragraph on revisions that stay null for good (key no user owns, a name matching no user, pre-creation edit, pre-assignment and older-than-log revisions) is unchanged and still says an import has no changeset and stays null. Set-back revisions have a changeset and a null user, so they do keep entries, as the existing 'made before its key was given to its current user' wording covers.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/revision_users.rs",
+              "lines": {
+                "start": 22,
+                "end": 53
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:21:12.886422273Z",
+          "seal": {
+            "by": "server",
+            "mac": "84dab0473585dd87cd04feda96f4a8b7b2b15017d14ddc00750149632b6ad756"
+          }
         }
       ],
       "verdicts": [
@@ -250365,13 +250517,26 @@
             "by": "server",
             "mac": "20e0fc1e1568a6ae854263105e08a717ea25d8f586d46c2c703b00ae7814b9bd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: the module doc's stay-null and import statements are unchanged and the new paragraph is consistent with them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6043"
+          ],
+          "recorded_at": "2026-11-30T10:21:30.035898248Z",
+          "seal": {
+            "by": "server",
+            "mac": "d06da6bd435a456b7317f0c65cfd665f50ed10b67151c970ea54eb1b58bdddbe"
+          }
         }
       ],
       "created_at": "2026-11-29T02:46:06.616983065Z",
-      "updated_at": "2026-11-29T03:24:32.981405645Z",
+      "updated_at": "2026-11-30T10:21:30.035898248Z",
       "seal": {
         "by": "server",
-        "mac": "247ce1ec6ca65ffbb5080bddda02db7018b46f240d11afcce672849ef872ab24"
+        "mac": "c58f9715f737a1783c57efc5314c2859f936050814ba30c44f565a57107bdbd1"
       }
     },
     {
@@ -250981,6 +251146,28 @@
             "by": "server",
             "mac": "d617aca77bb190839c7d92891d06b90033a968733f64769f864e2a33613deaa0"
           }
+        },
+        {
+          "id": "EVD-6044",
+          "kind": "test",
+          "locator": "src/store/revision_users.rs:266 (assigned.get(&key).copied().or(oldest)); test.log housekeeping::revision_users_tests::a_key_with_no_assignment_entry_credits_from_the_oldest_audit_entry_on PASS (lines 537, 4635)",
+          "summary": "The diff changes only module-doc comment lines in revision_users.rs; resolve() and the test are unchanged apart from the test helpers becoming pub(super). The test passes at HEAD in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/revision_users.rs",
+              "lines": {
+                "start": 252,
+                "end": 270
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:21:13.082348432Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1776a54084fa20537dfb63ea9a02f3bd23f6f0ad5f4e88962d660b63cc03761"
+          }
         }
       ],
       "verdicts": [
@@ -250997,13 +251184,26 @@
             "by": "server",
             "mac": "a2ca7916c4ea6a0551f10bab00abf0d8b9b2cb65643768a7f6960e1a23465eac"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: code and test unchanged, test passes in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6044"
+          ],
+          "recorded_at": "2026-11-30T10:21:30.229718520Z",
+          "seal": {
+            "by": "server",
+            "mac": "84e79d4ac855d10e7c631a8038b1ab9160484d93fd40cee06df1da04b4d06823"
+          }
         }
       ],
       "created_at": "2026-11-29T03:21:37.054543961Z",
-      "updated_at": "2026-11-29T03:22:52.751552606Z",
+      "updated_at": "2026-11-30T10:21:30.229718520Z",
       "seal": {
         "by": "server",
-        "mac": "5f132504ceea9088e0c389921485f7189dd5c27678b106964fa9aafc301378cc"
+        "mac": "c69f2a668d3104a9c2fa6d967954c45329e5d74bb30911346eac2505bf74a22d"
       }
     },
     {
@@ -251306,6 +251506,28 @@
             "by": "server",
             "mac": "5fe27b97d963f36476ebb850d54e12ca16540a929c16be826be9f4ea1a105e73"
           }
+        },
+        {
+          "id": "EVD-6045",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2344-2406 at HEAD vs origin/main:2330-2392",
+          "summary": "The 'Backfilling revision users' section text is identical to origin/main (the only 'changed' status is the end of the anchored range, the heading '### Store cleanup', now preceded by the new section). The credit rule and per-round reads it describes still match resolve() and the (comment-only changed) module doc.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2344,
+                "end": 2406
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:21:13.281451330Z",
+          "seal": {
+            "by": "server",
+            "mac": "81e8ce96bd17a3f710c12eb44583e9725e2b30fb863137097ce2970e5e364d1a"
+          }
         }
       ],
       "verdicts": [
@@ -251321,13 +251543,26 @@
             "by": "server",
             "mac": "57bfc254ffa7df97abd1436c2f40891b56af8103a88dc59213b2981fafd2b88b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: the section's text is unchanged and still matches resolve().",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6045"
+          ],
+          "recorded_at": "2026-11-30T10:21:30.416684701Z",
+          "seal": {
+            "by": "server",
+            "mac": "40ee65936f7aa442ae7fc1fc020ca437ed20a7ff5c0474c6c41ad24f0254f6f8"
+          }
         }
       ],
       "created_at": "2026-11-29T03:21:37.054543961Z",
-      "updated_at": "2026-11-29T03:22:53.451011429Z",
+      "updated_at": "2026-11-30T10:21:30.416684701Z",
       "seal": {
         "by": "server",
-        "mac": "26775e4f9293cdb69771b338943697ee35cbb9cf34cf018581cf3b3ce4ac92df"
+        "mac": "9653c7e4ce932b61603dac62acba2526b3066fccb948ccdc9eb9c09b27f9f201"
       }
     },
     {
@@ -251416,6 +251651,18 @@
             "by": "server",
             "mac": "df192d81335c968445e35372407cf72e5de874ed91fefebbd14c32e82eacdcf8"
           }
+        },
+        {
+          "id": "EVD-6046",
+          "kind": "test",
+          "locator": "docs/operations.md (partial index audit_entries_key_assigned sentence, unchanged); test.log the_backfill_statements_read_the_partial_index_of_unset_revisions / EXPLAIN test for ASSIGNED_SQL PASS",
+          "summary": "Anchor only 'moved' (earlier lines shifted by the diff); sentence and ASSIGNED_SQL unchanged; the EXPLAIN tests still pass at HEAD in both modes.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:21:13.476620996Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5b1e2778ae8c5c0517e55da4f0ac1140dc514d98cbc07c48d4481c1a52be3ca"
+          }
         }
       ],
       "verdicts": [
@@ -251445,13 +251692,26 @@
             "by": "server",
             "mac": "a50bc14c3f02bbe86b68e7641046aec808d5289077c28a21cb627337eef130f8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: unchanged sentence, code and passing EXPLAIN test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6046"
+          ],
+          "recorded_at": "2026-11-30T10:21:30.616039510Z",
+          "seal": {
+            "by": "server",
+            "mac": "9780d2f28dc05896c97c15682ff9d299908abfa8877fa5b17d0038acdbd47609"
+          }
         }
       ],
       "created_at": "2026-11-29T03:21:37.054543961Z",
-      "updated_at": "2026-11-29T03:35:28.225183303Z",
+      "updated_at": "2026-11-30T10:21:30.616039510Z",
       "seal": {
         "by": "server",
-        "mac": "b4b41032940b3e66d9b2e6141d43d195a7018c7550cac090aebef0237adc320f"
+        "mac": "82ec3f598ce0ca5406b4260d1e2ae1ba510195a8a9793b12e30ad7f500451570"
       }
     },
     {
@@ -251527,6 +251787,28 @@
             "by": "server",
             "mac": "4138547d7c0c2aa55e77e1beb365fddbc59ac605c0d7233333150ac289587c94"
           }
+        },
+        {
+          "id": "EVD-6047",
+          "kind": "inspection",
+          "locator": "src/store/revision_users.rs:34-60 at HEAD",
+          "summary": "The per-round reads paragraph (api_keys, key assignments, oldest audit entry, users, no write) is unchanged; the new 0007 paragraph was inserted before it (lines 28-33) and says nothing about the daily lookup. Still matches resolve().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/revision_users.rs",
+              "lines": {
+                "start": 34,
+                "end": 60
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:21:13.712344719Z",
+          "seal": {
+            "by": "server",
+            "mac": "19c1077f5d672ce964cecc13b67b66da0e232a438a3eb5af8f59fbe3825b2467"
+          }
         }
       ],
       "verdicts": [
@@ -251555,13 +251837,26 @@
             "by": "server",
             "mac": "ae19b79ef99e3e75e8a3a33976cbb47f31cc7e411b445e3f8dfa5ba5863334b3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: the reads paragraph is unchanged and matches resolve().",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6047"
+          ],
+          "recorded_at": "2026-11-30T10:21:30.810558364Z",
+          "seal": {
+            "by": "server",
+            "mac": "e845b78195295f2d7e0abc889ae2cb765cd684d4fe132b56be2de60738450b1f"
+          }
         }
       ],
       "created_at": "2026-11-29T03:21:37.054543961Z",
-      "updated_at": "2026-11-29T03:35:28.378122821Z",
+      "updated_at": "2026-11-30T10:21:30.810558364Z",
       "seal": {
         "by": "server",
-        "mac": "0b9ad3a527f6b95c0d9b47418f3c277d11bd8ca7877919b9f67e507d8e9a8c62"
+        "mac": "2daff1025ef8a07afdc3ddec1dcd812b15f96497d37852f69a2448396880c307"
       }
     },
     {
@@ -251615,6 +251910,28 @@
             "by": "server",
             "mac": "ae0b1722d23740dd2d2b9e9e73118085c36d88c317d8bed4289d694bf39229da"
           }
+        },
+        {
+          "id": "EVD-6048",
+          "kind": "inspection",
+          "locator": "src/store/revision_users.rs:200-227 at HEAD",
+          "summary": "Owner.not_before doc comment is unchanged (anchor 'moved' by the six inserted lines); the key bound and session guard still match resolve().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/revision_users.rs",
+              "lines": {
+                "start": 200,
+                "end": 227
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:21:13.912362670Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bebb9aaad0abdd7774f675e3fdb54f36a2adfe34dcbcdc2d4abcff1203c109c"
+          }
         }
       ],
       "verdicts": [
@@ -251630,13 +251947,26 @@
             "by": "server",
             "mac": "6dce790fdd3a486677621752689fc5be8cb036598d92c83c8f019fe5f01603d6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at head: the comment is unchanged and only moved.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6048"
+          ],
+          "recorded_at": "2026-11-30T10:21:30.996365042Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d7224a7c01fb85ff8a1855c93b19a1877267b545afa9b31a5473c40decc9ae6"
+          }
         }
       ],
       "created_at": "2026-11-29T03:21:37.054543961Z",
-      "updated_at": "2026-11-29T03:22:53.994117909Z",
+      "updated_at": "2026-11-30T10:21:30.996365042Z",
       "seal": {
         "by": "server",
-        "mac": "2768ef628509d4d8c146a8b8a0d9e7b5c543fd8b01311fadf7b23e3b82839d4d"
+        "mac": "79c9767714ce4966ea12a708089e59ed3ab5deaab9edfbb0b336a03bf4dcfe9a"
       }
     },
     {
@@ -305782,6 +306112,2031 @@
       "seal": {
         "by": "server",
         "mac": "60f5a57002161f3b9b835064575639a032596ddb534944f1a06768c83b6ad56b"
+      }
+    },
+    {
+      "id": "CLM-3581",
+      "statement": "Issue #1242 is delivered: wrong revisions.user_id credits written by migration 0004 (key had no user at publish, or moved between users) are corrected once, safely, without touching publish-time credits, with a count-only log, an operator query and release note, tests, and a changelog entry that claims no CI.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1242 and its brief",
+      "derived_from": [],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6038",
+          "kind": "analysis",
+          "locator": "children of CLM-3581",
+          "summary": "Behavior children (credits corrected, untouched cases, separate store, idempotence, replica safety, #1054 afterwards, count-only notice, operator query, release note, changelog without CI) are supported. Three documentation children are refuted: CLM-3595 (the notice is not visible in the default stderr log, yet the doc tells operators to compare with it), CLM-3598 (author 'not recoverable from the audit log' is false for a moved key) and CLM-3599 (the time-only predicate also nulls a correct credit for a key that returns to an earlier owner). None blocks the migration's behavior; each is a statement in docs/operations.md or the changelog.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T10:20:39.756687547Z",
+          "seal": {
+            "by": "server",
+            "mac": "b91812682c74446dffa0fbdce34843cdc4bd784a3eaf8b6cb4e27e91ba7a960c"
+          }
+        },
+        {
+          "id": "EVD-6064",
+          "kind": "analysis",
+          "locator": "children of CLM-3581",
+          "summary": "At 1d39f1a7 every child is supported: the behavior children (credits corrected, untouched cases, separate store, idempotence, replica safety, #1054 afterwards), the count-only log now emitted as a warning that sqlx logs at WARN and the default stderr filter shows (CLM-3593, 3594, 3595), the operator query, the release note, the changelog without CI, the corrected wording on authorship and the time-only rule (CLM-3598, 3599), and the gate, test, mutation and inventory claims. The three documentation refutations from 808eb03f were each fixed by this commit. Caveats that do not decide it: no test asserts the warning appears, the A to B to A case is documented but untested, and the mutation log is the implementer's.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:35:38.704654928Z",
+          "seal": {
+            "by": "server",
+            "mac": "239d1f0640a534a70efaaff7f96756b4f45fea65f0891d836539fe129be91197"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Three children are refuted (CLM-3595, CLM-3598, CLM-3599); the migration's behavior is otherwise delivered. Fix: correct the three statements in docs/operations.md (and the changelog where they repeat): say how to see the notice (or log the count another way), qualify the 'not recoverable' sentence, and qualify 'who had not held it' for a key that returns to an earlier owner.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6038"
+          ],
+          "recorded_at": "2026-11-30T10:20:43.014393403Z",
+          "seal": {
+            "by": "server",
+            "mac": "e04ff68f4a1f27627f93d54be3844ddc3f6701c0057f3d4d59ec7d6ec9804133"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children are supported at 1d39f1a7; the three documentation refutations were fixed by the commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6064"
+          ],
+          "recorded_at": "2026-11-30T10:36:05.731915433Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1859aa870f49ec73119f5a2e5b01a9339c4d19ca7587e87da173a1b0feb4426"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:05.731915433Z",
+      "seal": {
+        "by": "server",
+        "mac": "938d789c0f60e5ec2414c7e1fc309027e195ac4d08be9db55201b47b628ab926"
+      }
+    },
+    {
+      "id": "CLM-3582",
+      "statement": "Running the migration file sets revisions.user_id to null for a revision whose key had no user when the revision was made and was given one later (before 0004 ran), and a test asserts it.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1242 brief requirement (1) and (6): 'a key with no user at publish time later assigned'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "src/housekeeping/revision_users_recredit_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6014",
+          "kind": "test",
+          "locator": "src/housekeeping/revision_users_recredit_tests.rs:115-117,160-170 (only_what_0004_credited_before_the_keys_assignment_is_set_back); target/i1242-logs/test.log:562,4650 PASS both modes",
+          "summary": "k-late is assigned alice at before(5); rev-late made at before(10) is credited alice; after the migration file runs, the assertion expects (rev-late, None). The test PASSes in both OKF_TEST_STORE modes in test.log (Summary 4053 passed at lines 4212 and 8310).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_recredit_tests.rs",
+              "lines": {
+                "start": 112,
+                "end": 170
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:18:41.268256874Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5c1a78f9c95aa574f6890648a3b07a6ca5a5e848840660fd47feeeb74383b04"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test asserts rev-late (key assigned later) is None after the migration; passes in both modes; the SQL's a.at > r.created_at term matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6014"
+          ],
+          "recorded_at": "2026-11-30T10:20:30.982675077Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca2daf52a37752fe6d75065af2426949b63e157b6dd7ea393ecba2e370e22f30"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:20:30.982675077Z",
+      "seal": {
+        "by": "server",
+        "mac": "9a3a54d26b0f6ba13cc97a7ca169acd97cd1f596035c1b8dad5157177c464981"
+      }
+    },
+    {
+      "id": "CLM-3583",
+      "statement": "Running the migration file sets revisions.user_id to null for a revision made in user A's era of a key that was later moved to user B (credited to B by 0004), and a test asserts it.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1242 brief requirement (1) and (6): 'a key moved A to B'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "src/housekeeping/revision_users_recredit_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6015",
+          "kind": "test",
+          "locator": "src/housekeeping/revision_users_recredit_tests.rs:118-121,160-170; test.log:562,4650",
+          "summary": "k-moved is assigned alice at before(20) then bob at before(5); rev-moved (before(10), alice's era) is credited bob by 0004; the test expects (rev-moved, None) after the migration. PASS in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_recredit_tests.rs",
+              "lines": {
+                "start": 118,
+                "end": 121
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:18:41.462570767Z",
+          "seal": {
+            "by": "server",
+            "mac": "89edbf5b2841745fdc2a786423dc772d64f9d766a26866da47b824958febf136"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "rev-moved (alice's era, credited bob) is asserted None after the migration; passes in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6015"
+          ],
+          "recorded_at": "2026-11-30T10:20:31.189570488Z",
+          "seal": {
+            "by": "server",
+            "mac": "2952a8cf8c43bcd33e5dcc4ab480fb63d4826fb7c646a02819a19ee925f8f81c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:20:31.189570488Z",
+      "seal": {
+        "by": "server",
+        "mac": "cc105a9e6c4018acf3ce3be3968dc9307845bf250606695162592bc86ef47701"
+      }
+    },
+    {
+      "id": "CLM-3584",
+      "statement": "The migration leaves untouched a revision whose key has no key.user_assigned entry, and one whose key was assigned its user before the revision, and a test asserts both.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1242 brief requirement (6): 'a key never reassigned (untouched)'; PR body: 'A key with no assignment entry is left alone'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "src/housekeeping/revision_users_recredit_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6016",
+          "kind": "test",
+          "locator": "src/housekeeping/revision_users_recredit_tests.rs:122-127,160-170; test.log:562,4650",
+          "summary": "k-stable assigned alice before the revision (rev-stable keeps alice) and k-never has no key.user_assigned entry (key_of sets api_keys.user_id directly; rev-never keeps alice); both asserted unchanged after the migration. Mutation 1 (dropping r.created_at < a.at) nulls rev-stable and rev-after per mutations.log, so the assertion is discriminating. PASS in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_recredit_tests.rs",
+              "lines": {
+                "start": 122,
+                "end": 127
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:18:41.658784077Z",
+          "seal": {
+            "by": "server",
+            "mac": "f81a40aba7817d75df4a7103153809c0fcdd97ec9940683b972170b9b6c2cc0a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "rev-stable and rev-never are asserted unchanged; the mutation log shows the stable case is guarded by a.at; passes in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6016"
+          ],
+          "recorded_at": "2026-11-30T10:20:31.391041122Z",
+          "seal": {
+            "by": "server",
+            "mac": "84ad09de17b29cf6eed331d2ffe12211e443bddd44d5509b55ae3a541bc7cbe7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:20:31.391041122Z",
+      "seal": {
+        "by": "server",
+        "mac": "0d34f3e3ef3900394a88f8a3a5552fa25a46242e0bc58b5722b4bddfc7db0622"
+      }
+    },
+    {
+      "id": "CLM-3585",
+      "statement": "The migration never touches a revision made at or after 0003's installed_on (a publish-time credit), nor one whose key was reassigned only after 0004's installed_on, and a test asserts both.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1242 brief requirements (2) and (6); PR body: 'A revision made from 0003 on (a publish-time credit), and one whose key was reassigned only after 0004 ran, are never touched.'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "src/housekeeping/revision_users_recredit_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6017",
+          "kind": "test",
+          "locator": "src/housekeeping/revision_users_recredit_tests.rs:128-150,160-170; test.log:562,4650",
+          "summary": "rev-pub is made at column_added+10s, credited bob, and its key is assigned alice at column_added+30s (a.at > revision, a.at <= 0004 time), so only the column_added predicate protects it; rev-after has its key moved to bob at backfilled+1h, so only the e.at <= backfilled bound protects it. Both are asserted unchanged. Mutation 2 (dropping created_at < column_added) fails the test; by reading, dropping e.at <= backfilled would null rev-after (a.at = backfilled+1h > revision) and also flip the assertion. PASS in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_recredit_tests.rs",
+              "lines": {
+                "start": 128,
+                "end": 150
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:18:41.849816858Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b31490d3eb15b0213eaab40e4c1d65ebfbd6c43be4e78098fdcbf9eb7c918f3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "rev-pub and rev-after are each guarded by exactly one predicate (column_added; e.at <= 0004) and both assertions are discriminating; passes in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6017"
+          ],
+          "recorded_at": "2026-11-30T10:20:31.577316994Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f82deb21f2b62193671dc53b6fa7e14f26e93a91bf367fdde0a1346eb0651f6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:20:31.577316994Z",
+      "seal": {
+        "by": "server",
+        "mac": "9550fd401d607f87bd7ac5e89a190d407b65ca702b0b57721e5fd163da833058"
+      }
+    },
+    {
+      "id": "CLM-3586",
+      "statement": "Where public.api_keys or the audit tables are absent (a separate store's database) or 0003/0004 history rows are missing, the migration changes nothing, and a test asserts it for a store with no account tables.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1242 brief requirement (6): 'a separate store (untouched)'; PR body: 'It runs only where public.api_keys and the audit tables exist (the main store).'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "src/housekeeping/revision_users_recredit_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6018",
+          "kind": "test",
+          "locator": "src/housekeeping/revision_users_recredit_tests.rs:196-229 (a_store_with_no_account_tables_is_not_touched); migrations/catalog/0007_revisions_user_recredit.sql:57-68; test.log:533,4634",
+          "summary": "The test runs the migration file against a separate store's database (test_db, second_store) whose history is dated so the rows would qualify, with a person on a pre-column revision; it asserts the person is unchanged. The migration returns early when to_regclass of api_keys/audit_entries/audit_credentials is null (lines 57-61) or the 0003/0004 history rows are missing (66-68); without the guard the UPDATE would fail on the missing relation and the test's unwrap would panic. PASS in both modes. The missing-history-row branch has no test of its own.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_recredit_tests.rs",
+              "lines": {
+                "start": 196,
+                "end": 229
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:18:42.041167560Z",
+          "seal": {
+            "by": "server",
+            "mac": "17ac0c6cc0d93c8737df4fb31c40d17fb06dee9135359d6672368c7fec9f05a7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test runs the file against a database with no account tables and asserts the qualifying-looking row is unchanged; the guard at lines 57-61 is what lets it succeed. The missing-history branch is not separately tested, which the claim's wording does not rest on beyond reading the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6018"
+          ],
+          "recorded_at": "2026-11-30T10:20:31.779473609Z",
+          "seal": {
+            "by": "server",
+            "mac": "285280c78c4456e1ede1fb072b685b8d698573f1f08cc2fedb1ce0e33755f93a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:20:31.779473609Z",
+      "seal": {
+        "by": "server",
+        "mac": "fea21f4c7b5c38733450275089e737b67fddac404c9a490a78b515d13661f446"
+      }
+    },
+    {
+      "id": "CLM-3587",
+      "statement": "A second run of the migration file changes nothing (the documented query then counts 0), and a test asserts it.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1242 brief requirements (3) and (6): idempotent; 'a second run'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "src/housekeeping/revision_users_recredit_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6019",
+          "kind": "test",
+          "locator": "src/housekeeping/revision_users_recredit_tests.rs:153-173; migrations/catalog/0007_revisions_user_recredit.sql:82-84; test.log:562,4650",
+          "summary": "The test runs the migration, records people(), runs it again, and asserts people() is equal and that the documented query now counts 0. The UPDATE matches only user_id IS NOT NULL rows and sets NULL, so a second run matches none by construction.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_recredit_tests.rs",
+              "lines": {
+                "start": 152,
+                "end": 173
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:18:42.234942932Z",
+          "seal": {
+            "by": "server",
+            "mac": "a663177c7c683152abe049e45371751d0452d142916c7d0d10b61919bd22331a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test reruns the file, asserts equal people and a documented-query count of 0; the UPDATE only matches non-null rows and sets null.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6019"
+          ],
+          "recorded_at": "2026-11-30T10:20:31.966723715Z",
+          "seal": {
+            "by": "server",
+            "mac": "a50af9a6d047206e0733579375102d072d342833e34451ea2248f125804a17c6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:20:31.966723715Z",
+      "seal": {
+        "by": "server",
+        "mac": "789cadeb02d8dba3dd8ecb8987dd7379c246c5921ce0b70ca0f01831b24bf5b9"
+      }
+    },
+    {
+      "id": "CLM-3588",
+      "statement": "Migration 0007 runs once per database and is safe with several replicas starting together: it is recorded in catalog._sqlx_migrations and applied under migrate_store_locked, which runs under the advisory lock taken by migrate_store (or by migrate for main), and a store whose history already matches is found current by reads alone.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1242 brief requirement (3): 'run once, idempotent, safe on every replica'; docs/operations.md: 'replicas starting together run it once under the migrator's advisory lock, so it is safe in a rolling upgrade'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "src/db.rs",
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6021",
+          "kind": "analysis",
+          "locator": "src/db.rs:116-127,281-345,402-427,436-470,488-540; sqlx migrator run_direct",
+          "summary": "migrate_store (402) returns early when store_is_current (reads only: every embedded version recorded successful with equal checksum, 436-470); otherwise it takes the session advisory lock via pg_try_advisory_lock loop (116-127), then migrate_store_locked runs CATALOG_MIGRATOR.run_direct(None,..) (521), which applies only versions absent from catalog._sqlx_migrations, each in its own transaction with its history row; main goes through migrate_account_locked under the same lock (333-345). A replica that waits then finds the history row and runs nothing. Caveat not in the claim: an older binary that restarts after 0007 is recorded sees a history it does not know and fails with a Migrate error (no ignore_missing in CATALOG_MIGRATOR, db.rs:40-43); replicas that are already running are unaffected. Same for every earlier migration.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 402,
+                "end": 427
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:13.015285165Z",
+          "seal": {
+            "by": "server",
+            "mac": "c97e7363e2adb9eebaecabac3604b29469ba9a2dc270135721198df3e2cc7958"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code path read: advisory lock plus history rows make the migration apply once; an up-to-date replica takes the read-only fast path. No test runs two replicas concurrently, so this rests on reading. Caveat recorded: an older binary restarting after 0007 is recorded fails on the unknown version, as for any migration.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6021"
+          ],
+          "recorded_at": "2026-11-30T10:20:32.162819190Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e779cc9c555dc2b56f789b19834f27095399839c57a796d7b3f1a8d6b37b11f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:20:32.162819190Z",
+      "seal": {
+        "by": "server",
+        "mac": "51d1566c412a09e58d7117928f09d185f6849ba89125197055fd0a2f7d60cefd"
+      }
+    },
+    {
+      "id": "CLM-3589",
+      "statement": "After 0007, the #1054 backfill (src/store/revision_users.rs) leaves the set-back revisions null while still crediting a null revision it may credit, and a test runs the backfill after the migration and asserts both.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1242 brief requirement (6): 'the #1054 backfill behaves correctly afterwards'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "src/store/revision_users.rs",
+        "src/housekeeping/revision_users_recredit_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6020",
+          "kind": "test",
+          "locator": "src/housekeeping/revision_users_recredit_tests.rs:175-193; test.log:562,4650",
+          "summary": "After the migration the test adds rev-fill (key k-stable, made before(9), after its assignment), runs revision_users::backfill with BATCH, and asserts rev-late and rev-moved are still None, rev-fill is alice, and rev-pub is still bob. The backfill code credits only at or after the key's last assignment (ASSIGNED_SQL, resolve), so the two set-back revisions (older than k-late's and k-moved's last assignment) stay null. PASS in both modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_recredit_tests.rs",
+              "lines": {
+                "start": 175,
+                "end": 193
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:18:42.435055827Z",
+          "seal": {
+            "by": "server",
+            "mac": "459c5b00632f011c5a32caf3aa0141720f8dd8d001b8c8cf8043467e5440ae2f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test runs the real backfill after the migration and asserts the set-back revisions stay None while an eligible null one is credited.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6020"
+          ],
+          "recorded_at": "2026-11-30T10:20:32.357190640Z",
+          "seal": {
+            "by": "server",
+            "mac": "24385df4ef967031ccaa0e5e807e5bee27eea38a452845e321d08c4ef69c5376"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:20:32.357190640Z",
+      "seal": {
+        "by": "server",
+        "mac": "27ffeea3414e25a9e29869c72aae9e2da29ac2c0df899001de0518576704063d"
+      }
+    },
+    {
+      "id": "CLM-3590",
+      "statement": "docs/operations.md states that the backfill job never credits a revision 0007 sets back because it is older than its key's last assignment, and this holds under the code of src/store/revision_users.rs (credit only at or after the key's last key.user_assigned entry or, with none, the oldest audit entry).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "docs/operations.md: 'The job does not credit such a revision again: the revision is older than its key's last assignment, which the job's rule never credits.'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/store/revision_users.rs"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6022",
+          "kind": "analysis",
+          "locator": "src/store/revision_users.rs:128-131,186-193,226,247-277; migrations/catalog/0007_revisions_user_recredit.sql:69-84",
+          "summary": "The job's SET_BATCH_SQL credits only revisions with created_at >= owner.not_before (line 190 binds it); not_before is the key's last key.user_assigned time (ASSIGNED_SQL, max(e.at), over all time) or, with no entry, min(at) of the audit log (266). A set-back revision r has a key entry a.at > r.created_at, so the last assignment L >= a.at > r and r < not_before: never credited. If the entry is later pruned, retention removes oldest first, so the key's bound becomes the oldest remaining entry, which is newer than the pruned a.at > r: still not credited. Also a revision the job itself filled earlier (r >= L >= a.at) fails r < a.at so 0007 never undoes it. The test asserts rev-late and rev-moved stay None after the job.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/revision_users.rs",
+              "lines": {
+                "start": 247,
+                "end": 277
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:13.207757035Z",
+          "seal": {
+            "by": "server",
+            "mac": "c98cb15c39d285a4e325d8ff3ea34a0bfbf81a4a549169e17a37d967daf411c2"
+          }
+        },
+        {
+          "id": "EVD-6063",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2419-2422 at 1d39f1a7; src/store/revision_users.rs (not_before = last assignment) unchanged",
+          "summary": "The sentence 'The job does not credit such a revision again: the revision is older than its key's last assignment ... so it stays without a user for good' is unchanged; only the sentence after it was reworded. The job's code is not in the commit. The A to B to A case is consistent with it (last assignment is after the nulled revision).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2414,
+                "end": 2422
+              },
+              "commit": "1d39f1a763b11f55ef22bbb627cb76ef0af51e5d"
+            }
+          },
+          "recorded_at": "2026-11-30T10:35:34.176925611Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ec05e993acd95f360bbe2ded2c8f64dcd557358f1067056c62a296a9dae00d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By the job's bound (last assignment overall or oldest entry) no set-back revision is credited, including after pruning; and a job-filled pre-0003 revision is never matched by 0007. Test confirms for two cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6022"
+          ],
+          "recorded_at": "2026-11-30T10:20:32.556908767Z",
+          "seal": {
+            "by": "server",
+            "mac": "a546d04819177536612e39e690de06518b1a47b67e0d60c65c039b73f7dee5a8"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1d39f1a7: the sentence about the job is unchanged and the job's code is not in the commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6063"
+          ],
+          "recorded_at": "2026-11-30T10:36:05.518167115Z",
+          "seal": {
+            "by": "server",
+            "mac": "71341b00766d15795095c0f4cf8610d8667d5cfa8968ed5d77960693c0ebcbc8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:05.518167115Z",
+      "seal": {
+        "by": "server",
+        "mac": "63317bc0488df28b841ea89f5b666865f642e5db064a034e56d40e4e5e86f272"
+      }
+    },
+    {
+      "id": "CLM-3591",
+      "statement": "The SQL of 0007 scopes rows exactly as docs/operations.md and the changelog say: person set, changeset present, created_at before 0003's installed_on, and created_at before the last key.user_assigned entry of the changeset's key made at or before 0004's installed_on.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "docs/operations.md 'A revision is set back only if all of these hold'; changelog 'Added' list",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "docs/operations.md",
+        "changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6023",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0007_revisions_user_recredit.sql:62-84 vs docs/operations.md:2425-2442 and changelog lines 14-24",
+          "summary": "SQL: assigned CTE = max(e.at) per credential_id over key.user_assigned entries with e.at <= 0004.installed_on (version 4); UPDATE sets user_id NULL where r.user_id IS NOT NULL, changeset joined by key_id (so a changeset is present, key known), r.created_at < 0003.installed_on (version 3), r.created_at < a.at. This is exactly the doc's three bullets (person+changeset with known key; before 0003; a key entry after the revision and at or before 0004) and the changelog's list. Checked against 0003 and 0004 files: 0003 adds the column, 0004 fills it, both introduced in commit 5c08f34a (v0.30.0), so the bound by 0003's installed_on is the column-added time.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0007_revisions_user_recredit.sql",
+              "lines": {
+                "start": 62,
+                "end": 84
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:13.400360245Z",
+          "seal": {
+            "by": "server",
+            "mac": "10bbbef7b4728dc1d9c38d05054a012176b8b69f40a06ac382c1efc3bb14ad55"
+          }
+        },
+        {
+          "id": "EVD-6049",
+          "kind": "inspection",
+          "locator": "migrations/catalog/0007_revisions_user_recredit.sql:62-88 at 1d39f1a7; git diff 808eb03f..HEAD -- migrations (header and RAISE only)",
+          "summary": "The commit changes only header comments and the RAISE (lines 14-17, 41-44, 90-92); the CTE, guards and UPDATE predicate (user_id IS NOT NULL, created_at < column_added, created_at < a.at, assigned = max(at) with at <= 0004's installed_on, joined through changesets.key_id) are byte-identical. The doc bullets (operations.md 2426-2445) and changelog still state the same four conditions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0007_revisions_user_recredit.sql",
+              "lines": {
+                "start": 66,
+                "end": 88
+              },
+              "commit": "1d39f1a763b11f55ef22bbb627cb76ef0af51e5d"
+            }
+          },
+          "recorded_at": "2026-11-30T10:35:02.899369598Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1207f0a6ff5f907de7669e5ef954b11a8d9fd2e5ecfaa2c8cf7f9ae8ffbf42e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line-by-line the SQL equals the doc bullets and the changelog list, including both installed_on bounds and the max(at) at or before 0004.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6023"
+          ],
+          "recorded_at": "2026-11-30T10:20:32.753961446Z",
+          "seal": {
+            "by": "server",
+            "mac": "f660b2724793629426bebe7d4c88fceb5b05598fbd06ca9e6baafc6508e6661f"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1d39f1a7: the SQL predicate is unchanged and still equals the doc bullets and changelog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6049"
+          ],
+          "recorded_at": "2026-11-30T10:36:02.631867562Z",
+          "seal": {
+            "by": "server",
+            "mac": "32a1f08e1114f76d870966b27d3539216bcdd4268f59ba6f09ebf5caa6a1de29"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:02.631867562Z",
+      "seal": {
+        "by": "server",
+        "mac": "e84a8e7c8a5e08deab7034f1917dc9b255d4f410a4e7a5edbb59b1e6570afd42"
+      }
+    },
+    {
+      "id": "CLM-3592",
+      "statement": "The measuring query in docs/operations.md is the same predicate as the migration's UPDATE (same joins, same two installed_on bounds, same max(at) assignment) and read-only, and a test runs the query text extracted from the doc.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1242 brief requirement (4): 'give operators a read-only SQL query in docs/operations.md to measure beforehand'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "src/housekeeping/revision_users_recredit_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6024",
+          "kind": "analysis",
+          "locator": "docs/operations.md:2457-2474 vs migrations/catalog/0007_revisions_user_recredit.sql:69-84; revision_users_recredit_tests.rs:61-79,153,172-173",
+          "summary": "The doc query is one SELECT count(*): changesets inner-joined to revisions, a subselect with max(e.at) per credential_id, e.action='key.user_assigned', e.at <= (version 4 installed_on), r.user_id IS NOT NULL, r.created_at < (version 3 installed_on), r.created_at < a.assigned_at. Same predicate as the UPDATE; the a-side is one row per key, so the count equals the rows UPDATE would change. It is read-only. A missing history row yields a NULL bound and count 0, as the migration's early return does. The test extracts the query text from docs/operations.md (documented_query) and runs it: it counted 2 before and 0 after the migration.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2454,
+                "end": 2475
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:13.593207046Z",
+          "seal": {
+            "by": "server",
+            "mac": "99782d354e24d04840cf7f00adf6b9bd01bbf563ced31e5b6550b08858ba6bec"
+          }
+        },
+        {
+          "id": "EVD-6050",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2459-2482 at 1d39f1a7 (query text identical to 808eb03f); test.2.log recredit test PASS (lines 559, 4651)",
+          "summary": "The commit shifts the query down by three lines but does not edit it; the migration predicate is unchanged, so the equivalence read earlier holds. The test that runs the doc text passes at this head in both modes.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:35:03.098057815Z",
+          "seal": {
+            "by": "server",
+            "mac": "5eff49db6628e186948c23b9f5376ed986faef9dd8ad8033fa1f50bdafdd224b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The doc query is the migration's predicate as a count, read-only, and a test runs the doc's own text (2 before, 0 after).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6024"
+          ],
+          "recorded_at": "2026-11-30T10:20:32.948028064Z",
+          "seal": {
+            "by": "server",
+            "mac": "4873db872c00082c63c5917fcc0bed90d84971cde5319c7f8ccc0e4fe8ebe5b7"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1d39f1a7: query and predicate unchanged (the query only moved down), and the test that runs the doc text passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6050"
+          ],
+          "recorded_at": "2026-11-30T10:36:02.835536590Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbf162ada621b563c221e5517c313131ba1176c95110c9ed9393c3ccf65176fa"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:02.835536590Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa8addfdfdfa52744469e16d6fff8ba1c8030a2f250f01474a83c4cdc99941f4"
+      }
+    },
+    {
+      "id": "CLM-3593",
+      "statement": "The migration reports only a count of rows changed (RAISE WARNING with the ROW_COUNT, only when it is above zero), never a user id or email.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1242 brief requirement (4): 'log a count of rows changed, never user ids or emails'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6025",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0007_revisions_user_recredit.sql:85-86",
+          "summary": "GET DIAGNOSTICS reset = ROW_COUNT, then RAISE NOTICE 'migration 0007 set back the person of % revisions credited by 0004 before their key was assigned', reset: the only parameter is the bigint count; no user id, key id or email is selected into a variable or printed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0007_revisions_user_recredit.sql",
+              "lines": {
+                "start": 85,
+                "end": 87
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:13.784094482Z",
+          "seal": {
+            "by": "server",
+            "mac": "164898a3c27660ca9109aeacfe2ee004606bb800cc1bf17f2d3fb6feb41fdeb8"
+          }
+        },
+        {
+          "id": "EVD-6051",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0007_revisions_user_recredit.sql:89-92",
+          "summary": "GET DIAGNOSTICS reset = ROW_COUNT; IF reset > 0 THEN RAISE WARNING '... %', reset. The only argument is the bigint count; no user id, key id or email is read into a variable or printed. The IF also means a zero count emits nothing. The migration still runs in the passing tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0007_revisions_user_recredit.sql",
+              "lines": {
+                "start": 89,
+                "end": 93
+              },
+              "commit": "1d39f1a763b11f55ef22bbb627cb76ef0af51e5d"
+            }
+          },
+          "recorded_at": "2026-11-30T10:35:03.301718545Z",
+          "seal": {
+            "by": "server",
+            "mac": "81df9870e294883cb3edf0dc5a6762f9f6d99b51439301fdc2a6dac5831256e5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The notice's only argument is the row count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6025"
+          ],
+          "recorded_at": "2026-11-30T10:20:33.144430741Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f9156ca826bf79d91f5863abfaa3997e00ac6ed2fbf02b7d56c0b45a0c29982"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Statement restated for the changed RAISE (WARNING, only when above zero). The only argument is the row count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6051"
+          ],
+          "recorded_at": "2026-11-30T10:36:03.043259268Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb0fd8eb7c181ee2aa7f48d530b1400b83220b9c485ebff52de75d2b3f286dda"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:03.043259268Z",
+      "seal": {
+        "by": "server",
+        "mac": "9e770c8141dc227bdc88d3df2182b19b996dd7ef3bf7fc29060dfd7116b836bb"
+      }
+    },
+    {
+      "id": "CLM-3594",
+      "statement": "A RAISE WARNING from a migration is emitted by sqlx-postgres 0.9.0 as a tracing event at WARN level on target sqlx::postgres::notice.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "docs/operations.md and changelog: 'reports the number ... when it is not zero, as a PostgreSQL warning, which the server logs at warn level'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6026",
+          "kind": "analysis",
+          "locator": "~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-postgres-0.9.0/src/connection/stream.rs:161-190; Cargo.lock sqlx-postgres 0.9.0",
+          "summary": "Cargo.lock pins sqlx-postgres 0.9.0. In its NoticeResponse handling, PgSeverity::Notice maps to tracing::Level::INFO and the event is emitted on target \"sqlx::postgres::notice\" with message = notice.message() when enabled. RAISE NOTICE carries severity NOTICE (default client_min_messages is notice). Migrations run on the same connection stream (a simple query in the migration's transaction), so the notice is decoded by this code.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:19:13.971453778Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fc8a0d3951f2718ed09c2a8f15845e67dfd7f879dc6c2c04f28dfb4bfe11b75"
+          }
+        },
+        {
+          "id": "EVD-6052",
+          "kind": "analysis",
+          "locator": "sqlx-postgres-0.9.0/src/connection/stream.rs:161-190 (Cargo.lock pins 0.9.0)",
+          "summary": "In the NoticeResponse arm, PgSeverity::Warning maps to (log Level::Warn, tracing::Level::WARN) and the event is emitted on target \"sqlx::postgres::notice\" with message = notice.message() when enabled. RAISE WARNING sends a NoticeResponse with severity WARNING (client_min_messages defaults to notice, so warnings pass). Read, not run.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:35:03.495970033Z",
+          "seal": {
+            "by": "server",
+            "mac": "3afe713acde1e10f6df110974be1aa486078b2dacaeabf6915e1f9ed75ad3fd7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "sqlx-postgres 0.9.0 maps a NOTICE-severity message to a tracing INFO event on sqlx::postgres::notice (source read; not run).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6026"
+          ],
+          "recorded_at": "2026-11-30T10:20:33.355543256Z",
+          "seal": {
+            "by": "server",
+            "mac": "6972088e6ea37ffa2520e15bf2738ebb66050c5ef1098a29fc6548ed7e2bec42"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Statement restated for the changed RAISE. sqlx-postgres 0.9.0 maps PgSeverity::Warning to a tracing WARN event on sqlx::postgres::notice (source read, not run).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6052"
+          ],
+          "recorded_at": "2026-11-30T10:36:03.290910063Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a6669b8ce73336096e31ad8c2b72e01738dc03b47be908daad3a2beff895e6c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:03.290910063Z",
+      "seal": {
+        "by": "server",
+        "mac": "23208a6db84bb8957c96ec9f1c45685d38508111314893c180983a73ea955ad0"
+      }
+    },
+    {
+      "id": "CLM-3595",
+      "statement": "With the server's default configuration an operator can read the migration's warning in the server log, as docs/operations.md says ('which the server logs at warn level (the default stderr filter shows it) ... compare with the count in the log afterwards').",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "docs/operations.md 'Upgrading to the release that corrects revision users'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 2449,
+          "end": 2456
+        },
+        "commit": "1d39f1a763b11f55ef22bbb627cb76ef0af51e5d"
+      },
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6027",
+          "kind": "analysis",
+          "locator": "src/telemetry/config.rs:16 (DEFAULT_STDERR_FILTER = \"warn,okf_mcp=info,tower_http=info\"); docs/operations.md:181,330; sqlx-postgres-0.9.0/src/connection/stream.rs:178-189",
+          "summary": "The event is on target sqlx::postgres::notice at INFO. The default stderr filter is warn for every target except okf_mcp and tower_http, so this INFO event is filtered out of stderr by default; operations.md:330 tells operators to leave RUST_LOG unset and warns that setting info everywhere adds dependency noise. Only the OTLP log filter (default \"info\") would pass it, and only where OTLP logs are on. No test asserts the notice is seen, and nothing in the new section says to raise the filter (grep of the section for RUST_LOG or sqlx finds nothing). So an operator following 'compare with the count in the log afterwards' sees nothing on a default install.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/config.rs",
+              "lines": {
+                "start": 14,
+                "end": 18
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:14.164176169Z",
+          "seal": {
+            "by": "server",
+            "mac": "611acc31a01b280b64bc148cc0383db9699b42a5138101c9894b570a146dde52"
+          }
+        },
+        {
+          "id": "EVD-6028",
+          "kind": "analysis",
+          "locator": "docs/operations.md:2446-2453,2476",
+          "summary": "The doc states the notice is logged 'at info level' and then 'compare with the count in the log afterwards', without naming a filter that makes it visible. The statement holds only at the sqlx emission level; it does not hold for what the default stderr log shows.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2446,
+                "end": 2453
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:14.356239898Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7ed3117d9ad70fc6254160c8206d0cec43b2ca23d58a9fbbe94b7e64a95e4c1"
+          }
+        },
+        {
+          "id": "EVD-6053",
+          "kind": "analysis",
+          "locator": "src/telemetry/config.rs:16 (DEFAULT_STDERR_FILTER); src/cli.rs:1002-1011 (install before dispatch); sqlx-postgres-0.9.0 stream.rs:170-190; docs/operations.md:2449-2456",
+          "summary": "The event is WARN on target sqlx::postgres::notice. The default stderr filter 'warn,okf_mcp=info,tower_http=info' has the bare directive 'warn', which admits WARN for every target, so the line reaches stderr by default; the OTLP default filter 'info' also passes it. The subscriber is installed in cli::run before dispatch, and migrations run inside dispatch (serve opens the registry, stores/registry.rs:947), so the event is not lost to a missing subscriber. The doc now says warn level and 'the default stderr filter shows it', which is accurate. Caveats: nothing emits when the count is zero (the doc says 'when it is not zero'), no test asserts the line appears, and a user-set RUST_LOG or [telemetry.stderr] filter above warn would hide it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/config.rs",
+              "lines": {
+                "start": 14,
+                "end": 17
+              },
+              "commit": "1d39f1a763b11f55ef22bbb627cb76ef0af51e5d"
+            }
+          },
+          "recorded_at": "2026-11-30T10:35:03.695293534Z",
+          "seal": {
+            "by": "server",
+            "mac": "60d8b07c88b030af2dfad3a1b3f1f4ee9bf3d5ae755ba1c48a5284933c8e7ef0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The notice is an INFO event on target sqlx::postgres::notice, and the default stderr filter is 'warn,okf_mcp=info,tower_http=info', so it is dropped from stderr by default; the doc also says to leave RUST_LOG unset and never says how to see the line. 'compare with the count in the log afterwards' cannot be done on a default install. Fix: in docs/operations.md (and the changelog line 24) say that the line appears only with a filter that admits sqlx::postgres::notice at info (for example RUST_LOG=warn,okf_mcp=info,sqlx::postgres::notice=info) or in the OTLP logs, and add that setting to the upgrade steps; or give the count another way (an okf_mcp tracing event after the migrations).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6027",
+            "EVD-6028"
+          ],
+          "recorded_at": "2026-11-30T10:20:33.542908122Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b01f0e5998ebb6f07332c214feb613feb82987ea3f9f43cf7a2b2c7b22df442"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Statement restated for the fixed text. The warning is a WARN event, the default stderr filter's bare 'warn' admits it, and the subscriber is installed before migrations run. Caveats: nothing is logged for a zero count, no test asserts the line, and a stricter user filter would hide it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6053"
+          ],
+          "recorded_at": "2026-11-30T10:36:03.554645958Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9fd1064398150a1eb547fcce8c1863e3e68b4dec7785318130350961d605650"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:03.554645958Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0bfd45f4090b959dd1cd0c9509a931a258bd87714a5fb0a7ba751882968a7a6"
+      }
+    },
+    {
+      "id": "CLM-3596",
+      "statement": "docs/operations.md contains an operator-facing release note section 'Upgrading to the release that corrects revision users' saying what changes in history, who is affected, how to measure beforehand, and the Who made a revision section cross-links it.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1242 brief requirement (5): 'an operator-facing release note in docs/operations.md'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6032",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2407-2480,2827-2830",
+          "summary": "Section 'Upgrading to the release that corrects revision users' exists (2407): what changes in history (user null, actor unchanged), who is affected (rows 0004 wrote wrongly), the three conditions, where it runs, locking, the log line, and a 'Measure before upgrading' read-only query (2454-2475); the Who made a revision 'Existing revisions' bullet links to it (2827-2830). The release suite (scripts/test_release.py, 35 tests) passed with docs/operations.md changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2407,
+                "end": 2480
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:49.183440611Z",
+          "seal": {
+            "by": "server",
+            "mac": "555f805760d1f1f605ca8e7b43aaa2808af38d049513cce0f6c591e75d8a874f"
+          }
+        },
+        {
+          "id": "EVD-6061",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2407-2487 at 1d39f1a7",
+          "summary": "The section 'Upgrading to the release that corrects revision users' is still present and complete: what changes in history, the conditions, run-once and replica safety, the log line, the measuring query and the cross-reference. The recheck 'changed' status comes from the commit's edits inside it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2407,
+                "end": 2487
+              },
+              "commit": "1d39f1a763b11f55ef22bbb627cb76ef0af51e5d"
+            }
+          },
+          "recorded_at": "2026-11-30T10:35:33.766370441Z",
+          "seal": {
+            "by": "server",
+            "mac": "0dbfa9c2627c1cefa69a759146b3f1d25414afb01560a02146d5754d39fc165e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The section and cross-link exist with the content the claim lists (the log-visibility problem is judged in its own claim).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6032"
+          ],
+          "recorded_at": "2026-11-30T10:20:33.737611873Z",
+          "seal": {
+            "by": "server",
+            "mac": "43970f75c851b95f8bb4d371a3c7333f93aab0a0b52d3ada563c930d5b958e9d"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1d39f1a7: the release-note section is present and complete.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6061"
+          ],
+          "recorded_at": "2026-11-30T10:36:05.130371336Z",
+          "seal": {
+            "by": "server",
+            "mac": "f95232f85711470bc35fc620c8bdbe8034bfef4d17010b16eaf21bdc6aa90ea4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:05.130371336Z",
+      "seal": {
+        "by": "server",
+        "mac": "75284aae462a8eb0c995a67ae23e7fc550717a490d285992188783e26b67281f"
+      }
+    },
+    {
+      "id": "CLM-3597",
+      "statement": "The changelog entry changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md does not claim that CI runs anything.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1242 brief requirement (7): 'a changelog entry that does not claim CI runs anything'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6033",
+          "kind": "inspection",
+          "locator": "changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md:60-61; grep -in 'ci' of the file",
+          "summary": "The only mention of CI is 'Not run here: nothing that needs a deployed database. No CI behaviour is claimed by this entry.' The entry states no test, gate or workflow runs in CI.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md",
+              "lines": {
+                "start": 56,
+                "end": 61
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:49.375325465Z",
+          "seal": {
+            "by": "server",
+            "mac": "d490fa2f722a6ac6524871c37b545927e769bfa2f949c495ae56fc7f7291e2db"
+          }
+        },
+        {
+          "id": "EVD-6062",
+          "kind": "inspection",
+          "locator": "changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md:60-65",
+          "summary": "The note 'No CI behaviour is claimed by this entry.' is unchanged (anchor only moved by the added bullet); the entry still claims nothing about CI.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:35:33.965000267Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b1cdaf2e0037a9a59fc104cbeaa6fb7a6fcd9b639434a3ee08b878a75541e5a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The only CI mention disclaims any CI claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6033"
+          ],
+          "recorded_at": "2026-11-30T10:20:33.935739055Z",
+          "seal": {
+            "by": "server",
+            "mac": "31db932b92f7744ed3eb40a32e6f5171e9ea624e63efcce79d9f55a184c6b248"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1d39f1a7: the no-CI note is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6062"
+          ],
+          "recorded_at": "2026-11-30T10:36:05.330311156Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c87a4cb1d3b138023acbf1133f6c843c6f4cfacdb11724e38b73e9b2ca41b19"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:05.330311156Z",
+      "seal": {
+        "by": "server",
+        "mac": "1bfa830a90e9485cda0e17bb09ffeaf3b9a38b14ff6cb2a8c50bf73437a70141"
+      }
+    },
+    {
+      "id": "CLM-3598",
+      "statement": "docs/operations.md and the changelog say only that nobody is named for 'a revision they may not have made', and make no claim that the true author of a set-back revision is unrecoverable from the audit log.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "docs/operations.md: 'Nobody is named for a revision they may not have made.'; changelog: 'Nobody is named for a revision they may not have made.' (replaces the wording refuted at 808eb03f)",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 2419,
+          "end": 2422
+        },
+        "commit": "1d39f1a763b11f55ef22bbb627cb76ef0af51e5d"
+      },
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6029",
+          "kind": "analysis",
+          "locator": "src/store/keys.rs:2315-2325; src/store/audit.rs:396-399,510-545; migrations/accounts/0012_audit.sql:55-60",
+          "summary": "set_user records each key.user_assigned entry with person: Some(&user_id); Entry.person is documented 'the new user of a key', and the insert binds it through audit_person(..) into target_person_id. So the log holds, per assignment, who the key was given to and when. For a key moved A to B the holder in A's era is therefore recorded (A's entry), contradicting 'the true author is not recoverable from the audit log'; only the no-user-at-publish case has no author to recover. The sentence is also the reason the doc gives for leaving rows null, so the overclaim is in a rationale, not in behavior.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 2313,
+                "end": 2326
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:48.563368751Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0e22805ae17612f59ae40596b598fb49776d8f9fee305df8c99dc0e97b05c91"
+          }
+        },
+        {
+          "id": "EVD-6030",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2420-2424; changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md:49-52",
+          "summary": "Both say the author is not recoverable from the audit log, unqualified by case (no user vs moved).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2419,
+                "end": 2424
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:48.760935315Z",
+          "seal": {
+            "by": "server",
+            "mac": "fcbdb329685bb61d04e1fecb3ce77142e194e4c16c3f8751ddff2d2328282f5b"
+          }
+        },
+        {
+          "id": "EVD-6054",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2419-2422; changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md:49-53; git grep -n -i 'recoverable' on both files (no hit)",
+          "summary": "Both files now end the paragraph with 'Nobody is named for a revision they may not have made.' and the phrase 'not recoverable from the audit log' no longer appears in either (grep finds nothing). The remaining sentence makes no claim about the audit log, so the overclaim refuted at 808eb03f is gone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2419,
+                "end": 2422
+              },
+              "commit": "1d39f1a763b11f55ef22bbb627cb76ef0af51e5d"
+            }
+          },
+          "recorded_at": "2026-11-30T10:35:03.892994994Z",
+          "seal": {
+            "by": "server",
+            "mac": "c55c749055cf96a4b88f9190111090f9688c1a4f0d94ec0632b0edd13a1ebca1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Each key.user_assigned entry stores the user the key was given to (Entry.person into target_person_id), so for a key moved A to B, A's era is recorded in the audit log; the sentence is true only for a key that had no user. Fix: in docs/operations.md (lines 2420-2424) and the changelog (lines 49-52) say the author is not recoverable only for a revision whose key had no user then, or drop the sentence and say the job does not attempt it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6029",
+            "EVD-6030"
+          ],
+          "recorded_at": "2026-11-30T10:20:34.121193355Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f3f8c97e91bf39542beda3df33c651647e6e5d6ddc3f2fc38b4868ef21e6e6d"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Statement restated for the fixed text: the 'not recoverable' sentence is gone from both files and the remaining wording makes no audit-log claim. The earlier refuted verdict stays as history.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6054"
+          ],
+          "recorded_at": "2026-11-30T10:36:03.795982023Z",
+          "seal": {
+            "by": "server",
+            "mac": "3744544f2db594ca9fa3c8f40dd3724bbd20f83c7f8e26448daa75d99475c70f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:03.795982023Z",
+      "seal": {
+        "by": "server",
+        "mac": "f8949bee415264f0827e8180f49dc83d5f944f1bb645f71b19f9126af9d5de86"
+      }
+    },
+    {
+      "id": "CLM-3599",
+      "statement": "docs/operations.md, the changelog and the migration header state that the set-back test is by time alone, so a key that went from A to B and back to A has A's earlier revisions set back though they were credited rightly, and that the rule errs towards showing no person; and the migration's SQL behaves that way.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "docs/operations.md third bullet of 'A revision is set back only if all of these hold' ('The test is by time alone ...'); changelog Notes; 0007 header (replaces the wording refuted at 808eb03f)",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 2432,
+          "end": 2438
+        },
+        "commit": "1d39f1a763b11f55ef22bbb627cb76ef0af51e5d"
+      },
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "migrations/catalog/0007_revisions_user_recredit.sql"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6031",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0007_revisions_user_recredit.sql:69-84; src/store/keys.rs:2300-2305 (an entry is written only when the user changes)",
+          "summary": "The predicate compares only times, never the person. Case: key given to A at t1, a revision r by A at t1+1, key moved to B at t2, back to A at t3 (all before 0004 ran). 0004 credited A (the current owner), which is right for r; the migration has a.at = t3 > r.created_at and r pre-dates 0003, so it nulls r, and the job will not re-credit it (r < t3). So a correct credit is also set back; not every row set back was wrong, contrary to 'who had not held it when the revision was made'. No test covers a key that returns to an earlier owner. Rare, and it errs toward showing no person.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0007_revisions_user_recredit.sql",
+              "lines": {
+                "start": 69,
+                "end": 84
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:48.954066744Z",
+          "seal": {
+            "by": "server",
+            "mac": "de1664a20270f0621595c84f9079c9b88c137b99791cf1cb5fe85cc70a1d1dec"
+          }
+        },
+        {
+          "id": "EVD-6055",
+          "kind": "analysis",
+          "locator": "docs/operations.md:2431-2438; changelog:54-56; migrations/catalog/0007_revisions_user_recredit.sql:14-17,69-88",
+          "summary": "All three now say the test is by time alone and that a key going A to B to A has A's earlier revisions set back though credited rightly, so the rule errs towards no person. The SQL compares only times (created_at < column_added, created_at < a.at with a.at = the last assignment at or before 0004) and never the person, so for that key it nulls the first-A-era revision, exactly as stated; the job's lower bound (last assignment) will not re-credit it, as the docs say. The softened 'most likely had not held it then' is accurate for the common case. No test covers the A to B to A case; it is documented, not asserted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2431,
+                "end": 2438
+              },
+              "commit": "1d39f1a763b11f55ef22bbb627cb76ef0af51e5d"
+            }
+          },
+          "recorded_at": "2026-11-30T10:35:04.105936015Z",
+          "seal": {
+            "by": "server",
+            "mac": "557d6899e800a25e74eb2f7db444e05497d2893f0dabd25821a271252044c63e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The predicate is time-only: a key given to A, moved to B, then back to A (all before 0004) has its first-A-era revision, which 0004 credited correctly to A, nulled because the last assignment (A again) is after it. So not every row set back was wrongly credited. Rare, and the result errs toward no person. Fix: in docs/operations.md (2432-2440) and the changelog, say 'may have been held by someone else, or by the same user earlier' and that a key that returns to an earlier owner loses that earlier credit, or add a test and a person comparison to the migration so such a row is kept.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6031"
+          ],
+          "recorded_at": "2026-11-30T10:20:34.317266480Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b16aa11ae8a80c6ffbabeb9992b3561f33187cc1e6790500321121a40a2b1da"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Statement restated for the fixed text: docs, changelog and migration header now say the test is by time alone and name the A to B to A case, which the time-only SQL does. The A to B to A case has no test; it is documented only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6055"
+          ],
+          "recorded_at": "2026-11-30T10:36:04.011240158Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a3ad893f939daac0ab6bf17251a13c5b414d0bf3bb08d39c0e92f31e4aab252"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:04.011240158Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0168b75ac45cbd675081bbe3edbb243c0d7e22362dd09c990fa274829095f49"
+      }
+    },
+    {
+      "id": "CLM-3600",
+      "statement": "PR body Validation: tools/agentic/gate.sh fmt, lint, dylint and build-release each exit 0 at the head commit.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"`tools/agentic/gate.sh fmt`, `lint`, `dylint` (okf_mcp checked), `build-release`: exit 0.\"",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "target/i1242-logs/fmt.log"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6034",
+          "kind": "log",
+          "locator": "target/i1242-logs/fmt.log, lint.log, dylint.log, br.log last lines (gate.sh ... (exit 0)); dylint.log:416,504-505",
+          "summary": "fmt.log: 'gate.sh: fmt ran 2 s (exit 0)'; lint.log ends 'lint ... ran 100 s (exit 0)' after clippy -D warnings, cargo doc -D warnings (Checking okf_mcp, Finished); dylint.log: 'Compiling okf_mcp v0.35.1' at 416 then Finished and 'dylint ... ran 111 s (exit 0)'; br.log: 'build-release ... ran 157 s (exit 0)'. Sources unchanged since before the test run (files last modified 04:59 local, commit 05:07, git status clean). Not rerun by me (told not to run gates).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:19:49.562426712Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2092efcb117af7d57744eb809125c31d349e73bb54e755100f307be43423534"
+          }
+        },
+        {
+          "id": "EVD-6056",
+          "kind": "log",
+          "locator": "target/i1242-logs/fmt.2.log, lint.2.log, dylint.2.log, build-release.2.log (last line of each)",
+          "summary": "fmt: 'gate.sh: fmt ran 1 s (exit 0)'; lint: exit 0 (23 s); dylint: 'Compiling okf_mcp v0.35.1' then exit 0 (15 s); build-release: exit 0 (114 s). The logs finished at 05:27 (build-release) and test at 05:33; the migration, doc and changelog were last written at 05:25 and the commit is 05:33:15, so the logs describe HEAD. The first-round logs are superseded.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:35:04.310089088Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f8f5f882d9c4e35313691adf2091e748e789b65e8202ce92dc222c3ec26f993"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each gate log ends with exit 0 on a tree identical to HEAD; judged from logs, not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6034"
+          ],
+          "recorded_at": "2026-11-30T10:20:34.513566516Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce6c64d779c9b39eb6b3895b063ec8138f3380cd8153a2ecf7674ac2f1533d96"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The .2 logs show fmt, lint, dylint and build-release exit 0 on the new head (logs finished before the commit; sources not edited after).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6056"
+          ],
+          "recorded_at": "2026-11-30T10:36:04.266130190Z",
+          "seal": {
+            "by": "server",
+            "mac": "24cccf488099f410ae6c5fb69b4d4959ae4bdf0d176d0c12519c89ab7ce50cbf"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:04.266130190Z",
+      "seal": {
+        "by": "server",
+        "mac": "5cf223bbfd09526405e5649cf16c1373300d51f266812c78bb30501a6c4d6e44"
+      }
+    },
+    {
+      "id": "CLM-3601",
+      "statement": "PR body Validation: gate.sh test exits 0 with 4053 run, 4053 passed, 20 skipped in each of the two OKF_TEST_STORE modes, no FLAKY line, and the release suite (35 tests) passed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"`tools/agentic/gate.sh test`: exit 0, 4053 run, 4053 passed, 20 skipped in each of the two OKF_TEST_STORE modes, no FLAKY line; the release suite (docs/operations.md changed) passed, 35 tests.\"",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "target/i1242-logs/test.log"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6035",
+          "kind": "log",
+          "locator": "target/i1242-logs/test.log:3-10,157,4212,8310,8350; test.rc; grep FLAKY test.log",
+          "summary": "Release suite: 'Ran 35 tests ... OK' then 'the release suite passed'. First nextest Summary (4212): '4053 tests run: 4053 passed, 20 skipped'; second (8310) identical; 'gate.sh: test ... (exit 0)' at 8350; test.rc 0. grep for FLAKY in the log returns no line. Both modes ran the two new tests (PASS at 533/562 and 4634/4650). Judged from the logs only; not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:19:49.747720802Z",
+          "seal": {
+            "by": "server",
+            "mac": "f091953c8940516fae7bd5b0ced3d2ad8b70b9e07900bbe4e2b9db3b4709beb0"
+          }
+        },
+        {
+          "id": "EVD-6057",
+          "kind": "log",
+          "locator": "target/i1242-logs/test.2.log:4212, 8310, 8350 and the release suite line; grep -c FLAKY = 0",
+          "summary": "Two 'Summary ... 4053 tests run: 4053 passed, 20 skipped' lines (121.7 s and 134.0 s, one per OKF_TEST_STORE mode), both recredit tests PASS in each (lines 531, 559, 4635, 4651), 'gate.sh: test ... (exit 0)' at line 8350, no FLAKY line, release suite 'test result: ok. 30 passed; 0 failed; 2 ignored' at the tail. The release-suite count is 30 passed plus 2 ignored in the tail line shown (32 tests), not 35 as the claim says; the earlier log read as 35, so this needs the body number checked against the log's summary lines.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T10:35:04.515421179Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2e948a2d9eafee13eb3bf5168eb55f084f2b42dd9cdab06674ba83e40372f97"
+          }
+        },
+        {
+          "id": "EVD-6058",
+          "kind": "log",
+          "locator": "target/i1242-logs/test.2.log:3-10 (release suite), 4212, 8310, 8350; grep -c FLAKY = 0",
+          "summary": "Correction of the neutral item above: the 30 passed / 2 ignored line at 4250 and 8348 is the doc-test run, not the release suite. The release suite is at lines 3-10: 'Ran 35 tests in 15.926s', 'OK', 'gate.sh: the release suite passed'. Both 'Summary ... 4053 tests run: 4053 passed, 20 skipped' lines are present (4212, 8310), gate exit 0 at 8350, no FLAKY line. Every figure in the claim matches.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:35:33.171976850Z",
+          "seal": {
+            "by": "server",
+            "mac": "da0a941c9086e999ca8dcba9a75ba62787153906b34ef5ccec724d4819c4f2b6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both Summary lines read 4053 run, 4053 passed, 20 skipped; exit 0; no FLAKY line; release suite 35 tests OK.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6035"
+          ],
+          "recorded_at": "2026-11-30T10:20:34.705779568Z",
+          "seal": {
+            "by": "server",
+            "mac": "7652ad3017cc265b92cd30b93270521fc1408e4b16732a95006928df67177245"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "test.2.log shows 4053 run, 4053 passed, 20 skipped twice, exit 0, no FLAKY, release suite 35 tests OK. (EVD-6057 wrongly read the doc-test line as the release suite; EVD-6058 corrects it.)",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6058"
+          ],
+          "recorded_at": "2026-11-30T10:36:04.518378618Z",
+          "seal": {
+            "by": "server",
+            "mac": "231aa06addd51bed68d98439b9e882ab7a2dcc5923cccbff66f301911a3b493f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:04.518378618Z",
+      "seal": {
+        "by": "server",
+        "mac": "a6dcfbb6f5286dc19f79b1a07deb68e0df0cdc2eb77fe91319bfc03135f6c32f"
+      }
+    },
+    {
+      "id": "CLM-3602",
+      "statement": "PR body: dropping `r.created_at < a.at` fails the new test (it nulls the revisions of a key assigned before the revision), and dropping `r.created_at < column_added` also fails it (it nulls a publish-time credit); both were reverted.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Mutation check: dropping `r.created_at < a.at` fails the new test ...; dropping `r.created_at < column_added` also fails it ...\"",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "migrations/catalog/0007_revisions_user_recredit.sql",
+        "src/housekeeping/revision_users_recredit_tests.rs",
+        "target/i1242-logs/mutations.log"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6036",
+          "kind": "analysis",
+          "locator": "target/i1242-logs/mutations.log:1-9; revision_users_recredit_tests.rs:112-173; migrations/catalog/0007_revisions_user_recredit.sql:83-84; diff target/i1242-logs/0007.orig vs HEAD file",
+          "summary": "mutations.log records both mutations failing only_what_0004_credited_before_the_keys_assignment_is_set_back and states both were reverted; the log was written by the implementer (not independent) and only the first failure message is quoted. By reading: without 'r.created_at < a.at', rev-stable (k-stable assigned before(20), revision before(10)) and rev-after are nulled (a.at exists for both), flipping the assertion; without 'r.created_at < column_added', rev-pub (column_added+10s < a.at = column_added+30s <= backfilled) is nulled, flipping its assertion. Revert verified: 0007.orig is identical to HEAD's migration file. Wording check: mutation 2 'nulls a publish-time credit' matches rev-pub. Partly verifiable: I did not rerun the mutations.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_recredit_tests.rs",
+              "lines": {
+                "start": 128,
+                "end": 170
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:49.939967248Z",
+          "seal": {
+            "by": "server",
+            "mac": "12d9866a6e7dfbbbc4e2bd8acc5a0efbf1d94ee7fe95af96c5dd14122ab7c62a"
+          }
+        },
+        {
+          "id": "EVD-6059",
+          "kind": "analysis",
+          "locator": "target/i1242-logs/mutations.log; diff target/i1242-logs/0007.orig migrations/catalog/0007_revisions_user_recredit.sql (non-comment lines)",
+          "summary": "The only non-comment difference between the mutated base and HEAD is the RAISE NOTICE becoming IF reset > 0 THEN RAISE WARNING, so both mutated predicates (created_at < a.at and created_at < column_added) are unchanged. By reading, the test's k-stable and k-after rows flip to None without the first predicate, and k-pub flips without the second, so the earlier verdict carries over. Still only partly verifiable: the mutation log is the implementer's and was not rerun here.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:35:33.372083797Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f88b3fbe2decb2727c4b575b2864e3c5b8d0644aba4b7e277747cd47c7c86df"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reading the test against each removed predicate shows an assertion flips as stated, the log agrees, and the migration file is identical to the saved original. Only partly independent: the log is the implementer's and the mutations were not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6036"
+          ],
+          "recorded_at": "2026-11-30T10:20:34.903346729Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e61b88f987a2909dacf1da26f82f66abebb56b95882583694c59a4f2b868fd1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Mutated predicates are unchanged in the new head; reading shows each flips an assertion. Only partly verifiable: the mutation log is the implementer's and was not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6059"
+          ],
+          "recorded_at": "2026-11-30T10:36:04.721287892Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7c6b71572b9977b96e4cc246765cfb49a8599f8f90b051e77dfab0296044c69"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:04.721287892Z",
+      "seal": {
+        "by": "server",
+        "mac": "d1dc5b9e3a06f8f5983671b01975233c08cc12e365ea9a3884447d8b82da87fc"
+      }
+    },
+    {
+      "id": "CLM-3603",
+      "statement": "PR body inventory: the change touches 7 files plus claims.json; ten test helpers in revision_users_tests.rs become pub(super); src/store/revision_users.rs gets a module-doc change only (it names 0007); src/housekeeping.rs registers the new test module; no console or MCP surface changed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes section and 'Not run: ... mcpjam and test-ui (no console or MCP change)'",
+      "derived_from": [
+        "CLM-3581"
+      ],
+      "artifacts": [
+        "src/housekeeping/revision_users_tests.rs",
+        "src/store/revision_users.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1242"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6037",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD; git diff origin/main..HEAD -- src/housekeeping/revision_users_tests.rs src/store/revision_users.rs src/housekeeping.rs",
+          "summary": "Diff stat: 7 files (changelog, docs/operations.md, 0007 migration, src/housekeeping.rs, new tests file, revision_users_tests.rs, src/store/revision_users.rs); claims.json is tracked and is the eighth. The helper hunks change exactly ten fns to pub(super) (app, store, user_id, key_of, revisions, people, second_store, made_at, assign, some). src/store/revision_users.rs adds only 6 //! lines naming 0007; src/housekeeping.rs adds the #[cfg(test)] mod. No src file under console, mcp or http changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/revision_users.rs",
+              "lines": {
+                "start": 28,
+                "end": 33
+              },
+              "commit": "808eb03f3b663f785f8dabd08432f12330035ebc"
+            }
+          },
+          "recorded_at": "2026-11-30T10:19:50.134850482Z",
+          "seal": {
+            "by": "server",
+            "mac": "a42e3aedcf4ef40addbe1422aaac98554e7b2c3e82d10f841bdeb4a8cd829fb3"
+          }
+        },
+        {
+          "id": "EVD-6060",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD --name-only at 1d39f1a7; git diff 808eb03f..HEAD --stat -- src tests tools (empty)",
+          "summary": "Still the same seven files (changelog, docs/operations.md, 0007, src/housekeeping.rs, revision_users_recredit_tests.rs, revision_users_tests.rs, src/store/revision_users.rs) plus claims.json; the new commit touches only the changelog, operations.md and the migration, and nothing under src, tests or tools, so no console or MCP surface changed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T10:35:33.569304584Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ccf6de7b405d26751bdb190a484f2b431f0bf32c40d322aca83ecffacf2f7db"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff matches the inventory: 7 files, ten helpers, six doc lines, one mod line, no console or MCP source.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6037"
+          ],
+          "recorded_at": "2026-11-30T10:20:35.101062989Z",
+          "seal": {
+            "by": "server",
+            "mac": "f703a7daa8f1f5a26818df226b2c259c6c44df6acfb6c6f080c2f96fa88b4092"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The same seven files plus claims.json; the new commit touches only changelog, operations.md and the migration.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6060"
+          ],
+          "recorded_at": "2026-11-30T10:36:04.934002885Z",
+          "seal": {
+            "by": "server",
+            "mac": "2114fa8e59379d729bc63332be97d0961d18127d1b73bdc5cf7424adbea26fe7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T10:18:15.872724029Z",
+      "updated_at": "2026-11-30T10:36:04.934002885Z",
+      "seal": {
+        "by": "server",
+        "mac": "64dacd49ba2a543de3bb629b911e7d082b7e27ec24fa2834c74f6b0269fba437"
       }
     }
   ]

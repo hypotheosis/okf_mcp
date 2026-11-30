@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "e21712dd4e941cffb9c7c9dc2da9458953faff7ce21e56e8cf9819a758f97375"
   },
-  "next_evidence_seq": 5855,
+  "next_evidence_seq": 5857,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "92e1e01e8ea6d0b2383462073a250f00e5b18d22d8e5491456e3cc75badd982f"
+    "mac": "b7182ae3be8b51e31323977a1bc32611b3beb6d5d64598ff98e5a4d411d2cad8"
   },
   "claims": [
     {
@@ -297416,6 +297416,28 @@
             "by": "server",
             "mac": "a64a444e7512b808300d29122ae7954edba2156160086c39f1f02e976b1129e3"
           }
+        },
+        {
+          "id": "EVD-5855",
+          "kind": "test",
+          "locator": "gate.sh test on the review-round head: http::open_routes_tests::only_the_listed_routes_are_open (4039 run, 4039 passed); mutation run target/i890-logs/r2-mut.log",
+          "summary": "The probe now sends nine methods (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, TRACE, CONNECT) and requires the credential gate's 401 for every one on every keyed and /api/v1 route, with no 405 allowance, on all three routers. Ungated OPTIONS on /catalogs/{name}/export and HEAD on /api/v1/whoami each failed it, naming the path and method. Supersedes EVD-5851's five-method description.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/open_routes_tests.rs",
+              "lines": {
+                "start": 331,
+                "end": 336
+              },
+              "commit": "3c2e2d44cb4c6542faf8a07bb891eb5ae40a0dc6"
+            }
+          },
+          "recorded_at": "2026-11-30T05:09:25.485910314Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c574c67004de784a0dc3abb405d850f0a457f31fe4cebdaac555d4e2fa10f2c"
+          }
         }
       ],
       "verdicts": [
@@ -297432,13 +297454,27 @@
             "by": "server",
             "mac": "0ea5deb083e65ed8c010069bc6aff3b9dea43c31ce1fae8a85fc67e1e0fb80f5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited after review: the router inspection (EVD-5852) still holds, and the probe now covers nine methods with no 405 allowance (EVD-5855), mutation-checked for an ungated OPTIONS and HEAD. Same limits as before for routes outside src/http and src/oauth.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5855",
+            "EVD-5852"
+          ],
+          "recorded_at": "2026-11-30T05:09:31.372541726Z",
+          "seal": {
+            "by": "server",
+            "mac": "17c8ef75f60430e374d58f0efd6aa95c5daacce1dbc8b666e68d4ec32e34eccf"
+          }
         }
       ],
       "created_at": "2026-11-30T04:44:45.001716174Z",
-      "updated_at": "2026-11-30T04:56:32.018819394Z",
+      "updated_at": "2026-11-30T05:09:31.372541726Z",
       "seal": {
         "by": "server",
-        "mac": "2194870f24d8419f83ef30ea3849d64629686c2046986ddfa48b9ce3cbb135c7"
+        "mac": "232aaac5cb44cc799851a2cb0117a731d9a15666d686e73b1169081fc5de6e3a"
       }
     },
     {
@@ -297515,6 +297551,28 @@
             "by": "server",
             "mac": "9b37d50d42aad78996a4e3bca5eae245cc7a2242f8d3eb4ee7b3df1f3f99743e"
           }
+        },
+        {
+          "id": "EVD-5856",
+          "kind": "test",
+          "locator": "gate.sh test on the review-round head: http::open_routes_tests::only_the_listed_routes_are_open",
+          "summary": "With no credentials, /mcp and both archive routes answer the credential gate's 401 to every one of nine methods (including HEAD, OPTIONS, TRACE, CONNECT), on all three routers; /healthz is open. Supersedes EVD-5853's 405 allowance.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/open_routes_tests.rs",
+              "lines": {
+                "start": 93,
+                "end": 100
+              },
+              "commit": "3c2e2d44cb4c6542faf8a07bb891eb5ae40a0dc6"
+            }
+          },
+          "recorded_at": "2026-11-30T05:09:25.673251254Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe4d14b68a7c96788a93984bdb542bdecd553d1087600be34b1869aa27a38b48"
+          }
         }
       ],
       "verdicts": [
@@ -297531,13 +297589,27 @@
             "by": "server",
             "mac": "9982314cd61c54bad4af1408b92569941373b141a92f17dd2d454d3c31553e4e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited after review: operations.md text (EVD-5854) lists the nine methods now probed, and the probe shows the three keyed routes refuse every method without a credential (EVD-5856).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5856",
+            "EVD-5854"
+          ],
+          "recorded_at": "2026-11-30T05:09:31.554155691Z",
+          "seal": {
+            "by": "server",
+            "mac": "b082038b4c46d73cd9866f7fce1150f9bc93412d1314060d9211fcfa48153641"
+          }
         }
       ],
       "created_at": "2026-11-30T04:44:45.188604016Z",
-      "updated_at": "2026-11-30T04:56:32.223660915Z",
+      "updated_at": "2026-11-30T05:09:31.554155691Z",
       "seal": {
         "by": "server",
-        "mac": "494685d59dee4d23f356c8853e26e290fa7731ade9e90462b4521ef783646e31"
+        "mac": "3a4d4137ac45620b514d1b54007f6009679123075ea679830954e9a6c87c116a"
       }
     }
   ]

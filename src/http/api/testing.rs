@@ -128,6 +128,58 @@ pub(crate) async fn every_catalog_admin(test: &TestApp) -> String {
     key
 }
 
+/// Creates user `user` (once per test) and a key of it named `name` at
+/// `access` on `catalog`: a credential of someone other than
+/// [`crate::db::TEST_USER`], whose keys [`keys`] makes (issue #1344).
+///
+/// # Returns
+/// The key's secret.
+pub(crate) async fn key_of_user(
+    test: &TestApp,
+    user: &str,
+    name: &'static str,
+    access: Access,
+    catalog: &'static str,
+) -> String {
+    crate::db::another_user(test.app.accounts().executor(), user).await;
+    key_for_existing_user(test, user, name, access, catalog).await
+}
+
+/// A key `name` of an existing user `user`, at `access` on `catalog`.
+///
+/// # Returns
+/// The key's secret.
+pub(crate) async fn key_for_existing_user(
+    test: &TestApp,
+    user: &str,
+    name: &'static str,
+    access: Access,
+    catalog: &'static str,
+) -> String {
+    let grants = [catalog.to_owned()];
+    let new = NewKey {
+        name,
+        access,
+        maintenance_report: false,
+        grants: Grants::Catalogs(&grants),
+        default_catalog: Some(catalog),
+        actor: name,
+        user,
+        self_issued: false,
+        expires_at: None,
+        levels: &[],
+    };
+    key_rows::create_with_id(
+        test.app.accounts().executor(),
+        &new,
+        &crate::store::audit::AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .expect("create a key of the user")
+    .key
+}
+
 /// Sends one request through the whole router (auth included).
 ///
 /// # Returns

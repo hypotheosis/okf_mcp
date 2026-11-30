@@ -643,8 +643,12 @@ where
 /// * `accounts` - the account database (catalog names and key labels).
 /// * `db` - the store holding the changesets.
 /// * `catalog_ids` - the catalogs to list (the ones the calling key reaches).
-/// * `key_id` - only this key's changesets (`None`: every key's, for an
-///   `admin` caller), so other keys' paths never leave the database.
+/// * `key_ids` - only changesets opened through these credentials (`None`:
+///   every key's, for an `admin` caller), so other credentials' changesets
+///   never leave the database. A non-admin caller passes its own credential
+///   and, for the same-user boundary (issue #1344), the others its user owns
+///   ([`user_credential_ids`]); the caller still drops the rows of a catalog
+///   it may not write.
 ///
 /// # Returns
 /// The changesets with their catalog's name and sorted paths, by catalog
@@ -657,9 +661,9 @@ pub async fn list_open(
     accounts: &AccountDb,
     db: &CatalogDb,
     catalog_ids: &[i64],
-    key_id: Option<&str>,
+    key_ids: Option<&[&str]>,
 ) -> Result<Vec<ListedRow>, OkfError> {
-    listed(accounts, db, Some(catalog_ids), None, key_id).await
+    listed(accounts, db, Some(catalog_ids), None, key_ids).await
 }
 
 /// Every open changeset in the catalogs called `names` (every catalog for
@@ -673,7 +677,7 @@ pub async fn list_open(
 /// * `names` - the catalogs the calling key reaches, or `None` for a key
 ///   that reaches every catalog. The caller still checks each row's catalog
 ///   against its gates.
-/// * `key_id` - as for [`list_open`].
+/// * `key_ids` - as for [`list_open`].
 ///
 /// # Returns
 /// As [`list_open`].
@@ -685,7 +689,7 @@ pub async fn open_for_catalogs(
     accounts: &AccountDb,
     db: &CatalogDb,
     names: Option<&[String]>,
-    key_id: Option<&str>,
+    key_ids: Option<&[&str]>,
 ) -> Result<Vec<ListedRow>, OkfError> {
     // Drop what Postgres could not take (a NUL) or cannot match, as
     // `catalogs::rows_by_names` does.
@@ -700,7 +704,7 @@ pub async fn open_for_catalogs(
     if valid.as_ref().is_some_and(Vec::is_empty) {
         return Ok(Vec::new());
     }
-    listed(accounts, db, None, valid.as_deref(), key_id).await
+    listed(accounts, db, None, valid.as_deref(), key_ids).await
 }
 
 /// What [`list_open`] and [`open_for_catalogs`] share: a `NULL` filter (a
@@ -727,7 +731,7 @@ async fn listed(
     db: &CatalogDb,
     catalog_ids: Option<&[i64]>,
     names: Option<&[&str]>,
-    key_id: Option<&str>,
+    key_ids: Option<&[&str]>,
 ) -> Result<Vec<ListedRow>, OkfError> {
     // Step 1: names to ids, only when a name filter narrows the list. The
     // id filter is the catalogs both filters allow.
@@ -766,11 +770,11 @@ async fn listed(
          LEFT JOIN changeset_entries e ON e.changeset_id = c.id \
          WHERE c.state = 'open' \
          AND ($1::bigint[] IS NULL OR c.catalog_id = ANY($1)) \
-         AND ($2::text IS NULL OR c.key_id = $2) \
+         AND ($2::text[] IS NULL OR c.key_id = ANY($2)) \
          GROUP BY c.id",
     )
     .bind(narrowed.as_deref())
-    .bind(key_id)
+    .bind(key_ids)
     .fetch_all(db.executor())
     .await?;
     if raws.is_empty() {
@@ -891,6 +895,36 @@ pub async fn opener_users(
         );
     }
     Ok(found)
+}
+
+/// Every credential a user opens changesets through: their API keys and OAuth
+/// grants (`api_keys.user_id`) and their console session's id
+/// (`session:<user name>`). The set [`opener_users`] maps back to the user, so
+/// "changesets the same user opened" means the same thing for one handle
+/// (`ToolContext::changeset_shared`) and for a listing (issue #1344).
+///
+/// # Arguments
+/// * `accounts` - the account database.
+/// * `user_id` - the `users.id`, from the caller's authenticated credential.
+///
+/// # Returns
+/// The credential ids, in no particular order; empty for an unknown user.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.user_credential_ids"))]
+pub async fn user_credential_ids(
+    accounts: &AccountDb,
+    user_id: &str,
+) -> Result<Vec<String>, OkfError> {
+    Ok(sqlx::query_scalar(
+        "SELECT id FROM api_keys WHERE user_id = $1 \
+         UNION ALL SELECT $2 || name FROM users WHERE id = $1",
+    )
+    .bind(user_id)
+    .bind(crate::auth::SESSION_KEY_PREFIX)
+    .fetch_all(accounts.executor())
+    .await?)
 }
 
 /// Discards every open changeset without entries whose last change is
@@ -1228,12 +1262,12 @@ mod tests {
         )
         .await
         .unwrap();
-        let owner = edited.key_id.as_deref();
+        let owner = edited.key_id.as_deref().map(|key| [key]);
         let by_owner = list_open(
             &AccountDb::of(&db.pool),
             &CatalogDb::main_of(&db.pool),
             &[pg],
-            owner,
+            owner.as_ref().map(|key| &key[..]),
         )
         .await
         .unwrap();
@@ -1241,7 +1275,7 @@ mod tests {
             &AccountDb::of(&db.pool),
             &CatalogDb::main_of(&db.pool),
             &[pg],
-            Some("nobody"),
+            Some(&["nobody"]),
         )
         .await
         .unwrap();
@@ -1327,7 +1361,7 @@ mod tests {
             &AccountDb::of(&db.pool),
             &CatalogDb::main_of(&db.pool),
             None,
-            Some("nobody"),
+            Some(&["nobody"]),
         )
         .await
         .unwrap();
@@ -1422,7 +1456,7 @@ mod tests {
         let disjoint = listed(&accounts, &store, Some(&[alpha]), Some(&["pg"]), None)
             .await
             .unwrap();
-        let alice_only = list_open(&accounts, &store, &[pg, alpha], Some("alice"))
+        let alice_only = list_open(&accounts, &store, &[pg, alpha], Some(&["alice"]))
             .await
             .unwrap();
 
@@ -1729,5 +1763,76 @@ mod tests {
 
         crate::store::assert_decode_error(by_id, "changesets.state", "bogus-state");
         crate::store::assert_decode_error(by_handle, "changesets.state", "bogus-state");
+    }
+
+    /// Issue #1344: a user's credentials are their keys (by `api_keys.user_id`)
+    /// and their console session's id; another user's keys are not among them,
+    /// and a listing filtered by two credentials returns both their changesets.
+    #[tokio::test]
+    async fn a_users_credentials_are_their_keys_and_their_session() {
+        let db = test_db().await;
+        let pg = setup(&db.pool).await;
+        let mut ids = Vec::new();
+        for name in ["laptop", "phone"] {
+            let new = crate::store::keys::NewKey {
+                name,
+                access: crate::store::keys::Access::Write,
+                maintenance_report: false,
+                grants: crate::store::keys::Grants::All,
+                default_catalog: None,
+                actor: name,
+                user: crate::db::TEST_USER,
+                self_issued: false,
+                expires_at: None,
+                levels: &[],
+            };
+            let created = crate::store::keys::create_with_id(
+                &db.pool,
+                &new,
+                &crate::store::audit::AuditActor::cli(),
+                now(),
+            )
+            .await
+            .unwrap();
+            ids.push(created.id);
+        }
+        let first = opened(&db.store(), pg, &ids[0], now()).await;
+        let second = opened(&db.store(), pg, &ids[1], now()).await;
+        let bobs = opened(&db.store(), pg, "bob", now()).await;
+        let accounts = AccountDb::of(&db.pool);
+        let catalogs = CatalogDb::main_of(&db.pool);
+
+        let user_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+            .bind(crate::db::TEST_USER)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+        let mut credentials = user_credential_ids(&accounts, &user_id).await.unwrap();
+        credentials.sort();
+        let unknown = user_credential_ids(&accounts, "no-such-user-id")
+            .await
+            .unwrap();
+        let both = [ids[0].as_str(), ids[1].as_str()];
+        let listed = list_open(&accounts, &catalogs, &[pg], Some(&both))
+            .await
+            .unwrap();
+
+        let mut expected = vec![
+            ids[0].clone(),
+            ids[1].clone(),
+            format!("session:{}", crate::db::TEST_USER),
+        ];
+        expected.sort();
+        assert_eq!(credentials, expected);
+        assert!(unknown.is_empty());
+        let mut got: Vec<&str> = listed
+            .iter()
+            .map(|row| row.changeset.handle.as_str())
+            .collect();
+        got.sort_unstable();
+        let mut want = vec![first.handle.as_str(), second.handle.as_str()];
+        want.sort_unstable();
+        assert_eq!(got, want);
+        assert!(!got.contains(&bobs.handle.as_str()));
     }
 }

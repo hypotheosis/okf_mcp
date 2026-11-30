@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3803,
+  "next_claim_seq": 3818,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "5e8c29c683ce54640a18af58e02bafa0bbe18e2d4d05f69e5fe0f0ab9a539610"
+    "mac": "2030ca3cbdbe779f6ad8c9c5a04d759b64b15f49d21717873c5207f06fe44943"
   },
-  "next_evidence_seq": 6351,
+  "next_evidence_seq": 6380,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1055e336e6d047e6d5db532934549b55634a3182319e91cc9f53ab6eac4f88c9"
+    "mac": "1e3ad965f83aff2dd87a7751c8c45f8228a4b7d87d74fb476effe647dd0404d6"
   },
   "claims": [
     {
@@ -20857,7 +20857,9 @@
         "area:readme-b"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1344: a key of the same user with write on the catalog is neither the opener nor an admin yet now resolves the handle for list_changesets, pending_changes and publish (context.rs:1308-1324), so the statement as written is false. A replacement claim states the new boundary.",
+        "retired_at": "2026-11-30T20:23:24.080331833Z"
       },
       "evidence": [
         {
@@ -20899,10 +20901,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:17.608189865Z",
-      "updated_at": "2026-11-21T19:10:10.601681580Z",
+      "updated_at": "2026-11-30T20:23:24.080331833Z",
       "seal": {
         "by": "server",
-        "mac": "1605e1119dd3d3f1b14e7feb2a3d08bf5a7bf8f3a3012c09edfd738635eb96f8"
+        "mac": "a9b04e4b2dee14d27013705f9925dd4f704cdc25ae63d5b490d87047ecf33ce8"
       }
     },
     {
@@ -21978,6 +21980,28 @@
             "by": "server",
             "mac": "e323890d697b2014f6962e4985ea3ede63f8069df418cdbf56b3e751ba83f971"
           }
+        },
+        {
+          "id": "EVD-6375",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:646-690",
+          "summary": "Re-audited at 1cd91890: the reason branch (`(!report.published).then(...)`) is unchanged; the override pre-check and changeset_shared precede it and do not alter the empty-changeset outcome.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 646,
+                "end": 690
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:23:53.346255533Z",
+          "seal": {
+            "by": "server",
+            "mac": "e65a238fae8bf902c93acad3ee48495eb7ce45e250d101636e34cb9ac6f169e5"
+          }
         }
       ],
       "verdicts": [
@@ -22020,13 +22044,26 @@
             "by": "server",
             "mac": "12fec75d92691e8f25cb284ba4de6ac90252e9c09e6dea51cf7b43392dcb8e1b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Empty-publish branch unchanged; anchors moved only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6375"
+          ],
+          "recorded_at": "2026-11-30T20:24:11.657803896Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcb1483ae654dde38917028a8d0dd2d97cf452cf1710c22faa33ec2bddca8303"
+          }
         }
       ],
       "created_at": "2026-11-21T19:07:17.608189865Z",
-      "updated_at": "2026-11-26T13:08:17.081575179Z",
+      "updated_at": "2026-11-30T20:24:11.657803896Z",
       "seal": {
         "by": "server",
-        "mac": "558dc65370249cc727292af2d48ce2df6f3884e078077e896952c6787553585f"
+        "mac": "242d1b224e45d417f9276abe01ff55262a682e2f5cdffc662bd0de434578062b"
       }
     },
     {
@@ -62870,6 +62907,28 @@
             "by": "server",
             "mac": "8c3912c4d658156313db22b6ccd7284e0b051339d89ec6a842887b2c8467d383"
           }
+        },
+        {
+          "id": "EVD-6373",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/changesets.rs:371-408; src/http/ui/js/pages/changesets.js:89",
+          "summary": "Re-audited at 1cd91890: the changesets journey logs in as admin, so the new Discard condition (row.own || store.can('admin')) still draws #changeset-discard; the test body is unchanged by the diff. Not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/changesets.rs",
+              "lines": {
+                "start": 371,
+                "end": 408
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:23:52.919532059Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbe3fcb637ec061a949d036b38870403bf20adcb0c07523c74560012720f1a93"
+          }
         }
       ],
       "verdicts": [
@@ -62899,13 +62958,26 @@
             "by": "server",
             "mac": "faf16e466bb52bb6c2cdea5cc2cc533283d6ba4fe3ae1fa06157925b21fa9830"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The journey signs in as admin, so Discard is still drawn after the JS change; test unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6373"
+          ],
+          "recorded_at": "2026-11-30T20:24:11.247563738Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d01c208bbe21b143d81c05fed21894831e12a66ca9147d91d3381606ad0ed56"
+          }
         }
       ],
       "created_at": "2026-11-23T06:38:10.351347639Z",
-      "updated_at": "2026-11-28T00:46:29.244719530Z",
+      "updated_at": "2026-11-30T20:24:11.247563738Z",
       "seal": {
         "by": "server",
-        "mac": "37be6cb90716345d835e9d1ef51a22d2e9a0a4994ce7a5a6212cf5673ad53552"
+        "mac": "7433ba0e39d3cb72cc6f0b16dd7abc90c15cc96ae22d632995da9f393097e359"
       }
     },
     {
@@ -71946,6 +72018,28 @@
             "by": "server",
             "mac": "d6af202584910c6cc6953d49cd951a73279709963694b73779b83d838d9ebd29"
           }
+        },
+        {
+          "id": "EVD-6376",
+          "kind": "inspection",
+          "locator": "src/store/publish.rs:272-275,584-615",
+          "summary": "Re-audited at 1cd91890: demotion still happens in publish::check via split_lint; the diff adds a lint_override parameter after it and still no other path lints changed files for refusal. Both the MCP tool and the HTTP route reach it via publishing::publish.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/publish.rs",
+              "lines": {
+                "start": 584,
+                "end": 615
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:23:53.557476336Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b5148e8204aeb33f9aab94c6800470314ce3fcc194087845a166055d5f9e504"
+          }
         }
       ],
       "verdicts": [
@@ -71961,13 +72055,26 @@
             "by": "server",
             "mac": "3d0c66c563a9a4ad462a3ac4655adb421b649e42c094eff824cb10c0067f7749"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The refusal logic is still only in publish::check; the override is a parameter of that same function.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6376"
+          ],
+          "recorded_at": "2026-11-30T20:24:11.859050959Z",
+          "seal": {
+            "by": "server",
+            "mac": "308929f022da34e5cc7c733044cb7d68d90a5bceb53e9e3e4395c148002186bc"
+          }
         }
       ],
       "created_at": "2026-11-23T11:59:53.332734935Z",
-      "updated_at": "2026-11-23T12:00:47.533929651Z",
+      "updated_at": "2026-11-30T20:24:11.859050959Z",
       "seal": {
         "by": "server",
-        "mac": "c8e7dc045cd4d6ae4cf85287beb3bdf4cdacdfdc0b45729ceaa90201b8f8501e"
+        "mac": "9669c4d88b09580632179894932b4ba4c8d146659386a821e83f99f21b73d084"
       }
     },
     {
@@ -140141,6 +140248,28 @@
             "by": "server",
             "mac": "85356f3a9762b3df9f09aea985d4df1c7e629b9865008870a5e03ba8916642da"
           }
+        },
+        {
+          "id": "EVD-6372",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:222-262; src/mcp/changesets.rs:1115-1135",
+          "summary": "Re-audited at 1cd91890: persons.show(user_id) is still attached only to rows that passed the offers/suspension/contents checks and the new write check; pending_changes shows the opener's user only after changeset_shared resolved. Widening adds rows the caller may now see, not rows it may not.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 215,
+                "end": 262
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:23:52.709491171Z",
+          "seal": {
+            "by": "server",
+            "mac": "df87a1531ea1099076bfff7a69230d6fcb819d25e745445a19140e48a58575c2"
+          }
         }
       ],
       "verdicts": [
@@ -140156,13 +140285,26 @@
             "by": "server",
             "mac": "4016a185651e7ed6ba48440a4dfc5cd62ad0672794f928637e97611ad17d763f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still true: user fields appear only on rows and handles the caller may see; the diff widens what it may see by the new rule.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6372"
+          ],
+          "recorded_at": "2026-11-30T20:24:11.040324461Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b1454aa1a75aea2558bd9cf0bbe9bb9b425499469d3c235681f7e3978961337"
+          }
         }
       ],
       "created_at": "2026-11-25T12:56:42.131778194Z",
-      "updated_at": "2026-11-25T13:00:45.063090032Z",
+      "updated_at": "2026-11-30T20:24:11.040324461Z",
       "seal": {
         "by": "server",
-        "mac": "4ba7c23404a10e7fa3f3e45c52d36168f0b98851e011e46c4fc1a23a4fed1cfd"
+        "mac": "9469234e911494c74ec8ab5200620b1952beb2045fba5bb03260fa4f56e677a6"
       }
     },
     {
@@ -171801,6 +171943,28 @@
             "by": "server",
             "mac": "afedbe568663a476e6a0d38d1c6183ffe1cc20647c52ac5900c8cd9ab06af258"
           }
+        },
+        {
+          "id": "EVD-6371",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1308-1330",
+          "summary": "Re-audited at 1cd91890. note_catalog(state.name()) at 1330 still sits after the offers check and the own||admin||same-user check, all of which return unknown() first; the new same-user branch (opened_by_same_user) also precedes it, so a stranger's handle still records no catalog. Still no test of the stranger's span (the a_foreign_changeset_handle_records_no_catalog test now uses an outsider user's key, telemetry_tests.rs:796-800).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1308,
+                "end": 1330
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:23:52.487788716Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9b2cd4d54a70ca5973dcaf85a405df68ca830de7984cd4eac119b44df29663e"
+          }
         }
       ],
       "verdicts": [
@@ -171816,13 +171980,26 @@
             "by": "server",
             "mac": "db088cf62c7c5c04bb424d54e03a4f7b7ca55321911796f1bb407ec7da967c49"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds after the diff: note_catalog follows every unknown() branch, including the new same-user check.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6371"
+          ],
+          "recorded_at": "2026-11-30T20:24:10.837172850Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0d22b3ca0b7c1a022d03bc97a0d5064c87a6ad24d6d28a7c1ba7ad057542ad5"
+          }
         }
       ],
       "created_at": "2026-11-26T19:01:31.723160887Z",
-      "updated_at": "2026-11-26T19:03:09.107374978Z",
+      "updated_at": "2026-11-30T20:24:10.837172850Z",
       "seal": {
         "by": "server",
-        "mac": "3f6e0392288277c856d9abd2f40846e4c460963be549aa5578997aa1633d161a"
+        "mac": "74c330dc3de0842db27a190413cb2374ecb5b7d4b69e431aaeda696ee5fc9ab7"
       }
     },
     {
@@ -253045,6 +253222,28 @@
             "by": "server",
             "mac": "a1c718beb80ef6c65afd1a400b5a098f592e420504e76575c378ac48092a6ad8"
           }
+        },
+        {
+          "id": "EVD-6374",
+          "kind": "inspection",
+          "locator": "src/http/api/changesets.rs:694-760",
+          "summary": "Re-audited at 1cd91890: the test is unchanged by the diff; the session user is admin dana, a different user from the opener's TEST_USER key, so it passes through admin access, not the new same-user rule, and still asserts the session user's id (not the opener's) in revisions.user_id. Not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/changesets.rs",
+              "lines": {
+                "start": 694,
+                "end": 760
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:23:53.133838064Z",
+          "seal": {
+            "by": "server",
+            "mac": "55b2910b2f72d1627b855518d44f93bcd99d279ae495fa627bd8d48cc21c14db"
+          }
         }
       ],
       "verdicts": [
@@ -253061,13 +253260,26 @@
             "by": "server",
             "mac": "064e0371651c48f702b29b0eb1b271cb7117eb8f0463ec8c8a1c0e9b272922b2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Unchanged test; its session user is a different admin, so it is not affected by the same-user rule.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6374"
+          ],
+          "recorded_at": "2026-11-30T20:24:11.454559654Z",
+          "seal": {
+            "by": "server",
+            "mac": "65e0191b720956fb7681069601b08fda7acccbe7d1df257bc4a1adf02790feca"
+          }
         }
       ],
       "created_at": "2026-11-29T03:58:05.293695676Z",
-      "updated_at": "2026-11-29T03:59:11.063327748Z",
+      "updated_at": "2026-11-30T20:24:11.454559654Z",
       "seal": {
         "by": "server",
-        "mac": "eb7d5e92d7d55139809a24d6763990387c348493247a151717443aba222a06a8"
+        "mac": "1bfdf6858d4cee717628be247d4a8abdf2a3c03d98f23257165c56f4560b77e5"
       }
     },
     {
@@ -323412,6 +323624,1217 @@
       "seal": {
         "by": "server",
         "mac": "12ef1a6b6bce006d614018b290ebc005f7ddc8e8ae188e7b017783864f454bbe"
+      }
+    },
+    {
+      "id": "CLM-3803",
+      "statement": "Issue #1344 is delivered: a credential with write on a catalog can list, inspect and publish a changeset another credential of the same user opened, nothing wider, and publish takes an admin-only default-off override_lint that waives lint errors only.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1344 (Proposed approach, Out of scope, Acceptance criteria)",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/context.rs",
+        "src/mcp/changesets.rs",
+        "src/store/publish.rs",
+        "src/http/api/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6368",
+          "kind": "analysis",
+          "locator": "children of CLM-3803",
+          "summary": "Every behavioural child (same-user resolution, HTTP/console, identity source, isolation, narrow operations, attribution, override gate, override scope, API fields, console, docs) is supported. CLM-3815 is refuted: docs/operations.md says the override audit fields appear only when errors were waived, while the code writes them for any requested override.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T20:23:23.864034048Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9dab9b3734be875208e71c00a067fab3d95e32b0bcbd17cba3dda4d5c02f163"
+          }
+        },
+        {
+          "id": "EVD-6379",
+          "kind": "analysis",
+          "locator": "children of CLM-3803",
+          "summary": "All active children are supported at 9b5180c4: CLM-3804 to CLM-3814 and the docs claim CLM-3817 (replacing CLM-3815, retired after the docs fix). Together they cover same-user resolution, narrow scope, isolation, attribution, the admin-only lint override, API/console behaviour and docs.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T20:25:12.710779787Z",
+          "seal": {
+            "by": "server",
+            "mac": "994878f570b19a271ef459c6676a930b7fc107bca3a7385f6651f7adb5fc8d71"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "All behavioural children are supported; the one refuted child is the docs/operations.md audit-field wording (CLM-3815), which says the fields appear only when errors were waived while the code records them for any requested override. Fix: make docs/operations.md line 2914 say the entry carries lint_override and lint_errors_overridden whenever an admin requests override_lint (count 0 when nothing was waived), or guard the two fields in src/store/publish.rs:316 with a non-empty overridden list; then re-audit CLM-3815.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6368"
+          ],
+          "recorded_at": "2026-11-30T20:24:12.059125458Z",
+          "seal": {
+            "by": "server",
+            "mac": "c96c6088e3fffdec422db6375248430f68ee45513b6e524134ab8bbe72543f6f"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported at 9b5180c4; the one earlier refutation (docs wording) was fixed and its replacement CLM-3817 is supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6379"
+          ],
+          "recorded_at": "2026-11-30T20:25:16.140605656Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ad342f850ac15c2b787204fea433a9364075e7277948a6c07d8577df854fc28"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:25:16.140605656Z",
+      "seal": {
+        "by": "server",
+        "mac": "8bc2e7ae3ec4843197c4c6cb9eb5655049bf3865b0b1fb11c077cf78c19edbdd"
+      }
+    },
+    {
+      "id": "CLM-3804",
+      "statement": "The MCP list_changesets, pending_changes and publish resolve a changeset opened by another credential of the caller's own user when the caller has write on its catalog: pending_changes and publish through ToolContext::changeset_shared (Sharing::SameUser), list_changesets by filtering on the user's credential ids and then on may_share_in.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1344: 'a caller with write access to the catalog may list, inspect, and publish changesets opened by another credential owned by that same user'; PR body: 'Widened (same user, write on the catalog): list_changesets ..., pending_changes ..., publish ...'",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "src/mcp/context.rs",
+        "src/mcp/changesets.rs",
+        "src/store/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6351",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:664,1116; src/mcp/context.rs:1165-1166,1310-1324; src/mcp/changesets.rs:150-180,222",
+          "summary": "publish (664) and pending_changes (1116) call changeset_shared, which resolves with Sharing::SameUser; resolve_changeset lets in own, admin, or opened_by_same_user (needs caller user_id, write on catalog, opener's api_keys.user_id equal). list_changesets filters rows by listable_credentials (own + same user's) and keeps others' rows only where may_share_in (write).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1305,
+                "end": 1325
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:13.095401503Z",
+          "seal": {
+            "by": "server",
+            "mac": "63aa5b3a349437027a6434de4503d5d216ef362cf4f68d850bd925158dcb3d93"
+          }
+        },
+        {
+          "id": "EVD-6352",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets/shared_tests.rs:159-217,285-327,329-364 (not run: gate in progress)",
+          "summary": "Tests the_users_other_credential_resolves_it_for_inspection_and_publish_only, the_listing_follows_the_same_boundary and the_other_credential_publishes_and_is_the_publisher assert the second key resolves (Read and Write), lists it with own=false, reads the diff and publishes it. Read by me; not executed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 159,
+                "end": 217
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:13.306852423Z",
+          "seal": {
+            "by": "server",
+            "mac": "366c349631961a75d7200e09298c3cbcf51a5dcbed2bf36e7ce09685a879e932"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code at context.rs:1305-1325 and changesets.rs:664,1116,150-222 implements the same-user rule for exactly these three tools; the tests read assert it. Tests were read, not run (gate in progress).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6351",
+            "EVD-6352"
+          ],
+          "recorded_at": "2026-11-30T20:23:15.774038879Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce88829b8081041692168c05824f8d335583832b48a458b461190ef174e78ec6"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:15.774038879Z",
+      "seal": {
+        "by": "server",
+        "mac": "642ad1e3b81772431c7f8eb30fab71de996c5f90f4b960e711c0654fb0833ff1"
+      }
+    },
+    {
+      "id": "CLM-3805",
+      "statement": "The HTTP routes GET /api/v1/changesets, GET /api/v1/changesets/{handle}/diff and POST /api/v1/changesets/{handle}/publish are adapters over those tools, so they apply the same same-user rule, and a console session counts as its user (its credential id session:<user name> is among the user's credentials and the caller's own users.id is compared).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1344: 'including console sessions, which have no owning key row'; PR body: 'Widened ... list_changesets (and GET /api/v1/changesets), pending_changes (and GET .../diff), publish (and POST .../publish), and the console page that uses them'",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "src/http/api/changesets.rs",
+        "src/store/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6353",
+          "kind": "inspection",
+          "locator": "src/http/api/changesets.rs:142-146; src/store/changesets.rs:916-935",
+          "summary": "publish_one builds PublishParams and calls the publish tool; list/diff call the same tools. user_credential_ids returns api_keys ids of the user UNION 'session:'||users.name, and opener_users maps session:<name> back to users.id, so a console session is its user on both sides.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changesets.rs",
+              "lines": {
+                "start": 895,
+                "end": 935
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:13.524355965Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef299cf986484a71c032f8afefa62a8dffd5443f1adb800579d362e401331492"
+          }
+        },
+        {
+          "id": "EVD-6354",
+          "kind": "inspection",
+          "locator": "src/http/api/changesets.rs tests a_second_key_of_the_same_user_lists_diffs_and_publishes, a_console_session_recovers_its_users_changesets (not run)",
+          "summary": "HTTP tests: a second key lists, diffs (200) and publishes (200, own=false); a console session of the same user lists its user's changeset, diffs it, publishes it as TEST_USER and gets 404 for an outsider's handle.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/changesets.rs",
+              "lines": {
+                "start": 1046,
+                "end": 1115
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:13.739247908Z",
+          "seal": {
+            "by": "server",
+            "mac": "8bd9e385ac1fb1cdde248cffdb6ff61372c6d39d4f9b123d97ce94eea2168f92"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The HTTP routes call the same tools; the credential set includes the session id and the opener mapping resolves it to the user; HTTP tests cover a session.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6353",
+            "EVD-6354"
+          ],
+          "recorded_at": "2026-11-30T20:23:15.977359650Z",
+          "seal": {
+            "by": "server",
+            "mac": "be734855a0a00840696c63773e6ea8799e7e2925754493974aa1c3804429c498"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:15.977359650Z",
+      "seal": {
+        "by": "server",
+        "mac": "8f504229f703fc8b380ccdfe0f4a6026920a7879422abbe848c6374e5dc4719b"
+      }
+    },
+    {
+      "id": "CLM-3806",
+      "statement": "Identity is the caller's authenticated users.id compared with the user of the key (api_keys.user_id) or console session (session:<name> mapped through users) that opened the changeset, read at request time, never an actor label or client name.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Issue #1344: 'use authoritative identity data, not actor labels or client names'; PR body Boundary: 'read from api_keys/session rows, never an actor label or client name'",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "src/mcp/context.rs",
+        "src/store/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6355",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1242-1258; src/store/changesets.rs:865-895",
+          "summary": "opened_by_same_user takes principal.user_id and the changeset's key_id, then compares opener_users() (SELECT id,user_id FROM api_keys, or session suffix joined to users.name) with the caller's id. No actor label or client name is read. Ids are read per call, not stored.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1242,
+                "end": 1258
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:13.954292132Z",
+          "seal": {
+            "by": "server",
+            "mac": "56bad79c99c012f0f777b9aca6edd6f1efd16a00f77a302e2b09dacdd9147681"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Comparison is of users.id values read from api_keys / users by id or session-name suffix; no label is read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6355"
+          ],
+          "recorded_at": "2026-11-30T20:23:16.185083200Z",
+          "seal": {
+            "by": "server",
+            "mac": "aec44add13e5bd186ea0b35562b32aa375265bd83ef8e65be492bd62a3e55b93"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:16.185083200Z",
+      "seal": {
+        "by": "server",
+        "mac": "05edcdfbb0ec869ed6f1f6b23a1df33eaa2519411f03619aab6115df6f7a5060"
+      }
+    },
+    {
+      "id": "CLM-3807",
+      "statement": "A read-only key of the same user, another user's key (even with write on the catalog), a key outside the catalog or the connection's catalog list, and a key no user owns (as caller or as opener) are refused the recovery path with UnknownChangeset (HTTP 404), built identically to the error for a made-up handle, and list_changesets shows them nothing of it.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Issue #1344 acceptance: 'Read-only callers, unrelated non-admin users, and callers outside the catalog/connection scope cannot use the new recovery path; unauthorized handle lookups retain UnknownChangeset'; PR body Boundary bullet 1",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "src/mcp/context.rs",
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6356",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1308-1324 (offers check, then own||admin||same-user, all returning unknown()); may_share_in 1208-1214",
+          "summary": "Every refusal path (not offered by the connection list, caller has no user, opener has no user, below write, different user) returns the same unknown() closure built from the handle alone. A read key fails may_share_in (level < Write); a key outside the catalog fails held_state/offers earlier. Listing drops rows via may_share_in and the key-id filter.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1308,
+                "end": 1325
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:14.168904703Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c5f2ee8f0b864736ea5c546d28bf8b452caa6f466a94194d41af11b60ea7b1f"
+          }
+        },
+        {
+          "id": "EVD-6357",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets/shared_tests.rs:218-264,265-283; src/http/api/changesets.rs the_recovery_path_stays_closed_to_everyone_else (not run)",
+          "summary": "nobody_else_resolves_it loops viewer, bob, work_only, legacy at Read and Write, asserts kind UnknownChangeset and message equal to a made-up handle's, empty list, and the changeset untouched; the ownerless case is covered both ways; the HTTP test asserts 404 UnknownChangeset equal to a made-up handle for read, outsider and stranger keys. A key excluded by a connection catalog list is tested for the listing only (on_work_only), not for the handle; for the handle the offers() check at context.rs:1313 precedes the shared check and is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 218,
+                "end": 283
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:14.383021373Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffee55233398d7bacc8c39917ab5cd33367b2fe6e10f0d53e46f46ed68ba7b1e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All refusal branches return the same unknown() and tests compare messages to a made-up handle's. The connection-list exclusion for a handle has no dedicated shared-path test but the unchanged offers() check precedes the new branch.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6356",
+            "EVD-6357"
+          ],
+          "recorded_at": "2026-11-30T20:23:16.397931970Z",
+          "seal": {
+            "by": "server",
+            "mac": "c89300dc9f26f06bb7222150574ebb2e7fa8be8be70ab72cef8e944b07017269"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:16.397931970Z",
+      "seal": {
+        "by": "server",
+        "mac": "d8a351b4fd0511fe3f0b35f146b5bbbd89e49fd2aa41cc5df80dedce16cc79d4"
+      }
+    },
+    {
+      "id": "CLM-3808",
+      "statement": "The same-user path does not reach edits through any write tool, discard (DELETE /api/v1/changesets/{handle}), revert, or reads that pass a changeset handle (pin): those still call ToolContext::changeset or resolve_changeset with Sharing::OwnOnly and refuse a same-user handle with UnknownChangeset.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Issue #1344: 'publishing recovery should not accidentally broaden unrelated operations'; PR body: 'NOT widened (owning key or admin only): edits through any write tool, discard/DELETE ..., revert, and reads that pass a changeset handle (pin)'",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "src/mcp/context.rs",
+        "src/write.rs",
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6358",
+          "kind": "inspection",
+          "locator": "src/write.rs:157; src/mcp/changesets.rs:893,1024; src/mcp/context.rs:997,1141",
+          "summary": "The only callers of changeset_shared are publish and pending_changes. Write tools (write.rs:157), discard (changesets.rs:893) and revert (1024) call ctx.changeset, which is Sharing::OwnOnly (1141); pin's resolve_changeset passes Sharing::OwnOnly (997). grep for changeset_shared shows no other production caller.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "changeset_shared\\(",
+              "scope": [
+                "src"
+              ],
+              "hits": 9,
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:14.603811999Z",
+          "seal": {
+            "by": "server",
+            "mac": "265b6a2ae63031bb24c147c44a28e6a1cd9c01b808f61b98fe57ffd18dfc6625"
+          }
+        },
+        {
+          "id": "EVD-6359",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets/shared_tests.rs:159-217; src/http/api/changesets.rs discard_is_not_widened_to_the_users_other_keys (not run)",
+          "summary": "The test calls changeset, pin, discard, replace_body and revert from the same-user key and asserts each kind == UnknownChangeset and the changeset still open with its entry; the HTTP test asserts DELETE from the second key is 404 UnknownChangeset and the changeset stays listed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 159,
+                "end": 217
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:14.813717962Z",
+          "seal": {
+            "by": "server",
+            "mac": "f81add7e30539161f97eb7b0588c01931e09d6a6bade8fcf21854ea8767d8f4f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "changeset_shared has exactly two production callers; every other resolver call keeps OwnOnly, and tests assert refusal for write, discard, revert, pin and HTTP DELETE.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6358",
+            "EVD-6359"
+          ],
+          "recorded_at": "2026-11-30T20:23:16.603469941Z",
+          "seal": {
+            "by": "server",
+            "mac": "5dd5afae95cd8d975a918f7229b0efe4dd66b9c7698a88bad81153c7e1775d95"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:16.603469941Z",
+      "seal": {
+        "by": "server",
+        "mac": "afeada34e854b0f719b8d2ffcbe9b12011512e1097037f1ec8b4b5a103a969d5"
+      }
+    },
+    {
+      "id": "CLM-3809",
+      "statement": "A publish through the other credential transfers no ownership and impersonates nobody: the revisions carry the publisher's actor and the catalog.published audit entry is recorded for the publishing context's audit actor, and the changeset row's key_id is untouched.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1344: 'revisions and audit attribution should continue to identify the actual publisher'; PR body Boundary: 'Revisions and the catalog.published audit entry name the credential that publishes'",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs",
+        "src/store/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6360",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:663-672; src/store/changesets.rs:621",
+          "summary": "PublishInput.actor is ctx.principal().actor and the audit actor is ctx.audit_actor(), both the caller's, never row.key_id; the only changesets UPDATE on publish sets state/version/updated_at (store/changesets.rs:621), so key_id is not rewritten.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 663,
+                "end": 672
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:42.960254785Z",
+          "seal": {
+            "by": "server",
+            "mac": "569ba268066218306a1c9ba11d53ca83603737e9a16c4024e1feb6502b970d8d"
+          }
+        },
+        {
+          "id": "EVD-6361",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets/shared_tests.rs:329-364; src/http/api/changesets.rs:1081-1102 (not run)",
+          "summary": "Tests assert the revision actor is the publisher ('phone', not the opener) and exactly one catalog.published entry with details.changeset == handle. Neither asserts the entry's actor/person fields for a same-user publish; the actor part rests on the code path (audit_actor from the caller's context), which the pre-existing admin test (an_admin_publishes_an_agents_changeset_as_itself) asserts for admins.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 329,
+                "end": 364
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:43.171392159Z",
+          "seal": {
+            "by": "server",
+            "mac": "afca9f82e4caaeeb45322ae79bd60501d544889dc3920215f39f1c6450b10237"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Actor and audit actor come from the caller's context; publish does not rewrite changesets.key_id. Same-user tests do not assert the audit entry's actor, which rests on the code path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6360"
+          ],
+          "recorded_at": "2026-11-30T20:23:16.812687817Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3d325ddba0f0a3039f4fc700035fd79a40b8b5e4d4a600ce12edb2e27b134fa"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:16.812687817Z",
+      "seal": {
+        "by": "server",
+        "mac": "4b7d42729ff99c6457827a42ad1a24915763006ffa4ca8aa12f73864460232c8"
+      }
+    },
+    {
+      "id": "CLM-3810",
+      "statement": "override_lint (default false) exists on the MCP PublishParams and the HTTP PublishBody; a caller below admin who sets it gets OkfError::Forbidden (HTTP 403) before the handle, message or catalog is looked at, and nothing changes.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Issue #1344: 'admin-only default-off lint override to MCP PublishParams and HTTP PublishBody ... Reject a non-admin override request'; PR body Admin lint override bullet 1",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs",
+        "src/http/api/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6362",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:593-596,646-662; src/http/api/changesets.rs:53-60,142-146",
+          "summary": "PublishParams.override_lint and PublishBody.override_lint are #[serde(default)] bool. publish() returns OkfError::Forbidden when override_lint && principal.access < Admin, before the blank-message check and before changeset_shared; the HTTP route forwards the field into PublishParams. Tests (shared_tests.rs:366-415, http the_admin_lint_override_waives_lint_only) assert Forbidden/403 for a non-admin on a real and on a made-up handle with the changeset left open and nothing published.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 646,
+                "end": 662
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:43.382324181Z",
+          "seal": {
+            "by": "server",
+            "mac": "b05007d2993120cd41197a4cac21117459d69fd732f5cc21549dca1e214e0659"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The access check is the first statement of publish() and the HTTP body forwards the field.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6362"
+          ],
+          "recorded_at": "2026-11-30T20:23:17.016103539Z",
+          "seal": {
+            "by": "server",
+            "mac": "ada508b567ec478b81aa141d6746d3df50e761650b746b7e92e2a62ead6829bd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:17.016103539Z",
+      "seal": {
+        "by": "server",
+        "mac": "53bd1e19f8c01b6fa40dd6cdd8c97f8685aa3d614c8476fec2076b86cd8c138f"
+      }
+    },
+    {
+      "id": "CLM-3811",
+      "statement": "With override_lint an admin's publish waives only the LintFailed refusal: publish::check returns the lint errors as lint_overridden, while check_contents (secret scan, front matter), the overlay build, the merge/conflict step and the locks run before or around it unchanged, so a conflict, a secret or a front matter error still refuses and leaves the changeset open and the catalog unchanged.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Issue #1344: 'This option bypasses lint rejection only, not all validation'; PR body: 'Conflicts, secret and front matter checks, and the overlay still refuse and leave the changeset open'",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "src/store/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6363",
+          "kind": "inspection",
+          "locator": "src/store/publish.rs:272-275,584-615,626-639",
+          "summary": "check() runs check_contents (secret scan, front matter via rules::check_content) and build_overlay first with ? so they refuse regardless; only the final findings.errors branch is conditional on lint_override. Conflict detection is in merge() (line 272) before check(). Test the_override_still_refuses_a_conflict_and_a_secret asserts Conflict and SecretDetected with the draft open and nothing published (not run). No front matter case is tested, but it shares check_contents with the secret case. Note the override also waives split_lint's links-from-unchanged-documents-into-deleted-paths errors, which are LintFailed errors too.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/publish.rs",
+              "lines": {
+                "start": 584,
+                "end": 639
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:43.595198532Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0ba15c42b4f5ee8a5223537b3e77c05beb7d5241c4dae7638020176c9d9de8e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only the LintFailed branch of check() is conditional; contents, overlay and merge run earlier and propagate errors.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6363"
+          ],
+          "recorded_at": "2026-11-30T20:23:17.218581647Z",
+          "seal": {
+            "by": "server",
+            "mac": "8153fbeccf387599a2484456d30f2e779b0da5125a45dcb7cf5f1dd714c1bfb1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:17.218581647Z",
+      "seal": {
+        "by": "server",
+        "mac": "c13bb15319cb66f098debb49f947b83ad84354af1487a329524dc8bc41d86621"
+      }
+    },
+    {
+      "id": "CLM-3812",
+      "statement": "The publish response gains lint_overridden (the waived errors, serialized only when non-empty), each listed changeset gains a boolean own, and the catalog.published audit entry gains lint_override and lint_errors_overridden when an override was requested.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body API change: 'New optional request field override_lint; new optional response field lint_overridden (omitted when empty); new own boolean on each listed changeset' and 'the audit entry records lint_override and lint_errors_overridden'",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "src/store/publish.rs",
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6364",
+          "kind": "inspection",
+          "locator": "src/store/publish.rs:56-58,311-322; src/mcp/changesets.rs:64-65; src/http/api/changesets.rs:1250-1262",
+          "summary": "PublishReport.lint_overridden has skip_serializing_if Vec::is_empty; ListedChangeset.own: bool is set from is_own for every row; the audit details gain lint_override: true and lint_errors_overridden whenever lint_override was requested (also when zero errors were waived; the HTTP test asserts both fields for a waived case: true and 1).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/publish.rs",
+              "lines": {
+                "start": 305,
+                "end": 325
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:43.804081066Z",
+          "seal": {
+            "by": "server",
+            "mac": "16e96d2e7aef3c236a47c0a2b016c4f57fb0ff0421af49b8075918412d3c66e5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Fields are defined and populated as stated; the audit fields are written whenever the override was requested.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6364"
+          ],
+          "recorded_at": "2026-11-30T20:23:17.419307028Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d74ea0bcdca6ce0894c16a7537a0954115c97235005e9d26ac96c6bfdc770bf"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:17.419307028Z",
+      "seal": {
+        "by": "server",
+        "mac": "4f5132e8bd7e3703904949274d6134f6465d8a194bc4271bf6d1090461934b23"
+      }
+    },
+    {
+      "id": "CLM-3813",
+      "statement": "The console Changesets page shows same-user scope wording, draws Discard only for a changeset the credential opened (row.own) or for an admin, draws the override checkbox with a warning only for an admin, sends override_lint only when ticked, and lists the waived findings after the publish; browser journeys cover the non-admin recovery and the admin override.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1344: 'Add an admin-only, explicit override control with a warning and show the resulting lint findings. Update the current key-only scope wording'; PR body Changes: src/http/ui/js/pages/changesets.js",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/changesets.js",
+        "tests/ui_e2e/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6365",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/changesets.js:34-38,87-93,122-165,200-206,219-225; tests/ui_e2e/changesets.rs:410-520 (not run)",
+          "summary": "scope text for non-admin is 'Open changesets from your own keys and connections'; discardButton requires row.own || store.can('admin'); the override checkbox and its notice.warn are built only when store.can('admin'); body.override_lint is set only if ticked; the confirm dialog turns danger and warns; showResult lists lint_overridden. The two e2e journeys assert no Discard and no override for a same-user write key, publish as that key, and for an admin: refusal naming the override, then a ticked publish listing the findings. Not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/changesets.js",
+              "lines": {
+                "start": 85,
+                "end": 165
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:44.013075241Z",
+          "seal": {
+            "by": "server",
+            "mac": "31ba55d3934580f385a20ad1bec716cf889af62541ee1d629e5b22d5abb7cc8b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The JS does each listed thing; the e2e journeys assert them (not run).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6365"
+          ],
+          "recorded_at": "2026-11-30T20:23:17.630876483Z",
+          "seal": {
+            "by": "server",
+            "mac": "b885ee520fd95140dfca43ec0ba465825fb4da051420e0def0e4d376f8630322"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:17.630876483Z",
+      "seal": {
+        "by": "server",
+        "mac": "3b61058596685c1532cedfcbe85c9fcc290e49db7ce425edb19261210e946d68"
+      }
+    },
+    {
+      "id": "CLM-3814",
+      "statement": "README.md, docs/operations.md and docs/reference/tools.md state the same-user visibility for list_changesets, pending_changes and publish, that edits, discard, revert and pin reads stay with the opening key and admins, the 403 for a non-admin override_lint, and that only LintFailed is waived; a changelog entry exists.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1344: 'Update MCP descriptions and API documentation/comments'; PR body: 'Docs: README, docs/operations.md, docs/reference/tools.md; changelog entry'",
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "README.md",
+        "docs/operations.md",
+        "docs/reference/tools.md",
+        "changelog/20261130T201817Z-issue-1344-cross-connection-publish.md"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6366",
+          "kind": "inspection",
+          "locator": "README.md:509-519,599-606,629-642; docs/operations.md:5262-5290,5311-5316,6292; docs/reference/tools.md list_changesets/pending_changes/publish descriptions and the override_lint row; changelog/20261130T201817Z-issue-1344-cross-connection-publish.md",
+          "summary": "All three docs describe same-user list/inspect/publish with write, that edits/discard/revert/pin reads stay with the opener and admins (README 509-519, operations 6292), the 403 for a non-admin override_lint and that conflicts/secret/front matter still refuse. The changelog entry exists. One imprecision is recorded under the separate claim on the audit-entry wording.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 509,
+                "end": 520
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:44.219812887Z",
+          "seal": {
+            "by": "server",
+            "mac": "662125626b803e8ddbd5c6db940f050ff5df53a0b428590a4a0545bbb5e13f08"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The three docs and the changelog describe the behaviour listed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6366"
+          ],
+          "recorded_at": "2026-11-30T20:23:17.839808128Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8491b79ecb412b1d932890a7a9a5148e57742687db89c89f039c7ea9086976d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:23:17.839808128Z",
+      "seal": {
+        "by": "server",
+        "mac": "b61b5b6c7d65fab9f517f21e6a3495207119f567d567f17ac0356a1b7e545a4f"
+      }
+    },
+    {
+      "id": "CLM-3815",
+      "statement": "docs/operations.md is accurate that the catalog.published entry carries lint_override and lint_errors_overridden only for an override that waived errors.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md audit table: 'with an admin's override_lint that waived errors, also lint_override: true and lint_errors_overridden (their count)'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 2914,
+          "end": 2914
+        },
+        "commit": "9b5180c4bb5d965c030f983f37c8b57d48f2c697"
+      },
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/store/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1344"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Refuted as worded and fixed by 9b5180c4: the docs row was reworded to match the code, so the old statement (fields only when errors were waived) is no longer what the docs say. Replaced by a claim stating the corrected docs.",
+        "retired_at": "2026-11-30T20:25:04.901237112Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6367",
+          "kind": "inspection",
+          "locator": "src/store/publish.rs:313-318 vs docs/operations.md:2914",
+          "summary": "The code adds lint_override and lint_errors_overridden whenever lint_override is requested, guarded by `if lint_override`, not by a non-empty overridden list. An admin's override on a clean changeset therefore records lint_override: true with lint_errors_overridden: 0. docs/operations.md says the fields appear 'with an admin's override_lint that waived errors'.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/publish.rs",
+              "lines": {
+                "start": 313,
+                "end": 318
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:22:44.426792173Z",
+          "seal": {
+            "by": "server",
+            "mac": "576435d92d7f40b9cae8b23f4f89875e913a72240d071506ee8966e50326e886"
+          }
+        },
+        {
+          "id": "EVD-6377",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2914 vs src/store/publish.rs:314-319 at 9b5180c4",
+          "summary": "Re-audit at 9b5180c4: the catalog.published row now says that with an admin's override_lint the details also carry lint_override: true and lint_errors_overridden (count waived, 0 when lint found none). The code adds both fields whenever lint_override is requested (count = overridden.len()), inside the revisions-non-empty branch the row's first sentence already describes. Docs and code agree. Diff since 1cd91890 is that one docs line; no code changed. Tests not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2914,
+                "end": 2914
+              },
+              "commit": "9b5180c4bb5d965c030f983f37c8b57d48f2c697"
+            }
+          },
+          "recorded_at": "2026-11-30T20:24:59.060725470Z",
+          "seal": {
+            "by": "server",
+            "mac": "f006c62859baa7826f2a5a07b32eeb700317c0d82994698c24dbc12acc8cd5ab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "publish.rs writes lint_override and lint_errors_overridden whenever the override was requested, including when it waived nothing (count 0); the docs row says only 'that waived errors'. Fix: either guard the two detail fields in src/store/publish.rs with `!overridden.is_empty()`, or reword docs/operations.md line 2914 to 'with an admin's override_lint (also when it waived no errors, then lint_errors_overridden is 0)'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6367"
+          ],
+          "recorded_at": "2026-11-30T20:23:18.043887013Z",
+          "seal": {
+            "by": "server",
+            "mac": "69cc0b367eb2da1326b4aa1f4cb78d605a945dde00b92220952cb3e495c8e5a5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:21:45.325085962Z",
+      "updated_at": "2026-11-30T20:25:04.901237112Z",
+      "seal": {
+        "by": "server",
+        "mac": "0440cb34572b6f071217c054af8b06745a6b42ece6f11158bf8ce16e9eb79d9c"
+      }
+    },
+    {
+      "id": "CLM-3816",
+      "statement": "A changeset handle used by a key that is not the opener, not an admin reaching the catalog and, for list_changesets, pending_changes and publish only, not another credential of the opener's user with write on the catalog, gets UnknownChangeset, worded as for a nonexistent handle.",
+      "kind": "security",
+      "level": "artifact",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Replaces retired CLM-0213 (issue #1344); README.md lines 509-519 as changed by the PR",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 509,
+          "end": 519
+        },
+        "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+      },
+      "derived_from": [
+        "CLM-0003"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/mcp/context.rs",
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1344",
+        "replaces:CLM-0213"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6369",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1305-1325; src/error.rs UnknownChangeset variant",
+          "summary": "The refusal at 1318-1325 and the earlier offers/held_state branches all yield the one UnknownChangeset{changeset} value; same-user passes only when sharing == SameUser (publish, pending_changes) and may_share_in (write). The old claim CLM-0213 (any non-opener non-admin gets UnknownChangeset) is false after this diff for that same-user path, so it was retired.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1305,
+                "end": 1325
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:23:52.067197077Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0833e52eb2a240b1f9282ab1e513d234e736fe8c2c3294d071e3aefc93e11de"
+          }
+        },
+        {
+          "id": "EVD-6370",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets/shared_tests.rs:159-264 (not run)",
+          "summary": "Asserts UnknownChangeset (message equal to a made-up handle's) for viewer, another user, an out-of-scope key and an ownerless key at Read and Write, and for the same-user key on write, pin, discard and revert.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 159,
+                "end": 264
+              },
+              "commit": "1cd91890de26ff84dcedc369e53a234b0c64401a"
+            }
+          },
+          "recorded_at": "2026-11-30T20:23:52.276704634Z",
+          "seal": {
+            "by": "server",
+            "mac": "197b3f11eebc67c1565544efd71f6fd564ed058bb0a39dec1027a1bf060c3930"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Replacement for CLM-0213, which this diff made false (a same-user write key now resolves the handle for three tools). The new, narrower statement holds by the single refusal value and the tests read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6369",
+            "EVD-6370"
+          ],
+          "recorded_at": "2026-11-30T20:24:10.630119504Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7efb19b6fcd5de463af3a129618b0f84245c42a39dbddfc716974eccb679c97"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:23:31.759031554Z",
+      "updated_at": "2026-11-30T20:24:10.630119504Z",
+      "seal": {
+        "by": "server",
+        "mac": "08d6cea885e3bc9774df258f1bc721fad0e4cc451f906f5dfc4ce83d7489639c"
+      }
+    },
+    {
+      "id": "CLM-3817",
+      "statement": "docs/operations.md is accurate that, with an admin's override_lint, the catalog.published audit entry carries lint_override: true and lint_errors_overridden (the count waived, 0 when lint found none).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md catalog.published row, as reworded in 9b5180c4",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 2914,
+          "end": 2914
+        },
+        "commit": "9b5180c4bb5d965c030f983f37c8b57d48f2c697"
+      },
+      "derived_from": [
+        "CLM-3803"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/store/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1344",
+        "replaces:CLM-3815"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6378",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2914; src/store/publish.rs:314-319",
+          "summary": "Code: `if lint_override { details[\"lint_override\"]=true; details[\"lint_errors_overridden\"]=overridden.len() }`, so any requested override records both, count 0 when nothing was waived. Docs row at 9b5180c4 says exactly that. Tests not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/publish.rs",
+              "lines": {
+                "start": 314,
+                "end": 319
+              },
+              "commit": "9b5180c4bb5d965c030f983f37c8b57d48f2c697"
+            }
+          },
+          "recorded_at": "2026-11-30T20:25:08.296424516Z",
+          "seal": {
+            "by": "server",
+            "mac": "43ddfb859507c220550ee9c9a8ee3e149cc8a1a7ccf724a456b53bbd97d03988"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs row and code now agree: both fields are written for any requested override, count 0 when none waived.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6378"
+          ],
+          "recorded_at": "2026-11-30T20:25:12.505459938Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8caf7e4a8a1f1cc332fdeb847a69a887bee2fc2c0be219cfe1636cfd77d2101"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T20:25:05.121267933Z",
+      "updated_at": "2026-11-30T20:25:12.505459938Z",
+      "seal": {
+        "by": "server",
+        "mac": "32de29fd4533d1c86255bc30bc9d03ff76de55927396f5e12927e1a11a35c374"
       }
     }
   ]

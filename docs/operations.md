@@ -2911,7 +2911,7 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | `setting.default_store_changed` | `stores set-default` or `PUT /api/v1/settings/default_store` changes the default store (target: the setting `default_store`). The same store again records nothing | `from`, `to` (store names) |
 | `team.store_pinned`, `team.store_unpinned` | `stores pin` / `stores unpin` or `PUT` / `DELETE /api/v1/teams/{team}/store` changes a team's pin. An unchanged pin records nothing | `from`, `to` (store names, `null` for no pin) |
 | **Catalog writes** | | |
-| `catalog.published` | A publish (the `publish` tool, `POST /api/v1/changesets/{handle}/publish`, the console's Publish) writes at least one revision (one that changes nothing writes none and records nothing). Moves, splits and concept deletes are publishes and are recorded as such | `changeset` (the handle; the diff stays in the catalog's history), `files` (revisions written), `generation_from`, `generation_to` |
+| `catalog.published` | A publish (the `publish` tool, `POST /api/v1/changesets/{handle}/publish`, the console's Publish) writes at least one revision (one that changes nothing writes none and records nothing). Moves, splits and concept deletes are publishes and are recorded as such | `changeset` (the handle; the diff stays in the catalog's history), `files` (revisions written), `generation_from`, `generation_to`; with an admin's `override_lint`, also `lint_override: true` and `lint_errors_overridden` (the count of errors it waived, 0 when lint found none) |
 | `catalog.reverted` | A `revert` succeeds: a document's old revision (or its deletion) goes into a changeset. A refused revert records nothing | `path`, `revision`, `changeset` |
 | `catalog.changeset_discarded` | An admin closes another key's changeset (`discard` without `paths`, or `DELETE /api/v1/changesets/{handle}`), or the store cleanup after a user deletion discards an open changeset of one of the deleted user's keys (`reason` `key_deleted`; the entry's person is the system). A key discarding its own changeset records nothing | `changeset`, `files` (entries dropped), `reason` (`admin` or `key_deleted`) |
 | **Data access** | | |
@@ -5260,21 +5260,33 @@ curl -fsS -H "Authorization: Bearer $OKF_MCP_KEY" -H 'Content-Type: application/
 ### Changesets
 
 The Changesets page (`/ui/#/changesets`) lists the selected catalog's open
-changesets: a key sees its own, an admin every key's. It marks the idle ones
+changesets: a key sees its own and those of its user's other credentials (it needs `write` on the catalog for the latter), an admin every key's. It marks the idle ones
 (no change within `session_idle_timeout`), and a row opens the changeset's
 pending diff in a drawer, with Publish and Discard. These are the
 `list_changesets`, `pending_changes`, `publish` and `discard` tools over
-HTTP, with the same rules: the diff is for the key that opened the changeset
-or an admin (a read key opens none, so it sees none), publishing and
-discarding are for that key (at write) or an admin, and another key's handle
-answers 404, as an unknown one does, never 403. A suspended or locked
+HTTP, with the same rules: the diff is for the key that opened the changeset,
+another credential of the same user with `write` on the catalog, or an admin
+(a read key opens none, so it sees none), publishing is for those at `write`,
+discarding is for the opening key (at write) or an admin only, and any other
+handle answers 404, as an unknown one does, never 403. A suspended or locked
 catalog, and the maintenance runner on a catalog with maintenance off, are
 refused as the tools refuse them.
 
-A console session owns no changeset, so a member's session sees none here;
-an admin user's session sees every key's, and may publish or discard them.
-To publish your own key's changeset from the console as a member, sign in
-to the console with that key.
+A console session opens no changeset, but it counts as its user: a member's
+session sees the open changesets of its user's keys and connections in the
+catalogs where it has `write`, and may inspect and publish them (the
+recovery path when the connection that opened one is gone). It cannot
+discard them: Discard is drawn only for a changeset the credential opened
+itself, and for admins. An admin user's session sees every key's, and may
+publish or discard them. A key no user owns sees only its own, and another
+user's changesets are never visible.
+
+**Admin lint override.** An admin's publish form has an unticked "Publish
+even if lint reports errors" box, with a warning. Ticked, the publish sends
+`override_lint: true`: lint errors no longer refuse it, and the page lists
+them afterwards for later cleanup. Conflicts and the secret and front
+matter checks still refuse. A non-admin who sends `override_lint` over the
+API gets 403 (`Forbidden`) and nothing changes.
 
 **Publishing from the console.** This is the manual way to finish what an
 agent staged, for instance when its own `publish` call keeps failing.
@@ -5299,10 +5311,10 @@ a drawer opened again meanwhile.
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/changesets?catalog=` | read | The key's own open changesets; an admin's: every key's. `catalog` is optional (absent or empty: every catalog the key reaches; an unreached one is 404). As `list_changesets`: `changeset`, `catalog`, `key`, `key_name`, `actor`, `created`, `last_change`, `idle`, `paths`, plus `unavailable` (catalog ids on a store that could not be reached, absent when empty) |
-| `GET /api/v1/changesets/{handle}/diff` | owner or admin | As `pending_changes`: `{catalog, changeset, files}`, each file with its unified `diff`. 404 for another key's handle; 409 once published or discarded |
-| `POST /api/v1/changesets/{handle}/publish` | write (owner) or admin | As `publish`, with the body `{"message": "..."}`: `{catalog, catalog_label, changeset, published, revisions, warnings, replayed}`, each revision `{path, revision, op}`. `published: false` means the changeset held no entries and stays open; `published: true` with no revisions means every edit matched the published text, and it is closed. The revisions and the `catalog.published` entry are the caller's (an admin's own, when it publishes another key's changeset). 404 for another key's handle or an unknown one; 403 for a suspended or locked catalog, or the maintenance runner where maintenance is off; 409 for a blank message (`Refused`), a published or discarded handle (`Refused`) or a conflict (`Conflict`, with `files`: `path`, `base_revision`, `current_revision`); 422 for lint errors in the changed files (`LintFailed`, with `errors` and `warnings`) or a body without `message`. A refused publish leaves the changeset open and unchanged |
-| `DELETE /api/v1/changesets/{handle}` | write (owner) or admin | As `discard` without `paths`: drops every entry and closes the handle for good (`{catalog, changeset, removed, closed}`). An admin closing another key's changeset is recorded in the [audit log](#audit-log). 404 for another key's handle; 409 once published or discarded |
+| `GET /api/v1/changesets?catalog=` | read | The key's own open changesets, plus those of its user's other credentials in catalogs where it has write; an admin's: every key's. `catalog` is optional (absent or empty: every catalog the key reaches; an unreached one is 404). As `list_changesets`: `changeset`, `catalog`, `key`, `key_name`, `actor`, `created`, `last_change`, `idle`, `paths`, `own` (false for a credential of the same user, or an admin's view of another key's), plus `unavailable` (catalog ids on a store that could not be reached, absent when empty) |
+| `GET /api/v1/changesets/{handle}/diff` | owner, same user at write, or admin | As `pending_changes`: `{catalog, changeset, files}`, each file with its unified `diff`. 404 for any other handle; 409 once published or discarded |
+| `POST /api/v1/changesets/{handle}/publish` | write (owner or same user) or admin | As `publish`, with the body `{"message": "...", "override_lint": false}` (`override_lint` is optional and admin only): `{catalog, catalog_label, changeset, published, revisions, warnings, replayed, lint_overridden}` (`lint_overridden` only when an override waived errors), each revision `{path, revision, op}`. `published: false` means the changeset held no entries and stays open; `published: true` with no revisions means every edit matched the published text, and it is closed. The revisions and the `catalog.published` entry are the caller's (the publisher's own, when it publishes another credential's changeset). 404 for any handle the caller may not use, or an unknown one; 403 for `override_lint` from a non-admin (checked first, so it says nothing about the handle), a suspended or locked catalog, or the maintenance runner where maintenance is off; 409 for a blank message (`Refused`), a published or discarded handle (`Refused`) or a conflict (`Conflict`, with `files`: `path`, `base_revision`, `current_revision`); 422 for lint errors in the changed files (`LintFailed`, with `errors` and `warnings`) or a body without `message`. A refused publish leaves the changeset open and unchanged |
+| `DELETE /api/v1/changesets/{handle}` | write (owner) or admin | As `discard` without `paths`: drops every entry and closes the handle for good (`{catalog, changeset, removed, closed}`). An admin closing another key's changeset is recorded in the [audit log](#audit-log). Not widened to the user's other credentials. 404 for another key's handle; 409 once published or discarded |
 
 ```sh
 curl -s -X POST -H "Authorization: Bearer $OKF_MCP_KEY" \
@@ -6277,7 +6289,7 @@ curl -sf -H "Authorization: Bearer $OKF_MCP_KEY" -o notes.tar.gz \
 | 403 on every `/mcp` request through the ingress | The `Host` is not in `allowed_hosts` (rmcp's DNS-rebinding check). Add the public host name and restart the pod |
 | 404 on `/mcp` with "Session not found" | The `Mcp-Session-Id` was opened by another key, idled out past `session_idle_timeout`, or predates a restart. Reconnect with the key that opened it |
 | `create_concept`, `move_concept` or `split_concept` returns `AlreadyExists` (a REST route that returns it answers 409) | A concept is already at the target path (a valid path that is taken). It is not `InvalidPath`, which stays for malformed, escaping, reserved and machinery paths (a change from before issue #929: a client that matched `InvalidPath` for this case must match `AlreadyExists`). The message names the recovery: `edit_document` or `replace_body` changes the existing concept (`get_concept` reads it), or choose another path, or delete or move the existing concept first. The body's `path` is the taken path |
-| A tool returns `UnknownChangeset`, or `Refused` naming a closed changeset ("is published", "is discarded", "was published or discarded while this write waited", "is no longer open") | `UnknownChangeset`: the handle is mistyped or belongs to another key (only its key, and an `admin` that reaches its catalog, may use it). `Refused`: its changeset is closed, by `publish`, by `discard`, or by the prune of changesets left empty for 24 hours, possibly while the call waited for it. `list_changesets` lists the open handles the key may use; otherwise call `open_changeset` |
+| A tool returns `UnknownChangeset`, or `Refused` naming a closed changeset ("is published", "is discarded", "was published or discarded while this write waited", "is no longer open") | `UnknownChangeset`: the handle is mistyped or belongs to another key (only its key, an `admin` that reaches its catalog, and, for `list_changesets`, `pending_changes` and `publish` only, another credential of the same user with `write` on the catalog, may use it; `edit`, `discard` and `revert` stay with the opening key and admins). A key no user owns keeps the owning-key rule. `Refused`: its changeset is closed, by `publish`, by `discard`, or by the prune of changesets left empty for 24 hours, possibly while the call waited for it. `list_changesets` lists the open handles the key may use; otherwise call `open_changeset` |
 | A tool or `/api/v1` route returns 403 `Suspended` | The catalog's owner team is suspended (the body names the `catalog`, the `team` and the operator's `notice`). Export still works. An admin lifts it with `okf-mcp team unsuspend TEAM` ([Suspending a team](#suspending-a-team)) |
 | A tool or `/api/v1` route returns 403 `UnlockRequired` | `require_unlock` is on and an operator credential opened a customer catalog's contents without a live unlock (the body names the `catalog`). Unlock it with `okf-mcp unlock create`, `POST /api/v1/unlocks` or Unlock in the console; a key with no user cannot be unlocked: give it one (`okf-mcp key assign`) |
 | The maintenance runner gets 403 `Forbidden` with `"maintenance": "off"`, or reports reason `maintenance_off` | The catalog's owners turned maintenance off (the body names the `catalog`). Refused at its claim, the runner skips the catalog and exits 0 with reason `maintenance_off`, keeping the claim to replay; refused after it claimed work, it stops with that reason and exit 4. Either way nothing is lost: an owner of its team (or an every-catalog admin) turns it back on with `okf-mcp catalog set-maintenance C on` or the catalog's Maintenance switch, and the next run carries on ([Report-only runner](#report-only-runner)) |

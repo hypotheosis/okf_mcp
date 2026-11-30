@@ -1262,6 +1262,7 @@ mod tests {
             publish(
                 &ctx,
                 PublishParams {
+                    override_lint: false,
                     message: message.to_string(),
                     changeset: opened.changeset,
                 },

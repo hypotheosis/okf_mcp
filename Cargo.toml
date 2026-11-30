@@ -248,6 +248,10 @@ opentelemetry_sdk = { version = "0.33.1", default-features = false, features = [
 # versions and features the exporter already builds with (no tonic transport).
 opentelemetry-proto = { version = "0.33.1", default-features = false, features = ["gen-tonic-messages", "trace", "logs", "metrics"] }
 prost = { version = "0.14.4", default-features = false }
+# Parses the example Prometheus rule file (tests/prometheus_alerts.rs). The
+# maintained fork of serde_yaml, which is archived; no YAML parser was in the
+# tree before.
+serde_yaml_ng = "0.10.0"
 # Property-based tests (Hypothesis-backed); the library is imported as `hegel`.
 hegeltest = "0.50.3"
 # The end-to-end tests talk to the server as a real MCP client would.

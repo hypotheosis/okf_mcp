@@ -31,6 +31,8 @@ mod maintenance;
 mod multi_replica;
 #[path = "parity.rs"]
 mod parity;
+#[path = "prometheus_alerts.rs"]
+mod prometheus_alerts;
 #[path = "restructure.rs"]
 mod restructure;
 #[path = "roundtrip.rs"]

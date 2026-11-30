@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3362,
+  "next_claim_seq": 3381,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "080f8412ac1ff86e8e55de0ca59f4bfd8c823e0ae2fdcff312d210249aeaa461"
+    "mac": "236a075ccddf0062e8bdd2e398199b0b2338e14d6c7f47e2c11b3c3192a0869a"
   },
-  "next_evidence_seq": 5711,
+  "next_evidence_seq": 5738,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4bc41864f579910ebf5f1008c7bd60faf0ba6af7354c098f011d70886cf785fa"
+    "mac": "e623aa15b0cdd914adce8fa8631b6a92dfe4f0029e107d4b6528b26bb61fc9c5"
   },
   "claims": [
     {
@@ -194374,7 +194374,9 @@
         "from-issue:887"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Described the repository before issue #1154, which ships examples/prometheus/okf-mcp-alerts.yml.",
+        "retired_at": "2026-11-30T01:34:57.046388164Z"
       },
       "evidence": [
         {
@@ -194398,6 +194400,28 @@
             "by": "server",
             "mac": "0f9dacb50c42f14eac08c979b62ce9f065eca269d7b3d1fe707661bdaa389dca"
           }
+        },
+        {
+          "id": "EVD-5734",
+          "kind": "inspection",
+          "locator": "examples/prometheus/okf-mcp-alerts.yml:1-90 (added by HEAD b281749)",
+          "summary": "The repository now ships a Prometheus alert rule file with six alerts, so \"ships no alert rules\" is false at head. The claim was true when recorded; this diff made it false.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "examples/prometheus/okf-mcp-alerts.yml",
+              "lines": {
+                "start": 9,
+                "end": 20
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:26:43.404196749Z",
+          "seal": {
+            "by": "server",
+            "mac": "fec539eb3429167eb9d9b336fbb8ff60953a911e1331eeb269c61e27b6f95425"
+          }
         }
       ],
       "verdicts": [
@@ -194413,13 +194437,26 @@
             "by": "server",
             "mac": "bd605181a1cd6cd334121d2f3ead3bf55ed0ff5f7769b6c147e2a48cba1fd6a0"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The repository now ships examples/prometheus/okf-mcp-alerts.yml; the claim described the state before issue #1154 and this diff changed it. Fix: retire CLM-2150 (it described the pre-#1154 state) and, if wanted, add a claim that the rule file is the only alert rule file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5734"
+          ],
+          "recorded_at": "2026-11-30T01:26:49.636637717Z",
+          "seal": {
+            "by": "server",
+            "mac": "3fa2bbae570c4633fcbdb4493c880cc9c57b3246239095b32b5db5e85bb7fc8f"
+          }
         }
       ],
       "created_at": "2026-11-27T11:57:00.644231008Z",
-      "updated_at": "2026-11-27T12:01:12.388492994Z",
+      "updated_at": "2026-11-30T01:34:57.046388164Z",
       "seal": {
         "by": "server",
-        "mac": "63d3e023a7f1c86fdd0ef52da9635d016ff1c54c9a437585ec244dc9b16d5aa5"
+        "mac": "bacca7960e9221aaf2a8618c98451983027fa5cb85ef8db99acf0c923b769766"
       }
     },
     {
@@ -288810,6 +288847,1449 @@
       "seal": {
         "by": "server",
         "mac": "be8031f45e454764d84009e2878c94776b69347055b310956f388daed2b58e48"
+      }
+    },
+    {
+      "id": "CLM-3362",
+      "statement": "Issue #1154 is delivered: examples/prometheus/okf-mcp-alerts.yml holds the alerts docs/operations.md recommends on a metric, docs/operations.md links it, and a test checks every metric an alert names is in Metrics::ALL_FAMILIES.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "hypotheosis/okf_mcp#1154",
+      "derived_from": [],
+      "artifacts": [
+        "examples/prometheus/okf-mcp-alerts.yml",
+        "docs/operations.md",
+        "tests/prometheus_alerts.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5735",
+          "kind": "analysis",
+          "locator": "children of CLM-3362",
+          "summary": "All children but CLM-3371 are supported: the six rules, the counter claim, the doc link, completeness, the tests, the moved helpers, the dependency, the changelog and the inventory. CLM-3371 (the docs paragraph misnames the clock `error` log line) is refuted, a wording defect. Existing CLM-2150 (\"repository ships no alert rules\") is made false by this diff.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T01:26:43.675650696Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7483db667e2c1a5df4967d763b3100f90eef3a90d208fc438fee6b1809d4f42"
+          }
+        },
+        {
+          "id": "EVD-5737",
+          "kind": "analysis",
+          "locator": "children of CLM-3362",
+          "summary": "With CLM-3371 now supported at 66b636e1, every child is supported. The only change since b2817490 is the one docs line, so the other children's evidence (pinned to b2817490) still describes HEAD. The rules, link, test, helpers, dependency, changelog and inventory together deliver the issue.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T01:34:45.479786142Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebe164850d9c9c87a9cbb2f980d847e987de5ac465eff032bd0fd2465afeef48"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The six rules, link and test all deliver the issue; the roll-up is refuted only because child CLM-3371 (docs wording about the clock log line) is refuted. Fix: reword docs/operations.md lines 1678-1679 to \"the clock offset's `error` line (an offset over 2 seconds)\", then re-audit CLM-3371 and CLM-3362.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5735"
+          ],
+          "recorded_at": "2026-11-30T01:26:49.944033621Z",
+          "seal": {
+            "by": "server",
+            "mac": "a85f9c0d600768c44de2389ad7d37b41a1ff70fdc95a0ed0b0361cf75b180980"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children are supported at 66b636e1; the earlier refutation came from the docs wording that this commit fixed. The CLM-3365 and CLM-3373 caveat (the clock rule rests on the generic form) is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5737"
+          ],
+          "recorded_at": "2026-11-30T01:34:48.824477828Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c03d6d92393315b8cfe12a39ad8a6f06b59b4382c24e4eff06019f00f9abae9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:34:48.824477828Z",
+      "seal": {
+        "by": "server",
+        "mac": "05e1a54bfac04110def16c75832618d6c9cef62f5e311e73740e1c5b596405aa"
+      }
+    },
+    {
+      "id": "CLM-3363",
+      "statement": "OkfKeycacheReloadErrors is `increase(okf_keycache_reloads_total{outcome=\"error\"}[1h]) > 0`, the form docs/operations.md's metric reference gives, and the metric and the value outcome=\"error\" exist in src.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "examples/prometheus/okf-mcp-alerts.yml OkfKeycacheReloadErrors; docs/operations.md metric reference intro",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "examples/prometheus/okf-mcp-alerts.yml",
+        "docs/operations.md",
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5711",
+          "kind": "inspection",
+          "locator": "examples/prometheus/okf-mcp-alerts.yml:17-18; docs/operations.md:1804-1808",
+          "summary": "Rule expr is increase(okf_keycache_reloads_total{outcome=\"error\"}[1h]) > 0, character for character the form the metric reference intro gives for a counter with an outcome label.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "examples/prometheus/okf-mcp-alerts.yml",
+              "lines": {
+                "start": 17,
+                "end": 18
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:17.802482621Z",
+          "seal": {
+            "by": "server",
+            "mac": "39c8bc50b327d8962d3812f64fbf5a89961c6b81174c336c10da0f1a10ec73ae"
+          }
+        },
+        {
+          "id": "EVD-5712",
+          "kind": "inspection",
+          "locator": "src/telemetry/metrics.rs:62-69,326,399",
+          "summary": "okf_keycache_reloads_total is in ALL_FAMILIES (line 326) and pre-registered with the Outcome axis (399); Outcome has values Ok and Error (\"ok\", \"error\").",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 62,
+                "end": 79
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:18.092151785Z",
+          "seal": {
+            "by": "server",
+            "mac": "0457e8ee7059efa6b2199309519bf66530f04b5e9214baadc87d96635a422fae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Expression matches the doc's generic form; metric and value exist in src.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5711",
+            "EVD-5712"
+          ],
+          "recorded_at": "2026-11-30T01:25:45.356393457Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d66f3122e2ec72f652b59bd34e703c09680320438c26818724f272c39e8a45c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:25:45.356393457Z",
+      "seal": {
+        "by": "server",
+        "mac": "443f270d4decc1c88be85d38f0c835210476a34c3769a3398ebf4f61def79d38"
+      }
+    },
+    {
+      "id": "CLM-3364",
+      "statement": "OkfHousekeepingErrors is `increase(okf_housekeeping_runs_total{outcome=\"error\"}[1h]) > 0`, the form docs/operations.md's metric reference gives, and the metric and the value outcome=\"error\" exist in src.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "examples/prometheus/okf-mcp-alerts.yml OkfHousekeepingErrors; docs/operations.md metric reference intro",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "examples/prometheus/okf-mcp-alerts.yml",
+        "docs/operations.md",
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5713",
+          "kind": "inspection",
+          "locator": "examples/prometheus/okf-mcp-alerts.yml:27-28; docs/operations.md:1804-1808",
+          "summary": "Rule expr is increase(okf_housekeeping_runs_total{outcome=\"error\"}[1h]) > 0, the metric reference's generic form; the metric table row says outcome is ok or error (an error is retried).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "examples/prometheus/okf-mcp-alerts.yml",
+              "lines": {
+                "start": 27,
+                "end": 28
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:18.413890284Z",
+          "seal": {
+            "by": "server",
+            "mac": "8daad78dab12db4f6993be48043dc6a3bf800717d3da0fd8084f6117d08ff96d"
+          }
+        },
+        {
+          "id": "EVD-5714",
+          "kind": "inspection",
+          "locator": "src/telemetry/metrics.rs:432-438,338",
+          "summary": "okf_housekeeping_runs_total is in ALL_FAMILIES and pre-registered with task (Task::ALL) and outcome (Outcome::ALL = ok, error) axes, so outcome=\"error\" is emitted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 432,
+                "end": 438
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:18.728975171Z",
+          "seal": {
+            "by": "server",
+            "mac": "4554732aaf95bc8c64c6baf08d363f39b3f824bd2b05841257baca0dfffc0056"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Expression matches the doc's generic form; metric and value exist in src.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5713",
+            "EVD-5714"
+          ],
+          "recorded_at": "2026-11-30T01:25:45.571446995Z",
+          "seal": {
+            "by": "server",
+            "mac": "e72271fc12f4b537ab7a53a068925ede1290b1b52fe4345a9d3dea8360bfeb01"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:25:45.571446995Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a32aa9acff978d559a00701baf91d03c02862ef245e2c9129cb49053ff9bff9"
+      }
+    },
+    {
+      "id": "CLM-3365",
+      "statement": "OkfClockCheckErrors is `increase(okf_clock_checks_total{outcome=\"error\"}[1h]) > 0`, the form docs/operations.md's metric reference gives, the metric and value exist in src, and it is not the log-line alert the docs recommend for the clock check.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "examples/prometheus/okf-mcp-alerts.yml OkfClockCheckErrors; docs/operations.md metric reference intro and the clock check passage",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "examples/prometheus/okf-mcp-alerts.yml",
+        "docs/operations.md",
+        "src/telemetry/metrics.rs",
+        "src/app.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5715",
+          "kind": "inspection",
+          "locator": "examples/prometheus/okf-mcp-alerts.yml:38-39; src/app.rs:1541-1544; src/telemetry/metrics.rs:439",
+          "summary": "Rule expr uses outcome=\"error\" on okf_clock_checks_total, which is pre-registered with Outcome (ok, error); app.rs records Error only when status.ok is false (a failed query), not for an offset over 2 s.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 1541,
+                "end": 1544
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:19.016546058Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca06ee9ebf848236705d8ad64af61a0286b5b2d054f24e7144ddda74e88ccc70"
+          }
+        },
+        {
+          "id": "EVD-5716",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5556-5572 and 1804-1808",
+          "summary": "The clock-check passage says to \"Alert on the `error` log line\", not on a metric; no passage names okf_clock_checks_total for an alert. The rule rests only on the metric reference intro's generic form for any outcome counter, so a maintainer could read it as an invented alert. Judgement point, not a refutation: the form is the doc's own and the counter has an error value.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5556,
+                "end": 5572
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:19.314247458Z",
+          "seal": {
+            "by": "server",
+            "mac": "9dd51ba025b5d191b3774be1682e70c90be4ddccd2f4541f21945ee0ce4d8668"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Expression, metric and value check out, and the rule is on the metric (failed query), not the log line. Caveat in the neutral evidence EVD-5716: the clock passage recommends only the log line, so the rule stands on the metric reference's generic form; the maintainer should decide whether that counts as recommended.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5715"
+          ],
+          "recorded_at": "2026-11-30T01:25:45.780519660Z",
+          "seal": {
+            "by": "server",
+            "mac": "79ad56b7676092ab1b3dc37fcb1106eeb6d1665147039c195b72e99eb4903d81"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:25:45.780519660Z",
+      "seal": {
+        "by": "server",
+        "mac": "ecd04da62735ee962c859e63ff1913a6d6fd04ff95b69f9501903c946cfeb651"
+      }
+    },
+    {
+      "id": "CLM-3366",
+      "statement": "OkfOauthRefreshTokenReused is `increase(okf_oauth_refreshes_total{result=\"reused\"}[1h]) > 0`, exactly the expression docs/operations.md's Concurrent refreshes section gives, and result=\"reused\" is a value the code emits.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "examples/prometheus/okf-mcp-alerts.yml OkfOauthRefreshTokenReused; docs/operations.md Concurrent refreshes",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "examples/prometheus/okf-mcp-alerts.yml",
+        "docs/operations.md",
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5717",
+          "kind": "inspection",
+          "locator": "examples/prometheus/okf-mcp-alerts.yml:50-51; docs/operations.md:5316-5320",
+          "summary": "The rule expr is identical to the code block in Concurrent refreshes: increase(okf_oauth_refreshes_total{result=\"reused\"}[1h]) > 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5312,
+                "end": 5320
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:19.634816304Z",
+          "seal": {
+            "by": "server",
+            "mac": "e454b4e6de27c112200d6c357523f7aace19c2283089fe8f1185815b0e4ccb29"
+          }
+        },
+        {
+          "id": "EVD-5718",
+          "kind": "inspection",
+          "locator": "src/telemetry/metrics.rs:1062-1085,332",
+          "summary": "RefreshResult has Rotated, Grace, Reused, Unknown; Reused.as_str() is \"reused\"; okf_oauth_refreshes_total is in ALL_FAMILIES and pre-registered over RefreshResult::ALL.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 1062,
+                "end": 1085
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:19.937407750Z",
+          "seal": {
+            "by": "server",
+            "mac": "d91fd167d017f7e7fa1e789b22dc7b743fa1fa610f142b1a1a466d9ed916ae6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Identical to the doc's expression; value emitted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5717",
+            "EVD-5718"
+          ],
+          "recorded_at": "2026-11-30T01:25:45.996109510Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d9220054c545f13641ea92807e5743d6fe40cbac1acb3581356b92b8d608f9b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:25:45.996109510Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0c33e704daa1e3ed79e307b9ac59afc92f4dcff3e7ca1ce18a63b9ed83d97f0"
+      }
+    },
+    {
+      "id": "CLM-3367",
+      "statement": "OkfRedisErrors is `increase(okf_redis_errors_total[1h]) > 0`, matching docs/operations.md's \"Alert on the counter rising\" (When Redis fails, Counting; /healthz redis bullet), on a metric that exists in src, with no label matcher.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "examples/prometheus/okf-mcp-alerts.yml OkfRedisErrors; docs/operations.md Redis Counting",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "examples/prometheus/okf-mcp-alerts.yml",
+        "docs/operations.md",
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5719",
+          "kind": "inspection",
+          "locator": "examples/prometheus/okf-mcp-alerts.yml:64-65; docs/operations.md:940-944,5536-5537",
+          "summary": "Docs say \"Alert on the counter rising, not on /healthz\" and \"Alert on `\"redis\": \"unavailable\"` or on that counter\"; the rule is increase(okf_redis_errors_total[1h]) > 0 with no matcher. The docs give no window, so [1h] and > 0 follow the metric reference's form. okf_redis_errors_total is in ALL_FAMILIES (line 327).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 940,
+                "end": 944
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:20.225312071Z",
+          "seal": {
+            "by": "server",
+            "mac": "804fbd58c0d98c000012e46829db489c3d47f07284dd05d5f782b96932f0e522"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs say alert on the counter rising; rule does that with no matcher on an existing metric.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5719"
+          ],
+          "recorded_at": "2026-11-30T01:25:46.213150406Z",
+          "seal": {
+            "by": "server",
+            "mac": "88793fc524971dfd20357d14b0ecf352ae83e4fba13dcb0cf592d11806bb9eca"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:25:46.213150406Z",
+      "seal": {
+        "by": "server",
+        "mac": "6cdf0b929b36f50cda01fa4e720c30961285371d1dde2850523a6a533758b8d0"
+      }
+    },
+    {
+      "id": "CLM-3368",
+      "statement": "OkfRatelimitFallbacks is `rate(okf_ratelimit_fallbacks_total[5m]) > 0`, matching docs/operations.md's \"Any rate above 0 ... alert on it\" for okf_ratelimit_fallbacks_total, on a metric that exists in src.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "examples/prometheus/okf-mcp-alerts.yml OkfRatelimitFallbacks; docs/operations.md metric reference and /healthz rate_limits bullet",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "examples/prometheus/okf-mcp-alerts.yml",
+        "docs/operations.md",
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5720",
+          "kind": "inspection",
+          "locator": "examples/prometheus/okf-mcp-alerts.yml:77-78; docs/operations.md:1841,5545-5546",
+          "summary": "Docs: \"Any rate above 0 means ... alert on it\" and \"alert on `\"rate_limits\": \"degraded\"` or on `okf_ratelimit_fallbacks_total`\". Rule is rate(okf_ratelimit_fallbacks_total[5m]) > 0. The metric is in ALL_FAMILIES (line 332) and pre-registered over Limiter::ALL. The 5m window is the author's, since the docs name none.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "examples/prometheus/okf-mcp-alerts.yml",
+              "lines": {
+                "start": 77,
+                "end": 78
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:20.511735617Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d32d5f79ce13889d9fabb75835850c71f27c826713f4960a91416a8f27a6d7a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs say any rate above 0, alert on it; rule is rate(...[5m]) > 0 on an existing metric.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5720"
+          ],
+          "recorded_at": "2026-11-30T01:25:46.438559704Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a23a17ca0dcfd59b04be91a62d571305e89ee10fc438082ec97638f36a63c1d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:25:46.438559704Z",
+      "seal": {
+        "by": "server",
+        "mac": "65e82e67da2641e0ae0ebb6d91a9b7f0df2d4a8ea87f3be893a3b1041a474275"
+      }
+    },
+    {
+      "id": "CLM-3369",
+      "statement": "okf_keycache_reloads_total, okf_housekeeping_runs_total and okf_clock_checks_total are the only counters in src with an `outcome` label that has an `error` value.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"the only counters whose `outcome` has an `error` value\"",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "src/telemetry/metrics.rs",
+        "src/store/sign_in_events.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5721",
+          "kind": "analysis",
+          "locator": "src/telemetry/metrics.rs:375-440 (preregister_counters); src/store/sign_in_events.rs:33-42; src/telemetry/metrics.rs:1089-1106",
+          "summary": "Counters with an outcome axis: keycache_reloads, housekeeping_runs, clock_checks (Outcome ok/error); auth_attempts (SignInOutcome ok/failed/locked); mail_jobs (MailOutcome sent/retry/failed). Only the first three have `error`. Other outcome-labelled instruments (tool, publish, cache_load, archive durations) are histograms, not counters.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 377,
+                "end": 440
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:46.661452462Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e24db7e5f5a2f5530530cdeb9fd6874edc3ceed4089f4c8724e54e67e12e3fa"
+          }
+        },
+        {
+          "id": "EVD-5722",
+          "kind": "analysis",
+          "locator": "git grep -n 'KeyValue::new(\"outcome\"' src/telemetry/metrics.rs",
+          "summary": "Every record site of an outcome label in metrics.rs (lines 620, 696, 773, 880, 1243, 1304, 1348, 1401, 1430) was matched to its instrument by the struct field types at lines 241-279 (Counter vs Histogram); no other counter takes an outcome label.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 241,
+                "end": 279
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:46.877035433Z",
+          "seal": {
+            "by": "server",
+            "mac": "0477471523f105264b2eddeb90b658c1f0fed31ed0a955769bfb8f1ef96eae01"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The five counters with an outcome axis are enumerated; only the three named have an error value.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5721",
+            "EVD-5722"
+          ],
+          "recorded_at": "2026-11-30T01:26:18.951292894Z",
+          "seal": {
+            "by": "server",
+            "mac": "cfb9d6ac86befc0f03e468202f59c81eeec3ec3382603050156694fa3047f99b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:18.951292894Z",
+      "seal": {
+        "by": "server",
+        "mac": "e77546fd8e1b3db0e62c4da301ea7fc612ec58d67d868a4bd8b8631ed8c3c08e"
+      }
+    },
+    {
+      "id": "CLM-3370",
+      "statement": "docs/operations.md gains a paragraph that links examples/prometheus/okf-mcp-alerts.yml, and the diff to that file only adds lines (existing prose unchanged).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"The existing prose is unchanged.\"; issue #1154",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5723",
+          "kind": "log",
+          "locator": "git diff origin/main..HEAD -- docs/operations.md",
+          "summary": "One hunk, +13 lines at 1670-1682, 0 lines removed or changed (grep of '^-[^-]' counts 0); it links ../examples/prometheus/okf-mcp-alerts.yml.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 1670,
+                "end": 1682
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:47.102500201Z",
+          "seal": {
+            "by": "server",
+            "mac": "b115761b9e48b9c3a308cc4c9e745e28fef5a5f6a89bcefa364b8f17e555ffc1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff of the file is additions only and contains the link.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5723"
+          ],
+          "recorded_at": "2026-11-30T01:26:19.183429508Z",
+          "seal": {
+            "by": "server",
+            "mac": "f183da3c3d960cdf80cfa8d92f0f99b7c2c46f06fdc8e65d2b43026368d0d80e"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:19.183429508Z",
+      "seal": {
+        "by": "server",
+        "mac": "fe0b2990f51dd8f4aadcf21ae2fe9f09b350703373b1a04cc413a5dcb4d17f81"
+      }
+    },
+    {
+      "id": "CLM-3371",
+      "statement": "The new docs/operations.md paragraph describes accurately what the rule file contains and leaves out, including \"the failed clock check's `error` line\".",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 1670-1681",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5724",
+          "kind": "inspection",
+          "locator": "docs/operations.md:1678-1679 vs 5556-5572",
+          "summary": "The new paragraph calls it \"the failed clock check's `error` line\". In the clock check passage the `error` line is logged for an offset over 2 s (\"the clock is off by more than 2 seconds\"); a failed query is logged at `warn` (\"the clock check failed\"). So the paragraph misdescribes which clock log line is left out, and the metric rule in fact covers the warn case (failed query), the opposite of what the sentence implies. The changelog and PR body say only \"the clock check's `error` line\", which is accurate.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 1678,
+                "end": 1681
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:47.320393480Z",
+          "seal": {
+            "by": "server",
+            "mac": "1fc45f36f44d67611e4e737616dc2d3031e2adb75a2aac46e6e0683a9a5dcb8f"
+          }
+        },
+        {
+          "id": "EVD-5736",
+          "kind": "inspection",
+          "locator": "docs/operations.md:1678-1681 at 66b636e1; git diff b28174909e48..HEAD -- docs/operations.md; compare docs/operations.md:5560-5572",
+          "summary": "The paragraph now says \"the clock offset's `error` line, for an offset over 2 seconds\", which matches the clock passage (an offset over 2 s is logged at `error`; a failed query is `warn` and is what OkfClockCheckErrors counts). The rest of the paragraph still matches the six rules, the exclusions and the test. `git diff origin/main..HEAD -- docs/operations.md` still removes 0 lines.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 1670,
+                "end": 1682
+              },
+              "commit": "66b636e159f164e727920b2949de0b7c879db171"
+            }
+          },
+          "recorded_at": "2026-11-30T01:34:41.062681383Z",
+          "seal": {
+            "by": "server",
+            "mac": "1424552656cf11b1e46c4031f5cbeada47413d9dd45e005ef09878887da6e3b5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The paragraph says the recommendation left out is \"the failed clock check's `error` line\", but in the clock passage a failed query logs at warn and the `error` line is for an offset over 2 s; the new OkfClockCheckErrors rule covers failed queries. The wording points the reader at the wrong log line (the doc itself calls the check \"failing\" near the error-line advice, so the harm is wording, not a wrong alert). Fix: in docs/operations.md line 1678-1679 replace \"the failed clock check's `error` line\" with \"the clock offset's `error` line (an offset over 2 seconds)\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5724"
+          ],
+          "recorded_at": "2026-11-30T01:26:19.442834945Z",
+          "seal": {
+            "by": "server",
+            "mac": "031d3d95c9c77a3ced213d32b64cb434be7e9193e2f1a06b07c110307dee982a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The sentence now names the offset's error line, matching the clock passage.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5736"
+          ],
+          "recorded_at": "2026-11-30T01:34:45.295933103Z",
+          "seal": {
+            "by": "server",
+            "mac": "07178e2d3e348483779b2c986df4c1d03deb03deb9f74f553c8e0e9b979fae5c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:34:45.295933103Z",
+      "seal": {
+        "by": "server",
+        "mac": "abc5508a45181c007030ef1cfce7d214e08657b49a2209909f01a9fa7d6f9437"
+      }
+    },
+    {
+      "id": "CLM-3372",
+      "statement": "The rule file omits no alert that docs/operations.md recommends on a metric: the metrics the docs say to alert on are exactly the six in the file.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "issue #1154: \"the alerts docs/operations.md recommends\"",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "examples/prometheus/okf-mcp-alerts.yml",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5725",
+          "kind": "analysis",
+          "locator": "grep -n -i -E 'alert|fires|rising|above 0|watch' docs/operations.md, then each hit read in context (lines 943, 1134-1140, 1806, 1839, 1841, 5314-5320, 5536, 5545, 5572)",
+          "summary": "Alert recommendations on a metric: okf_redis_errors_total (943, 5536), okf_oauth_refreshes_total reused (1839, 5314), okf_ratelimit_fallbacks_total (1841, 5545), and the generic outcome=error form (1806) covering keycache, housekeeping, clock. Not metric alerts: clock `error` log line (5572, left out), cache evictions \"Watch\" (1134-1140, no threshold, left out). I also checked okf_telemetry_export_failures_total, okf_mail_queue_depth and lint rejections: the docs recommend no alert on them. No other recommendation found.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "alert on|Alert on|alert on it|fires on",
+              "case_insensitive": true,
+              "scope": [
+                "docs/operations.md"
+              ],
+              "hits": 8,
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:25:47.527431097Z",
+          "seal": {
+            "by": "server",
+            "mac": "42b5de174c1ba9bcd044a8ec5b077adbe917987ab292b3b2c59dbbd9a6af300c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All alert recommendations in the doc were read in context and mapped; none is missing. Caveat: the doc's only clock-check advice is the log line, so OkfClockCheckErrors is the generic-form extension, not a missing alert.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5725"
+          ],
+          "recorded_at": "2026-11-30T01:26:19.702710084Z",
+          "seal": {
+            "by": "server",
+            "mac": "f39ba7aedea9e7cc222a2bf9c20ef629c222d3300294d7b9658393f5d6fa8e91"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:19.702710084Z",
+      "seal": {
+        "by": "server",
+        "mac": "c35284d25eb87ae432a9799ed3eeca9ae024efb7cf528ee621b82fb03424f3af"
+      }
+    },
+    {
+      "id": "CLM-3373",
+      "statement": "No file in the diff other than examples/prometheus/okf-mcp-alerts.yml defines alert content (an expression or threshold) beyond what docs/operations.md already recommends.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "maintainer: no invented alerts",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "tests/prometheus_alerts.rs",
+        "changelog/20261130T012030Z-issue-1154-prometheus-alert-rules.md"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5726",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD (docs, changelog, tests, Cargo.*)",
+          "summary": "The docs paragraph, the changelog, tests/prometheus_alerts.rs and the PR body repeat the six expressions and thresholds of the rule file only; the test's hardcoded family list (lines 148-164) names the same six families. No other file adds an expression or threshold. Search for `increase(` or `rate(` in the diff finds only those restatements.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/prometheus_alerts.rs",
+              "lines": {
+                "start": 148,
+                "end": 164
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:26:19.971830905Z",
+          "seal": {
+            "by": "server",
+            "mac": "313ef742f763a31c33073f596793e978702907de5712801826ac2446dd7f8745"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Other files only restate the rule file's six alerts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5726"
+          ],
+          "recorded_at": "2026-11-30T01:26:41.080952440Z",
+          "seal": {
+            "by": "server",
+            "mac": "f13284cc9fea4fdfb2253e49c721bb0095e2e82fcced0607099e26cdbe11f511"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:41.080952440Z",
+      "seal": {
+        "by": "server",
+        "mac": "50daddcbc54cb15bd757bcc4b62c05fcc47389c27a74709a2764f70d60cf2d7d"
+      }
+    },
+    {
+      "id": "CLM-3374",
+      "statement": "tests/prometheus_alerts.rs asserts that every metric in every alert expr is in Metrics::ALL_FAMILIES, every matcher label is known for its family, and every matcher value is one the server emits.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body tests/prometheus_alerts.rs bullet",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "tests/prometheus_alerts.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5727",
+          "kind": "inspection",
+          "locator": "tests/prometheus_alerts.rs:80-131 (problems, test 128)",
+          "summary": "problems() flags a name whose family_of is not in Metrics::ALL_FAMILIES (line 94), a (family,label) pair emitted_values does not know (line 105-111), and any matcher value not in emitted_values (line 124-133 region); the test at 127-130 asserts the list is empty. emitted_values (58-78) takes values from Outcome::ALL, Task::ALL, RefreshResult::ALL, RedisOp::ALL, Limiter::ALL. Read, not run (no builds allowed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/prometheus_alerts.rs",
+              "lines": {
+                "start": 58,
+                "end": 131
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:26:20.217326315Z",
+          "seal": {
+            "by": "server",
+            "mac": "f79e238e6bb26d7c70be1cb0330904d447a5305e70b041223e240ef372f90dbf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Read the code: all three checks exist and are asserted by the first test. Not run: no builds allowed during the audit; the author's gate must show the tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5727"
+          ],
+          "recorded_at": "2026-11-30T01:26:41.348839840Z",
+          "seal": {
+            "by": "server",
+            "mac": "d415b807626d930f235fa91107cf2dfa2e614716fd7faa3310a58b9bd4ebea10"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:41.348839840Z",
+      "seal": {
+        "by": "server",
+        "mac": "68af1c6b7a8b4c5772ee3ab80b07f62a623ede5c61be5676fd23b5c7a2eb0cf5"
+      }
+    },
+    {
+      "id": "CLM-3375",
+      "statement": "tests/prometheus_alerts.rs asserts each rule has a severity label and summary and description annotations, and has tests showing a renamed metric, a renamed label value and a renamed label fail.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body tests/prometheus_alerts.rs bullet",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "tests/prometheus_alerts.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5728",
+          "kind": "inspection",
+          "locator": "tests/prometheus_alerts.rs:132-146,166-188",
+          "summary": "every_alert_is_complete asserts a severity label key and summary and description annotation keys per rule (presence only, not non-empty); a_renamed_metric asserts the exact problem list for a renamed metric; a_renamed_label_value covers a renamed value and a renamed label. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/prometheus_alerts.rs",
+              "lines": {
+                "start": 132,
+                "end": 188
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:26:20.444193061Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee31ce614cc9dcbff40dedb324fc860aebcc970ff7dcdd41fd704762774ee20d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests exist for completeness and for renamed metric, value and label. Presence checks only for annotations, which is what the claim states.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5728"
+          ],
+          "recorded_at": "2026-11-30T01:26:41.657412809Z",
+          "seal": {
+            "by": "server",
+            "mac": "742097bf4229b85305023a3d41e73af5111ab6cbcded08917f835b5c22b457d7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:41.657412809Z",
+      "seal": {
+        "by": "server",
+        "mac": "56a27987bcaab4142b3503ba942a18a3b79a9983e1e6a74eac68cc0184ebca74"
+      }
+    },
+    {
+      "id": "CLM-3376",
+      "statement": "tests/grafana_dashboard.rs lost only KEYWORDS, metric_names and family_of, now in tests/support/promql.rs unchanged in behaviour, and imports them.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body tests/support/promql.rs bullet",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "tests/grafana_dashboard.rs",
+        "tests/support/promql.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5729",
+          "kind": "log",
+          "locator": "git diff origin/main..HEAD -- tests/grafana_dashboard.rs; diff of the removed bodies against tests/support/promql.rs",
+          "summary": "The diff removes KEYWORDS, metric_names and family_of and adds `use crate::support::promql::{family_of, metric_names};`; the moved bodies in promql.rs are the same text with `pub` added. Remaining uses of Regex and Metrics in the grafana test (lines 12, 51, 179, 250) keep its imports used. Read, not compiled.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/promql.rs",
+              "lines": {
+                "start": 1,
+                "end": 61
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:26:20.660251471Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1c8b9ffe0c450e7d2c188b953253ddbefee8764a9be5cd018acf08a327909ad"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only the three items moved; bodies identical; import added.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5729"
+          ],
+          "recorded_at": "2026-11-30T01:26:41.931078496Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b445fce42e50b2fb37db5f2c454a7502ae4737c0f57c08ea3e270b9814edd88"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:41.931078496Z",
+      "seal": {
+        "by": "server",
+        "mac": "0978d93ae387fe92ec36296e33298ad061a1f4ed1f176a45830f5c3100bb4ab7"
+      }
+    },
+    {
+      "id": "CLM-3377",
+      "statement": "Cargo.toml adds serde_yaml_ng 0.10.0 under [dev-dependencies] with a comment documenting why, and no YAML parser was in the tree before.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"dev-dependency serde_yaml_ng 0.10.0 (no YAML parser was in the tree)\"",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "Cargo.toml",
+        "Cargo.lock"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5730",
+          "kind": "inspection",
+          "locator": "Cargo.toml:251-254 (section [dev-dependencies] starts at 237); git show origin/main:Cargo.lock | grep yaml",
+          "summary": "Three comment lines explain the dependency and line 254 pins serde_yaml_ng = \"0.10.0\" inside [dev-dependencies]. origin/main's Cargo.lock has no serde_yaml, yaml-rust, saphyr or unsafe-libyaml package; the new lock adds serde_yaml_ng 0.10.0 and its dependency unsafe-libyaml 0.2.11 (not named in the body).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "Cargo.toml",
+              "lines": {
+                "start": 251,
+                "end": 254
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:26:20.859385392Z",
+          "seal": {
+            "by": "server",
+            "mac": "9749455ea6ff5d957df91f64979394bda8f79b3f213407d575f53da635bb043c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Dependency is in dev-dependencies, commented, versioned, and no YAML crate was in the old lock.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5730"
+          ],
+          "recorded_at": "2026-11-30T01:26:42.218300916Z",
+          "seal": {
+            "by": "server",
+            "mac": "928177d305f1c5d130903eb2d44a14147e755d5488c9a13dbadf323679b63345"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:42.218300916Z",
+      "seal": {
+        "by": "server",
+        "mac": "4019880520a112eb48bfab0f987d219019fda6ccdcd449cc1ef119260500c258"
+      }
+    },
+    {
+      "id": "CLM-3378",
+      "statement": "The changelog entry makes no claim that CI runs anything and its statements match the diff.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "maintainer: the changelog must not claim CI runs anything",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "changelog/20261130T012030Z-issue-1154-prometheus-alert-rules.md"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5731",
+          "kind": "inspection",
+          "locator": "search \\bCI\\b|continuous|workflow|pipeline|actions in changelog/20261130T012030Z-issue-1154-prometheus-alert-rules.md",
+          "summary": "Zero hits for CI, workflow, pipeline or Actions in the changelog; its factual statements (six alerts and expressions, test checks, moved extractor, serde_yaml_ng 0.10.0, docs link, left-out items, promtool not run) match the files I read.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\bCI\\b|continuous integration|workflow|pipeline|GitHub Actions",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261130T012030Z-issue-1154-prometheus-alert-rules.md"
+              ],
+              "hits": 0,
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:26:21.067225493Z",
+          "seal": {
+            "by": "server",
+            "mac": "a72ea459f2a4bec8418230fa5fe652946d7abfdf85cef9615139298fc0173ace"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search for CI wording and statements match the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5731"
+          ],
+          "recorded_at": "2026-11-30T01:26:42.503882299Z",
+          "seal": {
+            "by": "server",
+            "mac": "b16f325e5cfa2e94bf93e19f40583a7f1f47b1cb0443f724e0f1c1edbdcae299"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:42.503882299Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd7554e4ed239881186dca7d635930d1b1b0928d375b3e3dea82b363eba895ca"
+      }
+    },
+    {
+      "id": "CLM-3379",
+      "statement": "The PR body's file inventory is accurate: the diff touches 10 files plus claims.json (11), and each named file exists and matches its description.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes section",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "examples/prometheus/okf-mcp-alerts.yml",
+        "tests/prometheus_alerts.rs",
+        "tests/support/promql.rs",
+        "tests/it.rs",
+        "tests/support/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5732",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main...HEAD (HEAD b281749)",
+          "summary": "10 files: Cargo.lock, Cargo.toml, the changelog, docs/operations.md, the rule file, tests/grafana_dashboard.rs, tests/it.rs, tests/prometheus_alerts.rs, tests/support/mod.rs, tests/support/promql.rs. Plus claims.json is 11. Each description matches (it.rs adds the prometheus_alerts mod, support/mod.rs adds `pub mod promql`, six alerts each with severity, summary, description).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/it.rs",
+              "lines": {
+                "start": 34,
+                "end": 35
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:26:21.261291777Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ae9b6f61690829b5b18e71451fde064f86bf37c972698755e31a624f494afc8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The 10 files in the diff plus claims.json make 11, and every named file matches its description.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5732"
+          ],
+          "recorded_at": "2026-11-30T01:26:42.791673421Z",
+          "seal": {
+            "by": "server",
+            "mac": "545b3b56f8708cdf7d1e1a3c21a05f68c2561c7958f07da041136af9225678fc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:42.791673421Z",
+      "seal": {
+        "by": "server",
+        "mac": "8693fb61b07db127c1ed3bdfeef513944497f16831529a8111b54220f82ba040"
+      }
+    },
+    {
+      "id": "CLM-3380",
+      "statement": "The label values and the labels used in the rule file's description templates ($labels.task, $labels.operation, $labels.limiter) are labels the corresponding metrics carry.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "examples/prometheus/okf-mcp-alerts.yml annotations",
+      "derived_from": [
+        "CLM-3362"
+      ],
+      "artifacts": [
+        "examples/prometheus/okf-mcp-alerts.yml"
+      ],
+      "tags": [
+        "from-issue:1154"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5733",
+          "kind": "inspection",
+          "locator": "examples/prometheus/okf-mcp-alerts.yml:34,70,87; src/telemetry/metrics.rs:433-437,1703,1732",
+          "summary": "$labels.task is on okf_housekeeping_runs_total (task axis), $labels.operation on okf_redis_errors_total (operation axis), $labels.limiter on okf_ratelimit_fallbacks_total (limiter axis); the rate/increase results keep those labels. $labels.instance is a Prometheus target label, not a metric label.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 432,
+                "end": 438
+              },
+              "commit": "b28174909e4825b466ef77120fed0567b00eddbe"
+            }
+          },
+          "recorded_at": "2026-11-30T01:26:21.461718933Z",
+          "seal": {
+            "by": "server",
+            "mac": "c144840e4463a48e329f7f1b3aced24baad05e6d9a72b87fb53a25f4d5dda3c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each template label exists on its metric.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5733"
+          ],
+          "recorded_at": "2026-11-30T01:26:43.100460922Z",
+          "seal": {
+            "by": "server",
+            "mac": "5426fdc4eccab897d3e3299fc44d05dadfd8a0d89c7f0c773070fa6268127832"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:24:44.105360088Z",
+      "updated_at": "2026-11-30T01:26:43.100460922Z",
+      "seal": {
+        "by": "server",
+        "mac": "47ff88d87efb1c54cc357153533a25c099f5758c70f5b1118d237f929b3982e1"
       }
     }
   ]

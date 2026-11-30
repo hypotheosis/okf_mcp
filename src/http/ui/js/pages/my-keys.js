@@ -270,13 +270,15 @@ function newKey(main, account, reload) {
 // One key's drawer: its facts, then Rename and Revoke while it is active.
 // `ticket` is the drawer's claim; a re-render after a rename passes the one
 // it was opened with, and `renames` the count of the renames it saw (shared
-// by the redraws, so an older rename knows a newer one settled). `refusal`
+// by the redraws, so an older rename knows a newer one settled; `key` is the
+// key as the last settled rename left it, which a refusal redraws from, since
+// the list read that would redraw it may still be out). `refusal`
 // is the last refused write, {area: 'rename' | 'revoke', reason, typed}: its
 // reason stays in the drawer under that write's control until the next one.
 // Each write is a control of a stable key (`mykey:<id>:rename` and
 // `mykey:<id>:revoke`, core/pending.js), so a drawer closed and opened again
 // while it runs is drawn disabled too, and a second start sends nothing.
-function showKey(main, key, reload, ticket = drawerTicket(main), renames = { latest: 0 }, refusal = null) {
+function showKey(main, key, reload, ticket = drawerTicket(main), renames = { latest: 0, key: null }, refusal = null) {
     const base = `/me/keys/${enc(key.id)}`;
     const state = keyState(key);
     const facts = h('dl', { class: 'facts' },
@@ -295,8 +297,13 @@ function showKey(main, key, reload, ticket = drawerTicket(main), renames = { lat
     }
     // A refused write keeps its reason in the drawer, drawn again from the
     // key as it was (a refusal changed nothing); the toast alone would go.
+    // The redraw takes a number like a settled rename's, so an older rename's
+    // late list read, which would draw the drawer without the reason and the
+    // typed name, finds a newer number and draws nothing.
     const refused = (area, error, typed = null) => {
-        if (ticket.current()) showKey(main, key, reload, ticket, renames, { area, reason: error.message, typed });
+        if (!ticket.current()) return;
+        renames.latest += 1;
+        showKey(main, renames.key ?? key, reload, ticket, renames, { area, reason: error.message, typed });
     };
     const shown = area => (refusal?.area === area
         ? h('p', { id: `my-key-${area}-error`, class: 'error small', role: 'alert' }, refusal.reason) : null);
@@ -317,6 +324,7 @@ function showKey(main, key, reload, ticket = drawerTicket(main), renames = { lat
         // older rename whose list read answers late never redraws the
         // drawer over a newer one.
         const mine = ++renames.latest;
+        renames.key = updated;
         toast(`Renamed ${key.name} to ${updated.name}.`, 'ok');
         if (main.isConnected) await reload();
         if (mine === renames.latest && ticket.current()) showKey(main, updated, reload, ticket, renames);

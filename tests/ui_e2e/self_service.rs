@@ -803,6 +803,55 @@ async fn a_refused_rename_or_revoke_keeps_its_reason_in_the_drawer() {
     assert!(key.revoked_at.is_none());
 }
 
+/// Issue #1271: a rename succeeds and its list read answers late; a newer
+/// rename of the same key is refused. The older list answer, released after
+/// the refusal, must not redraw the drawer over the reason and the typed
+/// name, and the drawer shows the name the first rename left.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_renames_late_list_read_never_erases_a_newer_refusal() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.hold_answer("GET", "/api/v1/me/keys", || {
+            ui.click("#my-key-rename-form button[type=submit]");
+        });
+        ui.wait_text("#toasts", "Renamed laptop to desk");
+        // The newer rename is refused: its reason and name are drawn.
+        ui.fail_next("PATCH", &path, 409, "shelf refused by the test");
+        ui.fill("#my-key-rename-form input[name=name]", "shelf");
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_text("#my-key-rename-error", "shelf refused by the test");
+        ui.release_held();
+        // The older answer has drawn the table; the drawer keeps both.
+        ui.wait_text("[data-test=my-key-desk]", "desk");
+        ui.wait_text("#drawer-title", "desk");
+        ui.wait_text("#my-key-rename-error", "shelf refused by the test");
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelector('#my-key-rename-form input').value",
+                json!(null)
+            ),
+            json!("shelf"),
+            "the older rename's list read erased the typed name"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "desk").await.is_some());
+}
+
 /// Issue #385: a rename succeeds and its list read answers late; a newer
 /// rename of the same key settles and is drawn. The older rename's redraw,
 /// released now, must not draw its older name over the newer one.

@@ -19,10 +19,17 @@ was not kept in the drawer.
   reason in `#my-key-rename-error` or `#my-key-revoke-error` (as the Teams
   drawer does, #1269); a refused rename keeps what was typed. The key id, not
   a prefix, names the key: it is what the request path uses and is unique.
-- `tests/ui_e2e/self_service.rs`: three journeys. A held rename and a held
-  revoke each run once across a double submit and a reopened drawer, and
-  re-enable once settled (the revoke checks no 404 toast). A refused rename
-  and a refused revoke show their reasons in the drawer.
+- A refusal redraw takes a number from the same counter as a settled rename
+  and redraws from the key as the last settled rename left it, so an older
+  rename's late list read draws nothing over the reason and the typed name.
+- `tests/ui_e2e/self_service.rs`: four journeys. A held rename runs once
+  across a double submit and a reopened drawer, and its controls re-enable
+  once it settles. A held revoke sends one request when clicked again in the
+  reopened drawer and shows no 404 toast; the journey does not check the
+  reopened Revoke after settlement (see the known gap). A refused rename and
+  a refused revoke show their reasons in the drawer. A refused rename keeps
+  its reason and typed name when an older rename's list read is released
+  after it.
 
 ## Known gap
 

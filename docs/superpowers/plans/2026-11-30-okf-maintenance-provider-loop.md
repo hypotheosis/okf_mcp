@@ -41,7 +41,7 @@ Checked against `origin/main` at a68a0999 and the registry sources.
 - reqwest 0.13.5: `ClientBuilder::tls_backend_rustls` (`src/async_impl/client.rs:2170`), `ClientBuilder::retry` (`client.rs:1411`), `retry::never` (`src/retry.rs:88`), `Response::chunk` (`src/async_impl/response.rs:310`). The MCP client already builds this way (`src/investigator/client.rs:83-86`).
 - tokio `test-util` is a dev-dependency, so `#[tokio::test(start_paused = true)]` works (`Cargo.toml:268-270`).
 - The process-wide inference lock is `static PROCESS_LOCK` (`src/investigator/claude.rs:34`), taken at `claude.rs:285`.
-- The journal refuses `accounting_known` while any work is unresolved (`src/investigator/journal.rs:317`); `unresolved` is at `journal.rs:169` and `follows` at `journal.rs:442`. A flat-rate failure sets `usage = Some(zero)`, so the item is resolved.
+- The journal refuses `accounting_known` while any work is unresolved (`src/investigator/journal.rs:317`); `unresolved` is at `journal.rs:169` and `follows` at `journal.rs:442`. A flat-rate failure sets `usage = Some(zero)`, so the item is resolved. `validate` allows `SubmissionPending` only with the matching pending Submit (`journal.rs:428-435`) and requires a proposal in `ProposalReady` (`journal.rs:355`), so Task 5 records a failed call as `ProposalReady` with no proposal and relaxes that arm for failed-call codes only.
 - `list_catalogs` returns `catalogs`, `next`, `selection`, `write_target`, `selection_error` and, since #1312's base, `unavailable` (ids of catalogs on the page whose store could not be reached) (`src/mcp/catalogs.rs:80-97`).
 - `crate::test_net::{Refused, bounded}` exist for loopback tests (`src/test_net.rs:37-66`).
 
@@ -974,7 +974,8 @@ git commit -m "feat(maintenance): apply a billing policy per provider kind"
 ### Task 5: Per-item provider failures under flat rate
 
 **Files:**
-- Modify: `src/investigator/supervisor.rs` (`record_model` ~line 885, the recovery filter ~line 745, `generic` ~line 1069, the cleanup `matches!` ~line 222)
+- Modify: `src/investigator/supervisor.rs` (`record_model` ~line 885, the recovery filter ~line 745, `submit` ~line 941, `generic` ~line 1069, the cleanup `matches!` ~line 222)
+- Modify: `src/investigator/journal.rs` (`validate`'s `ProposalReady` arm ~line 355)
 - Test: `src/investigator/supervisor_tests.rs`
 
 Under flat rate, a failed call for one item (`ProviderHttp`, `Truncated`, `ProviderReply`, `InvalidProposal`) fails that item and the run continues; `ProviderBusy` stops the run cleanly. Metered behaviour is unchanged (any failure is `unknown_accounting`).
@@ -1016,7 +1017,73 @@ async fn metered_item_failure_is_still_unknown_accounting() {
     let summary = run_two_item_batch(&f, inference).await;
     assert_eq!(summary.reason, "unknown_accounting");
 }
+
+#[tokio::test]
+async fn flatrate_item_failure_survives_a_renewal_before_its_submission() {
+    // Arrange: leases close enough to expiry that `submit`'s first heartbeat
+    // renews and saves the journal before the failed item's Submit is
+    // prepared (set the lease expiry the way
+    // `investigator_supervisor_renews_queued_work` does).
+    let f = Fixture::flatrate().with_renewal_due();
+    let inference = FakeInference::scripted(vec![Err(RunnerError::Truncated), Ok(ok_result())]);
+    // Act
+    let summary = run_two_item_batch(&f, inference).await;
+    // Assert: the intervening save succeeded and the run went on.
+    assert_eq!(summary.reason, "completed");
+    assert_eq!((summary.failed, summary.reported), (1, 1));
+}
+
+#[tokio::test]
+async fn flatrate_item_failure_recovers_after_a_crash_before_submission() {
+    // Arrange: the call fails, the journal is saved, and the process dies
+    // before `submit` (the fake server drops the connection at the first
+    // `maintenance_submit`, the way the crash-recovery tests do).
+    let f = Fixture::flatrate().crash_at_first_submit();
+    let inference = FakeInference::scripted(vec![Err(RunnerError::Truncated)]);
+    let _ = run_two_item_batch(&f, inference).await;
+    // Act: the next turn recovers the journal.
+    let summary = run_two_item_batch(&f, FakeInference::scripted(vec![Ok(ok_result())])).await;
+    // Assert: a settled flat-rate failure is not unknown accounting; the
+    // failed item is reported failed and no call is repeated for it.
+    assert_ne!(summary.reason, "unknown_accounting");
+    assert!(summary.accounting_known);
+}
 ```
+
+In `journal.rs`'s tests, add:
+
+```rust
+#[test]
+fn a_failed_flatrate_call_saves_as_proposal_ready_without_a_proposal() {
+    // Arrange: a flat-rate invocation started (reuse `started_state()` with
+    // `reserved_microusd` unchanged, as Task 4's flat-rate start test does).
+    let dir = tempfile::Builder::new().tempdir_in("/var/tmp").unwrap();
+    let store = JournalStore::open(dir.path(), &binding()).unwrap();
+    let (state, _) = flatrate_started_state();
+    store.save(&state).unwrap();
+    // Act: the call failed.
+    let mut failed = state.clone();
+    failed.work[0].phase = Phase::ProposalReady;
+    failed.work[0].usage = Some(ModelUsage::default());
+    failed.work[0].failure = Some("truncated".into());
+    failed.accounting_known = true;
+    // Assert: valid and a permitted successor, and stays valid on abandonment.
+    store.save(&failed).unwrap();
+    // A proposal-less ProposalReady is still refused for any other failure.
+    let mut other = failed.clone();
+    other.work[0].failure = Some("invalid_proposal".into());
+    assert_eq!(store.save(&other), Err(RunnerError::Journal));
+    let mut abandoned = failed;
+    abandoned.leases.clear();
+    abandoned.mark_terminal().unwrap();
+    store.save(&abandoned).unwrap();
+    assert_eq!(abandoned.work[0].failure.as_deref(), Some("truncated"));
+}
+```
+
+(`flatrate_started_state` is `started_state` with the flat-rate start from Task 4; add it beside that test.)
+
+`with_renewal_due` and `crash_at_first_submit` are small `Fixture` builders over knobs the fake server already has (lease expiry, dropping a response); add them if they do not exist yet.
 
 `FakeInference::scripted` pops one result per call; `ok_result()` builds a `ModelResult` with a valid proposal for the fixture's packet (reuse what the existing happy-path test returns). Find how the existing test checks the submissions the fake server received and also assert that the failed item's `maintenance_submit` had `outcome: "failed"` and a summary containing the code (e.g. `"truncated"`).
 
@@ -1069,17 +1136,24 @@ In `record_model`, before the existing `else` branch (the unknown-accounting one
         // ... existing body unchanged ...
     }
 
-    // Flat rate: a failed call costs nothing, so accounting stays known.
-    // The item moves straight to its failed submission (InvocationStarted ->
-    // SubmissionPending is a permitted phase step); `submit` saves it with
-    // the pending mutation, so nothing is saved here.
+    // Flat rate: a failed call costs nothing, so its usage is recorded as
+    // zero and accounting becomes known (`follows` allows unknown -> known
+    // only when usage is recorded and nothing is unresolved). The item moves
+    // to `ProposalReady` with no proposal and its failure code
+    // (InvocationStarted -> ProposalReady is a permitted step), a state that
+    // `validate` accepts with the change below. It must NOT move to
+    // `SubmissionPending` here: `validate` allows that phase only together
+    // with the matching pending Submit, and `stop` (busy provider) or a
+    // renewal in `submit`'s heartbeat saves before that Submit exists.
+    // `submit` makes that step atomically, as for any other item.
     #[tracing::instrument(level = "trace", skip_all)]
     fn record_flatrate_failure(&mut self, index: usize, error: RunnerError) -> Result<(), RunnerError> {
         let work = &mut self.journal.work[index];
+        work.phase = Phase::ProposalReady;
         work.usage = Some(ModelUsage::default());
         work.failure = Some(kind(error).into());
-        work.phase = Phase::SubmissionPending;
         self.journal.accounting_known = true;
+        self.save()?;
         if item_failure(kind(error)) {
             Ok(())
         } else {
@@ -1088,7 +1162,32 @@ In `record_model`, before the existing `else` branch (the unknown-accounting one
     }
 ```
 
-Check that `submit` builds `generic(...)` for this item (phase is not `ProposalReady`) and does not overwrite `failure`. In `execute`'s recovery filter, replace `.filter(|failure| *failure != kind(RunnerError::InvalidProposal))` with `.filter(|failure| !item_failure(failure))`. Add `| RunnerError::ProviderBusy` to the cleanup `matches!` list in `run_once_with_deadline`, so a busy provider closes the run.
+In `journal.rs`, let `ProposalReady` hold no proposal exactly when its failure is a failed call:
+
+```rust
+// Codes of a model call that returned an error (flat rate): recorded as
+// `ProposalReady` with zero usage and no proposal.
+#[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "per-element predicate: a pure check called per item"))]
+fn failed_call(code: &str) -> bool {
+    matches!(code, "provider_http" | "provider_busy" | "truncated" | "provider_reply")
+}
+```
+
+and change the `ProposalReady` arm of `validate` to:
+
+```rust
+                Phase::ProposalReady
+                    if work.packet.is_none()
+                        || work.usage.is_none()
+                        || work.proposal.is_none() != work.failure.as_deref().is_some_and(failed_call) =>
+                {
+                    return Err(bad)
+                }
+```
+
+In `submit` (~line 941), build findings only from a proposal with no failure: replace `&& work.failure.as_deref() != Some("invalid_proposal")` with `&& work.failure.is_none()`. Today a `ProposalReady` failure is only ever `invalid_proposal`, so this is the same for existing journals, and a failed call goes to `generic(...)`. `mark_terminal` and the recovery gate need no change: the item is neither `InvocationStarted` nor `unknown_accounting`.
+
+Check that `submit` builds `generic(...)` for this item (its failure is set) and does not overwrite `failure` (it only fills one in when none is set and the phase is not `ProposalReady`). In `execute`'s recovery filter, replace `.filter(|failure| *failure != kind(RunnerError::InvalidProposal))` with `.filter(|failure| !item_failure(failure))`. Add `| RunnerError::ProviderBusy` to the cleanup `matches!` list in `run_once_with_deadline`, so a busy provider closes the run.
 
 - [ ] **Step 4: Run**
 

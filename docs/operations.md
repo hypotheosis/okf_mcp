@@ -1676,7 +1676,7 @@ is a Prometheus rule file with the alerts this document recommends on a metric:
 `okf_redis_errors_total` rising ([Redis](#redis)) and
 `okf_ratelimit_fallbacks_total` above 0. Add the file to `rule_files:` and add a
 `job` matcher to each selector if other services share the Prometheus. The
-recommendations to alert on a log line (the failed clock check's `error` line)
+recommendations to alert on a log line (the clock offset's `error` line, for an offset over 2 seconds)
 are not in it, and `tests/prometheus_alerts.rs` checks that every metric and
 label value the rules name is one the server exports.
 

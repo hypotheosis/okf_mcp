@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3340,
+  "next_claim_seq": 3362,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "7f976394937d057bb7b3363e6fea903e9184eab55628f608e80db556ee343e8e"
+    "mac": "080f8412ac1ff86e8e55de0ca59f4bfd8c823e0ae2fdcff312d210249aeaa461"
   },
-  "next_evidence_seq": 5684,
+  "next_evidence_seq": 5711,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "394041fef0bed6a0a8600c0bfa26a4cef2df2c0a56febb02f5a93af1d19da38a"
+    "mac": "4bc41864f579910ebf5f1008c7bd60faf0ba6af7354c098f011d70886cf785fa"
   },
   "claims": [
     {
@@ -181132,6 +181132,28 @@
             "by": "server",
             "mac": "a845dc091367a9be9ba764f98720cc57ba636beba73b4f9b4188fe46abeb3ed4"
           }
+        },
+        {
+          "id": "EVD-5706",
+          "kind": "test",
+          "locator": "src/http/ui/js/core/locate.js:10-18; node --test tests/read_worker/console-browse.test.mjs (10 pass)",
+          "summary": "Re-audit on head 2ee5b7d after the move: browse.js's locate now delegates to locateRoute, whose body still uses findLastIndex, section = query.get('s') || trailing segments || null. Node tests assert the folder-named-x.md, ?s= and old-form outcomes; mutating to findIndex fails them. Browser journeys not rerun.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/locate.js",
+              "lines": {
+                "start": 10,
+                "end": 18
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:09:36.014645158Z",
+          "seal": {
+            "by": "server",
+            "mac": "24ffb8e42809d7cad579aa876dc541b51fdda118cb7a4b2a0a74639950b55160"
+          }
         }
       ],
       "verdicts": [
@@ -181148,13 +181170,26 @@
             "by": "server",
             "mac": "dff0d5245899949e2531ce9ce261e5d21b4208eb4397764c9831ba4f49bc2aec"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit after this diff changed the anchored lines: the behaviour is intact in core/locate.js and is now pinned by node tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5706"
+          ],
+          "recorded_at": "2026-11-30T01:09:39.038529064Z",
+          "seal": {
+            "by": "server",
+            "mac": "c22f8c007e80beeded5b976bebfee8e8689db62c8c9a44f8434b437169b5eb81"
+          }
         }
       ],
       "created_at": "2026-11-27T00:44:14.597422466Z",
-      "updated_at": "2026-11-27T00:45:45.344244815Z",
+      "updated_at": "2026-11-30T01:09:39.038529064Z",
       "seal": {
         "by": "server",
-        "mac": "4de2484121619288a87f4107b50bf4bb8cbe120ab8a2895a380189f6f599bad7"
+        "mac": "09227684e3f3637682e2bdb3d84a0088e155fcb40a9b81a2a5eadfc09b4444ce"
       }
     },
     {
@@ -181559,6 +181594,28 @@
             "by": "server",
             "mac": "f41408135ec186448aae86c329f15157fa697b2145bffce19c543c8149e3f09a"
           }
+        },
+        {
+          "id": "EVD-5704",
+          "kind": "test",
+          "locator": "tests/read_worker/console-browse.test.mjs:1-114; node --test tests/read_worker/console-browse.test.mjs (10 pass)",
+          "summary": "Re-audit on head 2ee5b7d: the file imports core/router.js (parse, browseHash) and core/locate.js (locateRoute, which browse.js's locate wraps) and asserts the '?s=' and old '<path>.md/<slug>' forms (lines 51-86); 10 tests pass. The earlier absence search (no worker test of the console parsers) no longer holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/console-browse.test.mjs",
+              "lines": {
+                "start": 51,
+                "end": 86
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:08:58.115474826Z",
+          "seal": {
+            "by": "server",
+            "mac": "8960d8dcb0e7faf260214f47ea606489ce4deabe26edc401569fb38ed9a71784"
+          }
         }
       ],
       "verdicts": [
@@ -181574,13 +181631,26 @@
             "by": "server",
             "mac": "79413b8ef3fe1969944b2169ea12edd7cd0c40550a4a15723d58101eef16c5be"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit on the head commit: this PR adds direct node tests of parse and locate's logic with '?s=' and old-form inputs; they pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5704"
+          ],
+          "recorded_at": "2026-11-30T01:09:07.253741930Z",
+          "seal": {
+            "by": "server",
+            "mac": "8575b59e885a93b659a11741ee569e58ba3067ba425999581c235d26131bf6e7"
+          }
         }
       ],
       "created_at": "2026-11-27T00:44:14.597422466Z",
-      "updated_at": "2026-11-27T00:45:45.995399988Z",
+      "updated_at": "2026-11-30T01:09:07.253741930Z",
       "seal": {
         "by": "server",
-        "mac": "3e31efc480b190a27334130d075d65947b43e1e38cd98683beb84af5ab591196"
+        "mac": "fa4665563ef4b0844980a415721cf52c78185509bcda69e345f08015aa68e2fc"
       }
     },
     {
@@ -287207,6 +287277,1539 @@
       "seal": {
         "by": "server",
         "mac": "94f8e27c8798c954e4907dfce35b834d242715d25021dfd90ceb89bc1b20b020"
+      }
+    },
+    {
+      "id": "CLM-3340",
+      "statement": "Console browse link parsers (router.js parse/browseHash, browse.js locate) have node unit tests run by the worker gate.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1132",
+      "derived_from": [],
+      "artifacts": [
+        "tests/read_worker/console-browse.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1132"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5705",
+          "kind": "analysis",
+          "locator": "children of CLM-3340",
+          "summary": "Every issue-requirement child (parse/browseHash/locate tests, listed cases, round trip, pure module, behaviour unchanged, served, run by the worker gate) is supported. One child, a PR-body sentence that CI runs the test (CLM-3349), is refuted; one body validation line (CLM-3359) is not_enough_info. The issue's own requirements are met; only the description is wrong.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T01:09:06.985776018Z",
+          "seal": {
+            "by": "server",
+            "mac": "0522c7857de06db56114ddad8bf5d1426f18eaa257050049629e783cff251d22"
+          }
+        },
+        {
+          "id": "EVD-5709",
+          "kind": "analysis",
+          "locator": "children of CLM-3340",
+          "summary": "All issue-requirement children are supported. The refuted CI sentence was removed from the body (CLM-3349 retired) and its replacement CLM-3360 is supported. Two body validation lines (CLM-3359, CLM-3361) remain not_enough_info: author logs, not issue requirements.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T01:11:22.102239927Z",
+          "seal": {
+            "by": "server",
+            "mac": "09d9e137498bb8f7a5445280570b84e3533c923a02115829741d0b02920d48e0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Rolled up from children: the issue's requirements are all supported, but the PR-body child CLM-3349 (CI runs the test) is refuted. Fix: remove \"and CI\" from the PR body's Changes bullet, then re-audit CLM-3349 and this claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5705"
+          ],
+          "recorded_at": "2026-11-30T01:09:14.314962776Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c6d53156fd1c4a4ce2a3e8ee4877b36d28d21f81abb46f40ea4cbb5bade0a92"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: every issue requirement is supported and the refuted body sentence is gone; the remaining non-supported children are unreproduced author gate logs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5709"
+          ],
+          "recorded_at": "2026-11-30T01:11:26.388936710Z",
+          "seal": {
+            "by": "server",
+            "mac": "e47fefac8a70353a23d4b4c9522cc4a528558fccebbfb7fe7e2ee5a6f4ced8cc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:11:26.388936710Z",
+      "seal": {
+        "by": "server",
+        "mac": "869282a34e8be9017bfb04bfb77910b49340dc3f06af4767ec98ce996a93991e"
+      }
+    },
+    {
+      "id": "CLM-3341",
+      "statement": "tests/read_worker/console-browse.test.mjs uses only node's built-in test runner and assert (no npm packages) and tests parse from src/http/ui/js/core/router.js.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1132: \"add node tests (node built-in runner, no npm packages, like tests/read_worker/route.test.mjs) for parse and browseHash\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "tests/read_worker/console-browse.test.mjs",
+        "src/http/ui/js/core/router.js"
+      ],
+      "tags": [
+        "from-issue:1132"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5684",
+          "kind": "test",
+          "locator": "tests/read_worker/console-browse.test.mjs:6-33; node --test tests/read_worker/console-browse.test.mjs",
+          "summary": "Only imports node:test, node:assert/strict and ./page.mjs; two tests call parse from core/router.js (decoded segments, query, empty/no-slash hashes). Rerun printed tests 10, pass 10, fail 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/console-browse.test.mjs",
+              "lines": {
+                "start": 6,
+                "end": 33
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:51.705249615Z",
+          "seal": {
+            "by": "server",
+            "mac": "e66c7f411bfdddbc256c4feddaf133e6e1739c7b57654ff8478885410db25d1f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Built-in imports only, parse tested, suite passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5684"
+          ],
+          "recorded_at": "2026-11-30T01:08:42.790426748Z",
+          "seal": {
+            "by": "server",
+            "mac": "65eaca5da915e85cb3f83116647bcdd72b50b7e2e3b5c4ef37c38a66026d375c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:42.790426748Z",
+      "seal": {
+        "by": "server",
+        "mac": "628c2aacba8ee992f93c703a7ab2849eb79f517c8ecc540a59fa7e22b091cb25"
+      }
+    },
+    {
+      "id": "CLM-3342",
+      "statement": "console-browse.test.mjs tests browseHash (src/http/ui/js/core/router.js), including encoding of each segment and the slug.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1132: \"for parse and browseHash\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "tests/read_worker/console-browse.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1132"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5685",
+          "kind": "test",
+          "locator": "tests/read_worker/console-browse.test.mjs:35-42; mutation: router.js browseHash segments joined unencoded",
+          "summary": "Test asserts exact output for a catalog with space, path with space, '#', '?', and a slug with '&', '/', '?', plus empty/null section. Mutating browseHash to skip segment encoding made 2 tests fail (the encoding test and the round trip); restored.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/console-browse.test.mjs",
+              "lines": {
+                "start": 35,
+                "end": 42
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:51.937619495Z",
+          "seal": {
+            "by": "server",
+            "mac": "745716f1f9291db563176b60bc9b63330192723c838956df326bb7ff0f2b7d90"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exact-output assertions exist and fail when encoding is removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5685"
+          ],
+          "recorded_at": "2026-11-30T01:08:43.080148988Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a5f50ecf8fcfba31c05dd63d2dffa42a32ac984653f735b4903ef5000361804"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:43.080148988Z",
+      "seal": {
+        "by": "server",
+        "mac": "a73a24c15b1bb4ca815fbd90824439ad5fd1a9c53621f9bff4114fbbb49480ac"
+      }
+    },
+    {
+      "id": "CLM-3343",
+      "statement": "console-browse.test.mjs tests locate's logic (locateRoute, which pages/browse.js locate wraps) on the root route, a folder route, an encoded slug, a folder named x.md, a slug ending .md, an empty ?s=, and the old trailing-segment form.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1132: \"mirroring fromBrowse's cases (encoded slug, folder named x.md, slug ending .md, empty ?s=, old trailing-segment form, root and folder routes)\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "tests/read_worker/console-browse.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1132"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5686",
+          "kind": "test",
+          "locator": "tests/read_worker/console-browse.test.mjs:44-86",
+          "summary": "Read the assertions: root/folder routes (44-49), encoded slug (51-56), folder x.md (58-65), slug ending .md via ?s= (67-72), empty ?s= and bare '?' give section null (74-77), old trailing form incl. archive.md/topic.md/intro and ?s= winning (79-86). Each asserts exact deepEqual outcomes. Mutation findLastIndex->findIndex failed 3 of them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/console-browse.test.mjs",
+              "lines": {
+                "start": 44,
+                "end": 86
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:52.199387216Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dbf33f7042e4c10cc788e124efef04072a9902107814c5d7d596062e48d8cb2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All seven listed cases are asserted with exact deepEqual outcomes; the findIndex mutation (see the separate mutation claim) fails three of them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5686"
+          ],
+          "recorded_at": "2026-11-30T01:08:57.867553750Z",
+          "seal": {
+            "by": "server",
+            "mac": "81c80b3785ef1b64a35f00bd31f2d1d41f1cf69d732a029b0d0c0dc5f7d62d00"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:57.867553750Z",
+      "seal": {
+        "by": "server",
+        "mac": "5c3ecf4c143263bdd027f0c1381dad334399cd68aed016ac9471cb8f2cf8955f"
+      }
+    },
+    {
+      "id": "CLM-3344",
+      "statement": "console-browse.test.mjs has a round trip browseHash -> parse -> locate written as a generated-case loop that imports no property-testing library.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1132: \"a round trip browseHash -> parse -> locate as a generated-case loop, no property-testing library\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "tests/read_worker/console-browse.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1132"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5687",
+          "kind": "test",
+          "locator": "tests/read_worker/console-browse.test.mjs:88-114; git grep -nE \"hegel|fast-check|jsverify|proptest\" -- tests/read_worker",
+          "summary": "Nested for-loops over catalogs x folders x files x slugs call locate(browseHash(...)) (parse then locateRoute) and deepEqual the original catalog/path/slug; a second loop round-trips folders. Only node built-in imports.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/console-browse.test.mjs",
+              "lines": {
+                "start": 88,
+                "end": 114
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:52.448374159Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ad9ab59463f3a86ddb2782969992f3c208a019d8b289f434124eb00e95e9851"
+          }
+        },
+        {
+          "id": "EVD-5688",
+          "kind": "analysis",
+          "locator": "search: property-testing libraries in tests/read_worker",
+          "summary": "No property-testing library name appears in the test directory (zero hits).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fast-check|fastcheck|jsverify|hegel|proptest|quickcheck|testcheck",
+              "case_insensitive": true,
+              "scope": [
+                "tests/read_worker"
+              ],
+              "hits": 0,
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:52.698713558Z",
+          "seal": {
+            "by": "server",
+            "mac": "31d4f4b45af42ebd7446dd5d9158fd1264450864767158950d008d847e67c87c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Loop round trips through browseHash, parse and locateRoute; no property-testing library present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5687",
+            "EVD-5688"
+          ],
+          "recorded_at": "2026-11-30T01:08:43.528207303Z",
+          "seal": {
+            "by": "server",
+            "mac": "21b75bcb7343997dc240f4876d82fbd736ac62b228fc692300de409366124c52"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:43.528207303Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ac56405037f9a910d8113c6758a087b56be8cde6f5a1b551f771ca70a37da63"
+      }
+    },
+    {
+      "id": "CLM-3345",
+      "statement": "locate's logic lives in a new src/http/ui/js/core/locate.js that has no imports, because pages/browse.js imports DOM-only modules and cannot load under node.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "Issue #1132: \"If browse.js imports DOM-only modules, move locate into a small pure module (behaviour unchanged)\"; PR body Summary",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/locate.js",
+        "src/http/ui/js/pages/browse.js"
+      ],
+      "tags": [
+        "from-issue:1132"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5689",
+          "kind": "demonstration",
+          "locator": "src/http/ui/js/core/locate.js:1-18; node import of pages/browse.js via consoleModule",
+          "summary": "locate.js has no import statements (git grep ^import = 0). pages/browse.js imports core/dom.js, api.js etc; loading it with consoleModule('pages/browse.js') under node failed with \"document is not defined\", so the DOM-import premise holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/locate.js",
+              "lines": {
+                "start": 1,
+                "end": 18
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:52.928777889Z",
+          "seal": {
+            "by": "server",
+            "mac": "3da1e44cb3240a5efe625062561669a1fbc71c5d7a6a49485ae4e70d3cb75a0c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "locate.js has no imports and browse.js fails to load under node with document undefined.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5689"
+          ],
+          "recorded_at": "2026-11-30T01:08:43.791139790Z",
+          "seal": {
+            "by": "server",
+            "mac": "069c3b071972a904864a3a61ff424eb7f1df3d37bbc7fabee8d099eb9a2c9baa"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:43.791139790Z",
+      "seal": {
+        "by": "server",
+        "mac": "f99b456872400de73ad7b5abd947165bcdf7018cba4f7a35eac390b31ffcf789"
+      }
+    },
+    {
+      "id": "CLM-3346",
+      "statement": "Moving locate to core/locate.js leaves its behaviour unchanged: the body is the same except that the catalog fallback store.catalog is passed in as fallbackCatalog, and browse.js still exports locate(rest, query = new URLSearchParams()).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1132: \"(behaviour unchanged)\"; PR body: \"behaviour is unchanged\"",
+      "derived_from": [
+        "CLM-3345"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/locate.js",
+        "src/http/ui/js/pages/browse.js"
+      ],
+      "tags": [
+        "from-issue:1132"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5690",
+          "kind": "analysis",
+          "locator": "git diff 879935eb~1 HEAD -- src/http/ui/js/pages/browse.js src/http/ui/js/core/locate.js",
+          "summary": "Removed body of browse.js locate vs locate.js locateRoute compared line by line: identical statements except `rest[0] ?? store.catalog` became `rest[0] ?? fallbackCatalog`; the wrapper keeps the `query = new URLSearchParams()` default and passes store.catalog at call time. Only caller (browse.js:47) unchanged; no other importer of locate. Console journey tests were not rerun by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/browse.js",
+              "lines": {
+                "start": 32,
+                "end": 34
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:53.140030389Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d894962d5f5c2e98ceb797a24a29deb1a0e4f851f03f1aa72844a847b9abf56"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line-by-line diff of the moved body shows only the fallback catalog source differs, supplied identically at call time.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5690"
+          ],
+          "recorded_at": "2026-11-30T01:08:44.066368059Z",
+          "seal": {
+            "by": "server",
+            "mac": "c93e8a6616893b1ddd164cc8b9de4c862112c56a4bd9c43c83d8656b1a24e94b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:44.066368059Z",
+      "seal": {
+        "by": "server",
+        "mac": "8c132c46bc89a4bb76746f9780d8281c6ad882c3db19b9e56c1ec529da9db7a5"
+      }
+    },
+    {
+      "id": "CLM-3347",
+      "statement": "The console serves the new core/locate.js at /ui/js/core/locate.js with no registration, because build.rs embeds src/http/ui/** by recursively walking the directory and src/http/ui.rs serves any embedded path.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1132: \"make sure the console serves it\"; PR body: \"The console embeds `src/http/ui/**` by walking the directory in `build.rs`, so the new file is served at `/ui/js/core/locate.js` without registration.\"",
+      "derived_from": [
+        "CLM-3345"
+      ],
+      "artifacts": [
+        "build.rs",
+        "src/http/ui.rs",
+        "src/http/ui/js/core/locate.js"
+      ],
+      "tags": [
+        "from-issue:1132"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5691",
+          "kind": "analysis",
+          "locator": "build.rs:53-68, src/http/ui.rs:40-44",
+          "summary": "collect() recurses into every subdirectory of src/http/ui and records each file by its relative path; ui.rs routes /ui/{*path} to asset(ASSETS, path). So js/core/locate.js is embedded and served with no list to edit. Not demonstrated by a served request (no Rust test fetches it).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "build.rs",
+              "lines": {
+                "start": 53,
+                "end": 68
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:53.347990617Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d19c9fb5a8c1dc5648b1f6bd65d7f093b6c1ddc30a8285152f5e30a3ba96914"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "build.rs recursion plus the catch-all /ui/{*path} route serve any file under src/http/ui.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5691"
+          ],
+          "recorded_at": "2026-11-30T01:08:44.338620125Z",
+          "seal": {
+            "by": "server",
+            "mac": "47436d091d9865b18cf1c34204863979c48f12efb976ebfb5bbef48af289d0d4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:44.338620125Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1f7381298e3ce0892865f8aacb109128c8ced142b361184145b583bce1db39f"
+      }
+    },
+    {
+      "id": "CLM-3348",
+      "statement": "The new test file is run by `just test-worker` (glob tests/read_worker/*.test.mjs), which `gate.sh worker` runs and the `test` recipe depends on.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1132: \"run by the worker gate or a sibling\"; PR body: \"matches the `tests/read_worker/*.test.mjs` glob that `just test-worker` runs, so the `worker` gate, `test` gate\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "justfile",
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1132"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5692",
+          "kind": "test",
+          "locator": "justfile:32,42-55; tools/agentic/gate.sh:79; just test-worker",
+          "summary": "`test: test-worker`; test-worker runs `node --test tests/read_worker/*.test.mjs`; gate.sh worker runs `just test-worker`. `just test-worker` in the scratch copy printed tests 125, pass 125, fail 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "justfile",
+              "lines": {
+                "start": 42,
+                "end": 55
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:53.541084358Z",
+          "seal": {
+            "by": "server",
+            "mac": "c7daaf830798abd20b0e03197e8abff2b6cd0d2706c1d112383112bd9115b1d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Recipe glob covers the file; just test-worker ran it and passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5692"
+          ],
+          "recorded_at": "2026-11-30T01:08:44.604761055Z",
+          "seal": {
+            "by": "server",
+            "mac": "b721038e255b0a902d4a1c179d328c706d3c62544a0986bf01ff6d0be2834521"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:44.604761055Z",
+      "seal": {
+        "by": "server",
+        "mac": "1c7810ab8335389b0797a3bac62e0efdaa2a8a020680bba66c04f87499d2806b"
+      }
+    },
+    {
+      "id": "CLM-3349",
+      "statement": "PR body: \"so the `worker` gate, `test` gate and CI run it\" - a CI workflow runs the new test.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body Changes: \"so the `worker` gate, `test` gate and CI run it.\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        ".github/workflows"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The PR body no longer says CI runs the test (the false sentence was removed); the refutation stays in the history and the corrected statement is a new claim.",
+        "retired_at": "2026-11-30T01:11:03.038977820Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5693",
+          "kind": "analysis",
+          "locator": "git grep over .github, .forgejo; ls .github/workflows",
+          "summary": "The only workflows are image.yml, maintenance-image.yml, image-cleanup.yml (image builds/cleanup); none runs just, node, cargo test or nextest.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "test-worker|nextest|cargo test|node --test|just test",
+              "case_insensitive": true,
+              "scope": [
+                ".github"
+              ],
+              "hits": 0,
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:53.732033501Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bbfc3b383bdf64af3667bde8a12f0c76e7523200cf1a76d7e7364b8421c128e"
+          }
+        },
+        {
+          "id": "EVD-5694",
+          "kind": "inspection",
+          "locator": ".github/workflows/image.yml:27-60",
+          "summary": "image.yml's job builds and pushes a container image; its steps contain no test step.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": ".github/workflows/image.yml",
+              "lines": {
+                "start": 27,
+                "end": 60
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:53.927000240Z",
+          "seal": {
+            "by": "server",
+            "mac": "0038a780367cdd3f633e17adff0d5773f22b3c8d5205841ebc2061bc3d1f8a94"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "No CI workflow in .github runs tests; the three workflows only build and clean up images. The body's \"and CI run it\" is false. Fix: delete \"and CI\" from the Changes bullet in the PR body (say the worker and test gates run it).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5693",
+            "EVD-5694"
+          ],
+          "recorded_at": "2026-11-30T01:08:44.863741275Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b1ae1250251a8bef5e756bd40210b2fd8e1099fed8ecdf0dcd90ba92377c049"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:11:03.038977820Z",
+      "seal": {
+        "by": "server",
+        "mac": "57b82acbd267b0623d7d286521827aa9b55105d462cb7f4ba7cb663ac1312709"
+      }
+    },
+    {
+      "id": "CLM-3350",
+      "statement": "PR body: console-browse.test.mjs holds 10 tests.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: \"`tests/read_worker/console-browse.test.mjs`: 10 tests\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "tests/read_worker/console-browse.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5695",
+          "kind": "test",
+          "locator": "node --test tests/read_worker/console-browse.test.mjs",
+          "summary": "Printed tests 10, pass 10, fail 0; ten test( declarations at lines 19,26,35,44,51,58,67,74,79,88.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/console-browse.test.mjs",
+              "lines": {
+                "start": 19,
+                "end": 88
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:54.111806589Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b8eb51b1c73a96c43f84131c42ec1cf037ba88dcecaa77f61d668bdc4a479fb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Runner reports 10 tests, 10 pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5695"
+          ],
+          "recorded_at": "2026-11-30T01:08:45.100231810Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4f21dbb7865f7ef5d02ece0a972309addf241f22f56098796a6ca30694a2f41"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:45.100231810Z",
+      "seal": {
+        "by": "server",
+        "mac": "5b0c43e1938a85d909b6143d19218c9ba618a69c994ad5232b5a0e48eb4c49c1"
+      }
+    },
+    {
+      "id": "CLM-3351",
+      "statement": "PR body: the round trip covers 2,250 generated catalog/path/slug combinations.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"a round trip `browseHash` -> `parse` -> locate over 2,250 generated catalog/path/slug combinations\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "tests/read_worker/console-browse.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5696",
+          "kind": "analysis",
+          "locator": "tests/read_worker/console-browse.test.mjs:89-107",
+          "summary": "5 catalogs x 9 folders x 5 files x 10 slugs = 2250 iterations of the first loop, and line 107 asserts cases equals that product (the test passes). The second, folder-only loop adds further unlisted cases.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/console-browse.test.mjs",
+              "lines": {
+                "start": 89,
+                "end": 107
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:54.312835191Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a448a997eaae3aea9e8fde68152461bd134d212bd9ab1e41599dce87d19e3ca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "5*9*5*10 = 2250 and the test asserts the count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5696"
+          ],
+          "recorded_at": "2026-11-30T01:08:45.337143338Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a4cfabdf6898ab5445d8166d11cfc8e05837dfb09a3af4df5e767ba0d70ab80"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:45.337143338Z",
+      "seal": {
+        "by": "server",
+        "mac": "3263a20d3256e49acc88ea57825bd6dd6d8cde9f86a2d8e1da8c051a6976be1f"
+      }
+    },
+    {
+      "id": "CLM-3352",
+      "statement": "PR body: core/locate.js exports a pure locateRoute(rest, query, fallbackCatalog), and browse.js's locate is a one-line wrapper passing store.catalog.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"new pure `locateRoute(rest, query, fallbackCatalog)`; `browse.js`'s `locate` is a one-line wrapper passing `store.catalog`.\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/locate.js",
+        "src/http/ui/js/pages/browse.js"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5697",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/locate.js:10; src/http/ui/js/pages/browse.js:34",
+          "summary": "locate.js exports locateRoute(rest, query, fallbackCatalog) with no imports or DOM use; browse.js:34 is a single-line arrow `locate = (rest, query = new URLSearchParams()) => locateRoute(rest, query, store.catalog)`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/browse.js",
+              "lines": {
+                "start": 32,
+                "end": 34
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:54.523574699Z",
+          "seal": {
+            "by": "server",
+            "mac": "37703f1d3325dc1304814b7b2a3e5a9785ed7d290548d6e39b16472d77059ef2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Signature and wrapper match the text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5697"
+          ],
+          "recorded_at": "2026-11-30T01:08:45.594307770Z",
+          "seal": {
+            "by": "server",
+            "mac": "5739690bfa3716e0ac8cd57547457a6b5bae279b9c4daac29f00cb80e9a5a874"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:45.594307770Z",
+      "seal": {
+        "by": "server",
+        "mac": "f0d62f7ad13d6373db70db1db6285e78e78abd9ec6274e00f924bc376856482e"
+      }
+    },
+    {
+      "id": "CLM-3353",
+      "statement": "PR body: tests/read_worker/esm-hooks.mjs now also loads src/http/ui/js/ files as ES modules and page.mjs gains a consoleModule() helper.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the loader also loads `src/http/ui/js/` files as ES modules; new `consoleModule()` helper.\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "tests/read_worker/esm-hooks.mjs",
+        "tests/read_worker/page.mjs"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5698",
+          "kind": "inspection",
+          "locator": "tests/read_worker/esm-hooks.mjs:10-33; tests/read_worker/page.mjs:12-15",
+          "summary": "esm-hooks adds CONSOLE = src/http/ui/js/ and load() forces format module for URLs under PAGE or CONSOLE; page.mjs exports consoleModule(name, query) importing src/http/ui/js/<name>.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/esm-hooks.mjs",
+              "lines": {
+                "start": 10,
+                "end": 33
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:54.748708762Z",
+          "seal": {
+            "by": "server",
+            "mac": "70ad5d32c67e30a9e1c0839406d7376e000bfdb82e1979e106d53b510b41fa5c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both changes are present as described.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5698"
+          ],
+          "recorded_at": "2026-11-30T01:08:45.855153908Z",
+          "seal": {
+            "by": "server",
+            "mac": "06b0a21f312d433a31adf060d8df54a91e1127167fc771141ebbce90b56bbba7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:45.855153908Z",
+      "seal": {
+        "by": "server",
+        "mac": "17ae221e8b315360d125e005fabaff417ab66683d9476f2a644a6a76cd7514db"
+      }
+    },
+    {
+      "id": "CLM-3354",
+      "statement": "PR body: Rust is not touched by this change (no .rs file or build.rs in the diff).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Rust is not touched.\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "build.rs"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5699",
+          "kind": "inspection",
+          "locator": "git diff --name-only 879935eb~1 HEAD (PR base is ea85eea7, the parent of 879935eb; scratch origin/main is stale)",
+          "summary": "The change touches 6 files: changelog md, core/locate.js, pages/browse.js, console-browse.test.mjs, esm-hooks.mjs, page.mjs. No .rs file, no build.rs, no Cargo file. (A diff against the scratch copy's origin/main shows 207 files because that ref is behind; the PR range is the two commits above.)",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\.rs$",
+              "scope": [
+                "src/http/ui/js"
+              ],
+              "hits": 0,
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:54.988375359Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ead125a2df1bb86ac05e9da6756997996880a8cd556e08df0a9e9050ca1c0d9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The 6-file diff contains no Rust, build.rs or Cargo file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5699"
+          ],
+          "recorded_at": "2026-11-30T01:08:46.124784823Z",
+          "seal": {
+            "by": "server",
+            "mac": "df7383c230f25010f77a29f47d47c06bfe034f6c21a3b2f61442db3ec73e0bd5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:46.124784823Z",
+      "seal": {
+        "by": "server",
+        "mac": "17133c7d999d5f32464a124bf3b6396bb7b773c986098e3ab0340eae3b31b1df"
+      }
+    },
+    {
+      "id": "CLM-3355",
+      "statement": "PR body file inventory is complete: the diff is the test file, locate.js, browse.js, esm-hooks.mjs, page.mjs, a changelog entry and claims.json, and nothing else.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes list",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "changelog/20261130T005034Z-issue-1132-browse-link-parser-tests.md"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5700",
+          "kind": "inspection",
+          "locator": "git diff --stat 879935eb~1 HEAD",
+          "summary": "The diff is exactly: changelog/20261130T005034Z-issue-1132-browse-link-parser-tests.md, core/locate.js, pages/browse.js, console-browse.test.mjs, esm-hooks.mjs, page.mjs (158 insertions, 11 deletions); with claims.json to be added this matches the body. The body does not list the changelog's filename but says \"A changelog entry\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T005034Z-issue-1132-browse-link-parser-tests.md",
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:55.244391939Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccf4ea14c5e062ffa1b0edd7208c1e8041c98bacec3a86b658cfe2eaeed204a7"
+          }
+        },
+        {
+          "id": "EVD-5710",
+          "kind": "inspection",
+          "locator": "git diff --name-only origin/main...HEAD at d05e3bab",
+          "summary": "After the review fix the diff is still exactly 7 files: the changelog entry, claims.json, core/locate.js, pages/browse.js, console-browse.test.mjs, esm-hooks.mjs and page.mjs. The fix edited one line of the changelog (removed the CI claim) and added no file.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T005034Z-issue-1132-browse-link-parser-tests.md",
+              "commit": "d05e3bab0e484a921e26e78a52a3926a177834f3"
+            }
+          },
+          "recorded_at": "2026-11-30T01:13:40.975307948Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1a507321267dd29bcdd56f9517b0d86ed80b6a3f75b0131f91234cf645110c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff files equal the body's inventory plus claims.json.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5700"
+          ],
+          "recorded_at": "2026-11-30T01:08:46.388180872Z",
+          "seal": {
+            "by": "server",
+            "mac": "f9bb7e1996784b7ea160c34d2d1ea1e85946240c1f815e4fbb6708d57c8c2006"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-anchored after a one-line changelog edit in review round 1; the file inventory is unchanged (7 files including claims.json), per EVD-5710.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5710"
+          ],
+          "recorded_at": "2026-11-30T01:13:44.444575663Z",
+          "seal": {
+            "by": "server",
+            "mac": "3838ec6364631def8a599c3d84abacc6956428226e1f2f3ba4efe5dce59d2677"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:13:44.444575663Z",
+      "seal": {
+        "by": "server",
+        "mac": "857a07ee89a2e2ede9f5c05296a4bf46b221ad55f9e432b736570f54720234a2"
+      }
+    },
+    {
+      "id": "CLM-3356",
+      "statement": "PR body: `gate.sh worker` runs 125 tests and all pass, 10 of them new.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation: \"`gate.sh worker`: 125 tests pass (10 new).\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "tests/read_worker"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5701",
+          "kind": "test",
+          "locator": "just test-worker (the recipe tools/agentic/gate.sh worker runs); node --test tests/read_worker/*.test.mjs",
+          "summary": "Both printed tests 125, pass 125, fail 0 on HEAD; console-browse accounts for 10. I did not run gate.sh itself, only the recipe it wraps.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "justfile",
+              "lines": {
+                "start": 42,
+                "end": 55
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:55.490881443Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3fcd1e8787121a5f049d4d754fabcae8f988f86f30b29e47446c4415c91814f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reproduced 125 pass via the gate's recipe; 10 are the new tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5701"
+          ],
+          "recorded_at": "2026-11-30T01:08:46.648527717Z",
+          "seal": {
+            "by": "server",
+            "mac": "542f269a90325b11ca832bee9e5e377f59e7e8d0729cc0a4cd2e4e91b8da82ed"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:46.648527717Z",
+      "seal": {
+        "by": "server",
+        "mac": "e1d4a75a8163914509010f2002cbb8037da545128014c5877a1cde547824aa00"
+      }
+    },
+    {
+      "id": "CLM-3357",
+      "statement": "PR body: mutation check - using the first .md segment (findIndex) in locate fails 3 tests (folder named x.md, old form, round trip).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation: \"using the first `.md` segment in `locate` fails 3 tests (folder named `x.md`, old form, round trip)\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/locate.js"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5702",
+          "kind": "test",
+          "locator": "sed findLastIndex->findIndex in core/locate.js; node --test tests/read_worker/console-browse.test.mjs; git checkout to restore",
+          "summary": "Printed fail 3, pass 7: the folder-named-x.md test, the old trailing-segment test and the round trip failed. File restored.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/locate.js",
+              "lines": {
+                "start": 11,
+                "end": 11
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:55.732573288Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f63e208b38099a92bfba88de07052fc64710fce9b555ee14164989b564a8547"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reproduced: 3 failures, the three named tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5702"
+          ],
+          "recorded_at": "2026-11-30T01:08:46.921081045Z",
+          "seal": {
+            "by": "server",
+            "mac": "b90b703c63c6921d8f4dd2c9912d005bbb595c7f09b6cd330c86d982e3188617"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:46.921081045Z",
+      "seal": {
+        "by": "server",
+        "mac": "dcda2c5f7d84da449930b2896861256ad79fd1d75675be8aea12f7d739af73b2"
+      }
+    },
+    {
+      "id": "CLM-3358",
+      "statement": "PR body: mutation check - dropping encodeURIComponent in browseHash fails 2 tests (encoding test, round trip).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation: \"dropping `encodeURIComponent` in `browseHash` fails 2 (encoding test, round trip)\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/router.js"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5703",
+          "kind": "test",
+          "locator": "sed in router.js browseHash: parts.map(encodeURIComponent).join('/') -> parts.join('/'); node --test console-browse; git checkout to restore",
+          "summary": "Printed fail 2, pass 8: 'browseHash encodes every segment and the slug' and the round trip failed. I mutated the segment encoding only (the slug's encodeURIComponent was not removed), which is one reading of the claim. File restored.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/router.js",
+              "lines": {
+                "start": 38,
+                "end": 42
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:07:55.980698978Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd5feb3bd08fea29b69b37919b7d96cf0347ecc363fe036a4680f1da6df8c4de"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reproduced with a segment-encoding mutation: 2 failures, the two named tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5703"
+          ],
+          "recorded_at": "2026-11-30T01:08:47.187155915Z",
+          "seal": {
+            "by": "server",
+            "mac": "1181bfd5a0ffb2e45540e805d7e68ed8ba64782a7be9f847139d6ae13624b1df"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:47.187155915Z",
+      "seal": {
+        "by": "server",
+        "mac": "0e6cb72b2df4d2d1088c0afc1dddb3ca3840f5b3406d2c9aaabcffca382baf91"
+      }
+    },
+    {
+      "id": "CLM-3359",
+      "statement": "PR body: gate.sh fmt and gate.sh lint pass, and gate.sh test-ui reports 354 passed, 0 failed, 1 ignored.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation lines 1 and 3",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "These are the author's gate logs (fmt, lint, test-ui needing Docker/Chromium); not reproduced here. Fix: rerun `tools/agentic/gate.sh fmt`, `lint` and `test-ui` on the head commit and record the printed counts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T01:08:47.433509061Z",
+          "seal": {
+            "by": "server",
+            "mac": "5108f634d5ac2cd281c1a0fc102390473cefe89d185c1bbfafea77cf19150ca7"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:06:52.393994814Z",
+      "updated_at": "2026-11-30T01:08:47.433509061Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e8115eaa5df33948684e63db1b22de57f05609603c8474cd090cf23ed28c9c3"
+      }
+    },
+    {
+      "id": "CLM-3360",
+      "statement": "PR body (revised): the repository has no CI workflow that runs tests.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"(The repository has no CI workflow that runs tests.)\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [
+        ".github/workflows"
+      ],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5707",
+          "kind": "inspection",
+          "locator": ".github/workflows/image.yml:27-60",
+          "summary": "The one job builds and pushes an image; no test step. The other two workflows are the maintenance image build and image cleanup.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": ".github/workflows/image.yml",
+              "lines": {
+                "start": 27,
+                "end": 60
+              },
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:11:11.661767129Z",
+          "seal": {
+            "by": "server",
+            "mac": "0208f31492dd317ac92511ba98dbd11b1647ac21af7f72e50a37f5f69b4b7b97"
+          }
+        },
+        {
+          "id": "EVD-5708",
+          "kind": "analysis",
+          "locator": "git grep -iE over .github",
+          "summary": "Zero hits for any test or lint command in .github (the only CI config directory; no .forgejo, .gitlab-ci.yml or .circleci in the tree).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "test-worker|nextest|cargo (test|clippy|build)|node --test|just (test|lint)|gate\\.sh",
+              "case_insensitive": true,
+              "scope": [
+                ".github"
+              ],
+              "hits": 0,
+              "commit": "2ee5b7dcd98af8feeac660791dfdd18ab4327e72"
+            }
+          },
+          "recorded_at": "2026-11-30T01:11:14.890906267Z",
+          "seal": {
+            "by": "server",
+            "mac": "96b837c1f17b6afcd66573807663c55d6f1e6f450e389fccb777a2ed26b3636f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only image build and cleanup workflows exist, with zero test commands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5707",
+            "EVD-5708"
+          ],
+          "recorded_at": "2026-11-30T01:11:21.767139308Z",
+          "seal": {
+            "by": "server",
+            "mac": "4142ccf049c474fba9e74dccc0ae11bdbe592a8531c61ef20363a043e9643274"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:11:02.864767492Z",
+      "updated_at": "2026-11-30T01:11:21.767139308Z",
+      "seal": {
+        "by": "server",
+        "mac": "56684639d56bb2aceafcb58cdc551fe7ec4a7e5cca96a0c5ead0e4ecf56fc657"
+      }
+    },
+    {
+      "id": "CLM-3361",
+      "statement": "PR body (revised): gate.sh test reports 3996 passed, 20 skipped, 1 flaky (a_reader_that_joins_an_overtaken_read_does_not_remember_its_absence, open issue #1239).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation: \"`gate.sh test`: 3996 passed, 20 skipped, 1 flaky\"",
+      "derived_from": [
+        "CLM-3340"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1132",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The full gate (Postgres, Redis, nextest, release suite) was not rerun here; it is the author's log. Fix: rerun `tools/agentic/gate.sh test` on the head commit and record the printed counts and the flaky test name; confirm issue #1239 is open.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T01:11:21.934493125Z",
+          "seal": {
+            "by": "server",
+            "mac": "fad2ef5f56c069b710369ea88f74120f9559532fd687cc0e2f75dc68e37814b1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T01:11:02.864767492Z",
+      "updated_at": "2026-11-30T01:11:21.934493125Z",
+      "seal": {
+        "by": "server",
+        "mac": "be8031f45e454764d84009e2878c94776b69347055b310956f388daed2b58e48"
       }
     }
   ]

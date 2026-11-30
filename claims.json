@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3604,
+  "next_claim_seq": 3618,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "5447a38aa3be7e32542c838904ebf53e35f4ee491239421146ff59b389d5d0ca"
+    "mac": "7ce16936368be63702a9b31eb49363929c46413417c8f7bfab2dd93a710725da"
   },
-  "next_evidence_seq": 6065,
+  "next_evidence_seq": 6084,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "80b88f51faecd5e198305939ef382910fc4d8db9d9197d7093779080bb1ef4b9"
+    "mac": "194b60d15fc0d911d8ee6ab4bbb53ab4ff7edff9fe34b4e5957bb062acb5da11"
   },
   "claims": [
     {
@@ -36963,6 +36963,28 @@
             "by": "server",
             "mac": "626aa672535c62736e84095ad083a7c87c6fdf915120efd06ee01e4ce06cafb1"
           }
+        },
+        {
+          "id": "EVD-6079",
+          "kind": "inspection",
+          "locator": "src/http/read.rs:157-159,181,189-190,243,538-593",
+          "summary": "At head product_name() reads app.settings() per request; the rename test (narrow run, 1 passed) renames at run time, reloads, and asserts the new name in /read/ and the manifest without a restart.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read.rs",
+              "lines": {
+                "start": 157,
+                "end": 159
+              },
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:12:10.799187973Z",
+          "seal": {
+            "by": "server",
+            "mac": "edc14f136085649e59d7191adc4e5ce8b6cca2060f0f8022eef0bec040454813"
+          }
         }
       ],
       "verdicts": [
@@ -36992,13 +37014,26 @@
             "by": "server",
             "mac": "10cd31a49e57512ea263c8bbbc5130ee3f1b4c8635583e8325d94ae085ecdfe9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after the diff touched the test its old anchors cited; the handlers still read the name from settings on each request.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6079"
+          ],
+          "recorded_at": "2026-11-30T11:12:15.241968957Z",
+          "seal": {
+            "by": "server",
+            "mac": "6144c6fca3cad708bf045ff72aefc6d79e28643ad60226ae7555916f8730d09b"
+          }
         }
       ],
       "created_at": "2026-11-21T22:56:19.448666366Z",
-      "updated_at": "2026-11-26T13:04:38.904035061Z",
+      "updated_at": "2026-11-30T11:12:15.241968957Z",
       "seal": {
         "by": "server",
-        "mac": "1a5ddf750d1f894cedced9752ac51f2531ba1767054882f6cac04500723c22e1"
+        "mac": "bdcd4fb964f97d5ab01f836965e09fed1974c1951cfc000a79a485d82bc31cea"
       }
     },
     {
@@ -308137,6 +308172,1055 @@
       "seal": {
         "by": "server",
         "mac": "64dacd49ba2a543de3bb629b911e7d082b7e27ec24fa2834c74f6b0269fba437"
+      }
+    },
+    {
+      "id": "CLM-3604",
+      "statement": "Issue #1243 is delivered: the_served_files_follow_a_rename_made_at_run_time no longer races the settings reload, keeps its assertions, is not ignored, and uses a settings reload signal instead of a wall-clock poll.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1243 and task requirements",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6078",
+          "kind": "analysis",
+          "locator": "children of CLM-3604",
+          "summary": "The fix itself is sound (all code and test children supported), but the changelog child that says every HTTP request calls fresh_settings is refuted (/healthz is excluded), and the PR's validation child is not_enough_info.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T11:11:50.810744037Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf630ff12bf184707066745de48f6e6e1e559a8b1567a53d37796448fa6c31d4"
+          }
+        },
+        {
+          "id": "EVD-6083",
+          "kind": "analysis",
+          "locator": "children of CLM-3604",
+          "summary": "After the changelog fix, CLM-3607 is supported; the code and test children stay supported. Only CLM-3617 (not_enough_info, non-blocking) is open.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T11:13:08.742614993Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef0e6af3a6fe088a8337327cb75de6c94ec48f8d68f06f0a9fa1fce38693c171"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Rolled up from CLM-3607 (changelog overstates \"every HTTP request\"). The code change is delivered. Fix: reword the changelog sentence to \"Every request except /healthz\", commit, and re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6078"
+          ],
+          "recorded_at": "2026-11-30T11:12:03.071043368Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0fd39c372b08fd7b42e47c060574a14e143d6ad4355257e8c9a7f67fcc8eca5"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The delivery claim covers the fix, assertions, no ignore and no poll; all of those children are supported at 6371a5d6. The one open child (CLM-3617, PR validation figures) is not_enough_info and is not part of this claim's statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6083"
+          ],
+          "recorded_at": "2026-11-30T11:13:20.363107017Z",
+          "seal": {
+            "by": "server",
+            "mac": "adc94550d4e39368c35d486f8f20029f4f63a7260b7bc314b389882fb5cbc5ee"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:13:20.363107017Z",
+      "seal": {
+        "by": "server",
+        "mac": "24b9f02ef06139bbcbdc5e8fec32dbcec9f356dd33f73a79879d32a10e0f848e"
+      }
+    },
+    {
+      "id": "CLM-3605",
+      "statement": "The reader's page (/read/), manifest and shell.json handlers take the product name from App::settings() via product_name().",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Changelog: \"The reader's page, manifest and shell.json take the product name from App::settings()\"",
+      "source_anchor": {
+        "path": "changelog/20261130T104624Z-issue-1243-served-files-rename-reload.md",
+        "lines": {
+          "start": 11,
+          "end": 12
+        },
+        "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+      },
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6065",
+          "kind": "inspection",
+          "locator": "src/http/read.rs:157-159,181,189-190,243,250",
+          "summary": "product_name(app) returns app.settings().brand().product_name; index (181), file for index.html/manifest.webmanifest (189-190) and shell (243) all call it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read.rs",
+              "lines": {
+                "start": 157,
+                "end": 159
+              },
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:07.297491008Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e3a1a074383239b5005eec6ee40027525a1dc00ea32d8bdf8a5e1aa7bdee1bd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All handlers use product_name which reads App::settings().",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6065"
+          ],
+          "recorded_at": "2026-11-30T11:11:42.562338765Z",
+          "seal": {
+            "by": "server",
+            "mac": "bfdd1ea07e6ca3e1f695b28b80a1f7f3dbf3d5b5636b3f6bf84c0af361139cee"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:11:42.562338765Z",
+      "seal": {
+        "by": "server",
+        "mac": "4ff617045d13c9133c6605ede751e8fde27372280b7569469effb39dba40e409"
+      }
+    },
+    {
+      "id": "CLM-3606",
+      "statement": "Every request to /read/, /read/manifest.webmanifest and /read/shell.json passes the check_settings middleware, which calls App::fresh_settings() before the handler runs.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Changelog: \"Every HTTP request first calls App::fresh_settings() (src/http/mod.rs)\"",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6066",
+          "kind": "analysis",
+          "locator": "src/http/mod.rs:462-481,564-570",
+          "summary": "read::routes() is merged at line 462, before .layer(from_fn_with_state(check_settings)) at 477-480, so the layer wraps it; check_settings awaits app.fresh_settings() then next.run. Only the health router, merged after the layer, is excluded.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 460,
+                "end": 482
+              },
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:07.601091104Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e32910d98954634df9b2408491851b8f08eeb251fc6c0b90712168d9aa70806"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "read::routes is merged before the check_settings layer, which awaits fresh_settings.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6066"
+          ],
+          "recorded_at": "2026-11-30T11:11:42.746308656Z",
+          "seal": {
+            "by": "server",
+            "mac": "73ac8213fb3298c4d218104f2bcd72383068fc88f9197ad37b795184978b87f1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:11:42.746308656Z",
+      "seal": {
+        "by": "server",
+        "mac": "8dfefe53428fe9df70f8fe13260813955b8b858b4b64fed8fb94f7f9fe2d63fc"
+      }
+    },
+    {
+      "id": "CLM-3607",
+      "statement": "Every HTTP request first calls App::fresh_settings() (as the changelog states without exception).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Changelog: \"Every HTTP request first calls `App::fresh_settings()` (`src/http/mod.rs`)\"",
+      "source_anchor": {
+        "path": "changelog/20261130T104624Z-issue-1243-served-files-rename-reload.md",
+        "lines": {
+          "start": 11,
+          "end": 13
+        },
+        "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+      },
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "changelog/20261130T104624Z-issue-1243-served-files-rename-reload.md"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6067",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:471-482 (comment: Every route but /healthz); changelog lines 9-11",
+          "summary": "The health router is merged after the check_settings layer so /healthz never runs it; the changelog says every HTTP request does, which is an overstatement (true for the three /read paths).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 471,
+                "end": 482
+              },
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:07.907408740Z",
+          "seal": {
+            "by": "server",
+            "mac": "39ea2ddbc816a3de62b72b6e46b8602a843412693b416a8f56290931638bbdd5"
+          }
+        },
+        {
+          "id": "EVD-6080",
+          "kind": "inspection",
+          "locator": "changelog/20261130T104624Z-issue-1243-served-files-rename-reload.md:9; src/http/mod.rs:471-482",
+          "summary": "At 6371a5d6 the changelog says \"Every request except /healthz first calls App::fresh_settings()\", which matches mod.rs (health router merged after the layer). The statement as now written holds; the original wording is gone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T104624Z-issue-1243-served-files-rename-reload.md",
+              "lines": {
+                "start": 8,
+                "end": 10
+              },
+              "commit": "6371a5d623669e87cdc50cdd1070b2af752d272c"
+            }
+          },
+          "recorded_at": "2026-11-30T11:13:08.181388698Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bbc7fbde7138b33140f529ab1bb231e8f55505f5aa7bffbf65e51ee015657be"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "/healthz is merged after the layer and skips fresh_settings, so \"every HTTP request\" is not literally true; the /read paths are covered. Fix: in the changelog change \"Every HTTP request first calls\" to \"Every request except /healthz first calls\" (and the same in the PR body if repeated).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6067"
+          ],
+          "recorded_at": "2026-11-30T11:11:42.930369387Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fd48068005c91bed616978e4c25f2b5ec38fca95c1e3a5472c6a7299712b132"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The reworded sentence matches the middleware layout; /healthz is the only excluded route.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6080"
+          ],
+          "recorded_at": "2026-11-30T11:13:19.814545447Z",
+          "seal": {
+            "by": "server",
+            "mac": "c07f622a994bdb14cc9d804f61dc5a16fb064bb7f1b265a63e109172f1b2d4e1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:13:19.814545447Z",
+      "seal": {
+        "by": "server",
+        "mac": "d5ac43e1c37eb1209032ce10be6a4db551fa08d2c315e0aa9439aa87288829ee"
+      }
+    },
+    {
+      "id": "CLM-3608",
+      "statement": "settings::set of a changed value bumps admin_generation, so a later fresh_settings check would reload the settings.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Task: the settings reload after the rename is a real signal",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/store/settings.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6068",
+          "kind": "inspection",
+          "locator": "src/store/settings.rs:985-1006; src/invalidate.rs:377,1142",
+          "summary": "set() calls invalidate(&mut *tx, &[Invalidation::Settings]) and returns early (rolling back) only if the value is unchanged; invalidate_bumps_admin_generation_once_per_call and set_overrides_a_default_...bumps_the_generation (settings.rs:1202-1251) assert the bump. The rename \"Acme Notes\" differs from the default, so it bumps.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/settings.rs",
+              "lines": {
+                "start": 985,
+                "end": 1006
+              },
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:08.209633482Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2c5799ac392638cf1f7c2efe1625a8358530d1a907bc685b891e55c5c56bd2d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "set calls invalidate, which bumps the generation, for a changed value.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6068"
+          ],
+          "recorded_at": "2026-11-30T11:11:43.114516588Z",
+          "seal": {
+            "by": "server",
+            "mac": "6deb94908d0e3597eec1e4cbc082948d5e861eb4cdde86b52862c26d844c5ecc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:11:43.114516588Z",
+      "seal": {
+        "by": "server",
+        "mac": "25a00c8e6007ed12558dcc53376d4538effbb7c7c4c066127b070448562bd3fe"
+      }
+    },
+    {
+      "id": "CLM-3609",
+      "statement": "After App::reload_settings() returns, the settings snapshot holds the new generation, and later requests (whether or not credential_ttl has expired) find admin_generation unchanged and keep the snapshot, so all later requests see the new product name.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"all three bodies carry the new name however the requests fall against the TTL\"",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/app.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6069",
+          "kind": "analysis",
+          "locator": "src/app.rs:878-905 (fresh_settings), 912-915 (reload_settings), 932-950 (settings_if_fresh), 961-1010 (revalidate_settings)",
+          "summary": "reload_settings marks stale then fresh_settings; settings_if_fresh returns None while marks are unsatisfied, so the check runs under settings_reload lock; revalidate_settings reads admin_generation, differs from loaded one (set bumped it), loads settings, stores new generation and settings and satisfies marks. Any later TTL-expiry check reads the same generation, returns Ok(None) and only refreshes validated_at, leaving the Arc unchanged. Residual: another writer bumping the generation would reload, but the test has none.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 961,
+                "end": 1005
+              },
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:08.520985205Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ee0b713dc83f4a50d30b58e0330e3b451c0e29367f34757437b23ad05e2dfdb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code path analysis: the reload stores the bumped generation, so later checks return Ok(None) and keep the snapshot.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6069"
+          ],
+          "recorded_at": "2026-11-30T11:11:43.297409036Z",
+          "seal": {
+            "by": "server",
+            "mac": "df3ddc87ed53e54106e483e9d2be6ba252f1dc53b99d9b325b763f913a59276f"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:11:43.297409036Z",
+      "seal": {
+        "by": "server",
+        "mac": "fbccf81bf17d1d8e9c48e884ebdc7b8e02b7ff05c448f964219c30aee79f2fcc"
+      }
+    },
+    {
+      "id": "CLM-3610",
+      "statement": "The test still asserts all three original things after the rename: after[0] contains <title>Acme Notes Reader</title>, after[1] contains Acme Notes Reader, and before[2] != after[2] (plus the before[1] okf Reader assertion).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"All three assertions are kept.\"; task: keep every assertion",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6070",
+          "kind": "inspection",
+          "locator": "src/http/read.rs:574,590-592; git diff 1b8f9699..40c92e04 -- src/http/read.rs",
+          "summary": "Lines 590, 591, 592 are the three post-rename assertions, unchanged context lines in the diff (only the loop and a comment were removed/changed); the pre-rename assertion at 574 is also untouched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read.rs",
+              "lines": {
+                "start": 572,
+                "end": 593
+              },
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:08.823562378Z",
+          "seal": {
+            "by": "server",
+            "mac": "5039cf421f532114e3eaea1d79f50f7ccc13dfd05f0f2bbded538139c0d4a644"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All assertions present and unchanged in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6070"
+          ],
+          "recorded_at": "2026-11-30T11:11:43.480125544Z",
+          "seal": {
+            "by": "server",
+            "mac": "e461ee98e37f66f12866967e037837aec8c98771d9aba6017bd72d60a9f201a2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:11:43.480125544Z",
+      "seal": {
+        "by": "server",
+        "mac": "b359e06341a4d0a6e75a351ea507501f8f9ce727f9f32761f717e5170836f6e6"
+      }
+    },
+    {
+      "id": "CLM-3611",
+      "statement": "No wall-clock poll remains in src/http/read.rs: no sleep, loop or retry loop, and no Instant/timeout waiting on a body.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"The 50 x 100 ms poll loop is removed.\"",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6071",
+          "kind": "analysis",
+          "locator": "git grep -nE 'sleep|Instant|for _ in|loop|while ' src/http/read.rs",
+          "summary": "Zero hits for sleep, Instant, for _ in, loop or while in the whole file at head.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "sleep|Instant|for _ in|loop|while |timeout",
+              "scope": [
+                "src/http/read.rs"
+              ],
+              "hits": 0,
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:09.131210509Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6217adbbf16329979cb4bcaa6b72bf5cc300da22e45496a9b1536fc55432bf4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search over the whole file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6071"
+          ],
+          "recorded_at": "2026-11-30T11:11:43.663190212Z",
+          "seal": {
+            "by": "server",
+            "mac": "e258390816ff0453204028ac9141fd23dcd3912ee77b31520fa48196b7ada08c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:11:43.663190212Z",
+      "seal": {
+        "by": "server",
+        "mac": "783845790fd511ba239dfc72efb7de9d3e52b751a987abee30bdaacabd097b36"
+      }
+    },
+    {
+      "id": "CLM-3612",
+      "statement": "The test is not #[ignore]d, and passes on the head commit when run on its own.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Task: do not #[ignore]",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6072",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- the_served_files_follow",
+          "summary": "1 passed, 0 failed, 0 ignored, 3481 filtered out (2.59s), exit 0. The #[tokio::test] at read.rs:538 carries no #[ignore] (zero hits for ignore in the diff).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read.rs",
+              "lines": {
+                "start": 538,
+                "end": 540
+              },
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:09.437100713Z",
+          "seal": {
+            "by": "server",
+            "mac": "85a96c6a33e547191a0bf9f0b50712b7bc669ea21bd3d912b1102e23de4a8b74"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test ran and passed on head; no ignore attribute.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6072"
+          ],
+          "recorded_at": "2026-11-30T11:11:43.847147933Z",
+          "seal": {
+            "by": "server",
+            "mac": "0979456ef1df7f07dd4f2b388decc80bb5be2f962933143fd48234044ea2cde8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:11:43.847147933Z",
+      "seal": {
+        "by": "server",
+        "mac": "0a506e358f9a5b142b2447a8306fecd6f7e7d74c92e2e104ca5bb8c957db7521"
+      }
+    },
+    {
+      "id": "CLM-3613",
+      "statement": "No other test in src/http/read.rs polls on one body and asserts on another.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Changelog: \"No other test in src/http/read.rs polls on one body and asserts on another.\"",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6073",
+          "kind": "analysis",
+          "locator": "src/http/read.rs (all #[tokio::test] at 299-538; search for loops)",
+          "summary": "The file has no sleep, loop, for or while construct at all (zero-hit search), so no other test can poll; the neighbouring test near 500-530 fetches before and after once and compares.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "sleep|Instant|for _ in|loop \\{|while |retry|poll",
+              "case_insensitive": true,
+              "scope": [
+                "src/http/read.rs"
+              ],
+              "hits": 0,
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:09.715678713Z",
+          "seal": {
+            "by": "server",
+            "mac": "94d27210f08c2c909175d83fb7ff67df5d5d71d5b971ee10f8375dce8feafec2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No polling construct exists anywhere in the file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6073"
+          ],
+          "recorded_at": "2026-11-30T11:11:44.030390752Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1b2d96b1198a4cec92c9446fa1215ed1b4a75b3d6ad870a4afe3ac3d19e3be4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:11:44.030390752Z",
+      "seal": {
+        "by": "server",
+        "mac": "79c8d2708891558df79f9ebacbdb9a85fc5935719cb0b102190def4abac0cdf0"
+      }
+    },
+    {
+      "id": "CLM-3614",
+      "statement": "The changelog does not claim that CI runs anything.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Task: the changelog must not claim CI runs anything",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "changelog/20261130T104624Z-issue-1243-served-files-rename-reload.md"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6074",
+          "kind": "analysis",
+          "locator": "git grep -nwiE 'CI|actions|pipeline|workflow' changelog/20261130T104624Z-issue-1243-served-files-rename-reload.md",
+          "summary": "Zero hits for CI, actions, pipeline or workflow in the changelog; it mentions only gate-less local behaviour and an uncommitted injected delay.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\bCI\\b|actions|pipeline|workflow",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261130T104624Z-issue-1243-served-files-rename-reload.md"
+              ],
+              "hits": 0,
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:10.020338763Z",
+          "seal": {
+            "by": "server",
+            "mac": "73bfdac04cd250a776ba52ad6b4de2cd2f1d8f24a78ec94ec7355ddf5b47f3dc"
+          }
+        },
+        {
+          "id": "EVD-6081",
+          "kind": "analysis",
+          "locator": "git grep -nwiE 'CI|actions|pipeline|workflow' changelog/20261130T104624Z-issue-1243-served-files-rename-reload.md @ 6371a5d6",
+          "summary": "Still zero hits at the new head; the second commit only reworded one sentence.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\bCI\\b|actions|pipeline|workflow",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261130T104624Z-issue-1243-served-files-rename-reload.md"
+              ],
+              "hits": 0,
+              "commit": "6371a5d623669e87cdc50cdd1070b2af752d272c"
+            }
+          },
+          "recorded_at": "2026-11-30T11:13:08.374230081Z",
+          "seal": {
+            "by": "server",
+            "mac": "aff8861490dff7c45da785da366b604c0d29cef300f548a3f5bc79a3dfd886d9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search for CI terms.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6074"
+          ],
+          "recorded_at": "2026-11-30T11:11:44.212861649Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f70e1e3a48d70f2d3bb073990f82ae5440319e4b890424b882ea39d0d82e541"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Zero hits at new head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6081"
+          ],
+          "recorded_at": "2026-11-30T11:13:19.997912850Z",
+          "seal": {
+            "by": "server",
+            "mac": "95e8383068f97fb5b0e2f6df84c6452909cb03cd6fe11421d7a864878527acf8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:13:19.997912850Z",
+      "seal": {
+        "by": "server",
+        "mac": "28cdca9a8132cac9fc5bdf8ddace52a66d3d1c70d8fc244880b74b0f936ad504"
+      }
+    },
+    {
+      "id": "CLM-3615",
+      "statement": "The PR changes 2 files besides claims.json: src/http/read.rs (test module only, no non-test hunk) and the changelog file.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"3 files change in this PR.\" and \"a test-only change in src/http/read.rs and no behavior change\"",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6075",
+          "kind": "inspection",
+          "locator": "git diff --stat 1b8f9699..40c92e04; git diff -- src/http/read.rs",
+          "summary": "2 files changed (changelog, src/http/read.rs). The only read.rs hunks (@@ -539 and -580) are inside mod tests (starts before line 299, test at 538); no non-test code changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read.rs",
+              "lines": {
+                "start": 538,
+                "end": 593
+              },
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:10.318099899Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb72b58208e03915c120a49237a507c19d4bd2e1750da1c8ae544c29ba662bca"
+          }
+        },
+        {
+          "id": "EVD-6082",
+          "kind": "inspection",
+          "locator": "git diff --stat 1b8f9699..6371a5d6; git diff 40c92e04..6371a5d6",
+          "summary": "At 6371a5d6 still 2 files (changelog, src/http/read.rs); the second commit changes only one changelog line, no source.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read.rs",
+              "lines": {
+                "start": 538,
+                "end": 593
+              },
+              "commit": "6371a5d623669e87cdc50cdd1070b2af752d272c"
+            }
+          },
+          "recorded_at": "2026-11-30T11:13:08.559525082Z",
+          "seal": {
+            "by": "server",
+            "mac": "d33b98f472a8f19aece2dbd25cf1064a3aea4629a147dd03274528937267a3ca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff shows 2 files, test-only hunks; plus claims.json makes 3.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6075"
+          ],
+          "recorded_at": "2026-11-30T11:11:44.395746797Z",
+          "seal": {
+            "by": "server",
+            "mac": "39a41f020ebd284adf99fc8fe883a02a9454dfa5bf65b9a4a78ee16c0b2a2f32"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still 2 files plus claims.json makes 3; no source changes in the new commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6082"
+          ],
+          "recorded_at": "2026-11-30T11:13:20.180521009Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b1d9ca09299ccfdb3bc33d0a5b70ece48626b8e64ea19a39f21434f73e4aaa0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:13:20.180521009Z",
+      "seal": {
+        "by": "server",
+        "mac": "5e67c552f3bfa5b48e671749ba4481bf176385ac0e21f4c2dbe9afd2de147a5b"
+      }
+    },
+    {
+      "id": "CLM-3616",
+      "statement": "The housekeeping.rs tests call App::reload_settings() right after settings::set to learn of a setting, the same way the new test does.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"used the same way in src/housekeeping.rs tests\"",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6076",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:2222-2230",
+          "summary": "A housekeeping test calls settings::set(AuditRetentionDays) then test.app.reload_settings().await with the comment \"The running app learns of the setting as a server would.\"",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 2222,
+                "end": 2230
+              },
+              "commit": "40c92e043b84aa892d117367917b3a380b28bd47"
+            }
+          },
+          "recorded_at": "2026-11-30T11:11:10.617889212Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f90ffed5459819363d51482783ddc113ea0277263ed208dd15e6546836e2474"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "housekeeping test does set then reload_settings.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6076"
+          ],
+          "recorded_at": "2026-11-30T11:11:44.581978694Z",
+          "seal": {
+            "by": "server",
+            "mac": "60e443ca3696a046df7eb75958b1aeb69789735dfd0797fa93410558d7f349d9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:11:44.581978694Z",
+      "seal": {
+        "by": "server",
+        "mac": "118ed50cf9f1bda65d1ad70d4a5ec69d2197e5d7348df3ac59c68a8e2f81a7e2"
+      }
+    },
+    {
+      "id": "CLM-3617",
+      "statement": "With a 150 ms sleep injected after the first request of each fetch round, the old test failed on the /read/ assertion every time, the new test passed, and the new test with reload_settings removed failed on the same assertion; 200 sequential runs passed; gate.sh fmt, lint, dylint and test exited 0 at head.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body Validation section and changelog Notes",
+      "derived_from": [
+        "CLM-3604"
+      ],
+      "artifacts": [
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1243"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6077",
+          "kind": "other",
+          "locator": "pr-1243-body.md Validation section",
+          "summary": "Only the single narrow run (1 passed) was repeated by the auditor; the delay-injection experiments, 200 runs and gate.sh fmt/lint/dylint/test results were not rerun (not allowed or not committed), so cannot be confirmed or refuted.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T11:11:10.909604517Z",
+          "seal": {
+            "by": "server",
+            "mac": "a840220a235d41889f103d05770036a87bd20ee871e9dc67555e2ab7325e8fb9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Experiments used uncommitted injected delays, 200 runs and full gates that the auditor was not permitted to repeat. Fix: the author attaches the gate.sh log lines for the 200-run loop and the injected-delay runs, or drops the unreproducible counts from the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T11:11:44.766128065Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef43d52b68064960e1bdeb9094e9f18eec73a84572dcab730aeedab45f8ab5c2"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T11:10:24.794613574Z",
+      "updated_at": "2026-11-30T11:11:44.766128065Z",
+      "seal": {
+        "by": "server",
+        "mac": "7a618bd095cd544838399567d092dbd9da6706ce67969dec9eabbff536c4a616"
       }
     }
   ]

@@ -539,7 +539,8 @@ mod tests {
     async fn the_served_files_follow_a_rename_made_at_run_time() {
         use crate::store::audit::AuditActor;
         use crate::store::settings::{self, SettingKey};
-        // A short `credential_ttl` makes each request recheck the settings.
+        // A short `credential_ttl` makes the settings expire between the three
+        // requests of `served`, so the test must not depend on when they reload.
         let test = crate::mcp::testing::app_with(
             &[],
             crate::config::Config {
@@ -580,15 +581,12 @@ mod tests {
         )
         .await
         .expect("rename");
-        // The settings reload on their own clock; wait for the new name.
-        let mut after = served().await;
-        for _ in 0..50 {
-            if after[1].contains("Acme Notes Reader") {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-            after = served().await;
-        }
+        // Learn of the rename the way a server does (a `Settings` message):
+        // mark the snapshot stale and reload it now. Every request below then
+        // sees the new name, whichever side of `credential_ttl` it falls on,
+        // because the reload finds the generation unchanged afterwards.
+        test.app.reload_settings().await;
+        let after = served().await;
         assert!(after[0].contains("<title>Acme Notes Reader</title>"));
         assert!(after[1].contains("Acme Notes Reader"));
         assert_ne!(before[2], after[2], "the listing's version moved");

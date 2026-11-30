@@ -54,7 +54,7 @@ pub struct PublishReport {
     /// `/`-prefixed paths whose bookkeeping (log, index listings) was replayed onto newer text.
     pub replayed: Vec<String>,
     /// Lint errors an admin's explicit `override_lint` let through: the findings that would have refused this publish with LintFailed. Absent unless the override was requested and there were errors. Fix them in a later changeset.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lint_overridden: Vec<Finding>,
 }
 

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3679,
+  "next_claim_seq": 3699,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "40ccc916a3b230f1ed226ebba83ced85d858007d37e5ad69bccbb9be81a32a59"
+    "mac": "4134b1a8b97debd8de33bdce45fea8746eb76deef21c9cd2168d44a85b75e295"
   },
-  "next_evidence_seq": 6156,
+  "next_evidence_seq": 6176,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4464f31c38a9ac56b3aaf7a5d00256a6bec2fda4899890ccf1f6702a7acb361e"
+    "mac": "1deda5dc4f50ad959beec4446cccb5ee5d9bf1f5954ff6186ee199855501d475"
   },
   "claims": [
     {
@@ -313597,6 +313597,1183 @@
       "seal": {
         "by": "server",
         "mac": "41ab5c97f1e6bb2915bd89b681ba771a3fa50fb310a5ba30c013aa72557027bb"
+      }
+    },
+    {
+      "id": "CLM-3679",
+      "statement": "Issue #1311 is resolved: a_lost_announcement_is_caught_up_when_the_row_expires no longer races a wall-clock row expiry, so it cannot fail with \"no announcement reached B\" under load.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1311",
+      "derived_from": [],
+      "artifacts": [
+        "src/shared/announce/catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6175",
+          "kind": "analysis",
+          "locator": "children of CLM-3679",
+          "summary": "The behavioral children are supported: the test now uses a 3600 s catalog_ttl (so the cached row cannot expire during the 10 s test), expires the row explicitly through the production catch-up call, keeps both assertions, changes no production code, and passes at head. The only wall-clock dependency left is until_read's 10 s bound. The not_enough_info children are about the PR body's reported gate runs and injection experiments, not the behavior. One run does not prove flake-freedom; the 200-run evidence is not tied to the commit.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T14:29:22.670366750Z",
+          "seal": {
+            "by": "server",
+            "mac": "b51db189fd6338ba72f3f233791b4d3cad940e1b32aded9cafca1966562aa190"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By code reading, the row cannot expire on its own in the test and the expiry is forced deterministically; the test passed at head. Reported repetition/injection evidence is separate and unverified.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6175"
+          ],
+          "recorded_at": "2026-11-30T14:29:27.908327686Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d9b617e036f2401bbfde722517535976956f5de4fe40b37ae99680d2123aefb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:29:27.908327686Z",
+      "seal": {
+        "by": "server",
+        "mac": "613c708820bda26064a53de913e79dc23b4c1679bc4aa6a766828b161466019e"
+      }
+    },
+    {
+      "id": "CLM-3680",
+      "statement": "Before the change, the test started its replicas with a 500 ms catalog_ttl; after it, the test starts them with pair_with(never_expiring()).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"the test uses `pair_with(never_expiring())` instead of a 500 ms `catalog_ttl`\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "src/shared/announce/catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6156",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src/shared/announce/catalog_tests.rs; src/shared/announce/catalog_tests.rs:206",
+          "summary": "Diff removes the Config with catalog_ttl: Duration::from_millis(500) and the local replica_pair setup (origin/main line 205) and adds `pair_with(never_expiring())` at head line 206.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/shared/announce/catalog_tests.rs",
+              "lines": {
+                "start": 204,
+                "end": 207
+              },
+              "commit": "4a4b3235bd0c8a127014aa5cd87fbb77c037670e"
+            }
+          },
+          "recorded_at": "2026-11-30T14:26:15.132141297Z",
+          "seal": {
+            "by": "server",
+            "mac": "08f0f800b16365cd35bd8f119b302b250a7c53a5d3458c9fe87ac47acf80639b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff shows the 500 ms Config removed and pair_with(never_expiring()) added.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6156"
+          ],
+          "recorded_at": "2026-11-30T14:27:47.014251290Z",
+          "seal": {
+            "by": "server",
+            "mac": "d973d0f6c9eba7db2c23ee4e8bdd9da0c08a53d4b2f749d7b51f1619988e42e5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:47.014251290Z",
+      "seal": {
+        "by": "server",
+        "mac": "1cf048038e173699cd0e2c55af06fefc9b28f200b4a5a538be3fe406bb56c6f0"
+      }
+    },
+    {
+      "id": "CLM-3681",
+      "statement": "never_expiring() in catalog_tests.rs returns a Config whose catalog_ttl is 3600 s (one hour), far above the test's 10 s WAIT.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"a TTL that cannot expire\"; changelog: \"a one-hour catalog_ttl\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "src/shared/announce/catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6157",
+          "kind": "inspection",
+          "locator": "src/shared/announce/catalog_tests.rs:31,44-49",
+          "summary": "never_expiring() sets catalog_ttl: Duration::from_secs(3600); WAIT is 10 s (line 31). It is practically, not literally, non-expiring.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/shared/announce/catalog_tests.rs",
+              "lines": {
+                "start": 44,
+                "end": 49
+              },
+              "commit": "4a4b3235bd0c8a127014aa5cd87fbb77c037670e"
+            }
+          },
+          "recorded_at": "2026-11-30T14:26:15.427666467Z",
+          "seal": {
+            "by": "server",
+            "mac": "b446a06a29ed6b133d2341df4619f5000e76fe2e021cf5d7860ddccb6f31801e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "catalog_ttl is 3600 s, far above the 10 s wait.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6157"
+          ],
+          "recorded_at": "2026-11-30T14:27:47.332264799Z",
+          "seal": {
+            "by": "server",
+            "mac": "ecd22f2f50291309d56095830783a353b1a6906b9217277246ff1eab22a5c566"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:47.332264799Z",
+      "seal": {
+        "by": "server",
+        "mac": "770d218ba8119e15a81dfdec5f3c90b6f8180df4935ab0e76d80a890640b95a4"
+      }
+    },
+    {
+      "id": "CLM-3682",
+      "statement": "The test calls b.directory().mark_all_stale().await after the `before` read and before the `after` read (until_read).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "inspection",
+      "source": "PR body: \"calls `b.directory().mark_all_stale().await` between the `before` read and the `after` read\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "src/shared/announce/catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6158",
+          "kind": "inspection",
+          "locator": "src/shared/announce/catalog_tests.rs:212-215",
+          "summary": "Line 213 reads before, line 214 is b.directory().mark_all_stale().await, line 215 reads after via until_read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/shared/announce/catalog_tests.rs",
+              "lines": {
+                "start": 212,
+                "end": 215
+              },
+              "commit": "4a4b3235bd0c8a127014aa5cd87fbb77c037670e"
+            }
+          },
+          "recorded_at": "2026-11-30T14:26:15.706090700Z",
+          "seal": {
+            "by": "server",
+            "mac": "5829dbddca04e8521aeb24a51a760c10698f8ccacafad27c861ccc7e8bdc80c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line order 213/214/215 confirmed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6158"
+          ],
+          "recorded_at": "2026-11-30T14:27:47.651558525Z",
+          "seal": {
+            "by": "server",
+            "mac": "cbee307d9e27406f6e753f44b77c178dadcd6b8b89c0d52c23bf26fcac254daa"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:47.651558525Z",
+      "seal": {
+        "by": "server",
+        "mac": "67987f175985a772e83d180a0301f26f628fc5c9f42e4d803e402c2f83638e0a"
+      }
+    },
+    {
+      "id": "CLM-3683",
+      "statement": "CatalogDirectory::mark_all_stale bumps the Bounded rows cache's stale_before counter so every cached row loaded before the mark is read again on its next use (rows loaded earlier fail is_fresh), and also clears the absence cache.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"`mark_all_stale` ... marks every cached row as loaded before the mark; the next use reads the row again\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs",
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6159",
+          "kind": "analysis",
+          "locator": "src/cache/directory.rs:925-929; src/cache/bounded.rs:907-909,971-975; src/app.rs:1495",
+          "summary": "CatalogDirectory::mark_all_stale bumps meta_changes, calls rows.mark_all_stale() (stale_before += 1; entries with stamp < stale_before are not fresh and are revalidated/reloaded on next use), then invalidates the whole `absent` cache. App::catch_up_catalogs (production, run on subscribe) does exactly this call, so the test reuses the production catch-up path for the row.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/directory.rs",
+              "lines": {
+                "start": 922,
+                "end": 929
+              },
+              "commit": "4a4b3235bd0c8a127014aa5cd87fbb77c037670e"
+            }
+          },
+          "recorded_at": "2026-11-30T14:26:16.019318551Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f8f339926d4426b19a60ad903f805a54b97ed6977d4277df49ea216f388e71b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows the stale counter bump and absence-cache clear; production catch_up_catalogs uses the same call.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6159"
+          ],
+          "recorded_at": "2026-11-30T14:27:47.971756656Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8ca4dae615f8fcbde5a358d2967d8e7cf834d0143eacc11965f35a25ad299a4"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:47.971756656Z",
+      "seal": {
+        "by": "server",
+        "mac": "01c2e77050311854ba4d76f21a47f86ea2c92290152afdaa79b594bd9c46b3b3"
+      }
+    },
+    {
+      "id": "CLM-3684",
+      "statement": "The test's two assertions are unchanged by the PR: assert!(!before.contains(\"the systems\"), \"no announcement reached B\") and assert!(after, \"B caught up once its row expired\").",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"Both assertions and the test's intent are unchanged.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "src/shared/announce/catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6160",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD; src/shared/announce/catalog_tests.rs:217-218",
+          "summary": "Neither assert line appears in the diff as changed; head lines 217-218 hold the same two assertions as origin/main lines 223-224. Read against the code: after the change, mark_all_stale is what makes `after` pass (not an announcement), so the intent (catch-up only via row expiry) is kept.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/shared/announce/catalog_tests.rs",
+              "lines": {
+                "start": 217,
+                "end": 218
+              },
+              "commit": "4a4b3235bd0c8a127014aa5cd87fbb77c037670e"
+            }
+          },
+          "recorded_at": "2026-11-30T14:26:16.337898304Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b3d0cf70fbe3f41967d34b568d83966198a7ec5de19b917136422ad81670b02"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions are absent from the diff and identical at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6160"
+          ],
+          "recorded_at": "2026-11-30T14:27:48.294357903Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4f238ba9633a138ee608c097de0880aa757670520ff848939929a6456261e8a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:48.294357903Z",
+      "seal": {
+        "by": "server",
+        "mac": "e233abd79cbce74bee79be1a087d354fb2fedbc4ebe65fba15955784d0edf84a"
+      }
+    },
+    {
+      "id": "CLM-3685",
+      "statement": "The PR changes no production code: the only src/ file in the diff is src/shared/announce/catalog_tests.rs, and mark_all_stale is an existing production method (also called from src/app.rs).",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"No production code changes.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "src/shared/announce/catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6161",
+          "kind": "inspection",
+          "locator": "git diff --name-only origin/main..HEAD (excluding claims.json)",
+          "summary": "The range lists only changelog/20261130T135939Z-issue-1311-announce-ttl-race.md and src/shared/announce/catalog_tests.rs; no other src/ file. mark_all_stale pre-exists in src/cache/directory.rs:925 and is called at src/app.rs:1495.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "mark_all_stale",
+              "scope": [
+                "src/app.rs",
+                "src/cache"
+              ],
+              "hits": 32,
+              "commit": "4a4b3235bd0c8a127014aa5cd87fbb77c037670e"
+            }
+          },
+          "recorded_at": "2026-11-30T14:26:16.660483812Z",
+          "seal": {
+            "by": "server",
+            "mac": "0cf2a13641be1fd252c64a626e47e6f68636c9f966e77bf9f2cd742168438219"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only a test file and a changelog changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6161"
+          ],
+          "recorded_at": "2026-11-30T14:27:48.622401523Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f4f66334e6431e08929e64553bb556bfe6ef897959dc0264847a30e3e69a650"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:48.622401523Z",
+      "seal": {
+        "by": "server",
+        "mac": "e98d21680608dd1c0057a5746d4464a5cc31477fad5e5c7a8146b73dd1d9b29b"
+      }
+    },
+    {
+      "id": "CLM-3686",
+      "statement": "The changelog file changelog/20261130T135939Z-issue-1311-announce-ttl-race.md exists and records the cause (500 ms TTL raced the publish and before read), the change (never_expiring plus mark_all_stale) and the notes, consistent with the PR body.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`changelog/20261130T135939Z-issue-1311-announce-ttl-race.md`: records the cause, the change and the notes.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "changelog/20261130T135939Z-issue-1311-announce-ttl-race.md"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6162",
+          "kind": "inspection",
+          "locator": "changelog/20261130T135939Z-issue-1311-announce-ttl-race.md:1-43",
+          "summary": "File exists with Cause (500 ms catalog_ttl raced publish and before read), Changed (never_expiring plus mark_all_stale, no production change) and Notes sections, matching the PR body. Its statements that until_read is bounded by WAIT (10 s) and polls every 20 ms match catalog_tests.rs:31,145-149.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T135939Z-issue-1311-announce-ttl-race.md",
+              "commit": "4a4b3235bd0c8a127014aa5cd87fbb77c037670e"
+            }
+          },
+          "recorded_at": "2026-11-30T14:26:16.933755884Z",
+          "seal": {
+            "by": "server",
+            "mac": "96a04ad7c0b50ae958faa20bba26e360a19fa109e4f58bd6f9321425aa3efaa2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog exists with cause, change and notes matching the body and code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6162"
+          ],
+          "recorded_at": "2026-11-30T14:27:48.936851089Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8d0c9cdbf88fe0e4f887141b865073aa9eaa991071c3ab5960f0b706df896ca"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:48.936851089Z",
+      "seal": {
+        "by": "server",
+        "mac": "cf2fb84fe7e7ea39d108014346882b5e5204d58774f17fbf53abb8e93e4486dc"
+      }
+    },
+    {
+      "id": "CLM-3687",
+      "statement": "The PR changes 3 files: src/shared/announce/catalog_tests.rs, the changelog entry, and claims.json.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`claims.json`: the audit record. The PR changes 3 files.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6163",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD; git ls-files --error-unmatch claims.json",
+          "summary": "Code range has 2 files (changelog, catalog_tests.rs). claims.json is tracked on main and this audit writes it, so the final diff is 3 files as the body says. Cannot be checked until the ledger commit exists.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T14:26:17.244461439Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae5dcadfbf483bfad257e84487a0f24a8fcab236bc33c1df53da82453eafc55e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two code files plus the ledger this audit writes make three; claims.json is already tracked so it will appear as modified.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6163"
+          ],
+          "recorded_at": "2026-11-30T14:27:49.243070134Z",
+          "seal": {
+            "by": "server",
+            "mac": "694a82f5527515f76e7ae6263530df00d36f25c85ea7a1dd8fe09c378a325387"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:49.243070134Z",
+      "seal": {
+        "by": "server",
+        "mac": "1cde4b84a0339b2e69f0d198bf9c5b35b9a4023ad0a5eb69e81aebd28902d050"
+      }
+    },
+    {
+      "id": "CLM-3688",
+      "statement": "At head 4a4b3235 the single test a_lost_announcement_is_caught_up_when_the_row_expires passes when run by cargo test --lib a_lost_announcement_is_caught_up --jobs 4 -- --test-threads=1.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1311 (flaky test must pass)",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "src/shared/announce/catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6174",
+          "kind": "test",
+          "locator": "SQLX_OFFLINE=true flock -o ~/.cache/autobots-gates.lock nice -n 19 ionice -c3 cargo test --lib a_lost_announcement_is_caught_up --jobs 4 -- --test-threads=1 (in the audit clone at 4a4b3235)",
+          "summary": "Ran it myself: \"test shared::announce::catalog_tests::a_lost_announcement_is_caught_up_when_the_row_expires ... ok\"; \"1 passed; 0 failed; 3486 filtered out; finished in 10.52s\"; exit 0. One run only.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T14:29:16.986520878Z",
+          "seal": {
+            "by": "server",
+            "mac": "c686fbdad6d4a2da8e179b1e41f40106a800464591bd98cc07497ddc0c6a01cf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I ran the single test at head and it passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6174"
+          ],
+          "recorded_at": "2026-11-30T14:29:22.404623571Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7cca334377a2ad4031a91cdf29f0a97a45526e47fe5ab37afcf085908e25b37"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:29:22.404623571Z",
+      "seal": {
+        "by": "server",
+        "mac": "66c427122dff5124b9ac6e4e54191bb1b9beac2a76e31b8cd794a17676267133"
+      }
+    },
+    {
+      "id": "CLM-3689",
+      "statement": "`tools/agentic/gate.sh fmt` exits 0 on code head 4a4b3235.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`tools/agentic/gate.sh fmt`, `lint` and `dylint` exit 0 on the code head 4a4b3235.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6166",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1311/target/i1311-logs/fmt.log",
+          "summary": "Log ends \"gate.sh: fmt ran 2 s (exit 0)\". It names no commit; its mtime (09:11:50 local) is 3 s before the commit 4a4b3235 (09:11:53), so it may have run on the pre-commit tree.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T14:26:55.112818130Z",
+          "seal": {
+            "by": "server",
+            "mac": "0eb310e897de58ac09b37c859b3b9d8b8c79f5d5cec3ac78ea871ab34153abd3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "fmt.log shows exit 0 but names no commit and its mtime precedes the commit by 3 s, so it cannot be tied to 4a4b3235. Fix: rerun `tools/agentic/gate.sh fmt` after committing 4a4b3235 and record the output with `git rev-parse HEAD`, or word the body as \"exit 0 on the working tree before the commit\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T14:27:50.020271038Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0ce73d4fcb53dd00f2c08147842e8d6846db7d9a0161d5b7c457f1b5237bd34"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:50.020271038Z",
+      "seal": {
+        "by": "server",
+        "mac": "773462526b76ca504251001739f12a7a45f64a6556cec0d56f5929bf0cc792ef"
+      }
+    },
+    {
+      "id": "CLM-3690",
+      "statement": "`tools/agentic/gate.sh lint` exits 0 on code head 4a4b3235.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`tools/agentic/gate.sh fmt`, `lint` and `dylint` exit 0 on the code head 4a4b3235.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6167",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1311/target/i1311-logs/lint.log, lint.rc",
+          "summary": "Log ends \"gate.sh: lint ... ran 93 s (exit 0)\"; lint.rc is \"lint 0\". No commit id in the log; it finished 09:13:23, ran 93 s, so started about 09:11:50, around the commit time 09:11:53.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T14:26:55.432680310Z",
+          "seal": {
+            "by": "server",
+            "mac": "83702d0bd88cf7c1f5c4f5f816108e5dad84c3440eece1164a3d3c1a8a3cb9b6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "lint.log shows exit 0, but it names no commit and started about 09:11:50, around the commit at 09:11:53, so it cannot be tied to 4a4b3235. Fix: rerun `tools/agentic/gate.sh lint` after the commit and record `git rev-parse HEAD` with the output, or accept that the gate outcome is stated for the working tree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T14:27:50.319125157Z",
+          "seal": {
+            "by": "server",
+            "mac": "c18fa164f3655e4c34b38e2cae2b3470bad5b2df48d5f028402984b79f4181d5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:50.319125157Z",
+      "seal": {
+        "by": "server",
+        "mac": "ffa16265798704c5676b49289662546efbd7b946e11167e0f35f852e7a796076"
+      }
+    },
+    {
+      "id": "CLM-3691",
+      "statement": "`tools/agentic/gate.sh dylint` exits 0 on code head 4a4b3235.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`tools/agentic/gate.sh fmt`, `lint` and `dylint` exit 0 on the code head 4a4b3235.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6168",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1311/target/i1311-logs/dylint.log, dylint.rc",
+          "summary": "Log ends \"gate.sh: dylint ... ran 140 s (exit 0)\"; dylint.rc is \"dylint 0\". No commit id in the log; mtime 09:15:43 is after the commit (09:11:53), start about 09:13:23.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T14:26:55.726179246Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f929d888ce1371820c7075a140f0fb28e95962f33332239a8ecd98571fe0ab6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "dylint.log and dylint.rc show exit 0 and the run started after the commit time, but no log records the commit or tree it ran on. Fix: have the gate wrapper or the author record `git rev-parse HEAD` and `git status --short` next to each gate log, then rerun `tools/agentic/gate.sh dylint` on a clean 4a4b3235.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T14:27:50.640731169Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ae2c5e95e85464dfc1ece843b9734a8316a348e80ac0f3a311261a97d77058c"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:50.640731169Z",
+      "seal": {
+        "by": "server",
+        "mac": "238feae666bb0fcd0e435b3c833871b003391c19c71e51474ccd78b26061a8bc"
+      }
+    },
+    {
+      "id": "CLM-3692",
+      "statement": "`tools/agentic/gate.sh test` exits 0 on 4a4b3235 with 4059 tests run, 4059 passed, 20 skipped in each of the two store-mode runs, and no FLAKY lines.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"`tools/agentic/gate.sh test` exits 0 on 4a4b3235: 4059 tests run, 4059 passed, 20 skipped, in each of the two store-mode runs, with no FLAKY lines.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6169",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1311/target/i1311-logs/test.log:4211,8315, test.rc",
+          "summary": "Two nextest Summary lines (4211 and 8315), each \"4059 tests run: 4059 passed, 20 skipped\"; the script loops over OKF_TEST_STORE same and separate (line 145); final \"gate.sh: test ... ran 506 s (exit 0)\"; test.rc \"test 0\"; zero FLAKY lines (grep -c = 0). No commit id in the log; mtime 09:24:10, started about 09:15:44, after the commit 09:11:53.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T14:26:56.045957855Z",
+          "seal": {
+            "by": "server",
+            "mac": "9de458a851354ca5f5fe4b42d1a5320b2a7a325806a7b4ec29ce1b00f6bac340"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "test.log establishes the counts (two Summary lines, each 4059 run/4059 passed/20 skipped, one per OKF_TEST_STORE mode), exit 0 and no FLAKY lines, and it ran after the commit time; but nothing in the logs names the commit it ran on, so \"on 4a4b3235\" is not proven. Fix: record `git rev-parse HEAD` and a clean `git status` next to test.log (or rerun gate.sh test on clean 4a4b3235), then restate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T14:27:50.919923516Z",
+          "seal": {
+            "by": "server",
+            "mac": "91be6fe3f024b890cf2425b3ae96402e3ed3281dc5c959a4bca17b3f63ca10fb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:50.919923516Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd59ea211b70ae6eb37ecfcf1d5c20fe37855795677a8115329cc490bd14dbb4"
+      }
+    },
+    {
+      "id": "CLM-3693",
+      "statement": "With a temporary 600 ms sleep between the publish and the `before` read, the old test failed with `no announcement reached B`.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"With a temporary 600 ms sleep between the publish and the `before` read, the old test failed with `no announcement reached B` and the new test passed.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6170",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1311/target/i1311-logs/old-inject.log",
+          "summary": "The test FAILED, panicking at src/shared/announce/catalog_tests.rs:224:5 \"no announcement reached B\" (origin/main's assert-before is line 223, so one line was inserted before it, consistent with a one-line injection). The log does not show the injected code, so the 600 ms value is not established.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T14:26:56.390875790Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a503597949ec3f0120a683637108ea73ec70d9b614f199369f569c365254113"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "old-inject.log shows the old test failing with \"no announcement reached B\", but the injected code and its 600 ms value are not in the log. Fix: save the injection patch (git diff) next to old-inject.log, or rerun with the patch shown, so the 600 ms sleep between publish and before is on record.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T14:27:51.234643299Z",
+          "seal": {
+            "by": "server",
+            "mac": "78216952393c6a4de3a0962a9fa5fb8a90047a1114926e320737037a7fb9c557"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:51.234643299Z",
+      "seal": {
+        "by": "server",
+        "mac": "1aea1d66941ea0aac7ca2a9efdcf5bac7f3d321fe539bbd9bbc8e5608db73e88"
+      }
+    },
+    {
+      "id": "CLM-3694",
+      "statement": "With the same temporary 600 ms sleep between the publish and the `before` read, the new test passed.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"... and the new test passed.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6171",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1311/target/i1311-logs/new-inject.log",
+          "summary": "The test passed (\"1 passed\", 3.37 s, exit 0). The log does not show what was injected, so that a 600 ms sleep was in place is not established.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T14:26:56.614116509Z",
+          "seal": {
+            "by": "server",
+            "mac": "0745b55e8825e6a5e0987df01390048a5fdbed0dff7a02fb8380af0fdde559ae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "new-inject.log shows a pass but not what was injected, so it cannot be shown to be under a 600 ms sleep. Fix: save the injection patch next to new-inject.log, or rerun with the patch applied and shown.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T14:27:51.545358381Z",
+          "seal": {
+            "by": "server",
+            "mac": "f081b27d4584ab780a2ac1b77f6b53388ac5b79713d58007182a6a4d0b0c9df5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:51.545358381Z",
+      "seal": {
+        "by": "server",
+        "mac": "b85112f1ba0dab9eba3696091476384a8c96f1a3af92f01947247bb62d63e172"
+      }
+    },
+    {
+      "id": "CLM-3695",
+      "statement": "With the `mark_all_stale` line removed (and the same 600 ms sleep), the new test fails on `B caught up once its row expired`.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"With the `mark_all_stale` line removed (and the same sleep), the new test fails on `B caught up once its row expired`.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6172",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1311/target/i1311-logs/mutant.log",
+          "summary": "The test FAILED at catalog_tests.rs:219:5 with \"B caught up once its row expired\" (exit 101), so the failing assertion is the after-assert as the claim says. The log does not show the edit or the sleep, so that exactly the mark_all_stale line was removed and a 600 ms sleep kept is not established.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T14:26:56.843201354Z",
+          "seal": {
+            "by": "server",
+            "mac": "99ad7f698ba27f6191a668c0b1483403506ef3627bd36af3a62b606bda299890"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "mutant.log shows the failure message \"B caught up once its row expired\" at line 219, but not the edit (line removed) or the sleep. Fix: save the mutation patch next to mutant.log so the removed mark_all_stale line plus 600 ms sleep is on record.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T14:27:51.837262958Z",
+          "seal": {
+            "by": "server",
+            "mac": "4d7130323f58ddac9c71b1313917f338731cf69fd5973f0a9ab2adb11592feda"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:51.837262958Z",
+      "seal": {
+        "by": "server",
+        "mac": "f56de207d1f6003bfa47f4e733d8428b0d11404922a15a462507823a2168bf1c"
+      }
+    },
+    {
+      "id": "CLM-3696",
+      "statement": "200 sequential runs of the single test with `gate.sh narrow` passed 200 of 200 on code head 4a4b3235.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"200 sequential runs of the single test with `gate.sh narrow` passed 200 of 200.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6173",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1311/target/i1311-logs/loop.status, loop.sh, rep.log",
+          "summary": "loop.status reads \"200 pass=200 fail=0\" then DONE; loop.sh runs gate.sh narrow a_lost_announcement_is_caught_up --lib -- --test-threads=1 200 times and keeps a fail-N.log on failure (none exist). rep.log last run: 1 passed. But loop.status mtime is 09:11:41, 12 s before the commit 4a4b3235 (09:11:53), and no log names a commit, so the loop ran on the pre-commit tree.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T14:26:57.168986210Z",
+          "seal": {
+            "by": "server",
+            "mac": "f566b1c357e83c085201bc3bb9d31927d57b0796b6a8927e0a1cbddcb30c89ca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "loop.status says 200 pass, 0 fail, but its mtime (09:11:41) is before the commit (09:11:53) and no log names a commit, so it ran on the pre-commit tree and cannot be tied to 4a4b3235. Fix: rerun the 200-run loop on committed 4a4b3235 recording git rev-parse HEAD, or say in the body that the loop ran on the working tree before the commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T14:27:52.128896425Z",
+          "seal": {
+            "by": "server",
+            "mac": "1884c93a118d1ac4eaa852b676a11339a68a89d133ee7dbcd2c9d53d459f5301"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:52.128896425Z",
+      "seal": {
+        "by": "server",
+        "mac": "db0fa72312c7c14636065d874c074f43456f70efb84f395e38f2b7348b76351f"
+      }
+    },
+    {
+      "id": "CLM-3697",
+      "statement": "mark_all_stale does not exercise moka's own TTL timer (it only bumps a stale counter), and a_change_no_message_described_is_read_after_the_ttls in src/app.rs covers the TTL timer with a real 200 ms sleep.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Notes: \"`mark_all_stale` stands in for the clock: it exercises the re-read and snapshot refresh after expiry, not moka's own TTL timer, which `a_change_no_message_described_is_read_after_the_ttls` in `src/app.rs` covers.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "src/app.rs",
+        "src/cache/bounded.rs"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6164",
+          "kind": "inspection",
+          "locator": "src/cache/bounded.rs:907-909; src/app.rs:2135-2175",
+          "summary": "mark_all_stale only does stale_before.fetch_add(1); it never touches the moka TTL. The app.rs test sets catalog_ttl and credential_ttl to 200 ms, asserts still cached, then tokio::time::sleep(TTL + 200 ms) and asserts the key, catalog row and label are read again, so it does cover real TTL expiry.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 2135,
+                "end": 2175
+              },
+              "commit": "4a4b3235bd0c8a127014aa5cd87fbb77c037670e"
+            }
+          },
+          "recorded_at": "2026-11-30T14:26:17.564114389Z",
+          "seal": {
+            "by": "server",
+            "mac": "92d7da8271ecf45de3485ce14aafc4f18ade02129ca09be443ad3efbe1db28fd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mark_all_stale is a counter bump; the app.rs test really sleeps past a 200 ms TTL.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6164"
+          ],
+          "recorded_at": "2026-11-30T14:27:49.487386304Z",
+          "seal": {
+            "by": "server",
+            "mac": "415c00080dcafa3d21bf90f3f009c840a3bc7c0fee30935c22e769a720c35247"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:49.487386304Z",
+      "seal": {
+        "by": "server",
+        "mac": "14cbc003f02ab1d440c4d74a5752cee97765ea5089cd9ec35efb849ee4b93410"
+      }
+    },
+    {
+      "id": "CLM-3698",
+      "statement": "a_change_no_message_described_is_read_after_the_ttls (src/app.rs) uses a 200 ms TTL, and tests in src/http/mod.rs and src/http/read.rs use a 100 ms credential_ttl; this PR changes none of them.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Notes: \"Tests with a similar short TTL that this PR does not change: ... (`src/app.rs`, 200 ms) and tests with a 100 ms `credential_ttl` in `src/http/mod.rs` and `src/http/read.rs`.\"",
+      "derived_from": [
+        "CLM-3679"
+      ],
+      "artifacts": [
+        "src/app.rs",
+        "src/http/mod.rs",
+        "src/http/read.rs"
+      ],
+      "tags": [
+        "from-issue:1311"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6165",
+          "kind": "inspection",
+          "locator": "src/app.rs:2136; src/http/mod.rs:1571; src/http/read.rs:547",
+          "summary": "app.rs test uses TTL = 200 ms for catalog_ttl and credential_ttl; src/http/mod.rs:1571 and src/http/read.rs:547 set credential_ttl to 100 ms. None are in the PR diff. Observation (not a refutation): the app.rs test asserts \"still cached\" before a real sleep under a 200 ms TTL, the same shape that flaked here, and the PR does not list it as a risk beyond the note.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 2135,
+                "end": 2143
+              },
+              "commit": "4a4b3235bd0c8a127014aa5cd87fbb77c037670e"
+            }
+          },
+          "recorded_at": "2026-11-30T14:26:17.883126845Z",
+          "seal": {
+            "by": "server",
+            "mac": "e70aedd8044f1a96e96c6fcd291fe05ea57c70135aad8479fed27664a91139e1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Constants found at the named places; none are in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6165"
+          ],
+          "recorded_at": "2026-11-30T14:27:49.741951557Z",
+          "seal": {
+            "by": "server",
+            "mac": "1760c4ba7bf143b9edada8b3df6cedee4b10d043262e427533ed232699c1255b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:25:39.988431541Z",
+      "updated_at": "2026-11-30T14:27:49.741951557Z",
+      "seal": {
+        "by": "server",
+        "mac": "e3fec4ae2636d02e6df1670bf2030d428ed2659e2d4ec5e7ded78937d2f53a57"
       }
     }
   ]

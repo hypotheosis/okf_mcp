@@ -65,7 +65,7 @@ changesets and the routes in detail.
   refuses one for each of nine methods (`GET`, `POST`, `PUT`, `PATCH`,
   `DELETE`, `HEAD`, `OPTIONS`, `TRACE`, `CONNECT`), and fails when a route is registered in `src/http` or
   `src/oauth` by a literal or `const` path that the list does not name (a
-  route registered elsewhere, or in a test module, is not seen). The
+  route registered elsewhere, or in a `#[cfg(test)]` item or a test-only file, is not seen; production code after a test module is). The
   separate metrics listener is not part of this router.
 - **The command line** (`okf-mcp catalog`, `key`, `import`, `export`,
   `migrate`) talks to the database directly, not to the server. Each write

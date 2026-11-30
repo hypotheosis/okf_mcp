@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3828,
+  "next_claim_seq": 3838,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "38ce51cfae495959b87d42284bd9271097bc2467c9f02773ee00e7faf677522a"
+    "mac": "79e74d7a106e962e7ab5b7f0690b5aedaac16a63043c27b3aa0b766273625043"
   },
-  "next_evidence_seq": 6390,
+  "next_evidence_seq": 6405,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c55a221e57d6325e99da64e575762f35725127f5a1bf191210d824e123a9ad5f"
+    "mac": "c6d4d9964ff1cb8bd10ac18d2fdd1a8ca7d74f3b0b98ab4778f49d75bae807d8"
   },
   "claims": [
     {
@@ -299646,6 +299646,28 @@
             "by": "server",
             "mac": "fe4d14b68a7c96788a93984bdb542bdecd553d1087600be34b1869aa27a38b48"
           }
+        },
+        {
+          "id": "EVD-6403",
+          "kind": "inspection",
+          "locator": "docs/operations.md:57-69 at 9e9166d7; git diff origin/main...HEAD -- docs/operations.md",
+          "summary": "Re-read after recheck flagged the docs anchors as changed. The #1296 diff changes only the limit sentence at line 68 (the part about routes registered elsewhere). Lines 57-66 still say only /healthz is open of the four routes and that keyed routes refuse a credential; the other test evidence (open_routes_tests.rs 94-101) is unchanged and merely moved.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 57,
+                "end": 66
+              },
+              "commit": "9e9166d7a7b2388e18645830bd5fb8128cdff881"
+            }
+          },
+          "recorded_at": "2026-11-30T23:14:04.874818846Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6561645bb1e71be2fbf2a861c070eae19903cb2178ee20fa95844d0cafda1c2"
+          }
         }
       ],
       "verdicts": [
@@ -299676,13 +299698,26 @@
             "by": "server",
             "mac": "b082038b4c46d73cd9866f7fce1150f9bc93412d1314060d9211fcfa48153641"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head 9e9166d7: the docs text the claim rests on (lines 57-66) is unaltered by this PR, whose only docs change is the limit sentence at line 68.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6403"
+          ],
+          "recorded_at": "2026-11-30T23:14:09.590427972Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad8e96db415d1eaa13a35cd139585e00b2998d5413443ada3e9676aecf890f2b"
+          }
         }
       ],
       "created_at": "2026-11-30T04:44:45.188604016Z",
-      "updated_at": "2026-11-30T05:09:31.554155691Z",
+      "updated_at": "2026-11-30T23:14:09.590427972Z",
       "seal": {
         "by": "server",
-        "mac": "3a4d4137ac45620b514d1b54007f6009679123075ea679830954e9a6c87c116a"
+        "mac": "a6ad43e4d108e335d634c17b3b3c75f8042a0cd296e86db09a00d69e5826f52d"
       }
     },
     {
@@ -325449,6 +325484,683 @@
       "seal": {
         "by": "server",
         "mac": "1f91d163e095c327aa92e92157c47cd6ffc18f17bd5a066dc5563961750d9067"
+      }
+    },
+    {
+      "id": "CLM-3828",
+      "statement": "Issue #1296 is resolved: the open-route scan in src/http/open_routes_tests.rs no longer stops at a file's first #[cfg(test)] module, with tests, and docs that no longer state the old limit.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1296 (open_routes_tests: the route scan stops at a file's first #[cfg(test)] module)",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/open_routes_tests.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1296"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6404",
+          "kind": "analysis",
+          "locator": "children of CLM-3828",
+          "summary": "Requirements 1-6 are covered by supported children (CLM-3829, 3830, 3831, 3832, 3833, 3834) plus the PR-body claim CLM-3835. Two PR-description claims (CLM-3836 full test run, CLM-3837 other gates) are not_enough_info because the logs predate the commit; they do not decide the issue's requirements.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T23:14:09.794865016Z",
+          "seal": {
+            "by": "server",
+            "mac": "748f402127a05ec62ac658e62a1b16508f0ebd64d1ac3ef74552017e86c8c414"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "All six issue requirements are supported by children, but two PR-description claims (full test run, other gates) cannot be tied to the head commit. Fix: rerun gate.sh fmt and gate.sh test on the final head and keep the logs, then re-audit CLM-3836 and CLM-3837.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6404"
+          ],
+          "recorded_at": "2026-11-30T23:14:14.758435392Z",
+          "seal": {
+            "by": "server",
+            "mac": "3caee15914a025b578e8183cb5f6b25dcfaff674b33dd8bb1d8f62b1f37cbe86"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:12:44.512358515Z",
+      "updated_at": "2026-11-30T23:14:14.758435392Z",
+      "seal": {
+        "by": "server",
+        "mac": "5899f1c7e1a7b779acde82d81338889f8ba54980252990406606b96c3a4a02af"
+      }
+    },
+    {
+      "id": "CLM-3829",
+      "statement": "every_registered_route_is_listed scans production code that follows a #[cfg(test)] module in the same file: non_test_text cuts each #[cfg(test)] item out and keeps the rest of the file.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1296 requirement 1; PR body: \"The scan now cuts each plain `#[cfg(test)]` item out by matching braces and keeps the code after it.\"",
+      "derived_from": [
+        "CLM-3828"
+      ],
+      "artifacts": [
+        "src/http/open_routes_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1296"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6390",
+          "kind": "inspection",
+          "locator": "src/http/open_routes_tests.rs:328-366, 406",
+          "summary": "non_test_text masks comments/strings/chars, finds each plain #[cfg(test)] attribute, cuts it to the closing brace (or ';' for use / mod x;), copies text between cuts and the remainder after the last cut. scan_registered_routes (the scan behind every_registered_route_is_listed) runs the registration regex over non_test_text(&text), so the tail after a test module is scanned.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/open_routes_tests.rs",
+              "lines": {
+                "start": 328,
+                "end": 366
+              },
+              "commit": "9e9166d7a7b2388e18645830bd5fb8128cdff881"
+            }
+          },
+          "recorded_at": "2026-11-30T23:13:09.920891072Z",
+          "seal": {
+            "by": "server",
+            "mac": "d742592e49996f3e63e7b8376df5d94d1706d00159695e2fa48fe00675bda493"
+          }
+        },
+        {
+          "id": "EVD-6391",
+          "kind": "log",
+          "locator": "target/i1296-logs/test.log:1005 (http::open_routes_tests::every_registered_route_is_listed)",
+          "summary": "The real scan test over src/http and src/oauth passed in both full-suite runs in the gate log (lines 1005 and 5159), so the new cutter parses every real file without panicking and finds no unlisted route. The log was written before the commit time (see CLM-3836).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:13:10.130661245Z",
+          "seal": {
+            "by": "server",
+            "mac": "1da509aeb5e66ad007decc5bff3b24d903ab450a64f47e76d9e058b4332073f6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code at lines 328-366 keeps text after each cut, and the scan feeds non_test_text into the route regex; the real scan test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6390",
+            "EVD-6391"
+          ],
+          "recorded_at": "2026-11-30T23:13:37.006820332Z",
+          "seal": {
+            "by": "server",
+            "mac": "9582f6a207c75a4e27104d17dfba18c3ec8966e3ed60e2161399f723fa26f7ee"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:12:44.512358515Z",
+      "updated_at": "2026-11-30T23:13:37.006820332Z",
+      "seal": {
+        "by": "server",
+        "mac": "b441d4454d2a6febcf7eb701dc9be5ae9aa67fccf104dc5574a4a58c37eaeb8e"
+      }
+    },
+    {
+      "id": "CLM-3830",
+      "statement": "Files named *_tests.rs or testing.rs are still skipped by the scan, and routes registered inside #[cfg(test)] items are still excluded from it.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1296 requirement 2; PR body: \"Still skipped: `*_tests.rs` and `testing.rs` files and routes inside test items.\"",
+      "derived_from": [
+        "CLM-3828"
+      ],
+      "artifacts": [
+        "src/http/open_routes_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1296"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6392",
+          "kind": "inspection",
+          "locator": "src/http/open_routes_tests.rs:216-229 (source_files), 328-366 (non_test_text)",
+          "summary": "source_files still leaves out names ending _tests.rs and testing.rs (lines 224-225, unchanged from main). Routes inside #[cfg(test)] items are cut by non_test_text; the test-module route \"/in-test\" and \"/helper\" fn route are asserted absent in the new tests (lines 663-696).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/open_routes_tests.rs",
+              "lines": {
+                "start": 216,
+                "end": 229
+              },
+              "commit": "9e9166d7a7b2388e18645830bd5fb8128cdff881"
+            }
+          },
+          "recorded_at": "2026-11-30T23:13:10.333910194Z",
+          "seal": {
+            "by": "server",
+            "mac": "e42c183f1b22245d74099f29f4b58679b42130d1476c032eebe9a8d8a27d372a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The file filter is unchanged and the new tests assert test-item routes are cut.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6392"
+          ],
+          "recorded_at": "2026-11-30T23:13:37.215975448Z",
+          "seal": {
+            "by": "server",
+            "mac": "b74adf4bafb18373a501656194741a3507d80963ed1afdbb4cb7362027ce2767"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:12:44.512358515Z",
+      "updated_at": "2026-11-30T23:13:37.215975448Z",
+      "seal": {
+        "by": "server",
+        "mac": "4bf365f57d70a2eeeb63f3a149b99c41cf87839514e2f02186ee3329eeb2676c"
+      }
+    },
+    {
+      "id": "CLM-3831",
+      "statement": "A test (production_code_after_a_test_module_is_scanned) proves a route registered in production code after a test module is kept by non_test_text, while the test module's own route is cut.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1296 requirement 3; PR body: \"Three new tests: code after a test module is scanned\"",
+      "derived_from": [
+        "CLM-3828"
+      ],
+      "artifacts": [
+        "src/http/open_routes_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1296"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6393",
+          "kind": "inspection",
+          "locator": "src/http/open_routes_tests.rs:661-676",
+          "summary": "The test builds a file with /before, a #[cfg(test)] mod tests holding /in-test, then fn b with /after; it asserts kept contains /before and /after and not /in-test. The /after assertion fails on the old code (which truncated at the test module), so it proves the defect's input is caught.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/open_routes_tests.rs",
+              "lines": {
+                "start": 661,
+                "end": 676
+              },
+              "commit": "9e9166d7a7b2388e18645830bd5fb8128cdff881"
+            }
+          },
+          "recorded_at": "2026-11-30T23:13:10.564135211Z",
+          "seal": {
+            "by": "server",
+            "mac": "86b96168e8fce6766f804c1012a85f5be2adb020606eb1fdcc9936b2f024cae5"
+          }
+        },
+        {
+          "id": "EVD-6394",
+          "kind": "log",
+          "locator": "target/i1296-logs/test.log:997 (http::open_routes_tests::production_code_after_a_test_module_is_scanned)",
+          "summary": "PASS in the gate log (also line 5152). Note it tests non_test_text directly, not scan_registered_routes end to end; the two are linked by line 406.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:13:10.877979357Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a8880db81ab1e085dfff054948270c9685a53427bfeedd6b3d5bcb79cb7a846"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The assertion on /after reads the defect's input and the fixed outcome; the test passes in the gate log. It exercises non_test_text rather than the whole scan, which is the changed unit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6393",
+            "EVD-6394"
+          ],
+          "recorded_at": "2026-11-30T23:13:37.417611159Z",
+          "seal": {
+            "by": "server",
+            "mac": "7dcdc251113499c1a6fa432940821b075953ea0317ae35fda15d599bc2c0251a"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:12:44.512358515Z",
+      "updated_at": "2026-11-30T23:13:37.417611159Z",
+      "seal": {
+        "by": "server",
+        "mac": "a9aaa80ee522d60377b40950da36bd835c5552f62d1ee6690f8db828fb41306d"
+      }
+    },
+    {
+      "id": "CLM-3832",
+      "statement": "The module doc of src/http/open_routes_tests.rs and the matching text in docs/operations.md no longer say that code after a file's first test module is missed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1296 requirement 4; PR body: \"The module doc and docs/operations.md limit text no longer says routes after a test module are missed\"",
+      "derived_from": [
+        "CLM-3828"
+      ],
+      "artifacts": [
+        "src/http/open_routes_tests.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1296"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6395",
+          "kind": "inspection",
+          "locator": "src/http/open_routes_tests.rs:21-31; docs/operations.md:65-69",
+          "summary": "Module doc now says code after a test module is scanned and only #[cfg(test)] items and *_tests.rs/testing.rs files are skipped; operations.md now ends the limit with \"production code after a test module is\". The old phrases are absent: grep for \"first #[cfg(test)]\", \"after a file's first\", \"test module, is not seen\", \"in a test module\" in docs, README.md and the test file finds nothing.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "after a file's first|first `?#\\[cfg\\(test\\)\\]|or in a test module, is not seen",
+              "case_insensitive": true,
+              "scope": [
+                "README.md",
+                "docs",
+                "src/http/open_routes_tests.rs"
+              ],
+              "hits": 0,
+              "commit": "9e9166d7a7b2388e18645830bd5fb8128cdff881"
+            }
+          },
+          "recorded_at": "2026-11-30T23:13:11.178369956Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e591fa596da9c0151b7e7c8bdd8999ee5d47298be62cb46086fbab892b01611"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both texts rewritten; zero-hit search for the old phrases across docs, README and the test file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6395"
+          ],
+          "recorded_at": "2026-11-30T23:13:37.641551423Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3404c3bba37a0cf3faae864009f884a41ced0d27c9c2732e3a59ae034173c9d"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:12:44.512358515Z",
+      "updated_at": "2026-11-30T23:13:37.641551423Z",
+      "seal": {
+        "by": "server",
+        "mac": "de793ab688ec79e12d4591d6caa236cea6714c0010423aa4761b9fe3996c61be"
+      }
+    },
+    {
+      "id": "CLM-3833",
+      "statement": "Braces inside comments (nested block comments too), string literals, raw strings and char literals, and lifetimes, do not end a #[cfg(test)] item early or start one, and a test (braces_in_literals_and_comments_do_not_end_a_test_item plus a_cfg_test_in_a_string_or_comment_is_not_an_item) asserts it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1296 requirement 5; PR body: \"mask_non_code blanks comments (nested block comments too), strings, raw strings and char literals ... Lifetimes are not mistaken for chars.\"",
+      "derived_from": [
+        "CLM-3828"
+      ],
+      "artifacts": [
+        "src/http/open_routes_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1296"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6396",
+          "kind": "inspection",
+          "locator": "src/http/open_routes_tests.rs:235-306, 678-703",
+          "summary": "mask_non_code handles // comments, nested /* */, \"...\" with escapes, r#\"...\"# raw strings, char literals including '\\'' and '{', and treats 'a (no closing quote) as a lifetime. The test places a stray } in a comment, nested-comment braces, \"}}\\\"}\", r#\"} \" }\"#, '}', '\\'' and fn f<'a>(x: &'a str) {} inside a test mod, asserts /prod kept and /in-test, /helper and the use-group cut; the third test asserts a cfg(test) in a comment and a string cuts nothing (text returned unchanged).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/open_routes_tests.rs",
+              "lines": {
+                "start": 678,
+                "end": 703
+              },
+              "commit": "9e9166d7a7b2388e18645830bd5fb8128cdff881"
+            }
+          },
+          "recorded_at": "2026-11-30T23:13:11.461232391Z",
+          "seal": {
+            "by": "server",
+            "mac": "10b72803ec8762a55a69b1be12355a46a946f7bb4666f2b6b4b8fac161d642a6"
+          }
+        },
+        {
+          "id": "EVD-6397",
+          "kind": "log",
+          "locator": "target/i1296-logs/test.log:991-992 (a_cfg_test_in_a_string_or_comment_is_not_an_item, braces_in_literals_and_comments_do_not_end_a_test_item)",
+          "summary": "Both tests PASS in the gate log (also lines 5143-5144).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:13:11.742450020Z",
+          "seal": {
+            "by": "server",
+            "mac": "638872f205d5c382e7c2ce7c3c7d70ffb6cef4480bb6b2f75dced390171ff50a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mask_non_code covers each literal form, the test places braces in each and asserts the outcomes, and both tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6396",
+            "EVD-6397"
+          ],
+          "recorded_at": "2026-11-30T23:13:37.901077809Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e72d0d717d5e13d03d159238cb98530725d6728658edb39ec075d9b4e97ea32"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:12:44.512358515Z",
+      "updated_at": "2026-11-30T23:13:37.901077809Z",
+      "seal": {
+        "by": "server",
+        "mac": "ffbdcfe04e003915f3954f4b20053d9aa9788ca29714d24d3c3b03a5f047ced9"
+      }
+    },
+    {
+      "id": "CLM-3834",
+      "statement": "The change adds no new dependency: Cargo.toml and Cargo.lock are unchanged.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1296 requirement 6",
+      "derived_from": [
+        "CLM-3828"
+      ],
+      "artifacts": [
+        "Cargo.toml",
+        "Cargo.lock"
+      ],
+      "tags": [
+        "from-issue:1296"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6398",
+          "kind": "analysis",
+          "locator": "git diff origin/main...HEAD --name-only",
+          "summary": "The three changed files are changelog/20261130T225612Z-issue-1296-route-scan-past-tests.md, docs/operations.md and src/http/open_routes_tests.rs; Cargo.toml and Cargo.lock are not touched (git diff on them is empty). The new code uses only std and the existing Regex.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T23:13:12.018321261Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bf49e0f6e667723934e8371a68ef1f918c9d839e6b9cd4d6cb595c9d0c8a903"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff touches no manifest or lockfile.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6398"
+          ],
+          "recorded_at": "2026-11-30T23:13:38.175291672Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae9e435ab454366bd4bb74097e8e505ed55f765ecbc78701d54ad30e3a20bba8"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:12:44.512358515Z",
+      "updated_at": "2026-11-30T23:13:38.175291672Z",
+      "seal": {
+        "by": "server",
+        "mac": "41170128218d566ad1e1ced04593749d53dbc8f04cdde994082efaf73fe9f983"
+      }
+    },
+    {
+      "id": "CLM-3835",
+      "statement": "No #[cfg(all(test, ..))], cfg(any(test..)) or cfg(not(test)) compound form exists in src/http or src/oauth, so the unhandled compound forms affect no scanned file.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"Not handled: compound forms such as `#[cfg(all(test, ..))]` (none exist in `src/http` or `src/oauth`).\"",
+      "derived_from": [
+        "CLM-3828"
+      ],
+      "artifacts": [
+        "src/http",
+        "src/oauth"
+      ],
+      "tags": [
+        "from-issue:1296"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6399",
+          "kind": "analysis",
+          "locator": "git grep -E 'cfg\\((all|any|not)\\(.*test' -- src/http src/oauth",
+          "summary": "Search for compound test cfg forms over both scanned directories (including comments) finds only the doc mention in open_routes_tests.rs itself and src/http/mod.rs:896 cfg(not(test)), which is production code that the plain-form cutter correctly keeps. No compound test-only item exists to be missed.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T23:13:12.290234257Z",
+          "seal": {
+            "by": "server",
+            "mac": "60bc94bec4a00cd0ae85a3c94fcec5a9a45e99ab47cbc8f85a948362d9c4104f"
+          }
+        },
+        {
+          "id": "EVD-6400",
+          "kind": "analysis",
+          "locator": "git grep -E '^\\s*#\\[cfg\\((all|any)\\(' -- src/http src/oauth",
+          "summary": "No attribute line (as opposed to a doc comment) starting #[cfg(all( or #[cfg(any( exists anywhere under src/http or src/oauth, so no compound test-only item is there to be missed.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "^[[:space:]]*#\\[cfg\\((all|any)\\(",
+              "scope": [
+                "src/http",
+                "src/oauth"
+              ],
+              "hits": 0,
+              "commit": "9e9166d7a7b2388e18645830bd5fb8128cdff881"
+            }
+          },
+          "recorded_at": "2026-11-30T23:13:21.748182668Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b7afa4e8e2df0c4b6887e17e6e69b28a19d6bfe62f99d84d7d563d282b0c892"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search over both scanned directories for compound cfg attributes; cfg(not(test)) at mod.rs:896 is production code and is correctly kept.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6400"
+          ],
+          "recorded_at": "2026-11-30T23:13:38.398589813Z",
+          "seal": {
+            "by": "server",
+            "mac": "a273f1cf4134d5d6509d53bd6ba34b52bc3f21ee746aed00944dca9ff6ddd196"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:12:44.512358515Z",
+      "updated_at": "2026-11-30T23:13:38.398589813Z",
+      "seal": {
+        "by": "server",
+        "mac": "1101229a51e96416b41ef09064c125a0dfb44c080b2726559f95f38606a9c5ff"
+      }
+    },
+    {
+      "id": "CLM-3836",
+      "statement": "`gate.sh test` (full) on the head commit ran 4107 tests, 4107 passed, 20 skipped.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`gate.sh test` (full): 4107 run, 4107 passed, 20 skipped, no flaky.\"",
+      "derived_from": [
+        "CLM-3828"
+      ],
+      "artifacts": [
+        "src/http/open_routes_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1296"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6401",
+          "kind": "log",
+          "locator": "target/i1296-logs/test.log:4266 and :8418; commit 9e9166d7 dated 18:11:37 -0500, log started 2026-11-30T22:57:51Z (17:57 local)",
+          "summary": "The log shows \"4107 tests run: 4107 passed, 20 skipped\" twice and the three new tests by name. But the run began about 14 minutes before the commit's timestamp and the log does not record a commit hash, so it cannot be tied to the head tree.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T23:13:22.026375537Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbb84903525fde12f1a16f1d6b9aa607fb1b839d274681957735ca3b4354ab4f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The log shows 4107/4107 passed but began before the commit timestamp and records no commit hash, so it is not tied to the head tree. Tests were not rerun (told not to). Fix: rerun `gate.sh test` on commit 9e9166d7 (or the final head) and keep a log that starts with the commit hash, or state in the PR that the run was on the same tree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6401"
+          ],
+          "recorded_at": "2026-11-30T23:13:38.599701522Z",
+          "seal": {
+            "by": "server",
+            "mac": "66ea7ffd7783eea544350b9bdc55000d801d91416a901c982cb0d5170bbe30e9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:12:44.512358515Z",
+      "updated_at": "2026-11-30T23:13:38.599701522Z",
+      "seal": {
+        "by": "server",
+        "mac": "602b2bcb03056649d42ed83ae73c368d42f0f35ea491573447553f1e46354ec5"
+      }
+    },
+    {
+      "id": "CLM-3837",
+      "statement": "`gate.sh fmt`, `lint`, `dylint`, `build-release` and `mcpjam` pass on the head commit.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`gate.sh fmt`, `lint`, `dylint`, `build-release`, `mcpjam`: pass.\"",
+      "derived_from": [
+        "CLM-3828"
+      ],
+      "artifacts": [
+        "src/http/open_routes_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1296"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6402",
+          "kind": "log",
+          "locator": "target/i1296-logs/{lint,dylint,br,mcpjam}.log (final lines)",
+          "summary": "lint (exit 0), dylint (exit 0), build-release (exit 0) and mcpjam (exit 0) logs end with success; no fmt log exists in the log directory. Same limitation as the test log: logs carry no commit hash and the first ones (17:56-17:57) predate the 18:11 commit.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T23:13:22.310182781Z",
+          "seal": {
+            "by": "server",
+            "mac": "26f3804f7ac9d5ffefd70390723e26f1282bec4400c5a3a13d84309c7943670f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Four logs end in exit 0 but carry no commit hash and some predate the commit; no fmt log exists. Fix: rerun `gate.sh fmt` and keep its log, and confirm the lint/dylint/build-release/mcpjam logs were produced on the head tree (or rerun them on it).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6402"
+          ],
+          "recorded_at": "2026-11-30T23:13:38.822823222Z",
+          "seal": {
+            "by": "server",
+            "mac": "37cebecb14d37b0303a742a46ce48d74e0ec4a975a03b38eae41659f888c6c58"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T23:12:44.512358515Z",
+      "updated_at": "2026-11-30T23:13:38.822823222Z",
+      "seal": {
+        "by": "server",
+        "mac": "07d080502cbb57b594171e2f918955892262790dba41a79cb690cab84eeed7fe"
       }
     }
   ]

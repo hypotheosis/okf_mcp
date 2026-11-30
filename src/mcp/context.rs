@@ -51,18 +51,6 @@ pub fn is_broken_overlay(error: &OkfError) -> bool {
     matches!(error, OkfError::InvalidPath { .. })
 }
 
-/// Whose changesets a handle may resolve to, besides the caller's own and an
-/// admin's (issue #1344).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Sharing {
-    /// Only the opening key's own handles, or any for an admin: every
-    /// operation but the two recovery ones.
-    OwnOnly,
-    /// Also a changeset another credential of the caller's user opened, when
-    /// the caller has `write` on its catalog: `pending_changes` and `publish`.
-    SameUser,
-}
-
 /// A changeset a call acts on, and its catalog (M8 Decision 5: the catalog
 /// comes from the changeset).
 #[derive(Debug, Clone)]
@@ -993,10 +981,7 @@ impl ToolContext {
             // `.map(Some)` wraps the `Ok` value: `Ok(pinned)` becomes `Ok(Some(pinned))`.
             // Resolved without admitting: the read tool's `view` admits the
             // pinned catalog when, and only if, it reads it.
-            Some(handle) => self
-                .resolve_changeset(handle, Access::Read, Sharing::OwnOnly)
-                .await
-                .map(Some),
+            Some(handle) => self.resolve_changeset(handle, Access::Read).await.map(Some),
         }
     }
 
@@ -1125,9 +1110,10 @@ impl ToolContext {
     /// - [`OkfError::UnknownChangeset`] for a handle that does not exist, is
     ///   in a catalog this key does not reach (or that is not loaded, or
     ///   that the connection's list leaves out), or
-    ///   belongs to another key while this one is not `admin` (and, for
-    ///   `Sharing::SameUser`, not a credential of the caller's own user
-    ///   with `write` on the catalog);
+    ///   belongs to a credential of another user (or of no user) while this
+    ///   one is not its opening key and not `admin`: a changeset belongs to
+    ///   its opener's user, so any credential of that user resolves it
+    ///   (issue #1350);
     /// - [`OkfError::Forbidden`] below `access`;
     /// - [`OkfError::UnlockRequired`] or [`OkfError::MaintenanceOff`] as
     ///   [`Principal::admission`] for `access`;
@@ -1138,44 +1124,7 @@ impl ToolContext {
     /// - [`OkfError::Database`].
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn changeset(&self, handle: &str, access: Access) -> Result<Pinned, OkfError> {
-        self.changeset_with(handle, access, Sharing::OwnOnly).await
-    }
-
-    /// [`ToolContext::changeset`] that also lets in the changesets another
-    /// credential of the caller's own user opened (issue #1344): the
-    /// recovery path for a draft stranded on a connection the caller no
-    /// longer has. Only `pending_changes` and `publish` call it; every other
-    /// operation keeps [`ToolContext::changeset`]'s owning-key-or-admin rule.
-    ///
-    /// The same-user rule: the caller's authenticated `users.id`
-    /// ([`Principal::user_id`]) equals the user of the key or session that
-    /// opened the changeset ([`changesets::opener_users`], read from
-    /// `api_keys`, never from an actor label or client name), and the caller
-    /// has `write` on the changeset's catalog. A caller without that (a
-    /// `read` key, another user, a key no user owns) gets
-    /// [`OkfError::UnknownChangeset`], as for a made-up handle.
-    ///
-    /// # Arguments
-    /// * `handle` - the call's `changeset` argument.
-    /// * `access` - what the call needs on the changeset's catalog.
-    ///
-    /// # Errors
-    /// As [`ToolContext::changeset`].
-    #[tracing::instrument(level = "debug", skip_all)]
-    pub async fn changeset_shared(&self, handle: &str, access: Access) -> Result<Pinned, OkfError> {
-        self.changeset_with(handle, access, Sharing::SameUser).await
-    }
-
-    /// [`ToolContext::changeset`] and [`ToolContext::changeset_shared`]'s
-    /// common body.
-    #[tracing::instrument(level = "debug", skip_all)]
-    async fn changeset_with(
-        &self,
-        handle: &str,
-        access: Access,
-        sharing: Sharing,
-    ) -> Result<Pinned, OkfError> {
-        let pinned = self.resolve_changeset(handle, access, sharing).await?;
+        let pinned = self.resolve_changeset(handle, access).await?;
         // The changeset's own catalog only, never the connection's others
         // (plan Decision 23). `if` is an expression, like Python's
         // conditional expression.
@@ -1188,16 +1137,17 @@ impl ToolContext {
         Ok(pinned)
     }
 
-    /// Whether the caller may see and act on another credential's changeset
-    /// of the same user in the catalog `row` describes: it has a user and
-    /// `write` there. The part of the same-user rule that needs no changeset;
-    /// the listing applies it per row.
+    /// Whether the caller may list another credential's changeset of the
+    /// same user in the catalog `row` describes: it has a user and reaches
+    /// the catalog. The part of the same-user rule that needs no changeset;
+    /// the listing applies it per row. What the caller may then do with the
+    /// changeset is its own access's call ([`ToolContext::changeset`]).
     ///
     /// # Arguments
     /// * `row` - the changeset's catalog.
     ///
     /// # Returns
-    /// `true` for a caller with a `users.id` and at least `write` on `row`.
+    /// `true` for a caller with a `users.id` and at least `read` on `row`.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -1210,11 +1160,11 @@ impl ToolContext {
             && self
                 .principal
                 .level_at(row)
-                .is_some_and(|level| level >= Access::Write)
+                .is_some_and(|level| level >= Access::Read)
     }
 
     /// Every credential whose changesets the caller may list, before the
-    /// per-catalog `write` check ([`ToolContext::may_share_in`]): its own and
+    /// per-catalog reach check ([`ToolContext::may_share_in`]): its own and
     /// the others of its user ([`changesets::user_credential_ids`]).
     ///
     /// # Returns
@@ -1234,24 +1184,17 @@ impl ToolContext {
     }
 
     /// Whether the user of the credential that opened `row` is the caller's
-    /// user (the same-user rule, [`ToolContext::changeset_shared`]).
+    /// user (the same-user rule, [`ToolContext::changeset`]).
     ///
     /// # Errors
     /// [`OkfError::Database`].
     #[tracing::instrument(level = "debug", skip_all)]
-    async fn opened_by_same_user(
-        &self,
-        catalog: &CatalogRow,
-        row: &ChangesetRow,
-    ) -> Result<bool, OkfError> {
+    async fn opened_by_same_user(&self, row: &ChangesetRow) -> Result<bool, OkfError> {
         let (Some(caller), Some(opener)) =
             (self.principal.user_id.as_deref(), row.key_id.as_deref())
         else {
             return Ok(false);
         };
-        if !self.may_share_in(catalog) {
-            return Ok(false);
-        }
         let openers = changesets::opener_users(self.app.accounts(), &[opener]).await?;
         Ok(openers.get(opener).is_some_and(|user| user == caller))
     }
@@ -1263,12 +1206,7 @@ impl ToolContext {
     /// As [`ToolContext::changeset`], but never [`OkfError::Busy`] from the
     /// admission.
     #[tracing::instrument(level = "debug", skip_all)]
-    async fn resolve_changeset(
-        &self,
-        handle: &str,
-        access: Access,
-        sharing: Sharing,
-    ) -> Result<Pinned, OkfError> {
+    async fn resolve_changeset(&self, handle: &str, access: Access) -> Result<Pinned, OkfError> {
         self.check_connection().await?;
         // A closure, so each refusal below builds its own error value.
         let unknown = || OkfError::UnknownChangeset {
@@ -1313,13 +1251,13 @@ impl ToolContext {
         if !self.offers(&catalog) {
             return Err(unknown());
         }
-        // Another credential of the caller's own user, for the operations
-        // that opted in (issue #1344); asked only when the cheaper checks
-        // did not already let the caller in. A stranger gets the same
-        // `UnknownChangeset`, whichever check refused.
-        if !(own || admin)
-            && !(sharing == Sharing::SameUser && self.opened_by_same_user(&catalog, &row).await?)
-        {
+        // Another credential of the caller's own user (issues #1344 and
+        // #1350: a changeset belongs to its opener's user); asked only when
+        // the cheaper checks did not already let the caller in. A stranger
+        // gets the same `UnknownChangeset`, whichever check refused. What the
+        // caller may do is then limited by its own access (`require_contents`
+        // below).
+        if !(own || admin) && !self.opened_by_same_user(&row).await? {
             return Err(unknown());
         }
         // The caller owns (or administers) this changeset: its catalog is

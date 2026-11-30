@@ -4,15 +4,14 @@
 //! `discard` tools, so the access rules are the tools' own (M8 Decisions 3
 //! and 8):
 //! - list: the key's own changesets and those another credential of the
-//!   same user opened (where the caller has `write`), an admin's every
-//!   key's, in the catalogs it reaches (a read key owns none);
-//! - diff: the owning key, another credential of the same user with `write`
-//!   on the catalog, or an admin;
+//!   same user opened, an admin's every key's, in the catalogs it reaches;
+//! - diff: the opening key, another credential of the same user, or an
+//!   admin;
 //! - publish: the same as diff, needing `write`; the optional body field
 //!   `override_lint` (default false) is for admins only and a non-admin who
 //!   sets it gets 403 with nothing changed;
-//! - discard: the owning write key or an admin (the same-user path does not
-//!   reach it).
+//! - discard: the opening key, another credential of the same user (each
+//!   needing `write`), or an admin.
 //!
 //! A console session opens no changeset (its `key_id` is `session:<name>`,
 //! which no changeset row carries), but it counts as its user: it lists,
@@ -339,7 +338,7 @@ mod tests {
         let keys = keys(&test).await;
         let writers = open_as(&test, &keys.write, "systems/gamma.md").await;
         // Another user's key opens these: a key of the callers' own user
-        // would be let in (issue #1344).
+        // would be let in (issues #1344 and #1350).
         let outsider = key_of_user(&test, "outsider", "outsider", Access::Write, "main").await;
         let admins = open_as(&test, &outsider, "systems/delta.md").await;
         let published = open_as(&test, &outsider, "systems/epsilon.md").await;
@@ -356,7 +355,7 @@ mod tests {
                 row(
                     "GET",
                     format!("/api/v1/changesets/{writers}/diff"),
-                    [404, 200, 200, 404],
+                    [200, 200, 200, 404],
                 ),
                 // Another user's handle is unknown to all but an admin; the
                 // admin publishes it (and runs last, after the refusals).
@@ -399,12 +398,13 @@ mod tests {
         let (_, as_admin) = send(&test, "GET", uri, Some(&keys.admin), None).await;
         let mut all = handles(&as_admin);
         all.sort();
-        let mut want = vec![writers, admins];
+        let mut want = vec![writers.clone(), admins];
         want.sort();
         assert_eq!(all, want);
 
         let (_, as_reader) = send(&test, "GET", uri, Some(&keys.read), None).await;
-        assert!(handles(&as_reader).is_empty());
+        // The user's read key reaches the catalog, so it lists the user's own.
+        assert_eq!(handles(&as_reader), vec![writers]);
     }
 
     #[tokio::test]
@@ -1119,9 +1119,8 @@ mod tests {
         assert_eq!(opener["changesets"][0]["own"], true);
     }
 
-    /// Nobody else gets the recovery path: a read key of the same user, an
-    /// unrelated user's write key (with catalog write access), and a key
-    /// outside the catalog see an empty list and an unknown handle, the same
+    /// Nobody else gets the recovery path: an unrelated user's write key
+    /// (with catalog write access), and a key outside the catalog, see an empty list and an unknown handle, the same
     /// answer as for a made-up one.
     #[tokio::test]
     async fn the_recovery_path_stays_closed_to_everyone_else() {
@@ -1132,11 +1131,7 @@ mod tests {
         let diff = format!("/api/v1/changesets/{handle}/diff");
         let made_up = "/api/v1/changesets/00000000-0000-4000-8000-000000000000/diff";
 
-        for (who, key) in [
-            ("read", &keys.read),
-            ("outsider", &outsider),
-            ("stranger", &keys.stranger),
-        ] {
+        for (who, key) in [("outsider", &outsider), ("stranger", &keys.stranger)] {
             let (_, list) = send(&test, "GET", "/api/v1/changesets", Some(key), None).await;
             assert!(handles(&list).is_empty(), "{who} lists nothing: {list}");
             let (status, body) = send(&test, "GET", &diff, Some(key), None).await;
@@ -1162,10 +1157,11 @@ mod tests {
         assert!(published_text(&test, "systems/gamma.md").await.is_none());
     }
 
-    /// Discard stays with the opening key (or an admin): the same-user
-    /// recovery path reaches only the list, the diff and publish.
+    /// A changeset belongs to its user (issue #1350): the user's read key may
+    /// read it but not discard it (403, its own access limits it), and the
+    /// user's other write key discards it.
     #[tokio::test]
-    async fn discard_is_not_widened_to_the_users_other_keys() {
+    async fn discard_is_for_the_users_write_keys() {
         let test = app().await;
         let keys = keys(&test).await;
         let phone = second_key(&test).await;
@@ -1175,14 +1171,23 @@ mod tests {
             &test,
             "DELETE",
             &format!("/api/v1/changesets/{handle}"),
+            Some(&keys.read),
+            None,
+        )
+        .await;
+        assert_eq!(status.as_u16(), 403, "{body}");
+        assert!(listed(&test, &keys.admin, &handle).await, "still open");
+
+        let (status, body) = send(
+            &test,
+            "DELETE",
+            &format!("/api/v1/changesets/{handle}"),
             Some(&phone),
             None,
         )
         .await;
-
-        assert_eq!(status.as_u16(), 404, "{body}");
-        assert_eq!(body["error"], "UnknownChangeset");
-        assert!(listed(&test, &keys.admin, &handle).await, "still open");
+        assert_eq!(status.as_u16(), 200, "{body}");
+        assert!(!listed(&test, &keys.admin, &handle).await, "discarded");
     }
 
     /// A console session counts as its user: it lists, diffs and publishes

@@ -409,8 +409,8 @@ async fn an_older_list_read_that_answers_late_never_redraws_the_changesets_table
 
 /// Issue #1344: a write key signed in to the console finds a changeset
 /// another key of the same user left open, reads its diff and publishes it
-/// as itself. The drawer offers no Discard (that stays with the opening key
-/// and admins) and no lint override (admin only).
+/// as itself. The drawer offers Discard too (the changeset belongs to the
+/// user, issue #1350) but no lint override (admin only).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_users_other_key_recovers_a_changeset_from_the_console() {
     let (server, agent, _admin) = publish_server().await;
@@ -428,8 +428,8 @@ async fn a_users_other_key_recovers_a_changeset_from_the_console() {
         ui.wait_text("#changeset-diff", "+Alpha runs well.");
         ui.wait_visible("#changeset-publish-form");
         assert!(
-            !ui.present("#changeset-discard"),
-            "Discard offered for another key's changeset"
+            ui.present("#changeset-discard"),
+            "Discard not offered for the user's other key's changeset"
         );
         assert!(
             !ui.present("#changeset-override-lint"),

@@ -194,23 +194,16 @@ async fn a_publish_on_one_replica_propagates_to_the_other_promptly_without_a_pol
 /// feed in a unit test) is caught up once B's directory row expires
 /// (`catalog_ttl`, the backstop of M18 Decision 13): the next use reads the
 /// row again and refreshes the snapshot to it.
+///
+/// Neither state depends on the wall clock (issue #1311). The row cannot
+/// expire by itself (`never_expiring`), so `before` is always read from the
+/// cached row, however long the publish and the read take under load. The
+/// expiry is then made to happen: `mark_all_stale` marks every cached row as
+/// loaded before the mark, which is what an aged row is to the next use (it
+/// is read again), so `after` reads the row again.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_lost_announcement_is_caught_up_when_the_row_expires() {
-    let files: &[(&str, &str)] = &[
-        ("index.md", INDEX),
-        ("infra/index.md", INFRA),
-        ("infra/x.md", X),
-    ];
-    let config = Config {
-        catalog_ttl: Duration::from_millis(500),
-        ..Config::default()
-    };
-    let (a, b, _redis) = tokio::time::timeout(
-        Duration::from_secs(120),
-        replica_pair(&[("pg", files)], config),
-    )
-    .await
-    .expect("starting two replicas within 120 s");
+    let (a, b, _redis) = pair_with(never_expiring()).await;
     let on_a = writer(&a, "alice", "pg").await;
     let on_b = alice_on(&b);
     // B holds pg (its row and snapshot) before A publishes.
@@ -218,6 +211,7 @@ async fn a_lost_announcement_is_caught_up_when_the_row_expires() {
 
     published_edit(&on_a, "/index.md", "- systems", "- the systems").await;
     let before = read(&on_b, "/index.md", None).await;
+    b.directory().mark_all_stale().await;
     let after = until_read(&on_b, "/index.md", "the systems").await;
 
     assert!(!before.contains("the systems"), "no announcement reached B");

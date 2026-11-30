@@ -363,13 +363,13 @@ async fn connect(url: &str) -> redis::aio::MultiplexedConnection {
 /// Connects to the node at `url`, retrying while it refuses or resets the
 /// connection (Docker's port forwarding can accept a connection a moment
 /// before a restarted server does); the caller bounds the wait. Each refusal
-/// is recorded in `seen`.
+/// and the eventual success are recorded in `seen`.
 async fn connect_when_ready(url: &str, seen: &mut LastSeen) -> redis::aio::MultiplexedConnection {
     let client = redis::Client::open(url).expect("a valkey URL");
     loop {
         match client.get_multiplexed_async_connection().await {
             Ok(connection) => {
-                seen.connect_error = None;
+                seen.connected = true;
                 return connection;
             }
             Err(error) => {
@@ -386,25 +386,33 @@ async fn connect_when_ready(url: &str, seen: &mut LastSeen) -> redis::aio::Multi
 struct LastSeen {
     /// The last `CLUSTER INFO` text read, if any was.
     cluster_info: Option<String>,
-    /// The last error from connecting to the node, if any.
+    /// The last error from connecting to the node, if any; kept as history
+    /// after a later connection succeeds.
     connect_error: Option<String>,
+    /// Whether a connection to the node was ever established.
+    connected: bool,
 }
 
 /// The panic message for a restart wait that ran out of time: the
 /// `cluster_state` and slot lines of the last `CLUSTER INFO` read, or, when
-/// none was read, that fact and the last connection error.
+/// none was read, whether the wait ever connected and any connection error
+/// it saw.
 fn timeout_message(seen: &LastSeen) -> String {
     let head = "the restarted cluster did not reach cluster_state:ok within 30 s";
-    match (&seen.cluster_info, &seen.connect_error) {
-        (Some(info), _) => {
-            format!("{head}; last CLUSTER INFO: {:?}", slot_state_lines(info))
-        }
-        (None, Some(error)) => {
-            format!("{head}; no CLUSTER INFO was ever read; last connection error: {error}")
-        }
-        (None, None) => {
-            format!("{head}; no CLUSTER INFO was ever read and no connection was tried")
-        }
+    if let Some(info) = &seen.cluster_info {
+        return format!("{head}; last CLUSTER INFO: {:?}", slot_state_lines(info));
+    }
+    let history = seen
+        .connect_error
+        .as_ref()
+        .map(|error| format!("; last connection error: {error}"))
+        .unwrap_or_default();
+    if seen.connected {
+        format!("{head}; connected, but no CLUSTER INFO was ever read{history}")
+    } else if history.is_empty() {
+        format!("{head}; no CLUSTER INFO was ever read and no connection was tried")
+    } else {
+        format!("{head}; never connected, no CLUSTER INFO was ever read{history}")
     }
 }
 
@@ -526,11 +534,11 @@ mod tests {
     fn the_timeout_message_quotes_the_state_and_slot_lines_only() {
         let seen = LastSeen {
             cluster_info: Some(FAIL_INFO.to_string()),
-            connect_error: None,
+            ..LastSeen::default()
         };
         let message = timeout_message(&seen);
         assert!(
-            message.contains("did not reach cluster_state:ok within 30 s"),
+            message.contains("did not reach cluster_state:ok within 30 s; last CLUSTER INFO: "),
             "{message}"
         );
         assert!(message.contains("cluster_state:fail"), "{message}");
@@ -539,21 +547,79 @@ mod tests {
     }
 
     #[test]
-    fn the_timeout_message_names_the_last_connection_error_when_nothing_was_read() {
-        let seen = LastSeen {
-            cluster_info: None,
+    fn the_timeout_message_tells_untried_and_never_connected_apart() {
+        let untried = timeout_message(&LastSeen::default());
+        assert!(untried.contains("no connection was tried"), "{untried}");
+        let refused = timeout_message(&LastSeen {
             connect_error: Some("refused".to_string()),
-        };
-        let message = timeout_message(&seen);
+            ..LastSeen::default()
+        });
+        assert!(refused.contains("never connected"), "{refused}");
         assert!(
-            message.contains("no CLUSTER INFO was ever read"),
+            refused.contains("last connection error: refused"),
+            "{refused}"
+        );
+    }
+
+    #[test]
+    fn the_timeout_message_keeps_an_earlier_refusal_after_connecting() {
+        let message = timeout_message(&LastSeen {
+            connect_error: Some("refused".to_string()),
+            connected: true,
+            ..LastSeen::default()
+        });
+        assert!(
+            message.contains("connected, but no CLUSTER INFO"),
             "{message}"
         );
         assert!(
             message.contains("last connection error: refused"),
             "{message}"
         );
-        let untried = timeout_message(&LastSeen::default());
-        assert!(untried.contains("no connection was tried"), "{untried}");
+    }
+
+    /// Connecting through `connect_when_ready` (to a bare listener that
+    /// answers any handshake command with `+OK` but never serves `CLUSTER
+    /// INFO`) must leave `seen` saying "connected, but no CLUSTER INFO", not
+    /// "no connection was tried".
+    #[tokio::test]
+    async fn a_connection_then_a_stall_reports_connected_but_no_info() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind a local listener");
+        let port = listener.local_addr().expect("a local address").port();
+        let accepter = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.expect("accept the client");
+            let mut buffer = [0_u8; 1024];
+            while let Ok(read) = stream.read(&mut buffer).await {
+                if read == 0 {
+                    break;
+                }
+                // One `+OK` per RESP command (each starts with `*`).
+                let commands = buffer[..read].iter().filter(|byte| **byte == b'*').count();
+                if stream
+                    .write_all(&b"+OK\r\n".repeat(commands))
+                    .await
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
+        let mut seen = LastSeen::default();
+        let url = format!("redis://127.0.0.1:{port}");
+        let connected =
+            tokio::time::timeout(Duration::from_secs(10), connect_when_ready(&url, &mut seen))
+                .await;
+        accepter.abort();
+        assert!(connected.is_ok(), "the connection did not complete");
+        let message = timeout_message(&seen);
+        assert!(
+            message.contains("connected, but no CLUSTER INFO"),
+            "{message}"
+        );
+        assert!(!message.contains("no connection was tried"), "{message}");
     }
 }

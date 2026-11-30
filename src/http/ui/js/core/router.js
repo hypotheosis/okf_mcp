@@ -55,10 +55,19 @@ export function go(hash) {
 
 // Replaces #main's content with a fresh view and runs render(view, rest) in it.
 // Exported for the router journey in tests/ui_e2e/login.rs.
+//
+// The view gets a `data-rendered` attribute once its render has settled
+// (returned, or thrown), so a view still awaiting its API answers is the one
+// `#main .view` without it. tests/ui_e2e/harness.rs (`Ui::wait_booted`)
+// waits on it; nothing in the console reads it.
 export async function mount(render, rest, query = new URLSearchParams()) {
     const view = h('div', { class: 'view' });
     document.getElementById('main').replaceChildren(view);
-    await render(view, rest, query);
+    try {
+        await render(view, rest, query);
+    } finally {
+        view.dataset.rendered = '';
+    }
 }
 
 export async function route() {

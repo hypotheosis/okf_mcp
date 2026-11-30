@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3553,
+  "next_claim_seq": 3565,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "dd13b17e65fe0f68c17b4670a4955f1a70c69cfcfca16ad04dd26e006d5e548d"
+    "mac": "6cb0896a05ed9a946552c58d7750bb0d0cee82dbdbadabbe968c87cd0e79856e"
   },
-  "next_evidence_seq": 5973,
+  "next_evidence_seq": 5994,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "3a3a3d1a71ecabc7fcc68d3e765a8c6dc13941942253359edb1a941ac255acbc"
+    "mac": "226c7b9fe341d6a0d9612b7124a596a78ba207e5a298add292601071aae2aac0"
   },
   "claims": [
     {
@@ -143853,6 +143853,28 @@
             "by": "server",
             "mac": "5c939cc5c5de0e8c8d49f50d44acc3966d41a80ddf6947342d152b1223cf8d88"
           }
+        },
+        {
+          "id": "EVD-5988",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/router.js:75-82 @2005761b",
+          "summary": "Re-audit after the #1237 mount change: route() still rewrites #/health to #/recent with history.replaceState and sets page='recent' before the nav-link loop. The diff only touched mount() above it; lines moved.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/router.js",
+              "lines": {
+                "start": 75,
+                "end": 86
+              },
+              "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+            }
+          },
+          "recorded_at": "2026-11-30T08:52:19.115915117Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3081e3ddde72e971bc723345e5ef7d6c685c630ebe0b436bd345d54d993bb48"
+          }
         }
       ],
       "verdicts": [
@@ -143869,13 +143891,26 @@
             "by": "server",
             "mac": "6f68e4ae038a9eea19d9e5db271b3d81cd1c050b74b7140dfc42dce746001aa6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after the mount change; the health rewrite is intact.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5988"
+          ],
+          "recorded_at": "2026-11-30T08:52:55.013382057Z",
+          "seal": {
+            "by": "server",
+            "mac": "43a61db6b2f9bb9c7137b2452c82dc4ba1af49c092e1ba5dca03f4fe8ab6256c"
+          }
         }
       ],
       "created_at": "2026-11-25T22:16:52.093619619Z",
-      "updated_at": "2026-11-25T22:19:35.366496109Z",
+      "updated_at": "2026-11-30T08:52:55.013382057Z",
       "seal": {
         "by": "server",
-        "mac": "5dc470b0c0ac0b6705d77a86f81fcc2971a239e783aec99f0cabfe026e7af027"
+        "mac": "b896cd8f6be3df9597a46c26f81c57bb122a2cfe1c5017598b8237481dde47c7"
       }
     },
     {
@@ -246502,6 +246537,28 @@
             "by": "server",
             "mac": "95c3c5316fcbf45f956ec86bf5dc16238b0a7833c3abe287f6dc93ab69b3dad4"
           }
+        },
+        {
+          "id": "EVD-5989",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/router.js:82,104 @2005761b",
+          "summary": "Re-audit after the #1237 mount change: route() still sets routed = location.hash (line 82) and the listener is event => { if (new URL(event.newURL).hash !== routed) route(); } (line 104). Statement holds; only line numbers moved.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/router.js",
+              "lines": {
+                "start": 82,
+                "end": 82
+              },
+              "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+            }
+          },
+          "recorded_at": "2026-11-30T08:52:19.303235267Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6dd4972e480f9d26aec5ee580414c927c5f0ba55c4492b019bf70b37f78cfcb"
+          }
         }
       ],
       "verdicts": [
@@ -246530,13 +246587,26 @@
             "by": "server",
             "mac": "a4542c0830c6a55265d8b3663250692fd1b8e380748cb9710a7a305925a45f51"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head; routed and the listener are unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5989"
+          ],
+          "recorded_at": "2026-11-30T08:52:55.191387550Z",
+          "seal": {
+            "by": "server",
+            "mac": "cce5ef86a8a46b597448bad983d0d46631d3591ddde1f96a24760496d02d3e83"
+          }
         }
       ],
       "created_at": "2026-11-28T23:07:50.945452956Z",
-      "updated_at": "2026-11-28T23:36:44.627007073Z",
+      "updated_at": "2026-11-30T08:52:55.191387550Z",
       "seal": {
         "by": "server",
-        "mac": "9bd2951b83d4bed63220e5e4ac4fa65874456ca955bf7ce191d835eba344b32e"
+        "mac": "cfac1df4e1d0d14b231970a390a1902309faaaabc70da03493332a21e7f6b2f4"
       }
     },
     {
@@ -247324,7 +247394,9 @@
         "from-issue:1047"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Bundled a mechanism with an unprovable historical attribution. #1237 shows the mechanism (login could return while the boot view was loading) and the new journeys cannot decide whether the browse suspended-view failure came from it, because the fix removes the window. Replaced by two claims, one supported and one not_enough_info.",
+        "retired_at": "2026-11-30T08:54:24.006335386Z"
       },
       "evidence": [
         {
@@ -247337,6 +247409,18 @@
           "seal": {
             "by": "server",
             "mac": "4fc64876ebcdc6979de73741d9d7047e5b47ca32b8a726f85e9eb23134e6fbd9"
+          }
+        },
+        {
+          "id": "EVD-5987",
+          "kind": "test",
+          "locator": "tests/ui_e2e/login.rs:165-207 and 128-163 at 2005761b; i1237-logs/mut1.log, mut2.log, g-test-ui.log",
+          "summary": "New evidence. Shows: (a) before the fix, Ui::login could return with the boot's default view still showing 'Loading...' (mutation without wait_booted fails the first journey 2 of 2); (b) a route opened while the boot's first view is held in flight replaces that view, and the held render then lands in a detached view (second journey passes). This establishes the ordering window CLM-2810 describes (boot view exists, ui.open replaces it). It does NOT show: that the browse suspended-view journey (browse.rs:666-672) hit this order; wait_text matching the first view's text; #browse-suspended present in one view and absent in the next; or any failing pre-fix run of that journey. The new journeys read no #browse-suspended and never ran the old failing journey against the old harness with the hold.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T08:52:11.985755571Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0cbe68e7a750224bf3294b270feed28d07099b6a531e6f660a46e5ec940d434"
           }
         }
       ],
@@ -247353,13 +247437,27 @@
             "by": "server",
             "mac": "6f6a564c96162501e481a28e8ea860384d73832010e203f8a24658c7e73a412e"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The new journeys prove the window exists (pre-fix login returned with the boot view still loading; a route opened then replaces it) but do not show that the suspended-view failure took that path: no #browse-suspended read, no wait_text on the first view, no failing pre-fix run of browse.rs:666. The claim names a historical cause and the fix removes the window, so a pass now cannot tell whether the old failure came from it. Fix: either retire CLM-2810 and add two claims (that pre-fix login could return while the boot view was loading, supported by the first journey's mutation failure; and that the old suspended-view failure was this race, left unproven), or record a pre-fix run of the browse journey with the boot's /tree held that fails on the missing #browse-suspended.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-4868",
+            "EVD-5987"
+          ],
+          "recorded_at": "2026-11-30T08:52:55.368516969Z",
+          "seal": {
+            "by": "server",
+            "mac": "0dae1fd1e442867a7075daddf47948b3f64d05ecd004900c63665dbf885d7c9f"
+          }
         }
       ],
       "created_at": "2026-11-28T23:36:00.948052328Z",
-      "updated_at": "2026-11-28T23:36:45.799836037Z",
+      "updated_at": "2026-11-30T08:54:24.006335386Z",
       "seal": {
         "by": "server",
-        "mac": "c48bd2782395ac896365c8fefa8caa3574a316e216066123f92fd8a953d2faf1"
+        "mac": "7a931486500ed7207f0ffe7e0d0c67ac9ba5743b1ee466b23086275e3062edfe"
       }
     },
     {
@@ -303619,6 +303717,934 @@
       "seal": {
         "by": "server",
         "mac": "0d4e8f9faca8e573f853b62e89d9559635e4a769f6eef70c3755f157fd87ccab"
+      }
+    },
+    {
+      "id": "CLM-3553",
+      "statement": "Ui::login and the other console sign-in helper wait, through one shared helper, for the console's boot first view to settle before returning, and a deterministic journey opens a route while the boot render is in flight and reads the final view.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1237 suggested fix plus task requirements",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/harness.rs",
+        "tests/ui_e2e/login.rs",
+        "src/http/ui/js/core/router.js"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5986",
+          "kind": "analysis",
+          "locator": "children of CLM-3553",
+          "summary": "The login wait, shared wait_booted in sign_in_password, router signal and the two journeys are supported by their children (login/sign_in_password code; a held-read deterministic race journey that discriminates by mutation). Caveats not decided by children: the first journey's delay is a 1 s timer; the signal marks render() settled, not data loaded for pages that do not await; sign_in_password's wait has no test of its own. CLM-3560 (a changelog sentence) is refuted, which is a wording defect, not a functional one.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T08:52:11.806087467Z",
+          "seal": {
+            "by": "server",
+            "mac": "a083d148dbb9cc83ab465e2258b3364b4093e64f792235f92c33d181fbea0ea6"
+          }
+        },
+        {
+          "id": "EVD-5990",
+          "kind": "analysis",
+          "locator": "children of CLM-3553",
+          "summary": "Child CLM-3560 is refuted (a changelog sentence overstates that each page draws a Loading text). All functional children are supported; the parent is held at refuted only because of that wording defect, per the roll-up rule.",
+          "stance": "refutes",
+          "recorded_at": "2026-11-30T08:53:00.404662439Z",
+          "seal": {
+            "by": "server",
+            "mac": "f971ae963ad6488615b645b0ed6b9f145ce7a5c171ed958510e8abc5a2b978c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Children cover the shared wait, the signal and the deterministic race journey; see EVD-5986 for caveats.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5986"
+          ],
+          "recorded_at": "2026-11-30T08:52:55.543640283Z",
+          "seal": {
+            "by": "server",
+            "mac": "80031d987867c518bc92d5f1ebc1c8ae5fd44f35ad77893913072989865afa2b"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Roll-up: every functional child is supported, but child CLM-3560 (changelog wording) is refuted. Fix: reword the changelog sentence, then re-audit CLM-3560 and re-roll this parent to supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5990"
+          ],
+          "recorded_at": "2026-11-30T08:53:03.545087374Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3fcb8ef4111d5d6e48c70786bbd050b2760b4d863d43598828957ece01f223b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The refuting child (CLM-3560, changelog wording) is fixed and now supported; shared helper and the deterministic in-flight journey are supported by CLM-3554, 3555 and 3558.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5986"
+          ],
+          "recorded_at": "2026-11-30T08:54:45.074961822Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c9e19687a86a79499ee5d3e817de3b7667c95c1bb3ac45caf4b634a0161ca00"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:51:12.158734277Z",
+      "updated_at": "2026-11-30T08:54:45.074961822Z",
+      "seal": {
+        "by": "server",
+        "mac": "f00d45387f19e66b594bc41084e17a56c380a23550323dc80c4489558e902704"
+      }
+    },
+    {
+      "id": "CLM-3554",
+      "statement": "Ui::login calls Ui::wait_booted after wait_visible(\"#app\"), and wait_booted polls for a `#main .view[data-rendered]`.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1237: have login also wait for the boot's first view to settle",
+      "source_anchor": {
+        "path": "tests/ui_e2e/harness.rs",
+        "lines": {
+          "start": 316,
+          "end": 333
+        },
+        "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+      },
+      "derived_from": [
+        "CLM-3553"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5973",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:316-333",
+          "summary": "login() = fill_login, click submit, wait_visible(\"#app\"), then wait_booted(); wait_booted is poll_eval of `!!document.querySelector('#main .view[data-rendered]')`, panicking after WAIT.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 316,
+                "end": 333
+              },
+              "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+            }
+          },
+          "recorded_at": "2026-11-30T08:51:28.977022634Z",
+          "seal": {
+            "by": "server",
+            "mac": "938ae2dd6647952d01bbd47ba212bdcd0bf9354d277327c58080ef1553171eea"
+          }
+        },
+        {
+          "id": "EVD-5984",
+          "kind": "log",
+          "locator": "i1237-logs/mut1.log, mut2.log; narrow1.log",
+          "summary": "Behavior test: removing the wait_booted call from login makes login_returns_only_after_the_boots_first_view_has_rendered fail (view unsettled at return, 2 of 2 runs); with it, that journey passes (narrow1.log, g-test-ui.log 365 passed).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T08:52:11.441188461Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b0208723f3b024b9207f1cf9bc6e57e3b125fd98f055abe1ae920d8bd85455b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading plus a mutation log showing the first journey fails without the call.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5973",
+            "EVD-5984"
+          ],
+          "recorded_at": "2026-11-30T08:52:53.387223759Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f5351815cb887a71068a64fbd561bc216e9a7c352a987f32d1c7a1cc6cefa8b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:51:12.158734277Z",
+      "updated_at": "2026-11-30T08:52:53.387223759Z",
+      "seal": {
+        "by": "server",
+        "mac": "413063008b677f6dd72fff509897f751c963c326775c8041e909994d018fe243"
+      }
+    },
+    {
+      "id": "CLM-3555",
+      "statement": "Ui::sign_in_password, the console's other sign-in helper, gets the same wait by calling the same Ui::wait_booted (no second copy of the wait exists).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Task requirement: other sign-in helpers with the same race get the same wait through one shared helper",
+      "source_anchor": {
+        "path": "tests/ui_e2e/harness.rs",
+        "lines": {
+          "start": 341,
+          "end": 358
+        },
+        "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+      },
+      "derived_from": [
+        "CLM-3553"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5974",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:341-358",
+          "summary": "sign_in_password ends with self.wait_booted() after the #whoami wait. Only one wait_booted definition exists (harness.rs:330). sign_in_reader (harness.rs:389) targets the reader app (#reader), not the console shell/#main view, so it is a different page and not in the race; no other console sign-in helper exists (journeys that call wait_visible(\\\"#app\\\") inline, e.g. account.rs:1300, keys.rs:1229, signin.rs:165, are not helpers and were left unchanged).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 341,
+                "end": 358
+              },
+              "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+            }
+          },
+          "recorded_at": "2026-11-30T08:51:29.162928198Z",
+          "seal": {
+            "by": "server",
+            "mac": "b59ad2066e647386e726b52614b488b2322ee306bd3c5524b1ec7d7982aa80f9"
+          }
+        },
+        {
+          "id": "EVD-5985",
+          "kind": "log",
+          "locator": "i1237-logs/g-test-ui.log",
+          "summary": "The whole ui_e2e suite, whose password-sign-in journeys go through sign_in_password, passed (365 passed, 0 failed). No test isolates sign_in_password's new wait (the new journeys use login/fill_login), so this shows no breakage, not the wait's effect.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T08:52:11.624911098Z",
+          "seal": {
+            "by": "server",
+            "mac": "72af650e96920cb657c6d64242decb529c05df0cf69e68e0fc910c3277ea85aa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "sign_in_password calls the single wait_booted; no other console sign-in helper exists. The wait itself has no dedicated test (neutral EVD-5985), which only matters at level 2.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5974"
+          ],
+          "recorded_at": "2026-11-30T08:52:53.574790408Z",
+          "seal": {
+            "by": "server",
+            "mac": "071cf8012b4693639fdb616f35900185c9cd540286e8e3ab02fc8d2d9b82a72b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:51:12.158734277Z",
+      "updated_at": "2026-11-30T08:52:53.574790408Z",
+      "seal": {
+        "by": "server",
+        "mac": "4953efd5984533299804b362f4d2858f1eb60a1279610902746c4d24a84967f2"
+      }
+    },
+    {
+      "id": "CLM-3556",
+      "statement": "router.js mount() sets data-rendered on the new view when its render returns or throws, and no console code reads that attribute.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Changelog: \"`mount` sets `data-rendered` on the new view once its render has settled (returned or thrown) ... Nothing in the console reads the attribute\"",
+      "source_anchor": {
+        "path": "src/http/ui/js/core/router.js",
+        "lines": {
+          "start": 56,
+          "end": 72
+        },
+        "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+      },
+      "derived_from": [
+        "CLM-3553"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/router.js"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5975",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/router.js:56-72",
+          "summary": "mount() replaces #main with the new view, awaits render inside try, and sets view.dataset.rendered='' in finally (so on return or throw; the throw still propagates).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/router.js",
+              "lines": {
+                "start": 56,
+                "end": 72
+              },
+              "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+            }
+          },
+          "recorded_at": "2026-11-30T08:51:29.346456523Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d6396d69776cc2030cd141849e88ad25e14ee34648cee0f9b750826369f28de"
+          }
+        },
+        {
+          "id": "EVD-5976",
+          "kind": "analysis",
+          "locator": "git grep -E 'data-rendered|dataset\\.rendered|\\[data-rendered' src",
+          "summary": "Within src the attribute appears only in router.js (the comment and the setter); no console module reads it. Limitation: it records that render()'s promise settled, so a page whose render does not await its reads would count as rendered early; the boot's default Browse awaits /tree (shown by the held-read journey).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "data-rendered|dataset\\.rendered",
+              "scope": [
+                "src"
+              ],
+              "hits": 2,
+              "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+            }
+          },
+          "recorded_at": "2026-11-30T08:51:29.536509621Z",
+          "seal": {
+            "by": "server",
+            "mac": "d66ae712f05b00a380278602e5778a0700898df574e4c8b17a007a5bcd18b1af"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "try/finally sets the attribute on return or throw; a search shows no other reader in src.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5975",
+            "EVD-5976"
+          ],
+          "recorded_at": "2026-11-30T08:52:53.758669957Z",
+          "seal": {
+            "by": "server",
+            "mac": "c22cbb5ab66e440ad69a81df90f5499ea136a28143f3b50740c76af0e4775200"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:51:12.158734277Z",
+      "updated_at": "2026-11-30T08:52:53.758669957Z",
+      "seal": {
+        "by": "server",
+        "mac": "d56a6e30194ebc2f446d0882d13a06f109f607b37742f1d7f1921d854f74dbd2"
+      }
+    },
+    {
+      "id": "CLM-3557",
+      "statement": "The journey login_returns_only_after_the_boots_first_view_has_rendered fails when login does not wait for the boot view, and passes with the wait.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Changelog: \"Without the `wait_booted` call in `login`, the first journey fails (2 of 2 runs)\"",
+      "source_anchor": {
+        "path": "tests/ui_e2e/login.rs",
+        "lines": {
+          "start": 128,
+          "end": 163
+        },
+        "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+      },
+      "derived_from": [
+        "CLM-3553"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/login.rs"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5977",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1237/target/i1237-logs/mut1.log and mut2.log (panic at tests/ui_e2e/login.rs:155); narrow1.log (passes unmutated)",
+          "summary": "Read from the implementer's logs (not rerun; the mutation diff itself is not in the logs, only router.bak): with the wait removed, 11 passed 1 failed in both runs, the failure being this journey ('login returned while the boot's view was still loading', left false right true); the second new journey passed. narrow1.log: all 12 login tests pass unmutated. The first journey uses a fixed 1 s setTimeout delay of /tree, so its detection of the mutation depends on login returning under 1 s after the shell shows; it cannot fail falsely on the fixed code.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T08:51:53.543816503Z",
+          "seal": {
+            "by": "server",
+            "mac": "7038d1048f33e7753caa00bb0aca7c339efcad4988878e69b59610657f3ab66a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Logs show failure under the mutation (2 of 2) and a pass unmutated. Evidence is the implementer's logs, not a rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5977"
+          ],
+          "recorded_at": "2026-11-30T08:52:53.941639734Z",
+          "seal": {
+            "by": "server",
+            "mac": "426126dea3f63b6051bbf283d6aca97a12541893957a230aaac13cf63eb84806"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:51:12.158734277Z",
+      "updated_at": "2026-11-30T08:52:53.941639734Z",
+      "seal": {
+        "by": "server",
+        "mac": "a3e4db67ee507ce53882e71dee2610f05d0caf5e442c3ba0f2871e601ceef700"
+      }
+    },
+    {
+      "id": "CLM-3558",
+      "statement": "The journey a_route_opened_while_the_boot_view_is_in_flight_is_the_one_left_on_screen makes the boot render in flight by holding the boot's GET /tree (hold_next, confirmed by heldMatches===1), not by a timer, opens /keys, releases the held read, and asserts exactly one view remains, the Keys one, with no browse tree.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Task requirement: the race test must make in flight deterministic (hold the boot's API response)",
+      "source_anchor": {
+        "path": "tests/ui_e2e/login.rs",
+        "lines": {
+          "start": 165,
+          "end": 207
+        },
+        "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+      },
+      "derived_from": [
+        "CLM-3553"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/login.rs"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5978",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/login.rs:165-207; harness.rs:872-880 (hold_next), harness.rs:917-927 (release_held)",
+          "summary": "The journey uses fill_login, ui.hold_next(GET,/tree), click submit, then polls window.heldMatches===1 (the request is held), asserts a #main .view without data-rendered and 'Loading...' text, opens /keys, waits for #keys-table, releases the held read, and asserts [view count, keys-table, browse-tree] == [1,true,false]. No timer decides in-flight-ness; the only sleeps are inside release_held (500 ms grace after release).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/login.rs",
+              "lines": {
+                "start": 165,
+                "end": 207
+              },
+              "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+            }
+          },
+          "recorded_at": "2026-11-30T08:51:53.724996042Z",
+          "seal": {
+            "by": "server",
+            "mac": "95f28ef4b3eb157395bbba9f416ce448813bd3f02705fd5e2cdacf79c98da92f"
+          }
+        },
+        {
+          "id": "EVD-5979",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1237/target/i1237-logs/mut3.log (login.rs:192 panic); g-test-ui.log",
+          "summary": "Read from logs: with mount appending instead of replacing, this journey fails at login.rs:192 with left [2,true,true] right [1,true,false], so its final assertion discriminates a late boot render joining the page; unmutated, it passes in the full ui suite (365 passed 0 failed).",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T08:51:53.902634138Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6006260a80fb23c62f153ad7bae358ed2126bf1144d7ed27d10314752f2f758"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code holds the read with hold_next and confirms it via heldMatches, with no timer; the final assertion discriminates (mut3 fails with [2,true,true]).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5978",
+            "EVD-5979"
+          ],
+          "recorded_at": "2026-11-30T08:52:54.121087240Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c16b38c41c5ded7fd91843ae2c64e26162a17e01919a3097f3ed6d855360d16"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:51:12.158734277Z",
+      "updated_at": "2026-11-30T08:52:54.121087240Z",
+      "seal": {
+        "by": "server",
+        "mac": "5049a041a0a948192e8cddf5f846d333e6754512415ef7e1dbe2c9f994ff6b75"
+      }
+    },
+    {
+      "id": "CLM-3559",
+      "statement": "The changelog's mutation-check figures hold: removing the wait_booted call from login fails only the first new journey (2 of 2 runs), and making mount append instead of replace fails the second new journey, the existing router journey and the first.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Changelog section \"Mutation check (run locally)\"",
+      "source_anchor": {
+        "path": "changelog/20261130T082900Z-issue-1237-login-waits-for-boot.md",
+        "lines": {
+          "start": 31,
+          "end": 37
+        },
+        "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+      },
+      "derived_from": [
+        "CLM-3553"
+      ],
+      "artifacts": [
+        "changelog/20261130T082900Z-issue-1237-login-waits-for-boot.md"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5980",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1237/target/i1237-logs/mut1.log, mut2.log, mut3.log",
+          "summary": "mut1 and mut2: 11 passed, 1 failed (the first journey only; second journey 'ok'). mut3: 9 passed, 3 failed: the second journey, a_slow_page_render_never_lands_in_a_newer_page (the existing router journey) and the first. Matches the changelog's figures. The mutation patches are not preserved in the logs (only router.bak), so what was mutated is taken from the log shape and the changelog.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T08:51:54.080130964Z",
+          "seal": {
+            "by": "server",
+            "mac": "608385d6fb95e243ef5f39d2c2d47d7b71e393bd0b9a55a0c5a46e2bc913f3ad"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The three mutation logs match the changelog's figures.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5980"
+          ],
+          "recorded_at": "2026-11-30T08:52:54.299725474Z",
+          "seal": {
+            "by": "server",
+            "mac": "104ad1b650d7c47746917675954f604cd6e7e9bb343ecc11380f8d33ac942931"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:51:12.158734277Z",
+      "updated_at": "2026-11-30T08:52:54.299725474Z",
+      "seal": {
+        "by": "server",
+        "mac": "3303be267551301ad76171f9e07b06fb843310eb1c4dec54dd650e7a67785355"
+      }
+    },
+    {
+      "id": "CLM-3560",
+      "statement": "The changelog states that the console pages share no loading marker and that each draws its own \"Loading...\" text.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Changelog: \"(the pages share no loading marker: each draws its own \\\"Loading...\\\" text)\"",
+      "source_anchor": {
+        "path": "changelog/20261130T082900Z-issue-1237-login-waits-for-boot.md",
+        "lines": {
+          "start": 13,
+          "end": 16
+        },
+        "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+      },
+      "derived_from": [
+        "CLM-3553"
+      ],
+      "artifacts": [
+        "changelog/20261130T082900Z-issue-1237-login-waits-for-boot.md"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5981",
+          "kind": "analysis",
+          "locator": "grep -n Loading src/http/ui/js/pages/*.js",
+          "summary": "Only 4 of the 18 files under pages/ (browse, changesets, account, recent) contain a 'Loading' text; the rest draw none. 'No shared marker' holds, but 'each draws its own Loading... text' does not.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/browse.js",
+              "lines": {
+                "start": 52,
+                "end": 52
+              },
+              "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+            }
+          },
+          "recorded_at": "2026-11-30T08:51:54.262452157Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5187d3b00b5653afa7442d1a5fe57250470b4e0d0e3178b4e5306285ecd411e"
+          }
+        },
+        {
+          "id": "EVD-5991",
+          "kind": "inspection",
+          "locator": "changelog/20261130T082900Z-issue-1237-login-waits-for-boot.md:12-13",
+          "summary": "The changelog now reads \"the pages share no loading marker; only some draw their own \\\"Loading...\\\" text\", matching the audit's count (4 of 18 pages). The refuted wording was corrected in commit b94d9922.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "only some draw their own",
+              "scope": [
+                "changelog/20261130T082900Z-issue-1237-login-waits-for-boot.md"
+              ],
+              "hits": 1,
+              "commit": "b94d992235798537cc02a8862f65ab006330d3bb"
+            }
+          },
+          "recorded_at": "2026-11-30T08:54:23.814985822Z",
+          "seal": {
+            "by": "server",
+            "mac": "854b35f10cb4717ca8131bef3deedde9336d6ca32ca5f8ad15321c49620918e2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Only 4 of 18 page files draw a 'Loading' text, so 'each draws its own Loading... text' is wrong; 'no shared marker' is right. Fix: in the changelog change the parenthesis to '(the pages share no loading marker; only some draw their own \"Loading...\" text)'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5981"
+          ],
+          "recorded_at": "2026-11-30T08:52:54.477561666Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b354afaa84bf4e5c5967a7259175e25036d3045906122ee2aa5106002be2294"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Wording corrected to \"only some draw their own Loading text\"; the earlier refutation (4 of 18 pages) no longer applies.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5991"
+          ],
+          "recorded_at": "2026-11-30T08:54:32.050937735Z",
+          "seal": {
+            "by": "server",
+            "mac": "96bc191245b46a9365e00c65b216cfff819770d1bd43559a310055fde1822d4b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:51:12.158734277Z",
+      "updated_at": "2026-11-30T08:54:32.050937735Z",
+      "seal": {
+        "by": "server",
+        "mac": "0b145abd111801e7a3930391b92cbf04bf0fbfb882fbb25d4e5f8fdf72039282"
+      }
+    },
+    {
+      "id": "CLM-3561",
+      "statement": "The change adds no CI claim to the changelog, and changes no existing journey: the diff touches only router.js, harness.rs, login.rs (additions) and one new changelog file.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Task requirements: changelog must not claim CI runs anything; no existing journey changed unless obviously safe",
+      "derived_from": [
+        "CLM-3553"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/login.rs",
+        "changelog/20261130T082900Z-issue-1237-login-waits-for-boot.md"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5982",
+          "kind": "analysis",
+          "locator": "git diff --stat 2210ef97..2005761b; git grep -iE 'CI|actions|workflow|pipeline' on the changelog",
+          "summary": "Diff: 4 files (new changelog, router.js +9/-2, harness.rs +24/-2, login.rs +81/-0). login.rs hunk is pure addition between existing tests, so no existing journey changed. The only change to a shared helper is login/sign_in_password gaining wait_booted, which all 260 call sites inherit (safe: a settled view always follows boot). Changelog has zero hits for CI/Actions/workflow/pipeline.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "CI|Actions|workflow|pipeline",
+              "scope": [
+                "changelog/20261130T082900Z-issue-1237-login-waits-for-boot.md"
+              ],
+              "hits": 0,
+              "commit": "2005761b4048bf8f505e986c46d036722b03fd1b"
+            }
+          },
+          "recorded_at": "2026-11-30T08:51:54.447515650Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb17b0e8d2db26e20cbd30c90a992e5c59cc5dbce0ffe2b727bdc214e84b5cf1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero CI-related hits in the changelog; the login.rs hunk is pure addition; the diff touches the four named files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5982"
+          ],
+          "recorded_at": "2026-11-30T08:52:54.657329283Z",
+          "seal": {
+            "by": "server",
+            "mac": "567d6098dd43731510426e2c2e4a9120d1bc4e6d00155f05f63d5f76f952d448"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:51:12.158734277Z",
+      "updated_at": "2026-11-30T08:52:54.657329283Z",
+      "seal": {
+        "by": "server",
+        "mac": "9b1b5a38a4a39af230c9a879a08a07a2332b858f0d880d279bb9310c3bd628c8"
+      }
+    },
+    {
+      "id": "CLM-3562",
+      "statement": "On the head commit the ui_e2e suite passes (365 passed, 0 failed) and lint, dylint, test and release build gates exit 0.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Implementer's gate logs (read, not rerun)",
+      "derived_from": [
+        "CLM-3553"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/login.rs"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5983",
+          "kind": "log",
+          "locator": "/home/pgrace/repos/okf_mcp/.worktrees/okf-mcp-1237/target/i1237-logs/gates.txt, g-test-ui.log, g-test.log",
+          "summary": "gates.txt: lint, dylint, test, test-ui, build-release all 'exit 0'. g-test-ui.log: 'test result: ok. 365 passed; 0 failed; 1 ignored'. g-test.log doc tests 30 passed. Read, not rerun; the logs do not record which commit they ran on (the worktree head was not captured), so match to 2005761b is the author's word.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T08:51:54.626310070Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef1f379e43b26fed9c2f8a560e692b1bc4eb0132d48b863fd84341ad87c2f105"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate logs show exit 0 and 365 passed 0 failed. Logs do not name the commit they ran on, so this rests on the author's account of which head was run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5983"
+          ],
+          "recorded_at": "2026-11-30T08:52:54.835814876Z",
+          "seal": {
+            "by": "server",
+            "mac": "01f6d092216c81bf9afb4e8348e683d073a824a8b2f28145e4b9a8f94eeafea0"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:51:12.158734277Z",
+      "updated_at": "2026-11-30T08:52:54.835814876Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e796ce8a04397c069e1076a3a1ae6ac0d763c3f78e420e6394f6024278a599c"
+      }
+    },
+    {
+      "id": "CLM-3563",
+      "statement": "Before #1237, Ui::login could return while the boot's default view was still loading, so a following ui.open raced the boot render.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source": "Issue #1237 body; replaces CLM-2810's mechanism",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/harness.rs",
+        "tests/ui_e2e/login.rs"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5992",
+          "kind": "test",
+          "locator": "target/i1237-logs/mut1.log, mut2.log: login_returns_only_after_the_boots_first_view_has_rendered FAILED (2 of 2) with the wait_booted call removed from login",
+          "summary": "With the login wait removed, login returned with a boot view not yet settled (boot /tree read delayed 1 s): \"login returned while the boot's view was still loading\". The second journey shows the boot view exists unsettled and a route opened then replaces it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/login.rs",
+              "lines": {
+                "start": 128,
+                "end": 163
+              },
+              "commit": "b94d992235798537cc02a8862f65ab006330d3bb"
+            }
+          },
+          "recorded_at": "2026-11-30T08:54:37.307712981Z",
+          "seal": {
+            "by": "server",
+            "mac": "1506740a5c99364b4df3e425b176d9ab42320e6e6db8ff67f869eb36eb089ec5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The mutation run (login without wait_booted) fails the delayed-boot journey 2 of 2: login returned while the boot view was unsettled.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5992"
+          ],
+          "recorded_at": "2026-11-30T08:54:44.579243783Z",
+          "seal": {
+            "by": "server",
+            "mac": "33746bb5c6a67fc26ce36c3aad76d6f79f198bf5291ed36cf78b6e2536668461"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:54:32.316020006Z",
+      "updated_at": "2026-11-30T08:54:44.579243783Z",
+      "seal": {
+        "by": "server",
+        "mac": "455d449321cf94c6007dd6eeeb16fb546fd46114bed43db44c264043357aed7d"
+      }
+    },
+    {
+      "id": "CLM-3564",
+      "statement": "The suspended-view failure in tests/ui_e2e/browse.rs was caused by Ui::login returning before the boot's default view had rendered.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "analysis",
+      "source": "Issue #1237 body; replaces CLM-2810's causal attribution",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1237"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-5993",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/browse.rs:666-672; tests/ui_e2e/login.rs",
+          "summary": "The new journeys prove the race window existed but never read #browse-suspended, and no pre-fix run of the browse journey with the boot read held was recorded. The fix removes the window, so a pass now cannot decide the historical cause. Not reproduced, not refuted.",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T08:54:37.571906425Z",
+          "seal": {
+            "by": "server",
+            "mac": "224ad08500802d433c30f5cb48863680926aa6e469a08136eb402ce6e0c8c3c2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The window is shown to exist, but nothing ties the old browse failure to it, and the fix removes the window. Fix: a pre-fix run of the browse suspended-view journey with the boot's /tree held that fails on the missing #browse-suspended would decide it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5993"
+          ],
+          "recorded_at": "2026-11-30T08:54:44.775796669Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f6acba82e846a0c160141de445e53d57d08f3d64ba47e9fbffc0171507d2be1"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T08:54:32.316020006Z",
+      "updated_at": "2026-11-30T08:54:44.775796669Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd16a38441e0073311e32fd0a70bc8c7cbc672a653df9058dd3090d19aefd027"
       }
     }
   ]

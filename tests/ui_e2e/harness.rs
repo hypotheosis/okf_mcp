@@ -301,13 +301,34 @@ impl Ui {
             .expect("navigate");
     }
 
-    /// Signs in with `key` from the login card and waits for the shell.
-    pub fn login(&self, key: &str) {
+    /// Opens the console's login card and types `key` into it, without
+    /// submitting: [`Ui::login`] minus the click and the waits, for a journey
+    /// that must act between the submit and the boot's first view.
+    pub fn fill_login(&self, key: &str) {
         self.open("");
         self.wait_visible("#login");
         self.fill("#login-form input[name=key]", key);
+    }
+
+    /// Signs in with `key` from the login card and waits for the shell and
+    /// for the boot's first view to settle ([`Ui::wait_booted`]), so a
+    /// following [`Ui::open`] cannot race the boot render.
+    pub fn login(&self, key: &str) {
+        self.fill_login(key);
         self.click("#login-form button[type=submit]");
         self.wait_visible("#app");
+        self.wait_booted();
+    }
+
+    /// Waits until the console's current view has finished rendering: a
+    /// `#main .view` carrying `data-rendered`, which the router's `mount`
+    /// sets when a render returns or throws (a view still awaiting its API
+    /// answers lacks it).
+    ///
+    /// # Panics
+    /// When no such view shows within [`WAIT`].
+    pub fn wait_booted(&self) {
+        self.poll_eval("() => !!document.querySelector('#main .view[data-rendered]')");
     }
 
     /// Signs in on `/signin` with an email and password, and waits for the
@@ -333,6 +354,7 @@ impl Ui {
             SIGN_IN_REPORT,
             || self.text("#whoami").contains(" - "),
         );
+        self.wait_booted();
     }
 
     /// Navigates to the reader at `#<route>` (route like "/v/main/a.md";

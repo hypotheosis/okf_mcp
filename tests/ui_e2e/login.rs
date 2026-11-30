@@ -125,6 +125,87 @@ async fn a_slow_page_render_never_lands_in_a_newer_page() {
     .await;
 }
 
+/// Delays the answer of the browse page's `/tree` read (the boot's default
+/// view for a key with a catalog) by a second, from the first byte of the
+/// document, so the boot render is still in flight when `Ui::login` sees the
+/// shell.
+const DELAY_BOOT_TREE: &str = "(() => {
+    const original = window.fetch;
+    window.fetch = (input, init) => String(input).endsWith('/tree')
+        ? new Promise(resolve => setTimeout(resolve, 1000)).then(() => original(input, init))
+        : original(input, init);
+})()";
+
+/// Whether `#main` holds a view that has finished rendering and no
+/// "Loading..." text.
+const SETTLED_VIEW: &str = "() => !!document.querySelector('#main .view[data-rendered]') \
+    && !document.getElementById('main').textContent.includes('Loading...')";
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn login_returns_only_after_the_boots_first_view_has_rendered() {
+    let server = server().await;
+    let key = server
+        .key("console-boot-view", Access::Admin, &["main"], Some("main"))
+        .await;
+    drive(server.base.clone(), move |ui| {
+        let _delay = ui.at_document_start(DELAY_BOOT_TREE);
+        ui.login(&key);
+        // No polling: the view is settled the moment `login` returns, though
+        // the boot's read still had a second to run when the shell showed.
+        assert_eq!(
+            ui.eval(SETTLED_VIEW, serde_json::json!(null)),
+            serde_json::json!(true),
+            "login returned while the boot's view was still loading"
+        );
+        ui.wait_visible(".browse-tree");
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_route_opened_while_the_boot_view_is_in_flight_is_the_one_left_on_screen() {
+    let server = server().await;
+    let key = server
+        .key("console-boot-race", Access::Admin, &["main"], Some("main"))
+        .await;
+    drive(server.base.clone(), move |ui| {
+        ui.fill_login(&key);
+        // The boot's default view (browse) reads the catalog tree: hold it.
+        ui.hold_next("GET", "/tree");
+        ui.click("#login-form button[type=submit]");
+        ui.wait_visible("#app");
+        ui.poll_eval("() => window.heldMatches === 1");
+        // The boot render is in flight: its view exists and is not settled.
+        assert_eq!(
+            ui.eval(
+                "() => !!document.querySelector('#main .view:not([data-rendered])')",
+                serde_json::json!(null)
+            ),
+            serde_json::json!(true)
+        );
+        // A `wait_text` here would match the boot view's own text, and the
+        // next read would land on the view that replaces it.
+        assert!(ui.text("#main").contains("Loading..."));
+        ui.open("/keys");
+        ui.wait_visible("#keys-table");
+        ui.wait_booted();
+        // Now the boot's answer arrives, late: it must not touch the page.
+        ui.release_held();
+        assert!(ui.eval(SETTLED_VIEW, serde_json::json!(null)) == serde_json::json!(true));
+        assert_eq!(
+            ui.eval(
+                "() => [document.querySelectorAll('#main .view').length, \
+                        !!document.querySelector('#main #keys-table'), \
+                        !!document.querySelector('#main .browse-tree')]",
+                serde_json::json!(null)
+            ),
+            serde_json::json!([1, true, false]),
+            "the late boot render replaced or joined the requested view"
+        );
+    })
+    .await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_theme_toggle_flips_and_persists() {
     let server = server().await;

@@ -41,7 +41,8 @@ paged, and start-up no longer grows with the number of catalogs (measured
 with a million catalogs and a million users in
 `changelog/2026-11-19T14-34-24Z-m18-milestone.md`).
 
-Deployed (every route but `/healthz` needs a bearer key) from the image `ghcr.io/hypotheosis/okf-mcp`, with its database
+Deployed (the MCP and archive routes need a bearer key; the routes that are open by design, such as `/healthz`,
+the sign-in pages and the OAuth endpoints, and the `/api/v1` session cookie are listed under "Routes" below) from the image `ghcr.io/hypotheosis/okf-mcp`, with its database
 backed up continuously and a restore drill done.
 
 The library reads a catalog into an in-memory `Snapshot` and runs the analyses

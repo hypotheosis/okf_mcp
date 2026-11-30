@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3750,
+  "next_claim_seq": 3751,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "f47f54aa2cd30dc4cd3f22bc5a5e7bb9becebd3914f95cd4ec51b3e2cdb320e6"
+    "mac": "eb7d02e95578e622397fc9680a101fcdbd50dfc534fe6e98fc1054b04683763b"
   },
-  "next_evidence_seq": 6259,
+  "next_evidence_seq": 6261,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b88ba46c4fd22e67005dae8c02e8729178cc8989d987e907fe13efe225279f2d"
+    "mac": "464856b93c294f035ef9e77942afc997ebfb0bd301fe3bd34a36c5c25d3c8605"
   },
   "claims": [
     {
@@ -318770,7 +318770,9 @@
         "from-issue:1275"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Wording was wrong (\"every test binary\"); replaced by a corrected claim.",
+        "retired_at": "2026-11-30T17:23:45.899028994Z"
       },
       "evidence": [
         {
@@ -318824,10 +318826,10 @@
         }
       ],
       "created_at": "2026-11-30T17:21:11.153051888Z",
-      "updated_at": "2026-11-30T17:22:31.303212037Z",
+      "updated_at": "2026-11-30T17:23:45.899028994Z",
       "seal": {
         "by": "server",
-        "mac": "fa0aca8ec495d742772ad7a7b1914e31cde5a4a8532c7fc14d682424d90dddb8"
+        "mac": "e2f70071ca3bc82a326acc2cad8f73bd933c3888aebc7e92bceeb905f0fa5972"
       }
     },
     {
@@ -318925,6 +318927,95 @@
       "seal": {
         "by": "server",
         "mac": "42416a3ee0b0261f952b370b698ac6246adfd88fb5e2a80d6e8d6759508dd31a"
+      }
+    },
+    {
+      "id": "CLM-3750",
+      "statement": "The changelog and PR body say the container-start pressure is daemon-wide, that most container tests are in the `it` binary, and that it is not tls-specific (so limiting only the tls tests would not lower it).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/*issue-1275-pg-start-backoff.md lines 24-26; /tmp/claude-1000/pr-1275-body.md line 6",
+      "derived_from": [
+        "CLM-3739"
+      ],
+      "artifacts": [
+        "changelog/20261130T170914Z-issue-1275-pg-start-backoff.md"
+      ],
+      "tags": [
+        "from-issue:1275"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6259",
+          "kind": "analysis",
+          "locator": "Cargo.toml:14-40 [[test]] targets; tests/it.rs mod list; git grep -lE \"TestDb|postgres_17|start_with_retry|pg::|testcontainers|redis::\" -- 'tests/*.rs'",
+          "summary": "Cargo.toml has six test binaries. Container-using test files: multi_replica, roundtrip, scale, smoke, stores, telemetry_privacy, test_database, tls and ui_e2e (catalogs, stores) are all modules of `it` (tests/it.rs mod list); only redis_acl_startup and snapshot_weight are separate binaries that use containers. So most container tests are in `it`, and tls.rs is one of about ten container-using modules, so the pressure is not tls-specific.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "Cargo.toml",
+              "lines": {
+                "start": 14,
+                "end": 40
+              },
+              "commit": "8508b3044586608131395556642d6f2cd1072287"
+            }
+          },
+          "recorded_at": "2026-11-30T17:24:05.976548465Z",
+          "seal": {
+            "by": "server",
+            "mac": "9413741b2b1e29fe6a2a7488d9f94632a1329f616516656a995a97f9869c048e"
+          }
+        },
+        {
+          "id": "EVD-6260",
+          "kind": "inspection",
+          "locator": "git show HEAD:changelog/20261130T170914Z-issue-1275-pg-start-backoff.md lines 24-26; /tmp/claude-1000/pr-1275-body.md line 6",
+          "summary": "At HEAD 8508b304 the changelog says \"the pressure is daemon-wide (most container tests are in the `it` binary and not tls-specific)\"; the draft body says \"daemon-wide (most container tests are in the `it` binary; it is not tls-specific)\". The universal \"every test binary\" is gone from both; no other occurrence remains.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T170914Z-issue-1275-pg-start-backoff.md",
+              "lines": {
+                "start": 24,
+                "end": 26
+              },
+              "commit": "8508b3044586608131395556642d6f2cd1072287"
+            }
+          },
+          "recorded_at": "2026-11-30T17:24:06.195134337Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd809281ae86b8ec9e2cc77342a6de341df9b656c0e4c42d144119138676fb9f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Wording matches both documents and the repo layout: most container-using test files are modules of the `it` binary and tls.rs is one of many, so the pressure is not tls-specific. The \"limiting only tls would not lower it\" step is reasoning, consistent with that.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6259",
+            "EVD-6260"
+          ],
+          "recorded_at": "2026-11-30T17:24:09.563227499Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e5b05e23b68bd1173eedbed6d07c0ef79953dfa434c9a62fff2bcbdb75b070b"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T17:23:59.313164119Z",
+      "updated_at": "2026-11-30T17:24:09.563227499Z",
+      "seal": {
+        "by": "server",
+        "mac": "f86a4c6e9ae38bc05c9ddbd18e411fa7caa065ded3fd80928bc965d0bc05546f"
       }
     }
   ]

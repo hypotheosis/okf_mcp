@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3663,
+  "next_claim_seq": 3679,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "3199a28c843b6401f77028bd767f4fbc91f067bc929ff43700c0c18a00adf0af"
+    "mac": "40ccc916a3b230f1ed226ebba83ced85d858007d37e5ad69bccbb9be81a32a59"
   },
-  "next_evidence_seq": 6139,
+  "next_evidence_seq": 6156,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "8a3e9b56254232a5479ac85c36d0dc4016321d2f7782f61ec84818be942d639f"
+    "mac": "4464f31c38a9ac56b3aaf7a5d00256a6bec2fda4899890ccf1f6702a7acb361e"
   },
   "claims": [
     {
@@ -5809,6 +5809,28 @@
             "by": "server",
             "mac": "ff3088dc400179d3a6a0ab1f9bb99de29643037ff10bce5d7e31cd5e79e7f84f"
           }
+        },
+        {
+          "id": "EVD-6155",
+          "kind": "test",
+          "locator": "justfile:69-70 -> tools/agentic/dylint.sh:35; test_dylint_sh_runs_cargo_dylint_at_deny_and_passes_a_checked_run (ok)",
+          "summary": "The recipe now calls dylint.sh, which sets DYLINT_RUSTFLAGS=\"-D uninstrumented_fn\" and runs `cargo dylint --all -- --all-targets`; a stub-cargo test asserts both. The claim still holds, with the flags in the script instead of the justfile.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/dylint.sh",
+              "lines": {
+                "start": 35,
+                "end": 36
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:43:17.536124127Z",
+          "seal": {
+            "by": "server",
+            "mac": "581fda84fcf378ad07fc6ac92276bdce3a5ae499c916fe2c7bd7644a5cfbeb2d"
+          }
         }
       ],
       "verdicts": [
@@ -5824,13 +5846,26 @@
             "by": "server",
             "mac": "c7878239029bc4202f0da3b26d3feee7b52b35bbe81c75d03c2f93b333226471"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: flags moved from the justfile to dylint.sh, still deny and --all-targets, test-asserted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6155"
+          ],
+          "recorded_at": "2026-11-30T13:43:22.210341068Z",
+          "seal": {
+            "by": "server",
+            "mac": "2eeae37a6a35896f061ffbceabde858897ef3a2c8e34658a4251d0a5cd29f798"
+          }
         }
       ],
       "created_at": "2026-11-21T19:06:36.900182326Z",
-      "updated_at": "2026-11-21T19:09:15.421359577Z",
+      "updated_at": "2026-11-30T13:43:22.210341068Z",
       "seal": {
         "by": "server",
-        "mac": "6fc3cd0e8e11c451785516f344f3bb75b51f0881724848672e5d0c0093c61c91"
+        "mac": "44b46562f34f0e6dfa568bf953cddd17ba8e91866e5d464bb9143583d92a5b25"
       }
     },
     {
@@ -312550,6 +312585,1018 @@
       "seal": {
         "by": "server",
         "mac": "dc3e2ddc031228555e547c9b3189ffc00f789669118bd46a1e05aa680e6d2828"
+      }
+    },
+    {
+      "id": "CLM-3663",
+      "statement": "gate.sh dylint always lints okf_mcp, and fails when a run checked no okf_mcp, without failing a run that did check it.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1263 (title and comment 1)",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/dylint.sh",
+        "justfile",
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6154",
+          "kind": "analysis",
+          "locator": "children of CLM-3663",
+          "summary": "The script-level behavior (touch roots, deny flags, fail on no okf_mcp line, no spurious failure, wiring gate -> just -> script) is verified against a stub cargo. That a real cargo dylint then rebuilds and lints okf_mcp after the touch, and the real reproduction, cannot be checked without running cargo (forbidden here).",
+          "stance": "neutral",
+          "recorded_at": "2026-11-30T13:42:09.646943966Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f67bc2462339cd5a7f2f5fef6b212a704bfec36865c59800073ed734f69d51b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Every script-level behavior is supported against a stub cargo, but that a real cargo dylint relints okf_mcp after the touch was not run here. Fix: run tools/agentic/gate.sh dylint on a cached tree with an old-mtime uninstrumented fn and confirm exit 1 naming the function.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T13:42:54.523509611Z",
+          "seal": {
+            "by": "server",
+            "mac": "099a6a1fc26c9882dffee11d18d249e97fd029684be94d7a1d8055df1914b3cf"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:54.523509611Z",
+      "seal": {
+        "by": "server",
+        "mac": "60de5e6ddd7f2f7d0802921b36fed53e5606c4b00566a563c6f2f5edf9f8e3e6"
+      }
+    },
+    {
+      "id": "CLM-3664",
+      "statement": "gate.sh dylint runs `just dylint`, and the justfile `dylint` recipe now runs tools/agentic/dylint.sh.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"`just dylint` now runs `tools/agentic/dylint.sh`\"",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [
+        "justfile",
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6139",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:81; justfile:69-70; test_the_justfile_dylint_recipe_runs_the_script",
+          "summary": "gate.sh dylint sets cmd=(just dylint \"$@\"); the justfile recipe body is `tools/agentic/dylint.sh`. The run.sh test greps the recipe and passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "justfile",
+              "lines": {
+                "start": 69,
+                "end": 70
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:41:36.228556077Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e3fe2a86ee78bab271e2ca51563500b24b06d757bd312bcd8ef03416148921c"
+          }
+        },
+        {
+          "id": "EVD-6140",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:81",
+          "summary": "The dylint gate command is `just dylint`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 81,
+                "end": 81
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:41:36.428747085Z",
+          "seal": {
+            "by": "server",
+            "mac": "b73dd95de480f969d4bd67f56c98f6830544cf958881e3d37710dff2470192d4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "gate.sh:81 runs just dylint; the recipe is the script; test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6139",
+            "EVD-6140"
+          ],
+          "recorded_at": "2026-11-30T13:42:51.454170947Z",
+          "seal": {
+            "by": "server",
+            "mac": "72fc727c31f83205da95d7f8749e69ace4ee421aeab966ac2e9478ce7f5ebb16"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:51.454170947Z",
+      "seal": {
+        "by": "server",
+        "mac": "30071260fc6a8a09d6966c7535045c7e2b69bcb8082076d514ab93a92559645d"
+      }
+    },
+    {
+      "id": "CLM-3665",
+      "statement": "tools/agentic/dylint.sh touches src/lib.rs, src/main.rs and src/bin/okf-maintenance.rs before running cargo, and touches no other source file.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"touches `src/lib.rs`, `src/main.rs` and `src/bin/okf-maintenance.rs`\"",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [
+        "tools/agentic/dylint.sh"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6141",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh dylint -> test_dylint_sh_touches_the_crate_roots_so_an_old_mtime_cannot_hide_a_change (ok)",
+          "summary": "Test sets mtime 2020 on the 3 roots and src/other.rs, runs the script, asserts the 3 roots are no longer 2020 and src/other.rs still is. Passed (13 passed, 0 failed for the substring). It does not assert ordering before cargo, but dylint.sh:24-26 shows the loop precedes the cargo call.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2051,
+                "end": 2064
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:41:36.626993782Z",
+          "seal": {
+            "by": "server",
+            "mac": "79e69c29eeed339a854c8204c060bf6dd2121e93e9020d402a6adf62fcedc9e9"
+          }
+        },
+        {
+          "id": "EVD-6142",
+          "kind": "inspection",
+          "locator": "tools/agentic/dylint.sh:24-26",
+          "summary": "for-loop touches exactly the three roots (if they exist) before the cargo invocation at line 35.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/dylint.sh",
+              "lines": {
+                "start": 24,
+                "end": 26
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:41:36.825446149Z",
+          "seal": {
+            "by": "server",
+            "mac": "1bc00223f2f0cf563ed19869a679508f74016aff110f66d7252ae8e4c6063ebb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test and code show exactly the three roots touched, other files untouched, before cargo.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6141",
+            "EVD-6142"
+          ],
+          "recorded_at": "2026-11-30T13:42:51.654737859Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc8b4cad1b3b0f860d9bf6e0934451695da08e288bd8dbaf8b0e6b0875107021"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:51.654737859Z",
+      "seal": {
+        "by": "server",
+        "mac": "357dca6d50df30d2b0e58aa428f96a47c2c2f6352d82583d73ae6d4870b81686"
+      }
+    },
+    {
+      "id": "CLM-3666",
+      "statement": "tools/agentic/dylint.sh runs `cargo dylint --all -- --all-targets` with DYLINT_RUSTFLAGS=\"-D uninstrumented_fn\".",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"runs `cargo dylint --all -- --all-targets` with `DYLINT_RUSTFLAGS=\\\"-D uninstrumented_fn\\\"`\"",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [
+        "tools/agentic/dylint.sh"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6143",
+          "kind": "test",
+          "locator": "test_dylint_sh_runs_cargo_dylint_at_deny_and_passes_a_checked_run (ok)",
+          "summary": "Stub cargo logs its args and DYLINT_RUSTFLAGS; the test asserts args are exactly `dylint --all -- --all-targets` and flags `-D uninstrumented_fn`. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2011,
+                "end": 2019
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:41:37.022080066Z",
+          "seal": {
+            "by": "server",
+            "mac": "0132b8078ab062dc673cd1336dd36bb9eef9fdffc10c5da889a215eff0829265"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the exact args and flag value.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6143"
+          ],
+          "recorded_at": "2026-11-30T13:42:51.866356590Z",
+          "seal": {
+            "by": "server",
+            "mac": "86d99b9c60db7415f70039a1ab150e002755ddfdd8272e8f18bb274bde758457"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:51.866356590Z",
+      "seal": {
+        "by": "server",
+        "mac": "3c49e6e1429b60fff3fa0b9148248721618113d0c155c205de6ad6e7cd737b72"
+      }
+    },
+    {
+      "id": "CLM-3667",
+      "statement": "tools/agentic/dylint.sh exits 1 when cargo exited 0 without printing a `Checking okf_mcp` or `Compiling okf_mcp` line (a crate whose name only starts with okf_mcp does not count).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"exits 1 if cargo exited 0 without a `Checking okf_mcp` or `Compiling okf_mcp` line\"; issue: the gate must fail if a run checked no okf_mcp",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [
+        "tools/agentic/dylint.sh"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6144",
+          "kind": "test",
+          "locator": "test_dylint_sh_fails_a_green_run_that_never_checked_okf_mcp; test_dylint_sh_does_not_count_another_crate_with_the_name_as_a_prefix (both ok)",
+          "summary": "A stub run exiting 0 with only a `Finished` line yields rc 1 and 'never checked okf_mcp'; a `Checking okf_mcp_derive v` line also yields rc 1. Both pass. Code: grep -Eq '^ *(Checking|Compiling) okf_mcp v' at dylint.sh:39.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/dylint.sh",
+              "lines": {
+                "start": 35,
+                "end": 44
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:41:37.230627545Z",
+          "seal": {
+            "by": "server",
+            "mac": "795be3076d8faed42f664a7bd63a79fd718900b3d7b23ac50b5a07babf63cf75"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests assert rc 1 for a no-line run and a prefix-named crate; regex anchors on 'okf_mcp v'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6144"
+          ],
+          "recorded_at": "2026-11-30T13:42:52.092215227Z",
+          "seal": {
+            "by": "server",
+            "mac": "208cf8bda3902a204bb9478368a38295a17d00952faa7dd60f72fe0acf6eb4fb"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:52.092215227Z",
+      "seal": {
+        "by": "server",
+        "mac": "1a1df212b12b6293422ae894126406951fa14761ecefecc283065e70acff4bab"
+      }
+    },
+    {
+      "id": "CLM-3668",
+      "statement": "tools/agentic/dylint.sh does not fail spuriously: a run that printed the okf_mcp line exits 0, and a non-zero cargo status is passed through unchanged without the extra 'never checked' message; the caller's CARGO_TERM_* settings cannot hide the line.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Task requirement: the gate must not fail spuriously",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [
+        "tools/agentic/dylint.sh"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6145",
+          "kind": "test",
+          "locator": "tests: accepts_a_compiling_line, keeps_cargos_failure_status (rc 101), fails_a_red_run_that_checked (rc 1), overrides_cargo_term_settings, runs_cargo_dylint_at_deny_and_passes_a_checked_run (all ok)",
+          "summary": "Checked and Compiling lines give rc 0; cargo rc 101 is kept with no 'never checked' message; a red run that checked keeps rc 1 without the extra message; with CARGO_TERM_COLOR/QUIET/VERBOSE set hostile, the stub sees never|false|false. The script exports these at dylint.sh:30. All passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/dylint.sh",
+              "lines": {
+                "start": 28,
+                "end": 44
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:41:37.428521639Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3a0b7d0dfd3396db8ab85e9655218a334e35f70fc717e9762f97b9f0ce7760c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests cover Checking/Compiling pass, status passthrough, env overrides; all pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6145"
+          ],
+          "recorded_at": "2026-11-30T13:42:52.312858312Z",
+          "seal": {
+            "by": "server",
+            "mac": "2333e5994221e6be3839a3417ae851f905dfcca61431350215f86c07d8ba70bc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:52.312858312Z",
+      "seal": {
+        "by": "server",
+        "mac": "809e6003e8212e064f3e7e93043cd2a7956d9191ad03a971abacc19a4d2747e4"
+      }
+    },
+    {
+      "id": "CLM-3669",
+      "statement": "tools/agentic/tests/run.sh adds 10 test_dylint_sh_* tests and 1 justfile test (11 new), all using a stub cargo, and they pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"11 new `test_dylint_sh_*` and justfile tests, using a stub cargo\"",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6146",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh dylint (13 passed, 0 failed)",
+          "summary": "Counting: 10 test_dylint_sh_* functions (lines 2011-2085+2085) and test_the_justfile_dylint_recipe_runs_the_script (2094), all using fake-cargo via AGENTIC_DYLINT_CARGO (justfile test uses grep). The 13 = these 11 + 2 pre-existing test_gate_dylint_*. All passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 1996,
+                "end": 2098
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:41:37.629758994Z",
+          "seal": {
+            "by": "server",
+            "mac": "514139af0c139cb37352be542b5f8f7856281a4fd3dceefc8a9ef62bf8e80179"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counted 10 + 1 new tests, all pass with stub cargo.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6146"
+          ],
+          "recorded_at": "2026-11-30T13:42:52.511486653Z",
+          "seal": {
+            "by": "server",
+            "mac": "defd16712ba5eb658f0552bfbe30570b1263f36585ce3699e6eeade2cc9a5629"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:52.511486653Z",
+      "seal": {
+        "by": "server",
+        "mac": "7390c5c6751467e374828c610fd1971f96a51b4a4c0ed1ec08ad764f32ddb07d"
+      }
+    },
+    {
+      "id": "CLM-3670",
+      "statement": "`tools/agentic/gate.sh agentic dylint_sh` runs exactly 10 tests.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Manual Test Plan: \"`tools/agentic/gate.sh agentic dylint_sh`: 10 tests pass\"",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6147",
+          "kind": "test",
+          "locator": "grep -c 'test_dylint_sh_' via tools/agentic/tests/run.sh dylint output",
+          "summary": "Ten functions are named test_dylint_sh_*; the justfile test name does not contain `dylint_sh`, so the substring filter selects exactly those 10 (the other two matches of `dylint` are pre-existing test_gate_dylint_*, which lack `dylint_sh`). I did not run via gate.sh itself, only run.sh dylint.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "^test_dylint_sh_",
+              "scope": [
+                "tools/agentic/tests/run.sh"
+              ],
+              "hits": 10,
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:41:37.827495597Z",
+          "seal": {
+            "by": "server",
+            "mac": "88b9500550145e7d10f98c6360496bd8be5afd05e7307cb68310d75a3ed62094"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exactly 10 functions match dylint_sh; zero-hit/10-hit search confirmed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6147"
+          ],
+          "recorded_at": "2026-11-30T13:42:52.726487184Z",
+          "seal": {
+            "by": "server",
+            "mac": "fffbd3d4c4fc4c9d0d31f257ab04062a3a3309c99c8de4174a0b8eb35d87c965"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:52.726487184Z",
+      "seal": {
+        "by": "server",
+        "mac": "4d6ad6a82f1c34b92de6e33640ac6ee0fda7deb7868a8396cc457cec19c87f53"
+      }
+    },
+    {
+      "id": "CLM-3671",
+      "statement": "policy-lints.md, tools/agentic/README.md, brief-common.md and lessons.md no longer tell agents to `touch src/lib.rs` (or the other crate roots) by hand, and say the touch is automatic.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Task requirement; PR body: \"say the touch is automatic\"",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [
+        "docs/contributing/policy-lints.md",
+        "tools/agentic/README.md",
+        "tools/agentic/brief-common.md",
+        "tools/agentic/lessons.md"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6148",
+          "kind": "analysis",
+          "locator": "git grep -E 'touch (-- )?src/(lib|main)' at head, scope docs/contributing tools/agentic/README.md tools/agentic/lessons.md",
+          "summary": "No instruction to touch the crate roots remains in policy-lints.md, README.md or lessons.md (lessons.md never had one at main-base either; its only `touch` is line 60 about restoring a reverted file, unrelated). Zero hits.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "touch (-- )?src/(lib|main)",
+              "scope": [
+                "docs/contributing",
+                "tools/agentic/README.md",
+                "tools/agentic/lessons.md"
+              ],
+              "hits": 0,
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:42:00.513043111Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0a9d3c5e322f87aa872d1c380776eafe040c06c54a48e9cd8cc4c9359fa9997"
+          }
+        },
+        {
+          "id": "EVD-6149",
+          "kind": "inspection",
+          "locator": "tools/agentic/brief-common.md:40; docs/contributing/policy-lints.md:40-48; tools/agentic/README.md (gate.sh row)",
+          "summary": "brief-common says `just dylint` touches the crate roots itself, so you never need `touch src/lib.rs`; policy-lints.md says 'Nothing needs to be touched by hand any more'; README gate row says dylint.sh touches the crate roots first.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 40,
+                "end": 40
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:42:00.716902022Z",
+          "seal": {
+            "by": "server",
+            "mac": "669d1aac33cffc155bc060fdf87f08b72dfa413df1a5551417392472481e35b2"
+          }
+        },
+        {
+          "id": "EVD-6150",
+          "kind": "inspection",
+          "locator": "tools/agentic/dylint.sh:41",
+          "summary": "The script's failure message still suggests `touch src/lib.rs` then retry. It is runtime diagnostic text, not docs/lessons/brief, and is redundant since the script already touches; minor inconsistency, not a manual-touch instruction in the named docs.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/dylint.sh",
+              "lines": {
+                "start": 41,
+                "end": 41
+              },
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:42:00.920564461Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1cf2753890e78bb96bc263242b1131fa976d2e6f2fb7a5565649f290848ca19"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No manual-touch instruction remains in the docs; they say it is automatic. The script's own failure message still mentions touch (neutral, minor).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6148",
+            "EVD-6149"
+          ],
+          "recorded_at": "2026-11-30T13:42:52.934775254Z",
+          "seal": {
+            "by": "server",
+            "mac": "e53019c0e6b504c398cf4f076dd81ce7b017919ff5e369a9a72466147148e070"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:52.934775254Z",
+      "seal": {
+        "by": "server",
+        "mac": "b23550c4242d523e174bdeb328fd6284c6b3e1a960a9fefbe509c6f184fd86f5"
+      }
+    },
+    {
+      "id": "CLM-3672",
+      "statement": "The changelog file changelog/20261130T132621Z-issue-1263-dylint-false-green.md follows the <UTC ts>-issue-1263-<slug>.md naming and makes no CI claim.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Task requirement (changelog file)",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [
+        "changelog/20261130T132621Z-issue-1263-dylint-false-green.md"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6151",
+          "kind": "inspection",
+          "locator": "changelog/20261130T132621Z-issue-1263-dylint-false-green.md",
+          "summary": "Name is <20261130T132621Z>-issue-1263-dylint-false-green.md. A case-insensitive search for CI/pipeline/actions words finds no CI claim (the only hits were substrings such as 'decides'); the entry states no gate or CI result.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\\bCI\\b|github actions|pipeline|workflow",
+              "case_insensitive": true,
+              "scope": [
+                "changelog/20261130T132621Z-issue-1263-dylint-false-green.md"
+              ],
+              "hits": 0,
+              "commit": "c92c128f4e2adcfdae6917a094762c9496646af4"
+            }
+          },
+          "recorded_at": "2026-11-30T13:42:01.130833491Z",
+          "seal": {
+            "by": "server",
+            "mac": "a52342362c54e0c3168b5797e3a94e3b28c1911b0279c02861d06614b610a410"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Name matches pattern; no CI claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6151"
+          ],
+          "recorded_at": "2026-11-30T13:42:53.148291286Z",
+          "seal": {
+            "by": "server",
+            "mac": "7afe01a56cda631d607acb1e3c866f05b8dadc8228cbe595bd16fa686ad82320"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:53.148291286Z",
+      "seal": {
+        "by": "server",
+        "mac": "01d3c05cfb81c848021097827a2746f353465103ffc6bd7801820666e5df5746"
+      }
+    },
+    {
+      "id": "CLM-3673",
+      "statement": "The uninstrumented_fn lint decides per function body and does not look at callers, so it is not at fault.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"`uninstrumented_fn` ... checks each function body for the `tracing_attributes` expansion; it does not look at callers (`tracing_fns.rs`, `instrument_detect.rs`)\"; issue comment 2",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [
+        "tools/agentic/dylint.sh"
+      ],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6152",
+          "kind": "inspection",
+          "locator": "scratchpad/hyp-lints/lints/hyp_tracing/src/tracing_fns.rs:191-245 and instrument_detect.rs",
+          "summary": "check_fn takes the function's own body (cx.tcx.hir_body(body.id())) and calls body_is_instrumented on it; closures and const fns return early. Only the call_site span of the macro expansion is read in instrument_detect.rs:44. No caller, call-graph or parent-fn lookup. The lint docs (lines 24-27) say an uninstrumented fn's time is attributed to an instrumented caller, not that callers influence detection. The source is outside the repo so no anchor.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T13:42:01.378217506Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa6b48a4d40050d4b06ec0bc4bcd38f389c493b511a0af72be7c13ff45bb3b5f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "check_fn judges only the function's own body; no caller lookup in either file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6152"
+          ],
+          "recorded_at": "2026-11-30T13:42:53.346905577Z",
+          "seal": {
+            "by": "server",
+            "mac": "70c215f4e2c8ef7b9bfbdd7f3fa82cf7ec998a95dc742b26f4398e80e0e37ffc"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:53.346905577Z",
+      "seal": {
+        "by": "server",
+        "mac": "ff8a8ff97a201d2a25d670281c3e12f4f6fb82402be419afa5196a0ab4196095"
+      }
+    },
+    {
+      "id": "CLM-3674",
+      "statement": "The PR touches 8 files in its final diff: the 7 in `git diff --stat main-base..HEAD` (changelog entry, policy-lints.md, justfile, README.md, brief-common.md, dylint.sh, tests/run.sh) plus claims.json.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Task: file-inventory statements; PR body Changes section",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6153",
+          "kind": "log",
+          "locator": "git diff --name-only main-base..HEAD (7 lines); claims.json tracked and modified in the working tree",
+          "summary": "7 files: the changelog entry, docs/contributing/policy-lints.md, justfile, tools/agentic/README.md, brief-common.md, dylint.sh, tests/run.sh. claims.json is tracked (git ls-files ok) and unchanged at HEAD, modified by this audit, so it is the eighth file once committed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T13:42:01.678179002Z",
+          "seal": {
+            "by": "server",
+            "mac": "b129bc47c193718754e1c154a9ac47a87453ce036c60c5ad08dfbb0fd754f844"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "7 files in the diff, claims.json the eighth.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6153"
+          ],
+          "recorded_at": "2026-11-30T13:42:53.544251910Z",
+          "seal": {
+            "by": "server",
+            "mac": "b906731cf9d15574fe9966cc0bd2f8307f70b43b6cae4a6d74c0643f98382a56"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:53.544251910Z",
+      "seal": {
+        "by": "server",
+        "mac": "51430f6406c7cbab8e9cf161611dbd108331ab43cb2a99fd9d836de89ee38f50"
+      }
+    },
+    {
+      "id": "CLM-3675",
+      "statement": "Reproduced in the worktree: after a green run, a file with an uninstrumented private fn and mtime 2020-01-01 made `gate.sh dylint` exit 0 with no `Checking okf_mcp` line, while the same code with a current mtime exited 1; repeated runs on the violating tree exited 1 each time.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body Root cause, first bullet",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Exit codes on the author's machine; cargo must not be run here. Fix: attach the logs of the two gate.sh dylint runs (old-mtime exit 0 with no Checking line, current-mtime exit 1) to the PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T13:42:53.739403181Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc6eebdb90c9136c72ce8c5dac41d1ac4e74d0fe80077aba2f13c3f69c3a7441"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:53.739403181Z",
+      "seal": {
+        "by": "server",
+        "mac": "6d42fa425a6f784f155959034c9844c3f66d4729675fd2c24ccde19d0df7d7db"
+      }
+    },
+    {
+      "id": "CLM-3676",
+      "statement": "Before/after on the same cached tree with the violating file's mtime set to 2020: before the change exit 0 with no `Checking` line; after, exit 1 naming `fn issue_1263_probe`.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body Validation, second bullet",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Before/after exit codes need a real cargo dylint run, not repeatable here. Fix: attach the before/after gate.sh dylint output showing exit 0 without a Checking line, then exit 1 naming fn issue_1263_probe.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T13:42:53.932041065Z",
+          "seal": {
+            "by": "server",
+            "mac": "34aa525d9e339b11ed0e06b34ead986c190e7d25b116a1211887c1af408c1074"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:53.932041065Z",
+      "seal": {
+        "by": "server",
+        "mac": "47164efb5e899575c62ff7ef186beffa835c81974a306d6fa638f82c5ad86579"
+      }
+    },
+    {
+      "id": "CLM-3677",
+      "statement": "Cargo treats a crate as fresh when source mtimes are not newer than the cached fingerprint, the lint level is not in the fingerprint, and a failing run is not cached.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body Summary and Root cause; changelog Cause",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Cargo fingerprint/mtime behavior is outside the repo and could not be confirmed without running cargo. Fix: cite the cargo fingerprint documentation or a recorded run showing a stale-mtime file skipped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T13:42:54.130811397Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9d82446443347e8c1774adf2f0401f531062f4a631bb98b25f407a48390f718"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:54.130811397Z",
+      "seal": {
+        "by": "server",
+        "mac": "55ed5cf717c460481114ba8d0e0831ecf092f746cfb98db4a77fd52fa9f2ed92"
+      }
+    },
+    {
+      "id": "CLM-3678",
+      "statement": "The cargo-warm seeded build dir holds no dylint-toolchain units.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body Root cause, third bullet",
+      "derived_from": [
+        "CLM-3663"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1263"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The contents of a seeded build dir are machine state, not in the repo. Fix: show a listing of the seeded target's units, or drop the sentence (the PR already marks it unestablished).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-11-30T13:42:54.330255123Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a560043ebd0dadf2c4662d0d0aaac7a89fb776c29a7c805061adc8da71415fa"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T13:41:00.479933673Z",
+      "updated_at": "2026-11-30T13:42:54.330255123Z",
+      "seal": {
+        "by": "server",
+        "mac": "41ab5c97f1e6bb2915bd89b681ba771a3fa50fb310a5ba30c013aa72557027bb"
       }
     }
   ]

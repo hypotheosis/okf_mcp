@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3699,
+  "next_claim_seq": 3706,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4134b1a8b97debd8de33bdce45fea8746eb76deef21c9cd2168d44a85b75e295"
+    "mac": "91be34292c85753e96721548d514e37a131e0bb54fa1d836e9ed769dc88b4898"
   },
-  "next_evidence_seq": 6176,
+  "next_evidence_seq": 6183,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1deda5dc4f50ad959beec4446cccb5ee5d9bf1f5954ff6186ee199855501d475"
+    "mac": "3b537b3de3a35fbdbcc9a7b301fdf34518fa1f8ae795d221009342d23739c018"
   },
   "claims": [
     {
@@ -314774,6 +314774,384 @@
       "seal": {
         "by": "server",
         "mac": "e3fec4ae2636d02e6df1670bf2030d428ed2659e2d4ec5e7ded78937d2f53a57"
+      }
+    },
+    {
+      "id": "CLM-3699",
+      "statement": "expect.sh start creates its temp file with agentic_cap_mktemp inside agentic_cap_begin/agentic_cap_finish, so the existing cleanup and signal immunity cover it.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "issue #1267",
+      "source_anchor": {
+        "path": "tools/agentic/expect.sh",
+        "lines": {
+          "start": 34,
+          "end": 55
+        },
+        "commit": "96bcac27a771b2b20bbb9c0433eccb1b700c5ea8"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/expect.sh"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6176",
+          "kind": "inspection",
+          "locator": "tools/agentic/expect.sh:34-55; lib.sh:348-355",
+          "summary": "write_expectation calls agentic_cap_mktemp between agentic_cap_begin and agentic_cap_finish; helper registers the file in the creating statement.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/expect.sh",
+              "lines": {
+                "start": 34,
+                "end": 55
+              },
+              "commit": "96bcac27a771b2b20bbb9c0433eccb1b700c5ea8"
+            }
+          },
+          "recorded_at": "2026-11-30T14:47:24.401551871Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1b8d28856a2f9dba245f1fc70b750b9c50802cd316f7e64967c536c04114a7b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Inspected by the independent auditor and by me.",
+          "auditor": "claude-sonnet-5-5 (independent auditor)",
+          "evidence_ids": [
+            "EVD-6176"
+          ],
+          "recorded_at": "2026-11-30T14:47:35.499117040Z",
+          "seal": {
+            "by": "server",
+            "mac": "34efa91a086cdd4bb68bc912b4a44b8539fdc7af923f4fa09701d75edddf2f49"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:47:09.067764776Z",
+      "updated_at": "2026-11-30T14:47:35.499117040Z",
+      "seal": {
+        "by": "server",
+        "mac": "26b96e58b2806542a42cc018fbc150585a7abfde172197b20169533468efa98f"
+      }
+    },
+    {
+      "id": "CLM-3700",
+      "statement": "After a successful mv in expect.sh start, the capture exit's removal does not delete the entry, because the registered temp name no longer exists.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1267",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/expect.sh"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6177",
+          "kind": "test",
+          "locator": "tests/run.sh test_expect_start_writes_the_entry_and_leaves_no_temp_file",
+          "summary": "mv is the last step; the finish removes only the registered temp name, gone after mv. Test passes and finds the entry intact.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T14:47:24.767260193Z",
+          "seal": {
+            "by": "server",
+            "mac": "c847fcd115ca77c78a9bfd3813551f12acb518803b03a365e6791b57234e1631"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Auditor confirmed; test passes.",
+          "auditor": "claude-sonnet-5-5 (independent auditor)",
+          "evidence_ids": [
+            "EVD-6177"
+          ],
+          "recorded_at": "2026-11-30T14:47:35.847199985Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a67b91784067b78a44b0938a07763f0e6482206599798bfbe9f324320cdf3e5"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:47:09.067764776Z",
+      "updated_at": "2026-11-30T14:47:35.847199985Z",
+      "seal": {
+        "by": "server",
+        "mac": "90f606cb6acca7bfbda92a88f52ad0b067d263d0b54ff5e302e12bd64b2c2a45"
+      }
+    },
+    {
+      "id": "CLM-3701",
+      "statement": "A group-wide INT or TERM landing right after mktemp created the file makes expect.sh start exit 130 or 143 with no .new.* file and no entry left.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1267",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/expect.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6178",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_expect_start_signal_does_not_leak_the_temp_file",
+          "summary": "Passes with the fix (rc 130 and 143, no files); agentic gate 219 passed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T14:47:25.095990383Z",
+          "seal": {
+            "by": "server",
+            "mac": "06ed2fe044707154993e0309ae200173a09b51d025a7d2af0e8cf9ffa57b61da"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Auditor confirmed; test passes.",
+          "auditor": "claude-sonnet-5-5 (independent auditor)",
+          "evidence_ids": [
+            "EVD-6178"
+          ],
+          "recorded_at": "2026-11-30T14:47:36.191295721Z",
+          "seal": {
+            "by": "server",
+            "mac": "60959094e5e2b43aa61b02de6e008ba49a4878522bfa63d753794ea264bca1bd"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:47:09.067764776Z",
+      "updated_at": "2026-11-30T14:47:36.191295721Z",
+      "seal": {
+        "by": "server",
+        "mac": "31acf88f3e8c59b74433f57cfbe488c7b3f0a252b5b4a616fedb7ca2d7b849d2"
+      }
+    },
+    {
+      "id": "CLM-3702",
+      "statement": "A failed write in expect.sh start exits non-zero, removes the temp file and writes no entry.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1267",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/expect.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6179",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_expect_start_failed_write_leaves_no_temp_file",
+          "summary": "Read-only temp file makes the write fail: non-zero exit, no output, no files in the ledger dir. Passes.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T14:47:25.435042254Z",
+          "seal": {
+            "by": "server",
+            "mac": "c59290fb3d2b3ddf1ff93fd6e1135cd876f60300826e7d1556f475046cfb290a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Auditor confirmed; test passes.",
+          "auditor": "claude-sonnet-5-5 (independent auditor)",
+          "evidence_ids": [
+            "EVD-6179"
+          ],
+          "recorded_at": "2026-11-30T14:47:36.555793317Z",
+          "seal": {
+            "by": "server",
+            "mac": "40a353f85fe8467054f74a38cba15db4a8a721be6dcda94f9bbc90c4098d0d61"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:47:09.067764776Z",
+      "updated_at": "2026-11-30T14:47:36.555793317Z",
+      "seal": {
+        "by": "server",
+        "mac": "08b2028d3e2ffbcf99879e8ccc8f8e279e93105396f5addbddf764edf0234988"
+      }
+    },
+    {
+      "id": "CLM-3703",
+      "statement": "expect.sh start still writes the expectation (start, path, label) on the normal path and leaves no .new.* file.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1267",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/expect.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6180",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_expect_start_writes_the_entry_and_leaves_no_temp_file",
+          "summary": "Checks start, path and label lines and that only the entry file exists. Passes.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T14:47:25.775676773Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d2e074c0ec6235368e62f9fcf2d71bb2f9fc695fea44deaeb2e2fdbe8ad63b1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Auditor confirmed; test passes.",
+          "auditor": "claude-sonnet-5-5 (independent auditor)",
+          "evidence_ids": [
+            "EVD-6180"
+          ],
+          "recorded_at": "2026-11-30T14:47:36.874823019Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a6931ead499263ec873ba2b9fe5a47a859b6fd182ce0fe875d51449f2f5afe9"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:47:09.067764776Z",
+      "updated_at": "2026-11-30T14:47:36.874823019Z",
+      "seal": {
+        "by": "server",
+        "mac": "ed5f1a075b3b0401068dd7bcbc77764647977d3918e28244502ec954e84e54e0"
+      }
+    },
+    {
+      "id": "CLM-3704",
+      "statement": "With the old bare mktemp restored in expect.sh, the new signal test and failed-write test fail with a leaked .new.* file; with the fix all pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR body",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6181",
+          "kind": "log",
+          "locator": "run.sh expect_start with git show origin/main:tools/agentic/expect.sh restored",
+          "summary": "Implementer and the independent auditor both saw 2 passed, 2 failed (failed-write: left .new.*; signal: INT left .new.*); with the fix 4 passed.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T14:47:26.080432895Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e839c6d20d11a078a36b8773a9c79031f686d49bfbc499251cbf516a810d692"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Auditor reproduced the mutation independently.",
+          "auditor": "claude-sonnet-5-5 (independent auditor)",
+          "evidence_ids": [
+            "EVD-6181"
+          ],
+          "recorded_at": "2026-11-30T14:47:37.197229088Z",
+          "seal": {
+            "by": "server",
+            "mac": "caae24fbdd8b387589201d7c334ef7e52d77ebed06c7648dc724fd100408cdff"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:47:09.067764776Z",
+      "updated_at": "2026-11-30T14:47:37.197229088Z",
+      "seal": {
+        "by": "server",
+        "mac": "5c7396756039c462e109712ced1bfeed3d10b19359e32b9f134a93c6b6139cc4"
+      }
+    },
+    {
+      "id": "CLM-3705",
+      "statement": "The issue 1267 changelog does not claim CI runs anything, and the PR's final diff is exactly four files: the changelog, claims.json, tools/agentic/expect.sh and tools/agentic/tests/run.sh.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "PR body",
+      "derived_from": [],
+      "artifacts": [
+        "changelog"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6182",
+          "kind": "inspection",
+          "locator": "changelog/*issue-1267-expect-start-temp-leak.md",
+          "summary": "The changelog has only Cause, Changed and Notes sections and no CI statement; the diff is checked against origin/main before push.",
+          "stance": "supports",
+          "recorded_at": "2026-11-30T14:47:26.448556909Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fa413a04156a3cdeda8699febba7ae8a3cd99e70f424c1fa8d17fce8aeec111"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog checked by auditor; four-file diff verified by me before push.",
+          "auditor": "claude-sonnet-5-5 (independent auditor)",
+          "evidence_ids": [
+            "EVD-6182"
+          ],
+          "recorded_at": "2026-11-30T14:47:37.545475944Z",
+          "seal": {
+            "by": "server",
+            "mac": "8fa9c47bbe653e249e61fc15ab3e82a6b04dfdbc17c9ecb6659a2b14bdc3d730"
+          }
+        }
+      ],
+      "created_at": "2026-11-30T14:47:09.067764776Z",
+      "updated_at": "2026-11-30T14:47:37.545475944Z",
+      "seal": {
+        "by": "server",
+        "mac": "aa8d43adde32d534c55fd83be61e5ef1c8f3f85c052a4cf66d03b4c73d2fdaf5"
       }
     }
   ]

@@ -362,7 +362,7 @@ a `LintFailed` error and `a.md` in `lint`'s result, on purpose.
 | `links_report` | Broken and missing links, orphans and unlinked mentions of other concepts (`mentions`, default true) |
 | `lint` | The catalog's findings (errors and warnings) on the published catalog, or with `changeset` on that changeset's drafts applied to it |
 | `pending_changes` | The changeset `changeset` names: each changed path, its base and current revision, whether it is stale or replayable, and a unified diff (of the replayed text for a stale replayable entry, or the reason its replay would fail) |
-| `list_changesets` | The open changesets the key may use, empty ones included: its own, or with an `admin` key every key's in the catalogs it reaches. Each row has the handle, catalog, key name and immutable id, actor, creation and last-change times, `/`-prefixed paths, and `idle` (no change within `session_idle_timeout`) |
+| `list_changesets` | The open changesets the key may use, empty ones included: its own, those of the same user's other credentials where it has `write`, or with an `admin` key every key's in the catalogs it reaches. Each row has the handle, catalog, key name and immutable id, actor, creation and last-change times, `/`-prefixed paths, and `idle` (no change within `session_idle_timeout`) |
 
 `get_concept`, `read_document` and `history` without `catalog` answer from
 the first selected catalog that has the path; the reports run on the first
@@ -378,7 +378,7 @@ only).
 
 | Route | Key | Does |
 |---|---|---|
-| `GET /healthz` | none | `{"database": "ok", "cached_catalogs": N, "clock": ..., "redis": ...}`: 200, or 503 when the database does not answer within 2 s; `cached_catalogs` is how many catalogs this replica has cached (not how many exist); `clock` is the last clock check (`docs/operations.md`, "Health and time"); `redis` is `"ok"`, `"unavailable"` or `null` without `[redis]`, and never changes the status |
+| `GET /healthz` | none | `{"database": "ok", "cached_catalogs": N, "clock": ..., "redis": ..., "rate_limits": ...}`: 200, or 503 when the database does not answer within 2 s; `cached_catalogs` is how many catalogs this replica has cached (not how many exist); `clock` is the last clock check (`docs/operations.md`, "Health and time"); `redis` is `"ok"`, `"unavailable"` or `null` without `[redis]`, and never changes the status; `rate_limits` is `"shared"`, `"degraded"` (the last shared rate-limit call failed, so each replica counts its own buckets) or `null` without `[redis]`, and never changes the status |
 | `POST/GET/DELETE /mcp` | any | MCP streamable HTTP |
 | `GET /catalogs/{name}/export` | `read` on the catalog | The catalog as `application/gzip`, `Content-Disposition: attachment; filename="<stem>-<name>.tar.gz"` (the stem is the sanitised label, see `docs/operations.md`, "Display names and labels"; `<name>.tar.gz` when it is empty) |
 | `POST /catalogs/{name}/import[?replace=true&only_machinery=true&expect_generation=N]` | `write` on the catalog | Imports the uploaded `.tar.gz` and answers with the import report |
@@ -485,7 +485,8 @@ Search searches the catalogs the key reaches (at most `search_fanout_max` at onc
 every document's, newest first, and opens each one's diff.
 
 Changesets an agent left open can be inspected (their pending diff) and
-discarded at `/ui/#/changesets`.
+published or discarded at `/ui/#/changesets` (a member sees their own
+credentials' changesets, an admin every key's).
 
 The routes, the security headers and the API reference are in
 [`docs/operations.md`](docs/operations.md#web-console).
@@ -508,8 +509,14 @@ write tools take no `catalog`: the changeset's catalog is the one written.
 
 The handle works on any connection of the key that opened it, so after a
 reconnect or a server restart the same handle carries on. An `admin` key
-that reaches the catalog may use it too. Any other key gets
-`UnknownChangeset`, worded exactly as for a handle that does not exist.
+that reaches the catalog may use it too. So may another credential (another
+key, an OAuth connection, a console session) of the same user, but only to
+`list_changesets`, `pending_changes` and `publish`, and only with `write` on
+the catalog: that is how to finish work a lost connection left behind. Edits,
+`discard`, `revert` and reads through the handle stay with the key that
+opened it (and admins). Any other key gets `UnknownChangeset`, worded exactly
+as for a handle that does not exist. A key no user owns keeps the
+owning-key-only rule.
 
 Nothing in a changeset is visible to anyone else until `publish`, and a read
 sees its drafts only when it passes the handle. A changeset survives
@@ -592,11 +599,11 @@ Changesets:
 | Tool | Key | Does |
 |---|---|---|
 | `open_changeset` | `write` | Opens a changeset in a catalog and returns its handle |
-| `pending_changes` | `read` (the owner or an admin) | What the changeset holds, with diffs |
-| `publish` | `write` | Publishes the changeset with a `message` (see below) |
+| `pending_changes` | `read` (the owner, another credential of the owner's user with `write`, or an admin) | What the changeset holds, with diffs |
+| `publish` | `write` (the owner, another credential of the owner's user, or an admin) | Publishes the changeset with a `message` (see below); `override_lint` (admin only) publishes despite lint errors |
 | `discard` | `write` | Drops the named `paths` from the changeset, or every entry, which closes it for good: its handle is refused from then on, so call `open_changeset` for new work |
 | `revert` | `write` | Adds a document's content at an earlier `revision` (from `history`), or its deletion, to the changeset |
-| `list_changesets` | `read`; `admin` to see every key's | The open changesets the key may use, with their handles: how to find a handle again after a reconnect. An admin may then use another key's handle directly |
+| `list_changesets` | `read`; `admin` to see every key's | The open changesets the key may use, with their handles: how to find a handle again after a reconnect. A key lists its own and, with `write` on the catalog, those of the same user's other credentials (`own: false`); an admin lists every key's and may use another key's handle directly |
 
 `lint` with `changeset` checks the changeset before publishing.
 
@@ -622,9 +629,17 @@ file's base revision against the one published now:
   changeset deletes (or moves away from), refuses it with `LintFailed`; lint
   errors elsewhere and warnings come back as `warnings`.
 
+`override_lint: true` (default false) waives the `LintFailed` refusal and
+nothing else, and only for an `admin` credential: any other caller is refused
+with `Forbidden` before the handle is looked up, and nothing changes. The
+errors it waived come back as `lint_overridden`, and the `catalog.published`
+audit entry records `lint_override` and `lint_errors_overridden`. The secret
+scan, frontmatter, overlay, conflict and catalog checks still refuse.
+
 A refused publish leaves the changeset open and unchanged. A successful one
-writes a revision per changed file, carrying the message and the key's actor,
-and closes the changeset. A write that was waiting on the changeset while it
+writes a revision per changed file, carrying the message and the actor of the
+credential that publishes (not the one that opened the changeset, when they
+differ), and closes the changeset. A write that was waiting on the changeset while it
 was published or discarded is refused and stores nothing; open a new
 changeset and redo it.
 

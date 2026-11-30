@@ -216,6 +216,18 @@ pub async fn create_self_issued(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| create_self_issued_once(pool, new, audit, now)).await
+}
+
+/// One attempt of [`create_self_issued`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "grants.create_self_issued_once"))]
+async fn create_self_issued_once(
+    pool: &PgPool,
+    new: &NewSelfIssuedGrant<'_>,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
     let access = grant_access(new.levels)?;
     let names: Vec<String> = new.levels.keys().cloned().collect();
     // The same order as `names`: both iterate the map in key order.

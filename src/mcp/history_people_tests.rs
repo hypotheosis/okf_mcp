@@ -76,6 +76,7 @@ async fn publish_file(test: &TestApp, ctx: &ToolContext, path: &str) {
     publish(
         ctx,
         PublishParams {
+            override_lint: false,
             message: format!("add {path}"),
             changeset: handle,
         },
@@ -416,6 +417,7 @@ async fn recent_changes_answers_50_by_default_and_never_more_than_200() {
     publish(
         &ctx,
         PublishParams {
+            override_lint: false,
             message: "add many".to_string(),
             changeset: handle,
         },

@@ -89,11 +89,49 @@ where
     F: FnOnce(PgPool) -> Fut,
     Fut: std::future::Future<Output = Result<(), OkfError>> + Send + 'static,
 {
+    race_holding(
+        TransferLock::NoKeyUpdate,
+        |_| std::future::ready(()),
+        |pool, ()| change(pool),
+    )
+    .await;
+}
+
+/// How the uncommitted transfer holds the catalog row.
+#[derive(Clone, Copy)]
+enum TransferLock {
+    /// What a bare `UPDATE` of `owner_team_id` takes: it queues writers that
+    /// lock the catalog `FOR UPDATE`/`FOR NO KEY UPDATE`, not one that only
+    /// needs it to stay (`FOR KEY SHARE`, a grant's foreign key).
+    NoKeyUpdate,
+    /// `FOR UPDATE`: queues the writers that only hold the catalog
+    /// `FOR KEY SHARE` too (issue #1273), as a transfer racing a deletion
+    /// of the catalog would.
+    Update,
+}
+
+/// [`race`] for a change that is given what `prepare` set up (a sign-in
+/// code to redeem) before the transfer starts, and that the transfer holds
+/// the catalog as `lock` says.
+async fn race_holding<S, P, PFut, F, Fut>(lock: TransferLock, prepare: P, change: F)
+where
+    P: FnOnce(PgPool) -> PFut,
+    PFut: std::future::Future<Output = S>,
+    F: FnOnce(PgPool, S) -> Fut,
+    Fut: std::future::Future<Output = Result<(), OkfError>> + Send + 'static,
+{
     let db = test_db().await;
     let fixture = fixture(&db.pool).await;
+    let prepared = prepare(db.pool.clone()).await;
     // The transfer: owner changed, not yet committed.
     let mut transfer = db.pool.begin().await.unwrap();
     let transfer_pid = pid_of(&mut transfer).await;
+    if matches!(lock, TransferLock::Update) {
+        sqlx::query("SELECT 1 FROM catalogs WHERE name = 'pg' FOR UPDATE")
+            .execute(&mut *transfer)
+            .await
+            .unwrap();
+    }
     sqlx::query("UPDATE catalogs SET owner_team_id = $1 WHERE name = 'pg'")
         .bind(&fixture.new_team)
         .execute(&mut *transfer)
@@ -108,7 +146,7 @@ where
         .await
         .unwrap();
 
-    let writer = tokio::spawn(change(db.pool.clone()));
+    let writer = tokio::spawn(change(db.pool.clone(), prepared));
     // The writer has read the old owner and waits for the catalog row.
     expect_row_lock_waiter(&db.pool, transfer_pid, "catalogs").await;
     transfer.commit().await.unwrap();
@@ -189,6 +227,97 @@ async fn a_second_transfer_racing_the_first_never_takes_the_old_owner_late() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_deletion_racing_an_ownership_transfer_never_takes_the_new_owner_late() {
     race(|pool| async move { delete(&pool, "pg", false, &AuditActor::cli(), now()).await }).await;
+}
+
+/// A key, a sign-in code and a redeemed grant name the catalog through a
+/// foreign key, which holds it `FOR KEY SHARE` while their entry resolves
+/// the catalog's owner (`audit::key_teams`, `audit::code_teams`, issue
+/// #1273). A writer queued behind a transfer that holds the catalog
+/// `FOR UPDATE` reads the owner it had when its people were locked.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_created_racing_an_ownership_transfer_never_takes_the_new_owner_late() {
+    race_holding(
+        TransferLock::Update,
+        |_| std::future::ready(()),
+        |pool, ()| async move {
+            let names = ["pg".to_string()];
+            let new = crate::store::keys::NewKey {
+                name: "racer",
+                access: crate::store::keys::Access::Read,
+                maintenance_report: false,
+                grants: crate::store::keys::Grants::Catalogs(&names),
+                default_catalog: None,
+                actor: "example-actor",
+                user: crate::db::TEST_USER,
+                self_issued: false,
+                expires_at: None,
+                levels: &[],
+            };
+            crate::store::keys::create_with_id(&pool, &new, &AuditActor::cli(), now())
+                .await
+                .map(|_| ())
+        },
+    )
+    .await;
+}
+
+fn new_code<'a>(names: &'a [String]) -> crate::store::oauth::codes::NewSignInCode<'a> {
+    crate::store::oauth::codes::NewSignInCode {
+        name: "racer",
+        access: crate::store::keys::Access::Read,
+        grants: crate::store::keys::Grants::Catalogs(names),
+        default_catalog: None,
+        actor: "example-actor",
+        expires_at: now() + chrono::TimeDelta::hours(24),
+        user: crate::db::TEST_USER,
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_code_created_racing_an_ownership_transfer_never_takes_the_new_owner_late() {
+    race_holding(
+        TransferLock::Update,
+        |_| std::future::ready(()),
+        |pool, ()| async move {
+            let names = ["pg".to_string()];
+            crate::store::oauth::codes::create(&pool, &new_code(&names), &AuditActor::cli(), now())
+                .await
+                .map(|_| ())
+        },
+    )
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_code_redeemed_racing_an_ownership_transfer_never_takes_the_new_owner_late() {
+    race_holding(
+        TransferLock::Update,
+        |pool| async move {
+            let names = ["pg".to_string()];
+            let code = crate::store::oauth::codes::create(
+                &pool,
+                &new_code(&names),
+                &AuditActor::cli(),
+                now(),
+            )
+            .await
+            .unwrap();
+            let client = crate::store::oauth::codes::insert_test_client(
+                &pool,
+                "dcr-client",
+                crate::store::oauth::clients::ClientKind::Dcr,
+                "https://client.example.com/callback",
+            )
+            .await;
+            (code.id, client)
+        },
+        |pool, (code_id, client)| async move {
+            crate::store::oauth::codes::redeem(&pool, &code_id, &client, now())
+                .await
+                .map(|_| ())
+        },
+    )
+    .await;
 }
 
 fn owner_moved() -> OkfError {

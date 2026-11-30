@@ -80,23 +80,34 @@ pub const STARTUP_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Attempts per container start when the failure is transient
 /// ([`is_transient_start_error`]). The full gate starts many containers at
-/// once, so Docker's port allocation can fail for longer than one retry
-/// covers (#1083). Any other failure is not retried.
-const START_ATTEMPTS: u32 = 4;
+/// once, so Docker's port programming can fail for longer than a short
+/// linear backoff covers (#1083, #1275). Any other failure is not retried.
+const START_ATTEMPTS: u32 = 6;
 
-/// The pause before retry `n` is `n` times this, so the three retries wait
-/// 0.5 s, 1 s and 1.5 s.
-const START_BACKOFF: Duration = Duration::from_millis(500);
+/// The pause before the first retry; each later retry doubles it
+/// ([`retry_pause`]), up to [`START_BACKOFF_CAP`].
+const START_BACKOFF: Duration = Duration::from_secs(1);
+
+/// The longest pause before one retry, before jitter.
+const START_BACKOFF_CAP: Duration = Duration::from_secs(8);
+
+/// The most all the pauses of one start may add up to (jitter included), so
+/// a daemon that stays broken fails the test in bounded time. The nominal
+/// schedule is 1, 2, 4, 8 and 8 s (23 s) plus up to a quarter of each pause
+/// as jitter (at most 28.75 s).
+const START_RETRY_BUDGET: Duration = Duration::from_secs(30);
 
 /// Texts of Docker start refusals that clear on their own: another start
 /// holds the host port a moment (the daemon's ephemeral port pick races
 /// with other starts and with client sockets), or the daemon is still
 /// programming a published port. Lowercase, matched against the lowercased
 /// error.
-const TRANSIENT_START_TEXTS: [&str; 3] = [
+const TRANSIENT_START_TEXTS: [&str; 4] = [
     "address already in use",
     "port is already allocated",
     "failed to program external connectivity",
+    // The wording Docker 28 and later actually uses for the same refusal.
+    "failed programming external connectivity",
 ];
 
 /// The environment variable naming a running server every test shares: a
@@ -1001,8 +1012,8 @@ pub fn postgres_17() -> ContainerRequest<Postgres> {
 /// Starts the container `request` builds, through [`start_labelled`] with
 /// [`STARTUP_TIMEOUT`], retrying a transient failure
 /// ([`is_transient_start_error`]) with a fresh label, up to
-/// [`START_ATTEMPTS`] starts with a growing pause ([`START_BACKOFF`]). Any
-/// other failure panics at once. Each retried error is logged.
+/// [`START_ATTEMPTS`] starts with a capped exponential pause and jitter
+/// ([`retry_pause`]). Any other failure panics at once. Each retried error is logged.
 ///
 /// # Arguments
 /// * `request` - builds the container request; called once per attempt,
@@ -1014,12 +1025,18 @@ pub async fn start_with_retry<I: Image>(
     request: impl Fn() -> ContainerRequest<I>,
 ) -> ContainerAsync<I> {
     let mut attempt = 1;
+    let mut slept = Duration::ZERO;
     loop {
         let labelled = request().with_startup_timeout(STARTUP_TIMEOUT);
         let image = labelled.image().name().to_string();
         match start_labelled(labelled, &unique_start_label()).await {
             Ok(container) => return container,
-            Err(error) if attempt < START_ATTEMPTS && is_transient_start_error(&error) => {
+            Err(error) => {
+                let pause = retry_pause(attempt, jitter_seed(attempt), slept)
+                    .filter(|_| is_transient_start_error(&error));
+                let Some(pause) = pause else {
+                    panic!("start a {image} container (is docker reachable?): {error}");
+                };
                 // `eprintln!` as well: not every test binary installs a
                 // tracing subscriber, and the flake log must show this.
                 eprintln!(
@@ -1027,12 +1044,52 @@ pub async fn start_with_retry<I: Image>(
                      (transient), retrying: {error}"
                 );
                 tracing::warn!("{image} container start failed, retrying: {error}");
-                tokio::time::sleep(START_BACKOFF * attempt).await;
+                tokio::time::sleep(pause).await;
+                slept += pause;
                 attempt += 1;
             }
-            Err(error) => panic!("start a {image} container (is docker reachable?): {error}"),
         }
     }
+}
+
+/// The pause before retrying after failed attempt `attempt` (1-based): the
+/// nominal pause doubles from [`START_BACKOFF`] up to [`START_BACKOFF_CAP`],
+/// plus up to a quarter of it as jitter taken from `seed`, so concurrent
+/// starts that failed together do not retry together.
+///
+/// # Arguments
+/// * `attempt` - the attempt that just failed, from 1.
+/// * `seed` - any value; the same seed gives the same jitter.
+/// * `slept` - the pauses already taken for this start.
+///
+/// # Returns
+/// The pause, or `None` when `attempt` was the last ([`START_ATTEMPTS`]) or
+/// the pause would take the total past [`START_RETRY_BUDGET`].
+pub fn retry_pause(attempt: u32, seed: u64, slept: Duration) -> Option<Duration> {
+    if attempt >= START_ATTEMPTS {
+        return None;
+    }
+    // `checked_shl` keeps a huge `attempt` from overflowing the shift.
+    let nominal = START_BACKOFF
+        .saturating_mul(1u32.checked_shl(attempt - 1).unwrap_or(u32::MAX))
+        .min(START_BACKOFF_CAP);
+    let jitter_millis = u64::try_from(nominal.as_millis() / 4).unwrap_or(0);
+    // splitmix64 finaliser: spreads nearby seeds over the whole range.
+    let mut mixed = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    mixed ^= mixed >> 31;
+    let pause = nominal + Duration::from_millis(mixed % (jitter_millis + 1));
+    (slept + pause <= START_RETRY_BUDGET).then_some(pause)
+}
+
+/// A jitter seed that differs between processes (the pid), between starts
+/// (the clock) and between attempts.
+fn jitter_seed(attempt: u32) -> u64 {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| u64::from(since.subsec_nanos()));
+    (u64::from(std::process::id()) << 32) ^ nanos ^ u64::from(attempt)
 }
 
 /// A [`START_LABEL`] value no other start uses: the process id keeps

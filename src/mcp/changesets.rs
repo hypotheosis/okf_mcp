@@ -61,6 +61,8 @@ pub struct ListedChangeset {
     pub catalog_label: String,
     /// The key it belongs to; null once that key is deleted.
     pub key: Option<String>,
+    /// Whether the credential making this call opened it. False for one another credential of your own user opened (or, for an admin, another user's): you can read and publish it, but only its opener or an admin can discard it or write to it.
+    pub own: bool,
     /// The key's grouping name; null once that key is deleted.
     pub key_name: Option<String>,
     /// The actor of the key that opened it.
@@ -115,7 +117,7 @@ fn idle_cutoff(now: DateTime<Utc>, idle: Duration) -> DateTime<Utc> {
         .unwrap_or(DateTime::<Utc>::MIN_UTC)
 }
 
-/// Lists the open changesets this key may use (M8 Decision 8).
+/// Lists the open changesets this key may use (M8 Decision 8; issue #1344).
 ///
 /// # Arguments
 /// * `ctx` - the call's context.
@@ -123,9 +125,11 @@ fn idle_cutoff(now: DateTime<Utc>, idle: Duration) -> DateTime<Utc> {
 ///
 /// # Returns
 /// Open changesets, empty ones included, in the catalogs the connection
-/// offers ([`ToolContext::offers`]) or the one named: the key's own, and
-/// with `admin` every key's. Without `catalog`, a catalog whose owner team
-/// is suspended is left out for a key below `admin` (M13).
+/// offers ([`ToolContext::offers`]) or the one named: the key's own, those
+/// another credential of the same user opened (in a catalog where the caller
+/// has `write`; a console session counts as its user), and with `admin`
+/// every key's. Without `catalog`, a catalog whose owner team is suspended
+/// is left out for a key below `admin` (M13).
 ///
 /// # Errors
 /// A selection error for `catalog` (including [`OkfError::Suspended`]), or
@@ -141,9 +145,20 @@ pub(crate) async fn list_changesets(
 
     let principal = ctx.principal();
     let admin = principal.access >= Access::Admin;
-    // The database narrows by key (unless admin) and catalog, so other
-    // keys' changesets and paths never leave it.
-    let key_filter = (!admin).then_some(principal.key_id.as_str());
+    // The database narrows to the caller's own credentials and its user's
+    // others (unless admin) and to the catalogs, so another user's
+    // changesets and paths never leave it. The rows of the user's other
+    // credentials are then kept only in catalogs where the caller may write
+    // (`ToolContext::may_share_in`, below).
+    let credentials = if admin {
+        None
+    } else {
+        Some(ctx.listable_credentials().await?)
+    };
+    let key_filter: Option<Vec<&str>> = credentials
+        .as_ref()
+        .map(|ids| ids.iter().map(String::as_str).collect());
+    let key_filter = key_filter.as_deref();
     let accounts = ctx.app().accounts();
     let mut unavailable = Vec::new();
     let rows = match params.catalog.as_deref() {
@@ -153,7 +168,15 @@ pub(crate) async fn list_changesets(
         Some(name) => {
             let state = ctx.one(Some(name)).await?;
             let store = ctx.app().store_db(state.store()).await?;
-            changesets::list_open(accounts, &store, &[state.id()], key_filter).await?
+            let mut rows =
+                changesets::list_open(accounts, &store, &[state.id()], key_filter).await?;
+            // Another credential's rows need `write` here; the caller's own
+            // stay, as before.
+            if !admin && rows.iter().any(|row| !is_own(principal, row)) {
+                let shared = ctx.may_share_in(&*ctx.row(&state).await?);
+                rows.retain(|row| shared || is_own(principal, row));
+            }
+            rows
         }
         None => {
             // A list naming a bad catalog fails here as it does elsewhere.
@@ -165,7 +188,7 @@ pub(crate) async fn list_changesets(
                 (Some(list), _) if !list.is_empty() => Some(list.to_vec()),
                 (_, Reach::Catalogs(levels)) => Some(levels.keys().cloned().collect()),
                 // A console session's ceiling is not listed: it is never
-                // admin, so the key filter (its own changesets) bounds the
+                // admin, so the credential filter (its user's own) bounds the
                 // rows, and each is checked against its row below.
                 (_, Reach::All | Reach::Ceiling) => None,
             };
@@ -193,7 +216,11 @@ pub(crate) async fn list_changesets(
                     // Gone, or now another catalog: nothing of it to list.
                     Err(_) => continue,
                 };
-                if ctx.offers(&catalog)
+                // Another credential's changeset (the same user's) needs
+                // `write` on its catalog; the caller's own is shown at any
+                // level it reaches, as before.
+                if (admin || is_own(principal, &row) || ctx.may_share_in(&catalog))
+                    && ctx.offers(&catalog)
                     && principal.check_not_suspended(&catalog).is_ok()
                     && ctx
                         .check_contents_by_id(&row.catalog, catalog_id, Access::Read)
@@ -221,7 +248,9 @@ pub(crate) async fn list_changesets(
         .into_iter()
         .map(|row| {
             let (user, user_label) = persons.show(row.user_id.as_deref(), &labels);
+            let own = is_own(principal, &row);
             ListedChangeset {
+                own,
                 user,
                 user_label,
                 changeset: row.changeset.handle,
@@ -247,6 +276,18 @@ pub(crate) async fn list_changesets(
     })
 }
 
+/// Whether the caller's own credential opened this listed changeset.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+fn is_own(principal: &crate::auth::Principal, row: &crate::store::changesets::ListedRow) -> bool {
+    row.changeset.key_id.as_deref() == Some(principal.key_id.as_str())
+}
+
 /// The open changesets of the catalogs `names` (every catalog for `None`) in
 /// every store, read together (at most [`READ_CONCURRENCY`] stores at once)
 /// and each store within its connect timeout. A store the call already found
@@ -268,7 +309,7 @@ pub(crate) async fn list_changesets(
 async fn open_in_every_store(
     ctx: &ToolContext,
     names: Option<&[String]>,
-    key_filter: Option<&str>,
+    key_filter: Option<&[&str]>,
 ) -> Result<(Vec<crate::store::changesets::ListedRow>, Vec<StoreName>), OkfError> {
     use crate::store::changesets;
 
@@ -376,8 +417,10 @@ impl OkfServer {
     /// The `list_changesets` tool.
     #[tool(
         title = "List Changesets",
-        description = "Find drafts that are still open. List the open changesets this key may use (an admin: every key's, in the \
-                       catalogs it reaches), with their handles, paths and last change; idle \
+        description = "Find drafts that are still open. List the open changesets this key may use: its own, those another \
+                       credential (key, OAuth connection or console session) of the same user opened in a catalog where \
+                       you have write access, and, for an admin, every key's, in the \
+                       catalogs it reaches, with their handles, paths and last change; idle \
                        means nothing changed within the idle timeout. Empty changesets are \
                        listed too, but one with no write within 24 hours is discarded and no \
                        longer listed: open a new one then. Use it to find a handle again after a \
@@ -545,8 +588,11 @@ impl OkfServer {
 pub struct PublishParams {
     /// What the change is, recorded on every revision it writes (like a commit message).
     pub message: String,
-    /// The changeset to publish: the handle `open_changeset` returned.
+    /// The changeset to publish: the handle `open_changeset` returned, or one another of your own credentials opened (see `list_changesets`).
     pub changeset: String,
+    /// Admin only, default false: publish despite lint errors in the changed files (they come back as `lint_overridden` and the changeset is published). A non-admin who sets it is refused with Forbidden and nothing changes. Conflicts and the content rules (secrets, front matter) still refuse.
+    #[serde(default)]
+    pub override_lint: bool,
 }
 
 /// What `publish` says when the changeset held no entries (issue #758).
@@ -582,25 +628,46 @@ pub struct Published {
 /// # Returns
 /// The report; `published: false` for a changeset with no entries.
 ///
+/// With `override_lint` (admin credentials only) the lint errors that would
+/// refuse the publish come back as `lint_overridden` and the changeset is
+/// published; nothing else is waived. Without it, behaviour is unchanged.
+///
+/// A changeset another credential of the caller's own user opened resolves
+/// too ([`ToolContext::changeset_shared`]); the revisions and the audit entry
+/// name the caller, never the opener.
+///
 /// # Errors
-/// [`OkfError::Refused`] for a blank message; as [`ToolContext::changeset`]
-/// (with `write`); as [`crate::store::publish::publish`].
+/// [`OkfError::Forbidden`] for `override_lint` from a credential below
+/// `admin` (checked first, whatever the handle, so it tells nothing about
+/// handles); [`OkfError::Refused`] for a blank message; as
+/// [`ToolContext::changeset_shared`] (with `write`); as
+/// [`crate::store::publish::publish`].
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) async fn publish(
     ctx: &ToolContext,
     params: PublishParams,
 ) -> Result<Published, OkfError> {
+    // The caller's own level decides, before anything is looked up: a
+    // refused override says nothing about any handle or catalog.
+    if params.override_lint && ctx.principal().access < Access::Admin {
+        return Err(OkfError::Forbidden {
+            reason: "override_lint needs an admin credential; publish without it, or fix the lint errors".to_string(),
+        });
+    }
     let message = params.message.trim();
     if message.is_empty() {
         return Err(OkfError::Refused {
             reason: "publish needs a message saying what changed".to_string(),
         });
     }
-    let Pinned { state, row } = ctx.changeset(&params.changeset, Access::Write).await?;
+    let Pinned { state, row } = ctx
+        .changeset_shared(&params.changeset, Access::Write)
+        .await?;
     let input = publishing::PublishInput {
         changeset: &row,
         actor: &ctx.principal().actor,
         message,
+        lint_override: params.override_lint,
     };
     let report = publishing::publish(ctx.app(), &state, &input, &ctx.audit_actor()).await?;
     let reason = (!report.published).then(|| EMPTY_PUBLISH_REASON.to_string());
@@ -628,7 +695,14 @@ impl OkfServer {
                        then stays open (an error the published file already has is a warning, not \
                        a refusal). Lint errors elsewhere come back as warnings. When every \
                        edit already matches the published text, the changeset is closed with \
-                       published: true and no revisions. A changeset with no entries returns published: false with a \
+                       published: true and no revisions. You may publish a changeset another \
+                       credential of your own user opened (for instance a draft left open by another \
+                       client), given write access to its catalog; the revisions name you, not the \
+                       opener, and a changeset of another user is never found. Admin credentials only: \
+                       set override_lint to publish despite lint errors; they come back as \
+                       lint_overridden, the changeset is published, and a non-admin who sets it is \
+                       refused with Forbidden. Conflicts and the secret and front matter checks still \
+                       refuse. A changeset with no entries returns published: false with a \
                        `reason` (edits sent in the same turn as publish may not have landed; publish \
                        again after they return). With several replicas, a read on another replica may still show the previous revision for a \
                        moment after this returns (usually well under a second); reads through a \
@@ -1028,8 +1102,9 @@ pub(crate) async fn revert(
 /// The changed paths and their diffs.
 ///
 /// # Errors
-/// As [`ToolContext::changeset`] with `read`: the key that owns it or an
-/// admin may ask; a `read` key owns none.
+/// As [`ToolContext::changeset_shared`] with `read`: the key that owns it, an
+/// admin, or another credential of the same user with `write` on the catalog
+/// may ask; a `read` key owns none.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) async fn pending_changes(
     ctx: &ToolContext,
@@ -1037,7 +1112,9 @@ pub(crate) async fn pending_changes(
 ) -> Result<PendingChanges, OkfError> {
     use crate::store::changesets;
 
-    let Pinned { state, row } = ctx.changeset(&params.changeset, Access::Read).await?;
+    let Pinned { state, row } = ctx
+        .changeset_shared(&params.changeset, Access::Read)
+        .await?;
     let store = ctx.app().store_db(state.store()).await?;
     let entries = changesets::entries(store.executor(), row.id).await?;
     // An entry made on another replica (or before this one's snapshot moved)
@@ -1333,7 +1410,9 @@ impl OkfServer {
                        fail gets replay_error and a note instead. A stale entry publish cannot \
                        replay (a free edit) gets conflict_note: publish would refuse it with \
                        Conflict until the path is discarded and the edit redone, and its diff \
-                       is against the text published now.",
+                       is against the text published now. Works on a changeset another credential \
+                       of your own user opened, when you have write access to its catalog (find it \
+                       with list_changesets).",
         annotations(
             title = "Show Pending Changes",
             read_only_hint = true,
@@ -1887,6 +1966,7 @@ mod publish_tests {
         message: &str,
     ) -> Result<Published, OkfError> {
         let params = PublishParams {
+            override_lint: false,
             message: message.to_string(),
             changeset: handle.to_string(),
         };
@@ -1953,6 +2033,7 @@ mod publish_tests {
         publish_as(&ctx, &handle, "first").await.unwrap();
 
         let input = crate::store::publish::PublishInput {
+            lint_override: false,
             changeset: &stale,
             actor: "a",
             message: "second",
@@ -4325,6 +4406,7 @@ mod restructure_publish_tests {
 
     async fn publish_as(session: &Session, message: &str) -> Result<Published, OkfError> {
         let params = PublishParams {
+            override_lint: false,
             message: message.to_string(),
             changeset: session.handle.clone(),
         };
@@ -4849,6 +4931,7 @@ mod suspension_tests {
                     publish(
                         ctx,
                         PublishParams {
+                            override_lint: false,
                             message: "Edit a.md.".to_string(),
                             changeset,
                         },
@@ -5011,3 +5094,6 @@ mod suspension_tests {
 #[cfg(test)]
 #[path = "changesets/lock_order_tests.rs"]
 mod lock_order_tests;
+#[cfg(test)]
+#[path = "changesets/shared_tests.rs"]
+mod shared_tests;

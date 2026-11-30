@@ -200,6 +200,7 @@ async fn edit_and_publish(app: &Arc<App>, store: &StoreName, catalog: &str) {
         app,
         &state,
         &PublishInput {
+            lint_override: false,
             changeset: &changeset,
             actor: "writer-a",
             message: "edit a",

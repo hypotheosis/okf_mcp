@@ -81,6 +81,7 @@ async fn body(ctx: &ToolContext, handle: &str, text: &str) {
 
 async fn publish_as(ctx: &ToolContext, handle: &str) -> Result<Published, OkfError> {
     let params = PublishParams {
+        override_lint: false,
         message: "race".to_string(),
         changeset: handle.to_string(),
     };

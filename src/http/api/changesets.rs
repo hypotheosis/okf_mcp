@@ -3,15 +3,23 @@
 //! adapters over the `list_changesets`, `pending_changes`, `publish` and
 //! `discard` tools, so the access rules are the tools' own (M8 Decisions 3
 //! and 8):
-//! - list: the key's own changesets, an admin's every key's, in the
-//!   catalogs it reaches (a read key owns none);
-//! - diff: the owning key or an admin;
-//! - publish and discard: the owning write key or an admin.
+//! - list: the key's own changesets and those another credential of the
+//!   same user opened (where the caller has `write`), an admin's every
+//!   key's, in the catalogs it reaches (a read key owns none);
+//! - diff: the owning key, another credential of the same user with `write`
+//!   on the catalog, or an admin;
+//! - publish: the same as diff, needing `write`; the optional body field
+//!   `override_lint` (default false) is for admins only and a non-admin who
+//!   sets it gets 403 with nothing changed;
+//! - discard: the owning write key or an admin (the same-user path does not
+//!   reach it).
 //!
-//! A console session owns no changeset (its `key_id` is `session:<name>`,
-//! which no changeset row carries), so a session reaches one only as an
-//! admin. Its publish is then recorded as the session's user, never as the
-//! key that opened the changeset.
+//! A console session opens no changeset (its `key_id` is `session:<name>`,
+//! which no changeset row carries), but it counts as its user: it lists,
+//! diffs and publishes the changesets its user's keys opened where its
+//! ceiling gives `write`, and an admin session reaches every one. Its
+//! publish is recorded as the session's user, never as the key that opened
+//! the changeset.
 //!
 //! Another key's handle is 404 (`UnknownChangeset`), never 403, so a key
 //! cannot tell a real handle from a made-up one.
@@ -45,6 +53,10 @@ struct ListQuery {
 struct PublishBody {
     /// The revision message, as the `publish` tool's `message`.
     message: String,
+    /// Admin only, default false: publish despite lint errors, as the
+    /// `publish` tool's `override_lint`. A non-admin who sets it gets 403.
+    #[serde(default)]
+    override_lint: bool,
 }
 
 /// This area's routes.
@@ -111,9 +123,10 @@ async fn diff(
 /// whose edits all match the published text (it is closed).
 ///
 /// # Errors
-/// 404 for a handle the key may not use (another key's, unless the caller
-/// is an admin, or a made-up one); 403 for a suspended or locked catalog,
-/// or the maintenance runner where maintenance is off; 409 for a blank
+/// 404 for a handle the key may not use (another user's, or another key's
+/// unless the caller is an admin or owns it too, or a made-up one); 403 for
+/// `override_lint` from a non-admin, a suspended or locked catalog, or the
+/// maintenance runner where maintenance is off; 409 for a blank
 /// message, a closed changeset or a conflict (`files`); 422 when a changed
 /// file fails lint (`errors`, `warnings`), or for a body without `message`.
 /// A refused publish leaves the changeset open and unchanged.
@@ -129,6 +142,7 @@ async fn publish_one(
     let params = PublishParams {
         message: body.message,
         changeset: handle,
+        override_lint: body.override_lint,
     };
     Ok(Json(publish(&ctx, params).await?))
 }
@@ -161,13 +175,14 @@ mod tests {
     use serde_json::json;
 
     use crate::http::api::context;
-    use crate::http::api::testing::{app, assert_matrix_with, keys, send, Row};
+    use crate::http::api::testing::{app, assert_matrix_with, key_of_user, keys, send, Row};
     use crate::http::requester::Requester;
     use crate::mcp::changesets::{open_changeset, OpenParams};
     use crate::mcp::context::ToolContext;
     use crate::mcp::testing::{pending_entry, PendingEdit, TestApp};
     use crate::store::audit::AuditActor;
     use crate::store::audit::Source;
+    use crate::store::keys::Access;
     use crate::store::users::AdminChange;
 
     /// The text [`open_as`] stores: a lint-clean concept, so it publishes.
@@ -323,8 +338,11 @@ mod tests {
         let test = app().await;
         let keys = keys(&test).await;
         let writers = open_as(&test, &keys.write, "systems/gamma.md").await;
-        let admins = open_as(&test, &keys.admin, "systems/delta.md").await;
-        let published = open_as(&test, &keys.admin, "systems/epsilon.md").await;
+        // Another user's key opens these: a key of the callers' own user
+        // would be let in (issue #1344).
+        let outsider = key_of_user(&test, "outsider", "outsider", Access::Write, "main").await;
+        let admins = open_as(&test, &outsider, "systems/delta.md").await;
+        let published = open_as(&test, &outsider, "systems/epsilon.md").await;
         assert_matrix_with(
             &test,
             &keys,
@@ -340,7 +358,7 @@ mod tests {
                     format!("/api/v1/changesets/{writers}/diff"),
                     [404, 200, 200, 404],
                 ),
-                // Another key's handle is unknown to all but an admin; the
+                // Another user's handle is unknown to all but an admin; the
                 // admin publishes it (and runs last, after the refusals).
                 Row {
                     body: Some(json!({"message": "Add epsilon"})),
@@ -365,7 +383,8 @@ mod tests {
         let test = app().await;
         let keys = keys(&test).await;
         let writers = open_as(&test, &keys.write, "systems/gamma.md").await;
-        let admins = open_as(&test, &keys.admin, "systems/delta.md").await;
+        let outsider = key_of_user(&test, "outsider", "outsider", Access::Write, "main").await;
+        let admins = open_as(&test, &outsider, "systems/delta.md").await;
         let uri = "/api/v1/changesets?catalog=main";
 
         let (_, as_writer) = send(&test, "GET", uri, Some(&keys.write), None).await;
@@ -590,7 +609,8 @@ mod tests {
     /// An admin, by key or by console session, publishes an agent's
     /// changeset as itself: the revision and the `catalog.published` entry
     /// name the publishing admin, never the key that opened the changeset.
-    /// A non-admin session owns no changeset, so to it the handle is unknown.
+    /// A non-admin session reaches only its own user's changesets, so to it
+    /// another user's handle is unknown.
     #[tokio::test]
     async fn an_admin_publishes_an_agents_changeset_as_itself() {
         use crate::http::api::testing::{Browser, Payload};
@@ -598,7 +618,10 @@ mod tests {
         let test = app().await;
         let keys = keys(&test).await;
         let by_key = open_as(&test, &keys.write, "systems/gamma.md").await;
-        let by_session = open_as(&test, &keys.write, "systems/delta.md").await;
+        // Another user's key opened it: a member's session of the key's own
+        // user may publish it (issue #1344), one of an unrelated user may not.
+        let outsider = key_of_user(&test, "outsider", "outsider", Access::Write, "main").await;
+        let by_session = open_as(&test, &outsider, "systems/delta.md").await;
         let user = crate::db::TEST_USER;
         let uri = format!("/api/v1/changesets/{by_session}/publish");
         let body = || Payload::Json(json!({"message": "Reviewed delta"}));
@@ -627,7 +650,7 @@ mod tests {
         assert_eq!(
             (unknown.as_u16(), refused["error"].as_str()),
             (404, Some("UnknownChangeset")),
-            "a member's session owns no changeset: {refused}"
+            "a member's session does not reach another user's changeset: {refused}"
         );
         assert_eq!(status, 200, "{keyed}");
         assert_eq!(session_status.as_u16(), 200, "{sessions}");
@@ -925,6 +948,7 @@ mod tests {
         let tool = publish(
             &ctx_of(&test, &keys.write).await,
             PublishParams {
+                override_lint: false,
                 message: "Gamma".to_string(),
                 changeset: writers.clone(),
             },
@@ -954,7 +978,6 @@ mod tests {
     async fn the_route_refuses_a_locked_or_opted_out_catalog_as_the_tool_does() {
         use crate::mcp::changesets::{publish, PublishParams};
         use crate::mcp::testing::{require_unlock, staff_key, staff_root};
-        use crate::store::keys::Access;
         let test = app().await;
         let keys = keys(&test).await;
         staff_root(&test).await;
@@ -986,6 +1009,7 @@ mod tests {
         let tool = async |secret: &str, handle: &str| {
             let ctx = ctx_of(&test, secret).await;
             let params = PublishParams {
+                override_lint: false,
                 message: "Publish".to_string(),
                 changeset: handle.to_string(),
             };
@@ -1017,5 +1041,330 @@ mod tests {
                 "{handle} stays open"
             );
         }
+    }
+
+    // ---- Issue #1344: another credential of the same user ----
+
+    /// A broken link in a changed file: lint refuses it (`LintFailed`).
+    const BROKEN: &str = "---\ntype: system\ntitle: Zeta\n---\n# Zeta\n\nSee [gone](/gone.md).\n";
+
+    /// A second write key of the first test user (the "Claude Code" key
+    /// beside the `writer` one the changeset was opened through).
+    async fn second_key(test: &TestApp) -> String {
+        crate::http::api::testing::key_for_existing_user(
+            test,
+            crate::db::TEST_USER,
+            "phone",
+            Access::Write,
+            "main",
+        )
+        .await
+    }
+
+    /// The published text of `path` in `main`, if any.
+    async fn published_text(test: &TestApp, path: &str) -> Option<String> {
+        let state = test.app.catalog("main").await.unwrap().expect("main");
+        state
+            .current()
+            .snapshot()
+            .get(path)
+            .map(|doc| doc.text().to_string())
+    }
+
+    /// The recovery path: a changeset opened through one key is listed,
+    /// diffed and published through another key of the same user, and the
+    /// revision and the audit entry name the publisher.
+    #[tokio::test]
+    async fn a_second_key_of_the_same_user_lists_diffs_and_publishes() {
+        use crate::store::audit::testing::entries;
+        let test = app().await;
+        let keys = keys(&test).await;
+        let phone = second_key(&test).await;
+        let handle = open_as(&test, &keys.write, "systems/gamma.md").await;
+
+        let (_, mine) = send(&test, "GET", "/api/v1/changesets", Some(&phone), None).await;
+        let (named_status, named) = send(
+            &test,
+            "GET",
+            "/api/v1/changesets?catalog=main",
+            Some(&phone),
+            None,
+        )
+        .await;
+        let diff = format!("/api/v1/changesets/{handle}/diff");
+        let (diff_status, pending) = send(&test, "GET", &diff, Some(&phone), None).await;
+        let (status, published) = publish_with(&test, &phone, &handle, "Recovered").await;
+
+        assert_eq!(handles(&mine), std::slice::from_ref(&handle), "{mine}");
+        assert_eq!(mine["changesets"][0]["own"], false);
+        assert_eq!(named_status.as_u16(), 200);
+        assert_eq!(handles(&named), std::slice::from_ref(&handle), "{named}");
+        assert_eq!(diff_status.as_u16(), 200, "{pending}");
+        assert_eq!(pending["files"][0]["path"], "/systems/gamma.md");
+        assert_eq!(status, 200, "{published}");
+        assert_eq!(
+            revision_of(&test, "systems/gamma.md", 1).await,
+            ("phone".to_string(), "Recovered".to_string()),
+            "the revision names the publisher, not the opener"
+        );
+        let recorded = entries(test.app.accounts().executor(), "catalog.published").await;
+        assert_eq!(recorded.len(), 1, "{recorded:?}");
+        assert_eq!(recorded[0].details["changeset"], handle.as_str());
+        assert_eq!(recorded[0].details.get("lint_override"), None);
+        assert!(!listed(&test, &keys.admin, &handle).await);
+        // The opener's own key sees its own as `own`.
+        let again = open_as(&test, &keys.write, "systems/eta.md").await;
+        let (_, opener) = send(&test, "GET", "/api/v1/changesets", Some(&keys.write), None).await;
+        assert_eq!(handles(&opener), [again]);
+        assert_eq!(opener["changesets"][0]["own"], true);
+    }
+
+    /// Nobody else gets the recovery path: a read key of the same user, an
+    /// unrelated user's write key (with catalog write access), and a key
+    /// outside the catalog see an empty list and an unknown handle, the same
+    /// answer as for a made-up one.
+    #[tokio::test]
+    async fn the_recovery_path_stays_closed_to_everyone_else() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let outsider = key_of_user(&test, "outsider", "outsider", Access::Write, "main").await;
+        let handle = open_as(&test, &keys.write, "systems/gamma.md").await;
+        let diff = format!("/api/v1/changesets/{handle}/diff");
+        let made_up = "/api/v1/changesets/00000000-0000-4000-8000-000000000000/diff";
+
+        for (who, key) in [
+            ("read", &keys.read),
+            ("outsider", &outsider),
+            ("stranger", &keys.stranger),
+        ] {
+            let (_, list) = send(&test, "GET", "/api/v1/changesets", Some(key), None).await;
+            assert!(handles(&list).is_empty(), "{who} lists nothing: {list}");
+            let (status, body) = send(&test, "GET", &diff, Some(key), None).await;
+            let (made_status, made_body) = send(&test, "GET", made_up, Some(key), None).await;
+            assert_eq!(status, made_status, "{who}");
+            assert_eq!(status.as_u16(), 404, "{who}: {body}");
+            assert_eq!(body["error"], "UnknownChangeset", "{who}");
+            assert_eq!(made_body["error"], "UnknownChangeset", "{who}");
+            let publish = format!("/api/v1/changesets/{handle}/publish");
+            let (status, body) = send(
+                &test,
+                "POST",
+                &publish,
+                Some(key),
+                Some(json!({"message": "Nope"})),
+            )
+            .await;
+            assert_eq!(status.as_u16(), 404, "{who}: {body}");
+            assert_eq!(body["error"], "UnknownChangeset", "{who}");
+        }
+        // Nothing moved: the draft is open and nothing is published.
+        assert!(listed(&test, &keys.admin, &handle).await);
+        assert!(published_text(&test, "systems/gamma.md").await.is_none());
+    }
+
+    /// Discard stays with the opening key (or an admin): the same-user
+    /// recovery path reaches only the list, the diff and publish.
+    #[tokio::test]
+    async fn discard_is_not_widened_to_the_users_other_keys() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let phone = second_key(&test).await;
+        let handle = open_as(&test, &keys.write, "systems/gamma.md").await;
+
+        let (status, body) = send(
+            &test,
+            "DELETE",
+            &format!("/api/v1/changesets/{handle}"),
+            Some(&phone),
+            None,
+        )
+        .await;
+
+        assert_eq!(status.as_u16(), 404, "{body}");
+        assert_eq!(body["error"], "UnknownChangeset");
+        assert!(listed(&test, &keys.admin, &handle).await, "still open");
+    }
+
+    /// A console session counts as its user: it lists, diffs and publishes
+    /// what the user's keys opened, never another user's.
+    #[tokio::test]
+    async fn a_console_session_recovers_its_users_changesets() {
+        use crate::http::api::testing::{Browser, Payload};
+        let test = app().await;
+        let keys = keys(&test).await;
+        let outsider = key_of_user(&test, "outsider", "outsider", Access::Write, "main").await;
+        let mine = open_as(&test, &keys.write, "systems/gamma.md").await;
+        let theirs = open_as(&test, &outsider, "systems/delta.md").await;
+        let mut session = Browser::session_for(&test, crate::db::TEST_USER).await;
+
+        let (list_status, list) = session
+            .send(&test, "GET", "/api/v1/changesets", Payload::Empty)
+            .await
+            .parts();
+        let (diff_status, _) = session
+            .send(
+                &test,
+                "GET",
+                &format!("/api/v1/changesets/{mine}/diff"),
+                Payload::Empty,
+            )
+            .await
+            .parts();
+        let (other_status, other) = session
+            .send(
+                &test,
+                "GET",
+                &format!("/api/v1/changesets/{theirs}/diff"),
+                Payload::Empty,
+            )
+            .await
+            .parts();
+        let (publish_status, published) = session
+            .send(
+                &test,
+                "POST",
+                &format!("/api/v1/changesets/{mine}/publish"),
+                Payload::Json(json!({"message": "From the console"})),
+            )
+            .await
+            .parts();
+
+        assert_eq!(list_status.as_u16(), 200);
+        assert_eq!(handles(&list), std::slice::from_ref(&mine), "{list}");
+        assert_eq!(diff_status.as_u16(), 200);
+        assert_eq!(other_status.as_u16(), 404, "{other}");
+        assert_eq!(publish_status.as_u16(), 200, "{published}");
+        assert_eq!(
+            revision_of(&test, "systems/gamma.md", 1).await,
+            (
+                crate::db::TEST_USER.to_string(),
+                "From the console".to_string()
+            )
+        );
+        assert!(listed(&test, &keys.admin, &theirs).await);
+    }
+
+    /// The admin lint override over HTTP: refused by default (the changeset
+    /// stays open), rejected for a non-admin before anything changes,
+    /// accepted for an admin, who gets the findings back; a conflict and a
+    /// secret still refuse it, leaving the draft and the catalog alone.
+    #[tokio::test]
+    async fn the_admin_lint_override_waives_lint_only() {
+        use crate::store::audit::testing::entries;
+        let test = app().await;
+        let keys = keys(&test).await;
+        let broken = open_with(&test, &keys.write, "systems/zeta.md", BROKEN).await;
+        let uri = format!("/api/v1/changesets/{broken}/publish");
+        let ask = |override_lint: bool| json!({"message": "Zeta", "override_lint": override_lint});
+
+        let (plain, refused) = publish_with(&test, &keys.admin, &broken, "Zeta").await;
+        let (explicit_off, _) =
+            send(&test, "POST", &uri, Some(&keys.admin), Some(ask(false))).await;
+        let (non_admin, forbidden) =
+            send(&test, "POST", &uri, Some(&keys.write), Some(ask(true))).await;
+
+        assert_eq!(plain, 422, "{refused}");
+        assert_eq!(refused["error"], "LintFailed");
+        assert_eq!(explicit_off.as_u16(), 422);
+        assert_eq!(non_admin.as_u16(), 403, "{forbidden}");
+        assert_eq!(forbidden["error"], "Forbidden");
+        assert!(published_text(&test, "systems/zeta.md").await.is_none());
+        assert!(listed(&test, &keys.admin, &broken).await, "still open");
+        // A non-admin's override on an unknown handle is refused the same
+        // way: it says nothing about handles.
+        let unknown = "/api/v1/changesets/00000000-0000-4000-8000-000000000000/publish";
+        let (status, body) = send(&test, "POST", unknown, Some(&keys.write), Some(ask(true))).await;
+        assert_eq!(
+            (status.as_u16(), body["error"].as_str()),
+            (403, Some("Forbidden"))
+        );
+
+        let (status, overridden) =
+            send(&test, "POST", &uri, Some(&keys.admin), Some(ask(true))).await;
+        assert_eq!(status.as_u16(), 200, "{overridden}");
+        assert_eq!(overridden["published"], true);
+        assert!(
+            overridden["lint_overridden"]
+                .as_array()
+                .is_some_and(|found| found.iter().any(|f| f["rule"] == "broken-link")),
+            "{overridden}"
+        );
+        assert!(published_text(&test, "systems/zeta.md").await.is_some());
+        assert!(!listed(&test, &keys.admin, &broken).await);
+        let recorded = entries(test.app.accounts().executor(), "catalog.published").await;
+        assert_eq!(recorded.len(), 1, "{recorded:?}");
+        assert_eq!(recorded[0].details["lint_override"], true);
+        assert_eq!(recorded[0].details["lint_errors_overridden"], 1);
+
+        // A conflict still refuses: another changeset publishes Gamma first.
+        let first = open_as(&test, &keys.write, "systems/gamma.md").await;
+        let stale = open_with(
+            &test,
+            &keys.write,
+            "systems/gamma.md",
+            "---\ntype: system\ntitle: Gamma\n---\n# Gamma\n\nOther.\n",
+        )
+        .await;
+        assert_eq!(
+            publish_with(&test, &keys.admin, &first, "Gamma").await.0,
+            200
+        );
+        let stale_uri = format!("/api/v1/changesets/{stale}/publish");
+        let (status, conflict) = send(
+            &test,
+            "POST",
+            &stale_uri,
+            Some(&keys.admin),
+            Some(ask(true)),
+        )
+        .await;
+        assert_eq!(status.as_u16(), 409, "{conflict}");
+        assert_eq!(conflict["error"], "Conflict");
+        assert!(listed(&test, &keys.admin, &stale).await, "still open");
+        assert!(published_text(&test, "systems/gamma.md")
+            .await
+            .is_some_and(|text| text.contains("Draft.")));
+
+        // A secret still refuses (stored directly: the write tools would
+        // have refused it earlier).
+        let leaky = open_with(
+            &test,
+            &keys.write,
+            "systems/leak.md",
+            "---\ntype: system\ntitle: Leak\n---\n# Leak\n\npassword = Ab1Ab1Ab1Ab1\n",
+        )
+        .await;
+        let leak_uri = format!("/api/v1/changesets/{leaky}/publish");
+        let (status, secret) =
+            send(&test, "POST", &leak_uri, Some(&keys.admin), Some(ask(true))).await;
+        assert_eq!(secret["error"], "SecretDetected", "{secret}");
+        assert!(status.as_u16() >= 400);
+        assert!(listed(&test, &keys.admin, &leaky).await, "still open");
+        assert!(published_text(&test, "systems/leak.md").await.is_none());
+    }
+
+    /// An admin credential recovering its own user's changeset can use the
+    /// override too, and is recorded as the publisher.
+    #[tokio::test]
+    async fn an_admin_key_recovers_its_users_broken_changeset_with_the_override() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let handle = open_with(&test, &keys.write, "systems/zeta.md", BROKEN).await;
+        let uri = format!("/api/v1/changesets/{handle}/publish");
+
+        let (status, answer) = send(
+            &test,
+            "POST",
+            &uri,
+            Some(&keys.admin),
+            Some(json!({"message": "Rescued", "override_lint": true})),
+        )
+        .await;
+
+        assert_eq!(status.as_u16(), 200, "{answer}");
+        assert_eq!(
+            revision_of(&test, "systems/zeta.md", 1).await,
+            ("admin".to_string(), "Rescued".to_string())
+        );
     }
 }

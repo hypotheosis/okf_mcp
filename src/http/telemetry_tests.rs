@@ -1123,6 +1123,9 @@ async fn call(
 
 /// The `Authorization` header of each refusal reason, and the credential
 /// ids a refused request must never leak. OAuth is on, with one grant.
+/// Two API keys, one revoked and one expired, are refused as `unknown`:
+/// the credential cache's load answers only "not live" for either (issue
+/// #1223).
 async fn refusals(
     test: &TestApp,
 ) -> (Vec<(crate::auth::AuthFailure, Option<String>)>, Vec<String>) {
@@ -1166,6 +1169,7 @@ async fn refusals(
         .expect("revoke the grant");
     })
     .await;
+    let (revoked_key_id, revoked_key, expired_key_id, expired_key) = dead_api_keys(test).await;
     let bearer = |token: &str| Some(format!("Bearer {token}"));
     let cases = vec![
         (AuthFailure::Missing, None),
@@ -1175,12 +1179,65 @@ async fn refusals(
         (AuthFailure::Unknown, bearer(&format!("okfat_{SENTINEL}"))),
         (AuthFailure::Unknown, bearer(&format!("okf_{SENTINEL}"))),
         (AuthFailure::Unknown, bearer(SENTINEL)),
+        (AuthFailure::Unknown, bearer(&revoked_key)),
+        (AuthFailure::Unknown, bearer(&expired_key)),
         (AuthFailure::Expired, bearer(&expired)),
         (AuthFailure::Revoked, bearer(&revoked)),
         (AuthFailure::Revoked, bearer(&of_dead_grant)),
         (AuthFailure::WrongResource, bearer(&other)),
     ];
-    (cases, vec![grant, dead_grant])
+    (
+        cases,
+        vec![grant, dead_grant, revoked_key_id, expired_key_id],
+    )
+}
+
+/// Creates an API key that was revoked and one that expired, neither read
+/// by the credential cache yet (issue #1223).
+///
+/// # Returns
+/// The revoked key's id and secret, then the expired key's id and secret.
+async fn dead_api_keys(test: &TestApp) -> (String, String, String, String) {
+    use crate::store::audit::AuditActor;
+    use crate::store::keys::{self as key_rows, Access, Grants, NewKey};
+    use chrono::TimeDelta;
+
+    let pool = test.app.accounts().executor();
+    let now = test.app.clock().now();
+    let granted = ["main".to_string()];
+    let new = |name: &'static str, expires_at| NewKey {
+        name,
+        access: Access::Read,
+        maintenance_report: false,
+        grants: Grants::Catalogs(&granted),
+        default_catalog: Some("main"),
+        actor: name,
+        user: crate::db::TEST_USER,
+        self_issued: false,
+        expires_at,
+        levels: &[],
+    };
+    let revoked =
+        key_rows::create_with_id(pool, &new("revoked-key", None), &AuditActor::cli(), now)
+            .await
+            .expect("create the key to revoke");
+    crate::invalidate::testing::applied(&test.app, async {
+        key_rows::revoke(pool, &revoked.id, &AuditActor::cli(), now)
+            .await
+            .expect("revoke the key");
+    })
+    .await;
+    // Created "two hours ago" so that an expiry a minute ago is after its
+    // creation, which the store requires.
+    let expired = key_rows::create_with_id(
+        pool,
+        &new("expired-key", Some(now - TimeDelta::minutes(1))),
+        &AuditActor::cli(),
+        now - TimeDelta::hours(2),
+    )
+    .await
+    .expect("create the key that has expired");
+    (revoked.id, revoked.key, expired.id, expired.key)
 }
 
 /// Issue #1012: every 401 from `require_key` and `require_principal` names
@@ -1263,6 +1320,78 @@ async fn a_dead_session_cookie_on_the_api_is_unknown() {
             "{filter}"
         );
         assert!(!dump(&observed).contains(SENTINEL), "{filter}");
+    }
+}
+
+/// Issue #1223: a console session whose user is gone is `unknown`, on the
+/// request span, with a bare 401 (no cookie is cleared, issue #1212), and
+/// neither the session id nor the CSRF token is exported.
+///
+/// The session row outlives its user only in a race (deleting the user
+/// deletes its sessions), so the user's row is removed with the foreign-key
+/// triggers off, and the test checks that the session is still stored: a
+/// dead session would also answer `unknown`, by another branch.
+#[tokio::test]
+async fn a_session_whose_user_is_gone_is_unknown() {
+    let test = app().await;
+    let user =
+        crate::http::api::testing::user_with_password(&test, "alice", "alice@example.com", None)
+            .await;
+    let (_, session) =
+        crate::http::console_session::start_session(&test.app, &user, None, "okf-test")
+            .await
+            .expect("start a console session");
+    let pool = test.app.accounts().executor();
+    let mut tx = pool.begin().await.expect("begin");
+    sqlx::query("SET LOCAL session_replication_role = replica")
+        .execute(&mut *tx)
+        .await
+        .expect("turn the foreign-key triggers off for this transaction");
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(&user.id)
+        .execute(&mut *tx)
+        .await
+        .expect("delete the user alone");
+    tx.commit().await.expect("commit");
+    let cookie = format!("{}={}", crate::http::console_session::COOKIE, session.id);
+    for filter in FILTERS {
+        let mut answered = None;
+        let observed = observed(filter, async {
+            answered = Some(
+                call(
+                    &test,
+                    "GET",
+                    "/api/v1/session",
+                    &[("cookie", cookie.as_str())],
+                )
+                .await,
+            );
+        })
+        .await;
+        let (status, headers, _) = answered.expect("the request ran");
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{filter}");
+        assert!(
+            headers.iter().all(|line| !line.starts_with("set-cookie")),
+            "{filter}: {headers:?}"
+        );
+        let span = &observed.spans_named("GET /api/v1/session")[0];
+        assert_eq!(
+            attribute(span, "okf.refusal")
+                .map(ToString::to_string)
+                .as_deref(),
+            Some("unknown"),
+            "{filter}"
+        );
+        let seen = dump(&observed);
+        assert!(!seen.contains(&session.id), "{filter}: the session id");
+        assert!(!seen.contains(&session.csrf), "{filter}: the CSRF token");
+        let stored: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM user_sessions WHERE user_id = $1")
+                .bind(&user.id)
+                .fetch_one(pool)
+                .await
+                .expect("count the sessions");
+        assert_eq!(stored, 1, "{filter}: the session must still be stored");
     }
 }
 

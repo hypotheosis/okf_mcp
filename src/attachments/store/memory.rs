@@ -28,7 +28,7 @@ struct Version {
 }
 
 /// An [`AttachmentStore`] kept in a `HashMap`.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct MemoryStore {
     /// `{prefix}/tmp/`, what `sweep_tmp` removes.
     tmp_prefix: String,
@@ -37,6 +37,17 @@ pub struct MemoryStore {
     objects: RwLock<HashMap<String, Vec<Version>>>,
     /// How many of the next calls fail, set by [`MemoryStore::fail_next`].
     failures: AtomicU32,
+}
+
+impl Default for MemoryStore {
+    /// An empty store with no key prefix, the same as `MemoryStore::new("")`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line constructor")
+    )]
+    fn default() -> Self {
+        Self::new("")
+    }
 }
 
 impl MemoryStore {
@@ -55,7 +66,8 @@ impl MemoryStore {
     pub fn new(prefix: &str) -> Self {
         Self {
             tmp_prefix: ObjectKey::tmp_prefix(prefix),
-            ..Self::default()
+            objects: RwLock::default(),
+            failures: AtomicU32::new(0),
         }
     }
 
@@ -226,6 +238,25 @@ mod tests {
                 uuid::Uuid::nil()
             )
         );
+    }
+
+    #[tokio::test]
+    async fn sweeping_a_default_store_keeps_content_objects() {
+        let store = MemoryStore::default();
+        let tmp = ObjectKey::tmp("", uuid::Uuid::nil());
+        let (digest, _) = store
+            .put_stream(&tmp, body_from_bytes(Bytes::from_static(b"bytes")), 100)
+            .await
+            .expect("puts");
+        let blob = ObjectKey::blob("", 1, &digest);
+        store.promote(&tmp, &blob).await.expect("promotes");
+        let swept = store
+            .sweep_tmp(Utc::now() + chrono::Duration::hours(1))
+            .await
+            .expect("sweeps");
+        assert_eq!(swept.versions_deleted, 1, "only the tmp object goes");
+        assert_eq!(store.head(&blob).await.expect("heads"), Some(5));
+        assert_eq!(store.head(&tmp).await.expect("heads"), None);
     }
 
     #[tokio::test]

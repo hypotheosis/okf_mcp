@@ -87,12 +87,17 @@ impl FilesystemStore {
             return Err(unusable("is not an existing directory"));
         }
         let staging = root.join(STAGING_DIR);
-        std::fs::create_dir_all(&staging).map_err(|_| unusable("is not writable"))?;
-        // Prove writability with a file that is removed at once.
-        let probe = staging.join(format!("probe-{}", Uuid::new_v4()));
-        std::fs::write(&probe, b"").map_err(|_| unusable("is not writable"))?;
-        // Best effort: a leftover probe is swept like any other staging file.
-        std::fs::remove_file(&probe).ok();
+        // Installing a key creates directories under the root and under `root/{prefix}`, so
+        // prove those writable too, not only the staging directory: create the prefix
+        // directory, then write (and remove) a probe file in each of the three.
+        let content = root.join(prefix.trim_matches('/'));
+        for dir in [&staging, &content, &root.to_path_buf()] {
+            std::fs::create_dir_all(dir).map_err(|_| unusable("is not writable"))?;
+            let probe = dir.join(format!("probe-{}", Uuid::new_v4()));
+            std::fs::write(&probe, b"").map_err(|_| unusable("is not writable"))?;
+            // Best effort: a leftover probe is swept like any other staging file.
+            std::fs::remove_file(&probe).ok();
+        }
         let on_root = device(root).map_err(|_| unusable("cannot be inspected"))?;
         let on_staging = device(&staging).map_err(|_| unusable("cannot be inspected"))?;
         if on_root != on_staging {
@@ -419,6 +424,26 @@ mod tests {
         let file = dir.path().join("file");
         std::fs::write(&file, b"x").expect("writes");
         assert!(FilesystemStore::new(&file, "").is_err());
+    }
+
+    #[test]
+    fn construction_refuses_a_root_whose_staging_directory_alone_is_writable() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().expect("temp dir");
+        std::fs::create_dir(dir.path().join(STAGING_DIR)).expect("staging");
+        let mode = |path: &Path, bits: u32| {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(bits)).expect("chmod");
+        };
+        mode(&dir.path().join(STAGING_DIR), 0o777);
+        mode(dir.path(), 0o555);
+        // A superuser ignores the mode bits, so there is nothing to refuse.
+        let superuser = std::fs::write(dir.path().join("probe"), b"").is_ok();
+        let result = FilesystemStore::new(dir.path(), "p");
+        // Restore the mode so the temp dir can be deleted.
+        mode(dir.path(), 0o755);
+        if !superuser {
+            assert!(result.is_err(), "a read-only root must be refused");
+        }
     }
 
     #[test]

@@ -15,6 +15,7 @@
 - `Signal::index` and `FailureReason::index` are the generated ones, and
   `ExportFailures.counts` is sized by `Signal::COUNT` and
   `FailureReason::COUNT`.
+- `MailStatus::slot` (a hand-written position) is deleted for the generated `index()`, and `MailQueueDepth.counts` is sized by `MailStatus::COUNT`.
 - `search::Field`, `SettingKey` and `unlocks::Category` use `closed_set!`
   instead of hand-written `ALL` arrays; a variant missing from the list is
   now a compile error. Order is unchanged. `Field`'s private `COUNT: u8`

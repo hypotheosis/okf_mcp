@@ -191,7 +191,9 @@ impl AttachmentPath {
 }
 #[serde(untagged)]
 pub enum Manifest {
-    Live { sha256: Digest, size: u64, media_type: String, uploaded_by: String },
+    /// `incarnation` names the `attachment_blobs` row the bytes were staged against;
+    /// a purge ends it, and a later upload of the same bytes starts a new one.
+    Live { sha256: Digest, size: u64, media_type: String, uploaded_by: String, incarnation: Uuid },
     /// `purged` must be `true` (checked on deserialize).
     Purged { purged: bool, sha256: Digest, size: u64, media_type: String },
 }
@@ -279,6 +281,9 @@ CREATE TABLE catalog.attachment_blobs (
     size         bigint NOT NULL CHECK (size >= 0),
     created_at   timestamptz NOT NULL,
     published_at timestamptz,
+    -- New on insert, kept by the ingest upsert of an existing row; purge deletes the
+    -- row, so re-uploaded bytes get a new value (review of PR #1365, round 24).
+    incarnation  uuid NOT NULL,
     PRIMARY KEY (catalog_id, sha256)
 );
 CREATE INDEX attachment_blobs_unpublished ON catalog.attachment_blobs (created_at)
@@ -588,7 +593,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
     1. upserts `attachment_blobs`;
     2. inserts `attachment_text` when captured;
     3. stages the manifest with an attachment op;
-    4. deletes the intent row.
+    4. marks the intent row finalized (it is deleted after commit, once every version of `tmp/{id}` is gone: P4 step 5).
 
     These are one transaction: `write::apply_staged` (Task 7) with a `StoreHook` that takes the digest lock (P6), locks the intent, promotes the content object if absent, upserts the blob row, inserts the text and marks the intent finalized, while the op stages the manifest. After commit, every version of `tmp/{id}` is deleted and then the intent row (P4 step 5).
 - [ ] Quota at staging:
@@ -638,7 +643,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - collects the digests named by the changeset's attachment manifests;
   - re-checks the quota against published bytes plus not-yet-published digests (`AttachmentQuotaExceeded`, nothing published);
   - sets `published_at` on those `attachment_blobs` rows;
-  - **re-validates every live manifest it is about to write against fresh state under the catalog lock**, which purge also takes, so the two serialize (review of PR #1365, round 5). A manifest whose digest has no `attachment_blobs` row was purged after it was read: a move, split or revert can copy a live manifest it read before the purge. It is written as the `Purged` tombstone instead and listed in the publish report's warnings, so the purge's intent survives and the publish still succeeds. Staging-time reads are never trusted for this; only publish writes manifests to history;
+  - **re-validates every live manifest it is about to write against fresh state under the catalog lock**, which purge also takes, so the two serialize (review of PR #1365, round 5). A manifest whose digest has no `attachment_blobs` row, **or whose row has a different `incarnation`**, was purged after it was read: a move, split or revert can copy a live manifest it read before the purge, and the same bytes may since have been uploaded again under a new incarnation (review of PR #1365, round 24). Only manifests carrying the current incarnation are live. It is written as the `Purged` tombstone instead and listed in the publish report's warnings, so the purge's intent survives and the publish still succeeds. Staging-time reads are never trusted for this; only publish writes manifests to history;
   - checks the owning-concept rule (P3) against the merged workspace it is about to publish: every live attachment path's `<dir>.md` must exist there, else the publish is refused (`OkfError::Refused`, naming each orphan and its missing concept) and nothing is written (review of PR #1365, round 3).
 - [ ] `Task::PruneAttachments`, per store, hourly:
   - removes P4 intents older than 24 hours;
@@ -660,8 +665,9 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `two_changesets_cannot_exceed_the_quota_together`;
   - `publish_refuses_an_attachment_whose_concept_another_changeset_deleted` (A stages an attachment, B deletes the concept and publishes, A's publish is refused);
   - `publish_refuses_an_attachment_whose_concept_another_changeset_moved`;
+  - `a_stale_move_after_purge_and_reupload_publishes_a_tombstone` (deterministic three-way: the move reads the live manifest, the purge commits, a new upload of the same bytes stages and publishes under a new incarnation, then the move publishes: its copy is written as a tombstone, while the new upload stays live);
   - `a_move_racing_a_purge_publishes_a_tombstone` (deterministic: the move reads the live manifest, the purge commits, the move stages and publishes; history and documents hold only tombstones for that digest, and the publish report warns);
-  - `a_staged_manifest_whose_blob_was_purged_downloads_as_410`;
+  - `a_staged_manifest_whose_blob_was_purged_downloads_as_410` (also when the bytes were re-uploaded since: the stale incarnation does not match, so downloads check the incarnation as well as the digest);
   - `discarded_uploads_are_swept_after_a_day`;
   - `a_blob_staged_in_an_open_changeset_is_kept`;
   - `stale_intents_remove_tmp_and_unreferenced_blobs`;
@@ -753,7 +759,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - **attachment entries are spooled to disk, not held in memory** (review of PR #1365, round 7). `read_tarball` (`src/archive.rs:95`, which today `read_to_end`s every entry into `Files`, `:140-153`) gains a spooling mode: an entry under a `.files/` directory that is not a `.purged.json` tombstone is copied with `std::io::copy` into an anonymous temp file (`tempfile::tempfile_in(import_spool_dir)`, default the OS temp dir) and kept as `StoredContent::Spooled { file, len }` instead of bytes. Concept documents and tombstones stay in memory as today. The temp files vanish when dropped, also on a crash, since they are unlinked at creation. `max_import_bytes` still caps the whole archive;
   - **the compressed request body is spooled too** (review of PR #1365, round 9). `src/http/archives.rs:516-523` collects the whole archive with `Bytes::from_request` before `read_tarball`, which would keep an incompressible archive's full size in memory. The import handler instead streams `request.into_body().into_data_stream()` into an anonymous temp file in `import_spool_dir`, counting bytes and answering 413 as soon as the count passes `max_import_bytes` (the route's `DefaultBodyLimit` no longer applies, since nothing buffers), then hands the rewound `File` to `read_tarball` on the blocking thread, which takes `impl Read`. The CLI import already reads from a file and passes it the same way. Add `src/http/archives.rs` to this task's files;
   - then every spooled attachment goes through `ingest::prepare` with `Source::File(File, len)` (no changeset), which streams it through the same 8 MiB-part path as an upload, and the quota is checked against the prepared sizes (distinct digests only), failing before any database write;
-  - in `store::import::import`'s one catalog transaction (`src/store/import.rs:175-270`), which writes documents and revisions directly with no changeset: `ingest::finalize(.., Some(now))`, so imported blobs are published and counted at once and the sweep never sees them as staged; each attachment's manifest is written as the document at its path;
+  - in `store::import::import`'s one catalog transaction (`src/store/import.rs:175-270`), which writes documents and revisions directly with no changeset: `ingest::finalize(.., Some(now))`, so imported blobs are published and counted at once and the sweep never sees them as staged; each attachment's manifest is written as the document at its path, carrying the incarnation `finalize` returned (an archive's manifests carry none; import never trusts one from the archive);
   - **then the quota again, inside that transaction and under the catalog lock** (review of PR #1365, round 4): published bytes already in `attachment_blobs` (a `--replace` import keeps the old revisions, so their blobs stay chargeable) plus the newly imported distinct digests. Over quota rolls the import back. The early check only saves work; this one is the guarantee, as publish's is (Task 9);
   - `<path>.purged.json` files are imported as tombstone manifests at `<path>`, without bytes;
   - after commit, `ingest::cleanup_tmp`. If the import fails, nothing is committed; its intents remain and the sweep (Task 9) removes their objects.

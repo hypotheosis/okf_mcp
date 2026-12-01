@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CatalogAdmin } from "../src/admin.js";
 import { target } from "../src/harness.js";
 import { fixtureSeeds, KeyAdmin, runSwarm, type Hooks, type Options } from "../src/swarm.js";
-import { main, parseArgs, realHooks } from "../src/swarm-cli.js";
+import { checkForeignRead, main, OUT_OF_REACH, parseArgs, realHooks } from "../src/swarm-cli.js";
 
 const PREFIX = "mcpjam-run1";
 const API = "http://okf-swarm-test.invalid/api/v1";
@@ -565,6 +565,28 @@ describe("arguments and fixtures", () => {
         expect(targets).not.toContain("concurrency/readme");
         expect(new Set(targets).size).toBe(targets.length);
     });
+});
+
+// Brooke on #806: only the server's out-of-reach refusal proves isolation.
+describe("checkForeignRead", () => {
+    const refusal = (error: string) => ({ ok: false as const, error: { error, message: "no" } });
+
+    test("passes on the out-of-reach refusal", () => {
+        expect(() => checkForeignRead(1, "c-2", refusal(OUT_OF_REACH))).not.toThrow();
+    });
+
+    test("fails when the foreign read succeeds", () => {
+        expect(() => checkForeignRead(1, "c-2", { ok: true, data: {} })).toThrow(/can read c-2/);
+    });
+
+    test.each(["Internal", "InvalidArgument", "NotFound", "StoreUnavailable"])(
+        "fails as unproven on %s",
+        (error) => {
+            expect(() => checkForeignRead(1, "c-2", refusal(error))).toThrow(
+                /failed with .*, not CatalogNotSelected, so isolation is unproven/,
+            );
+        },
+    );
 });
 
 // The real thing: provisioning against the suite's server. Needs the admin key

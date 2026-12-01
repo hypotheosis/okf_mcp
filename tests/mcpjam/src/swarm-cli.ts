@@ -9,7 +9,7 @@
 import { randomBytes } from "node:crypto";
 
 import { CatalogAdmin } from "./admin.js";
-import { OkfSession, type Target } from "./okf.js";
+import { OkfSession, type Outcome, type Target } from "./okf.js";
 import { fixtureSeeds, KeyAdmin, runSwarm, type Hooks, type SessionInfo } from "./swarm.js";
 
 /** Parsed command line. */
@@ -92,15 +92,37 @@ export function realHooks(url: string, adminKey: string, log: (line: string) => 
                         path: "/infra/ntp.md",
                         catalog: other,
                     });
-                    if (foreign.ok) {
-                        throw new Error(`session ${session.index}: its key can read ${other}`);
-                    }
+                    checkForeignRead(session.index, other, foreign);
                 }
             } finally {
                 await own.close();
             }
         },
     };
+}
+
+/** The error okf-mcp answers for a catalog outside the key's reach (`src/error.rs`). */
+export const OUT_OF_REACH = "CatalogNotSelected";
+
+/**
+ * Checks one session key's read of another session's catalog. Only the server's
+ * out-of-reach refusal proves isolation; any other error leaves it unproven.
+ *
+ * @param index - the session whose key made the read.
+ * @param other - the other session's catalog.
+ * @param outcome - the read's answer.
+ * @throws when the read succeeded, or failed for any reason but `OUT_OF_REACH`.
+ */
+export function checkForeignRead(index: number, other: string, outcome: Outcome): void {
+    if (outcome.ok) {
+        throw new Error(`session ${index}: its key can read ${other}`);
+    }
+    if (outcome.error.error !== OUT_OF_REACH) {
+        throw new Error(
+            `session ${index}: reading ${other} failed with ${outcome.error.error}, ` +
+                `not ${OUT_OF_REACH}, so isolation is unproven`,
+        );
+    }
 }
 
 /** Runs the CLI; returns the exit code. */

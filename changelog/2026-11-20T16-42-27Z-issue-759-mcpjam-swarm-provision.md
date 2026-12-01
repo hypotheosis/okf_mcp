@@ -17,6 +17,11 @@
   output, and a real round trip against the suite's server.
 - A "Live swarm" section in `tests/mcpjam/README.md`.
 - `tsx` 4.20.6 as a dev dependency of `tests/mcpjam`, to run the script.
+- The isolation check counts a foreign read as refused only when the server answers
+  `CatalogNotSelected` (`checkForeignRead`, `OUT_OF_REACH`). Any other error, such as an
+  internal or argument error, fails verification as unproven, so `--keep` and the
+  ready hook never follow an inconclusive check (Brooke on #806). Tests cover the
+  refusal, a successful foreign read and four other error kinds.
 
 ## Changed
 

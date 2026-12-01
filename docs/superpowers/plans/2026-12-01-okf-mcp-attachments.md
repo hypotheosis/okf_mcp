@@ -510,11 +510,11 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 ### Task 3: migrations
 
-**Files:** create the five migration files above (accounts 0054, 0055 and 0056; catalog 0009 to 0015); modify `src/store/documents.rs` (`kind_name`), `src/okf/snapshot.rs` (`DocKind::Attachment`), `src/store/audit.rs`.
+**Files:** create the ten migration files above (accounts 0054, 0055 and 0056; catalog 0009 to 0015); modify `src/store/documents.rs` (`kind_name`), `src/okf/snapshot.rs` (`DocKind::Attachment`), `src/store/audit.rs`.
 
-- [ ] Add the SQL above, plus `0010` validating `documents_kind_check` in the catalog folder.
+- [ ] Add the SQL above, split as it shows, with `0015` validating `documents_kind_check` in the catalog folder.
 - [ ] `DocKind::Attachment` is decided by `AttachmentPath::parse(path).is_some()`, ahead of the markdown checks, **only when the catalog's `attachments_ready_at` is set** (P9); otherwise the kind is decided as today. `kind_name` maps it to `"attachment"`.
-- [ ] Migration 0009 also adds `catalog_state.attachments_ready_at` (NULL for every existing catalog) and `attachment_manifest boolean NOT NULL DEFAULT false` on `changeset_entries` and `revisions` (P9).
+- [ ] Migrations 0009 to 0011 add `catalog_state.attachments_ready_at` (NULL for every existing catalog) and `attachment_manifest boolean NOT NULL DEFAULT false` on `changeset_entries` and `revisions` (P9).
 - [ ] Tests (P9, migration and classification only; later tests live with the task that supplies their last prerequisite):
   - `existing_catalogs_are_not_ready_after_migration`;
   - `classification_follows_attachments_ready_at` (the same `.files/` path is an attachment with the column set, an ordinary document without it);

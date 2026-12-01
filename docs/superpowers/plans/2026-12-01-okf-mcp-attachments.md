@@ -517,8 +517,9 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 - [ ] **A transaction-aware staging boundary** (prerequisite for Task 8's atomic ingest, review of PR #1365). `apply_audited` begins its own store transaction (`src/write.rs:201`) and commits it (`:319`), so ingest cannot wrap it. Add `write::apply_staged(ctx, changeset, by, audit, op, hook: Option<StoreHook>)`, where
   ```rust
-  /// Runs on the write's store transaction after the entries are upserted and
-  /// before commit; an error rolls the whole write back.
+  /// Runs on the write's store transaction after `lock_catalog` and
+  /// `changesets::lock`, and before any entry is upserted (P6's lock order:
+  /// digest locks before entry-row locks); an error rolls the whole write back.
   pub type StoreHook = Box<
       dyn for<'c> FnOnce(&'c mut PgConnection) -> BoxFuture<'c, Result<(), OkfError>> + Send,
   >;

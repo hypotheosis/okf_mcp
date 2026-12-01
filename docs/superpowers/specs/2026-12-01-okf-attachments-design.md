@@ -60,8 +60,14 @@ This epic is done when:
 
    ```json
    {"sha256": "<hex>", "size": 48213, "media_type": "image/png",
-    "uploaded_by": "<user id>"}
+    "uploaded_by": "<user id>", "incarnation": "<uuid>"}
    ```
+
+   `incarnation` names the blob row the bytes were staged against (Decision
+   6). A live manifest is valid only while its digest's blob row has that
+   incarnation: publish writes a stale one as a purged tombstone, and
+   downloads of it answer 410, so a reference read before a purge never
+   serves the same bytes uploaded again afterwards.
 
    A purged attachment's manifest is
    `{"purged": true, "sha256": "<hex>", "size": ..., "media_type": ...}`.
@@ -101,7 +107,10 @@ This epic is done when:
 
 6. **Blob bookkeeping in the catalog's store.**
    `catalog.attachment_blobs (catalog_id, sha256, size, created_at,
-   published_at)` has one row per distinct blob. `published_at` is set when
+   published_at, incarnation)` has one row per distinct blob. `incarnation`
+   is a fresh UUID when the row is inserted and is kept when the same bytes
+   are uploaded again while it exists; a purge deletes the row, so a later
+   upload of those bytes starts a new incarnation. `published_at` is set when
    a publish first references the blob. The quota is the sum of `size` over
    published rows. `catalog.attachment_text (catalog_id, sha256, text,
    tsv)` holds captured text, with a GIN index on `tsv`.
@@ -179,8 +188,11 @@ This epic is done when:
 
     | Purpose | Claims | Lifetime |
     |---|---|---|
-    | `upload` | user, catalog, changeset, concept path, filename, max bytes, exp | 10 min |
-    | `download` | user, catalog, sha256, filename, media type, exp | 5 min |
+    | `upload` | user, catalog, changeset, concept path, filename, declared media type, max bytes, exp | 10 min |
+    | `download` | user, catalog, sha256, incarnation, filename, media type, exp | 5 min |
+
+    Proxy redemption answers 410 unless the digest's blob row still has the
+    token's incarnation.
 
 13. **Redemption re-checks access.** The upload and download routes look
     up the token's user and check their current access to the catalog

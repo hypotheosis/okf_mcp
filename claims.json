@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3925,
+  "next_claim_seq": 3939,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "83978de0b8b47f7ff37dc58404e69327d6e8cbbac2d9c94492985c9894cc6602"
+    "mac": "b7c7f9c6238f18b27fbb9a892d619a41c96243c943aa9f4d3e00486b08e3d5ff"
   },
-  "next_evidence_seq": 6575,
+  "next_evidence_seq": 6600,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "cab00ff8924be6f7172ecc5bf5260f31faae2336600caf3cec756771774d39ad"
+    "mac": "902ed19fc26bc292ab4faa00954f7bf35efbe419edccf5cb475d51190bfe5b34"
   },
   "claims": [
     {
@@ -262229,6 +262229,28 @@
             "by": "server",
             "mac": "4bca8d2d4ceb1536d507b45ad7ceb253ea6297f124959bb8c590698cb6c859ac"
           }
+        },
+        {
+          "id": "EVD-6591",
+          "kind": "inspection",
+          "locator": "src/closed_set.rs:54-77; git grep -n 'closed_set!(' -- src",
+          "summary": "The macro moved from metrics.rs to src/closed_set.rs and still expands pub const ALL plus const _: fn($ty) = |variant| match variant {...} with no wildcard arm (73-75). All previously listed enums still invoke it (cache/bounded.rs:66,104,128; config.rs:488; housekeeping.rs:186; sign_in_events.rs:29,42; metrics.rs:40,87,129,971,1008,1044,1069,1092,1118). Compile failure shown by rustc on bad2.rs (E0004).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/closed_set.rs",
+              "lines": {
+                "start": 54,
+                "end": 77
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:58.933036075Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd7b9861cb2a31895e5f8a094da0b6a5c9e744feba6cfe1187a6a81495e014d5"
+          }
         }
       ],
       "verdicts": [
@@ -262244,13 +262266,26 @@
             "by": "server",
             "mac": "8a10f64870af667fb20ac591302cbde0d036d451927d3db489da8f90dd7aa66c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head after the macro moved to src/closed_set.rs: ALL and the wildcard-free match remain, all listed enums still invoke it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6591"
+          ],
+          "recorded_at": "2026-12-01T03:28:26.661195264Z",
+          "seal": {
+            "by": "server",
+            "mac": "fccd3018211a5f45718a495b1a461b659ea52291379ea7c4de031b72ebf12f6d"
+          }
         }
       ],
       "created_at": "2026-11-29T12:06:06.293415970Z",
-      "updated_at": "2026-11-29T12:11:59.333159174Z",
+      "updated_at": "2026-12-01T03:28:26.661195264Z",
       "seal": {
         "by": "server",
-        "mac": "96df7c87c3db9f0d06c7ba61b85d32aef2ac1010bb97a32b6060081d55f6cf2a"
+        "mac": "a5319bca795245ba7063a4dae87b7ba77d7ca0f954e54c7fec2a55a65a2d369e"
       }
     },
     {
@@ -313503,7 +313538,9 @@
         "from-issue:1256"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1313: it described the #1256 commit (metrics.rs untouched, pub(crate) use closed_set), and closed_set! has since moved to src/closed_set.rs, so it no longer describes the file at head.",
+        "retired_at": "2026-12-01T03:30:01.335347820Z"
       },
       "evidence": [
         {
@@ -313527,6 +313564,28 @@
             "by": "server",
             "mac": "e1a472eb254583a8c543e767572d9719b964d5d26f9f8cd960bc0d71f51d95d4"
           }
+        },
+        {
+          "id": "EVD-6593",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src/telemetry/metrics.rs",
+          "summary": "The claim describes the #1256 commit (base d43ada0a), where metrics.rs was untouched. In the range audited now, metrics.rs is modified: the macro definition and pub(crate) use closed_set are removed and the file imports crate::closed_set. The historical statement cannot be judged against this diff and the anchored lines no longer exist.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 25,
+                "end": 42
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:59.369990505Z",
+          "seal": {
+            "by": "server",
+            "mac": "85408b21eb82602bbbbf6a114ffc8fd0785b2ae67ffe55fd1a0d673e71078d43"
+          }
         }
       ],
       "verdicts": [
@@ -313542,13 +313601,26 @@
             "by": "server",
             "mac": "01449c343d5fe81ee3243fd2fdc9eefdacec3312a3cea809a30e29b079136c9b"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The claim is about the earlier #1256 commit, not this range; this range does modify metrics.rs (macro moved out), so the statement no longer describes the file at head. It was true for its own commit, and nothing here shows it broken. Fix: retire CLM-3655 as superseded by the #1313 move of closed_set! to src/closed_set.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6593"
+          ],
+          "recorded_at": "2026-12-01T03:28:27.247209067Z",
+          "seal": {
+            "by": "server",
+            "mac": "7496440871802ec5449f2002efb09e30461e1c7fedd460d7fcb862d43428da29"
+          }
         }
       ],
       "created_at": "2026-11-30T13:06:59.217593550Z",
-      "updated_at": "2026-11-30T13:08:04.798792928Z",
+      "updated_at": "2026-12-01T03:30:01.335347820Z",
       "seal": {
         "by": "server",
-        "mac": "28e1deb15604a1e922469a41768df00f492f95e55b2db2193f3413871df8186f"
+        "mac": "70e41506d12f695ec8dd8fd504631f9af1af00ac668dba987250128bdae23150"
       }
     },
     {
@@ -313662,6 +313734,28 @@
             "by": "server",
             "mac": "10b1a3aeae4eff8aa3997807c2e5a0178223d75353a5cbdb8abb5442f13bf9e1"
           }
+        },
+        {
+          "id": "EVD-6592",
+          "kind": "demonstration",
+          "locator": "rustc --edition 2021 scratchpad/cs1313/bad2.rs (macro verbatim from src/closed_set.rs:32-77)",
+          "summary": "The macro now lives in src/closed_set.rs and is unchanged in its exhaustive-match part (70-75); compiling it with a variant dropped from the list fails with error[E0004]: non-exhaustive patterns naming the missing variant. otlp.rs lists at lines 49 and 94 use the same macro. otlp.rs itself not compiled (no cargo).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/closed_set.rs",
+              "lines": {
+                "start": 70,
+                "end": 75
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:59.148431033Z",
+          "seal": {
+            "by": "server",
+            "mac": "146ec506550c3946f9a0c141b1326a638ec3b614e566837430767b5dd3bb4e43"
+          }
         }
       ],
       "verdicts": [
@@ -313677,13 +313771,26 @@
             "by": "server",
             "mac": "fe85c2ebfca37006412d3e750a385b0202a489e82f75788792a8b33b8cabdf33"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: moved macro still gives E0004 when a variant is dropped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6592"
+          ],
+          "recorded_at": "2026-12-01T03:28:26.956335812Z",
+          "seal": {
+            "by": "server",
+            "mac": "48a96d65b86e6fcdebbcac96cca07cc51af62d21fce6c8ab53eeb9f9da504434"
+          }
         }
       ],
       "created_at": "2026-11-30T13:06:59.217593550Z",
-      "updated_at": "2026-11-30T13:08:05.182414961Z",
+      "updated_at": "2026-12-01T03:28:26.956335812Z",
       "seal": {
         "by": "server",
-        "mac": "1209bacf43dab29df8f72e60b75f13b00d5e343f3950db6d05f3bda3f8f01e96"
+        "mac": "6e83b0cf83e3f9ac9cd808dd6da9c61e6eca8dc50cf4008548f9fe1ed91d1299"
       }
     },
     {
@@ -333862,6 +333969,1170 @@
       "seal": {
         "by": "server",
         "mac": "223103a4e239918a27d5b478a0c25f136e80bce629fd48a3a1a0ccc48c6ff3cc"
+      }
+    },
+    {
+      "id": "CLM-3925",
+      "statement": "Issue #1313 is delivered: closed_set! derives index() and COUNT, OTLP index/size are derived from ALL, Field, SettingKey and Category use closed_set!, and the macro's doc example pins the missing-variant error.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1313",
+      "derived_from": [],
+      "artifacts": [
+        "src/closed_set.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6594",
+          "kind": "analysis",
+          "locator": "children of CLM-3925",
+          "summary": "Every child is supported except CLM-3929: MailStatus::slot in src/telemetry/metrics.rs is a hand-written index that survives, which the issue's first requirement says must not remain in any closed_set! user.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-01T03:28:30.886408803Z",
+          "seal": {
+            "by": "server",
+            "mac": "311c3e020da529b38dfb1d490c85bad82ae961f9a2b571e1362b5633d9bc1ae8"
+          }
+        },
+        {
+          "id": "EVD-6599",
+          "kind": "analysis",
+          "locator": "children of CLM-3925",
+          "summary": "All children are now supported: macro COUNT and index, OTLP index removal and COUNT sizing, no remaining hand-written index or size in other users (MailStatus fixed), Field, SettingKey and Category on the macro with order and attributes unchanged, crate-wide macro module, the compile_fail doctest, import-only changes elsewhere, and unit tests. Together these cover the issue's four requirements.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T03:30:04.543775980Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a21123a29aeea31c186daf0e52ae71441b20058b7f7ed28295e7a7e4dfa638c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "One child (CLM-3929) is refuted: MailStatus::slot remains hand-written. Fix: replace MailStatus::slot with the generated index() and size MailQueueDepth.counts with MailStatus::COUNT in src/telemetry/metrics.rs, then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6594"
+          ],
+          "recorded_at": "2026-12-01T03:28:33.992359667Z",
+          "seal": {
+            "by": "server",
+            "mac": "e060eabc4e5df8f5e40d55ffdd5bd229b75d43e8b17b0e7068f39b66af33397c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child is supported on 5ca3a013; the earlier refutation (MailStatus::slot) is fixed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6599"
+          ],
+          "recorded_at": "2026-12-01T03:30:09.139504982Z",
+          "seal": {
+            "by": "server",
+            "mac": "c51ed9d270c8da3c07a41020e81b0b5aff41e5473153819a797151f7b5b05590"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:30:09.139504982Z",
+      "seal": {
+        "by": "server",
+        "mac": "a7e57d0121767f4a474db46bfab58fb0a4e33febc724c5b7b852cb447acc089e"
+      }
+    },
+    {
+      "id": "CLM-3926",
+      "statement": "closed_set! generates a COUNT constant equal to ALL's length and a const fn index(self) that returns the variant's position in ALL (the list's order, not declaration order).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1313 requirement 1: \"closed_set! also generates index() (each variant's position in ALL) and a COUNT const\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/closed_set.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6575",
+          "kind": "demonstration",
+          "locator": "rustc --edition 2021 scratchpad/cs1313/ok2.rs (macro text sed -n 32,77p src/closed_set.rs inlined verbatim)",
+          "summary": "rustc 1.100.0 compiled and ran a program using the verbatim macro: closed_set!(Outcome: Error, Ok) gave COUNT 2, Error.index()==0, Ok.index()==1; closed_set!(Shade: Light, Dark, Mid) (declared Dark, Mid, Light) gave COUNT 3, Light.index()==0 in a const item, Dark 1, Mid 2, and index()==position for every ALL entry. Printed ok.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/closed_set.rs",
+              "lines": {
+                "start": 54,
+                "end": 68
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:44.318784697Z",
+          "seal": {
+            "by": "server",
+            "mac": "97325b879b45a3a072a159a87cfc09c20e9d92877ad74d923dc8845f8e398df4"
+          }
+        },
+        {
+          "id": "EVD-6576",
+          "kind": "inspection",
+          "locator": "src/closed_set.rs:80-108 (tests all_follows_the_list_and_count_is_its_length, index_is_the_position_in_all, index_works_in_const_context)",
+          "summary": "Unit tests assert Shade::ALL == [Light, Dark, Mid], COUNT == 3, index()==position for each ALL entry, and a const LIGHT = Shade::Light.index() == 0. Not run (no cargo allowed); assertions read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/closed_set.rs",
+              "lines": {
+                "start": 80,
+                "end": 108
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:44.577405766Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e7a5b58ca1bdf845deaf4b04945d02e9da7a0843cb79e44127b7f19b0704d4a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Verbatim macro compiled and ran with COUNT and index() as claimed, including out-of-order list and const context; unit tests assert the same.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6575",
+            "EVD-6576"
+          ],
+          "recorded_at": "2026-12-01T03:28:23.601529283Z",
+          "seal": {
+            "by": "server",
+            "mac": "643cb37f2bcd70d1880bfd0cb31975331d14cc17cd57deba5b80f78720e589b7"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:28:23.601529283Z",
+      "seal": {
+        "by": "server",
+        "mac": "0e016e54c1bf823eedd66361cbe4c75dabd090646c738fa12e697e85de62d009"
+      }
+    },
+    {
+      "id": "CLM-3927",
+      "statement": "The hand-written Signal::index and FailureReason::index are deleted from src/telemetry/otlp.rs and ExportFailures::record and count now call the macro-generated index().",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1313 requirement 1: \"hand-written Signal::index and FailureReason::index in src/telemetry/otlp.rs are deleted\"; PR body: \"the two hand-written `index` fns are deleted\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/telemetry/otlp.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6577",
+          "kind": "analysis",
+          "locator": "git grep -nE 'fn index|fn slot' -- src/telemetry/otlp.rs (0 hits); git diff origin/main..HEAD -- src/telemetry/otlp.rs",
+          "summary": "No fn index remains in otlp.rs; the diff removes both hand-written index fns (Signal at old 80-94, FailureReason at old 130-145) and keeps the call sites.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn index|fn slot",
+              "scope": [
+                "src/telemetry/otlp.rs"
+              ],
+              "hits": 0,
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:44.816167121Z",
+          "seal": {
+            "by": "server",
+            "mac": "9142e322685743264439d25412ac91fe9a0b17160cb4fcfe4e269568401c4b6d"
+          }
+        },
+        {
+          "id": "EVD-6578",
+          "kind": "inspection",
+          "locator": "src/telemetry/otlp.rs:49,94,158-174",
+          "summary": "closed_set!(Signal: ...) at 49 and closed_set!(FailureReason: ...) at 94 generate index(); record (161) and count (173) call self.counts[signal.index()][reason.index()], which resolve to the generated const fn.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/otlp.rs",
+              "lines": {
+                "start": 158,
+                "end": 174
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:45.129248523Z",
+          "seal": {
+            "by": "server",
+            "mac": "b64073128ea3d6472616823718f2648079ef3c0306c04d386e1d9cc4c47982f8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero fn index in otlp.rs; call sites use the generated method.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6577",
+            "EVD-6578"
+          ],
+          "recorded_at": "2026-12-01T03:28:23.814750258Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd634e939757104e4f09a47725431524a6eb14cad2fe39626810f98c51b00437"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:28:23.814750258Z",
+      "seal": {
+        "by": "server",
+        "mac": "5154b9db6aaff9f077d13981b44b462615d2370b9093ca187e41462e180f0945"
+      }
+    },
+    {
+      "id": "CLM-3928",
+      "statement": "ExportFailures.counts is declared as [[AtomicU64; FailureReason::COUNT]; Signal::COUNT], with no hard-coded array length.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1313 requirement 1: \"ExportFailures.counts is sized from the COUNT consts\"; PR body: \"ExportFailures.counts is sized by Signal::COUNT and FailureReason::COUNT\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/telemetry/otlp.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6579",
+          "kind": "inspection",
+          "locator": "src/telemetry/otlp.rs:145-149",
+          "summary": "counts: [[AtomicU64; FailureReason::COUNT]; Signal::COUNT]; origin/main had [[AtomicU64; 4]; 3]. Outer length is Signal::COUNT (3 variants) and inner FailureReason::COUNT (4 variants), matching the old shape and the index order counts[signal][reason].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/otlp.rs",
+              "lines": {
+                "start": 145,
+                "end": 149
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:45.358173672Z",
+          "seal": {
+            "by": "server",
+            "mac": "e11089e97dd97d5fd60d7a04a0431402e08b681fe397ff2d1bf92e1c16f69826"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line 148 sizes both dimensions from the COUNT consts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6579"
+          ],
+          "recorded_at": "2026-12-01T03:28:24.032263436Z",
+          "seal": {
+            "by": "server",
+            "mac": "26db0ff114652253fabd0f62c8238150bc8ebd355aa814a46eef51c196a5be04"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:28:24.032263436Z",
+      "seal": {
+        "by": "server",
+        "mac": "ea3738bfdae9df5da8f1ad7c227fdd5614051a20af6482e338918502a373393f"
+      }
+    },
+    {
+      "id": "CLM-3929",
+      "statement": "No closed_set! user other than Signal and FailureReason keeps a hand-written variant-to-position function (index, slot or similar).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1313 requirement 1: \"every other closed_set! user has no remaining hand-written index/size\"; PR body: \"none had its own index or size\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6580",
+          "kind": "inspection",
+          "locator": "src/telemetry/metrics.rs:1118-1146 (MailStatus::slot), used at 1172 and 1294",
+          "summary": "MailStatus is a closed_set! user (line 1118) and still has a hand-written const fn slot(self) -> usize with a match Pending=>0, Sending=>1, Retrying=>2, Failed=>3, indexing MailQueueDepth.counts at metrics.rs:1172 and 1294. It is exactly the index() the macro now generates, and is unchanged by the diff.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 1136,
+                "end": 1146
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:45.585403835Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5d8f5db2ac7b3385551fab794b394a212dc7ac7eb4d77a25b68c642e0c8eb12"
+          }
+        },
+        {
+          "id": "EVD-6581",
+          "kind": "analysis",
+          "locator": "git grep -nE 'Self::[A-Za-z]+ => [0-9]+,|(Self|[A-Z][A-Za-z]+)::[A-Za-z]+ => [0-9]+,$' over src/telemetry src/cache src/housekeeping.rs src/config.rs src/store/sign_in_events.rs src/okf/search.rs src/store/settings.rs src/store/unlocks.rs",
+          "summary": "The only variant-to-integer matches among closed_set! user files are MailStatus::slot's four arms (metrics.rs:1140-1143); every other user has none. The two other fn index hits in these files (src/http/read.rs, mcp/writes.rs) are unrelated handlers.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "const fn slot",
+              "scope": [
+                "src/telemetry/metrics.rs"
+              ],
+              "hits": 1,
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:45.814229944Z",
+          "seal": {
+            "by": "server",
+            "mac": "88383f51f1bf58cc3bcc2f9d0c20fbba4ce2174298225935963b8adf24324a78"
+          }
+        },
+        {
+          "id": "EVD-6598",
+          "kind": "analysis",
+          "locator": "git diff fefd408f..HEAD -- src/telemetry/metrics.rs; git grep -nE 'fn slot|slot\\(' -- src/telemetry/metrics.rs (0 hits)",
+          "summary": "MailStatus::slot is deleted; its two call sites (metrics.rs:1162 and 1284) now use status.index(). The variant-to-integer match search over all closed_set! user files finds none. Generated index() follows list order Pending, Sending, Retrying, Failed, equal to the old slot values, so behavior is unchanged. (The two other slot( hits in src are outside metrics.rs.)",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn slot|slot\\(",
+              "scope": [
+                "src/telemetry/metrics.rs"
+              ],
+              "hits": 0,
+              "commit": "5ca3a0139cd8071ded005f5f9485d89ae030ec27"
+            }
+          },
+          "recorded_at": "2026-12-01T03:29:52.503316009Z",
+          "seal": {
+            "by": "server",
+            "mac": "be420c53fc3098f98f106e0a6f39ab8c1db4d441b9be59290cf91ffdcefed9be"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "MailStatus, a closed_set! user in src/telemetry/metrics.rs, still has hand-written const fn slot (Pending=>0 .. Failed=>3), the same thing index() now generates; the issue requires no remaining hand-written index in any other user and the PR body says none had one. Fix: delete MailStatus::slot in src/telemetry/metrics.rs, use MailStatus::index() at its two call sites (metrics.rs lines 1172 and 1294), and size MailQueueDepth.counts with MailStatus::COUNT.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6580",
+            "EVD-6581"
+          ],
+          "recorded_at": "2026-12-01T03:28:24.346797327Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a0fb83457d6e1165b68f54f6a8efc80152c04b2d429a30e90d76320c9fae313"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on 5ca3a013: slot removed, call sites use index(), no variant-to-integer match remains in any closed_set! user file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6598"
+          ],
+          "recorded_at": "2026-12-01T03:30:00.416762170Z",
+          "seal": {
+            "by": "server",
+            "mac": "077ea8fa1e4f40080ddf4d252e83593c500c3778e07d2ccabd00b54803f6cbf0"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:30:00.416762170Z",
+      "seal": {
+        "by": "server",
+        "mac": "b55d0c880d88597390ace8414a4d47da77212ac5c7029d88289cf7de5d30d9b6"
+      }
+    },
+    {
+      "id": "CLM-3930",
+      "statement": "No closed_set! user keeps a hard-coded numeric array length for a per-variant array; per-variant arrays are sized from ALL or COUNT.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1313 requirement 1: \"every other closed_set! user has no remaining hand-written index/size\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/telemetry/metrics.rs",
+        "src/telemetry/otlp.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6582",
+          "kind": "analysis",
+          "locator": "git grep -nE 'Atomic[A-Za-z0-9]+; [0-9]+\\]' -- src/telemetry src/cache src/housekeeping.rs src/config.rs src/store/sign_in_events.rs src/okf/search.rs src/store/settings.rs src/store/unlocks.rs (0 hits)",
+          "summary": "No fixed-length atomic array remains in any closed_set! user file. The only per-variant arrays are ExportFailures.counts (COUNT-sized) and MailQueueDepth.counts [AtomicI64; MailStatus::ALL.len()] (derived from ALL). The cache/bounded_property_tests KEYS arrays are not per-variant.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Atomic[A-Za-z0-9]+; [0-9]+\\]",
+              "scope": [
+                "src/cache/bounded.rs",
+                "src/config.rs",
+                "src/housekeeping.rs",
+                "src/okf/search.rs",
+                "src/store/settings.rs",
+                "src/store/sign_in_events.rs",
+                "src/store/unlocks.rs",
+                "src/telemetry"
+              ],
+              "hits": 0,
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:46.084486356Z",
+          "seal": {
+            "by": "server",
+            "mac": "51ba5fdac2b1729a1069d7a98fda5e27c973cb80fad1932986c772c4d5436aea"
+          }
+        },
+        {
+          "id": "EVD-6595",
+          "kind": "inspection",
+          "locator": "src/telemetry/metrics.rs:1139-1143",
+          "summary": "MailQueueDepth.counts is now [AtomicI64; MailStatus::COUNT]; with ExportFailures.counts also COUNT-sized, every per-variant array is sized from COUNT. The earlier zero-hit fixed-length search still holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 1139,
+                "end": 1143
+              },
+              "commit": "5ca3a0139cd8071ded005f5f9485d89ae030ec27"
+            }
+          },
+          "recorded_at": "2026-12-01T03:29:48.123855175Z",
+          "seal": {
+            "by": "server",
+            "mac": "1cbba6fa84ece3a2ad76d609beebdc0c1f126e4baf6ea02007c7f2ad649ad352"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero fixed-length atomic arrays in the user files; remaining per-variant arrays are sized from ALL or COUNT (MailQueueDepth uses ALL.len(), not the COUNT const, but is derived, not hand-written).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6582"
+          ],
+          "recorded_at": "2026-12-01T03:28:24.583669837Z",
+          "seal": {
+            "by": "server",
+            "mac": "f470ca7fd5453a945c7fff7b310b6d066b6b40164c0dc3ae10cb3658f3572970"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: both per-variant arrays are now sized with COUNT.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6582",
+            "EVD-6595"
+          ],
+          "recorded_at": "2026-12-01T03:30:00.647287966Z",
+          "seal": {
+            "by": "server",
+            "mac": "76af89d465ccafcb479fb1e499ba1d7f94a2de50d8d439e9f64d5bb9cf74b7af"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:30:00.647287966Z",
+      "seal": {
+        "by": "server",
+        "mac": "b2a393c4dcab88cd8ebb47c752914cee1d3c9b2d7272a1edea26cd6d6437fa00"
+      }
+    },
+    {
+      "id": "CLM-3931",
+      "statement": "search::Field is declared with closed_set!(Field: Names, Tags, Description, Body), its hand-written ALL array is gone, and ALL's order (Names, Tags, Description, Body) is the same as at origin/main.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1313 requirement 2: \"Field (src/okf/search.rs) ... use closed_set! instead of hand-written ALL arrays, with ... ALL's order unchanged\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6583",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:36-52 vs git show origin/main:src/okf/search.rs",
+          "summary": "closed_set!(Field: Names, Tags, Description, Body) at line 47; the old const ALL: [Field; 4] = [Names, Tags, Description, Body] is deleted. Same order. Field::ALL users (lines 145, 492) are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 36,
+                "end": 52
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:46.390263260Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ee05824ef169ff010b47259d41154351414454a4d3b63f03d7d9ba1c8725914"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Macro call present, old ALL removed, order identical.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6583"
+          ],
+          "recorded_at": "2026-12-01T03:28:24.802553162Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed8f932f0aaa02b4177e6d013442542538e7af47a079fa5d71920e524f54d1b7"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:28:24.802553162Z",
+      "seal": {
+        "by": "server",
+        "mac": "bcb4cdad3d878141460f2f30a076470b21772560406c91ad1df64228fd6cbed3"
+      }
+    },
+    {
+      "id": "CLM-3932",
+      "statement": "SettingKey is declared with closed_set! over the same 18 variants in the same order as the hand-written ALL at origin/main, and the hand-written ALL is gone.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1313 requirement 2: \"SettingKey (src/store/settings.rs) ... use closed_set! instead of hand-written ALL arrays, with ... ALL's order unchanged\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/store/settings.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6584",
+          "kind": "inspection",
+          "locator": "src/store/settings.rs:333-355 vs git diff origin/main..HEAD -- src/store/settings.rs",
+          "summary": "closed_set!(SettingKey: PasswordSignIn ... SeparateStores) lists 18 variants in the same order as the removed ALL (PasswordSignIn, MaxKeysPerUser, MaxKeyLifetime, ConsoleSessionIdle, ConsoleSessionAbsolute, SetupLinkTtl, ResetLinkTtl, ProductName, SupportContact, AuditRetentionDays, RequireUnlock, UnlockMaxHours, UnlockNotifyOwners, FeedbackUrl, DocsUrl, BillingUrl, OnboardingUrl, SeparateStores). Compared hunk-by-hunk.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/settings.rs",
+              "lines": {
+                "start": 333,
+                "end": 355
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:46.744542814Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce732c2147f5bd28d59d4efb94b2e344fda246eba3feb322e962823266207301"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "18 variants, same order as origin/main's ALL.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6584"
+          ],
+          "recorded_at": "2026-12-01T03:28:25.018008360Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf4f70a60328f3754b10b7ee247e93aa93d3b8d5f3cfc16af0ff6afbf623b6e1"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:28:25.018008360Z",
+      "seal": {
+        "by": "server",
+        "mac": "db1cae879536d00865596a19ca2194ca868affd54e592233af5dfffaa6c0fa09"
+      }
+    },
+    {
+      "id": "CLM-3933",
+      "statement": "Category is declared with closed_set! over the same 6 variants in the same order as the hand-written ALL at origin/main, and the hand-written ALL is gone.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1313 requirement 2: \"Category (src/store/unlocks.rs) ... use closed_set! instead of hand-written ALL arrays, with ... ALL's order unchanged\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/store/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6585",
+          "kind": "inspection",
+          "locator": "src/store/unlocks.rs:77-78 vs git show origin/main:src/store/unlocks.rs",
+          "summary": "closed_set!(Category: Support, DeletionRequest, ExportRequest, SecurityInvestigation, Legal, Other) matches the removed ALL: [Category; 6] in variants and order.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/unlocks.rs",
+              "lines": {
+                "start": 77,
+                "end": 78
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:47.040115711Z",
+          "seal": {
+            "by": "server",
+            "mac": "b569503214f7246fe90a935867abf1022ccf8cce2de230cad8311d40602f6174"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "6 variants, same order as origin/main's ALL.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6585"
+          ],
+          "recorded_at": "2026-12-01T03:28:25.242334144Z",
+          "seal": {
+            "by": "server",
+            "mac": "f23ee01fe7cea269dd0727c01767b589513c27935ffdc802d5835bc1462e2561"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:28:25.242334144Z",
+      "seal": {
+        "by": "server",
+        "mac": "1c04af8e1331d5cee755508641dc1b9dac6f01128b5c2b4fb752a5072106d2d4"
+      }
+    },
+    {
+      "id": "CLM-3934",
+      "statement": "The diff leaves the derives, serde and clap #[value] attributes, and Field's explicit discriminants on Field, SettingKey and Category untouched, and Field's search tier arithmetic keeps its value (renamed constant COUNT: u8 = 4 becomes TERM_TIER_OFFSET = Field::COUNT as u8 = 4).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1313 requirement 2: \"behaviour, serialization and ALL's order unchanged\"; PR body: \"derives, serde and clap #[value] attributes and Field's discriminants stay on the enums. Field's private COUNT: u8 is renamed TERM_TIER_OFFSET\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/okf/search.rs",
+        "src/store/settings.rs",
+        "src/store/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6586",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- src/okf/search.rs src/store/settings.rs src/store/unlocks.rs; src/okf/search.rs:36-52,490-500",
+          "summary": "The only hunks near the three enums remove ALL and add the closed_set! call; the derive/serde/clap lines and Field's Names=0..Body=3 discriminants are untouched. Field::COUNT: u8 (ALL.len() as u8 == 4) becomes TERM_TIER_OFFSET = Field::COUNT as u8 (ALL.len() == 4), so tier = TERM_TIER_OFFSET + best_term yields identical values; the other tier hunk is rustfmt re-wrapping. The macro adds an impl and a const _ closure only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 36,
+                "end": 52
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:47.288497892Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffc8daf99ddfcc120ea47ae25248c4f459074d0701807d197a4f5ce30282c5b7"
+          }
+        },
+        {
+          "id": "EVD-6596",
+          "kind": "analysis",
+          "locator": "git diff fefd408f..HEAD --stat",
+          "summary": "The two commits since the audited one change only src/telemetry/metrics.rs (MailStatus slot to index) and one changelog line; search.rs, settings.rs and unlocks.rs are untouched, so the earlier finding on derives, attributes, discriminants and tier arithmetic still holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 36,
+                "end": 52
+              },
+              "commit": "5ca3a0139cd8071ded005f5f9485d89ae030ec27"
+            }
+          },
+          "recorded_at": "2026-12-01T03:29:48.356304976Z",
+          "seal": {
+            "by": "server",
+            "mac": "3439e08bc5298a4f98e9f990beffc4c001073a835b3f560772c21cd88a89cbaa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff shows only ALL replaced by the macro; attributes untouched; tier constant keeps value 4. Verified by diff reading; no test run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6586"
+          ],
+          "recorded_at": "2026-12-01T03:28:25.458367024Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2645b91c339f17c44dfba1488437c5d11383a79494af724e1809a7514c4f5ef"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: the new commits do not touch the three enums; prior finding stands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6586",
+            "EVD-6596"
+          ],
+          "recorded_at": "2026-12-01T03:30:00.880820204Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb995daaeb6e251568121c6bdab1d328939ec5e6f9f87cbd9132c37c46dc594e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:30:00.880820204Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d0f7406ae07a486991b88b186d8bb312d488d35987f2028d51108ed08b9d0a2"
+      }
+    },
+    {
+      "id": "CLM-3935",
+      "statement": "closed_set! lives in the crate-wide module src/closed_set.rs (exported with #[macro_export]) and every user imports it as crate::closed_set; no import of the old telemetry::metrics::closed_set path remains.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #1313 requirement 3; PR body: \"the macro, moved out of telemetry::metrics to the crate root with #[macro_export]\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/closed_set.rs",
+        "src/lib.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6587",
+          "kind": "analysis",
+          "locator": "git grep -nE 'metrics::(\\{[^}]*)?closed_set' -- src tests (0 hits); git grep -n 'use crate::closed_set' -- src",
+          "summary": "No import via telemetry::metrics remains; src/lib.rs:33 declares mod closed_set; the macro is #[macro_export] at src/closed_set.rs:32; the 14 using files (bounded, config, housekeeping, search, settings, sign_in_events, unlocks, metrics, otlp, plus others per git grep closed_set!) import crate::closed_set.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "metrics::(\\{[^}]*)?closed_set",
+              "scope": [
+                "src",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:47.594469897Z",
+          "seal": {
+            "by": "server",
+            "mac": "890cb61fcaa776a9285288811f024a5152c5e9333d939f92e3f24107e81a7d65"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero remaining telemetry::metrics::closed_set imports; macro in src/closed_set.rs with #[macro_export].",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6587"
+          ],
+          "recorded_at": "2026-12-01T03:28:25.665478478Z",
+          "seal": {
+            "by": "server",
+            "mac": "abfc6482a31b671f404ab146ea84a05212f7975c86ae10948449bfadb13b888c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:28:25.665478478Z",
+      "seal": {
+        "by": "server",
+        "mac": "ab414f6a539304597b0a81ac33dc204ab6b6354a283b0d959a4cd6825864fbe2"
+      }
+    },
+    {
+      "id": "CLM-3936",
+      "statement": "The macro's doc example is no longer `ignore`: it is a passing doctest plus a compile_fail,E0004 doctest for a list missing a variant, and the macro as written fails with E0004 for that list.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "demonstration",
+      "source": "Issue #1313 requirement 4; PR body: \"The macro's ignore example is now a passing doctest plus a compile_fail,E0004 doctest\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/closed_set.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6588",
+          "kind": "demonstration",
+          "locator": "rustc --edition 2021 scratchpad/cs1313/bad2.rs (macro verbatim; enum Outcome {Ok, Error, Skipped}; closed_set!(Outcome: Ok, Error))",
+          "summary": "rustc 1.100.0 fails with error[E0004]: non-exhaustive patterns: `Outcome::Skipped` not covered, the same source as the compile_fail,E0004 doctest at src/closed_set.rs:26-31; the passing doctest (14-22) body compiled and ran under ok2.rs. The doctests themselves were not run through cargo test --doc. No ```ignore remains in the file.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/closed_set.rs",
+              "lines": {
+                "start": 14,
+                "end": 31
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:47.826409477Z",
+          "seal": {
+            "by": "server",
+            "mac": "25a915250aa44a1f97c6b65e8f71aaa517fe37f9fb724c0065f80f9c1e77e501"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Doctest bodies compile and fail as annotated under rustc with the verbatim macro. cargo doc-test run itself is the parent's gate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6588"
+          ],
+          "recorded_at": "2026-12-01T03:28:25.871911317Z",
+          "seal": {
+            "by": "server",
+            "mac": "7272c30417bca1d1892b27531c138df77cbda807495d3e437079fbc87f490970"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:28:25.871911317Z",
+      "seal": {
+        "by": "server",
+        "mac": "f8a84f4bc3c77f8c5856afd411740e34b7b7510e9d38b8cb97056945daf84473"
+      }
+    },
+    {
+      "id": "CLM-3937",
+      "statement": "The diffs of cache/bounded.rs, config.rs, housekeeping.rs and sign_in_events.rs are import-only changes.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Other users (cache, config, housekeeping, sign_in_events, metrics) only change their import\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/cache/bounded.rs",
+        "src/config.rs",
+        "src/housekeeping.rs",
+        "src/store/sign_in_events.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6589",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src/cache/bounded.rs src/config.rs src/housekeeping.rs src/store/sign_in_events.rs",
+          "summary": "Each file's diff is one use line for crate::closed_set added and the closed_set item dropped from the telemetry::metrics import list (3-4 changed lines each). metrics.rs is not import-only: it also loses the macro definition (recorded under the claims on the macro move).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/bounded.rs",
+              "lines": {
+                "start": 37,
+                "end": 43
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:48.050712149Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f49983f8e155f755f8f1a04bde64bac967c5339a8634f909aafa4357bdfc429"
+          }
+        },
+        {
+          "id": "EVD-6597",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD --stat -- src/cache/bounded.rs src/config.rs src/housekeeping.rs src/store/sign_in_events.rs",
+          "summary": "The four files are unchanged since the first audit; their diffs remain import-only. The PR body's \"none had its own index or size\" is now true for metrics too (slot removed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 77,
+                "end": 93
+              },
+              "commit": "5ca3a0139cd8071ded005f5f9485d89ae030ec27"
+            }
+          },
+          "recorded_at": "2026-12-01T03:29:48.583592732Z",
+          "seal": {
+            "by": "server",
+            "mac": "8789a40c7f8e4327c76a92492f4e43f8bfdf49355b36bcf2e487c1912295b193"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The four diffs are import lines only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6589"
+          ],
+          "recorded_at": "2026-12-01T03:28:26.078619358Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5a42eb23e51de62300deb312b585565d746551ab013b91c5a4c89b15eeaa94b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: the four files remain import-only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6589",
+            "EVD-6597"
+          ],
+          "recorded_at": "2026-12-01T03:30:01.103069017Z",
+          "seal": {
+            "by": "server",
+            "mac": "6918adeaeb312e1cae0ca52ad7ab0a19180da7915d4583bd3e047b29f221c356"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:30:01.103069017Z",
+      "seal": {
+        "by": "server",
+        "mac": "ffeabf6b24483d7bf705c051bb259104a124df3ffcf182514900c2c3d1acc5db"
+      }
+    },
+    {
+      "id": "CLM-3938",
+      "statement": "Unit tests in src/closed_set.rs check ALL order, COUNT, index() as position in ALL for a set listed out of declaration order, index() in const context, and index() for SettingKey, Category, Signal and FailureReason.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Changelog: \"unit tests check ALL, COUNT and index() for a set listed out of order and for the real sets\"",
+      "derived_from": [
+        "CLM-3925"
+      ],
+      "artifacts": [
+        "src/closed_set.rs"
+      ],
+      "tags": [
+        "from-issue:1313"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6590",
+          "kind": "inspection",
+          "locator": "src/closed_set.rs:79-123",
+          "summary": "Tests: Shade listed Light, Dark, Mid (out of declaration order) with ALL and COUNT asserted; index()==position loop; const-context index; every_real_set_indexes_into_its_own_all asserts SettingKey and Category index()==position and Signal [0,1,2], FailureReason [0,1,2,3]. Not run (no cargo).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/closed_set.rs",
+              "lines": {
+                "start": 79,
+                "end": 123
+              },
+              "commit": "fefd408f3769d192961c712cb6cd3337586a5411"
+            }
+          },
+          "recorded_at": "2026-12-01T03:27:48.270573405Z",
+          "seal": {
+            "by": "server",
+            "mac": "875aa380d4d866b173507a14113a2df1914e99ea384e5fb1ff83554cc48a8721"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test assertions read and cover each listed property.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6590"
+          ],
+          "recorded_at": "2026-12-01T03:28:26.367063551Z",
+          "seal": {
+            "by": "server",
+            "mac": "76c5b83cfce068d5bb9240021a9452fbfeada4c11661136f80b10371d4a3d023"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:26:57.504389502Z",
+      "updated_at": "2026-12-01T03:28:26.367063551Z",
+      "seal": {
+        "by": "server",
+        "mac": "16dfdc964276bc6dcacd3736bfd5d4be76854a323a54202eda47fb52ed962791"
       }
     }
   ]

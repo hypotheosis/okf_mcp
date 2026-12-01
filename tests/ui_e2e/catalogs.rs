@@ -1033,6 +1033,87 @@ async fn a_team_owner_sets_member_access_and_entitles_a_member_from_the_drawer()
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_owner_sees_a_restricted_catalog_marked_and_entitles_a_member_who_then_sees_it() {
+    let server = login_server().await;
+    crate::ui_e2e::account::acme_with_owner_and_member(&server).await;
+    // The owner's catalog gives its team's members nothing (issue #1345).
+    crate::support::server::applied(&server.app, async {
+        ceiling::set_member_access(
+            &server.db.pool,
+            "acme-notes",
+            MemberAccess::None,
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("restrict the catalog");
+    })
+    .await;
+    let ran = drive(console_base(&server), |ui| {
+        // The owner (bob) is entitled to nothing: the catalog is listed,
+        // marked, with no counts, and its drawer manages the sharing.
+        ui.sign_in_password("bob@example.com", PASSWORD);
+        ui.open("/catalogs");
+        ui.wait_visible("[data-catalog=acme-notes]");
+        ui.wait_visible("[data-test=catalog-restricted-acme-notes]");
+        ui.click("[data-catalog=acme-notes]");
+        ui.wait_text("#catalog-member-access-current", "none");
+        ui.wait_visible("#catalog-entitle-user:not([disabled])");
+        ui.select("#catalog-entitle-user", "carol");
+        ui.select("#catalog-entitle-level", "read");
+        ui.click("#catalog-entitle-save");
+        ui.wait_text("#catalog-entitlements-list", "carol: read");
+        ui.click("#drawer-close");
+        ui.click("#signout");
+        ui.wait_visible("#login");
+
+        // The entitled member sees it, unmarked and with its contents.
+        ui.sign_in_password("carol@example.com", PASSWORD);
+        ui.open("/catalogs");
+        ui.wait_visible("[data-catalog=acme-notes]");
+        assert!(!ui.present("[data-test=catalog-restricted-acme-notes]"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert_eq!(
+        ceiling::entitlements(&server.db.pool, "carol")
+            .await
+            .expect("entitlements")
+            .len(),
+        1
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_admin_creates_a_restricted_catalog_from_the_form() {
+    let server = server().await;
+    let root = server.key("console-root", Access::Admin, &[], None).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/catalogs");
+        ui.click("#catalog-create");
+        ui.wait_visible("#catalog-create-member-access");
+        ui.fill("#catalog-create-form input[name=name]", "private-notes");
+        ui.select("#catalog-create-form select[name=owner]", OWNER);
+        ui.select("#catalog-create-member-access", "none");
+        ui.click("#catalog-create-form button[type=submit]");
+        ui.wait_visible("[data-catalog=private-notes]");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert_eq!(
+        ceiling::member_access(&server.db.pool, "private-notes")
+            .await
+            .expect("member access"),
+        MemberAccess::None
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_large_team_is_picked_from_a_page_at_a_time_with_load_more() {
     let server = login_server().await;
     crate::ui_e2e::account::acme_with_owner_and_member(&server).await;
@@ -1264,7 +1345,7 @@ async fn an_older_list_read_that_answers_late_never_redraws_the_catalogs_table()
         ui.wait_visible("#catalog-create-form select[name=owner]");
         ui.fill("#catalog-create-form input[name=name]", "older");
         ui.select("#catalog-create-form select[name=owner]", OWNER);
-        ui.hold_answer("GET", "/api/v1/catalogs", || {
+        ui.hold_answer("GET", "/api/v1/catalogs?restricted=true", || {
             ui.click("#catalog-create-form button[type=submit]")
         });
         // A newer write's list read answers first and lists both.
@@ -1325,11 +1406,16 @@ async fn the_catalogs_page_loads_more_and_keeps_its_cursor_when_reloads_fail() {
         // The list read after creating `n-one` answers late; the one after
         // creating `n-two` fails. Neither may take the rows' cursor away.
         create("n-one");
-        ui.hold_answer("GET", "/api/v1/catalogs", || {
+        ui.hold_answer("GET", "/api/v1/catalogs?restricted=true", || {
             ui.click("#catalog-create-form button[type=submit]")
         });
         create("n-two");
-        ui.fail_next("GET", "/api/v1/catalogs", 503, "the list is away");
+        ui.fail_next(
+            "GET",
+            "/api/v1/catalogs?restricted=true",
+            503,
+            "the list is away",
+        );
         ui.click("#catalog-create-form button[type=submit]");
         ui.wait_visible("#catalogs-stale");
         ui.release_held();

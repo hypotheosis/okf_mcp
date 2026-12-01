@@ -203,7 +203,12 @@ async fn the_maintenance_switch_sends_one_write_and_keeps_a_refusal() {
         // Refused, and the read after it fails too: the reason stays, the
         // switch shows the last value, marked out of date, and is usable.
         ui.fail_next("PUT", "/maintenance", 403, "refused by the test");
-        ui.fail_next("GET", "/catalogs", 503, "the server is unavailable");
+        ui.fail_next(
+            "GET",
+            "/catalogs?restricted=true",
+            503,
+            "the server is unavailable",
+        );
         ui.click("#catalog-maintenance");
         ui.wait_visible("#catalog-maintenance-error");
         ui.wait_text("#catalog-maintenance-error", "refused by the test");

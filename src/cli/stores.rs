@@ -326,6 +326,7 @@ mod tests {
         .await
         .unwrap();
         let create = crate::cli::CatalogCommand::Create {
+            member_access: None,
             name: "far".to_string(),
             display_name: String::new(),
             description: String::new(),

@@ -117,6 +117,17 @@ impl Page<Arc<CatalogRow>> {
     }
 }
 
+/// A listing page for a console session that may also list the restricted
+/// catalogs it owns ([`CatalogDirectory::managed_page`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManagedPage {
+    /// The page: the catalogs the session reaches and the restricted ones.
+    pub page: Page<Arc<CatalogRow>>,
+    /// The names of the page's catalogs the session does not reach (it only
+    /// owns them): never load their contents.
+    pub restricted: HashSet<String>,
+}
+
 /// The page size a listing serves for the client's `limit`.
 ///
 /// # Arguments
@@ -596,6 +607,94 @@ impl CatalogDirectory {
         limit: u32,
     ) -> Result<Page<Arc<CatalogRow>>, OkfError> {
         self.offered_page(principal, None, after, limit).await
+    }
+
+    /// [`CatalogDirectory::reachable_page`], plus (for a console session) the
+    /// restricted catalogs of the shared teams its user owns that it does not
+    /// reach (issue #1345): a catalog with `member_access = none` that the
+    /// owner has no entitlement to, listed so the owner can open its
+    /// sharing controls. They are marked in [`ManagedPage::restricted`];
+    /// the session still has no level on them, so every content check
+    /// refuses it, and a caller must not load their contents. Any other
+    /// principal gets exactly `reachable_page`, and so does a session whose
+    /// user owns no restricted catalog.
+    ///
+    /// The two sources are merged by name: the page holds the first `limit`
+    /// names of both, and `next` is the last of them while more follow, so a
+    /// restricted catalog never repeats or is skipped across pages.
+    ///
+    /// # Arguments
+    /// * `principal` - the caller.
+    /// * `after` - as for [`CatalogDirectory::reachable_page`].
+    /// * `limit` - as for [`CatalogDirectory::reachable_page`].
+    ///
+    /// # Returns
+    /// The page, and the names of its restricted catalogs.
+    ///
+    /// # Errors
+    /// As [`CatalogDirectory::offered_page`].
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub async fn managed_page(
+        &self,
+        principal: &Principal,
+        after: Option<&str>,
+        limit: u32,
+    ) -> Result<ManagedPage, OkfError> {
+        let mut page = self.reachable_page(principal, after, limit).await?;
+        // Only a console session has a user it can own teams as; a key never
+        // lists a catalog it does not reach.
+        let (Reach::Ceiling, Some(user_id)) = (&principal.reach, principal.user_id.as_deref())
+        else {
+            return Ok(ManagedPage {
+                page,
+                restricted: HashSet::new(),
+            });
+        };
+        let limit = limit.clamp(1, MAX_PAGE) as usize;
+        let cursor = parse_cursor(after)?;
+        let extra = catalogs::restricted_owned_page(
+            &self.pool,
+            user_id,
+            cursor.as_deref(),
+            i64::try_from(limit).unwrap_or(i64::MAX).saturating_add(1),
+        )
+        .await?;
+        // Reached ones (an entitlement) are in the first source already, and
+        // names past this page's end belong to the next page.
+        let reached: HashSet<&str> = page.items.iter().map(|row| row.name.as_str()).collect();
+        let bound = parse_cursor(page.next.as_deref())?;
+        let extra: Vec<Arc<CatalogRow>> = extra
+            .into_iter()
+            .filter(|row| !reached.contains(row.name.as_str()))
+            .filter(|row| {
+                bound
+                    .as_deref()
+                    .is_none_or(|bound| row.name.as_str() <= bound)
+            })
+            .map(Arc::new)
+            .collect();
+        if extra.is_empty() {
+            return Ok(ManagedPage {
+                page,
+                restricted: HashSet::new(),
+            });
+        }
+        let more_before = page.next.take();
+        let mut restricted: HashSet<String> = extra.iter().map(|row| row.name.clone()).collect();
+        let mut unavailable = std::mem::take(&mut page.unavailable);
+        let mut rows = page.items;
+        rows.extend(extra);
+        rows.sort_by(|left, right| left.name.cmp(&right.name));
+        let mut merged = Page::cut(rows, limit);
+        merged.next = merged.next.or(more_before);
+        unavailable.retain(|name| merged.items.iter().any(|row| row.name == *name));
+        merged.unavailable = unavailable;
+        // Only the names the merged page kept are marked.
+        restricted.retain(|name| merged.items.iter().any(|row| row.name == *name));
+        Ok(ManagedPage {
+            page: merged,
+            restricted,
+        })
     }
 
     /// The catalogs `principal` reaches and may read now, one page at a time

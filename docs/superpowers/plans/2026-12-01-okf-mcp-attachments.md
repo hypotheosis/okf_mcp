@@ -565,6 +565,7 @@ all -> 17 -> 18
   - collects the digests named by the changeset's attachment manifests;
   - re-checks the quota against published bytes plus not-yet-published digests (`AttachmentQuotaExceeded`, nothing published);
   - sets `published_at` on those `attachment_blobs` rows;
+  - **re-validates every live manifest it is about to write against fresh state under the catalog lock**, which purge also takes, so the two serialize (review of PR #1365, round 5). A manifest whose digest has no `attachment_blobs` row was purged after it was read: a move, split or revert can copy a live manifest it read before the purge. It is written as the `Purged` tombstone instead and listed in the publish report's warnings, so the purge's intent survives and the publish still succeeds. Staging-time reads are never trusted for this; only publish writes manifests to history;
   - checks the owning-concept rule (P3) against the merged workspace it is about to publish: every live attachment path's `<dir>.md` must exist there, else the publish is refused (`OkfError::Refused`, naming each orphan and its missing concept) and nothing is written (review of PR #1365, round 3).
 - [ ] `Task::PruneAttachments`, per store, hourly:
   - removes P4 intents older than 24 hours;
@@ -586,6 +587,8 @@ all -> 17 -> 18
   - `two_changesets_cannot_exceed_the_quota_together`;
   - `publish_refuses_an_attachment_whose_concept_another_changeset_deleted` (A stages an attachment, B deletes the concept and publishes, A's publish is refused);
   - `publish_refuses_an_attachment_whose_concept_another_changeset_moved`;
+  - `a_move_racing_a_purge_publishes_a_tombstone` (deterministic: the move reads the live manifest, the purge commits, the move stages and publishes; history and documents hold only tombstones for that digest, and the publish report warns);
+  - `a_staged_manifest_whose_blob_was_purged_downloads_as_410`;
   - `discarded_uploads_are_swept_after_a_day`;
   - `a_blob_staged_in_an_open_changeset_is_kept`;
   - `stale_intents_remove_tmp_and_unreferenced_blobs`;
@@ -673,7 +676,8 @@ all -> 17 -> 18
   - The blob is read on the blocking thread through `SyncIoBridge` over `get_stream` with the tar header size from the manifest; a size mismatch fails the export.
   - Purged attachments are written as their tombstone at `<path>.purged.json`.
 - [ ] Import:
-  - before the import transaction: every file under a `.files/` directory goes through `ingest::prepare` (`Source::Bytes`, no changeset), and the quota is checked against the prepared sizes (distinct digests only), failing before any database write;
+  - **first, before any bytes are written, validate the archive's attachment paths** (review of PR #1365, round 5), as `write::apply` (Task 7) and publish (Task 9) do for edits: every file under a `.files/` directory, and every `.purged.json` tombstone, must parse as an `AttachmentPath` with a valid `AttachmentName`, and its owning concept must exist in the **resulting** catalog. With `--replace` that is the archive's documents; otherwise it is the existing live documents plus the archive's. Refuse with every orphan named, before preparing anything. Inside the transaction, the same check runs again on the final document set, because `existing_rows` is read there (`src/store/import.rs:214`);
+  - then every file under a `.files/` directory goes through `ingest::prepare` (`Source::Bytes`, no changeset), and the quota is checked against the prepared sizes (distinct digests only), failing before any database write;
   - in `store::import::import`'s one catalog transaction (`src/store/import.rs:175-270`), which writes documents and revisions directly with no changeset: `ingest::finalize(.., Some(now))`, so imported blobs are published and counted at once and the sweep never sees them as staged; each attachment's manifest is written as the document at its path;
   - **then the quota again, inside that transaction and under the catalog lock** (review of PR #1365, round 4): published bytes already in `attachment_blobs` (a `--replace` import keeps the old revisions, so their blobs stay chargeable) plus the newly imported distinct digests. Over quota rolls the import back. The early check only saves work; this one is the guarantee, as publish's is (Task 9);
   - `<path>.purged.json` files are imported as tombstone manifests at `<path>`, without bytes;
@@ -686,6 +690,7 @@ all -> 17 -> 18
   - `export_import_round_trip_preserves_attachments_and_digests`;
   - `import_over_quota_writes_nothing`;
   - `a_replace_import_counts_retained_historical_blobs`;
+  - `an_archive_with_an_orphan_attachment_is_refused_with_nothing_committed` (`missing.files/report.txt` without `missing.md`: no documents, no blob rows, no objects outside `tmp/`), and the same for an orphan tombstone;
   - `an_import_racing_a_publish_cannot_exceed_the_quota`;
   - `a_failed_multi_file_import_commits_nothing_and_its_objects_are_swept` (a fault on the third attachment's finalize);
   - `imported_blobs_are_published_and_survive_the_sweep`;

@@ -280,6 +280,47 @@ pub enum OkfError {
         store: String,
     },
 
+    /// An attachment is larger than `[attachments] max_file_size`. Send a
+    /// smaller file, or ask the operator to raise the limit.
+    #[error("the attachment is larger than the {max}-byte limit; send a smaller file")]
+    AttachmentTooLarge {
+        /// The limit, in bytes.
+        max: u64,
+    },
+
+    /// Storing the attachment would take the catalog past its attachment quota.
+    /// Purge attachments that are no longer needed, or ask the operator to raise
+    /// the quota.
+    #[error(
+        "the catalog's attachments use {used} of its {quota} bytes; purge files or ask the \
+         operator to raise the quota"
+    )]
+    AttachmentQuotaExceeded {
+        /// Bytes the catalog's attachments occupy, with the one refused.
+        used: u64,
+        /// The catalog's quota, in bytes.
+        quota: u64,
+    },
+
+    /// The attachment's bytes were purged by an owner or an operator. The
+    /// manifest remains as a tombstone; nothing can be downloaded.
+    #[error("{path}: the attachment's bytes were purged and cannot be downloaded")]
+    AttachmentPurged {
+        /// The attachment's path (`/`-prefixed in the payload).
+        path: String,
+    },
+
+    /// The bucket holding attachment bytes cannot be reached. Retry later. The
+    /// message never names the bucket (it is operator detail); the name goes to
+    /// the local log when the error is made, see [`OkfError::attachments_unavailable`].
+    /// Disabled attachments need no variant: the tools are removed and the routes
+    /// are not mounted.
+    #[error("the attachment storage is temporarily unavailable; retry later")]
+    AttachmentsUnavailable {
+        /// The bucket. Read only by the local log, never by a caller.
+        bucket: crate::attachments::buckets::BucketName,
+    },
+
     /// Publish was refused: lint errors in the files the changeset changes,
     /// or links from other documents into paths it deletes.
     #[error(
@@ -401,6 +442,28 @@ impl OkfError {
         }
     }
 
+    /// An [`OkfError::AttachmentsUnavailable`] for `bucket`, logging the bucket's
+    /// name in the local half of the event only (a bucket's name is operator
+    /// detail: it stays out of the response and out of OTLP).
+    ///
+    /// # Arguments
+    /// * `bucket` - the bucket that could not be reached.
+    ///
+    /// # Returns
+    /// The error.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn attachments_unavailable(bucket: &crate::attachments::buckets::BucketName) -> Self {
+        split_event!(
+            warn,
+            {},
+            { bucket = %bucket, },
+            "an attachment bucket is unavailable"
+        );
+        OkfError::AttachmentsUnavailable {
+            bucket: bucket.clone(),
+        }
+    }
+
     /// The variant's name, as clients see it in a tool error's `error` field.
     ///
     /// # Returns
@@ -447,6 +510,10 @@ impl OkfError {
             OkfError::LimitExceeded { .. } => "LimitExceeded",
             OkfError::Busy { .. } => "Busy",
             OkfError::StoreUnavailable { .. } => "StoreUnavailable",
+            OkfError::AttachmentTooLarge { .. } => "AttachmentTooLarge",
+            OkfError::AttachmentQuotaExceeded { .. } => "AttachmentQuotaExceeded",
+            OkfError::AttachmentPurged { .. } => "AttachmentPurged",
+            OkfError::AttachmentsUnavailable { .. } => "AttachmentsUnavailable",
             OkfError::LintFailed { .. } => "LintFailed",
             OkfError::Conflict { .. } => "Conflict",
             OkfError::StillLinked { .. } => "StillLinked",
@@ -541,6 +608,7 @@ impl OkfError {
         match self {
             OkfError::NotFound { path }
             | OkfError::AlreadyExists { path }
+            | OkfError::AttachmentPurged { path }
             | OkfError::FrontmatterParse { path, .. }
             | OkfError::Shape { path, .. } => body["path"] = client_path(path).into(),
             OkfError::InvalidPath { path, .. } => {
@@ -601,6 +669,11 @@ impl OkfError {
                 body["notice"] = notice.as_deref().into();
             }
             OkfError::UnlockRequired { catalog, .. } => body["catalog"] = catalog.as_str().into(),
+            OkfError::AttachmentTooLarge { max } => body["max"] = (*max).into(),
+            OkfError::AttachmentQuotaExceeded { used, quota } => {
+                body["used"] = (*used).into();
+                body["quota"] = (*quota).into();
+            }
             OkfError::MaintenanceOff { catalog } => {
                 body["catalog"] = catalog.as_str().into();
                 body["maintenance"] = "off".into();
@@ -614,7 +687,8 @@ impl OkfError {
             | OkfError::Gone { .. }
             | OkfError::ReauthStale { .. }
             | OkfError::Busy { .. }
-            | OkfError::StoreUnavailable { .. } => {}
+            | OkfError::StoreUnavailable { .. }
+            | OkfError::AttachmentsUnavailable { .. } => {}
         }
         body
     }
@@ -896,6 +970,43 @@ mod tests {
         let message = body["message"].as_str().expect("a message");
         assert!(message.contains("Example ID did not confirm a fresh sign-in"));
         assert!(message.contains("sign out of Example ID, sign back in"));
+    }
+
+    #[test]
+    fn attachment_errors_have_kinds_of_their_own_and_name_what_to_act_on() {
+        let too_large = OkfError::AttachmentTooLarge { max: 1024 };
+        let quota = OkfError::AttachmentQuotaExceeded {
+            used: 900,
+            quota: 800,
+        };
+        let purged = OkfError::AttachmentPurged {
+            path: "notes/a.files/b.png".to_string(),
+        };
+        let bucket = crate::attachments::buckets::BucketName::new("acme").unwrap();
+        let unavailable = OkfError::attachments_unavailable(&bucket);
+
+        assert_eq!(too_large.kind(), "AttachmentTooLarge");
+        assert_eq!(too_large.to_json()["max"], 1024);
+        assert_eq!(quota.kind(), "AttachmentQuotaExceeded");
+        let quota_body = quota.to_json();
+        assert_eq!(quota_body["used"], 900);
+        assert_eq!(quota_body["quota"], 800);
+        let message = quota_body["message"].as_str().expect("a message");
+        assert!(
+            message.contains("900") && message.contains("800"),
+            "{message}"
+        );
+        assert_eq!(purged.kind(), "AttachmentPurged");
+        assert_eq!(purged.to_json()["path"], "/notes/a.files/b.png");
+        assert_eq!(unavailable.kind(), "AttachmentsUnavailable");
+        let body = unavailable.to_json();
+        assert!(
+            !body.to_string().contains("acme"),
+            "the bucket stays out of the body"
+        );
+        for error in [&too_large, &quota, &purged, &unavailable] {
+            assert!(!error.is_internal());
+        }
     }
 
     #[test]

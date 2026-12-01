@@ -23,6 +23,7 @@
 
 pub mod app;
 pub mod archive;
+pub mod attachments;
 pub mod auth;
 pub mod backoff;
 pub mod cache;

@@ -125,7 +125,7 @@ impl AppError {
     /// for a request that proves no identity, 403 for an access level that is
     /// not enough, a suspended team's catalog, a catalog that needs an unlock
     /// or the maintenance runner on a catalog with maintenance off, 409 for a
-    /// refused request or a publish conflict, 410 for a used or expired link, 422 for a publish
+    /// refused request or a publish conflict, 410 for a used or expired link or a purged attachment, 413 for an attachment past the size limit or the catalog's quota, 422 for a publish
     /// whose result fails lint or a self-service request past a limit, 400 for
     /// a bad input, 500 for the server's own failures, 503 for a request the
     /// database aborted (retry it).
@@ -159,9 +159,13 @@ impl AppError {
             OkfError::LintFailed { .. } | OkfError::LimitExceeded { .. } => {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
-            OkfError::Busy { .. } | OkfError::StoreUnavailable { .. } => {
-                StatusCode::SERVICE_UNAVAILABLE
+            OkfError::AttachmentTooLarge { .. } | OkfError::AttachmentQuotaExceeded { .. } => {
+                StatusCode::PAYLOAD_TOO_LARGE
             }
+            OkfError::AttachmentPurged { .. } => StatusCode::GONE,
+            OkfError::Busy { .. }
+            | OkfError::StoreUnavailable { .. }
+            | OkfError::AttachmentsUnavailable { .. } => StatusCode::SERVICE_UNAVAILABLE,
             OkfError::InvalidPath { .. }
             | OkfError::FrontmatterParse { .. }
             | OkfError::SecretDetected { .. }
@@ -1421,6 +1425,23 @@ mod tests {
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(body["error"], "Busy");
         assert!(body["message"].as_str().unwrap().ends_with("retry"));
+    }
+
+    #[test]
+    fn attachment_errors_have_their_statuses() {
+        let bucket = crate::attachments::buckets::BucketName::new("acme").unwrap();
+        let too_large = AppError(OkfError::AttachmentTooLarge { max: 10 });
+        let quota = AppError(OkfError::AttachmentQuotaExceeded { used: 2, quota: 1 });
+        let purged = AppError(OkfError::AttachmentPurged {
+            path: "a.files/b.png".to_string(),
+        });
+        let unavailable = AppError(OkfError::attachments_unavailable(&bucket));
+
+        assert_eq!(too_large.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        assert_eq!(quota.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        assert_eq!(purged.status(), StatusCode::GONE);
+        assert_eq!(unavailable.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert!(!unavailable.0.to_json().to_string().contains("acme"));
     }
 
     #[test]

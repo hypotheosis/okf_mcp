@@ -25,6 +25,8 @@
 
 `tempfile` (import's spool files, Task 13) is already a dependency.
 
+> **Corrected (issue #1372, 2026-12-01).** Task 4 also adds `bytes` as a direct dependency (`BodyStream`'s chunk type); it was already in the tree. `futures-util` (feature `alloc`) already provides `Stream`, and the filesystem backend streams with `futures_util::stream::unfold`, so `tokio-util`'s `io` feature is not needed for it.
+
 **Spec:** `docs/superpowers/specs/2026-12-01-okf-attachments-design.md` (Decisions 1-27). Planning refined Decisions 5, 14 and 20, and the component table (P1-P9 below). The spec is corrected in the same commit as this plan.
 
 ---
@@ -540,6 +542,12 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `filesystem_store_refuses_a_root_spanning_two_devices` (unit test over the device check, with the devices supplied by a test seam);
   - `delete_all_versions_removes_every_version`;
   - `head_of_missing_is_none`.
+
+> **Corrected (issue #1372, 2026-12-01).** Shipped in `src/attachments/store.rs` and `src/attachments/store/`:
+> - `ObjectKey` also has `tmp_prefix(prefix)` (`{prefix}/tmp/`), and an empty or slash-wrapped prefix is allowed. `BodyHasher` (count, hash and cap one body) and `body_from_bytes` / `body_from_chunks` are shared by the backends; Task 5's `put_stream` reuses `BodyHasher`. `AttachmentError::from_io` builds `Unavailable` from an I/O error's kind only.
+> - `MemoryStore::new(prefix)` (not a unit struct): `sweep_tmp` needs the prefix. Versions are `Vec<Version { bytes, created }>`, not `Vec<Bytes>`, because `sweep_tmp` needs their age. `fail_next(n)` fails the next `n` calls of any method.
+> - `FilesystemStore::new(root, prefix)` is synchronous (a few syscalls at bucket-client build; Task 6 calls it from `spawn_blocking`). The staging directory is `root/tmp/`, always, beside the content tree; upload objects are `root/{prefix}/tmp/<uuid>`, and `sweep_tmp` reclaims both directories (once, when the prefix is empty). Construction also refuses a prefix that is not a plain relative path.
+> - The suite is `attachment_store_conformance!(<expr>)` (`#[macro_export]`, so `crate::attachment_store_conformance!` from any module). The expression is an `async` block (or any future) that yields a `conformance::Fixture` (`Fixture::new(store, prefix)`, `.keeping(guard)` to hold a temp dir or container). The tests land in a `conformance` module of the caller, whose `use super::*` scope the expression sees. Task 5 instantiates it for S3 the same way. It adds `a_failing_body_leaves_nothing`, `promote_of_a_missing_source_is_not_found`, `get_of_missing_is_not_found` and `sweep_tmp_reclaims_only_old_tmp_objects`. The backend-specific tests (`an_interrupted_promote_copy_never_leaves_a_partial_target`, `filesystem_store_refuses_a_root_spanning_two_devices`) live in `filesystem.rs`: the macro covers only what every backend does.
 
 ### Task 5: the S3 backend and credentials
 

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3853,
+  "next_claim_seq": 3870,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "c55306a6d1304efdc434b9a2fd4a14c2a17c5a1fc18be2386c26993577e758f1"
+    "mac": "9d6dade753d23c19acbaf507a4a293aa9d160c0abc7ac90650d01095f32e3a9a"
   },
-  "next_evidence_seq": 6424,
+  "next_evidence_seq": 6453,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "14fa8534f1125677bdf00deaf4be83af925f3bd53041c2d35d82e2381b45f842"
+    "mac": "4390f014fdca8ad871a2bb0d1c45e4d2eb882b566ae8b3610ae54cc7d807f322"
   },
   "claims": [
     {
@@ -323680,7 +323680,9 @@
         "from-issue:1344"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1350: a changeset belongs to its opener's user for every handle-taking tool (CLM-3853).",
+        "retired_at": "2026-12-01T00:06:27.211967704Z"
       },
       "evidence": [
         {
@@ -323705,6 +323707,28 @@
           "seal": {
             "by": "server",
             "mac": "994878f570b19a271ef459c6676a930b7fc107bca3a7385f6651f7adb5fc8d71"
+          }
+        },
+        {
+          "id": "EVD-6446",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1146-1165, 1209-1262 at head 5f1cbef1",
+          "summary": "The statement says same-user sharing needs write and goes nothing wider than list/inspect/publish. At head, same-user credentials with read resolve the handle for reads, and with write for edits, revert and discard; may_share_in requires only Read. This is the product owner's deliberate widening in #1350.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1146,
+                "end": 1165
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:03:44.021228554Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e059ff6850c43dfaa404f3a3b1063a1bfd81300c814626d1d95278009b5efa6"
           }
         }
       ],
@@ -323734,13 +323758,26 @@
             "by": "server",
             "mac": "3ad342f850ac15c2b787204fea433a9364075e7277948a6c07d8577df854fc28"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Superseded by the #1350 product decision, which this diff implements: sharing is no longer limited to write or to list/inspect/publish. Ours, broken by this diff. Fix: retire CLM-3803 (and the other #1344 claims this diff overtakes) as superseded by the #1350 claims, citing the #1350 decision as the reason.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6446"
+          ],
+          "recorded_at": "2026-12-01T00:03:58.568787949Z",
+          "seal": {
+            "by": "server",
+            "mac": "59cfd1dee505150a940d0d549302dd377ad3e5388f9aa1d8ac9f6e7f9a83180f"
+          }
         }
       ],
       "created_at": "2026-11-30T20:21:45.325085962Z",
-      "updated_at": "2026-11-30T20:25:16.140605656Z",
+      "updated_at": "2026-12-01T00:06:27.211967704Z",
       "seal": {
         "by": "server",
-        "mac": "8bc2e7ae3ec4843197c4c6cb9eb5655049bf3865b0b1fb11c077cf78c19edbdd"
+        "mac": "dbaf508e2f11930d523cd57c2de9588fbfdeb4caa4b75a4b3b77111fef6b233c"
       }
     },
     {
@@ -323763,7 +323800,9 @@
         "from-issue:1344"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1350: changeset_shared and Sharing removed; same-user rule is the default (CLM-3854).",
+        "retired_at": "2026-12-01T00:06:27.427389583Z"
       },
       "evidence": [
         {
@@ -323809,6 +323848,28 @@
             "by": "server",
             "mac": "366c349631961a75d7200e09298c3cbcf51a5dcbed2bf36e7ce09685a879e932"
           }
+        },
+        {
+          "id": "EVD-6447",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1146-1165, 1126-1137; git grep changeset_shared (0 hits)",
+          "summary": "changeset_shared and Sharing::SameUser no longer exist; ToolContext::changeset applies the same-user rule and may_share_in needs read, not write. The claim's mechanism and write precondition are gone.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1126,
+                "end": 1165
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:03:44.230702722Z",
+          "seal": {
+            "by": "server",
+            "mac": "d1eedcac4b0d87146f9175aeb5d1c1a0bd20d5bc7773d44ca878ddfc490d9e60"
+          }
         }
       ],
       "verdicts": [
@@ -323825,13 +323886,26 @@
             "by": "server",
             "mac": "ce88829b8081041692168c05824f8d335583832b48a458b461190ef174e78ec6"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "changeset_shared and Sharing::SameUser were removed and the write precondition lowered to read. Superseded by #1350; ours, broken by this diff. Fix: retire CLM-3804 as superseded by the #1350 resolver claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6447"
+          ],
+          "recorded_at": "2026-12-01T00:03:58.774089600Z",
+          "seal": {
+            "by": "server",
+            "mac": "e119a1c689401cd626dfceb2801ea56b97f48f596d2beca1fe01537880cca422"
+          }
         }
       ],
       "created_at": "2026-11-30T20:21:45.325085962Z",
-      "updated_at": "2026-11-30T20:23:15.774038879Z",
+      "updated_at": "2026-12-01T00:06:27.427389583Z",
       "seal": {
         "by": "server",
-        "mac": "642ad1e3b81772431c7f8eb30fab71de996c5f90f4b960e711c0654fb0833ff1"
+        "mac": "79817a4169887edcb63307f973ce3fa3d41ee0dba16ad03b699c1e81fc86a445"
       }
     },
     {
@@ -324010,7 +324084,9 @@
         "from-issue:1344"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1350: a same-user read key may read; its own access limits writes (CLM-3862).",
+        "retired_at": "2026-12-01T00:06:27.639328699Z"
       },
       "evidence": [
         {
@@ -324056,6 +324132,28 @@
             "by": "server",
             "mac": "ffee55233398d7bacc8c39917ab5cd33367b2fe6e10f0d53e46f46ed68ba7b1e"
           }
+        },
+        {
+          "id": "EVD-6448",
+          "kind": "test",
+          "locator": "shared_tests.rs: the_users_other_credential_resolves_it_for_every_operation (193)",
+          "summary": "A read-only key of the same user now resolves the handle (changeset Read and pin return Ok) and lists it; only another user, a key outside the catalog or list, and an ownerless key are refused. The statement's first limb is no longer true.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 193,
+                "end": 213
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:03:44.438444012Z",
+          "seal": {
+            "by": "server",
+            "mac": "364119aa443dd02ea1a12122c4194ad4a34aec6ad128b529da924540799472ac"
+          }
         }
       ],
       "verdicts": [
@@ -324072,13 +324170,26 @@
             "by": "server",
             "mac": "c89300dc9f26f06bb7222150574ebb2e7fa8be8be70ab72cef8e944b07017269"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "A same-user read-only key is no longer refused; the other limbs still hold. Superseded by #1350; ours, broken by this diff. Fix: retire CLM-3807 as superseded; the #1350 claims on read-key limits and the no-oracle property replace it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6448"
+          ],
+          "recorded_at": "2026-12-01T00:03:58.973093515Z",
+          "seal": {
+            "by": "server",
+            "mac": "d1e22cb2feab65b129b6a2a350c58681df54d17d0edbf46dafd093ac7ca9252f"
+          }
         }
       ],
       "created_at": "2026-11-30T20:21:45.325085962Z",
-      "updated_at": "2026-11-30T20:23:16.397931970Z",
+      "updated_at": "2026-12-01T00:06:27.639328699Z",
       "seal": {
         "by": "server",
-        "mac": "d8a351b4fd0511fe3f0b35f146b5bbbd89e49fd2aa41cc5df80dedce16cc79d4"
+        "mac": "601275180e2e928d600604df9bc5cfad236648525cd332fb0f91658700126b7b"
       }
     },
     {
@@ -324101,7 +324212,9 @@
         "from-issue:1344"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1350: edits, discard, revert and pin reads accept a same-user handle (CLM-3855 to CLM-3857).",
+        "retired_at": "2026-12-01T00:06:27.852754871Z"
       },
       "evidence": [
         {
@@ -324147,6 +324260,28 @@
             "by": "server",
             "mac": "f81add7e30539161f97eb7b0588c01931e09d6a6bade8fcf21854ea8767d8f4f"
           }
+        },
+        {
+          "id": "EVD-6449",
+          "kind": "test",
+          "locator": "shared_tests.rs: the_users_other_credential_edits_reverts_and_discards (215); http changesets.rs: discard_is_for_the_users_write_keys (1164)",
+          "summary": "Edits, revert, discard (MCP and DELETE) and pinned reads now succeed for the user's other credential; Sharing::OwnOnly does not exist. The claim is false at head.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 215,
+                "end": 264
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:03:44.642235847Z",
+          "seal": {
+            "by": "server",
+            "mac": "62f9dfaeaab7e0d1332b221f078bf6817e414201b9c0b118736355958904b189"
+          }
         }
       ],
       "verdicts": [
@@ -324163,13 +324298,26 @@
             "by": "server",
             "mac": "5dd5afae95cd8d975a918f7229b0efe4dd66b9c7698a88bad81153c7e1775d95"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Edits, discard, revert and pin reads now accept a same-user handle; OwnOnly is gone. Superseded by #1350; ours, broken by this diff. Fix: retire CLM-3808 as superseded by the #1350 claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6449"
+          ],
+          "recorded_at": "2026-12-01T00:03:59.182816654Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcde0bdba29e384537668f04aea1456ef165d07f72350719769d842bcbb4a751"
+          }
         }
       ],
       "created_at": "2026-11-30T20:21:45.325085962Z",
-      "updated_at": "2026-11-30T20:23:16.603469941Z",
+      "updated_at": "2026-12-01T00:06:27.852754871Z",
       "seal": {
         "by": "server",
-        "mac": "afeada34e854b0f719b8d2ffcbe9b12011512e1097037f1ec8b4b5a103a969d5"
+        "mac": "9259f62eec8014e09e1acbfcf42d3b6f91e51e16524c7d81c34b7ce84aea7035"
       }
     },
     {
@@ -324480,7 +324628,9 @@
         "from-issue:1344"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1350: the console offers Discard to any write credential (CLM-3865).",
+        "retired_at": "2026-12-01T00:06:28.054345817Z"
       },
       "evidence": [
         {
@@ -324504,6 +324654,28 @@
             "by": "server",
             "mac": "31ba55d3934580f385a20ad1bec716cf889af62541ee1d629e5b22d5abb7cc8b"
           }
+        },
+        {
+          "id": "EVD-6450",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/changesets.js:85-90",
+          "summary": "discardButton is now writable alone; the row.own || admin condition the claim describes was removed. The rest of the claim (override checkbox, scope wording) is untouched.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/changesets.js",
+              "lines": {
+                "start": 83,
+                "end": 92
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:03:44.853105520Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2e8c16590e4497000aaefd6fcbcf6431fc7d3af9959d044dda33c200e5ade1f"
+          }
         }
       ],
       "verdicts": [
@@ -324519,13 +324691,26 @@
             "by": "server",
             "mac": "b885ee520fd95140dfca43ec0ba465825fb4da051420e0def0e4d376f8630322"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Discard is drawn for any write credential now, not only row.own or admin. Superseded by #1350; ours, broken by this diff. Fix: retire CLM-3813 as superseded by the #1350 console Discard claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6450"
+          ],
+          "recorded_at": "2026-12-01T00:03:59.386387718Z",
+          "seal": {
+            "by": "server",
+            "mac": "976f5dfa7486b7103b1143550b909ed987668880ac834dd3fded3dfec7f81283"
+          }
         }
       ],
       "created_at": "2026-11-30T20:21:45.325085962Z",
-      "updated_at": "2026-11-30T20:23:17.630876483Z",
+      "updated_at": "2026-12-01T00:06:28.054345817Z",
       "seal": {
         "by": "server",
-        "mac": "3b61058596685c1532cedfcbe85c9fcc290e49db7ce425edb19261210e946d68"
+        "mac": "dd6d6d4464cdd16dd3a98c27aa98fa5b0506bfc478882dff8a008b541764c052"
       }
     },
     {
@@ -324549,7 +324734,9 @@
         "from-issue:1344"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1350: the docs now state the user-level rule (CLM-3867).",
+        "retired_at": "2026-12-01T00:06:28.258673513Z"
       },
       "evidence": [
         {
@@ -324573,6 +324760,28 @@
             "by": "server",
             "mac": "662125626b803e8ddbd5c6db940f050ff5df53a0b428590a4a0545bbb5e13f08"
           }
+        },
+        {
+          "id": "EVD-6451",
+          "kind": "inspection",
+          "locator": "README.md:510-522",
+          "summary": "The README now says every credential of the user may use the handle for edits, revert, discard and reads, and no longer says they stay with the opening key; the claim's wording (list/pending/publish only; edits stay with the opening key) no longer matches the docs.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 510,
+                "end": 522
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:03:45.062885879Z",
+          "seal": {
+            "by": "server",
+            "mac": "65a6a340309d5e679fdfd174285dc99a04aedae0bc78c44cb652fbd33df05230"
+          }
         }
       ],
       "verdicts": [
@@ -324588,13 +324797,26 @@
             "by": "server",
             "mac": "d8491b79ecb412b1d932890a7a9a5148e57742687db89c89f039c7ea9086976d"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The docs no longer state that edits, discard, revert and pin reads stay with the opening key. Superseded by #1350; ours, broken by this diff. Fix: retire CLM-3814 as superseded by the #1350 documentation claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6451"
+          ],
+          "recorded_at": "2026-12-01T00:03:59.588162425Z",
+          "seal": {
+            "by": "server",
+            "mac": "67673a103cce346e7eaebc54456f71b1891982ee488fc9403380201660599c9e"
+          }
         }
       ],
       "created_at": "2026-11-30T20:21:45.325085962Z",
-      "updated_at": "2026-11-30T20:23:17.839808128Z",
+      "updated_at": "2026-12-01T00:06:28.258673513Z",
       "seal": {
         "by": "server",
-        "mac": "b61b5b6c7d65fab9f517f21e6a3495207119f567d567f17ac0356a1b7e545a4f"
+        "mac": "df7c5d76a24fb9f4192be54ab089c16ba06b2f9820d3232e8e0822deb2eb8a90"
       }
     },
     {
@@ -324725,7 +324947,9 @@
         "replaces:CLM-0213"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1350: the UnknownChangeset carve-out is now other users only (CLM-3863).",
+        "retired_at": "2026-12-01T00:06:28.479243572Z"
       },
       "evidence": [
         {
@@ -324771,6 +324995,28 @@
             "by": "server",
             "mac": "197b3f11eebc67c1565544efd71f6fd564ed058bb0a39dec1027a1bf060c3930"
           }
+        },
+        {
+          "id": "EVD-6452",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1209-1262",
+          "summary": "UnknownChangeset is returned to a non-opener unless admin or any credential of the opener's user (all tools, not only list/pending/publish, and not only with write). The claim's carve-out is too narrow: a same-user read key or any tool now resolves it.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1209,
+                "end": 1262
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:03:45.271003991Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f6566b23e71cc93481fe6a80bc6055b80e3f0d1ca507716f5dbfb70ee2e0422"
+          }
         }
       ],
       "verdicts": [
@@ -324787,13 +325033,26 @@
             "by": "server",
             "mac": "a7efb19b6fcd5de463af3a129618b0f84245c42a39dbddfc716974eccb679c97"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The carve-out is now every tool and any credential of the user, not only list/pending/publish with write. Superseded by #1350; ours, broken by this diff. Fix: retire CLM-3816 as superseded by the #1350 UnknownChangeset claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6452"
+          ],
+          "recorded_at": "2026-12-01T00:03:59.790431873Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d56eef2e11b41f5d2a3a146de0f3c212ef812082c4b0f431abd1b91ddbfea42"
+          }
         }
       ],
       "created_at": "2026-11-30T20:23:31.759031554Z",
-      "updated_at": "2026-11-30T20:24:10.630119504Z",
+      "updated_at": "2026-12-01T00:06:28.479243572Z",
       "seal": {
         "by": "server",
-        "mac": "08d6cea885e3bc9774df258f1bc721fad0e4cc451f906f5dfc4ce83d7489639c"
+        "mac": "dddd3070fe4731e918eff07c457283558b05905cb84232040948768bde711633"
       }
     },
     {
@@ -327154,6 +327413,1236 @@
       "seal": {
         "by": "server",
         "mac": "7d85640053e1a5af59e0b368b534822b2975e6942165c93fa220d9ce3e101afd"
+      }
+    },
+    {
+      "id": "CLM-3853",
+      "statement": "A changeset belongs to the user who opened it: every MCP tool and HTTP route that takes a changeset handle resolves a changeset opened by any credential of the same user, bounded by each credential's own access; other users and made-up handles get the identical UnknownChangeset.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1350 (requirement as finally decided by the product owner)",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/context.rs",
+        "src/mcp/changesets.rs",
+        "src/http/api/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6445",
+          "kind": "analysis",
+          "locator": "children of CLM-3853",
+          "summary": "The children cover the central resolver, each tool group in the table (reads, edits, revert/discard, pending/publish, listing, HTTP DELETE), the access limits, the no-oracle property, concurrency, docs and gates; all are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:02:59.708852670Z",
+          "seal": {
+            "by": "server",
+            "mac": "637e87484842c506f942497bef5c4704d3b36a102bb6cfd06e9d0e60bae9118b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All sixteen children are supported and together cover the requirement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6445"
+          ],
+          "recorded_at": "2026-12-01T00:03:04.210675493Z",
+          "seal": {
+            "by": "server",
+            "mac": "95d84abed670d4248e625f8a29e7f57e225878b50772e6d4bb5c621eaf59da9e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:03:04.210675493Z",
+      "seal": {
+        "by": "server",
+        "mac": "3613cf12fa173a00633c01b491f0cfcf9cca77fb77bd2699b87731ccaf19b277"
+      }
+    },
+    {
+      "id": "CLM-3854",
+      "statement": "ToolContext::resolve_changeset admits the caller when it is the opening key, an admin, or its user_id equals the opener key's user (opened_by_same_user), and otherwise returns UnknownChangeset, with no separate sharing mode.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"`ToolContext::changeset` and `pin` resolve under the same-user rule by default (`resolve_changeset` no longer takes a sharing mode).\"",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/mcp/context.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6424",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1209-1262",
+          "summary": "resolve_changeset(handle, access) has no sharing argument; after the offers check it refuses with UnknownChangeset unless own || admin || opened_by_same_user(&row); opened_by_same_user compares principal.user_id with opener_users(row.key_id). grep for changeset_shared|Sharing:: finds nothing in src, tests, docs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1192,
+                "end": 1262
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:05.413060273Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c8ce3997ee987c33f451eb73d8cdbdfbb5ecd1e1e6bd56bd4a420b88b59809a"
+          }
+        },
+        {
+          "id": "EVD-6425",
+          "kind": "inspection",
+          "locator": "git grep -nE 'changeset_shared|Sharing::' -- src tests docs README.md",
+          "summary": "Search for the removed sharing mode finds no leftover reference at head.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "changeset_shared|Sharing::|enum Sharing",
+              "scope": [
+                "README.md",
+                "docs",
+                "src",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:05.641585015Z",
+          "seal": {
+            "by": "server",
+            "mac": "f28551bcd24b5a76f192c83824f301e43f2b95f2961a77334e30e5b0baa6794f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code read shows the single rule with no sharing mode; zero leftover references to the removed API.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6424",
+            "EVD-6425"
+          ],
+          "recorded_at": "2026-12-01T00:02:56.172912039Z",
+          "seal": {
+            "by": "server",
+            "mac": "92e1ed85b6d504082d990b37e9e625b9349fa7891ece842f26d4de904d5ecd36"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:56.172912039Z",
+      "seal": {
+        "by": "server",
+        "mac": "802e8ae7c2b86452b1eab0b6f444ac7e18ea64d94f525fb6c1731befd3ee5c17"
+      }
+    },
+    {
+      "id": "CLM-3855",
+      "statement": "Optional-changeset reads (get_concept, read_document, search, cited_by, lint, links_report, sprawl, oldest, open_questions) resolve the handle through ToolContext::pin, which uses the same-user rule at read access.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body table row 1: \"`get_concept`, `read_document`, `search`, `cited_by`, `lint`, `links_report`, `sprawl`, `oldest`, `open_questions` (optional `changeset`) | accepted | UnknownChangeset | read\"",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/mcp/reports.rs",
+        "src/mcp/documents.rs",
+        "src/mcp/search.rs",
+        "src/mcp/cited_by.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6426",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:978-987; src/mcp/reports.rs:363-370; src/mcp/documents.rs:451-452; src/mcp/search.rs:158; src/mcp/cited_by.rs:124",
+          "summary": "pin(Some(h)) calls resolve_changeset(h, Access::Read). reports.rs one_view (used at lines 195, 242, 275, 308, 334 for open_questions, oldest, sprawl, links, lint) and documents.rs read_set (lines 385, 544 for get_concept and read_document), search.rs and cited_by.rs all call ctx.pin.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 978,
+                "end": 987
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:05.866015959Z",
+          "seal": {
+            "by": "server",
+            "mac": "3264ba4e815fb94efdee3cdd88849ca2f7dcdd43c3dc8dc1390cf54f9b034b13"
+          }
+        },
+        {
+          "id": "EVD-6438",
+          "kind": "test",
+          "locator": "shared_tests.rs: every_read_through_a_changeset_follows_the_user_rule (669), the_users_other_credential_lints_it_as_the_opener_does (595); test.log 4114/4114 passed",
+          "summary": "Tests call get_concept, links, open_questions and lint through the handle as laptop, phone and the read-only viewer and expect success; Bob gets UnknownChangeset. sprawl, oldest, read_document, search and cited_by share the same pin path but are not each named in a test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 595,
+                "end": 714
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:27.528538611Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bb0775c3da16efc98356f9358e5db9f8f09c29148469eb28441bd81cc62d480"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All nine reads funnel through pin (Read access) or read_set which calls pin; tests cover four of them plus the stranger case.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6426",
+            "EVD-6438"
+          ],
+          "recorded_at": "2026-12-01T00:02:56.460979401Z",
+          "seal": {
+            "by": "server",
+            "mac": "d975ae545cd9f371bb70219e50e08911ad0132f9a37aa0ee450397cc2bcf96c4"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:56.460979401Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e45c3216f6c59b6a19f387775be3c425af3af36c01195123c59b0d30c162111"
+      }
+    },
+    {
+      "id": "CLM-3856",
+      "statement": "Every edit tool (edit_document, replace_body, set_frontmatter, stamp, review, question, unquestion, add_source, remove_source, log, index, create_concept, move_concept, split_concept, delete_concept) resolves its handle through write::apply_audited or write::apply with ToolContext::changeset at write access, so a same-user credential is accepted and needs write.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body table row 2 (edit tools | accepted | UnknownChangeset | write)",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/write.rs",
+        "src/mcp/writes.rs",
+        "src/mcp/restructure.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6427",
+          "kind": "inspection",
+          "locator": "src/write.rs:157 (apply_audited); src/mcp/writes.rs and src/mcp/restructure.rs go through write::apply",
+          "summary": "apply_audited resolves with ctx.changeset(changeset, Access::Write), the only handle resolution on the edit path; the 15 edit-tool param structs (writes.rs, restructure.rs) carry a required changeset String and funnel into write::apply. The tool names exist in the real tool list.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 146,
+                "end": 158
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:06.192777824Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ac639799425c747e4ac20f93f38aafc7ab2c5dfd97d7ab8415dff0c8ec2590d"
+          }
+        },
+        {
+          "id": "EVD-6428",
+          "kind": "test",
+          "locator": "shared_tests.rs: the_users_other_credential_edits_reverts_and_discards, the_users_read_key_cannot_edit_or_discard_it",
+          "summary": "Phone (same user, write) replace_body succeeds on the laptop's changeset; viewer (same user, read) gets Forbidden. Only replace_body is exercised directly; the others share apply_audited.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 215,
+                "end": 298
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:06.420437903Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f21f7b88ed6439993f036d4c709e0af2fea8f3909cbaa21c87e5756b6391fba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The one write chokepoint resolves at Write under the same rule; tests exercise replace_body for write and read keys.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6427",
+            "EVD-6428"
+          ],
+          "recorded_at": "2026-12-01T00:02:56.724550231Z",
+          "seal": {
+            "by": "server",
+            "mac": "0748708e3204ba13620635ffbd0e75a00bbe6973be71b302d43e47d4f48a0abb"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:56.724550231Z",
+      "seal": {
+        "by": "server",
+        "mac": "342b95744e902df4ca48c3d7563d146fdd8843560cbeddde5240dd984d79a53a"
+      }
+    },
+    {
+      "id": "CLM-3857",
+      "statement": "revert and discard resolve the handle with ToolContext::changeset at write access, accepting a same-user credential that has write.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body table row 3 (`revert`, `discard` | accepted | UnknownChangeset | write)",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6429",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:1033 (revert), 895 (discard)",
+          "summary": "revert calls ctx.changeset(&changeset, Access::Write) then apply_audited; discard calls ctx.changeset(&params.changeset, Access::Write). Test the_users_other_credential_edits_reverts_and_discards has the phone revert and then discard the laptop's changeset (state Discarded).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 1030,
+                "end": 1034
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:06.642285934Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e11851b4e8c82ebb1d8b265aaa31a4d046d8f1878b9aba42f25fd72fd1141ce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both call sites use Access::Write and a test drives both as the second key.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6429"
+          ],
+          "recorded_at": "2026-12-01T00:02:56.932488684Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4378c9d00e727cdaabb31186b33e29c89d77271f3c9c2a997df80c444f7e2c8"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:56.932488684Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ba58bd9dc4280421838525bb04e9480722c198e847fb620c17286f446ea83ed"
+      }
+    },
+    {
+      "id": "CLM-3858",
+      "statement": "pending_changes and GET /api/v1/changesets/{h}/diff resolve at read access for a same-user credential, and publish and POST /api/v1/changesets/{h}/publish at write access; another user gets UnknownChangeset (404 over HTTP).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body table rows 4 and 5",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs",
+        "src/http/api/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6430",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:666 (publish, Write), 1124 (pending_changes, Read); src/http/api/changesets.rs diff/publish_one handlers",
+          "summary": "publish uses Access::Write and pending_changes Access::Read via ctx.changeset; the HTTP diff and publish_one handlers call pending_changes and publish directly. The HTTP matrix test expects diff [200,200,200,404] across write, same-user, read and outsider keys.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/changesets.rs",
+              "lines": {
+                "start": 80,
+                "end": 135
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:06.858480220Z",
+          "seal": {
+            "by": "server",
+            "mac": "7712322894d7e02e61b6a32c2f4dfb18e9e0dffe54668cfcf39418adfe824083"
+          }
+        },
+        {
+          "id": "EVD-6439",
+          "kind": "test",
+          "locator": "shared_tests.rs: the_other_credential_publishes_and_is_the_publisher (450); http changesets.rs: a_second_key_of_the_same_user_lists_diffs_and_publishes (1078), changeset_routes_follow_the_tools_access_rules (336)",
+          "summary": "Same-user key publishes and diffs another key's changeset; the HTTP route matrix expects the outsider 404 and the same-user key 200 for diff. All in the 4114 passed run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 450,
+                "end": 486
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:27.788324045Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f136d7aa3316787edb1e5ffa3fed456041bbed7483c5a3a82e2741a21929f21"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Access levels in code match the table and tests assert both the same-user success and the stranger refusal.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6430",
+            "EVD-6439"
+          ],
+          "recorded_at": "2026-12-01T00:02:57.140456807Z",
+          "seal": {
+            "by": "server",
+            "mac": "932cc4d52769c5c6d7eefc4e0e977af47498d397fde99715cba457fa91c1f9d6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:57.140456807Z",
+      "seal": {
+        "by": "server",
+        "mac": "65ff68f5498e3693910c6615661a6596e6fadeb49a7c20afae2be506805f7dfb"
+      }
+    },
+    {
+      "id": "CLM-3859",
+      "statement": "list_changesets and GET /api/v1/changesets list the same user's other credentials' changesets in every catalog the caller reaches at read access, and never list another user's.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body table row 6 and Summary (`list_changesets` lists the user's other credentials' changesets in every catalog the caller reaches (it was `write`))",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs",
+        "src/mcp/context.rs",
+        "src/http/api/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6431",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1146-1165 (may_share_in); src/mcp/changesets.rs:139-235 (list_changesets)",
+          "summary": "may_share_in requires user_id and level_at(row) >= Access::Read (was Write); list_changesets filters SQL by the user's credentials and keeps other credentials' rows per catalog where may_share_in holds. Tests: the_listing_follows_the_same_boundary and HTTP a_key_lists_its_own_changesets_and_an_admin_every_keys (read key now lists the user's own).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1146,
+                "end": 1165
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:07.064102197Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddb2213c58d6893dfff517124a93f82b6d7248c1ecae0f282354ad1e0621d2a3"
+          }
+        },
+        {
+          "id": "EVD-6440",
+          "kind": "test",
+          "locator": "shared_tests.rs: the_listing_follows_the_same_boundary (405)",
+          "summary": "The phone lists the laptop's handle (own false), Bob's changeset is not listed to alice's keys, admin sees all, and a connection list excluding the catalog hides it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 405,
+                "end": 448
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:28.008315080Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ca49261fb6b403a5d111d6437271a7a7ec3b1ce5af86e26415ab4f01859f0a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "may_share_in lowered to Read and the listing test shows the user's keys listing and strangers not.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6431",
+            "EVD-6440"
+          ],
+          "recorded_at": "2026-12-01T00:02:57.350363678Z",
+          "seal": {
+            "by": "server",
+            "mac": "01a136a28ea58979c963a2512a420d6264b1d4bf261d600df4dbc55c0021e364"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:57.350363678Z",
+      "seal": {
+        "by": "server",
+        "mac": "4ab1915bc5bfc6a56bf913e64328987732ebb41053ff0b66caa4d2a0a0519cec"
+      }
+    },
+    {
+      "id": "CLM-3860",
+      "statement": "HTTP DELETE /api/v1/changesets/{h} calls the discard tool, so another write credential of the opener's user may close the changeset, a read credential of the user gets 403, and another user's handle gets 404.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body table row 7 (DELETE /api/v1/changesets/{h} | accepted | UnknownChangeset (404) | write)",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/http/api/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6432",
+          "kind": "test",
+          "locator": "src/http/api/changesets.rs: discard_is_for_the_users_write_keys (passed in test.log)",
+          "summary": "remove handler builds DiscardParams and calls discard. Test: user's read key DELETE gets 403 and the changeset stays listed; the user's second write key DELETE gets 200 and it is gone. Other-user 404 is covered by the changeset_routes_follow_the_tools_access_rules matrix and the_recovery_path_stays_closed_to_everyone_else.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/changesets.rs",
+              "lines": {
+                "start": 1160,
+                "end": 1191
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:07.282192151Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bf9039dc5b0e2c1519f0cc3069c9b4e7977e354178b032fc927b3e3d0689379"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Handler delegates to discard; the test asserts 403 for the read key and 200 for the second write key.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6432"
+          ],
+          "recorded_at": "2026-12-01T00:02:57.550876650Z",
+          "seal": {
+            "by": "server",
+            "mac": "9dcc89846112331733bedc9ff24e0a36e755ea0117169ac5d9b290b5d7d95552"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:57.550876650Z",
+      "seal": {
+        "by": "server",
+        "mac": "62ec64bfa5cfd124560978f46f2dbdc2c1229a4e005996ed8a7541b3c4e3509d"
+      }
+    },
+    {
+      "id": "CLM-3861",
+      "statement": "A same-user close of another key's changeset is audited as catalog.changeset_discarded with reason same_user, and an admin's close keeps reason admin.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"A same-user close of another key's changeset is audited as `catalog.changeset_discarded` with `reason` `same_user` (an admin's stays `admin`).\"",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6433",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:911-926; shared_tests.rs:261",
+          "summary": "reason is \"admin\" when principal.access >= Admin, else \"same_user\"; recorded only when the closer is not the opening key. The test asserts details.reason == \"same_user\" for the phone closing the laptop's changeset. No test in this diff asserts the admin reason, but that branch is unchanged code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 911,
+                "end": 926
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:07.499095391Z",
+          "seal": {
+            "by": "server",
+            "mac": "63eab1ffdf00d3291d1c30502900baace6bb4dcc9c86bb958df0303fc3621b39"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code branch and a test assertion for same_user; the admin branch is unchanged code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6433"
+          ],
+          "recorded_at": "2026-12-01T00:02:57.770784912Z",
+          "seal": {
+            "by": "server",
+            "mac": "795b7573cbaffd36fbbae437c072390f08f77fb108554e03ad7db400762f6031"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:57.770784912Z",
+      "seal": {
+        "by": "server",
+        "mac": "d520594aae39df72d7ac2e4bd4661c674e35396f555d32e0eddfa6ca5882530f"
+      }
+    },
+    {
+      "id": "CLM-3862",
+      "statement": "A read-only credential of the same user can read a draft but is refused Forbidden when it edits or discards, and a key no user owns keeps the owning-key-only rule.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1350 final requirement: \"Each key's own access still limits it ... Keys no user owns keep the owning-key rule.\"",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/mcp/context.rs",
+        "src/mcp/changesets/shared_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6434",
+          "kind": "test",
+          "locator": "shared_tests.rs: the_users_other_credential_resolves_it_for_every_operation (193), the_users_read_key_cannot_edit_or_discard_it (266), a_key_no_user_owns_keeps_the_owning_key_rule (385)",
+          "summary": "Viewer (same user, read) changeset(Read) and pin succeed but changeset(Write), replace_body and discard return Forbidden and the changeset stays open; an ownerless key resolves only its own handle and the user's laptop gets UnknownChangeset for it. All passed (test.log 4114/4114).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 193,
+                "end": 298
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:07.722082967Z",
+          "seal": {
+            "by": "server",
+            "mac": "2627dc45a13f8a2747cf51b8c59db5834f34731e299ed1d4ef1b6d6228d6d5ad"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests assert Forbidden for the read key on write operations and the owning-key rule for an ownerless key.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6434"
+          ],
+          "recorded_at": "2026-12-01T00:02:57.999215649Z",
+          "seal": {
+            "by": "server",
+            "mac": "930b03605085846a362f1a0f6a85c635a4146843fe3698db341b1763e181b47f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:57.999215649Z",
+      "seal": {
+        "by": "server",
+        "mac": "0759141d295d1bcd5b8d8dec7236bb68f44c1255e2abcae9bfe2ebe1f8fa62e7"
+      }
+    },
+    {
+      "id": "CLM-3863",
+      "statement": "Another user's credential, a key outside the catalog, and a made-up handle get an UnknownChangeset error with identical text for every operation (no existence oracle).",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1350 final requirement: \"Other users, and made-up handles, get the identical UnknownChangeset (no existence oracle).\"",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/mcp/context.rs",
+        "src/mcp/changesets/shared_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6435",
+          "kind": "test",
+          "locator": "shared_tests.rs: nobody_else_resolves_it (324), lint_refuses_everyone_else_as_for_a_made_up_handle (624), every_read_through_a_changeset_follows_the_user_rule (669)",
+          "summary": "For another user with write, a key outside the catalog and an ownerless key, changeset at Read and Write, pending_changes, publish, replace_body, discard and links all return UnknownChangeset, and the error text equals the made-up handle's after substituting the handle. Lists are empty. The resolve code returns the same unknown() on every refusal before any access check.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 324,
+                "end": 383
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:07.930047235Z",
+          "seal": {
+            "by": "server",
+            "mac": "72c4b68107f9574ae52265dc14901013689cc10c6b1a836714ae8dbe9e2b121a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests compare the stranger's error text with a made-up handle's across tools; code returns the same unknown() for every refusal before the access check.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6435"
+          ],
+          "recorded_at": "2026-12-01T00:02:58.214360831Z",
+          "seal": {
+            "by": "server",
+            "mac": "1295be805216b1992b4d751abf6fc1803298f16cc6857b65c3a636ad0eb71b2f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:58.214360831Z",
+      "seal": {
+        "by": "server",
+        "mac": "6c75f2efd676859db41eab1feeb6e399248ad8338db77cc7ffd465ed9c096fa5"
+      }
+    },
+    {
+      "id": "CLM-3864",
+      "statement": "Two connections of one user editing one changeset at once both succeed: apply_audited serializes them on the changeset write queue and row lock, and a test edits two paths concurrently from two keys.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Concurrency: \"A test edits two paths at once from two keys and both land.\"",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/write.rs",
+        "src/mcp/changesets/shared_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6436",
+          "kind": "test",
+          "locator": "shared_tests.rs: two_connections_of_one_user_edit_one_changeset_at_once (300); src/write.rs:157-170",
+          "summary": "tokio::join! of write_to from laptop and phone on one handle, both unwrap OK and paths end as [a.md, b.md]; apply_audited takes write_queue().lock(row.key()) before the row lock.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets/shared_tests.rs",
+              "lines": {
+                "start": 300,
+                "end": 322
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:08.150733752Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e4af0935675abee31fe53e7b1051116877e0b170df04643e6833eaccb06801b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The concurrent test asserts both writes land; the queue is in apply_audited.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6436"
+          ],
+          "recorded_at": "2026-12-01T00:02:58.431492952Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4898e440f3119cf4194f71ed6d030848a8a79877aae6fbd58bea6adb5372519"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:58.431492952Z",
+      "seal": {
+        "by": "server",
+        "mac": "19a74fdfd09e3ffa7f120cc5efc2e7e0ebde9ef80554e739bf214d560856ae04"
+      }
+    },
+    {
+      "id": "CLM-3865",
+      "statement": "The console changeset drawer offers Discard to any credential with write on the catalog, not only the opening credential or admins.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"The console drawer offers Discard to any write credential.\"",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/changesets.js"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6437",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/changesets.js:85-90",
+          "summary": "writable = store.canOn('write', row.catalog); discardButton = writable (the row.own || admin condition is removed). tests/ui_e2e/changesets.rs was adjusted but not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/changesets.js",
+              "lines": {
+                "start": 83,
+                "end": 92
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:08.370652364Z",
+          "seal": {
+            "by": "server",
+            "mac": "357896851a7a821d6f1198fe38a442a5476fe861379f5ebacd6bbfb3b57f2261"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The JS condition is now just writable.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6437"
+          ],
+          "recorded_at": "2026-12-01T00:02:58.655833622Z",
+          "seal": {
+            "by": "server",
+            "mac": "b71700e470f03847f6a0607c6611b8bce28ac4bca9fcfb1d2e0d55f80d769878"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:58.655833622Z",
+      "seal": {
+        "by": "server",
+        "mac": "6c33855ac621cf0359f178f874dc559bab31144000a1e94b8f1698a4fe3e4029"
+      }
+    },
+    {
+      "id": "CLM-3866",
+      "statement": "The per-tool changeset-handle table in the PR body is accurate: every listed tool name exists in the real tool list, every tool that takes a changeset handle appears in it, and each row's access level matches the code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body section \"Per-tool changeset-handle table\"",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs",
+        "src/mcp/writes.rs",
+        "src/mcp/restructure.rs",
+        "src/mcp/reports.rs",
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6441",
+          "kind": "inspection",
+          "locator": "git grep \"changeset: String|changeset: Option<String>\" src/mcp; tool list from the connected telekin server",
+          "summary": "The 16 required-handle param structs (writes.rs, restructure.rs, changesets.rs revert/discard/publish/pending) and the 5 optional-handle structs groups (documents, search, cited_by, reports) match the table rows; all names in the table (including log, index, links_report, oldest, open_questions, sprawl) are in the real tool list, and no tool outside the table takes a handle. Access levels (read for pin and pending_changes and list, write for edit/revert/discard/publish/DELETE) match context.rs and changesets.rs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 664,
+                "end": 667
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:28.233655385Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0f5496e434789e7063f0f6fbcb8e974d61d0fc9b8984c676066ed1f685c194a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each row verified against code and the real tool names.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6441"
+          ],
+          "recorded_at": "2026-12-01T00:02:58.864610068Z",
+          "seal": {
+            "by": "server",
+            "mac": "270a5ce9056b460494c790758c566673413edddac8f33f1d7bfba360fea907fa"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:58.864610068Z",
+      "seal": {
+        "by": "server",
+        "mac": "bc1da4f1f75b49156614d37e18b2fe5e557f19022db855efb8d5b9756d2f63ed"
+      }
+    },
+    {
+      "id": "CLM-3867",
+      "statement": "README.md, docs/operations.md, docs/reference/tools.md and the tool descriptions state the user-level rule, and no stale text still says another credential's use is limited to list_changesets, pending_changes and publish or needs write to list.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1350 final requirement: \"Docs (README.md, docs/operations.md, docs/reference/tools.md, tool descriptions) must state the rule; a changelog entry exists.\"",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "README.md",
+        "docs/operations.md",
+        "docs/reference/tools.md",
+        "changelog/20261130T235500Z-issue-1350-lint-same-user.md"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6442",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- README.md docs; changelog/20261130T235500Z-issue-1350-lint-same-user.md",
+          "summary": "README.md (handle paragraph, list_changesets and lint rows), docs/operations.md (audit reason, route table, troubleshooting row), docs/reference/tools.md (open_changeset, pending_changes, publish, list_changesets) state the rule; changelog exists. Search for the old limited-scope wording finds no leftovers.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 365,
+                "end": 365
+              },
+              "commit": "5f1cbef1b8f7a98c13d7f3b615b2a60efe9be0c5"
+            }
+          },
+          "recorded_at": "2026-12-01T00:02:28.452159849Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7084c62c5d5329d9235fe37b4e9f33658bb6f7be79bede6d2c4861e6a309d3c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three docs and tool descriptions updated; no stale limiting text remains.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6442"
+          ],
+          "recorded_at": "2026-12-01T00:02:59.079255398Z",
+          "seal": {
+            "by": "server",
+            "mac": "df88ee181cbf798a0c44b545ed8fdf3fa7ef2ab6ece8349f461aaa8e86c8c9b2"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:59.079255398Z",
+      "seal": {
+        "by": "server",
+        "mac": "529aa018d2cc3c8e1353db4650c79ac766b0499d1e2985ab43719a4041e240da"
+      }
+    },
+    {
+      "id": "CLM-3868",
+      "statement": "The release test suite passes on the head commit: nextest reports 4114 tests run, 4114 passed, 20 skipped.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Gate log target/i1350-logs/test.log",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "target/i1350-logs/test.log"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6443",
+          "kind": "log",
+          "locator": "target/i1350-logs/test.log:4273 and :8433 (read, not rerun)",
+          "summary": "Log lines: \"Summary [138.076s] 4114 tests run: 4114 passed, 20 skipped\" and \"Summary [155.194s] 4114 tests run: 4114 passed (1 slow), 20 skipped\"; doc-tests 30 passed. The log is not committed, so I could not tie it to the head commit beyond the worktree; I did not rerun it as instructed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:02:28.669466904Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e404fa2a67e3c93b5866717d795fbd5070310667c7111a2bd57c02b58b46c3d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Log summary lines read directly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6443"
+          ],
+          "recorded_at": "2026-12-01T00:02:59.291709380Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9ceed07d9bc8899619825859599633c8da92ac06dacd5c76d260fcde36298fd"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:59.291709380Z",
+      "seal": {
+        "by": "server",
+        "mac": "0180e816e46d166897ac4afa04099ad6c9e1453da0dfc70acf10408fb3663349"
+      }
+    },
+    {
+      "id": "CLM-3869",
+      "statement": "fmt, clippy -D warnings, cargo doc -D warnings, dylint and the release build all exit 0 on the head commit.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Gate logs target/i1350-logs/lint.log, dylint.log, build-release.log",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "target/i1350-logs/lint.log",
+        "target/i1350-logs/dylint.log",
+        "target/i1350-logs/build-release.log"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6444",
+          "kind": "log",
+          "locator": "target/i1350-logs/lint.log, dylint.log, build-release.log, summary.log (read, not rerun)",
+          "summary": "lint.log: fmt, check-js, clippy -D warnings, cargo doc -D warnings finish with \"(exit 0)\"; dylint.log \"ran 103 s (exit 0)\"; build-release.log \"Finished release ... (exit 0)\"; summary.log lists dylint, build-release and test exit 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:02:28.888905899Z",
+          "seal": {
+            "by": "server",
+            "mac": "1eff3220c63e6cd2ee22426366b15de24fb638d1dbdd958953ccbe8ed74a8024"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Logs show exit 0 for each gate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6444"
+          ],
+          "recorded_at": "2026-12-01T00:02:59.492724544Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef7d94691da27a85e990e32c7502381d4462817b67c3e4f877a406dba0e93601"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:01:28.005753913Z",
+      "updated_at": "2026-12-01T00:02:59.492724544Z",
+      "seal": {
+        "by": "server",
+        "mac": "97eb166dce7ecc7c1fc235108809108187faf47acb196c5350f9495da4ea085f"
       }
     }
   ]

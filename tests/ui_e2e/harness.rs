@@ -1691,6 +1691,67 @@ impl Drop for DevTools {
     }
 }
 
+/// Everything the page shows or holds, except where a store is (a database's
+/// name may legitimately contain the password's letters): the text, the value
+/// of every field and every attribute. A location is the Stores page's
+/// location cell, and the Catalogs page's store cell (its tooltip) and
+/// drawer location.
+const EVERYTHING_SHOWN: &str = "() => { \
+    const page = document.documentElement.cloneNode(true); \
+    page.querySelectorAll('[data-test^=store-location-], [data-test^=catalog-store-], \
+        #catalog-store-location').forEach(el => el.remove()); \
+    const attributes = [...page.querySelectorAll('*')] \
+        .flatMap(el => [...el.attributes].map(attribute => attribute.value)); \
+    const fields = [...document.querySelectorAll('input, textarea')].map(el => el.value); \
+    return [page.textContent, ...attributes, ...fields].join(' '); }";
+
+/// What no state of the page may hold, whatever the admin typed: a
+/// connection string that would carry the credential.
+const CONNECTION_STRINGS: [&str; 2] = ["postgres://", "postgresql://"];
+
+/// Asserts that `state` of a console page holds no credential: the store
+/// password and a connection string are in none of the page's text, any
+/// attribute, any field's value, or any toast raised since the watch began.
+///
+/// Run on every page that can show store-derived data: Stores, Catalogs
+/// (the list and the drawer) and Audit (issue #1301).
+///
+/// Call it after [`Ui::watch_page_load`], so a toast that has already faded
+/// is still checked. What each Stores state may legitimately hold (all of it the
+/// admin's own input or the server's reference, never the password):
+/// - the list: each store's credential reference (kind and variable name),
+///   with the Add form empty;
+/// - an add being refused: the fields hold what the admin typed (name,
+///   host, port, database and the reference's variable name), because the
+///   form keeps them for a correction; the refusal names none of them;
+/// - an add that succeeded: the form is empty and the toast names the store;
+/// - a lesser admin's list: the same as the list, every control disabled.
+///
+/// # Arguments
+/// * `ui` - the page, with a page-load watch running.
+/// * `password` - the store password the harness set.
+/// * `state` - the state's name, for the failure message.
+///
+/// # Panics
+/// When the password or a connection string is found, naming `state`.
+pub fn assert_no_credential(ui: &Ui, password: &str, state: &str) {
+    let page = ui.eval(EVERYTHING_SHOWN, serde_json::Value::Null);
+    let page = page.as_str().expect("the page's text");
+    let toasts = ui.page_load_record().toasts.join(" ");
+    for (place, shown) in [("the page", page), ("a toast", toasts.as_str())] {
+        assert!(
+            !shown.contains(password),
+            "{state}: {place} shows the store password"
+        );
+        for shape in CONNECTION_STRINGS {
+            assert!(
+                !shown.contains(shape),
+                "{state}: {place} shows a connection string ({shape})"
+            );
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -4,11 +4,14 @@
 //! does not reach every catalog sees. No credential value reaches the page.
 //! The `separate_stores` gate (#1232): the page says whether adding a store is
 //! on, and the Add form is disabled while it is off.
+//! The other pages that show store data (Catalogs and Audit) show no
+//! credential either (issue #1301).
 
 use chrono::Utc;
 use okf_mcp::config::Config;
 use okf_mcp::labels::DisplayName;
 use okf_mcp::store::audit::AuditActor;
+use okf_mcp::store::catalogs::{self as catalog_rows, NewCatalog};
 use okf_mcp::store::keys::Access;
 use okf_mcp::store::settings::{self, SettingKey};
 use okf_mcp::store::stores::{self as store_rows, CredentialKind, StoreLocation, StoreRow};
@@ -18,7 +21,7 @@ use serde_json::json;
 
 use crate::support::pg::STORE_PASSWORD_VAR;
 use crate::support::server::{files, TestServer, OWNER};
-use crate::ui_e2e::harness::{drive, Ui};
+use crate::ui_e2e::harness::{assert_no_credential, drive};
 
 /// A server with the team `family`.
 async fn server() -> TestServer {
@@ -94,61 +97,6 @@ fn store_password() -> String {
     let password = std::env::var(STORE_PASSWORD_VAR).expect("the harness sets the password");
     assert!(!password.is_empty());
     password
-}
-
-/// Everything the page shows or holds, except each store's location cell
-/// (a database's name may legitimately contain the password's letters): the
-/// text, the value of every field and every attribute.
-const EVERYTHING_SHOWN: &str = "() => { \
-    const page = document.documentElement.cloneNode(true); \
-    page.querySelectorAll('[data-test^=store-location-]').forEach(el => el.remove()); \
-    const attributes = [...page.querySelectorAll('*')] \
-        .flatMap(el => [...el.attributes].map(attribute => attribute.value)); \
-    const fields = [...document.querySelectorAll('input, textarea')].map(el => el.value); \
-    return [page.textContent, ...attributes, ...fields].join(' '); }";
-
-/// What no state of the page may hold, whatever the admin typed: a
-/// connection string that would carry the credential.
-const CONNECTION_STRINGS: [&str; 2] = ["postgres://", "postgresql://"];
-
-/// Asserts that `state` of the Stores page holds no credential: the store
-/// password and a connection string are in none of the page's text, any
-/// attribute, any field's value, or any toast raised since the watch began.
-///
-/// Call it after [`Ui::watch_page_load`], so a toast that has already faded
-/// is still checked. What each state may legitimately hold (all of it the
-/// admin's own input or the server's reference, never the password):
-/// - the list: each store's credential reference (kind and variable name),
-///   with the Add form empty;
-/// - an add being refused: the fields hold what the admin typed (name,
-///   host, port, database and the reference's variable name), because the
-///   form keeps them for a correction; the refusal names none of them;
-/// - an add that succeeded: the form is empty and the toast names the store;
-/// - a lesser admin's list: the same as the list, every control disabled.
-///
-/// # Arguments
-/// * `ui` - the page, with a page-load watch running.
-/// * `password` - the store password the harness set.
-/// * `state` - the state's name, for the failure message.
-///
-/// # Panics
-/// When the password or a connection string is found, naming `state`.
-fn assert_no_credential(ui: &Ui, password: &str, state: &str) {
-    let page = ui.eval(EVERYTHING_SHOWN, json!(null));
-    let page = page.as_str().expect("the page's text");
-    let toasts = ui.page_load_record().toasts.join(" ");
-    for (place, shown) in [("the page", page), ("a toast", toasts.as_str())] {
-        assert!(
-            !shown.contains(password),
-            "{state}: {place} shows the store password"
-        );
-        for shape in CONNECTION_STRINGS {
-            assert!(
-                !shown.contains(shape),
-                "{state}: {place} shows a connection string ({shape})"
-            );
-        }
-    }
 }
 
 /// The store `name` as the database lists it.
@@ -501,6 +449,53 @@ async fn with_separate_stores_on_the_page_says_so_and_the_add_form_is_enabled() 
         ui.wait_visible("#store-add-fields:not([disabled])");
         ui.wait_visible("#store-add-form button[type=submit]:not([disabled])");
         assert_no_credential(ui, &password, "the list with separate stores on");
+    })
+    .await;
+}
+
+/// Issue #1301: the pages besides Stores that render store-derived data (the
+/// Catalogs list and drawer, which name a catalog's store and where it is,
+/// and the Audit log, which records the store's addition and the catalog
+/// placed on it) show no credential, as the Stores page does not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_catalogs_and_audit_pages_show_a_store_and_never_a_credential() {
+    let server = server().await;
+    let actor = AuditActor::cli();
+    register(&server, "acme").await;
+    let acme = StoreName::parse("acme").expect("a store name");
+    teams::set_store(&server.db.pool, "family", Some(&acme), &actor, Utc::now())
+        .await
+        .expect("pin the team");
+    // The owner's pin places the new catalog on `acme`.
+    let new = NewCatalog {
+        name: "alpha",
+        display_name: &DisplayName::default(),
+        description: "",
+        owner_team: "family",
+    };
+    crate::support::server::applied(&server.app, async {
+        catalog_rows::create_in(server.app.stores(), &new, &actor, Utc::now()).await
+    })
+    .await
+    .expect("create the catalog on the store");
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let password = store_password();
+    drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.watch_page_load(&[]);
+        ui.click("a[data-nav=catalogs]");
+        ui.wait_visible("[data-test=catalog-store-alpha]");
+        ui.wait_text("[data-test=catalog-store-alpha]", "acme");
+        assert_no_credential(ui, &password, "the Catalogs list");
+        ui.click("[data-catalog=alpha]");
+        ui.wait_text("#catalog-store-name", "acme");
+        assert_no_credential(ui, &password, "the Catalogs drawer");
+        ui.click("#drawer-close");
+        ui.click("a[data-nav=audit]");
+        ui.wait_text("#audit-table", "store.added");
+        ui.wait_text("#audit-table", "catalog.created");
+        assert_no_credential(ui, &password, "the Audit log");
+        ui.assert_no_console_errors();
     })
     .await;
 }

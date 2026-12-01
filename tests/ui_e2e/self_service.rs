@@ -667,7 +667,8 @@ async fn a_member_renames_a_key_then_revokes_it() {
 
 /// Issue #1271: a rename held in flight runs once. A double submit sends one
 /// request, and the drawer closed and opened again meanwhile draws its form
-/// disabled; it works again once the write settles.
+/// disabled; it works again once the write settles. Issue #1334: the
+/// reopened drawer then shows the new name, not the row's old one.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_rename_runs_once_and_settles_in_a_reopened_drawer() {
     let server = login_server().await;
@@ -700,8 +701,17 @@ async fn a_rename_runs_once_and_settles_in_a_reopened_drawer() {
         assert_eq!(ui.held_matches(), 1, "the redrawn Rename sent a second one");
         ui.release_held();
         ui.wait_text("#toasts", "Renamed laptop to desk");
+        ui.wait_text("#drawer-title", "desk");
         ui.wait_visible("#my-key-rename-form button:not([disabled])");
         ui.wait_visible("#my-key-rename-form input:not([disabled])");
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelector('#my-key-rename-form input').value",
+                json!(null)
+            ),
+            json!("desk"),
+            "the reopened drawer kept the old name"
+        );
     })
     .await;
     if !ran {
@@ -713,6 +723,8 @@ async fn a_rename_runs_once_and_settles_in_a_reopened_drawer() {
 
 /// Issue #1271: a revoke held in flight runs once, so no second request
 /// answers a spurious 404, and the drawer opened again stays disabled.
+/// Issue #1334: once the revoke settles, the reopened drawer no longer
+/// offers Revoke for the revoked key.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_revoke_runs_once_and_settles_in_a_reopened_drawer() {
     let server = login_server().await;
@@ -742,6 +754,7 @@ async fn a_revoke_runs_once_and_settles_in_a_reopened_drawer() {
         assert_eq!(ui.held_matches(), 1, "a second revoke was sent");
         ui.release_held();
         ui.wait_text("#toasts", "Revoked laptop");
+        ui.wait_hidden("#my-key-revoke");
         ui.wait_text_gone("#my-keys-table", "laptop");
         let toasts = ui.text("#toasts").to_lowercase();
         assert!(
@@ -801,6 +814,50 @@ async fn a_refused_rename_or_revoke_keeps_its_reason_in_the_drawer() {
         .await
         .expect("the key is unchanged");
     assert!(key.revoked_at.is_none());
+}
+
+/// Issue #1334: a rename held in flight is refused by the server after the
+/// drawer was closed and opened again; the reopened drawer keeps the reason
+/// and what was typed, not only the toast.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_refusal_settling_after_a_reopen_shows_in_the_reopened_drawer() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        // The server refuses a name with a space.
+        ui.fill("#my-key-rename-form input[name=name]", "no spaces");
+        ui.hold_next("PATCH", &path);
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_visible("#my-key-rename-form button[disabled]");
+        ui.click("#drawer-close");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form button[disabled]");
+        ui.release_held();
+        ui.wait_text("#my-key-rename-error", "must be letters");
+        ui.wait_visible("#my-key-rename-form button:not([disabled])");
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelector('#my-key-rename-form input').value",
+                json!(null)
+            ),
+            json!("no spaces")
+        );
+        assert_eq!(ui.text("#drawer-title"), "laptop");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "laptop").await.is_some());
 }
 
 /// Issue #1271: a rename succeeds and its list read answers late; a newer

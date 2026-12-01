@@ -200,6 +200,21 @@ impl<'de> Deserialize<'de> for Digest {
     }
 }
 
+/// Drops the one leading `/` a client may write before a catalog path.
+///
+/// # Arguments
+/// * `path` - a catalog path, with or without one leading `/`.
+///
+/// # Returns
+/// The path without it, or `None` when another `/` follows (a repeated leading
+/// slash is never a catalog path). The one rule `AttachmentPath::new` and
+/// `AttachmentPath::parse` share, so they agree on every input.
+#[tracing::instrument(level = "trace", skip_all)]
+fn catalog_relative(path: &str) -> Option<&str> {
+    let relative = path.strip_prefix('/').unwrap_or(path);
+    (!relative.starts_with('/')).then_some(relative)
+}
+
 /// `<concept stem>.files/<name>` and its owning concept `<concept stem>.md`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AttachmentPath {
@@ -224,12 +239,11 @@ impl AttachmentPath {
     /// climbs out of the catalog).
     #[tracing::instrument(level = "trace", skip_all)]
     pub fn new(concept_path: &str, name: AttachmentName) -> Result<Self, OkfError> {
-        let concept = concept_path.strip_prefix('/').unwrap_or(concept_path);
+        let concept = catalog_relative(concept_path).unwrap_or("");
         let stem = concept.strip_suffix(CONCEPT_SUFFIX).unwrap_or("");
         let valid = !basename(stem).is_empty()
             && is_concept(concept)
             && normpath(concept) == concept
-            && !concept.starts_with('/')
             && !concept.starts_with("../");
         if !valid {
             return Err(OkfError::InvalidPath {
@@ -256,7 +270,7 @@ impl AttachmentPath {
     /// concept path is valid; `None` for every other path.
     #[tracing::instrument(level = "trace", skip_all)]
     pub fn parse(path: &str) -> Option<Self> {
-        let path = path.strip_prefix('/').unwrap_or(path);
+        let path = catalog_relative(path)?;
         let directory = dirname(path);
         let stem_directory = directory.strip_suffix(FILES_SUFFIX)?;
         if basename(stem_directory).is_empty() {
@@ -427,7 +441,16 @@ mod tests {
         let slashes: usize = tc.draw(generators::integers::<usize>().max_value(3));
         let concept: String = tc.draw(generators::text());
         let concept = format!("{}{concept}", "/".repeat(slashes));
-        if let Ok(path) = AttachmentPath::new(&concept, name) {
+        // `parse` and `new` agree on every input: for one stem and slash prefix,
+        // `new` accepts the concept path exactly when `parse` accepts the
+        // attachment path built from it, and they yield the same value.
+        let stem: String = tc.draw(generators::text());
+        let prefix = "/".repeat(slashes);
+        let built = AttachmentPath::new(&format!("{prefix}{stem}.md"), name.clone());
+        let read = AttachmentPath::parse(&format!("{prefix}{stem}.files/{name}"));
+        assert_eq!(built.ok(), read, "{prefix}{stem:?}");
+
+        if let Ok(path) = AttachmentPath::new(&concept, name.clone()) {
             assert!(!path.concept().starts_with('/'));
             assert_eq!(normpath(path.concept()), path.concept());
             assert_eq!(AttachmentPath::parse(&path.path()), Some(path));
@@ -439,6 +462,13 @@ mod tests {
         let name = AttachmentName::new("a.png").unwrap();
         for bad in ["//infra/a.md", "///a.md", "//a.md"] {
             assert!(AttachmentPath::new(bad, name.clone()).is_err(), "{bad}");
+        }
+        for bad in [
+            "//infra/a.files/b.png",
+            "///a.files/b.png",
+            "//a.files/b.png",
+        ] {
+            assert_eq!(AttachmentPath::parse(bad), None, "{bad}");
         }
         let one = AttachmentPath::new("/infra/a.md", name).unwrap();
         assert_eq!(one.concept(), "infra/a.md");

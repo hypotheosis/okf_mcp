@@ -1,6 +1,6 @@
 //! The test suite every [`AttachmentStore`] backend must pass, as a macro.
 //!
-//! A backend's test module calls [`attachment_store_conformance!`] with an expression that
+//! A backend's test module calls [`crate::attachment_store_conformance!`] with an expression that
 //! builds a [`Fixture`] (a store plus whatever keeps it alive, such as a temporary
 //! directory):
 //!

@@ -73,6 +73,10 @@ impl MemoryStore {
     }
 
     /// Consumes one pending failure, if any.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one atomic update")
+    )]
     fn check_outage(&self) -> Result<(), AttachmentError> {
         // `try_update` retries a compare-and-swap loop: it subtracts one unless the
         // count is already zero (`checked_sub` gives `None`, which stops the update).

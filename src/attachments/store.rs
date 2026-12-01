@@ -80,6 +80,10 @@ pub struct ObjectKey(String);
 
 impl ObjectKey {
     /// `tail` under `prefix`, with the prefix's surrounding slashes ignored.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "pure string join")
+    )]
     fn under(prefix: &str, tail: &str) -> String {
         let prefix = prefix.trim_matches('/');
         if prefix.is_empty() {

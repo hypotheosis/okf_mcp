@@ -1133,23 +1133,13 @@ impl MailStatus {
     pub fn parse(text: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|status| status.as_str() == text)
     }
-
-    /// The slot this status keeps its count in.
-    const fn slot(self) -> usize {
-        match self {
-            Self::Pending => 0,
-            Self::Sending => 1,
-            Self::Retrying => 2,
-            Self::Failed => 3,
-        }
-    }
 }
 
 /// The mail queue's depth by status, as the last `cluster_stats` row read
 /// held it. A scrape reads these numbers; it never queries Postgres.
 #[derive(Debug, Default)]
 struct MailQueueDepth {
-    counts: [AtomicI64; MailStatus::ALL.len()],
+    counts: [AtomicI64; MailStatus::COUNT],
 }
 
 impl MailQueueDepth {
@@ -1169,7 +1159,7 @@ impl MailQueueDepth {
             .with_callback(move |observer| {
                 for status in MailStatus::ALL {
                     observer.observe(
-                        read.counts[status.slot()].load(Ordering::Relaxed),
+                        read.counts[status.index()].load(Ordering::Relaxed),
                         &[KeyValue::new("status", status.as_str())],
                     );
                 }
@@ -1291,7 +1281,7 @@ impl Metrics {
                 .filter(|(counted, _)| *counted == status)
                 .map(|(_, jobs)| *jobs)
                 .sum();
-            self.inner.mail_queue_depth.counts[status.slot()].store(jobs, Ordering::Relaxed);
+            self.inner.mail_queue_depth.counts[status.index()].store(jobs, Ordering::Relaxed);
         }
     }
 

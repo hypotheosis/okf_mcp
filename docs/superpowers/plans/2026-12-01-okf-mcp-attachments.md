@@ -1,0 +1,743 @@
+# OKF MCP Server, concept attachments: Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. In this project each task is one GitHub sub-issue and one PR (`github-issue-to-pr`).
+
+> **Builds on `main` at `5c46e824`** (PR #1363).
+
+**Goal:** People can ask an agent to attach supporting files to a concept and fetch them later. Attachments are versioned with the catalog (changesets, history, revert, export). Their bytes live in an S3-compatible bucket, or a local directory, chosen per catalog through registered buckets, like stores.
+
+**Architecture:**
+- **An attachment is a document of kind `attachment`** at `<concept stem>.files/<filename>`, whose content is a JSON manifest. It is staged, published and reverted through the existing `documents`, `changeset_entries` and `revisions` tables and `write::apply`.
+- **`src/attachments/`** (new) owns everything else:
+  - tokens, manifests and path rules;
+  - the `AttachmentStore` trait with S3, filesystem and in-memory backends;
+  - the `Buckets` registry;
+  - the ingest pipeline, purge and the housekeeping sweep.
+- **Routes** `PUT /attachments/upload/{token}` and `GET /attachments/download/{token}` sit outside the keyed router: the token is the credential, and redemption re-checks the user's access.
+- **Buckets are account-database rows.** A catalog's bucket is fixed at creation (`catalogs.bucket`), from its store's bucket, else `default`.
+
+**Tech Stack:** Rust 2021 on the existing axum 0.8 / sqlx 0.9 / rmcp / tokio / apalis stack, with `ring` (HMAC), `sha2`, `base64` and `secrecy` already in the tree. New dependencies:
+- `aws-sdk-s3`, on the `aws-config` chain already used by SES and the store credentials (Task 5);
+- `tokio-util`'s `io-util` feature for `SyncIoBridge`, used by export (Task 13).
+
+**Spec:** `docs/superpowers/specs/2026-12-01-okf-attachments-design.md` (Decisions 1-27). Planning refined Decisions 5, 14 and 20, and the component table (P1-P5 below). The spec is corrected in the same commit as this plan.
+
+---
+
+## Conventions for every task
+
+- **Branches and PRs.** Branch per task from the milestone branch, one PR per task, linked to its sub-issue. Follow `AGENTS.md` (review rounds, keeping branches current, `tools/agentic/`) and `tools/agentic/brief-common.md`.
+- **TDD.** Write the failing test, run it, implement, run it, commit.
+- **Gates** run only through `tools/agentic/gate.sh`: `fmt`, `lint`, `test` and `dylint` before every push. While iterating, use `gate.sh narrow <cargo test args>`. `just test` runs every test in both `OKF_TEST_STORE=same` and `separate` modes. Attachment tests must pass in both.
+- **No full implementation code in this plan.** Code here is limited to what several tasks share: migration SQL, signatures of shared types, config keys and dependencies. Each task is described in prose (behaviour, edge cases, files, named tests); the implementer writes the code.
+- **Code style.** Comments explain Rust-specific constructs for a Python-expert, Rust-novice reader, as in the existing code.
+  - Every public item gets a doc comment with `# Arguments`, `# Returns` and `# Errors`.
+  - No `.unwrap()` outside tests.
+  - Errors are `OkfError` variants. Task 1 adds the attachment variants.
+  - Every new function has `#[tracing::instrument(.., skip_all)]` or a reason-bearing `uninstrumented_fn` allow.
+- **Privacy rules** (review checklist items for every task):
+  - no credential, token or presigned URL is ever logged; a URL is logged without its query string, or not at all;
+  - a bucket's name may appear in logs and metric labels, but a catalog name, filename or digest may not appear in metric labels;
+  - job payloads carry ids and digests only, never file content.
+- **Bounded memory.** No upload, download, export or import path holds a whole file in memory, except `attach_inline` and `get_attachment(inline)`, which are capped at `inline_max`. S3 multipart parts are at most 8 MiB, and in-flight transfers are capped (Task 8).
+- **Behaviour is preserved.** With `[attachments]` absent or `enabled = false`, every existing test passes unchanged and no tool list changes.
+- **Changelog.** One entry per task, `changelog/<UTC ts>-attachments-task-<NN>-<slug>.md`, with `## Added`, `## Changed` and `## Notes`. Take the timestamp from `date -u +%Y-%m-%dT%H-%M-%SZ`. Task 18 also writes the milestone changelog.
+- **Placeholders only** in tests and docs: `example.com`, `s3.example.internal`, `alice`, buckets like `default` and `acme`, and role ARNs with account `123456789012`. No real hostnames, bucket names, account ids or names.
+- **If an implementation has to differ from this plan,** fix the plan in the same PR (inline, or with a dated `> **Corrected (issue #N).**` note), then grep later tasks for the changed symbol.
+- **Commit messages** end with the attribution line the coordinator gives.
+
+## Verified facts the plan relies on (at `5c46e824`)
+
+- **Document kinds.**
+  - `DocKind` (`src/okf/snapshot.rs:61`) has `Concept`, `Index`, `Log` and `Machinery`, and is decided by name in `DocKind::of` (`:75`).
+  - `documents.kind` is derived on every write by `Derived::of` and `kind_name` (`src/store/documents.rs:359-373`), and is NULL for non-markdown files.
+  - The catalog schema checks `kind IN ('concept','index','log','machinery')` (`migrations/catalog/0001_baseline.sql:47`, constraint `documents_kind_check`).
+- **The snapshot already holds non-markdown files** and secret-scans every file (`src/okf/snapshot.rs:1-3`). A link's `target_exists` is true for any file in the snapshot (`src/okf/analysis/links.rs:147`), so a link to a manifest's path already resolves.
+- **The single write path.**
+  - `write::apply` and `apply_audited` (`src/write.rs:119`, `:146`) take an op closure `FnOnce(&MemWorkspace, &OpContext) -> Result<OpOutcome, OkfError>`. The closure runs on a blocking thread after the changeset is pinned with `Access::Write` and the per-changeset write queue is taken.
+  - `apply` refuses touched paths outside the catalog or in machinery, and runs the secret and frontmatter rules.
+  - Entries are stored by `changesets::upsert_entry` (`src/store/changesets.rs:529`).
+- **Publish** is `store::publish::publish` (`src/store/publish.rs:165`), which takes the catalog advisory lock (`catalogs::lock`), writes `catalog.published` and bumps `catalogs.generation`.
+- **Restructure ops** are pure functions over `MemWorkspace`:
+  - `delete_concept` (`src/okf/ops/delete.rs:62`);
+  - `move_concept` (`src/okf/ops/moves.rs:65`);
+  - `split_concept` (`src/okf/ops/split.rs:128`);
+  - their tools are in `src/mcp/restructure.rs:87-260`.
+- **MCP tools** are module routers joined in `OkfServer::tools` (`src/mcp/mod.rs:355`). `OkfServer::new` removes or rewrites routes per config (`:305-330`, the `feedback` pattern). Tool docs are generated from `src/mcp/reference.rs` into `docs/reference/tools.md`.
+- **HTTP.**
+  - `http::router` (`src/http/mod.rs:413`) has a `keyed` group (bearer only: MCP and `archives::routes`), the `/api/v1` nest (`api::routes`, `src/http/api/mod.rs:88`) and `open` routes.
+  - The reader's API is `src/http/api/browse.rs:51-60` (`/catalogs/{catalog}/concepts/{*path}`, `/documents/{*path}`, ...).
+  - The provisioner allow-list is `PROVISIONER_ROUTES` (`src/http/api/mod.rs:279`).
+- **Export and import.**
+  - `store::export::export` (`src/store/export.rs:48`) writes a tarball to a sync `Write` on a blocking thread through `archive::write_tarball(out, &[ExportFile])` (`src/archive.rs:295`), with each file's bytes as `&[u8]`.
+  - Import reads the whole tarball under `max_import_bytes` (default 64 MiB; `read_tarball`, `src/archive.rs:95`), then runs `store::import::import` (`src/store/import.rs:168`).
+- **Audit.**
+  - Actions are the `Action` enum built by the macro at `src/store/audit.rs:225`; strings are checked only by the regex `^[a-z]+\.[a-z_]+$` (catalog store: `catalog_audit_entries_action_check`).
+  - Account `target_kind` is a CHECK list, widened `NOT VALID` and validated in a later migration (`migrations/accounts/0038_stores_audit.sql`, validated by 0039).
+- **Owner notification.** `unlocks::notify_owners(conn, catalog_id, &OwnerNotice)` (`src/store/unlocks.rs:585`) queues mail to every owner of a catalog's owner team, inside the caller's transaction.
+- **Housekeeping tasks** are `enum Task` (`src/housekeeping.rs:154`): `PruneChangesets`, `PruneOauth`, `PruneAudit`, `PruneWorkers`, `ClusterStats`, `ProvisionCatalogs`, `CleanupStores` and `BackfillRevisionUsers`. Each is scheduled per slot with idempotency key `"<task>:<slot>"`.
+- **Store credentials** (`src/stores/credentials.rs`) are `pub(super)`:
+  - trait `CredentialSource`;
+  - `SecretReader`, which reads a Secrets Manager secret;
+  - one lazily loaded `aws_config::defaults` chain shared with SES.
+- **Catalog ids** come from the registry (`catalogs.id`, identity, never reused). `CatalogRow` (`src/store/catalogs.rs:1612`) carries `id`, `name`, `owner_team_id`, `member_access` and `store`. There is no catalog UUID.
+- **Latest migrations:** `migrations/accounts/0053_catalogs_member_none.sql` and `migrations/catalog/0008_revisions_user_restore_aba.sql`.
+- **Secret scan:** `okf::analysis::secrets::scan_secrets(path, text) -> Vec<Finding>` (`src/okf/analysis/secrets.rs:205`).
+- **Search** is `SearchParams` / `SearchResult` (`src/mcp/search.rs:33`, `:64`): an in-memory snapshot scan, with `unavailable` for unreachable stores.
+- **Test infrastructure.**
+  - `just test` runs `scripts/test-pg.sh run scripts/test-redis.sh run ...` for `OKF_TEST_STORE` in `same` and `separate` (`justfile:32`).
+  - `scripts/test-redis.sh` is the model for a shared per-run container with `up`, `down` and `run`.
+  - `tests/support/stores.rs` has `create_catalog` and `StoreProxy`.
+- **Existing dependencies:** `ring 0.17`, `sha2 0.11`, `base64 0.23`, `secrecy 0.10`, `tokio-util 0.7` (feature `io`), `aws-config`, `aws-sigv4`. There is no `aws-sdk-s3` and no `object_store`.
+
+## Decisions taken while planning (2026-12-01)
+
+The spec is corrected for each in the commit that adds this plan.
+
+- **P1 (corrects Decision 5): object keys use the registry's catalog id.** There is no catalog UUID. `catalogs.id` is allocated by the registry, unique across stores and never reused, so the key is `{prefix}/catalogs/{catalog id}/sha256/{hex digest}`. Temporary objects are `{prefix}/tmp/{upload uuid}`.
+
+- **P2 (corrects the component table): `aws-sdk-s3`, not `object_store`.**
+  - The SDK uses the same `aws-config` chain as SES and the store credentials: Pod Identity, the profile, and `AssumeRoleProvider` for `assume-role`. `object_store` would bring a second credential and HTTP stack.
+  - Only the SDK lists and deletes object versions, which purge needs (Decision 22).
+  - The SDK presigns natively, and works with MinIO, Garage and SeaweedFS through `endpoint_url` and `force_path_style`.
+  - The filesystem backend is a small in-house `FilesystemStore` on `tokio::fs`. It uses write-to-temp-then-rename and has no presign.
+
+- **P3 (new): `.files/` paths belong to attachment operations.**
+  - A path whose directory ends in `.files` (an "attachment path") can be created, changed or deleted only by the attachment ops (Tasks 8-11, 14) and by `move_concept` / `delete_concept` (Task 11).
+  - `edit_document`, `create_concept`, `replace_body` and the other write tools refuse such a path with `InvalidPath`. That stops anyone forging a manifest that names a digest they never uploaded.
+  - A concept path inside a `.files/` directory is refused.
+  - An attachment path is valid only when its owning concept (`<dir>.md`) exists in the catalog or the changeset.
+
+- **P4 (refines Decision 14): an intent row makes the upload crash-safe without listing the bucket.**
+  - Before any bytes are written, `attachment_uploads (id uuid, catalog_id, changeset_id, created_at, sha256 NULL)` is inserted.
+  - The handler then:
+    1. streams to `tmp/{id}`;
+    2. sets `sha256`;
+    3. promotes to the content key (copy if absent, then delete tmp);
+    4. in one store transaction, upserts `attachment_blobs` (`published_at` NULL), stages the manifest and deletes the intent row.
+  - Housekeeping (Task 9) finishes or removes intents older than 24 hours:
+    - it deletes `tmp/{id}`;
+    - it deletes the content object only if no `attachment_blobs` row and no younger intent names the digest.
+
+- **P5 (refines Decision 20): staged bytes are swept by reference, not by age alone.** An `attachment_blobs` row with `published_at` NULL is removed, with its object and text, when it is older than 24 hours and no open changeset's entry manifest names its digest. `publish` sets `published_at` for each digest its manifests name, in its transaction, after re-checking the quota (spec Decision 21).
+
+## Shared types and schema
+
+```rust
+// src/attachments/mod.rs
+pub mod buckets;   // Task 6
+pub mod ingest;    // Task 8
+pub mod manifest;  // Task 1
+pub mod purge;     // Tasks 14-15
+pub mod store;     // Tasks 4-5
+pub mod sweep;     // Task 9
+pub mod token;     // Task 2
+
+// src/attachments/manifest.rs (Task 1)
+/// A validated attachment filename: one NFC path segment, 1-255 bytes, no control chars,
+/// no `/` or `\`, not `.` or `..`.
+pub struct AttachmentName(String);
+/// A lowercase hex SHA-256.
+pub struct Digest([u8; 32]);
+/// `<concept stem>.files/<name>` and its owning concept `<concept stem>.md`.
+pub struct AttachmentPath { concept: String, name: AttachmentName }
+impl AttachmentPath {
+    pub fn new(concept_path: &str, name: AttachmentName) -> Result<Self, OkfError>;
+    /// `Some` when `path` is an attachment path (P3).
+    pub fn parse(path: &str) -> Option<Self>;
+    pub fn path(&self) -> String;
+    pub fn concept(&self) -> &str;
+}
+#[serde(untagged)]
+pub enum Manifest {
+    Live { sha256: Digest, size: u64, media_type: String, uploaded_by: String },
+    /// `purged` must be `true` (checked on deserialize).
+    Purged { purged: bool, sha256: Digest, size: u64, media_type: String },
+}
+
+// src/attachments/store.rs (Task 4)
+#[async_trait]
+pub trait AttachmentStore: Send + Sync + std::fmt::Debug {
+    /// Streams `body` to `key`, at most `max` bytes; returns the SHA-256 and size.
+    async fn put_stream(&self, key: &ObjectKey, body: BodyStream, max: u64)
+        -> Result<(Digest, u64), AttachmentError>;
+    /// Copies `from` to `to` unless `to` exists, then deletes `from`.
+    async fn promote(&self, from: &ObjectKey, to: &ObjectKey) -> Result<(), AttachmentError>;
+    async fn head(&self, key: &ObjectKey) -> Result<Option<u64>, AttachmentError>;
+    async fn get_stream(&self, key: &ObjectKey) -> Result<BodyStream, AttachmentError>;
+    /// Deletes every version of `key` (versioned buckets) or the object.
+    async fn delete_all_versions(&self, key: &ObjectKey) -> Result<(), AttachmentError>;
+    /// `None` for a backend that cannot presign (filesystem).
+    async fn presign_get(&self, key: &ObjectKey, ttl: Duration, disposition: &str)
+        -> Result<Option<Url>, AttachmentError>;
+}
+pub type BodyStream = Pin<Box<dyn Stream<Item = Result<Bytes, std::io::Error>> + Send>>;
+
+// src/attachments/buckets.rs (Task 6)
+pub struct BucketName(String);          // like StoreName: [a-z0-9-], <= 63
+pub struct Buckets { /* rows cached, one client per bucket, built on first use */ }
+impl Buckets {
+    pub async fn get(&self, bucket: &BucketName) -> Result<Arc<dyn AttachmentStore>, OkfError>;
+    pub async fn row(&self, bucket: &BucketName) -> Result<BucketRow, OkfError>;
+    pub async fn forget(&self, bucket: &BucketName);
+}
+
+// src/error.rs (Task 1): new OkfError variants
+AttachmentTooLarge { max: u64 }                   // 413
+AttachmentQuotaExceeded { used: u64, quota: u64 } // 413, MCP error names both
+AttachmentPurged { path: String }                 // 410
+AttachmentsUnavailable { bucket: BucketName }     // 503; logs the bucket on the local side
+// Disabled attachments need no variant: the tools are removed and the routes not mounted.
+```
+
+Migrations (Task 3):
+
+```sql
+-- migrations/accounts/0054_attachment_buckets.sql
+CREATE TABLE buckets (
+    name             text PRIMARY KEY CHECK (name ~ '^[a-z0-9-]{1,63}$'),
+    backend          text NOT NULL CHECK (backend IN ('s3', 'filesystem')),
+    bucket           text,
+    region           text,
+    endpoint         text,
+    public_endpoint  text,
+    force_path_style boolean NOT NULL DEFAULT false,
+    root             text,
+    download         text NOT NULL CHECK (download IN ('presign', 'proxy')),
+    prefix           text NOT NULL DEFAULT '',
+    credential       text NOT NULL DEFAULT 'default-chain',
+    created_at       timestamptz NOT NULL,
+    updated_at       timestamptz NOT NULL,
+    CONSTRAINT buckets_backend_shape CHECK (CASE backend
+        WHEN 's3' THEN bucket IS NOT NULL AND root IS NULL
+        ELSE root IS NOT NULL AND bucket IS NULL AND download = 'proxy' END)
+);
+ALTER TABLE stores ADD COLUMN bucket text REFERENCES buckets (name);
+ALTER TABLE catalogs ADD COLUMN bucket text NOT NULL DEFAULT 'default';
+ALTER TABLE catalogs ADD COLUMN attachment_quota bigint CHECK (attachment_quota >= 0);
+-- No FK from catalogs.bucket: the `default` row is seeded at startup (Task 6),
+-- after migrations; startup refuses to serve if any catalogs.bucket names no row.
+
+-- migrations/accounts/0055_attachment_audit.sql (alone in its file, as 0038)
+-- target_kind gains 'bucket' (target_name = the bucket's name), NOT VALID.
+-- migrations/accounts/0056_attachment_audit_validate.sql: VALIDATE both, as 0039.
+
+-- migrations/catalog/0009_attachments.sql
+ALTER TABLE catalog.documents DROP CONSTRAINT documents_kind_check;
+ALTER TABLE catalog.documents ADD CONSTRAINT documents_kind_check
+    CHECK (kind = ANY (ARRAY['concept','index','log','machinery','attachment'])) NOT VALID;
+CREATE TABLE catalog.attachment_blobs (
+    catalog_id   bigint NOT NULL REFERENCES catalog.catalog_state (id) ON DELETE CASCADE,
+    sha256       bytea NOT NULL CHECK (length(sha256) = 32),
+    size         bigint NOT NULL CHECK (size >= 0),
+    created_at   timestamptz NOT NULL,
+    published_at timestamptz,
+    PRIMARY KEY (catalog_id, sha256)
+);
+CREATE INDEX attachment_blobs_unpublished ON catalog.attachment_blobs (created_at)
+    WHERE published_at IS NULL;
+CREATE TABLE catalog.attachment_text (
+    catalog_id bigint NOT NULL,
+    sha256     bytea NOT NULL,
+    text       text NOT NULL,
+    tsv        tsvector GENERATED ALWAYS AS (to_tsvector('simple', text)) STORED,
+    PRIMARY KEY (catalog_id, sha256),
+    FOREIGN KEY (catalog_id, sha256)
+        REFERENCES catalog.attachment_blobs (catalog_id, sha256) ON DELETE CASCADE
+);
+CREATE INDEX attachment_text_tsv ON catalog.attachment_text USING gin (tsv);
+CREATE TABLE catalog.attachment_uploads (
+    id           uuid PRIMARY KEY,
+    catalog_id   bigint NOT NULL REFERENCES catalog.catalog_state (id) ON DELETE CASCADE,
+    changeset_id bigint REFERENCES catalog.changesets (id) ON DELETE SET NULL,
+    sha256       bytea,
+    created_at   timestamptz NOT NULL
+);
+CREATE INDEX attachment_uploads_created ON catalog.attachment_uploads (created_at);
+-- 0010 validates documents_kind_check.
+```
+
+Config (Task 1, `src/config.rs`, `[attachments]`):
+- `enabled` (bool, default false);
+- `max_file_size` (ByteSize, 50MiB), `default_catalog_quota` (ByteSize, 1GiB), `inline_max` (ByteSize, 256KiB), `text_capture_max` (ByteSize, 1MiB);
+- `max_concurrent_transfers` (u32, 16);
+- `transfer_timeout` (humantime, 5m);
+- `token_signing_key_file` (path, required when enabled);
+- `[attachments.default_bucket]`: the `buckets` row's fields except `name`.
+
+Validation: the default bucket's backend shape (as the SQL check above), and `inline_max <= text_capture_max <= max_file_size`.
+
+## Task dependencies
+
+```
+1 -> 2, 3, 4 (parallel)
+4 -> 5
+3, 4 -> 6
+1, 6 -> 7 -> 8 -> 9, 10 (parallel)
+8 -> 11, 12 (parallel)
+10 -> 13
+10 -> 14 -> 15
+10 -> 16
+all -> 17 -> 18
+```
+
+---
+
+### Task 1: manifest, path rules, errors and config
+
+**Files:** create `src/attachments/mod.rs`, `src/attachments/manifest.rs`; modify `src/lib.rs`, `src/error.rs`, `src/config.rs`, `docs/superpowers/specs/2026-12-01-okf-attachments-design.md` (only if anything here differs).
+
+- [ ] `AttachmentName::new`:
+  - NFC-normalize (use `unicode-normalization` if already in the tree, else add it and note it in the changelog);
+  - refuse empty, more than 255 bytes, control characters, `/`, `\`, `.`, `..`, and a trailing `.md`, so an attachment is never mistaken for a concept;
+  - also apply the existing path rules (`okf::paths::normpath` must leave it unchanged).
+- [ ] `AttachmentPath::new(concept_path, name)` requires `concept_path` to be a concept path (`paths::is_concept`). `AttachmentPath::parse(path)` returns `Some` exactly when the parent directory's basename ends in `.files` and the stem is non-empty.
+- [ ] `Manifest` serde round-trips, rejects unknown fields, and serializes with sorted keys and no whitespace (stable bytes, so equal manifests diff as equal). `Digest` serializes as 64 lowercase hex characters.
+- [ ] Add the `OkfError` variants above, with HTTP statuses and MCP error mapping in the existing `OkfError` conversions.
+- [ ] Add `AttachmentsConfig` to `Config` with the keys and validation above.
+- [ ] Tests:
+  - `attachment_names_follow_the_rules` (a hegel property: every accepted name round-trips through `AttachmentPath::parse(path())`);
+  - `md_and_dot_names_are_refused`;
+  - `parse_recognizes_only_files_directories`;
+  - `manifest_bytes_are_stable`;
+  - `purged_manifest_round_trips`;
+  - `config_defaults_and_bounds`;
+  - `filesystem_default_bucket_must_proxy`.
+
+### Task 2: signed tokens
+
+**Files:** create `src/attachments/token.rs`.
+
+- [ ] Port the signed-token design described in the spec, Decision 12.
+  - Format: `base64url(claims || tag)`. `claims` is compact JSON with `purpose` (`upload` | `download`), the grant fields and `exp` (Unix seconds). `tag` is HMAC-SHA256 through `ring::hmac`.
+  - Claims are parsed only after the tag verifies.
+  - Lifetimes: `UPLOAD_LIFETIME` is 10 minutes, `DOWNLOAD_LIFETIME` 5 minutes.
+- [ ] `SigningKey::load(path)` reads the file into a `SecretSlice<u8>` and refuses fewer than 32 bytes, naming the config key and suggesting `openssl rand 32`.
+- [ ] API:
+  - `mint(&Grant, now)`;
+  - `verify_upload(token, now) -> Result<UploadGrant, TokenRejected>`;
+  - `verify_download(token, now) -> Result<DownloadGrant, TokenRejected>`.
+- [ ] Grants:
+  - `UploadGrant { user: String, catalog_id: i64, changeset_id: i64, concept: String, name: AttachmentName, max: u64 }`;
+  - `DownloadGrant { user: String, catalog_id: i64, sha256: Digest, name: AttachmentName, media_type: String }`.
+- [ ] Failure handling: every failure is one `TokenRejected`. The reason is logged at DEBUG, never the token.
+- [ ] Tests (hegel):
+  - `tokens_round_trip_before_expiry`;
+  - `any_byte_change_is_rejected`;
+  - `rejected_from_expiry_on`;
+  - `wrong_purpose_is_rejected`;
+  - `foreign_key_is_rejected`;
+  - `short_keys_are_refused`;
+  - `rejection_never_logs_the_token` (assert absence only, as bolt's note explains).
+
+### Task 3: migrations
+
+**Files:** create the four migration files above; modify `src/store/documents.rs` (`kind_name`), `src/okf/snapshot.rs` (`DocKind::Attachment`), `src/store/audit.rs`.
+
+- [ ] Add the SQL above, plus `0010` validating `documents_kind_check` in the catalog folder.
+- [ ] `DocKind::Attachment` is decided by `AttachmentPath::parse(path).is_some()`, ahead of the markdown checks. `kind_name` maps it to `"attachment"`.
+  - Check every `match` on `DocKind`; the compiler lists them. In `src/http/api/browse.rs:236`, attachments get `"attachment"`.
+  - Lint, sprawl, search and links skip `Attachment` documents as they skip non-markdown files. Add a test per analysis.
+- [ ] New audit actions:
+  - account: `bucket.added`, `bucket.changed`, `bucket.removed` (target kind `bucket`), `store.bucket_changed` (target `store`), `catalog.quota_changed`, `attachment.admin_purged` (target `catalog`);
+  - catalog store: `catalog.attachment_purged`.
+- [ ] Tests:
+  - `catalog_migration_adds_attachment_tables` (both test modes);
+  - `existing_catalogs_get_the_default_bucket`;
+  - `an_attachment_path_is_derived_as_attachment`;
+  - `analyses_skip_attachment_documents`;
+  - `bucket_target_kind_is_accepted`.
+
+### Task 4: `AttachmentStore`, the memory fake and the filesystem backend
+
+**Files:** create `src/attachments/store.rs`, `src/attachments/store/memory.rs`, `src/attachments/store/filesystem.rs`.
+
+- [ ] `ObjectKey`:
+  - built only by `ObjectKey::blob(prefix, catalog_id, &Digest)` and `ObjectKey::tmp(prefix, Uuid)` (P1);
+  - never built from user input;
+  - `Display` gives the key.
+- [ ] `put_stream`:
+  - hashes with `sha2::Sha256` as it writes;
+  - fails with `AttachmentTooLarge` as soon as `max` is passed, leaving no object behind (the filesystem backend removes its partial file; the S3 backend in Task 5 aborts its multipart upload).
+- [ ] `MemoryStore`:
+  - a `RwLock<HashMap<String, Vec<Bytes>>>`, where a list per key models versions;
+  - `presign_get` returns `https://memory.example.com/<key>?sig=test` so tests can tell the modes apart;
+  - a `fail_next(n)` switch for outage tests;
+  - not behind `#[cfg(test)]`, so integration tests can use it.
+- [ ] `FilesystemStore { root }`:
+  - writes to `root/tmp/` and renames, creating parent directories;
+  - `promote` is a rename when the target is absent, else it removes the source;
+  - `presign_get` returns `None`;
+  - refuses at construction a root that isn't an existing writable directory.
+- [ ] Shared conformance suite in `src/attachments/store/conformance.rs`: a macro instantiated for both backends here (and S3 in Task 5) covering:
+  - `put_then_get_round_trips`;
+  - `put_over_max_leaves_nothing`;
+  - `promote_is_idempotent`;
+  - `promote_keeps_an_existing_target`;
+  - `delete_all_versions_removes_every_version`;
+  - `head_of_missing_is_none`.
+
+### Task 5: the S3 backend and credentials
+
+**Files:** create `src/attachments/store/s3.rs`, `src/attachments/credentials.rs`, `scripts/test-s3.sh`; modify `Cargo.toml`, `justfile`, `src/stores/credentials.rs` (visibility only).
+
+- [ ] Add `aws-sdk-s3` with `default-features = false, features = ["rt-tokio", "default-https-client"]`, matching SES. Comment it in `Cargo.toml` as the other AWS crates are.
+- [ ] `S3Store` from a `BucketRow`:
+  - `endpoint_url` from `endpoint`;
+  - `force_path_style`;
+  - region;
+  - a second client for presigning when `public_endpoint` is set, so presigned URLs carry the public host.
+- [ ] Operations:
+  - `put_stream`: multipart upload with 8 MiB parts (one `PutObject` when the body ends inside the first part), aborting on any error or overflow;
+  - `promote`: `HeadObject` on the target, then `CopyObject` if absent, then `DeleteObject` on the source;
+  - `delete_all_versions`: `ListObjectVersions` with the key as prefix, filtered to the exact key, then `DeleteObjects` for every version and delete marker, paged.
+  - `presign_get`: `GetObject` presigned for the given TTL with `response_content_disposition`.
+- [ ] Credentials, from `BucketRow::credential`:
+  - `default-chain`: the shared `aws-config` chain;
+  - `env:<PREFIX>`: static credentials from `<PREFIX>_ACCESS_KEY_ID` and `<PREFIX>_SECRET_ACCESS_KEY`, read at client build. A missing variable is `AttachmentsUnavailable`, logged with the variable name only;
+  - `secrets-manager:<arn>`: JSON `{access_key_id, secret_access_key}` through the existing `SecretReader` (make it and its real implementation `pub(crate)`);
+  - `assume-role:<arn>[,<external id>]`: `aws_config::sts::AssumeRoleProvider` over the default chain, session name `okf-mcp-attachments`.
+- [ ] Credential safety: no credential is ever in an error's `Display` or `Debug`. Mirror the `CredentialError` pattern.
+- [ ] `scripts/test-s3.sh`:
+  - modelled on `scripts/test-redis.sh` (`up`, `down`, `run`, owner label for the sweep);
+  - one MinIO container per run with versioning enabled on one test bucket and off on another;
+  - exports `TEST_S3_ENDPOINT`, `TEST_S3_ACCESS_KEY_ID` and `TEST_S3_SECRET_ACCESS_KEY`.
+  - Add it to the `test` recipe's wrapper chain.
+  - S3 tests skip with a printed reason only when the variables are unset. That can only happen outside `just test`, which always sets them.
+- [ ] Tests:
+  - the conformance suite against MinIO;
+  - `presigned_get_downloads_with_attachment_disposition`;
+  - `public_endpoint_is_the_presigned_host`;
+  - `versioned_bucket_purge_leaves_no_version`;
+  - `env_credential_missing_variable_is_unavailable_without_values`;
+  - `secrets_manager_credential_is_read_from_json` (mocked `SecretReader`);
+  - `assume_role_reference_parses_external_id`;
+  - `credentials_never_appear_in_errors_or_logs`.
+
+### Task 6: buckets registry, placement and admin surface
+
+**Files:** create `src/attachments/buckets.rs`, `src/store/buckets.rs`, `src/http/api/buckets.rs`, `src/cli/buckets.rs`; modify `src/app.rs`, `src/store/catalogs.rs` (create), `src/store/stores.rs`, `src/stores/placement.rs`, `src/invalidate.rs`, `src/http/api/mod.rs`, `src/cli.rs`, `src/cli/stores.rs`.
+
+- [ ] Startup: when attachments are enabled, upsert the `default` row from `[attachments.default_bucket]`, then refuse to start if any `catalogs.bucket` names no row, naming the buckets. With attachments disabled, nothing is read.
+- [ ] `Buckets`:
+  - a moka cache of rows and one cache of clients, one build per bucket at a time (as `Stores::get`);
+  - `AttachmentsUnavailable` when a client can't be built;
+  - `Invalidation::Bucket { name }` sent by every row change, and each replica `forget`s that bucket.
+- [ ] Placement:
+  - `placement::bucket_for(conn, store) -> BucketName` returns the store row's `bucket`, else `default`;
+  - `catalogs::create` writes `catalogs.bucket` in the transaction that records the store, including the two-step create (`provisioned_at`);
+  - `CatalogRow` gains `bucket: BucketName`.
+- [ ] Admin API, admin credentials reaching every catalog only, none in `PROVISIONER_ROUTES`:
+  - `GET` and `POST /api/v1/buckets`;
+  - `GET`, `PUT` and `DELETE /api/v1/buckets/{name}`;
+  - `PUT /api/v1/stores/{store}/bucket` (body `{bucket}` or `null`).
+- [ ] Rules for the admin surface:
+  - adding or changing a bucket first builds its client and runs `head` on a probe key, refusing when unreachable;
+  - `DELETE` is refused while a catalog or store names the bucket, or for `default`.
+- [ ] CLI: `okf-mcp buckets list|show|add|set|remove`, and `okf-mcp stores set-bucket <store> <bucket|--none>`. Update `tests/admin_parity.rs` if `buckets` falls in its scanned groups.
+- [ ] Audit: the new actions from Task 3, each in the change's transaction.
+- [ ] Tests:
+  - `a_new_catalog_gets_its_stores_bucket`;
+  - `a_store_without_a_bucket_uses_default`;
+  - `changing_a_stores_bucket_affects_only_new_catalogs`;
+  - `adding_an_unreachable_bucket_is_refused`;
+  - `a_referenced_bucket_cannot_be_removed`;
+  - `bucket_endpoints_refuse_non_admins_and_provisioners`;
+  - `every_bucket_change_is_audited`;
+  - `a_bucket_change_reaches_every_replica` (two-replica harness);
+  - `startup_refuses_a_catalog_naming_a_missing_bucket`.
+
+### Task 7: write-path rules for attachment paths (P3)
+
+**Files:** modify `src/write.rs`, `src/okf/ops/mod.rs`, `src/okf/ops/content.rs`, `src/okf/paths.rs`.
+
+- [ ] `OpOutcome` gains `attachment_op: bool`, set only by the attachment ops. `write::apply` refuses with `InvalidPath` any touched attachment path when the op is not an attachment op, naming the attachment tools in the message.
+- [ ] `paths::new_concept_path` and every op that creates a concept refuse a path inside a `.files` directory.
+- [ ] An attachment op's touched attachment paths must have their owning concept in the post-op workspace. The check is in `write::apply`, so move and delete are held to it too.
+- [ ] Manifest content gets the existing secret rule, which is harmless JSON. The frontmatter rule doesn't apply, since the file isn't markdown.
+- [ ] Tests:
+  - `edit_document_cannot_write_an_attachment_path`;
+  - `create_concept_refuses_a_files_directory`;
+  - `an_attachment_without_its_concept_is_refused`;
+  - `attachment_ops_may_write_attachment_paths`.
+
+### Task 8: ingest, the upload route, `attach` and `attach_inline`
+
+**Files:** create `src/attachments/ingest.rs`, `src/http/attachments.rs`, `src/mcp/attachments.rs`; modify `src/http/mod.rs`, `src/mcp/mod.rs`, `src/mcp/reference.rs`, `src/app.rs`.
+
+- [ ] Ingest is shared by the upload route, `attach_inline` and import (Task 13):
+  - `ingest::stage(app, &Pinned, &AttachmentPath, Source, declared_type, by) -> StagedAttachment { path, sha256, size }`, where `Source` is `Stream(BodyStream, u64 max)` or `Bytes(Bytes)`;
+  - it follows P4: intent row, then `tmp`, then digest, then promote, then one store transaction that:
+    1. upserts `attachment_blobs`;
+    2. inserts `attachment_text` when captured;
+    3. stages the manifest through `write::apply` with an attachment op;
+    4. deletes the intent row.
+- [ ] Quota at staging:
+  - `published bytes + size` (if the digest is not already counted) must not exceed `catalogs.attachment_quota`, else `default_catalog_quota`;
+  - otherwise `AttachmentQuotaExceeded`, and the tmp object and intent are removed.
+- [ ] Text capture (spec Decision 17):
+  - sniff with `infer` (add it) plus a UTF-8 check;
+  - capture when the type is text-like and the size is at most `text_capture_max`;
+  - run `scan_secrets(path, text)`, and refuse on any finding with the existing `SecretDetected`, removing the objects;
+  - binary files are not scanned.
+- [ ] `PUT /attachments/upload/{token}`:
+  - routed in `open`, outside the 1 MiB body limit and request timeout, with `transfer_timeout`;
+  - a semaphore of `max_concurrent_transfers` (503 with `Retry-After` when full);
+  - drains at shutdown like the import route.
+  - Before reading, it verifies the token, re-checks that the user still has write access to the catalog and that the changeset is open and theirs, and refuses a `Content-Length` over the grant's `max` with 413.
+  - Responses: 201 `{path, sha256, size}`; 401 (one body, any token failure or lost access); 409 (changeset closed); 413; 503.
+- [ ] Tools, registered only when attachments are enabled (removed in `OkfServer::new` otherwise, as `feedback` is):
+  - `attach(changeset, concept, filename, media_type?)` returns `{upload_url, expires_at, max_bytes, command}`. Its description includes the sandbox-egress advice and points to `attach_inline` for small text;
+  - `attach_inline(changeset, concept, filename, text?, base64?, media_type?)`, exactly one of `text`/`base64`, at most `inline_max` decoded.
+- [ ] Tests:
+  - `upload_stages_a_manifest_and_a_blob`;
+  - `same_bytes_twice_store_one_blob`;
+  - `declared_oversize_is_413_without_reading`;
+  - `streamed_oversize_is_413_and_leaves_nothing`;
+  - `quota_exceeded_leaves_nothing`;
+  - `a_secret_in_a_text_attachment_is_refused`;
+  - `binary_attachments_are_not_captured`;
+  - `lost_write_access_rejects_a_valid_token`;
+  - `closed_changeset_is_409`;
+  - `transfer_cap_answers_503`;
+  - `attach_inline_rejects_both_or_neither`;
+  - `tools_are_hidden_when_disabled`;
+  - `a_crash_after_promote_is_finished_by_the_sweep` (drop the transaction via a fault hook, then run Task 9's sweep in the same test file once it exists: mark `#[ignore]` with the issue number until then).
+
+### Task 9: publish, quota re-check, sweep and quota overrides
+
+**Files:** modify `src/store/publish.rs`, `src/housekeeping.rs`, `src/store/catalogs.rs`, `src/http/api/catalogs.rs`, `src/cli/catalogs.rs` (or where `catalog` subcommands live); create `src/attachments/sweep.rs`.
+
+- [ ] `publish`, inside its transaction after the catalog lock:
+  - collects the digests named by the changeset's attachment manifests;
+  - re-checks the quota against published bytes plus not-yet-published digests (`AttachmentQuotaExceeded`, nothing published);
+  - sets `published_at` on those `attachment_blobs` rows.
+- [ ] `Task::PruneAttachments`, per store, hourly:
+  - removes P4 intents older than 24 hours;
+  - removes P5 unpublished blobs older than 24 hours that no open changeset entry names (match `convert_from(content,'UTF8')::jsonb->>'sha256'` on entries whose path matches `%.files/%`).
+  - Deletes objects before rows, so a failed delete is retried next slot.
+- [ ] Quota override:
+  - `PUT /api/v1/catalogs/{name}/attachment-quota` (body `{bytes}` or `null`), admin only;
+  - CLI `okf-mcp catalog quota <name> <size|--default>`;
+  - audited as `catalog.quota_changed`.
+- [ ] Tests:
+  - `publish_marks_blobs_published`;
+  - `two_changesets_cannot_exceed_the_quota_together`;
+  - `discarded_uploads_are_swept_after_a_day`;
+  - `a_blob_staged_in_an_open_changeset_is_kept`;
+  - `stale_intents_remove_tmp_and_unreferenced_blobs`;
+  - `a_younger_intent_protects_its_digest`;
+  - `quota_override_is_admin_only_and_audited`.
+  - Un-ignore Task 8's crash test.
+
+### Task 10: downloads, `get_attachment`, and `get_concept` listing
+
+**Files:** modify `src/http/attachments.rs`, `src/mcp/attachments.rs`, `src/mcp/documents.rs`.
+
+- [ ] `get_attachment(path, catalog?, revision?, changeset?, inline?)`:
+  - reads the manifest (current, at `revision`, or staged in `changeset`) and checks read access;
+  - for a `Purged` manifest, returns `AttachmentPurged`;
+  - otherwise returns `{path, sha256, size, media_type, download_url, expires_at}`;
+  - with `inline: true`, returns `text` for a captured text attachment of at most `inline_max`, else an error saying why and pointing to `download_url`.
+- [ ] URL choice by the catalog's bucket `download`:
+  - `presign`: `presign_get` with `DOWNLOAD_LIFETIME` and `attachment; filename*=UTF-8''<percent-encoded name>`;
+  - `proxy`: a `GET /attachments/download/{token}` URL on the server's `public_url`.
+- [ ] `GET /attachments/download/{token}`:
+  - verifies the token and re-checks read access;
+  - streams `get_stream` with `Content-Type` (the manifest's), `Content-Length`, `Content-Disposition: attachment; ...`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cache-Control: private, no-store`;
+  - is under the transfer semaphore and timeout.
+  - Missing object: 404, logged as an integrity error with the bucket and catalog id.
+- [ ] `get_concept` gains `attachments: [{path, size, media_type, purged}]` (from the snapshot or overlay, no URLs).
+- [ ] Tests:
+  - `presign_mode_returns_a_presigned_url`;
+  - `proxy_mode_streams_with_safe_headers`;
+  - `filesystem_bucket_always_proxies`;
+  - `lost_read_access_rejects_a_download_token`;
+  - `a_revision_download_returns_the_old_bytes`;
+  - `a_staged_attachment_is_downloadable_by_its_changesets_owner`;
+  - `purged_is_410_and_tool_error`;
+  - `inline_returns_text_and_refuses_binary`;
+  - `get_concept_lists_attachments`;
+  - `an_unreachable_bucket_is_unavailable_and_concepts_still_read`.
+
+### Task 11: restructure carries attachments; `move_attachment`
+
+**Files:** modify `src/okf/ops/moves.rs`, `src/okf/ops/delete.rs`, `src/okf/ops/split.rs` (doc only), `src/mcp/restructure.rs`, `src/mcp/attachments.rs`.
+
+- [ ] `move_concept`:
+  - moves `<stem>.files/*` to the new stem's `.files/`, rewriting no content (the manifests are unchanged);
+  - relinks inbound links to the moved attachment paths with the existing relink machinery, as it does for the concept.
+- [ ] `delete_concept`:
+  - deletes the concept's attachment paths;
+  - its inbound-link warning covers links to them.
+- [ ] `split_concept` leaves attachments with the original concept. Say so in its tool description.
+- [ ] `move_attachment(changeset, from, to_concept, filename?)` moves one attachment to another concept's `.files/`, relinking inbound links. It is an attachment op (P3).
+- [ ] Tests:
+  - `moving_a_concept_moves_its_attachments_and_relinks`;
+  - `deleting_a_concept_deletes_its_attachments`;
+  - `delete_warns_about_links_to_its_attachments`;
+  - `move_attachment_relinks`;
+  - `revert_of_a_move_restores_attachment_paths`.
+
+### Task 12: search over attachment text
+
+**Files:** modify `src/mcp/search.rs`, `src/http/api/search.rs`; create `src/store/attachment_search.rs`.
+
+- [ ] `SearchParams.attachments: Option<bool>`. When true, for each selected catalog (store fan-out, `unavailable` as today), run a full-text query and add `SearchResult.attachments: Vec<AttachmentHit>`:
+  - the query is `websearch_to_tsquery('simple', $query)` against `attachment_text`, joined to the catalog's current live attachment documents by digest;
+  - each hit is `{catalog, catalog_label, path, concept, snippet}`, where `snippet` is `ts_headline` cut to the existing `SNIPPET_LEN`;
+  - hits are ordered by `ts_rank` then path, with `limit` applied separately.
+- [ ] With `changeset`, the changeset's staged attachments are included and its deletions are excluded.
+- [ ] The API search route takes the same flag.
+- [ ] Tests:
+  - `attachment_text_is_searchable`;
+  - `deleted_and_purged_attachments_are_not_found`;
+  - `staged_attachments_are_found_with_their_changeset`;
+  - `attachment_hits_are_separate_from_concept_hits`;
+  - `an_unreachable_store_is_reported_unavailable`.
+
+### Task 13: export and import with real bytes
+
+**Files:** modify `src/store/export.rs`, `src/archive.rs`, `src/store/import.rs`, `src/http/archives.rs`, `src/cli.rs` (export/import), `Cargo.toml` (`tokio-util` `io-util`).
+
+- [ ] `ExportFile.content` becomes an enum: `Bytes(&[u8])` or `Reader { size, read: Box<dyn Read + Send> }`.
+  - Export writes each live attachment at its path with the blob's bytes.
+  - The blob is read on the blocking thread through `SyncIoBridge` over `get_stream` with the tar header size from the manifest; a size mismatch fails the export.
+  - Purged attachments are written as their tombstone at `<path>.purged.json`.
+- [ ] Import:
+  - files under a `.files/` directory are ingested through `ingest::stage` (`Source::Bytes`) into the import's catalog;
+  - `<path>.purged.json` files are imported as tombstone manifests without bytes;
+  - the quota applies, and an import that would exceed it fails before any write.
+  - The whole-archive cap stays `max_import_bytes`; the docs (Task 17) say to raise it for catalogs with attachments.
+- [ ] Tests:
+  - `export_contains_attachment_bytes_at_their_paths`;
+  - `export_of_a_purged_attachment_is_its_tombstone`;
+  - `export_import_round_trip_preserves_attachments_and_digests`;
+  - `import_over_quota_writes_nothing`;
+  - `export_streams_without_holding_a_blob` (a 20 MiB blob with a peak-allocation guard, using the M18 test helper if one exists, else asserting the bridge is used via the fake store's read-chunk counter).
+
+### Task 14: owner purge
+
+**Files:** create `src/attachments/purge.rs`; modify `src/mcp/attachments.rs`.
+
+- [ ] `purge::purge_in_catalog(app, catalog_row, &Digest, actor, reason: Option<&str>) -> PurgeReport { catalog, paths: Vec<(String, Vec<i32>)> }`:
+  1. in one store transaction under the catalog lock: rewrite every `revisions` row and current `documents` row whose manifest names the digest to the `Purged` manifest, and every open changeset entry too; delete the `attachment_blobs` row (its `attachment_text` row cascades);
+  2. after commit: `delete_all_versions` on the blob key;
+  3. bump the generation and send the catalog invalidation, as publish does.
+  - A failed object delete is logged and retried by the sweep: an object with no blob row is removed by `PruneAttachments` (extend Task 9's sweep to delete objects for digests recorded in a small `attachment_purges (catalog_id, sha256, created_at)` table until the delete succeeds; add the table in this task's catalog migration `0011`).
+- [ ] `purge_attachment(catalog, path, sha256)`:
+  - catalog owners only (the existing owner check used by catalog admin tools);
+  - recorded as `catalog.attachment_purged` with the paths and revisions.
+- [ ] Revisions are rewritten in place. This is the one sanctioned history mutation; comment it as such, and make sure no trigger or check refuses it (revisions have none today; verify).
+- [ ] Tests:
+  - `purge_tombstones_every_revision_and_open_changeset`;
+  - `purge_deletes_text_and_blob`;
+  - `revert_to_a_purged_revision_restores_the_tombstone`;
+  - `purge_is_owner_only`;
+  - `a_failed_object_delete_is_retried_by_the_sweep`;
+  - `purge_frees_quota`.
+
+### Task 15: admin purge for legal requests
+
+**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`; modify `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
+
+- [ ] `POST /api/v1/admin/attachments/purge` takes `{reason, catalog?, path?, sha256?}`: either `catalog` and `path`, or `sha256` alone. It is for admin users only, and is refused for provisioners and team-scoped credentials.
+  - **Digest across the server:** every catalog on every store is examined through `Stores::all` and `attachment_blobs`, and each catalog holding the digest is purged with `purge_in_catalog`.
+  - **Unlock:** no unlock is required (spec Decision 23).
+- [ ] Recording and notice:
+  - the account audit gets `attachment.admin_purged` per catalog with the reason;
+  - the catalog audit gets `catalog.attachment_purged` with the reason;
+  - the owners of each affected catalog's team are mailed through the extracted owner-notice helper, with the catalog's label, paths, time and reason.
+- [ ] The response and the CLI print the `PurgeReport` per catalog, plus the stores that were unavailable. Their catalogs are not purged; the operator re-runs.
+- [ ] CLI: `okf-mcp attachments purge --reason <text> (--sha256 <hex> | --catalog <name> --path <path>)`.
+- [ ] Tests:
+  - `admin_purge_by_digest_covers_every_catalog_and_store`;
+  - `admin_purge_requires_a_reason`;
+  - `admin_purge_refuses_non_admins_and_provisioners`;
+  - `admin_purge_needs_no_unlock`;
+  - `owners_are_notified_with_the_reason`;
+  - `an_unavailable_store_is_reported_and_its_catalogs_untouched`.
+
+### Task 16: web reader
+
+**Files:** modify `src/http/api/browse.rs`, `src/http/read/js/*.js` (the concept view module), `src/http/read/read.css`, `tests/read_worker/` (page module tests).
+
+- [ ] The concept API response gains `attachments` (as `get_concept`).
+- [ ] `GET /api/v1/catalogs/{catalog}/attachments/{*path}` (session or bearer) answers `303` to the presigned URL or the proxy token URL from Task 10, so the reader never handles tokens itself.
+- [ ] The reader's concept view:
+  - lists attachments (name, size, type, a download link);
+  - shows `image/png`, `image/jpeg`, `image/gif` and `image/webp` inline through the same endpoint, never SVG;
+  - marks purged attachments as removed.
+  - Pico CSS and vanilla JS only, adaptive light/dark, as the existing reader.
+- [ ] Add the endpoint to the service worker's never-cache list.
+- [ ] Tests:
+  - `concept_api_lists_attachments`;
+  - `attachment_endpoint_redirects_per_mode`;
+  - `attachment_endpoint_checks_read_access`;
+  - page-module tests for the list and inline images;
+  - `svg_is_never_inlined`.
+
+### Task 17: docs
+
+**Files:** `docs/operations.md`, `docs/reference/tools.md` (via `src/mcp/reference.rs`), the admin API reference, `README.md` if it lists features, `docs/superpowers/specs/2026-12-01-okf-attachments-design.md` (status line).
+
+- [ ] Operations:
+  - what attachments are;
+  - configuring the default bucket for AWS S3, MinIO, Garage, SeaweedFS and a filesystem directory (placeholder endpoints);
+  - `presign` vs `proxy` and when each fits (bucket reachable by agents or not);
+  - credential kinds;
+  - buckets and store placement for segregated customers;
+  - quotas and caps;
+  - raising `max_import_bytes`;
+  - bucket versioning and what purge deletes;
+  - what purge cannot reach (backups, downloaded exports) and how backup retention bounds it;
+  - the claude.ai code-execution egress note for users.
+- [ ] Tools reference: the five new tools, the `search` flag and the `get_concept` field.
+- [ ] Admin API reference: the bucket, quota and purge routes.
+
+### Task 18: end-to-end test and milestone changelog
+
+**Files:** create `tests/attachments.rs`; `changelog/`.
+
+- [ ] `tests/attachments.rs`, against MinIO with two buckets (`default`, `acme`) and two stores:
+  1. pin team A's store to bucket `acme`;
+  2. create a catalog for each of teams A and B;
+  3. for each catalog: `attach` with a real `PUT` via `reqwest`, `attach_inline`, publish, search with `attachments: true`, `get_attachment` in presign mode and in proxy mode (bucket switched to `proxy` by API), download and compare bytes, move the concept, revert, export, import into a new catalog, owner purge;
+  4. assert every object of team A's catalog is in bucket `acme` and none in `default`, and the reverse for team B;
+  5. admin purge by digest of a file attached in both catalogs: both are tombstoned, both owners are mailed (test mailer), and no version remains in either bucket;
+  6. stop MinIO: attachment calls are `AttachmentsUnavailable`, and concept reads and writes keep working.
+- [ ] Milestone changelog summarising the epic.
+
+## Self-review
+
+- **Spec coverage:**
+  - Decisions 1-4: Tasks 1, 3, 7 and 11.
+  - Decision 5 / P1: Tasks 4 and 8.
+  - Decisions 6-7: Tasks 3, 8, 9 and 14.
+  - Decisions 8-11: Tasks 5 and 6.
+  - Decision 12: Task 2.
+  - Decision 13: Tasks 8 and 10.
+  - Decisions 14 / P4 and 15: Task 8.
+  - Decision 16: Task 10.
+  - Decision 17: Task 8.
+  - Decision 18: Task 12.
+  - Decision 19: Task 16.
+  - Decision 20 / P5: Tasks 8 and 9.
+  - Decision 21: Tasks 8 and 9.
+  - Decision 22: Task 14.
+  - Decision 23: Task 15.
+  - Decision 24: Task 17.
+  - Decision 25: Task 13.
+  - Decisions 26-27: Tasks 1, 6, 10 and 18.
+  - P2: Task 5. P3: Task 7.
+  - Spec testing section: Tasks 2, 4-15 and 18.
+- **Placeholders:**
+  - two choices are left to task start, each with the decision to record: the NFC crate (Task 1) and the sniffing crate (Task 8);
+  - Task 14 adds `attachment_purges` and catalog migration `0011`, which the schema section above does not show; Task 14 owns it.
+- **Names:** these are spelled the same throughout:
+  - `AttachmentName`, `AttachmentPath`, `Digest`, `Manifest::{Live, Purged}`, `ObjectKey`, `AttachmentStore`;
+  - `MemoryStore`, `FilesystemStore`, `S3Store`;
+  - `BucketName`, `Buckets`;
+  - `ingest::stage`, `purge::purge_in_catalog`, `PurgeReport`;
+  - `Task::PruneAttachments`;
+  - the `OkfError` variants `AttachmentTooLarge`, `AttachmentQuotaExceeded`, `AttachmentPurged`, `AttachmentsUnavailable`.

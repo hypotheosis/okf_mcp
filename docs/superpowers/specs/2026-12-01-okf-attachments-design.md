@@ -1,6 +1,8 @@
 # okf-mcp concept attachments: design
 
-Status: designed 2026-12-01; plan, epic and sub-issues to be filed.
+Status: designed 2026-12-01; planned in `docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md`
+(planning decisions P1-P5 corrected Decisions 5, 14 and 20 and the component table below);
+epic and sub-issues to be filed.
 
 ## Goal
 
@@ -86,7 +88,8 @@ This epic is done when:
    concept; the caller moves any it wants with `move_attachment`.
 
 5. **Blobs are content-addressed per catalog.** Key:
-   `{bucket prefix}/catalogs/{catalog uuid}/sha256/{digest}`. Uploading the
+   `{bucket prefix}/catalogs/{catalog id}/sha256/{digest}`, where the id is the
+   registry's (unique across stores, never reused; there is no catalog UUID: plan P1). Uploading the
    same bytes twice to one catalog stores them once. There is no
    cross-catalog dedupe, so nobody can probe for another catalog's
    content.
@@ -189,7 +192,8 @@ This epic is done when:
        passes the cap.
     3. The server checks the quota (published bytes plus this blob, unless
        it is already counted), moves the temporary object to its
-       content-addressed key (or drops it if that key exists), records the
+       content-addressed key (or drops it if that key exists; crash-safe
+       through an upload intent row, plan P4), records the
        blob, captures text (Decision 17), runs the secret scan on captured
        text, and stages the manifest in the changeset. Response:
        `201 {"path", "sha256", "size"}`.
@@ -242,8 +246,8 @@ This epic is done when:
     shutdown like other long requests. Orphaned blobs (a staged upload whose
     changeset was discarded, or a failed request's temporary object) are
     removed by a housekeeping job: unpublished `attachment_blobs` rows older
-    than 24 hours that no open changeset references, and `tmp/` objects
-    older than 24 hours.
+    than 24 hours that no open changeset references, and upload intents
+    older than 24 hours with their `tmp/` objects (plan P4, P5).
 
 21. **Quotas and caps.** `max_file_size` (default 50 MiB) and
     `default_catalog_quota` (default 1 GiB) come from config;
@@ -308,7 +312,7 @@ This epic is done when:
 | Unit | Responsibility |
 |---|---|
 | `attachments::token` | Mint and verify upload and download tokens (port of the signed-token design). |
-| `attachments::store` | `AttachmentStore` trait (`put_stream`, `promote`, `head`, `get_stream`, `delete_all_versions`, `presign_get`) over `object_store` (`AmazonS3`, `LocalFileSystem`); an in-memory fake for tests. |
+| `attachments::store` | `AttachmentStore` trait (`put_stream`, `promote`, `head`, `get_stream`, `delete_all_versions`, `presign_get`) over `aws-sdk-s3` and an in-house filesystem backend (plan P2); an in-memory fake for tests. |
 | `attachments::buckets` | Bucket rows, credential resolution, the per-bucket client cache, the default-bucket seed. |
 | `attachments::manifest` | Manifest and tombstone types, filename validation, `.files/` path rules. |
 | `attachments::ingest` | The staging pipeline shared by upload, inline and import: hash, quota, promote, text capture, secret scan, stage. |

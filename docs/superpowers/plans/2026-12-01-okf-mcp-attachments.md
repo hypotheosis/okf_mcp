@@ -133,6 +133,11 @@ The spec is corrected for each in the commit that adds this plan (P6 and P7 in t
 
   A deleter re-checks, under the lock, that no `attachment_blobs` row it is not deleting, and no younger intent, names the digest. It deletes the object, then the rows, and commits. An uploader of the same bytes waits for the lock, then sees the object missing and re-copies from its own `tmp/` object, which it deletes only after its commit. Holding a store connection during one S3 call is bounded by the S3 client's operation timeout (Task 5, 30 seconds) and waits on no pool, so it adds no wait cycle (catalog stores Task 11's acquisition-order rule).
 
+  - **One lock order for staging and purge** (review of PR #1365, round 10). Every transaction that takes a digest lock takes it before any changeset entry, document or revision row lock, and never locks a `changesets` row after it:
+    - staging (`write::apply_staged`): `catalog_state` `FOR KEY SHARE` (`lock_catalog`), the `changesets` row (`changesets::lock`), then the `StoreHook` with its digest locks, **then** the entry upserts. The hook therefore runs before `upsert_entry` (`src/write.rs:285`), not after it;
+    - purge: the catalog advisory lock, the digest lock, then the document, revision and entry rows. It rewrites entry content only, never a `changesets` row (no `updated_at` bump), so it never waits on a changeset lock a stager holds. Its generation bump updates a non-key column of `catalog_state` (`FOR NO KEY UPDATE`), which does not conflict with a stager's `FOR KEY SHARE`;
+    - publish: the catalog advisory lock and the changeset, then digest checks (Task 9) before it writes documents and revisions.
+    So a stager waiting for a digest lock holds no row the purge needs, and the purge never needs the stager's changeset row: no cycle exists.
 - **P8 (new, review of PR #1365 round 4): crashed uploads are reclaimed per bucket by prefix.** A crashed process cannot abort its multipart upload, and incomplete parts are neither object versions nor visible to an object listing. Rather than recording upload ids durably, every bucket's `tmp/` prefix is swept by age (`AttachmentStore::sweep_tmp`): object versions, delete markers and incomplete multipart uploads started more than 24 hours ago. Uploads last at most `transfer_timeout` (5 minutes), so nothing live is that old. An operator may also add an `AbortIncompleteMultipartUpload` lifecycle rule; the docs recommend it but nothing relies on it.
 
 - **P7 (new, review of PR #1365 round 2): a referenced bucket's location is immutable.** `backend`, `bucket`, `prefix` and `root` cannot change while any catalog or store names the row: that would silently move every catalog's bytes out from under its inventory, the move v1 does not support. `endpoint`, `public_endpoint`, `region`, `force_path_style`, `download` and `credential` can change: they reach the same bytes differently. The same rule applies to startup's upsert of `default` from config: a location change to a referenced `default` refuses startup, naming the fields.
@@ -497,7 +502,7 @@ all -> 17 -> 18
       dyn for<'c> FnOnce(&'c mut PgConnection) -> BoxFuture<'c, Result<(), OkfError>> + Send,
   >;
   ```
-  `apply_audited` becomes `apply_staged(.., None)`. The hook runs after the account transaction and locks are taken (the acquisition order at `src/write.rs:195` is unchanged), and takes no other connection.
+  `apply_audited` becomes `apply_staged(.., None)`. The hook runs after the account transaction, `lock_catalog` and `changesets::lock` (the acquisition order at `src/write.rs:195` is unchanged) and **before any entry is upserted** (P6's lock order), and takes no other connection.
 
 - [ ] `OpOutcome` gains `attachment_authority: AttachmentAuthority` (`None` by default; `Attachment` for the attachment ops and `move_concept` / `delete_concept`; `HistoryRevert` for `revert`). `write::apply` refuses with `InvalidPath` any touched attachment path when the authority is `None`, naming the attachment tools in the message.
 - [ ] Under `HistoryRevert`, every touched attachment path's new content must equal, byte for byte, the content of a stored revision of that same path (or be a deletion), which `revert` already reads from history. `revert` (`src/mcp/changesets.rs:1016`) sets the authority; add `src/mcp/changesets.rs` to this task's files.
@@ -512,6 +517,7 @@ all -> 17 -> 18
   - `delete_concept_with_attachments_passes_write_apply` and `move_concept_with_attachments_passes_write_apply`, both through `write::apply`, not only the pure ops;
   - `revert_restores_an_attachment_revision` and `revert_restores_a_purged_tombstone`, through the real `revert` tool;
   - `revert_authority_refuses_content_not_in_history` (an op with `HistoryRevert` writing a manifest no revision holds is refused);
+  - `the_store_hook_runs_before_any_entry_upsert` (the hook observes the changeset's entries unchanged);
   - `a_failing_store_hook_rolls_back_the_entries_and_audit` (a hook that inserts a row and then errors: neither the row, the entries nor the audit entry remain).
 
 ### Task 8: ingest, the upload route, `attach` and `attach_inline`
@@ -732,6 +738,7 @@ all -> 17 -> 18
   - `a_failed_object_delete_rolls_back_the_purge`;
   - `an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new`;
   - `purge_frees_quota`;
+  - `an_upload_replacing_a_staged_attachment_while_its_digest_is_purged_does_not_deadlock` (deterministic, both interleavings: the upload stages a new digest over an entry naming the purged one; both complete without a PostgreSQL deadlock error, and the entry ends as the new live manifest or a tombstone, never a manifest without a blob);
   - `a_committed_purge_never_leaves_the_old_generation_visible` (fault after commit, before the local refresh: a fresh `CatalogState` load and another replica both see the tombstone).
 
 ### Task 15: admin purge for legal requests

@@ -11,7 +11,9 @@
   moved from `tests/ui_e2e/stores.rs` to `tests/ui_e2e/harness.rs`, so any
   journey can use it. It now also leaves out the Catalogs page's store cell
   and drawer location, as it already left out the Stores page's location cell
-  (a database name may contain the password's letters).
+  (a database name may contain the password's letters), but only from the
+  password check: a connection string is looked for in the whole page,
+  locations included (review of PR 1357).
 
 ## Notes
 - Pages that render store-derived data: Stores (name, host, port, database,

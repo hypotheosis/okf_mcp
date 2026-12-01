@@ -301,6 +301,57 @@ mod tests {
         assert!(unpinned.contains(TEST_TEAM), "{unpinned}");
     }
 
+    /// Issue #1303: `catalog create --store <registered store>` is not an
+    /// add, so it keeps working with `separate_stores` off.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn catalog_create_on_a_registered_store_works_with_the_setting_off() {
+        // Arrange: a store registered while the setting was on, then off.
+        let db = test_db().await;
+        crate::db::main_in_the_account_database(&db.pool).await;
+        let stores = registry(&db.pool);
+        let database = db.extra_store_database("shared1").await;
+        enable_separate_stores(&db.pool).await;
+        let args = add_args(&db, &database);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        super::stores(&db.pool, &stores, &defaults(), command(&args), Utc::now())
+            .await
+            .unwrap();
+        settings::set(
+            &db.pool,
+            settings::SettingKey::SeparateStores,
+            "off",
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .unwrap();
+        let create = crate::cli::CatalogCommand::Create {
+            name: "far".to_string(),
+            display_name: String::new(),
+            description: String::new(),
+            owner: TEST_TEAM.to_string(),
+            store: Some(crate::stores::StoreName::parse("shared-1").unwrap()),
+        };
+
+        // Act
+        crate::cli::run_catalog(
+            &db.pool,
+            &stores,
+            create,
+            &crate::clock::SystemClock,
+            &mut Vec::new(),
+        )
+        .await
+        .unwrap();
+
+        // Assert: the catalog is on the registered store.
+        let placed: String = sqlx::query_scalar("SELECT store FROM catalogs WHERE name = 'far'")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+        assert_eq!(placed, "shared-1");
+    }
+
     fn registry(pool: &PgPool) -> Stores {
         Stores::new(
             pool.clone(),

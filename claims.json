@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3893,
+  "next_claim_seq": 3902,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b19dfdf6114927f9976c9c9e50fc872c80a68a2de2864b88b647615d9ea72a50"
+    "mac": "2c7edc547b061b87cd41f8e7c965559f770b9b4be7bc2af84b9ef1e228c55d8d"
   },
-  "next_evidence_seq": 6523,
+  "next_evidence_seq": 6539,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "113dd66d5b42eaa9ad44e78d4401222850bba90c3ab7069b90fd777f3296864a"
+    "mac": "22300d884a06488b02d4af671eba676a58636430925f4050e22483f72d3f7eef"
   },
   "claims": [
     {
@@ -304068,6 +304068,50 @@
             "by": "server",
             "mac": "92a28b1d8c5371a3581bdc85fbf80dc21578a13a15b6d98f52035c72f4226fb5"
           }
+        },
+        {
+          "id": "EVD-6535",
+          "kind": "analysis",
+          "locator": "git grep -n \"require_separate_stores(\" -- src at 5be9430f",
+          "summary": "Production call sites still only src/cli/stores.rs:60 (Add arm) and src/http/api/stores.rs:330 (add_store); the rest are the definition and settings.rs tests. The new commit touches no production code, so the claim's code half is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "require_separate_stores\\(",
+              "scope": [
+                "src"
+              ],
+              "hits": 5,
+              "commit": "5be9430ff8b11c86b04f8c855cd0890a7fb97963"
+            }
+          },
+          "recorded_at": "2026-12-01T02:01:07.152436478Z",
+          "seal": {
+            "by": "server",
+            "mac": "dacf6f4a0bb69e8d607f59036f4b5fc91fc8f82e27eb3707c4c484e06b9777eb"
+          }
+        },
+        {
+          "id": "EVD-6536",
+          "kind": "test",
+          "locator": "src/cli/stores.rs:304-354 and src/http/api/stores.rs:801-845 (new tests), gate-test.log PASS lines",
+          "summary": "The two previously uncovered operations are now tested with the setting off: CLI catalog create --store shared-1 goes through run_catalog's Create arm and lands on shared-1; API PUT and DELETE /teams/{team}/store on a registered separate store (not main) return 200 changed true with audit entries. Both pass at head and failed when the gate was temporarily added to those paths (fail1.log, 409 and the 'separate stores are not enabled' error). Together with the existing tests (api :628 store keeps serving, cli :270 set-default/pin/unpin) every operation in the claim now has a gate-off test. Gap: unpin_team alone was not mutated, but the test asserts unpin 200.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 801,
+                "end": 845
+              },
+              "commit": "5be9430ff8b11c86b04f8c855cd0890a7fb97963"
+            }
+          },
+          "recorded_at": "2026-12-01T02:01:07.451229856Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3878103a12a7a741c3c86990940ef4a895e83f9050d0123d2042783ddc37168"
+          }
         }
       ],
       "verdicts": [
@@ -304098,13 +304142,28 @@
             "by": "server",
             "mac": "7c5be807ee74045a0080bacda3157b56feb9a8c6355ba1fc5be6481a08f16011"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 5be9430f: call sites unchanged, and the CLI create and API pin/unpin gate-off tests now exist, pass, and fail when the gate is injected.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5941",
+            "EVD-6535",
+            "EVD-6536"
+          ],
+          "recorded_at": "2026-12-01T02:01:26.717245403Z",
+          "seal": {
+            "by": "server",
+            "mac": "dec4ddd5525b434cf7a7b6d250b9d79b461bbcb508f472cabb38df4e0116b54f"
+          }
         }
       ],
       "created_at": "2026-11-30T07:42:29.010461316Z",
-      "updated_at": "2026-11-30T07:53:08.249135040Z",
+      "updated_at": "2026-12-01T02:01:26.717245403Z",
       "seal": {
         "by": "server",
-        "mac": "aa6f4b9d611f09c35fc1507045506a375190edfed8bb259c2a3cff867c131ae5"
+        "mac": "29c470e2bdbd1a73373034018b02758adf326029ae2b4b6bf4177e23ad0c44e5"
       }
     },
     {
@@ -304195,6 +304254,28 @@
             "by": "server",
             "mac": "2c2d9a76701553ea170288d01b905f15f68e788568eaf9ccf71a70df1afe6109"
           }
+        },
+        {
+          "id": "EVD-6537",
+          "kind": "test",
+          "locator": "tests/ui_e2e/stores.rs:456-484 turning_separate_stores_on_in_settings_enables_the_add_form; gate-test-ui.log (374 passed)",
+          "summary": "A third new-state test reaches the enabled state by the Settings page toggle (select, Save, wait for override) rather than a DB helper, asserts the enabled note, fieldset and submit, and runs assert_no_credential. It passes at head and failed (timeout on the enabled note) when the Save click was removed (ui-fail.log). The earlier off and on tests (about lines 459-506 at the time, now moved) are intact. The claim's phrase 'both new states' is still true; the Settings-page route to the on state is now also covered.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 456,
+                "end": 484
+              },
+              "commit": "5be9430ff8b11c86b04f8c855cd0890a7fb97963"
+            }
+          },
+          "recorded_at": "2026-12-01T02:01:07.702865164Z",
+          "seal": {
+            "by": "server",
+            "mac": "5def576010d4364b89a2680bba6689005c907e4aa728bc9a4f5d299de4b202c0"
+          }
         }
       ],
       "verdicts": [
@@ -304225,13 +304306,27 @@
             "by": "server",
             "mac": "5b56960de030433109f6f1ac1f448851e7555ea0de4b570bd093436e75377877"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 5be9430f: the earlier off and on tests are intact (anchor only moved) and the new Settings-toggle test adds the on state reached through the UI with the credential scan, passing at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-5942",
+            "EVD-6537"
+          ],
+          "recorded_at": "2026-12-01T02:01:26.944505133Z",
+          "seal": {
+            "by": "server",
+            "mac": "a08dfe87fdc05b85bd0e4e3e9999fcda9ad48f3e3d45a7dfeeb76614b168dd5d"
+          }
         }
       ],
       "created_at": "2026-11-30T07:42:29.010461316Z",
-      "updated_at": "2026-11-30T07:53:08.524355371Z",
+      "updated_at": "2026-12-01T02:01:26.944505133Z",
       "seal": {
         "by": "server",
-        "mac": "7dde93eff4e0a9fcfb0b29c571cc939ef64bed57ee112ce34487cb6418bb01e4"
+        "mac": "e30dd04b2dc3ce13ab76d730fc03a4118f0f0cbb98dd745a8ba9bf86bb98e982"
       }
     },
     {
@@ -331366,6 +331461,613 @@
       "seal": {
         "by": "server",
         "mac": "4285ecadb430efd3eda9ef38302c8c92e6695fead5cf249bcf21ca61ec1413d6"
+      }
+    },
+    {
+      "id": "CLM-3893",
+      "statement": "Issue #1303 is delivered: one test per path (CLI catalog create --store on a registered store, API pin and unpin of a registered store, console Settings toggle then Stores page with the credential scan) beside the existing separate_stores gate-off tests, with no production code change.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1303",
+      "derived_from": [],
+      "artifacts": [
+        "src/cli/stores.rs",
+        "src/http/api/stores.rs",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1303"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6538",
+          "kind": "analysis",
+          "locator": "children of CLM-3893",
+          "summary": "The three path tests, the no-production-change claim, the failure demonstrations, the gate results and the changelog are all supported, which covers one test per path, shown able to fail, with no production change.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:01:27.168113527Z",
+          "seal": {
+            "by": "server",
+            "mac": "d31b8bc7ccbac35b0a13b9cfa7bd1f30802c9b0120193e5ad535ce5ce2f4f0d2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All eight children are supported; see children of CLM-3893.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6538"
+          ],
+          "recorded_at": "2026-12-01T02:01:30.847056616Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee84e1865900e48f419eab6ef8fc231d78144eb29660fe7923d42c5e4d2050c6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:00:18.755590946Z",
+      "updated_at": "2026-12-01T02:01:30.847056616Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb44c9a88599a77d6b847c542bb675563ea14c0161c5056b4f14761ce28416f0"
+      }
+    },
+    {
+      "id": "CLM-3894",
+      "statement": "cli::stores::tests::catalog_create_on_a_registered_store_works_with_the_setting_off registers a store with the setting on, sets it off, runs `catalog create --store shared-1` through crate::cli::run_catalog (the CatalogCommand::Create handler), and asserts the catalog row's store is shared-1.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1303 path 1; PR body: 'runs `catalog create --store shared-1` through `run_catalog`; the catalog lands on `shared-1`.'",
+      "derived_from": [
+        "CLM-3893"
+      ],
+      "artifacts": [
+        "src/cli/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1303"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6523",
+          "kind": "inspection",
+          "locator": "src/cli/stores.rs:304-354; src/cli.rs:1404-1427 (run_catalog Create arm)",
+          "summary": "Test adds the store via the stores command with the setting on (enable_separate_stores), sets SeparateStores to off through settings::set, then builds CatalogCommand::Create with store Some(shared-1) and calls crate::cli::run_catalog, whose Create arm calls catalogs::create_in_on(stores, &new, store.as_ref()...). It then selects catalogs.store for the new name and asserts_eq it to shared-1. The real handler is exercised and the assertion is on the stored placement, not just Ok.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli/stores.rs",
+              "lines": {
+                "start": 304,
+                "end": 354
+              },
+              "commit": "5be9430ff8b11c86b04f8c855cd0890a7fb97963"
+            }
+          },
+          "recorded_at": "2026-12-01T02:00:34.654985751Z",
+          "seal": {
+            "by": "server",
+            "mac": "a13f44223729c87afeee672c02de846efcdceb57e49fc0179acc9de839914137"
+          }
+        },
+        {
+          "id": "EVD-6524",
+          "kind": "log",
+          "locator": "target/i1303-logs/gate-test.log: PASS cli::stores::tests::catalog_create_on_a_registered_store_works_with_the_setting_off (both store-mode passes)",
+          "summary": "The test passes at head 5be9430f in both passes of the test gate (4118 tests run, 4118 passed, 20 skipped each).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:00:34.879234478Z",
+          "seal": {
+            "by": "server",
+            "mac": "983cc6b6075018cc664e69c8cc8231764cbe29924d3310cabcd5d729040b4ac6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test goes through run_catalog's Create arm with store Some(shared-1) after the setting is switched off and asserts the stored placement; it passes at head and failed with the gate injected (fail1.log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6523",
+            "EVD-6524"
+          ],
+          "recorded_at": "2026-12-01T02:01:24.724439174Z",
+          "seal": {
+            "by": "server",
+            "mac": "b25d808fd7a072a86d1b81418b15aa52bf6602525d64a146ae26958720c57503"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:00:18.755590946Z",
+      "updated_at": "2026-12-01T02:01:24.724439174Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b545927d92969e529cc2854f4d07879ecdff72b88cc7cc5f4965a1d0cd58ed4"
+      }
+    },
+    {
+      "id": "CLM-3895",
+      "statement": "http::api::stores::tests::pin_and_unpin_of_a_registered_store_work_with_the_setting_off pins a team (PUT /api/v1/teams/{team}/store) to a registered separate store (shared-1, not main) and unpins it (DELETE) with separate_stores at its default off, asserting GET /stores reports separate_stores false, both calls return 200 with changed true, and each writes one audit entry (team.store_pinned, team.store_unpinned).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1303 path 2; PR body: 'pins and unpins a team on a registered separate store through the API with the setting at its default (off); both return 200 with `changed: true` and each writes one audit entry.'",
+      "derived_from": [
+        "CLM-3893"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1303"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6525",
+          "kind": "inspection",
+          "locator": "src/http/api/stores.rs:801-845; src/mcp/testing.rs:87-123 (catalog_on_new_store)",
+          "summary": "Test registers store shared-1 via catalog_on_new_store (a registered separate store, not main), takes teams[0] from GET /teams, records audit counts, then does GET /stores, PUT /teams/{team}/store and DELETE with the default (off) setting. It asserts separate_stores == false, 200 and changed true for both, and pinned/unpinned audit counts each +1. Caveat: the helper itself pins TEST_TEAM to shared-1, so the PUT only reports changed true because teams[0] must be a team not already on shared-1; the test passes, so it is.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 801,
+                "end": 845
+              },
+              "commit": "5be9430ff8b11c86b04f8c855cd0890a7fb97963"
+            }
+          },
+          "recorded_at": "2026-12-01T02:00:35.103776886Z",
+          "seal": {
+            "by": "server",
+            "mac": "5538324a21ac2cff3ad0a6b8d3659a57e2b1e5f7224eb6f151116062cb87a62d"
+          }
+        },
+        {
+          "id": "EVD-6526",
+          "kind": "log",
+          "locator": "target/i1303-logs/gate-test.log: PASS http::api::stores::tests::pin_and_unpin_of_a_registered_store_work_with_the_setting_off (both passes)",
+          "summary": "The test passes at head in both store-mode passes of the test gate. An earlier narrow run (narrow1.log) failed an audit-count assertion (left 2, right 1) before the test took baseline counts; the committed version passed in narrow2.log and the gate.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:00:35.320241032Z",
+          "seal": {
+            "by": "server",
+            "mac": "4dede92c779e241d7f3a959202fcd7c22367d53baca34a9f6e119186181e226b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test uses a registered separate store (shared-1), default-off setting, pin and unpin through the HTTP routes, asserts 200, changed true and one audit entry each; passes at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6525",
+            "EVD-6526"
+          ],
+          "recorded_at": "2026-12-01T02:01:24.947956098Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d986f599514c9e36b3045d2b538a140db795123a7e55c0115f61a06f24058c7"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:00:18.755590946Z",
+      "updated_at": "2026-12-01T02:01:24.947956098Z",
+      "seal": {
+        "by": "server",
+        "mac": "d903d411d30ae8d3845f9473b5192a5403b4c54f1dc7b3749ab9cc8f4bb16ff9"
+      }
+    },
+    {
+      "id": "CLM-3896",
+      "statement": "ui_e2e::stores::turning_separate_stores_on_in_settings_enables_the_add_form turns separate_stores on through the console Settings page (select true, Save click, wait for source override), opens Stores, asserts the gate note says 'Separate stores are enabled' and the Add fieldset and submit button are enabled, and runs assert_no_credential on that state.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1303 path 3; PR body: 'turns `separate_stores` on from the console Settings page, opens Stores, asserts the Add fieldset and submit button are enabled, and runs `assert_no_credential` on that state.'",
+      "derived_from": [
+        "CLM-3893"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1303"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6527",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:456-484; tests/ui_e2e/harness.rs:1741-1770 (assert_no_credential)",
+          "summary": "Journey logs in as admin, clicks the settings nav, waits for setting-source default, selects true, clicks setting-save, waits for source override (UI toggle, not a DB helper), navigates to stores, waits #store-gate-note text 'Separate stores are enabled', #store-add-fields:not([disabled]) and the submit button not disabled, then assert_no_credential (checks connection strings on the whole page and toasts, and the harness password outside locations) and no console errors.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 456,
+                "end": 484
+              },
+              "commit": "5be9430ff8b11c86b04f8c855cd0890a7fb97963"
+            }
+          },
+          "recorded_at": "2026-12-01T02:00:35.541149595Z",
+          "seal": {
+            "by": "server",
+            "mac": "53327b854e4ceee82a341d0562a5627a04bc22c3f9722a0dc01d46a6246d404b"
+          }
+        },
+        {
+          "id": "EVD-6528",
+          "kind": "log",
+          "locator": "target/i1303-logs/gate-test-ui.log: 'ui_e2e::stores::turning_separate_stores_on_in_settings_enables_the_add_form ... ok'; 374 passed; 0 failed; 1 ignored",
+          "summary": "The UI test passed in the test-ui gate at head.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:00:35.756048464Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f55cbfd25106fcc58428bccfe2669b237b059bda6f2000649e9a4125ca1c1e7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Journey flips the setting from the Settings page UI, then asserts the enabled note, fieldset, submit and the no-credential scan; passed in the test-ui gate at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6527",
+            "EVD-6528"
+          ],
+          "recorded_at": "2026-12-01T02:01:25.245720232Z",
+          "seal": {
+            "by": "server",
+            "mac": "7518787e27325e78bc4b753dfd1e058ff9ce0ab3d4ddfcc43d457735ee14e831"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:00:18.755590946Z",
+      "updated_at": "2026-12-01T02:01:25.245720232Z",
+      "seal": {
+        "by": "server",
+        "mac": "42cd1e90ad7c0f117e5f6ad94c68aa66e7a7400aeb27ed9f288d7c50d8491bdd"
+      }
+    },
+    {
+      "id": "CLM-3897",
+      "statement": "Production code is unchanged: the diff origin/main..HEAD adds only code inside the #[cfg(test)] mod tests of src/cli/stores.rs and src/http/api/stores.rs, tests/ui_e2e/stores.rs, and a changelog file.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1303 requirement 'production code does not change'; PR body: 'Tests only; production code is unchanged.'",
+      "derived_from": [
+        "CLM-3893"
+      ],
+      "artifacts": [
+        "src/cli/stores.rs",
+        "src/http/api/stores.rs",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1303"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6529",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD (non-changelog: src/cli/stores.rs +51 at line 304, src/http/api/stores.rs +45 at line 801, tests/ui_e2e/stores.rs +29)",
+          "summary": "Only three non-changelog files change, all pure additions (125 insertions, 0 deletions). The mod tests blocks start at src/cli/stores.rs:168 and src/http/api/stores.rs:454, so the hunks at 304 and 801 lie inside them; the third file is under tests/. No hunk touches production code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 453,
+                "end": 455
+              },
+              "commit": "5be9430ff8b11c86b04f8c855cd0890a7fb97963"
+            }
+          },
+          "recorded_at": "2026-12-01T02:00:49.424684665Z",
+          "seal": {
+            "by": "server",
+            "mac": "61a6fe93275674d47424aad789317d0fc30a6b09c8b05f1324e3b6a977b82ac6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff is 125 pure insertions in test modules and a tests/ file plus a changelog; no non-test hunk.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6529"
+          ],
+          "recorded_at": "2026-12-01T02:01:25.469572737Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ef87386fba0e7747274a3e5e2870b5edb1a9983ce2786bca6aca6ef29108d67"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:00:18.755590946Z",
+      "updated_at": "2026-12-01T02:01:25.469572737Z",
+      "seal": {
+        "by": "server",
+        "mac": "6788dd3b7d9e827b5d443784223bb93c0225cde104e76172293829efe7f74142"
+      }
+    },
+    {
+      "id": "CLM-3898",
+      "statement": "PR body: with settings::require_separate_stores temporarily called in the `catalog create --store` path and in `pin_team`, the CLI and API tests both failed (the CLI one with the 'separate stores are not enabled' error) and passed once reverted.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Validation: 'CLI and API tests: with `settings::require_separate_stores` temporarily called in the `catalog create --store` path and in `pin_team`, both failed (the CLI one with the \"separate stores are not enabled\" error); both passed once reverted.'",
+      "derived_from": [
+        "CLM-3893"
+      ],
+      "artifacts": [
+        "target/i1303-logs/fail1.log",
+        "target/i1303-logs/narrow2.log"
+      ],
+      "tags": [
+        "from-issue:1303"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6530",
+          "kind": "log",
+          "locator": "target/i1303-logs/fail1.log; target/i1303-logs/narrow2.log",
+          "summary": "fail1.log (gate.sh narrow run, exit 101): both tests FAILED; the CLI one panicked at src/cli/stores.rs:345 with 'separate stores are not enabled: turn the separate_stores setting on...', the API one asserted left 409 right 200 with the same Refused message. narrow2.log (exit 0): both pass, 2 passed. Caveat: both logs are timestamped 20:26-20:27, before the commit at 20:31:50, so the exercised test text may differ slightly from the commit (line numbers offset by about one); the passes at head are in gate-test.log. The mutation itself is not in the diff and cannot be re-checked from the commit. The mutation covers pin_team only, not unpin_team.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:00:49.647951778Z",
+          "seal": {
+            "by": "server",
+            "mac": "38f02d22af099785fde4fab3485abea4a2dcff5cce9d173ada11b9763cbd640f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "fail1.log shows both tests failing with the expected 409 refusal and narrow2.log shows both passing; the mutation is not committed so it rests on the logs (they predate the commit by minutes).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6530"
+          ],
+          "recorded_at": "2026-12-01T02:01:25.690850642Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6fc418e15ba9c7f9fc26a8adb34425971a7b46edf81f373403897b58bfbf98c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:00:18.755590946Z",
+      "updated_at": "2026-12-01T02:01:25.690850642Z",
+      "seal": {
+        "by": "server",
+        "mac": "7522d008d1a5b29736be99830c20bcf8f5a91000ea95eaa425a04c36dd2590dc"
+      }
+    },
+    {
+      "id": "CLM-3899",
+      "statement": "PR body: with the Save click and its wait removed, the UI test failed waiting for 'Separate stores are enabled' and passed once restored.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Validation: 'UI test: with the Save click and its wait removed, it failed waiting for \"Separate stores are enabled\"; it passed once restored.'",
+      "derived_from": [
+        "CLM-3893"
+      ],
+      "artifacts": [
+        "target/i1303-logs/ui-fail.log",
+        "target/i1303-logs/ui1.log"
+      ],
+      "tags": [
+        "from-issue:1303"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6531",
+          "kind": "log",
+          "locator": "target/i1303-logs/ui-fail.log; target/i1303-logs/ui1.log",
+          "summary": "ui-fail.log (exit 101): the UI test FAILED with 'timed out waiting for #store-gate-note containing \\\"Separate stores are enabled\\\"' at harness.rs:595 after 125 s. ui1.log: the test passed (1 passed) when restored. Both logs predate the commit by minutes (ui-fail 20:31:41, commit 20:31:50); the passing run at head is gate-test-ui.log.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:00:49.881412803Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9c8e49a198a9202617d77ff3fd47b0cb431de93b30a2e5398529bd70e9525cb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "ui-fail.log shows the timeout on the enabled note when the Save was removed; ui1.log shows a pass when restored.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6531"
+          ],
+          "recorded_at": "2026-12-01T02:01:25.917506709Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb17eeb26c1c858d279573509cd6e47ffd64aada96a9296f8c72fbb2be5cbf58"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:00:18.755590946Z",
+      "updated_at": "2026-12-01T02:01:25.917506709Z",
+      "seal": {
+        "by": "server",
+        "mac": "0477493f09feff2c1cb5916db7c2beebd4a0f00c8dce40d88e2c58176b2ed83e"
+      }
+    },
+    {
+      "id": "CLM-3900",
+      "statement": "PR body Validation on head 5be9430f: the gates fmt, lint, dylint, build-release and mcpjam (48 tests in 6 files) exit 0; test ran 4118 tests, 4118 passed, 20 skipped in each of the two store-mode passes with no FLAKY lines; test-ui ran 374 passed, 0 failed, 1 ignored.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Validation section",
+      "derived_from": [
+        "CLM-3893"
+      ],
+      "artifacts": [
+        "target/i1303-logs/gates.summary",
+        "target/i1303-logs/gate-test.log",
+        "target/i1303-logs/gate-test-ui.log"
+      ],
+      "tags": [
+        "from-issue:1303"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6532",
+          "kind": "log",
+          "locator": "target/i1303-logs/gates.summary; gate-test.log:4270 and :8433; gate-test-ui.log:383; gate-mcpjam.log",
+          "summary": "gates.summary: lint, test, test-ui, dylint, mcpjam, build-release all exit 0 (run after the 20:31:50 commit; the fmt gate is not in run-gates.sh and has no log here). gate-test.log summaries: 4118 tests run, 4118 passed, 20 skipped, twice (two store modes); zero FLAKY matches. gate-test-ui.log: 374 passed, 0 failed, 1 ignored. gate-mcpjam.log: 6 files passed, 48 tests passed. Not rerun by the auditor. Caveat: the 'fmt' gate claim has no log in this directory.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T02:00:50.106066782Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e1e99354cdea4e53d0cda0185f6be155aeb15f19657412b8d6a59b21cc29291"
+          }
+        },
+        {
+          "id": "EVD-6534",
+          "kind": "demonstration",
+          "locator": "cargo fmt --check at 5be9430f (clean tree)",
+          "summary": "Auditor reran cargo fmt --check on the head commit; it printed nothing (formatting clean). This stands in for the fmt gate, which has no log in i1303-logs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:00:58.032497225Z",
+          "seal": {
+            "by": "server",
+            "mac": "993d71072f34c35f2bae7bb48b9f565d14d32960205f66030df88b3470e90f43"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Logs give the exact counts and exits stated; the fmt gate has no log but cargo fmt --check is clean at head. The auditor did not rerun the other gates.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6534"
+          ],
+          "recorded_at": "2026-12-01T02:01:26.142237078Z",
+          "seal": {
+            "by": "server",
+            "mac": "8853a46ee86327b44aa7d4ab22916b9a8eeec4eb98ed9736b8d233f5aca15b16"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:00:18.755590946Z",
+      "updated_at": "2026-12-01T02:01:26.142237078Z",
+      "seal": {
+        "by": "server",
+        "mac": "ea6ad8ac57c19e23ca659bc721080e4aef0ae719e6dfcbd8f75a665613f5fb46"
+      }
+    },
+    {
+      "id": "CLM-3901",
+      "statement": "changelog/20261201T013143Z-issue-1303-separate-stores-off-paths.md exists, is timestamped, and describes the three added tests and that production code did not change.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: '`changelog/20261201T013143Z-issue-1303-separate-stores-off-paths.md`.'",
+      "derived_from": [
+        "CLM-3893"
+      ],
+      "artifacts": [
+        "changelog/20261201T013143Z-issue-1303-separate-stores-off-paths.md"
+      ],
+      "tags": [
+        "from-issue:1303"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6533",
+          "kind": "inspection",
+          "locator": "changelog/20261201T013143Z-issue-1303-separate-stores-off-paths.md",
+          "summary": "File exists with a UTC timestamp name; lists the three added tests with their names and behaviors, 'Changed: Nothing in production code', and notes the mutation proofs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261201T013143Z-issue-1303-separate-stores-off-paths.md",
+              "commit": "5be9430ff8b11c86b04f8c855cd0890a7fb97963"
+            }
+          },
+          "recorded_at": "2026-12-01T02:00:50.336349514Z",
+          "seal": {
+            "by": "server",
+            "mac": "3079b55b6967dc5933c6814728fcd086013c40557b404afbe8f813eb7d545e7f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The changelog file exists and says what the claim states.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6533"
+          ],
+          "recorded_at": "2026-12-01T02:01:26.400210451Z",
+          "seal": {
+            "by": "server",
+            "mac": "8fdc770584b7243ec735cc9563ed48f537d5ab1a2ef8a2fbabd04c971663873d"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:00:18.755590946Z",
+      "updated_at": "2026-12-01T02:01:26.400210451Z",
+      "seal": {
+        "by": "server",
+        "mac": "151ae130960da636f411a8e5673009f299f11068a83cd50c38311460da94083b"
       }
     }
   ]

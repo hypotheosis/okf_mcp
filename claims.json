@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3962,
+  "next_claim_seq": 3965,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "eb66c974521b54cb27d6214ef4bba7f9e45b2b536aa459e160b3dd82800c766a"
+    "mac": "d7c862486ff622d55c8086e101a059af7e29caa014d6b74b3f56a03a4faa4f05"
   },
-  "next_evidence_seq": 6624,
+  "next_evidence_seq": 6627,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "01098b14267af258c52014d8b2bcbe302d01dcce4041b8c471e444316ed48116"
+    "mac": "51158d7d7b206189a3ec74e753cacda9eb20edef01d54c232790e0d57f7e7578"
   },
   "claims": [
     {
@@ -336044,7 +336044,9 @@
         "from-issue:1345"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "The index is now on name COLLATE \"C\"; replaced by the claim added for review 6131155225.",
+        "retired_at": "2026-12-01T12:27:23.056743567Z"
       },
       "evidence": [
         {
@@ -336082,10 +336084,10 @@
         }
       ],
       "created_at": "2026-12-01T12:13:55.254890673Z",
-      "updated_at": "2026-12-01T12:15:59.733991716Z",
+      "updated_at": "2026-12-01T12:27:23.056743567Z",
       "seal": {
         "by": "server",
-        "mac": "ef27eacf6b3e7c1da8d529a198c654d56567e8b35b45b6a26601dfba27c846d6"
+        "mac": "02d81588bf24efe2191174ee7d0bccf95264cd72014485233d8313b99c134f82"
       }
     },
     {
@@ -336672,6 +336674,193 @@
       "seal": {
         "by": "server",
         "mac": "e720d20950a6ce13c1a76a1496a78b7873da230dcf772fb82601b704daaaa4af"
+      }
+    },
+    {
+      "id": "CLM-3962",
+      "statement": "ceiling_page and restricted_owned_page order by name and compare the cursor (name > after) with COLLATE \"C\" in every inner and outer clause, so their order equals the byte order the directory's managed_page merge sorts and cuts in",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "Review 6131155225 comment 4753998085",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/catalogs.rs",
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6624",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:1951-2060",
+          "summary": "ceiling_page: inner LATERAL, UNION arm and outer each use ORDER BY name COLLATE \"C\"; both `name > $3` comparisons are COLLATE \"C\". restricted_owned_page: inner `i.name COLLATE \"C\" > $2`, inner ORDER BY and outer ORDER BY all COLLATE \"C\". No uncollated ORDER BY or cursor comparison in either. directory.rs managed_page merges with rows.sort_by(name.cmp) (Rust byte order) and filters `name <= bound` byte-wise.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 1951,
+                "end": 2060
+              },
+              "commit": "05a06e95253768c8c7f53c390d98b8eafdd2139e"
+            }
+          },
+          "recorded_at": "2026-12-01T12:27:54.240456032Z",
+          "seal": {
+            "by": "server",
+            "mac": "1002c6dfd6318f698848c05e6900abfdfdbe7c38fadd56f57bf3b21ec813da1b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every ORDER BY and cursor comparison in both functions (inner, union arm, outer) is COLLATE \"C\"; the Rust merge uses byte-order cmp.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6624"
+          ],
+          "recorded_at": "2026-12-01T12:28:00.267780601Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4fddb5c7e5a9f1d01327aea768e5773f8c7be3be939df5ca3520e8fd353e50a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:27:22.795137011Z",
+      "updated_at": "2026-12-01T12:28:00.267780601Z",
+      "seal": {
+        "by": "server",
+        "mac": "639e73a0015a6a08a0e52fab8169839250c9b0566b0e754b2da605d7d1a6696f"
+      }
+    },
+    {
+      "id": "CLM-3963",
+      "statement": "Migration 0053 creates catalogs_member_none on catalogs (owner_team_id, name COLLATE \"C\") WHERE member_access='none', CONCURRENTLY in a no-transaction migration, and the name is in CONCURRENT_INDEXES (length 16); it supersedes CLM-3952's index definition",
+      "kind": "non_functional",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "Review 6131155225 comment 4753998085",
+      "derived_from": [],
+      "artifacts": [
+        "migrations/accounts/0053_catalogs_member_none.sql",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6625",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0053_catalogs_member_none.sql; src/db.rs:75-92",
+          "summary": "Migration starts with `-- no-transaction` and is a single CREATE INDEX CONCURRENTLY IF NOT EXISTS catalogs_member_none ON catalogs (owner_team_id, name COLLATE \"C\") WHERE member_access = 'none'. db.rs CONCURRENT_INDEXES is [&str; 16] and lists catalogs_member_none last. CLM-3952 described the index as (owner_team_id, name) without COLLATE, so this definition supersedes it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0053_catalogs_member_none.sql",
+              "commit": "05a06e95253768c8c7f53c390d98b8eafdd2139e"
+            }
+          },
+          "recorded_at": "2026-12-01T12:27:54.471564571Z",
+          "seal": {
+            "by": "server",
+            "mac": "e401672994201b3dcb0b69a2108966ae3a43969859a56b8483f82a93e239ee9b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Migration text and CONCURRENT_INDEXES (16 entries, includes the name) match; the COLLATE \"C\" column differs from CLM-3952's definition.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6625"
+          ],
+          "recorded_at": "2026-12-01T12:28:00.501902712Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb6296954d60a56e99000e815615752938f7f17a2c125a3459be73a84b3c49d8"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:27:22.795137011Z",
+      "updated_at": "2026-12-01T12:28:00.501902712Z",
+      "seal": {
+        "by": "server",
+        "mac": "1969428b64de2ab0a4027a09aa279536660c7d2149445cc6a97d12cff1e8f464"
+      }
+    },
+    {
+      "id": "CLM-3964",
+      "statement": "The test the_owner_listing_pages_in_byte_order_whatever_the_databases_collation, with the name column set to an ICU collation that orders aa before a-b, lists a-b, aa, docs and shared once each at limit=1, and without the COLLATE \"C\" change it dropped aa",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "Review 6131155225 comment 4753998085",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/restricted_catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6626",
+          "kind": "test",
+          "locator": "src/http/api/restricted_catalog_tests.rs:330-373; target/i1345-logs/coll-after.log, coll-before.log",
+          "summary": "Test creates ICU collation 'und-u-ka-shifted' (punctuation ignored, aa sorts before a-b), ALTERs catalogs.name to it, pages restricted=true at limit=1, and asserts seen == [a-b, aa, docs, shared] (each once, byte order). coll-after.log: 8 passed incl. this test. coll-before.log: failed with left [a-b, docs, shared] vs right [a-b, aa, docs, shared], i.e. aa dropped.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/restricted_catalog_tests.rs",
+              "lines": {
+                "start": 330,
+                "end": 373
+              },
+              "commit": "05a06e95253768c8c7f53c390d98b8eafdd2139e"
+            }
+          },
+          "recorded_at": "2026-12-01T12:27:54.687846798Z",
+          "seal": {
+            "by": "server",
+            "mac": "14b1bff5d1c09dec8160e494e9e470fb0444e90a9a3982dcb1b3744b906dc2ed"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test sets an ICU shifted-punctuation collation on the column and asserts the four names once each in byte order; passes with the fix, and the quoted before-fix failure shows aa dropped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6626"
+          ],
+          "recorded_at": "2026-12-01T12:28:00.719190574Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f7c78ef5582f390766536e86bb1c272db822f9fc1435c3e4a505f6befa38802"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:27:22.795137011Z",
+      "updated_at": "2026-12-01T12:28:00.719190574Z",
+      "seal": {
+        "by": "server",
+        "mac": "ffd10e142d3303b606016795f47100446ba2b3423d33c86dca65a96df94c7e6c"
       }
     }
   ]

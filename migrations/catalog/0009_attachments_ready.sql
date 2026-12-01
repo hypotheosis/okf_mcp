@@ -1,0 +1,17 @@
+-- Concept attachments (attachments plan, Task 3), 1 of 7: readiness.
+--
+-- Readiness (decision P9): `catalog_state.attachments_ready_at` is NULL for
+-- every existing catalog, so no migration here reads a document path and no
+-- existing `.files/` content is reinterpreted. A catalog becomes ready only
+-- through code (Task 7).
+--
+-- Locks: the attachments migrations are split so that each file holds the
+-- exclusive lock of one existing table only, as accounts 0038 and 0055 do:
+-- a lock is never held while another table's lock is waited for. 0009 to 0012
+-- each touch one of `catalog_state`, `changeset_entries`, `revisions` and
+-- `documents`; 0013 and 0014 add the new tables and touch `catalog_state` and
+-- `changesets` only for the foreign keys; 0015 validates. `ADD COLUMN` with a
+-- constant default or none is metadata-only (no scan, no rewrite). Replicas
+-- of the release before this one keep running: they write only the four old
+-- kinds and never name the new columns.
+ALTER TABLE catalog.catalog_state ADD COLUMN attachments_ready_at timestamptz;

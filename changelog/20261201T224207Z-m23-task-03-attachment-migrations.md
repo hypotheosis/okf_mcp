@@ -11,12 +11,14 @@ Issue #1371, part of epic #1368 (concept attachments). Plan:
   0054 and validated in 0056; the
   audit `target_kind` `bucket`, added NOT VALID in 0055 and validated in 0056
   (the pattern of 0038 and 0039).
-- Catalog migrations 0009 and 0010: `attachment_blobs`, `attachment_text`
+- Catalog migrations 0009 to 0015, one existing table's exclusive lock per file (as 0038 and 0055): `attachment_blobs`, `attachment_text`
   (with a generated, indexed `tsvector`) and `attachment_uploads`;
   `catalog_state.attachments_ready_at` (NULL for every existing catalog);
   `attachment_manifest` on `changeset_entries` and `revisions`; the document
-  kind `attachment` in `documents_kind_check` (NOT VALID in 0009, validated in
-  0010).
+  kind `attachment` in `documents_kind_check` (NOT VALID in 0012, validated in
+  0015); indexes on `attachment_uploads (catalog_id)` and, partial,
+  `(changeset_id) WHERE changeset_id IS NOT NULL`, so the cascade and SET NULL
+  do not scan the table. Later catalog migrations start at 0016.
 - `DocKind::Attachment`, `DocKind::attachment(path, ready)` and
   `Derived::of_path(path, doc, ready)`: a path is an attachment only when the
   catalog is ready and `AttachmentPath::parse` accepts it.

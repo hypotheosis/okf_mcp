@@ -348,10 +348,18 @@ ALTER TABLE catalogs ADD CONSTRAINT catalogs_attachment_quota_check
 -- migrations/accounts/0056_attachment_audit_validate.sql: VALIDATE both audit checks, stores_bucket_fkey
 -- and catalogs_attachment_quota_check, as 0039.
 
--- migrations/catalog/0009_attachments.sql
+-- One table's exclusive lock per file, as accounts 0038 and 0055 (review of PR #1392, round 2):
+-- migrations/catalog/0009_attachments_ready.sql
+ALTER TABLE catalog.catalog_state ADD COLUMN attachments_ready_at timestamptz;
+-- migrations/catalog/0010_attachments_entry_flag.sql
+ALTER TABLE catalog.changeset_entries ADD COLUMN attachment_manifest boolean NOT NULL DEFAULT false;
+-- migrations/catalog/0011_attachments_revision_flag.sql
+ALTER TABLE catalog.revisions ADD COLUMN attachment_manifest boolean NOT NULL DEFAULT false;
+-- migrations/catalog/0012_attachments_kind.sql
 ALTER TABLE catalog.documents DROP CONSTRAINT documents_kind_check;
 ALTER TABLE catalog.documents ADD CONSTRAINT documents_kind_check
     CHECK (kind = ANY (ARRAY['concept','index','log','machinery','attachment'])) NOT VALID;
+-- migrations/catalog/0013_attachment_tables.sql (attachment_uploads without the changeset FK)
 CREATE TABLE catalog.attachment_blobs (
     catalog_id   bigint NOT NULL REFERENCES catalog.catalog_state (id) ON DELETE CASCADE,
     sha256       bytea NOT NULL CHECK (length(sha256) = 32),
@@ -378,7 +386,7 @@ CREATE INDEX attachment_text_tsv ON catalog.attachment_text USING gin (tsv);
 CREATE TABLE catalog.attachment_uploads (
     id           uuid PRIMARY KEY,
     catalog_id   bigint NOT NULL REFERENCES catalog.catalog_state (id) ON DELETE CASCADE,
-    changeset_id bigint REFERENCES catalog.changesets (id) ON DELETE SET NULL,
+    changeset_id bigint,
     sha256       bytea,
     -- Captured text and the sniffed type, set with sha256 (P4 step 2), so a
     -- prepared file carries no text in memory until finalize moves it into
@@ -391,7 +399,15 @@ CREATE TABLE catalog.attachment_uploads (
     created_at   timestamptz NOT NULL
 );
 CREATE INDEX attachment_uploads_created ON catalog.attachment_uploads (created_at);
--- 0010 validates documents_kind_check.
+-- Deleting a catalog cascades to its uploads; this index keeps that from scanning the table.
+CREATE INDEX attachment_uploads_catalog ON catalog.attachment_uploads (catalog_id);
+-- migrations/catalog/0014_attachment_uploads_changeset.sql
+ALTER TABLE catalog.attachment_uploads ADD CONSTRAINT attachment_uploads_changeset_id_fkey
+    FOREIGN KEY (changeset_id) REFERENCES catalog.changesets (id) ON DELETE SET NULL;
+CREATE INDEX attachment_uploads_changeset ON catalog.attachment_uploads (changeset_id)
+    WHERE changeset_id IS NOT NULL;
+-- migrations/catalog/0015_attachments_validate.sql
+ALTER TABLE catalog.documents VALIDATE CONSTRAINT documents_kind_check;
 ```
 
 Config (Task 1, `src/config.rs`, `[attachments]`):
@@ -494,7 +510,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 ### Task 3: migrations
 
-**Files:** create the five migration files above (accounts 0054, 0055 and 0056; catalog 0009 and 0010); modify `src/store/documents.rs` (`kind_name`), `src/okf/snapshot.rs` (`DocKind::Attachment`), `src/store/audit.rs`.
+**Files:** create the five migration files above (accounts 0054, 0055 and 0056; catalog 0009 to 0015); modify `src/store/documents.rs` (`kind_name`), `src/okf/snapshot.rs` (`DocKind::Attachment`), `src/store/audit.rs`.
 
 - [ ] Add the SQL above, plus `0010` validating `documents_kind_check` in the catalog folder.
 - [ ] `DocKind::Attachment` is decided by `AttachmentPath::parse(path).is_some()`, ahead of the markdown checks, **only when the catalog's `attachments_ready_at` is set** (P9); otherwise the kind is decided as today. `kind_name` maps it to `"attachment"`.
@@ -522,7 +538,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 > - **Audit.** The seven actions are in `src/store/audit.rs`, with `Target::Bucket(name)`. `catalog.attachment_purged` is added to `Action::is_catalog_event`, so it is recorded on the catalog's store with `record_catalog` (the six catalog events became seven); the other six are account-database actions. `docs/operations.md` still says "the six catalog events": **Task 17 must say seven and list `catalog.attachment_purged`, and document the new actions.**
 > - **Where the tests are.** `existing_catalogs_get_the_default_bucket` and `bucket_target_kind_is_accepted` are in `src/db.rs` (account migrations). The catalog-migration and classification tests are in `src/store/attachment_migration_tests.rs`. The test helper `undo_adoption` in `src/db.rs` also undoes 0009, as it does 0003, 0005 and 0006.
 > - **Constraints on existing tables are NOT VALID** (review of PR #1392, round 1). An inline CHECK or REFERENCES on a new column of `stores` or `catalogs` is validated under the lock of the ADD, so 0054 adds `stores_bucket_fkey` and `catalogs_attachment_quota_check` NOT VALID and 0056 validates them with the audit checks. Constraints on the new catalog tables need nothing: the tables are empty.
-> - **Migration numbers** were checked against the base: accounts 0054 to 0056 and catalog 0009 and 0010 are the next free numbers, as planned.
+> - **Migration numbers** were checked against the base: accounts 0054 to 0056 are the next free numbers, as planned. Catalog 0009 and 0010 became seven files, 0009 to 0015 (review of PR #1392, round 2: one existing table's exclusive lock per file; `attachment_uploads` gains indexes on `catalog_id` and, partial, on `changeset_id`). Task 17's `0011_attachment_purge_receipts.sql` is now `0016_attachment_purge_receipts.sql`.
 
 ### Task 4: `AttachmentStore`, the memory fake and the filesystem backend
 
@@ -953,7 +969,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 ### Task 15: admin purge for legal requests
 
-**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`, `migrations/accounts/0057_attachment_admin_purges.sql`, `migrations/catalog/0011_attachment_purge_receipts.sql`; modify `src/housekeeping.rs`, `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
+**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`, `migrations/accounts/0057_attachment_admin_purges.sql`, `migrations/catalog/0016_attachment_purge_receipts.sql`; modify `src/housekeeping.rs`, `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
 
 - [ ] `POST /api/v1/admin/attachments/purge` takes `{reason, catalog?, path?, sha256?}`: either `catalog` and `path`, or `sha256` alone. It is for admin users only, and is refused for provisioners and team-scoped credentials.
   - **Digest across the server:** every catalog on every store is examined through `Stores::all`, `attachment_blobs` and `attachment_uploads`, and each catalog holding the digest in either is purged with `purge_in_catalog`.

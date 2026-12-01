@@ -3269,7 +3269,7 @@ mod tests {
             .await
             .unwrap();
         // And without what the later catalog migrations add to `revisions`
-        // (0003, 0005 and 0006) and for attachments (0009), as an account
+        // (0003, 0005 and 0006) and for attachments (0009 to 0015), as an account
         // database that has not run them.
         sqlx::raw_sql(
             "DROP INDEX catalog.revisions_catalog_user_recent; \

@@ -1,5 +1,5 @@
 //! The attachment schema and classification of attachments plan Task 3: what
-//! catalog migrations 0009 and 0010 build, that no existing catalog is ready
+//! catalog migrations 0009 to 0015 build, that no existing catalog is ready
 //! for attachments (decision P9), and that `documents.kind` can say
 //! `attachment` only for a ready catalog's attachment paths.
 //!
@@ -119,9 +119,43 @@ async fn catalog_migration_adds_attachment_tables() {
             column("revisions", "attachment_manifest", "boolean", "NO"),
         ]
     );
-    // 0009 adds the check NOT VALID, 0010 validates it.
+    // 0012 adds the check NOT VALID, 0015 validates it.
     assert!(kind_check.0, "documents_kind_check is validated");
     assert!(kind_check.1.contains("'attachment'"), "{}", kind_check.1);
+}
+
+/// The foreign keys of `attachment_uploads` each have an index, so deleting
+/// a catalog (cascade) or a changeset (SET NULL) does not scan the table.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_upload_foreign_keys_are_indexed() {
+    let db = test_db().await;
+    let store = store_pool(&db.pool);
+
+    let indexes: Vec<(String, String)> = sqlx::query_as(
+        "SELECT indexname::text, indexdef::text FROM pg_indexes \
+         WHERE schemaname = 'catalog' AND tablename = 'attachment_uploads' \
+           AND indexname IN ('attachment_uploads_catalog', 'attachment_uploads_changeset') \
+         ORDER BY 1",
+    )
+    .fetch_all(&store)
+    .await
+    .unwrap();
+    let fkey: String = sqlx::query_scalar(
+        "SELECT pg_get_constraintdef(oid) FROM pg_constraint \
+         WHERE conname = 'attachment_uploads_changeset_id_fkey'",
+    )
+    .fetch_one(&store)
+    .await
+    .unwrap();
+
+    assert_eq!(indexes.len(), 2, "{indexes:?}");
+    assert!(indexes[0].1.contains("(catalog_id)"), "{indexes:?}");
+    assert!(indexes[1].1.contains("(changeset_id)"), "{indexes:?}");
+    assert!(
+        indexes[1].1.contains("WHERE (changeset_id IS NOT NULL)"),
+        "{indexes:?}"
+    );
+    assert!(fkey.contains("ON DELETE SET NULL"), "{fkey}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -174,7 +208,7 @@ async fn the_blob_text_and_upload_tables_enforce_their_shape() {
     assert_eq!(matches, 1);
 }
 
-/// A catalog that holds `.files/` content before 0009 stays untouched and not
+/// A catalog that holds `.files/` content before 0009 to 0015 stays untouched and not
 /// ready after it (decision P9): the migration reads no path.
 #[tokio::test(flavor = "multi_thread")]
 async fn existing_catalogs_are_not_ready_after_migration() {
@@ -262,8 +296,8 @@ async fn a_new_catalog_is_not_ready_and_a_document_can_be_an_attachment() {
     assert!(bogus.is_err(), "the kind check still refuses other kinds");
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn an_attachment_path_is_derived_as_attachment() {
+#[test]
+fn an_attachment_path_is_derived_as_attachment() {
     let ready = Derived::of_path("notes/topic.files/a.txt", None, true);
 
     assert_eq!(

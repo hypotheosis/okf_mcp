@@ -1,32 +1,10 @@
--- Concept attachments (attachments plan, Task 3).
+-- Concept attachments, 5 of 7.
 --
--- A new document kind `attachment` (a manifest at `<concept>.files/<name>`),
--- the inventory of content-addressed blobs, their extracted text, and the
--- upload intents that make an upload crash-safe.
---
--- Readiness (decision P9): `catalog_state.attachments_ready_at` is NULL for
--- every existing catalog, so this migration reads no document path and no
--- existing `.files/` content is reinterpreted. A catalog becomes ready only
--- through code (Task 7). `attachment_manifest` marks content that was written
--- with attachment authority, so a revision from before readiness is never
--- restored as a manifest.
---
--- Locks: every `ADD COLUMN` here has a constant default or none, which is
--- metadata-only (no scan, no rewrite). The `documents_kind_check` swap is
--- NOT VALID, so `documents` is not scanned under the ACCESS EXCLUSIVE lock
--- the DROP and ADD take; 0010 validates it. The new tables are empty.
--- Replicas of the release before this one keep running: they write only the
--- four old kinds and never name the new columns.
-ALTER TABLE catalog.catalog_state ADD COLUMN attachments_ready_at timestamptz;
-ALTER TABLE catalog.changeset_entries
-    ADD COLUMN attachment_manifest boolean NOT NULL DEFAULT false;
-ALTER TABLE catalog.revisions
-    ADD COLUMN attachment_manifest boolean NOT NULL DEFAULT false;
-
-ALTER TABLE catalog.documents DROP CONSTRAINT documents_kind_check;
-ALTER TABLE catalog.documents ADD CONSTRAINT documents_kind_check
-    CHECK (kind = ANY (ARRAY['concept','index','log','machinery','attachment'])) NOT VALID;
-
+-- The inventory of content-addressed blobs, their extracted text, and the
+-- upload intents that make an upload crash-safe. The tables are new and empty.
+-- Their foreign keys to `catalog_state` are the only lock on an existing
+-- table here; `attachment_uploads.changeset_id` and its index follow in 0014,
+-- so `changesets` is not locked in the same transaction.
 CREATE TABLE catalog.attachment_blobs (
     catalog_id   bigint NOT NULL REFERENCES catalog.catalog_state (id) ON DELETE CASCADE,
     sha256       bytea NOT NULL CHECK (length(sha256) = 32),
@@ -55,7 +33,7 @@ CREATE INDEX attachment_text_tsv ON catalog.attachment_text USING gin (tsv);
 CREATE TABLE catalog.attachment_uploads (
     id           uuid PRIMARY KEY,
     catalog_id   bigint NOT NULL REFERENCES catalog.catalog_state (id) ON DELETE CASCADE,
-    changeset_id bigint REFERENCES catalog.changesets (id) ON DELETE SET NULL,
+    changeset_id bigint,
     sha256       bytea,
     -- Captured text and the sniffed type, set with sha256 (P4 step 2), so a
     -- prepared file carries no text in memory until finalize moves it into
@@ -68,3 +46,6 @@ CREATE TABLE catalog.attachment_uploads (
     created_at   timestamptz NOT NULL
 );
 CREATE INDEX attachment_uploads_created ON catalog.attachment_uploads (created_at);
+-- Deleting a catalog cascades to its uploads; without this index each
+-- deletion scans the whole table.
+CREATE INDEX attachment_uploads_catalog ON catalog.attachment_uploads (catalog_id);

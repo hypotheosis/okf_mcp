@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3924,
+  "next_claim_seq": 3925,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "58d6ae857b40f533de867721f14573634d6371469c6732dc6e4caad4a8a929d8"
+    "mac": "83978de0b8b47f7ff37dc58404e69327d6e8cbbac2d9c94492985c9894cc6602"
   },
-  "next_evidence_seq": 6566,
+  "next_evidence_seq": 6575,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4c71e6f03dbe87d20c7dfbdc7529c1da65be02a911d266ef23b549ee8a491410"
+    "mac": "cab00ff8924be6f7172ecc5bf5260f31faae2336600caf3cec756771774d39ad"
   },
   "claims": [
     {
@@ -332861,6 +332861,18 @@
             "by": "server",
             "mac": "be8a719d7f966b225ed125f093478135c8867ac6624aa585706897d5f474bf86"
           }
+        },
+        {
+          "id": "EVD-6574",
+          "kind": "analysis",
+          "locator": "children of CLM-3913",
+          "summary": "Children re-audited at dcdd7927 and all supported, now including the index-lookup claim for the rewritten 0008.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T03:09:46.820887242Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bb6aeb6b925e5e9c9597c3716d0d33caaa7ad194dbe59174939961953ce6821"
+          }
         }
       ],
       "verdicts": [
@@ -332876,13 +332888,26 @@
             "by": "server",
             "mac": "81d03f04890353f5c954970974465d2a3a479b229ef418c36d23d99c386b4129"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children supported at dcdd7927.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6574"
+          ],
+          "recorded_at": "2026-12-01T03:09:49.985920326Z",
+          "seal": {
+            "by": "server",
+            "mac": "791626aa2319896c3cfd50e6a9cd565b6e3793568056abed37bee97a9df7eb8e"
+          }
         }
       ],
       "created_at": "2026-12-01T02:53:48.651665637Z",
-      "updated_at": "2026-12-01T02:54:43.117115117Z",
+      "updated_at": "2026-12-01T03:09:49.985920326Z",
       "seal": {
         "by": "server",
-        "mac": "339af7d02522244dc3b7fe763614c076df942594537a6d289c804823e845095b"
+        "mac": "78dbac719be9ca5cb45b8834eb661908711c8b71827fdcf380665f9443ea05da"
       }
     },
     {
@@ -333005,6 +333030,28 @@
             "by": "server",
             "mac": "09afde911c33f290d98044b7a2e2d68c4952197dd17f1fe048fc560175a45c97"
           }
+        },
+        {
+          "id": "EVD-6568",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0008_revisions_user_restore_aba.sql:74-119 at dcdd7927 vs b14e5394:67-99",
+          "summary": "Rewritten rule is the same: latest = last key.user_assigned entry at or before 0004 per key (row kept only if its user id is not null); held = last entry at or before v.created_at; filters v.user_id IS NULL, created_at < 0003, created_at < latest.at, held.user_id = latest.user_id (non-null on both sides, as before). held no longer repeats the e.at <= backfilled bound, but v.created_at < latest.at <= backfilled implies it. audit_credentials.credential_id is UNIQUE (0012_audit.sql:36), so joining it per key gives one ref per key, as the old join did. Assignee still comes from target_person_id -> audit_people.user_id.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0008_revisions_user_restore_aba.sql",
+              "lines": {
+                "start": 74,
+                "end": 119
+              },
+              "commit": "dcdd792795f87b71afb31d59be70c1077b6f36e4"
+            }
+          },
+          "recorded_at": "2026-12-01T03:09:31.359164765Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fb58e87c16a26d7b5484a5a6437d39d914fae66ad9ac23af443209ed6850cea"
+          }
         }
       ],
       "verdicts": [
@@ -333021,13 +333068,26 @@
             "by": "server",
             "mac": "31f2ffd7ee6688ac89bbced6d5c9bd2a474f844770cac4b07420bdf305d96aba"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at dcdd7927: the rewritten SQL keeps the same rule.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6568"
+          ],
+          "recorded_at": "2026-12-01T03:09:45.301764260Z",
+          "seal": {
+            "by": "server",
+            "mac": "27f590ae1969b7439ac7e2592bb957e3316771c90fd0ea08f6663e451fc2b126"
+          }
         }
       ],
       "created_at": "2026-12-01T02:53:48.651665637Z",
-      "updated_at": "2026-12-01T02:54:33.531387272Z",
+      "updated_at": "2026-12-01T03:09:45.301764260Z",
       "seal": {
         "by": "server",
-        "mac": "362bc393a3d1b60b8fd4291e87339d64834116cacfeb27e2c4fa55ce2ba141b5"
+        "mac": "ff832947ffde0142f12815e66f9fedc4d88b59ac92b99a5d657b6ecfb71d067a"
       }
     },
     {
@@ -333073,6 +333133,28 @@
             "by": "server",
             "mac": "e671e0c6cdabdaa2edab7bf7bba6ec26c8d441ff27a185490a26c0dca96d55e5"
           }
+        },
+        {
+          "id": "EVD-6569",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0008_revisions_user_restore_aba.sql:84,88,94,115-116",
+          "summary": "After the rewrite: the join to audit_credentials by credential_id drops a key whose credential id was cleared by forget_person; the LEFT JOIN on audit_people gives a null user_id for a forgotten person and latest keeps only non-null ids; held.user_id = latest.user_id is false for null; the EXISTS on public.users remains. A forgotten or absent user is still never credited.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0008_revisions_user_restore_aba.sql",
+              "lines": {
+                "start": 81,
+                "end": 116
+              },
+              "commit": "dcdd792795f87b71afb31d59be70c1077b6f36e4"
+            }
+          },
+          "recorded_at": "2026-12-01T03:09:31.580542665Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6e086fc7a74d6bb52dd727dda96356b0f03aa7bb2bcaf0f75f8ffea1e030b24"
+          }
         }
       ],
       "verdicts": [
@@ -333088,13 +333170,26 @@
             "by": "server",
             "mac": "401e7b4a60a06b352c5b585cae04a14a1b493301369aac1151f6173060150fa2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at dcdd7927: all three erasure guards remain.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6569"
+          ],
+          "recorded_at": "2026-12-01T03:09:45.524758707Z",
+          "seal": {
+            "by": "server",
+            "mac": "2380afc63eb9bac63c2db281389c86b980fb53465d246c38d09543fdeba6602a"
+          }
         }
       ],
       "created_at": "2026-12-01T02:53:48.651665637Z",
-      "updated_at": "2026-12-01T02:54:34.859188812Z",
+      "updated_at": "2026-12-01T03:09:45.524758707Z",
       "seal": {
         "by": "server",
-        "mac": "fa33e7b414388e5099690038c6900e8407f76577cf7401ef15aded6b62fb1333"
+        "mac": "c162e772bf547b82869a26c53fbaf9e4cdcb24fc670b1e30e22cbc2234dfe322"
       }
     },
     {
@@ -333139,6 +333234,28 @@
             "by": "server",
             "mac": "66dbb45795ad606eb8b53134a1af955df7872b23b8ae0ced1d639a140f2cd38c"
           }
+        },
+        {
+          "id": "EVD-6570",
+          "kind": "inspection",
+          "locator": "migrations/catalog/0008_revisions_user_restore_aba.sql:53-59,74-123 at dcdd7927",
+          "summary": "Still one statement (WITH ... UPDATE) in one DO block; the early RETURN on missing account tables and history rows is unchanged; the UPDATE still requires r.user_id IS NULL so a rerun matches nothing; the RAISE WARNING still interpolates only the count and only when restored > 0 (line 122).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0008_revisions_user_restore_aba.sql",
+              "lines": {
+                "start": 53,
+                "end": 123
+              },
+              "commit": "dcdd792795f87b71afb31d59be70c1077b6f36e4"
+            }
+          },
+          "recorded_at": "2026-12-01T03:09:31.799729607Z",
+          "seal": {
+            "by": "server",
+            "mac": "22ea537d06ce0a142ff8c13dac36948381940dc32f60da4aa2481d1d23465e92"
+          }
         }
       ],
       "verdicts": [
@@ -333154,13 +333271,26 @@
             "by": "server",
             "mac": "a1e67fff6476c7fe0c09f42328c62695a1c8e58d05204904f39708cc4ae36a1f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at dcdd7927: structure and warning unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6570"
+          ],
+          "recorded_at": "2026-12-01T03:09:45.745363465Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a6f2d3da2158b370c8c9d0e750fd62a4378c9848ddabfa1622318448f4ab86d"
+          }
         }
       ],
       "created_at": "2026-12-01T02:53:48.651665637Z",
-      "updated_at": "2026-12-01T02:54:35.826566701Z",
+      "updated_at": "2026-12-01T03:09:45.745363465Z",
       "seal": {
         "by": "server",
-        "mac": "66e5d36de8cd6f1ac51ecb93eb5593fd37cff3e1c7ed69441f97747dc8f9680f"
+        "mac": "edaf5b50fac1274505568406f43d748f2089de804f3ff16df3edd3a7853755c0"
       }
     },
     {
@@ -333271,6 +333401,18 @@
             "by": "server",
             "mac": "a47db991dcd8ed7207dec7ffefbededa192cdf87870140f23ddc9ef740ec8a3e"
           }
+        },
+        {
+          "id": "EVD-6571",
+          "kind": "analysis",
+          "locator": "git diff b14e5394 HEAD -- src/housekeeping/revision_users_restore_tests.rs",
+          "summary": "The diff only adds a DateTime import, restore_statement and the new test after line 335; the earlier tests are unchanged, and the SQL rewrite keeps the same rule (see the analysis on the 0008 rule), so their assertions still describe it. Read, not executed by me.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T03:09:32.005557965Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c9ca539efbb5b54e2afb50bf614ceb510af417b124b293e4ac9f8ae10a37470"
+          }
         }
       ],
       "verdicts": [
@@ -333286,13 +333428,27 @@
             "by": "server",
             "mac": "f1885a9cba938c27ac3036fa97cd197d5d9d63541682544388037cb8a2314a9a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at dcdd7927: tests unchanged, rule unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6571",
+            "EVD-6559"
+          ],
+          "recorded_at": "2026-12-01T03:09:45.950545171Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7f45e8e4780e4da83f59c305922019948f6c5777c509373e88b891df15db7fd"
+          }
         }
       ],
       "created_at": "2026-12-01T02:53:48.651665637Z",
-      "updated_at": "2026-12-01T02:54:37.098798955Z",
+      "updated_at": "2026-12-01T03:09:45.950545171Z",
       "seal": {
         "by": "server",
-        "mac": "d78beb9effe324659c707dbf6b8c8fbdc440ce6f2f23dfef44bc1c29c97c5f08"
+        "mac": "5c79ee851ddc0181c2d3d3ea9fce777b775a14b1846bdb9b2d9c49d91a3d8bf9"
       }
     },
     {
@@ -333337,6 +333493,18 @@
             "by": "server",
             "mac": "b4d10a7cd92ec00c8a652334f8d0c4a8087fc799cc376f0c3f4885716f7ce834"
           }
+        },
+        {
+          "id": "EVD-6572",
+          "kind": "analysis",
+          "locator": "git diff b14e5394 HEAD -- src/housekeeping/revision_users_restore_tests.rs",
+          "summary": "The forgotten-user test is unchanged; in the rewritten SQL a forgotten user's key is dropped by the audit_credentials join (credential_id cleared) or by the null user id, and a deleted user fails the EXISTS check, so the test's assertion still holds. Read, not executed by me.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T03:09:32.222555758Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c68850f042a153149e614feacfcbaf02d05dff769acef3a0eb8472549994200"
+          }
         }
       ],
       "verdicts": [
@@ -333352,13 +333520,27 @@
             "by": "server",
             "mac": "63e829a3ac7db2e3d6fbca2ef1c8f851a78c03775b00ab29c32bae3d4f3d19be"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at dcdd7927: test unchanged, guards remain.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6572",
+            "EVD-6560"
+          ],
+          "recorded_at": "2026-12-01T03:09:46.175060814Z",
+          "seal": {
+            "by": "server",
+            "mac": "615efd011356df883caab4aae73ef7f60fde246067ed0bec9b79938ff0a83fb1"
+          }
         }
       ],
       "created_at": "2026-12-01T02:53:48.651665637Z",
-      "updated_at": "2026-12-01T02:54:37.880898540Z",
+      "updated_at": "2026-12-01T03:09:46.175060814Z",
       "seal": {
         "by": "server",
-        "mac": "ec2fe6a5a08890326737a7c3a77eb38bb6d0f1aadbef53402d5ec51cc9ea194e"
+        "mac": "23c931fa9a43db840d63c8d079df2ccf647d36a2f822a75db7c73f0923b8038c"
       }
     },
     {
@@ -333403,6 +333585,18 @@
             "by": "server",
             "mac": "1cfda19a1f486a9ac9e05b899dc832ff6007653da8208e4040e614e2754ce18d"
           }
+        },
+        {
+          "id": "EVD-6573",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0008_revisions_user_restore_aba.sql:121-123; git diff b14e5394 HEAD -- src/housekeeping/revision_users_restore_tests.rs",
+          "summary": "The RAISE WARNING text and condition are unchanged and the notice test is untouched; the restored count for its fixture is still 1 under the same rule. Read, not executed by me.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T03:09:32.428371366Z",
+          "seal": {
+            "by": "server",
+            "mac": "7aff0a686deb298912b3268ae1f4f9e310ead75038e6af6cc89ff43074ac69d9"
+          }
         }
       ],
       "verdicts": [
@@ -333418,13 +333612,27 @@
             "by": "server",
             "mac": "d8ad1750905c089277515678bb095b56ed206e2a59e40ff1b106e1c1e1e36cf9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at dcdd7927: warning and test unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6573",
+            "EVD-6561"
+          ],
+          "recorded_at": "2026-12-01T03:09:46.400030549Z",
+          "seal": {
+            "by": "server",
+            "mac": "522b102b046533a5f9ba8c7ac8cb8b538f76fadd17b51487feb1053394fd769a"
+          }
         }
       ],
       "created_at": "2026-12-01T02:53:48.651665637Z",
-      "updated_at": "2026-12-01T02:54:38.300144992Z",
+      "updated_at": "2026-12-01T03:09:46.400030549Z",
       "seal": {
         "by": "server",
-        "mac": "b5bfaf56202c161be6ab54f520bb7865869812421a99035f50f5c7016da8deb5"
+        "mac": "dc94318be36dfc61f94fae8fa8ee923a43072ee959c0577a3a548acf2ea588ce"
       }
     },
     {
@@ -333564,6 +333772,96 @@
       "seal": {
         "by": "server",
         "mac": "3a7c2c7878d236f43a30850597e69a90f6d7600d887904cb16e8832a7f58c526"
+      }
+    },
+    {
+      "id": "CLM-3924",
+      "statement": "0008 reads each candidate key's last assignment once per key through the audit_entries_key_assigned index (materialized CTE latest, one row per key) and looks up the holder at each revision through the same index, with no CTE holding the whole assignment history scanned per revision; and the new test migration_0008_looks_assignments_up_by_index_and_scales_per_key asserts this (index named in the plan, 'CTE latest' present, no Seq Scan or Bitmap Heap Scan on audit_entries).",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Review round 1 change dcdd7927: 0008 header comment and the new test",
+      "derived_from": [
+        "CLM-3913"
+      ],
+      "artifacts": [
+        "migrations/catalog/0008_revisions_user_restore_aba.sql",
+        "src/housekeeping/revision_users_restore_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6566",
+          "kind": "inspection",
+          "locator": "migrations/catalog/0008_revisions_user_restore_aba.sql:67-119; migrations/accounts/0046_audit_key_assigned_index.sql:16-18",
+          "summary": "latest is AS MATERIALIZED, one row per candidate key from a LATERAL probe on audit_entries by target_credential_ref with action key.user_assigned, ORDER BY at DESC LIMIT 1. held is a per-revision LATERAL probe on audit_entries by the same ref and e.at <= v.created_at. The index audit_entries_key_assigned is (target_credential_ref, at) WHERE action = 'key.user_assigned', which serves both lookups. No CTE holds the full assignment history any more.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0008_revisions_user_restore_aba.sql",
+              "lines": {
+                "start": 67,
+                "end": 119
+              },
+              "commit": "dcdd792795f87b71afb31d59be70c1077b6f36e4"
+            }
+          },
+          "recorded_at": "2026-12-01T03:09:30.934062114Z",
+          "seal": {
+            "by": "server",
+            "mac": "872917574478b076c160a741d6b51799d4bbb211fa01cf7e56a7634aef6dffdd"
+          }
+        },
+        {
+          "id": "EVD-6567",
+          "kind": "inspection",
+          "locator": "src/housekeeping/revision_users_restore_tests.rs:337-449",
+          "summary": "The test builds 300 keys (3 assignments each, 10 revisions each), runs ANALYZE, EXPLAINs the migration's own statement with enable_seqscan off, and asserts the plan contains audit_entries_key_assigned and 'CTE latest', and lacks 'Seq Scan on audit_entries' and 'Bitmap Heap Scan on audit_entries'; then runs 0008 and asserts 900 revisions are alice's. Limit: the single index-name assertion cannot tell the latest probe from the held probe, though the no-Seq/Bitmap assertions cover both. Read, not executed by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_restore_tests.rs",
+              "lines": {
+                "start": 337,
+                "end": 449
+              },
+              "commit": "dcdd792795f87b71afb31d59be70c1077b6f36e4"
+            }
+          },
+          "recorded_at": "2026-12-01T03:09:31.147536953Z",
+          "seal": {
+            "by": "server",
+            "mac": "f73ad4af0c4f2db685e4a8a627d2f0b9ccd8cdbed08db9a817ae7db2b413bb59"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL matches the structure and the test asserts the plan items named. The single index-name assertion does not separate the two probes, but the Seq and Bitmap absence checks cover both.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6566",
+            "EVD-6567"
+          ],
+          "recorded_at": "2026-12-01T03:09:46.605614986Z",
+          "seal": {
+            "by": "server",
+            "mac": "72eb2539c01ae95f926230eef35a79ad260b503ce386e7dd70718d1aac3fb3f1"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T03:09:10.176068190Z",
+      "updated_at": "2026-12-01T03:09:46.605614986Z",
+      "seal": {
+        "by": "server",
+        "mac": "223103a4e239918a27d5b478a0c25f136e80bce629fd48a3a1a0ccc48c6ff3cc"
       }
     }
   ]

@@ -141,7 +141,8 @@ The spec is corrected for each in the commit that adds this plan (P6 and P7 in t
 - **P9 (new, review of PR #1365 rounds 11 and 12): catalogs that already hold `.files/` paths are never reinterpreted.** Today nothing reserves the namespace (`src/okf/paths.rs`), so a catalog may already hold an ordinary file such as `example.files/notes.txt`, or even a concept inside such a folder.
   - Catalog migration 0009 adds `catalog_state.attachments_ready_at timestamptz NULL`. NULL means not ready. Every existing catalog starts NULL, so the migration reads no paths.
   - **Classification depends on readiness alone**, not on whether attachments are enabled. In a ready catalog, `.files/` paths are attachments (`DocKind::Attachment`), P3's guard applies and the owning-concept rule holds, even while attachments are disabled, because a ready catalog never accepts an ordinary write to a `.files/` path. In a catalog that is not ready, every path behaves exactly as today. On a server that has never enabled attachments, no catalog is ready, so behaviour is unchanged.
-  - **Becoming ready** happens only while attachments are enabled, under the catalog lock, in one store transaction. It requires that no current document and no open changeset entry has a path under a `.files/` folder, and then sets `attachments_ready_at = now`. Three things trigger the check: a catalog created while attachments are enabled (ready at creation), every publish, and the first attachment tool call in that catalog. A catalog never becomes un-ready, so disabling the feature later cannot let ordinary `.files/` content in.
+  - **Becoming ready** happens only while attachments are enabled, in its own short store transaction (`attachments::readiness::try_mark_ready`, implemented in Task 7): the catalog advisory lock, then `SELECT .. FROM catalog_state .. FOR UPDATE`, which conflicts with the `FOR KEY SHARE` every stager holds (`src/write.rs:201`), so it waits for in-flight writes to commit and blocks new ones until it ends (review of PR #1365, round 13). It takes no other lock, so it cannot join a cycle; publish therefore runs it after its own commit, never inside its transaction, which holds changeset rows a stager may be waiting for. It requires that no current document and no open changeset entry has a path under a `.files/` folder, and then sets `attachments_ready_at = now`. Three things trigger the check: a catalog created while attachments are enabled (ready at creation, Task 7), every publish (after commit, Task 9), and the first attachment tool call in that catalog (before staging, Task 8).
+  - **Staging reads readiness fresh.** `write::apply_staged` re-reads `attachments_ready_at` from the `catalog_state` row it has just locked `FOR KEY SHARE` and classifies the op's paths with that value, never with the snapshot's cached one. Either the transition commits first and the stager sees it ready (P3's guard refuses the ordinary write), or the stager commits first and the transition then sees its `.files/` entry and stays not ready. A catalog never becomes un-ready, so disabling the feature later cannot let ordinary `.files/` content in.
   - **Legacy revisions stay distinguishable by time.** A `.files/` revision with `created_at <= attachments_ready_at` predates readiness and is not a manifest. `HistoryRevert` (P3, Task 7) refuses to restore one, naming the revision. Readiness requires no live `.files/` path, so the publish that makes a catalog ready writes only deletions there.
   - In a catalog that is not ready, `attach`, `attach_inline`, `get_attachment` and `move_attachment` first run the readiness check. If it fails, they refuse with `OkfError::Refused` (not the bucket outage's `AttachmentsUnavailable`), naming the conflicting paths and saying to move them out of the `.files/` folders.
   - Import applies Task 13's attachment rules only when the target catalog is ready; otherwise it keeps today's rules for every path.
@@ -386,14 +387,9 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 - [ ] Add the SQL above, plus `0010` validating `documents_kind_check` in the catalog folder.
 - [ ] `DocKind::Attachment` is decided by `AttachmentPath::parse(path).is_some()`, ahead of the markdown checks, **only when the catalog's `attachments_ready_at` is set** (P9); otherwise the kind is decided as today. `kind_name` maps it to `"attachment"`.
 - [ ] Migration 0009 also adds `catalog_state.attachments_ready_at` (NULL for every existing catalog, P9).
-- [ ] Tests (P9):
+- [ ] Tests (P9, migration and classification only; later tests live with the task that supplies their last prerequisite):
   - `existing_catalogs_are_not_ready_after_migration`;
-  - `legacy_files_content_keeps_its_kind_and_stays_editable` (with attachments enabled, `example.files/notes.txt` and `example.files/inner.md` in a catalog that is not ready: `get_concept`, `edit_document` and `delete_concept` work on them as before);
-  - `attachment_tools_refuse_in_a_catalog_that_is_not_ready_naming_the_paths`;
-  - `moving_the_legacy_content_out_makes_the_catalog_ready_at_publish`;
-  - `a_legacy_revision_cannot_be_reverted_into_a_ready_catalog` (move `example.files/notes.txt` out, publish so the catalog is ready, then `revert` to the old revision: refused, naming the revision);
-  - `content_written_while_disabled_is_not_reinterpreted_when_enabled` (a server with attachments disabled creates a catalog and publishes `example.files/notes.txt`; attachments are then enabled: the catalog is not ready, the file keeps its kind, and the attachment tools refuse naming it);
-  - `a_ready_catalog_refuses_ordinary_files_writes_while_disabled` (the catalog became ready, attachments are then disabled: `edit_document` on a `.files/` path is still refused);
+  - `classification_follows_attachments_ready_at` (the same `.files/` path is an attachment with the column set, an ordinary document without it);
   - `with_attachments_never_enabled_no_path_is_classified`.
   - Check every `match` on `DocKind`; the compiler lists them. In `src/http/api/browse.rs:236`, attachments get `"attachment"`.
   - Lint, sprawl, search and links skip `Attachment` documents as they skip non-markdown files. Add a test per analysis.
@@ -472,7 +468,6 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `public_endpoint_is_the_presigned_host`;
   - `versioned_bucket_purge_leaves_no_version`;
   - `an_upload_interrupted_before_complete_is_reclaimed_by_sweep_tmp` (upload two parts with a real `CreateMultipartUpload`, drop the client without `Complete` or `Abort`, then `sweep_tmp` with a cutoff after it: `ListMultipartUploads` is empty);
-  - `versioned_bucket_ingest_leaves_no_tmp_version` (after an upload and a purge, `ListObjectVersions` under both the content key and `tmp/` is empty);
   - `env_credential_missing_variable_is_unavailable_without_values`;
   - `secrets_manager_credential_is_read_from_json` (mocked `SecretReader`);
   - `assume_role_reference_parses_external_id`;
@@ -542,6 +537,11 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `delete_concept_with_attachments_passes_write_apply` and `move_concept_with_attachments_passes_write_apply`, both through `write::apply`, not only the pure ops;
   - `revert_restores_an_attachment_revision` and `revert_restores_a_purged_tombstone`, through the real `revert` tool;
   - `revert_authority_refuses_content_not_in_history` (an op with `HistoryRevert` writing a manifest no revision holds is refused);
+  - P9, moved here from Task 3 (this task implements the guard, `HistoryRevert`, `try_mark_ready` and the fresh readiness read):
+  - `legacy_files_content_keeps_its_kind_and_stays_editable` (with attachments enabled, `example.files/notes.txt` and `example.files/inner.md` in a catalog that is not ready: `get_concept`, `edit_document` and `delete_concept` work on them as before);
+  - `a_ready_catalog_refuses_ordinary_files_writes_while_disabled` (`try_mark_ready` succeeds, attachments are then disabled: `edit_document` on a `.files/` path is still refused);
+  - `a_legacy_revision_cannot_be_reverted_into_a_ready_catalog` (move `example.files/notes.txt` out, publish and call `try_mark_ready`, then `revert` to the old revision: refused, naming the revision);
+  - `a_legacy_write_racing_the_readiness_transition` (deterministic, both orders: an ordinary `edit_document` on `example.files/notes.txt` holds its `FOR KEY SHARE` while `try_mark_ready` starts; the catalog ends either not ready with the entry staged, or ready with the write refused, never ready with plain text staged);
   - `the_store_hook_runs_before_any_entry_upsert` (the hook observes the changeset's entries unchanged);
   - `a_failing_store_hook_rolls_back_the_entries_and_audit` (a hook that inserts a row and then errors: neither the row, the entries nor the audit entry remain).
 
@@ -580,6 +580,9 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `attach_inline(changeset, concept, filename, text?, base64?, media_type?)`, exactly one of `text`/`base64`, at most `inline_max` decoded.
 - [ ] Tests:
   - `upload_stages_a_manifest_and_a_blob`;
+  - `attachment_tools_refuse_in_a_catalog_that_is_not_ready_naming_the_paths`;
+  - `content_written_while_disabled_is_not_reinterpreted_when_enabled` (a server with attachments disabled creates a catalog and publishes `example.files/notes.txt`; attachments are then enabled: the catalog is not ready, the file keeps its kind, and the attachment tools refuse naming it);
+  - `versioned_bucket_ingest_leaves_no_tmp_version` (moved from Task 5, which has no ingest yet: after an upload, `ListObjectVersions` under `tmp/` is empty; Task 14 adds the same assertion for the content key after a purge);
   - `upload_keeps_the_declared_media_type_and_captures_by_the_sniffed_one` (`attach(.., media_type: "text/x-custom")` for a PNG: the manifest says `text/x-custom`, no text is captured because the sniffed type is binary);
   - `same_bytes_twice_store_one_blob`;
   - `declared_oversize_is_413_without_reading`;
@@ -633,6 +636,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `a_blob_staged_in_an_open_changeset_is_kept`;
   - `stale_intents_remove_tmp_and_unreferenced_blobs`;
   - `the_bucket_sweep_reclaims_a_crashed_multipart_upload` (MinIO);
+  - `moving_the_legacy_content_out_makes_the_catalog_ready_at_publish` (moved from Task 3; publish runs `try_mark_ready` after its commit);
   - `the_sweep_ignores_legacy_non_json_files_entries` (catalog A is not ready and has an open entry `example.files/notes.txt` holding plain text; catalog B on the same store has an eligible unpublished blob: the sweep completes without a cast error and removes B's blob);
   - `a_younger_intent_protects_its_digest`;
   - `quota_override_is_admin_only_and_audited`;
@@ -764,6 +768,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `a_failed_object_delete_rolls_back_the_purge`;
   - `an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new`;
   - `purge_frees_quota`;
+  - `a_purge_on_a_versioned_bucket_leaves_no_content_version` (MinIO with versioning: `ListObjectVersions` under the content key is empty);
   - `an_upload_replacing_a_staged_attachment_while_its_digest_is_purged_does_not_deadlock` (deterministic, both interleavings: the upload stages a new digest over an entry naming the purged one; both complete without a PostgreSQL deadlock error, and the entry ends as the new live manifest or a tombstone, never a manifest without a blob);
   - `a_committed_purge_never_leaves_the_old_generation_visible` (fault after commit, before the local refresh: a fresh `CatalogState` load and another replica both see the tombstone).
 

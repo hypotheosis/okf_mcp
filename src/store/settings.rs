@@ -61,6 +61,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::{PgConnection, PgExecutor, PgPool};
 
+use crate::closed_set;
 use crate::config::{check_auth_duration, AuthConfig, MAX_KEYS_PER_USER_LIMIT};
 use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
@@ -329,29 +330,30 @@ pub enum SettingKey {
     SeparateStores,
 }
 
-impl SettingKey {
-    /// Every key, in the order `settings list` shows them.
-    pub const ALL: [SettingKey; 18] = [
-        SettingKey::PasswordSignIn,
-        SettingKey::MaxKeysPerUser,
-        SettingKey::MaxKeyLifetime,
-        SettingKey::ConsoleSessionIdle,
-        SettingKey::ConsoleSessionAbsolute,
-        SettingKey::SetupLinkTtl,
-        SettingKey::ResetLinkTtl,
-        SettingKey::ProductName,
-        SettingKey::SupportContact,
-        SettingKey::AuditRetentionDays,
-        SettingKey::RequireUnlock,
-        SettingKey::UnlockMaxHours,
-        SettingKey::UnlockNotifyOwners,
-        SettingKey::FeedbackUrl,
-        SettingKey::DocsUrl,
-        SettingKey::BillingUrl,
-        SettingKey::OnboardingUrl,
-        SettingKey::SeparateStores,
-    ];
+// Every key, in the order `settings list` shows them.
+closed_set!(
+    SettingKey:
+    PasswordSignIn,
+    MaxKeysPerUser,
+    MaxKeyLifetime,
+    ConsoleSessionIdle,
+    ConsoleSessionAbsolute,
+    SetupLinkTtl,
+    ResetLinkTtl,
+    ProductName,
+    SupportContact,
+    AuditRetentionDays,
+    RequireUnlock,
+    UnlockMaxHours,
+    UnlockNotifyOwners,
+    FeedbackUrl,
+    DocsUrl,
+    BillingUrl,
+    OnboardingUrl,
+    SeparateStores,
+);
 
+impl SettingKey {
     /// The stored name.
     ///
     /// # Returns

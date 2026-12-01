@@ -75,6 +75,7 @@ use tokio::time::MissedTickBehavior;
 use tokio_util::sync::CancellationToken;
 
 use crate::app::App;
+use crate::closed_set;
 use crate::error::OkfError;
 use crate::mail::queue::{
     self as mail_queue, process_worker_name, reschedule_job, WorkerPool, WorkerTiming,
@@ -88,7 +89,7 @@ use crate::store::{
 };
 use crate::stores::bounded::{account_tx, backstop, is_timeout, store_tx, Limits, LIMITS};
 use crate::stores::{AccountDb, CatalogDb, StoreName};
-use crate::telemetry::metrics::{closed_set, MailStatus, Outcome};
+use crate::telemetry::metrics::{MailStatus, Outcome};
 use crate::telemetry::subscriber::{split_event, LOCAL_ONLY};
 
 /// The apalis queue (`apalis.jobs.job_type`). Set explicitly: apalis's

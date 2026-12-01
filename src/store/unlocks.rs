@@ -26,6 +26,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{PgConnection, PgExecutor, PgPool};
 
 use crate::clock::format_timestamp;
+use crate::closed_set;
 use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
 use crate::labels::catalog_label;
@@ -73,17 +74,10 @@ pub enum Category {
     Other,
 }
 
-impl Category {
-    /// Every category, in the order forms list them.
-    pub const ALL: [Category; 6] = [
-        Category::Support,
-        Category::DeletionRequest,
-        Category::ExportRequest,
-        Category::SecurityInvestigation,
-        Category::Legal,
-        Category::Other,
-    ];
+// Every category, in the order forms list them.
+closed_set!(Category: Support, DeletionRequest, ExportRequest, SecurityInvestigation, Legal, Other);
 
+impl Category {
     /// The stored spelling.
     ///
     /// # Returns

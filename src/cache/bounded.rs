@@ -37,8 +37,9 @@ use std::time::{Duration, Instant};
 use moka::future::Cache;
 use moka::notification::RemovalCause;
 
+use crate::closed_set;
 use crate::error::OkfError;
-use crate::telemetry::metrics::{closed_set, Metrics, Outcome};
+use crate::telemetry::metrics::{Metrics, Outcome};
 
 /// How often one cache logs that it refused to keep an over-budget value.
 const OVERSIZE_WARN_EVERY: Duration = Duration::from_secs(3600);

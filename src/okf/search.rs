@@ -20,6 +20,7 @@ use std::collections::HashMap;
 // callable when the trait is imported).
 use rayon::prelude::*;
 
+use crate::closed_set;
 use crate::okf::caller::Caller;
 use serde::Serialize;
 
@@ -42,11 +43,12 @@ enum Field {
     Body = 3,
 }
 
+// Every field, best first: the list's order is the tiers' order.
+closed_set!(Field: Names, Tags, Description, Body);
+
 impl Field {
-    /// Every field, best first.
-    const ALL: [Field; 4] = [Field::Names, Field::Tags, Field::Description, Field::Body];
     /// Added to the tier when only single terms (not the whole query) match.
-    const COUNT: u8 = Field::ALL.len() as u8;
+    const TERM_TIER_OFFSET: u8 = Field::COUNT as u8;
 }
 
 /// A concept's lowercased search fields, built once per snapshot.
@@ -490,7 +492,11 @@ fn tier(fields: &SearchFields, query: &Prepared) -> Option<u8> {
     let phrase_field = Field::ALL[best_term as usize..]
         .iter()
         .find(|&&field| fields.contains(field, &query.phrase));
-    Some(phrase_field.map_or(Field::COUNT + best_term as u8, |&field| field as u8))
+    Some(
+        phrase_field.map_or(Field::TERM_TIER_OFFSET + best_term as u8, |&field| {
+            field as u8
+        }),
+    )
 }
 
 /// Builds the result for a ranked concept.

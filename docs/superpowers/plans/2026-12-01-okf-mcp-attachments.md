@@ -429,8 +429,9 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 - [ ] `FilesystemStore { root }`:
   - writes to `root/tmp/` and renames, creating parent directories;
   - **every final key is installed atomically, `promote` included** (review of PR #1365, round 20), so a crashed process never leaves a partial content object that a later upload would accept as present:
-    - `promote` first tries `std::fs::hard_link(source, target)`, which is atomic and fails with `AlreadyExists` when the target exists (kept as is: the existing-target contract);
-    - when a hard link is impossible (another filesystem, or `EPERM`), it copies into a fresh `root/tmp/promote-<uuid>`, calls `sync_all`, then `hard_link`s that file to the target (again atomic and no-replace) and removes the temp file. Any leftover temp file lies under `tmp/`, where `sweep_tmp` (P8) reclaims it;
+    - `promote` checks for the target first (under the digest lock, P6, so no other installer races it) and keeps an existing one: the existing-target contract;
+    - otherwise it copies the source into a fresh `root/tmp/promote-<uuid>`, calls `sync_all`, and `std::fs::rename`s it onto the target. `rename` is atomic within one filesystem, and needs no hard-link support (review of PR #1365, round 21: a hard-link-only fallback would fail exactly where hard links do). A crash leaves at most a temp file under `tmp/`, which `sweep_tmp` (P8) reclaims, never a partial target;
+    - the root must be one filesystem: construction refuses a root whose `tmp/` and content tree report different devices (`std::os::unix::fs::MetadataExt::dev`), so the rename can never fail with `EXDEV`. The docs (Task 17) say not to mount anything below the root;
     - it then `sync_all`s the target's parent directory;
     - it leaves the source in place; the caller deletes the source after its commit (P4 step 5);
     - S3's `CopyObject` is atomic by itself (Task 5);
@@ -442,7 +443,8 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `promote_is_idempotent`;
   - `promote_keeps_an_existing_target`;
   - `promote_leaves_the_source`;
-  - `an_interrupted_promote_copy_never_leaves_a_partial_target` (filesystem, with hard links disabled through a test hook: a fault after half the bytes are copied leaves the target absent; a retry promotes the full bytes, and their digest matches);
+  - `an_interrupted_promote_copy_never_leaves_a_partial_target` (filesystem: a fault hook after half the bytes are copied to the temp file leaves the target absent; a retry promotes the full bytes, and their digest matches);
+  - `filesystem_store_refuses_a_root_spanning_two_devices` (unit test over the device check, with the devices supplied by a test seam);
   - `delete_all_versions_removes_every_version`;
   - `head_of_missing_is_none`.
 

@@ -479,6 +479,14 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `short_keys_are_refused`;
   - `rejection_never_logs_the_token` (assert only that the token is absent from the captured logs; matching a redacted form would tie the test to the log format).
 
+> **Corrected (issue #1370, 2026-12-01).** Shipped in `src/attachments/token.rs`:
+> - `UPLOAD_LIFETIME` and `DOWNLOAD_LIFETIME` are `std::time::Duration` constants (Task 10 passes `DOWNLOAD_LIFETIME` to `presign_get` as is).
+> - `mint`, `verify_upload` and `verify_download` are methods on `SigningKey`, and `now` is Unix seconds as `u64`.
+> - `Grant` is an enum, `Grant::Upload(UploadGrant)` or `Grant::Download(DownloadGrant)`.
+> - `SigningKey::load(&Path)` returns `OkfError::Io` for an unreadable file and `OkfError::Refused` for fewer than 32 bytes; `SigningKey::from_bytes(SecretSlice<u8>)` does the length check, so tests need no file.
+> - `TokenRejected` is a unit struct with no payload.
+> - A token is invalid from `exp` on (`now >= exp`), where `exp` is `now + lifetime` at mint.
+
 ### Task 3: migrations
 
 **Files:** create the five migration files above (accounts 0054, 0055 and 0056; catalog 0009 and 0010); modify `src/store/documents.rs` (`kind_name`), `src/okf/snapshot.rs` (`DocKind::Attachment`), `src/store/audit.rs`.

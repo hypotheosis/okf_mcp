@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4001,
+  "next_claim_seq": 4019,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b3e9501c2b2f6937784c7993806e0b9851525deeeec032c59c13f33670cb429f"
+    "mac": "6f1f407250173a675b14b4b052e45f2b6c791af0d57e5f3e515b7a5b0611ea3f"
   },
-  "next_evidence_seq": 6674,
+  "next_evidence_seq": 6704,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "ed025c1b996f2b65803d252af1db0489c671098c222766048610cc907c44c880"
+    "mac": "a27577c2a70f16b7b4198dc830e4f2524a4183e15a5cb92b0b5d1cad79527a54"
   },
   "claims": [
     {
@@ -339596,6 +339596,1429 @@
       "seal": {
         "by": "server",
         "mac": "02151403e5fb1afdaa5be42273013a7f49cda076c62b6f5422cfb4c3382874d8"
+      }
+    },
+    {
+      "id": "CLM-4001",
+      "statement": "Issue #1370 (M23.02 Signed tokens) is delivered: src/attachments/token.rs implements Task 2 of the attachments plan and spec Decision 12 as the issue lists them.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1370",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6702",
+          "kind": "analysis",
+          "locator": "children of CLM-4001",
+          "summary": "All implementation, test, changelog and plan-correction children are supported, so the issue's requirements are met. The one exception is the PR description's build-release gate statement, which the logs cannot confirm (not_enough_info); no child is refuted.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T23:06:41.556158297Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad8f3d0ac3583577b8403f23e18b10d711a73b8c127b2488df348e560a3477dd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Every issue requirement (children CLM-4002 to CLM-4013) is supported; only the PR-description build-release statement is undecided. Fix: rerun the build-release gate and confirm its log ends in exit 0, or remove that line from the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-01T23:06:52.179875013Z",
+          "seal": {
+            "by": "server",
+            "mac": "5948a830ecf4724bbfcd44d56f074e6fa5667946838853be52f80428d8838902"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:52.179875013Z",
+      "seal": {
+        "by": "server",
+        "mac": "9b3256ddfcd972b0f7026798ba62a2d07627ef55662eaa0c760c018bb8279544"
+      }
+    },
+    {
+      "id": "CLM-4002",
+      "statement": "A token is base64url(claims || tag) where claims is compact JSON with purpose, the grant fields and exp (Unix seconds), and tag is HMAC-SHA256 computed through ring::hmac.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1370 Task 2: \"Format: base64url(claims || tag). claims is compact JSON with purpose (upload | download), the grant fields and exp (Unix seconds). tag is HMAC-SHA256 through ring::hmac.\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 460,
+          "end": 463
+        },
+        "commit": "07879101be259edda9d085367589a0904c96e12b"
+      },
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6674",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:198-225",
+          "summary": "mint builds a Claims enum (serde_json::to_vec, compact), computes hmac::sign with a ring hmac::Key (HMAC_SHA256), appends the 32-byte tag to the claims bytes and encodes with URL_SAFE_NO_PAD. Claims carry purpose (serde tag), grant fields and exp u64.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 198,
+                "end": 225
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:07.957879758Z",
+          "seal": {
+            "by": "server",
+            "mac": "33bbe56f4fa797826b9207bbda1bc13278691dbeb8e096f82eeb0b21a2f97790"
+          }
+        },
+        {
+          "id": "EVD-6675",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib attachments::token (run by auditor at HEAD 07879101): tokens_round_trip_before_expiry ok",
+          "summary": "Round-trip test mints and verifies upload (media_type None and Some) and download tokens with the same key, asserting grant equality; 7 passed, 0 failed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T23:05:08.456525413Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d24448536b6fb0dc3c26b32fe9335c8b987e4016182d6c2cf0cba95754bcfdf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mint code shows compact JSON claims plus ring HMAC-SHA256 tag, base64url encoded; round-trip test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6674",
+            "EVD-6675"
+          ],
+          "recorded_at": "2026-12-01T23:06:31.896907404Z",
+          "seal": {
+            "by": "server",
+            "mac": "449d9f415259f9d2b40b738542af2ce034cc5fbf1fb75644a6371fda8b46e5da"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:31.896907404Z",
+      "seal": {
+        "by": "server",
+        "mac": "ad860c4acdea7c811beff9d6c13090e90ff4619bcb30537d79cc107f77ee17fc"
+      }
+    },
+    {
+      "id": "CLM-4003",
+      "statement": "Claims are parsed (JSON-deserialized) only after the HMAC tag has verified.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1370 Task 2: \"Claims are parsed only after the tag verifies.\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6676",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:301-321",
+          "summary": "verified_claims base64-decodes, splits off the last 32 bytes, calls hmac::verify (constant time) and returns on failure before serde_json::from_slice is reached at line 312; expiry is checked after parsing.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 301,
+                "end": 321
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:08.700624324Z",
+          "seal": {
+            "by": "server",
+            "mac": "c94b86e5959f7d665adfacdb36e4da602a8b5c8176cc82bbb0b1ec5a0a4ce204"
+          }
+        },
+        {
+          "id": "EVD-6677",
+          "kind": "test",
+          "locator": "cargo test attachments::token::tests::any_byte_change_is_rejected (via gate.sh narrow, ok)",
+          "summary": "Test flips any single raw byte (claims or tag), truncates and extends the token, and asserts every verifier returns TokenRejected. Passes; consistent with, though it does not by itself observe, the verify-before-parse order (that is shown by the code).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 401,
+                "end": 422
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:08.940520481Z",
+          "seal": {
+            "by": "server",
+            "mac": "d55100741ee09006553269c893277ce2495e789ee57c5e5d254dd21ef2c1b1b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "hmac::verify precedes serde_json::from_slice with early return; tamper test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6676",
+            "EVD-6677"
+          ],
+          "recorded_at": "2026-12-01T23:06:32.177753864Z",
+          "seal": {
+            "by": "server",
+            "mac": "34cc101d075685cfcdd9ac8c170b7db46618fafd7ade2c5baed6e8ea3afcd83c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:32.177753864Z",
+      "seal": {
+        "by": "server",
+        "mac": "34be522b68596c3d5bf7b8dd2c46108c9d7db2c81164cbe7813ee9164a58915c"
+      }
+    },
+    {
+      "id": "CLM-4004",
+      "statement": "The purpose is inside the signed bytes, and a token of one purpose is rejected by the other verifier (upload token by verify_download and download token by verify_upload).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1370 Task 2: \"purpose (upload | download)\"; test wrong_purpose_is_rejected",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6678",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:96-123, 260, 295",
+          "summary": "Claims is an internally tagged serde enum (tag = \"purpose\"), so purpose is a key inside the signed JSON bytes; verify_upload returns reject(\"wrong purpose\") for a Download claim and verify_download likewise for Upload.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 96,
+                "end": 123
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:09.189434154Z",
+          "seal": {
+            "by": "server",
+            "mac": "a610eeb349c39594b34c114503d952c79d12d9b8c3f8a495153dc37bfd77f680"
+          }
+        },
+        {
+          "id": "EVD-6679",
+          "kind": "test",
+          "locator": "cargo test attachments::token::tests::wrong_purpose_is_rejected (via gate.sh narrow, ok)",
+          "summary": "Asserts verify_download(upload token) and verify_upload(download token) are Err(TokenRejected) while each matching verifier accepts. Passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 445,
+                "end": 454
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:09.423578049Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa50d68b3778cf389958383033231bc65a2dee48e2762fed5f1be1dd634a81d5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "purpose is the serde tag inside the signed JSON; both cross-purpose verifications are rejected in test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6678",
+            "EVD-6679"
+          ],
+          "recorded_at": "2026-12-01T23:06:32.458915586Z",
+          "seal": {
+            "by": "server",
+            "mac": "83a6a56dcb8511909f4b9b3fbb335ea7695341d426d9c4138e08ed4b77f837cd"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:32.458915586Z",
+      "seal": {
+        "by": "server",
+        "mac": "1760b8e66921fe2595bb3bd76328a8f8972497165ee8faaf7b80f971b333b3bf"
+      }
+    },
+    {
+      "id": "CLM-4005",
+      "statement": "UPLOAD_LIFETIME is 10 minutes and DOWNLOAD_LIFETIME is 5 minutes, and mint sets exp to now plus the lifetime of the grant's purpose.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1370 Task 2: \"Lifetimes: UPLOAD_LIFETIME is 10 minutes, DOWNLOAD_LIFETIME 5 minutes.\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6680",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:28-32, 208, 217",
+          "summary": "UPLOAD_LIFETIME = Duration::from_secs(10*60), DOWNLOAD_LIFETIME = Duration::from_secs(5*60); mint sets exp = now.saturating_add(the matching lifetime) per variant.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 28,
+                "end": 32
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:09.669706817Z",
+          "seal": {
+            "by": "server",
+            "mac": "f159e29c85a29bdda02b2d5ec4a2bbab9592f63001a8e6669abc37b9f2e8113c"
+          }
+        },
+        {
+          "id": "EVD-6681",
+          "kind": "test",
+          "locator": "cargo test attachments::token::tests::rejected_from_expiry_on (via gate.sh narrow, ok)",
+          "summary": "Mints at NOW and asserts the upload token verifies at NOW+600-1 and is rejected from NOW+600 on, and the download token verifies at NOW+300-1 and is rejected from NOW+300 on, so the lifetimes are 10 and 5 minutes. Passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 424,
+                "end": 443
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:09.912592109Z",
+          "seal": {
+            "by": "server",
+            "mac": "d922b63ab0b6d9290b397f8283500c7c183470423ebcdbc630549ccdab911164"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Constants are 600 s and 300 s and exp uses them; test pins the boundary at exactly those offsets.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6680",
+            "EVD-6681"
+          ],
+          "recorded_at": "2026-12-01T23:06:32.740268378Z",
+          "seal": {
+            "by": "server",
+            "mac": "9973fd3ca47846b2a3165ce3cf87ea1de0e87374aacc5c0c9c02922ebfbc6fae"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:32.740268378Z",
+      "seal": {
+        "by": "server",
+        "mac": "6daf504d50bc1ec476c04fcbfa9e2dec1abf641d6a228959b31b524cf51c622e"
+      }
+    },
+    {
+      "id": "CLM-4006",
+      "statement": "SigningKey::load(path) reads the file into a SecretSlice<u8> and refuses fewer than 32 bytes with an error naming attachments.token_signing_key_file and suggesting `openssl rand 32`.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1370 Task 2: \"SigningKey::load(path) reads the file into a SecretSlice<u8> and refuses fewer than 32 bytes, naming the config key and suggesting openssl rand 32.\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6682",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:157-187",
+          "summary": "load reads the file (OkfError::Io on failure) and passes SecretSlice::from(bytes) to from_bytes, which returns OkfError::Refused with a message naming attachments.token_signing_key_file (KEY_CONFIG) and \"openssl rand 32 > <file>\" when len < 32.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 157,
+                "end": 187
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:28.814807226Z",
+          "seal": {
+            "by": "server",
+            "mac": "49c4efe8b2e4c46c3f4b4c1a677bb2b62a2d2d0552185cac75550995da802151"
+          }
+        },
+        {
+          "id": "EVD-6683",
+          "kind": "test",
+          "locator": "cargo test attachments::token::tests::short_keys_are_refused (via gate.sh narrow, ok)",
+          "summary": "For lengths 0, 1, 31 asserts the error text contains the config key and \"openssl rand 32\"; a 31-byte file via load is Refused, a 32-byte file loads and verifies tokens, a missing file is Io. Passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 463,
+                "end": 491
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:29.153086696Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1db3e42e45be86653d502233e5a53afa3bf08a313dfb96e8a3df4ae30786845"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "load wraps bytes in SecretSlice and refuses under 32 bytes naming the key and `openssl rand 32`; test covers 0, 1, 31 and file load.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6682",
+            "EVD-6683"
+          ],
+          "recorded_at": "2026-12-01T23:06:33.026264090Z",
+          "seal": {
+            "by": "server",
+            "mac": "0260197eaf9bade47b58ce8b25b96b5a3f3836fb2ded600968e6f6fd1abfbca2"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:33.026264090Z",
+      "seal": {
+        "by": "server",
+        "mac": "0b374c672c7ae515ee0daaf782687aa21997acaae4d79f850b27a9fd3e43d667"
+      }
+    },
+    {
+      "id": "CLM-4007",
+      "statement": "The API has mint(&Grant, now), verify_upload(token, now) -> Result<UploadGrant, TokenRejected> and verify_download(token, now) -> Result<DownloadGrant, TokenRejected>.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1370 Task 2 API list",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6684",
+          "kind": "analysis",
+          "locator": "src/attachments/token.rs:198, 240, 277",
+          "summary": "Signatures: mint(&self, &Grant, now: u64) -> String; verify_upload(&self, &str, u64) -> Result<UploadGrant, TokenRejected>; verify_download(&self, &str, u64) -> Result<DownloadGrant, TokenRejected>. Methods on SigningKey, as the plan correction note records.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 240,
+                "end": 240
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:29.487159377Z",
+          "seal": {
+            "by": "server",
+            "mac": "836c02a0514a1d223beb1740858404b305ebf944760a9fcac04307b170bc24b7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Signatures match the issue (as methods on SigningKey, documented in the plan note).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6684"
+          ],
+          "recorded_at": "2026-12-01T23:06:33.310153234Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c283e873627c761317ce793de6130eb702ad6e5c014e5147892dad0ae8c75a6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:33.310153234Z",
+      "seal": {
+        "by": "server",
+        "mac": "422f4dcf4c9a756cf1dd6df906de00a346934a724eca59051d3dad88b73fd0a2"
+      }
+    },
+    {
+      "id": "CLM-4008",
+      "statement": "UploadGrant has exactly the fields user: String, catalog_id: i64, changeset_id: i64, concept: String, name: AttachmentName, max: u64, media_type: Option<String>, and media_type is signed into the token.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1370 Task 2 Grants: UploadGrant { user: String, catalog_id: i64, changeset_id: i64, concept: String, name: AttachmentName, max: u64, media_type: Option<String> }",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6685",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:48-66, 104-113, 242-259",
+          "summary": "UploadGrant declares exactly user, catalog_id: i64, changeset_id: i64, concept, name: AttachmentName, max: u64, media_type: Option<String>; the signed Claims::Upload carries the same fields (plus exp) and verify_upload rebuilds the grant from them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 48,
+                "end": 66
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:29.808752332Z",
+          "seal": {
+            "by": "server",
+            "mac": "a69485b6ef80782d0a1fbbebf7836a4c1b4c15b5ba19ca7ff50bf9ee418f21ec"
+          }
+        },
+        {
+          "id": "EVD-6686",
+          "kind": "test",
+          "locator": "cargo test attachments::token::tests::tokens_round_trip_before_expiry (via gate.sh narrow, ok)",
+          "summary": "Draws arbitrary user, concept, catalog_id, changeset_id, max and media_type None/Some and asserts verify_upload returns an UploadGrant equal to the minted one, so every field survives the signed round trip.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 374,
+                "end": 399
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:30.101102267Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e4b280cc66b870003122bc941c5878eea5536ba585de4725e5f17b21b5b822b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Fields and types are exactly the issue's and all round-trip through signed claims.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6685",
+            "EVD-6686"
+          ],
+          "recorded_at": "2026-12-01T23:06:33.591756828Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ca79d97f693e41b1c83095c9ca19a1dee51e726d879d98b014e11d71f7c27fe"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:33.591756828Z",
+      "seal": {
+        "by": "server",
+        "mac": "dfb48fe7e027d1d4e013295a215669cde5040244353fcbc51ae012799c50bc27"
+      }
+    },
+    {
+      "id": "CLM-4009",
+      "statement": "DownloadGrant has exactly the fields user: String, catalog_id: i64, sha256: Digest, incarnation: Uuid, name: AttachmentName, media_type: String, all signed into the token.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1370 Task 2 Grants: DownloadGrant { user: String, catalog_id: i64, sha256: Digest, incarnation: Uuid, name: AttachmentName, media_type: String }",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6687",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:68-85, 114-122, 279-294",
+          "summary": "DownloadGrant declares exactly user, catalog_id: i64, sha256: Digest, incarnation: Uuid, name: AttachmentName, media_type: String; Claims::Download carries the same fields plus exp and verify_download rebuilds the grant.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 68,
+                "end": 85
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:30.388161858Z",
+          "seal": {
+            "by": "server",
+            "mac": "598eb19b21bf478269730e95b910c88fc702cdf7d0d6c2ec6fcf8135301a1570"
+          }
+        },
+        {
+          "id": "EVD-6688",
+          "kind": "test",
+          "locator": "cargo test attachments::token::tests::tokens_round_trip_before_expiry (via gate.sh narrow, ok)",
+          "summary": "Mints a DownloadGrant (varied user, media_type, sha256; fixed incarnation, name) and asserts verify_download returns an equal grant. Incarnation is fixed (Uuid 5) in the test, so its round trip is shown but not varied.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 393,
+                "end": 399
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:30.618882137Z",
+          "seal": {
+            "by": "server",
+            "mac": "95ed3c593d504e0371820ee4cb65f0b2708776b650766d1bcde437ba563288c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Fields and types are exactly the issue's, signed in Claims::Download, round-trip test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6687",
+            "EVD-6688"
+          ],
+          "recorded_at": "2026-12-01T23:06:33.866993244Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f305023b1786cccbed5c28887133f52b6731b9395cc001d552ef08438bc5e85"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:33.866993244Z",
+      "seal": {
+        "by": "server",
+        "mac": "bbf380ade80044b530a7e1eb7c901fd2d8f6f6dc03003aafd75ed1c36d7f7172"
+      }
+    },
+    {
+      "id": "CLM-4010",
+      "statement": "Every verification failure (malformed, bad tag, wrong purpose, expired, invalid name) is the single error TokenRejected, whose reason is logged at DEBUG as a fixed phrase and never includes the token.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1370 Task 2: \"every failure is one TokenRejected. The reason is logged at DEBUG, never the token.\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6689",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:42-46, 301-337",
+          "summary": "TokenRejected is a unit struct; every failure path goes through reject(&'static str), which emits tracing::debug!(reason, ...) with a fixed phrase and no token argument, and returns TokenRejected. Paths: not base64, too short, bad tag, unreadable claims, expired, wrong purpose, invalid name.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 324,
+                "end": 337
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:30.847963070Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f76ecedbc59dc94af4f7bad5ed15eb6aaff70b6d23c50bb409fc50c899083b2"
+          }
+        },
+        {
+          "id": "EVD-6690",
+          "kind": "test",
+          "locator": "cargo test attachments::token::tests::rejection_never_logs_the_token (via gate.sh narrow, ok)",
+          "summary": "Captures all tracing output at TRACE across expired, forged, foreign-key, wrong-purpose and non-token inputs, asserts the log contains \"rejected\" (events were captured) and does not contain any of the four tokens. Passes. Note the #[instrument(skip_all)] spans on verify_* do not record the token.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 493,
+                "end": 530
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:31.103775261Z",
+          "seal": {
+            "by": "server",
+            "mac": "c736562f5f5f92f0d0a88a67f720433125ceaefc755e13d06d6375f8f446dae2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All failure paths return the unit TokenRejected through reject(), which logs a fixed phrase at debug; capture test shows no token in logs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6689",
+            "EVD-6690"
+          ],
+          "recorded_at": "2026-12-01T23:06:34.141938949Z",
+          "seal": {
+            "by": "server",
+            "mac": "52916291c8b990342b66922727b6b612df2ec118823877687a8613539583560c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:34.141938949Z",
+      "seal": {
+        "by": "server",
+        "mac": "db11bac982b9f2a9a043378921fef248228c8543b29685df845f47ea4be76ded"
+      }
+    },
+    {
+      "id": "CLM-4011",
+      "statement": "The seven tests tokens_round_trip_before_expiry (Some and None media_type), any_byte_change_is_rejected, rejected_from_expiry_on, wrong_purpose_is_rejected, foreign_key_is_rejected, short_keys_are_refused and rejection_never_logs_the_token exist in attachments::token::tests, assert what their names say, and pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1370 Task 2 Tests (hegel) list; PR body: \"tools/agentic/gate.sh narrow --lib attachments::token -> 7 tests pass.\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/token.rs"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6691",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib attachments::token (auditor run at HEAD 07879101, tree clean)",
+          "summary": "running 7 tests: foreign_key_is_rejected, short_keys_are_refused, wrong_purpose_is_rejected, rejection_never_logs_the_token, any_byte_change_is_rejected, rejected_from_expiry_on, tokens_round_trip_before_expiry all ok; \"7 passed; 0 failed; 0 ignored\"; gate exit 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T23:05:53.634082007Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad0d617b3d3cd99313a0beccc6d69dc2eafe04215c7768c91ecca04eeae63734"
+          }
+        },
+        {
+          "id": "EVD-6692",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:374-530",
+          "summary": "Read each assertion: round trip covers upload Some/None and download; byte-flip, truncate and extend rejected by both verifiers; expiry boundary at exp-1 ok and exp+late rejected for both purposes; purpose swap rejected; key(2) rejects key(1) token; short keys 0/1/31 refused with config key and openssl text; log capture asserts token absent. Three tests are #[hegel::test] (property-based), four are #[test]; the issue says \"(hegel)\" generally and does not require all seven to be property tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/token.rs",
+              "lines": {
+                "start": 374,
+                "end": 530
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:53.909462096Z",
+          "seal": {
+            "by": "server",
+            "mac": "113262ed23c7608a059747f3d4020a277a9b62625f247554657c0e8b73810cc9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I ran the narrow gate (7 passed) and read every assertion; each matches its name and the issue's parenthetical requirements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6691",
+            "EVD-6692"
+          ],
+          "recorded_at": "2026-12-01T23:06:34.432464501Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b8560715916c7ea879acb0995036cc918aa5072e33c4570230bfc2fde571d6b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:34.432464501Z",
+      "seal": {
+        "by": "server",
+        "mac": "b6736bbb54d70035dabb201295dfac3dcc0bcda4e10cad72a4fdabf5cef780f8"
+      }
+    },
+    {
+      "id": "CLM-4012",
+      "statement": "A changelog entry for the change exists under changelog/ with timestamped name and sections ## Added, ## Changed and ## Notes.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1370 Validation: \"A changelog entry changelog/<UTC ts>-attachments-task-02-<slug>.md with ## Added, ## Changed and ## Notes.\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "changelog/20261201T223610Z-m23-task-02-signed-tokens.md"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6693",
+          "kind": "inspection",
+          "locator": "changelog/20261201T223610Z-m23-task-02-signed-tokens.md",
+          "summary": "File exists with a UTC timestamp prefix and has ## Added, ## Changed and ## Notes sections; its statements match the code (format, key refusal, seven test names, mod.rs declaration, nothing calls it yet).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261201T223610Z-m23-task-02-signed-tokens.md",
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:54.155835825Z",
+          "seal": {
+            "by": "server",
+            "mac": "35610401f7537ad438365391a76f73d5db8247c8ee7f250a951ec4bf25ccc302"
+          }
+        },
+        {
+          "id": "EVD-6694",
+          "kind": "inspection",
+          "locator": "changelog/ naming: ls changelog | grep -i attach",
+          "summary": "The issue's template names the file changelog/<UTC ts>-attachments-task-02-<slug>.md; the shipped slug is m23-task-02-signed-tokens. Task 1's entry uses the same m23-task-NN form (20261201T214340Z-m23-task-01-attachment-manifest.md), so this follows the milestone precedent; cosmetic deviation from the issue text.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T23:05:54.382637787Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a4b835ae1cd69ea1ef35cdd3762d7d1ec3a7502b692d9bf5a1e44e19485e684"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Entry exists with the three required sections and accurate content; the slug m23-task-02 differs from the issue's attachments-task-02 template but follows Task 1's precedent (neutral EVD-6694).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6693"
+          ],
+          "recorded_at": "2026-12-01T23:06:34.717296388Z",
+          "seal": {
+            "by": "server",
+            "mac": "24819d1c112d5a24617cc6b7e4ab7b1a4e30ed9e10cbc134b672d8ac8df49dd6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:34.717296388Z",
+      "seal": {
+        "by": "server",
+        "mac": "2f2d4c535c65fe79326c7ae61ce4ea4e71ad1e4e4ae7efa2bf66eba3db12c231"
+      }
+    },
+    {
+      "id": "CLM-4013",
+      "statement": "The plan's Task 2 carries a dated `> **Corrected (issue #1370, 2026-12-01).**` note whose bullets (Duration constants, methods on SigningKey with u64 now, Grant enum, load/from_bytes errors, unit-struct TokenRejected, invalid from exp on) describe the shipped code accurately.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1370 Validation: \"If the implementation has to differ from the plan, fix the plan in the same PR ... with a dated > **Corrected (issue #N).** note\"; PR body: \"a dated > **Corrected (issue #1370).** note under Task 2 records the shipped API shape\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 482,
+          "end": 488
+        },
+        "commit": "07879101be259edda9d085367589a0904c96e12b"
+      },
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1370"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6695",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:482-488 against src/attachments/token.rs",
+          "summary": "Each bullet matches code: Duration constants (token.rs:29,32); methods on SigningKey with now: u64 (198,240,277); Grant enum (89-94); load(&Path) -> Io on read failure (158-161) and Refused under 32 bytes (176-185), from_bytes(SecretSlice<u8>) (176); TokenRejected unit struct (46); invalid when now >= exp (317) with exp = now + lifetime (208,217). Dated 2026-12-01 and tagged issue #1370.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 482,
+                "end": 488
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:54.612524823Z",
+          "seal": {
+            "by": "server",
+            "mac": "cdfa80225ff2e2090de5ec92bf2dc26c1413f67c65e4cd5a73ae8cabb6f690df"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Note is dated, cites #1370, and each bullet matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6695"
+          ],
+          "recorded_at": "2026-12-01T23:06:34.998752291Z",
+          "seal": {
+            "by": "server",
+            "mac": "50cbc7ad67c37448e3e85e8300539ec448c6787be289843fafb60cad31c07661"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:34.998752291Z",
+      "seal": {
+        "by": "server",
+        "mac": "9c421b1b1c8d8287b506eb6c26bb66c15e6d72052123062a8d3eafc7f1e05c7a"
+      }
+    },
+    {
+      "id": "CLM-4014",
+      "statement": "No later task in the plan names a changed token symbol in a way that conflicts with the shipped shape; Task 8 and Task 10 mention only DOWNLOAD_LIFETIME and minting or redeeming tokens generally.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"No later task names a changed symbol in a conflicting way.\" and \"Task 8 and Task 10 text only mention DOWNLOAD_LIFETIME and mint/redeem generally, so no later issue needed a comment.\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1370",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6696",
+          "kind": "analysis",
+          "locator": "git grep -nE \"TokenRejected|verify_upload|verify_download|SigningKey|UploadGrant|DownloadGrant|UPLOAD_LIFETIME|DOWNLOAD_LIFETIME\" docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+          "summary": "In the plan, token symbols appear only in Task 2 (lines 463-487); outside it only DOWNLOAD_LIFETIME is named, in Task 10 (814: presign_get with DOWNLOAD_LIFETIME, compatible with a Duration constant). Task 8 (line 425) says it mints Task 2's upload tokens, Task 10 (814-831) mints and redeems tokens and uses `incarnation`, all consistent with the shipped shape.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 812,
+                "end": 818
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:54.835742969Z",
+          "seal": {
+            "by": "server",
+            "mac": "23df877786d2d1732cabe335f9234a8e5cb92d8e5efa9137889dbcca5588be27"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Whole-plan grep shows token symbols only in Task 2 plus DOWNLOAD_LIFETIME in Task 10, compatible with the shipped type.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6696"
+          ],
+          "recorded_at": "2026-12-01T23:06:35.282129152Z",
+          "seal": {
+            "by": "server",
+            "mac": "bccd4a19cef0bb7be11471eec3fb430e11cbb311115c768ce587f0e76ac7447b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:35.282129152Z",
+      "seal": {
+        "by": "server",
+        "mac": "46f12c80d69642a5e7c255dbe51ce7a4249445d38f7c98b94b63f50e8157c4dc"
+      }
+    },
+    {
+      "id": "CLM-4015",
+      "statement": "Nothing outside src/attachments/token.rs calls the token module or SigningKey yet, and nothing reads token_signing_key_file at startup for it, so behaviour with [attachments] absent or disabled is unchanged.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Nothing calls it yet (Task 8 mints upload tokens, Task 10 redeems and mints download tokens), so behaviour with [attachments] absent or disabled is unchanged.\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "src/attachments/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1370",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6697",
+          "kind": "analysis",
+          "locator": "git grep -nE \"SigningKey|attachments::token|UploadGrant|DownloadGrant|TokenRejected|UPLOAD_LIFETIME|DOWNLOAD_LIFETIME\" over src (except token.rs), tests",
+          "summary": "Zero hits for any token symbol in the rest of src/ and tests/ (the only other hits are docs, changelog and claims.json). The diff touches only token.rs, mod.rs (one `pub mod token;` line), the plan and the changelog, and no Cargo files, so no runtime path reaches the module.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "SigningKey|attachments::token|UploadGrant|DownloadGrant|TokenRejected|UPLOAD_LIFETIME|DOWNLOAD_LIFETIME",
+              "scope": [
+                "src/app.rs",
+                "src/attachments/buckets.rs",
+                "src/attachments/manifest.rs",
+                "src/attachments/mod.rs",
+                "src/bin",
+                "src/cli",
+                "src/cli.rs",
+                "src/config.rs",
+                "src/housekeeping",
+                "src/http",
+                "src/lib.rs",
+                "src/main.rs",
+                "src/mcp",
+                "src/oauth",
+                "src/okf",
+                "src/store",
+                "src/stores",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:55.091542941Z",
+          "seal": {
+            "by": "server",
+            "mac": "60b5760ffd82af3798c3afcba88e6c8ecf995b21532d4c584c5b136015e9a0bb"
+          }
+        },
+        {
+          "id": "EVD-6698",
+          "kind": "inspection",
+          "locator": "src/attachments/mod.rs:9-11 (git diff origin/milestone/1368-attachments..HEAD)",
+          "summary": "The only non-token source change is adding `pub mod token;` beside buckets and manifest; no config, startup or router code was changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/mod.rs",
+              "lines": {
+                "start": 9,
+                "end": 11
+              },
+              "commit": "07879101be259edda9d085367589a0904c96e12b"
+            }
+          },
+          "recorded_at": "2026-12-01T23:05:55.323511116Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d312c66e82698aabdbad950970ccbd17d91281054bf930317bb3ab15cc8734f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search over the rest of src and tests, and the diff adds only the mod declaration.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6697",
+            "EVD-6698"
+          ],
+          "recorded_at": "2026-12-01T23:06:35.565865805Z",
+          "seal": {
+            "by": "server",
+            "mac": "31415285e65d7301e2be186ed1b54b533facfe985c4737cb65e757fb5dbb5355"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:35.565865805Z",
+      "seal": {
+        "by": "server",
+        "mac": "da43e8cd9b1dc3be852a4447e0d2f077b92f9373ec3d624b6934a07745a25117"
+      }
+    },
+    {
+      "id": "CLM-4016",
+      "statement": "The fmt, lint, test, dylint and mcpjam gates ran through tools/agentic/gate.sh and passed (exit 0).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Validation: \"fmt: passed / lint: passed / test: passed ... / dylint: passed / mcpjam: passed\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "target/i1370-logs/summary.log"
+      ],
+      "tags": [
+        "from-issue:1370",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6699",
+          "kind": "log",
+          "locator": "target/i1370-logs/summary.log; target/i1370-logs/{fmt,lint,test,dylint,mcpjam}.log last lines",
+          "summary": "summary.log: \"fmt exit 0, lint exit 0, test exit 0, dylint exit 0, mcpjam exit 0\"; each log ends with a \"gate.sh: <gate> ... ran N s (exit 0)\" line. Logs were produced by the author (timestamps about 14 s before the commit), not rerun by the auditor except the narrow test gate; the tree is clean at HEAD so they describe the committed code.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T23:06:05.352147450Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e2209d4782484ec1d5cf5eb776d5aba1d18e8d87df2e0977078a977941297f5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Logs show exit 0 for all five gates (author-run logs; only the narrow test gate was rerun by the auditor).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6699"
+          ],
+          "recorded_at": "2026-12-01T23:06:35.802949278Z",
+          "seal": {
+            "by": "server",
+            "mac": "124b41882246dcadda824f2ca3db6da0956e174797e404052f8c33d8e10a7dcc"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:35.802949278Z",
+      "seal": {
+        "by": "server",
+        "mac": "1353806addbfef55723fe306e80825c17fe9c40a8967deed2bda5f4acb4f9246"
+      }
+    },
+    {
+      "id": "CLM-4017",
+      "statement": "The build-release gate ran through tools/agentic/gate.sh and passed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Validation: \"build-release: passed\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "target/i1370-logs/build-release.log"
+      ],
+      "tags": [
+        "from-issue:1370",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6700",
+          "kind": "log",
+          "locator": "target/i1370-logs/build-release.log (1 line); target/i1370-logs/summary.log",
+          "summary": "build-release.log holds one line, \"cargo-warm: ... already has a build dir\", with no gate.sh result line and no cargo output; summary.log lists exit codes for fmt, lint, test, dylint and mcpjam but not build-release. The log neither shows a pass nor a failure.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T23:06:05.568923788Z",
+          "seal": {
+            "by": "server",
+            "mac": "59d01533b8da5eff75cb0ce2664e61de8848fff82100dc6c794073afad7fc905"
+          }
+        },
+        {
+          "id": "EVD-6703",
+          "kind": "log",
+          "locator": "target/i1370-logs/build-release.log; target/i1370-logs/summary.log",
+          "summary": "tools/agentic/gate.sh build-release finished the release profile in 2m 46s and ended \"(exit 0)\" at HEAD 07879101; summary.log records \"build-release exit 0\".",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T23:08:03.469962924Z",
+          "seal": {
+            "by": "server",
+            "mac": "37a82f77329af75bb4e03b1ca84d7dff08145e2480303256d6bb538445cd6def"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "build-release.log contains only the cargo-warm line, with no result line, and summary.log omits build-release, so the log cannot show it passed. I did not rerun the release build. Fix: rerun `tools/agentic/gate.sh build-release`, confirm the log ends with \"(exit 0)\", and add build-release to summary.log (or drop the \"build-release: passed\" line from the PR body).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-01T23:06:36.028423982Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c6191af569469489ba9b2c1a41473b49c7ea7421a8dfc441f3d07a36b42e9a5"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The build-release gate completed with exit 0 after the audit's first look.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6703"
+          ],
+          "recorded_at": "2026-12-01T23:08:08.618546979Z",
+          "seal": {
+            "by": "server",
+            "mac": "38abed2418e86b53c6b957c03a71bb15bae638cd77e0e8182a8f0508b2c91a43"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:08:08.618546979Z",
+      "seal": {
+        "by": "server",
+        "mac": "9f9c3bd2a04c5b4de0e325c790df412eb5d2fcaf399582e946f8df970a4afaa2"
+      }
+    },
+    {
+      "id": "CLM-4018",
+      "statement": "The test gate passed 4163 tests in both OKF_TEST_STORE modes, with one UI end-to-end test retried once and passed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"test: passed, 4163 tests in both OKF_TEST_STORE modes (one UI end-to-end test retried once and passed, unrelated to this change)\"",
+      "derived_from": [
+        "CLM-4001"
+      ],
+      "artifacts": [
+        "target/i1370-logs/test.log"
+      ],
+      "tags": [
+        "from-issue:1370",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6701",
+          "kind": "log",
+          "locator": "target/i1370-logs/test.log:152,157,4322,4366,8460,8553",
+          "summary": "Command loops `for mode in same separate` with OKF_TEST_STORE=$mode. First run: \"Summary 4163 tests run: 4163 passed, 20 skipped\"; second run: \"4163 tests run: 4163 passed (1 flaky), 20 skipped\" with \"TRY 2 PASS okf_mcp::it ui_e2e::signin::a_setup_link_sets_a_password_and_the_console_shows_the_user\"; gate ends exit 0. The retried test is a sign-in UI test in a module the change does not touch (nothing calls token.rs), so \"unrelated\" holds. Doc-tests also ran in both modes.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T23:06:05.782567922Z",
+          "seal": {
+            "by": "server",
+            "mac": "b07c08dc1b3da07356e36da5ecf363d773b009ee9c894f6d582c9a23248a1824"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both modes ran 4163 tests, all passing, with one flaky UI sign-in test passing on TRY 2.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6701"
+          ],
+          "recorded_at": "2026-12-01T23:06:36.254233097Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a2dab2df04744a955296fb054dd5a552252832edcca6b73ac49d46c8718fa9f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:04:38.664722359Z",
+      "updated_at": "2026-12-01T23:06:36.254233097Z",
+      "seal": {
+        "by": "server",
+        "mac": "e2991b74089f6d04f64b92b57059fa19075ab22fce6e7ac2491a2874df463a36"
       }
     }
   ]

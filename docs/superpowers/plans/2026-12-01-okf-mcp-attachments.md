@@ -131,6 +131,8 @@ The spec is corrected for each in the commit that adds this plan (P6 and P7 in t
 
   A deleter re-checks, under the lock, that no `attachment_blobs` row it is not deleting, and no younger intent, names the digest. It deletes the object, then the rows, and commits. An uploader of the same bytes waits for the lock, then sees the object missing and re-copies from its own `tmp/` object, which it deletes only after its commit. Holding a store connection during one S3 call is bounded by the S3 client's operation timeout (Task 5, 30 seconds) and waits on no pool, so it adds no wait cycle (catalog stores Task 11's acquisition-order rule).
 
+- **P8 (new, review of PR #1365 round 4): crashed uploads are reclaimed per bucket by prefix.** A crashed process cannot abort its multipart upload, and incomplete parts are neither object versions nor visible to an object listing. Rather than recording upload ids durably, every bucket's `tmp/` prefix is swept by age (`AttachmentStore::sweep_tmp`): object versions, delete markers and incomplete multipart uploads started more than 24 hours ago. Uploads last at most `transfer_timeout` (5 minutes), so nothing live is that old. An operator may also add an `AbortIncompleteMultipartUpload` lifecycle rule; the docs recommend it but nothing relies on it.
+
 - **P7 (new, review of PR #1365 round 2): a referenced bucket's location is immutable.** `backend`, `bucket`, `prefix` and `root` cannot change while any catalog or store names the row: that would silently move every catalog's bytes out from under its inventory, the move v1 does not support. `endpoint`, `public_endpoint`, `region`, `force_path_style`, `download` and `credential` can change: they reach the same bytes differently. The same rule applies to startup's upsert of `default` from config: a location change to a referenced `default` refuses startup, naming the fields.
 
 - **P5 (refines Decision 20): staged bytes are swept by reference, not by age alone.** An `attachment_blobs` row with `published_at` NULL is removed, with its object and text, when it is older than 24 hours and no open changeset's entry manifest names its digest. `publish` sets `published_at` for each digest its manifests name, in its transaction, after re-checking the quota (spec Decision 21).
@@ -185,6 +187,11 @@ pub trait AttachmentStore: Send + Sync + std::fmt::Debug {
     /// `None` for a backend that cannot presign (filesystem).
     async fn presign_get(&self, key: &ObjectKey, ttl: Duration, disposition: &str)
         -> Result<Option<Url>, AttachmentError>;
+    /// Removes everything under `{prefix}/tmp/` started before `older_than`: every
+    /// object version and delete marker, and (S3) every incomplete multipart
+    /// upload, via `ListMultipartUploads` + `AbortMultipartUpload`. The only
+    /// recovery a crashed upload needs (P8).
+    async fn sweep_tmp(&self, older_than: DateTime<Utc>) -> Result<TmpSweep, AttachmentError>;
 }
 pub type BodyStream = Pin<Box<dyn Stream<Item = Result<Bytes, std::io::Error>> + Send>>;
 
@@ -404,7 +411,8 @@ all -> 17 -> 18
   - region;
   - a second client for presigning when `public_endpoint` is set, so presigned URLs carry the public host.
 - [ ] Operations:
-  - `put_stream`: multipart upload with 8 MiB parts (one `PutObject` when the body ends inside the first part), aborting on any error or overflow;
+  - `put_stream`: multipart upload with 8 MiB parts (one `PutObject` when the body ends inside the first part), aborting on any error, overflow or cancellation (a drop guard spawns the abort when the request future is dropped). A process crash cannot abort, so `sweep_tmp` (P8) reclaims what is left;
+  - `sweep_tmp`: `ListObjectVersions` and `ListMultipartUploads` under `{prefix}/tmp/`, paged; deletes versions and markers and aborts uploads initiated before the cutoff. MinIO, Garage and SeaweedFS all implement both calls; the conformance suite checks each one CI runs (MinIO), and the docs (Task 17) name the calls a backend must support;
   - `promote`: `HeadObject` on the target, then `CopyObject` if absent; the source is left for the caller (P4);
   - every S3 operation has a 30-second operation timeout (P6 relies on it);
   - `delete_all_versions`: `ListObjectVersions` with the key as prefix, filtered to the exact key, then `DeleteObjects` for every version and delete marker, paged.
@@ -426,6 +434,7 @@ all -> 17 -> 18
   - `presigned_get_downloads_with_attachment_disposition`;
   - `public_endpoint_is_the_presigned_host`;
   - `versioned_bucket_purge_leaves_no_version`;
+  - `an_upload_interrupted_before_complete_is_reclaimed_by_sweep_tmp` (upload two parts with a real `CreateMultipartUpload`, drop the client without `Complete` or `Abort`, then `sweep_tmp` with a cutoff after it: `ListMultipartUploads` is empty);
   - `versioned_bucket_ingest_leaves_no_tmp_version` (after an upload and a purge, `ListObjectVersions` under both the content key and `tmp/` is empty);
   - `env_credential_missing_variable_is_unavailable_without_values`;
   - `secrets_manager_credential_is_read_from_json` (mocked `SecretReader`);
@@ -561,7 +570,7 @@ all -> 17 -> 18
   - removes P4 intents older than 24 hours;
   - removes P5 unpublished blobs older than 24 hours that no open changeset entry names (match `convert_from(content,'UTF8')::jsonb->>'sha256'` on entries whose path matches `%.files/%`).
   - Each candidate is handled in its own store transaction under its digest lock (P6): re-check eligibility, delete every version of the object(s), delete the rows, commit. A failed delete rolls back, so the candidate is retried next slot.
-  - Deletes `tmp/` objects older than 24 hours that no intent names (a P4 step 5 failure leaves one), listing only the `tmp/` prefix.
+  - Per bucket, not per store: `sweep_tmp(now - 24h)` on every bucket row (P8). This covers a P4 step 5 failure, a crash mid-stream (incomplete multipart uploads), and the `tmp/` objects of a catalog deleted mid-upload, without the intent row or any upload id being recorded.
 - [ ] **Objects go before a deleted catalog's rows** (review of PR #1365). `CleanupStores` (`src/store/cleanups.rs`) drops `catalog_state` and cascades, which would erase the object inventory while the objects remain. For kind `catalog`, before that delete:
   1. read the bucket from the registry row (kept until the cleanup finishes, catalog stores P6);
   2. in batches of 1000, each digest under its lock (P6), delete every version of the objects named by `attachment_blobs` (the content key) and `attachment_uploads` (both `tmp/{id}` and, when `sha256` is set, the content key: after a crash between promotion and staging the intent is the only record of that object), then those rows;
@@ -580,6 +589,7 @@ all -> 17 -> 18
   - `discarded_uploads_are_swept_after_a_day`;
   - `a_blob_staged_in_an_open_changeset_is_kept`;
   - `stale_intents_remove_tmp_and_unreferenced_blobs`;
+  - `the_bucket_sweep_reclaims_a_crashed_multipart_upload` (MinIO);
   - `a_younger_intent_protects_its_digest`;
   - `quota_override_is_admin_only_and_audited`;
   - `deleting_a_catalog_deletes_its_objects_then_its_rows`;
@@ -665,6 +675,7 @@ all -> 17 -> 18
 - [ ] Import:
   - before the import transaction: every file under a `.files/` directory goes through `ingest::prepare` (`Source::Bytes`, no changeset), and the quota is checked against the prepared sizes (distinct digests only), failing before any database write;
   - in `store::import::import`'s one catalog transaction (`src/store/import.rs:175-270`), which writes documents and revisions directly with no changeset: `ingest::finalize(.., Some(now))`, so imported blobs are published and counted at once and the sweep never sees them as staged; each attachment's manifest is written as the document at its path;
+  - **then the quota again, inside that transaction and under the catalog lock** (review of PR #1365, round 4): published bytes already in `attachment_blobs` (a `--replace` import keeps the old revisions, so their blobs stay chargeable) plus the newly imported distinct digests. Over quota rolls the import back. The early check only saves work; this one is the guarantee, as publish's is (Task 9);
   - `<path>.purged.json` files are imported as tombstone manifests at `<path>`, without bytes;
   - after commit, `ingest::cleanup_tmp`. If the import fails, nothing is committed; its intents remain and the sweep (Task 9) removes their objects.
   - The whole-archive cap stays `max_import_bytes`; the docs (Task 17) say to raise it for catalogs with attachments.
@@ -674,6 +685,8 @@ all -> 17 -> 18
   - `a_live_and_a_purged_attachment_round_trip_together` (a concept with a live `report.txt` and a purged `notes.txt`: export, import, and both come back as they were; an archive holding `x.purged.json` with no tombstone shape is refused by import);
   - `export_import_round_trip_preserves_attachments_and_digests`;
   - `import_over_quota_writes_nothing`;
+  - `a_replace_import_counts_retained_historical_blobs`;
+  - `an_import_racing_a_publish_cannot_exceed_the_quota`;
   - `a_failed_multi_file_import_commits_nothing_and_its_objects_are_swept` (a fault on the third attachment's finalize);
   - `imported_blobs_are_published_and_survive_the_sweep`;
   - `export_streams_without_holding_a_blob` (a 20 MiB blob with a peak-allocation guard, using the M18 test helper if one exists, else asserting the bridge is used via the fake store's read-chunk counter).
@@ -683,8 +696,8 @@ all -> 17 -> 18
 **Files:** create `src/attachments/purge.rs`; modify `src/mcp/attachments.rs`.
 
 - [ ] `purge::purge_in_catalog(app, catalog_row, &Digest, actor, reason: Option<&str>) -> PurgeReport { catalog, paths: Vec<(String, Vec<i32>)> }`:
-  1. in one store transaction, under the catalog lock and then the digest lock (P6): rewrite every `revisions` row and current `documents` row whose manifest names the digest to the `Purged` manifest, and every open changeset entry too; delete the `attachment_blobs` row (its `attachment_text` row cascades); delete every version of the content object; commit;
-  2. bump the generation and send the catalog invalidation, as publish does.
+  1. in one store transaction, under the catalog lock and then the digest lock (P6): rewrite every `revisions` row and current `documents` row whose manifest names the digest to the `Purged` manifest, and every open changeset entry too; delete the `attachment_blobs` row (its `attachment_text` row cascades); bump the generation and enqueue the durable invalidation in this same transaction, as publish does before its store commit (`src/store/publish.rs:279-344`); delete every version of the content object; commit;
+  2. after commit, refresh this replica's state as publish does (`refreshed_if_moved`). A crash before this point is harmless: other replicas and restarts already see the new generation.
   - A failed object delete rolls the whole purge back; the caller sees the error and re-runs it (purge is idempotent). A commit that fails after the delete leaves live manifests without bytes (downloads 404 with an integrity log); re-running the purge completes it. Say so in the tool description.
   - An upload of the same bytes during a purge waits on the digest lock. After the purge it is a new attachment and re-copies its bytes (P6); purging it is a new request.
 - [ ] `purge_attachment(catalog, path, sha256)`:
@@ -698,7 +711,8 @@ all -> 17 -> 18
   - `purge_is_owner_only`;
   - `a_failed_object_delete_rolls_back_the_purge`;
   - `an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new`;
-  - `purge_frees_quota`.
+  - `purge_frees_quota`;
+  - `a_committed_purge_never_leaves_the_old_generation_visible` (fault after commit, before the local refresh: a fresh `CatalogState` load and another replica both see the tombstone).
 
 ### Task 15: admin purge for legal requests
 
@@ -792,7 +806,7 @@ all -> 17 -> 18
   - Decision 24: Task 17.
   - Decision 25: Task 13.
   - Decisions 26-27: Tasks 1, 6, 10 and 18.
-  - P2: Task 5. P3: Task 7. P6: Tasks 8, 9 and 14. P7: Task 6.
+  - P2: Task 5. P3: Task 7. P6: Tasks 8, 9 and 14. P7: Task 6. P8: Tasks 4, 5 and 9.
   - Spec testing section: Tasks 2, 4-15 and 18.
 - **Placeholders:**
   - two choices are left to task start, each with the decision to record: the NFC crate (Task 1) and the sniffing crate (Task 8);

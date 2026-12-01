@@ -869,6 +869,57 @@ async fn a_rename_answered_after_a_revoke_never_redraws_the_key_as_active() {
     assert!(key.revoked_at.is_some());
 }
 
+/// PR #1366 review: a settled rename's key must not outlive its list read.
+/// The key is renamed elsewhere afterwards and the page shows the newer name;
+/// a refused rename then keeps that name, not the one the first rename left.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_refusal_after_a_rename_elsewhere_keeps_the_newer_name() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let id = key_named(&server, "laptop").await.expect("the key").id;
+    let pool = server.db.pool.clone();
+    // The journey runs on a blocking thread; this handle lets it rename the
+    // key on the test's runtime mid-session.
+    let runtime = tokio::runtime::Handle::current();
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_text("[data-test=my-key-desk]", "desk");
+        ui.wait_text("#drawer-title", "desk");
+        ui.click("#drawer-close");
+        runtime.block_on(async {
+            key_rows::rename_by_id(&pool, &id, "workstation")
+                .await
+                .expect("rename the key elsewhere");
+        });
+        // Through the nav links, not a page load: the page's module state
+        // stays.
+        ui.click("a[data-nav=account]");
+        ui.click("a[data-nav=my-keys]");
+        ui.click("[data-test=my-key-workstation]");
+        ui.wait_text("#drawer-title", "workstation");
+        // The server refuses a name with a space.
+        ui.fill("#my-key-rename-form input[name=name]", "no spaces");
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_text("#my-key-rename-error", "must be letters");
+        assert_eq!(
+            ui.text("#drawer-title"),
+            "workstation",
+            "the refusal redrew the drawer from the first rename's key"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "workstation").await.is_some());
+}
+
 /// Issue #1271: a refused rename or revoke keeps its reason in the drawer,
 /// under its own control, and the controls work again.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

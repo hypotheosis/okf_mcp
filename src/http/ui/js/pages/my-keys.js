@@ -57,8 +57,8 @@ let shownKey = null;
 // Per key id, the renames numbering every drawer of that key shares:
 // {latest, key, revoked}. `latest` counts renames and refusals drawn, so an
 // older rename knows a newer one settled even across a close and reopen; `key`
-// is the key as the last settled rename left it, which a refusal redraws from
-// (the list read may still be out); `revoked`: a settled revoke, never undone.
+// is the key a settled rename left until its list read answers, which a
+// refusal redraws from meanwhile; `revoked`: a settled revoke, never undone.
 const keyRenames = new Map();
 
 // The drawer that shows key `id` now, or null when none does.
@@ -351,6 +351,10 @@ function showKey(main, key, reload, ticket = drawerTicket(main), refusal = null)
         if (!renames.revoked) renames.key = updated;
         toast(`Renamed ${key.name} to ${updated.name}.`, 'ok');
         if (main.isConnected) await reload();
+        // The list read has answered, so the rows hold this rename now: its
+        // snapshot is dropped, lest a later refusal redraw it over a newer
+        // key (one renamed elsewhere since). A newer rename's stays.
+        if (renames.key === updated) renames.key = null;
         const view = drawerOf(key.id);
         if (mine === renames.latest && !renames.revoked && view) showKey(view.main, updated, view.reload, view.ticket);
     });

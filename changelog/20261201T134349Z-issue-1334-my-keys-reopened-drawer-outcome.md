@@ -54,3 +54,9 @@ recorded in the #1271 changelog entry.
   `revoked` flag, set by the revoke, keeps that answer's key out of the cache
   and off the drawer. `a_rename_answered_after_a_revoke_never_redraws_the_key_as_active`
   holds the PATCH's answer across the revoke; it fails with the bump alone.
+- Review fix, round 2: the cached renamed key lived as long as the page's
+  module, so a refusal could redraw it over a newer key (renamed elsewhere,
+  then reopened from a fresh list). A rename now drops its snapshot once its
+  list read has answered, unless a newer rename's replaced it; the cache only
+  bridges a read still out. `a_refusal_after_a_rename_elsewhere_keeps_the_newer_name`
+  fails without the fix.

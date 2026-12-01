@@ -1226,7 +1226,6 @@ async fn a_failed_labels_read_still_draws_the_keys_by_slug() {
     bob_and_alices_laptop(&server).await;
     drive(server.base.clone(), move |ui| {
         ui.login(&admin);
-        ui.wait_visible("#app");
         ui.fail_next(
             "GET",
             "/api/v1/labels/named?users=alice",
@@ -1266,7 +1265,6 @@ async fn a_late_labels_answer_never_replaces_a_newer_one() {
     alice(&server).await;
     drive(server.base.clone(), move |ui| {
         ui.login(&admin);
-        ui.wait_visible("#app");
         // The first read of alice's label reaches the server now (her old
         // label), and its answer is held.
         ui.hold_answer("GET", "/api/v1/labels/named?users=alice", || {

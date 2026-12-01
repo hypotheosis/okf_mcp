@@ -1297,7 +1297,7 @@ async fn an_oidc_only_member_re_authenticates_at_the_provider_and_deletes_their_
             )
             .expect("open the sign-in page");
         ui.click("#signin-oidc-example");
-        ui.wait_visible("#app");
+        ui.wait_booted();
         wait_loaded(ui);
         // No password box, no passkey button and no "set one first" note:
         // the linked account is the way to confirm.
@@ -1363,7 +1363,7 @@ async fn a_provider_that_does_not_vouch_for_a_fresh_sign_in_gets_sign_out_and_in
             )
             .expect("open the sign-in page");
         ui.click("#signin-oidc-example");
-        ui.wait_visible("#app");
+        ui.wait_booted();
         wait_loaded(ui);
         // A provider that ignores max_age and sends no auth_time.
         idp_handle.will_authenticate(idp::AuthTime::Absent);
@@ -1465,7 +1465,7 @@ async fn the_return_from_the_provider_waits_for_the_status_and_falls_back_when_i
             )
             .expect("open the sign-in page");
         ui.click("#signin-oidc-example");
-        ui.wait_visible("#app");
+        ui.wait_booted();
         wait_loaded(ui);
 
         // While the status read is held, the page only says it is checking:

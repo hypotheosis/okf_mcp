@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3892,
+  "next_claim_seq": 3893,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "06be1f8d6c48b63e31e21d612d96c1ef085a5927c7b7a0b4e9cd04b2354599a2"
+    "mac": "b19dfdf6114927f9976c9c9e50fc872c80a68a2de2864b88b647615d9ea72a50"
   },
-  "next_evidence_seq": 6510,
+  "next_evidence_seq": 6523,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "2ad23def696ce24a213b8a4bb865ed0fa030d92f01b57df0b0f8b645e3f2148a"
+    "mac": "113dd66d5b42eaa9ad44e78d4401222850bba90c3ab7069b90fd777f3296864a"
   },
   "claims": [
     {
@@ -302527,6 +302527,28 @@
             "by": "server",
             "mac": "23862be6dcbd97a80e2ee128ad2e77440d54cdbc5ecedda9d9826e13019a26ed"
           }
+        },
+        {
+          "id": "EVD-6520",
+          "kind": "analysis",
+          "locator": "git grep -n EVERYTHING_SHOWN -- tests (0bf21347)",
+          "summary": "Still one definition (harness.rs:1699) and one evaluation (harness.rs:1742, inside assert_no_credential); the two-part answer is read in that one place.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "EVERYTHING_SHOWN",
+              "scope": [
+                "tests"
+              ],
+              "hits": 2,
+              "commit": "0bf213474a132df7407ccdee5b2666df6d7ed4ca"
+            }
+          },
+          "recorded_at": "2026-12-01T01:17:58.511112960Z",
+          "seal": {
+            "by": "server",
+            "mac": "5fb25d4018d6b45d094e21db7cdd3d93f1fba15632bde084bc5911baaa5a79c6"
+          }
         }
       ],
       "verdicts": [
@@ -302555,13 +302577,26 @@
             "by": "server",
             "mac": "10c7565c4463b82f1b979ebd2bde12ff1b6c996f9c3645863842e75fc6f92535"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still one definition and one evaluation of EVERYTHING_SHOWN at 0bf21347.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6520"
+          ],
+          "recorded_at": "2026-12-01T01:18:20.318099753Z",
+          "seal": {
+            "by": "server",
+            "mac": "af8c7a3243078d5a0c01a2c9bc683c0c0fabd8599fd1c0f2978d85bc21fb008c"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-12-01T00:42:35.169472188Z",
+      "updated_at": "2026-12-01T01:18:20.318099753Z",
       "seal": {
         "by": "server",
-        "mac": "5678adf60da7c2739789a858da76f4dda8dbc2a35c008db10b4492e62bf1fdca"
+        "mac": "e7612a59d1f658afed50381835f1a8dd249f58ddbae6aea80053b234e97979af"
       }
     },
     {
@@ -302675,6 +302710,28 @@
             "by": "server",
             "mac": "6700b2e38306baa55b0216d50a58128299da4721434aecb2c9b1edcf3f85d525"
           }
+        },
+        {
+          "id": "EVD-6521",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:1740-1767 (0bf21347)",
+          "summary": "The toasts from ui.page_load_record() are still checked for both the connection-string shapes and the password; the helper's toast checks were not weakened by the split.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 1740,
+                "end": 1767
+              },
+              "commit": "0bf213474a132df7407ccdee5b2666df6d7ed4ca"
+            }
+          },
+          "recorded_at": "2026-12-01T01:17:58.725909355Z",
+          "seal": {
+            "by": "server",
+            "mac": "cbabdc482f81db765247e3df4c67af496c1d57f7fd2b6fadf9517411b37389d9"
+          }
         }
       ],
       "verdicts": [
@@ -302717,18 +302774,31 @@
             "by": "server",
             "mac": "1a3358fa50135edbbde3608fbe436c18d530bb89a273ae9956931b737a05a9db"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Toasts are still checked for the password and both connection-string shapes at 0bf21347.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6521"
+          ],
+          "recorded_at": "2026-12-01T01:18:20.538710898Z",
+          "seal": {
+            "by": "server",
+            "mac": "442ec84e7181016c7cbbe8e2c1939907cdef940af3c46a6b9583343c7abb0d24"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-12-01T00:42:35.433834494Z",
+      "updated_at": "2026-12-01T01:18:20.538710898Z",
       "seal": {
         "by": "server",
-        "mac": "0237aa84d526df9fa4e97740de9e48f1fbc8c9d373cd5723bc01ae6ee390725f"
+        "mac": "7adb78cc38ca3c428e068c026ffb070dcbe0c51a0e3a12190c03cd8eefd60673"
       }
     },
     {
       "id": "CLM-3519",
-      "statement": "assert_no_credential scans the page text, every attribute and every field value (location cells excluded) for the store password and for postgres:// and postgresql://, and its failure message names the state.",
+      "statement": "assert_no_credential scans the page text, every attribute and every field value for postgres:// and postgresql:// (location cells included) and for the store password (location cells excluded), and its failure message names the state.",
       "kind": "security",
       "level": "unit",
       "integrity_level": 3,
@@ -302790,6 +302860,28 @@
             "by": "server",
             "mac": "e01b72ccdaa8b45bbe62220861dfd65a998f15066d2efde4d84900c02ceaac09"
           }
+        },
+        {
+          "id": "EVD-6513",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:1694-1767 (0bf21347)",
+          "summary": "Page text, every attribute value and every input/textarea value are joined into both strings; postgres:// and postgresql:// are checked on the whole page (locations included) and the password outside locations; every message starts with the state.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 1694,
+                "end": 1767
+              },
+              "commit": "0bf213474a132df7407ccdee5b2666df6d7ed4ca"
+            }
+          },
+          "recorded_at": "2026-12-01T01:17:48.017756549Z",
+          "seal": {
+            "by": "server",
+            "mac": "f590cc2881af592c70bdcdfe74a07d7dfc2ac15372a4b2941f1967397e79f8bd"
+          }
         }
       ],
       "verdicts": [
@@ -302818,13 +302910,26 @@
             "by": "server",
             "mac": "2a4296531deeff5fec6433a4afe10cc7ec409c382f52ef7b315b5269f553d2f6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 0bf21347 on the updated statement: all inputs are scanned, connection strings in the whole page and the password outside locations, and messages name the state.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6513"
+          ],
+          "recorded_at": "2026-12-01T01:18:18.770267993Z",
+          "seal": {
+            "by": "server",
+            "mac": "9781ecd172598b3c63ad4e954da301bdfc47efbcbd2888c08902245a32145179"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-12-01T00:42:35.679097002Z",
+      "updated_at": "2026-12-01T01:18:18.770267993Z",
       "seal": {
         "by": "server",
-        "mac": "2c2a3d6863b7b6fe24f6a238e4f8c12eab604b1bfdc608b9b049375a41d353f5"
+        "mac": "f08d44652756beb09ace55bdd84f93150fa40a683ac1e61d8037cc7da67ba14c"
       }
     },
     {
@@ -329053,6 +329158,18 @@
             "by": "server",
             "mac": "b3d2e680812d83b73c285996d1b5e4865d3bd11da1e27c98fd697bfbbc69a75d"
           }
+        },
+        {
+          "id": "EVD-6522",
+          "kind": "analysis",
+          "locator": "children of CLM-3871",
+          "summary": "At 0bf21347 every child is supported, including the new CLM-3892 (connection strings checked in location cells too, with the mut3.log failing run) and the re-judged CLM-3875, CLM-3519, CLM-3876.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:18:20.764362145Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3a78b58b33c4896bc17cb2a6a4629b6ad2a8eadba54b2430d1ed0746b322a15"
+          }
         }
       ],
       "verdicts": [
@@ -329081,13 +329198,26 @@
             "by": "server",
             "mac": "76b4b1994693ec726e233b466d59752073913b67c9408f376fa642f23025b022"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 0bf21347: every child is supported, including the new CLM-3892. Caveats live with the children (logs read not rerun; mutation code not in logs; a password in a catalog-store-* cell is not caught).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6522"
+          ],
+          "recorded_at": "2026-12-01T01:18:25.184725629Z",
+          "seal": {
+            "by": "server",
+            "mac": "47df7bdd613b32fa6545b03accd8682026d2987ab3b812707b3b0b379c75443c"
+          }
         }
       ],
       "created_at": "2026-12-01T00:39:21.376888443Z",
-      "updated_at": "2026-12-01T00:59:56.282593927Z",
+      "updated_at": "2026-12-01T01:18:25.184725629Z",
       "seal": {
         "by": "server",
-        "mac": "ac844cb74ca5e3565c033110530f010155798e2e92f561f5fdcc038fa89e336f"
+        "mac": "b86cf081660afd3423d6e260bebd424a9adb488b1812b1983aa1827be6eaccd7"
       }
     },
     {
@@ -329124,6 +329254,18 @@
             "by": "server",
             "mac": "2f19b1b0fe15b7a4845220e9a78f6dad32c5233ce11b1a1825cb4b9cced3339f"
           }
+        },
+        {
+          "id": "EVD-6514",
+          "kind": "analysis",
+          "locator": "children of CLM-3872; tests/ui_e2e/harness.rs:1694-1767 (0bf21347)",
+          "summary": "The scan claim still holds, and is tighter: connection strings are looked for in the whole page and toasts of each scanned page (the Stores, Catalogs and Audit pages), the password outside location elements. The scoped states are unchanged (18 calls in stores.rs).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:17:48.228147268Z",
+          "seal": {
+            "by": "server",
+            "mac": "da3557a8551f6c1d7a18ed41e64f8f0daf5066d6078e25e764e6933752d4a288"
+          }
         }
       ],
       "verdicts": [
@@ -329139,13 +329281,26 @@
             "by": "server",
             "mac": "0d290730308dd122af2ab2e8fdae43f357828032a05990e7be089459bf5654ae"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds at 0bf21347 and is tighter: connection strings are checked in the whole page and toasts of the Stores, Catalogs and Audit pages.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6514"
+          ],
+          "recorded_at": "2026-12-01T01:18:19.000602910Z",
+          "seal": {
+            "by": "server",
+            "mac": "1af9b01037c92fab26360987eda5a3a6692c7ba0eca73f40cfcf79a5461c7197"
+          }
         }
       ],
       "created_at": "2026-12-01T00:39:21.376888443Z",
-      "updated_at": "2026-12-01T00:42:49.215396821Z",
+      "updated_at": "2026-12-01T01:18:19.000602910Z",
       "seal": {
         "by": "server",
-        "mac": "c427c5eeded0de41c9e512ffcfd52897755e88eb29d36e6917d5c55db23ce059"
+        "mac": "1fdab9ff8875eda3473b36b1cae9e28aab6fc342f44fa4c9aff97f2c38d271c2"
       }
     },
     {
@@ -329365,7 +329520,7 @@
     },
     {
       "id": "CLM-3875",
-      "statement": "The scan's exclusions remove only elements that render a store's name or location (host, port, database): [data-test^=store-location-], [data-test^=catalog-store-] and #catalog-store-location; the drawer's store name, every other text node, every attribute outside those elements and every input value stay scanned.",
+      "statement": "The scan's location exclusions remove only elements that render a store's name or location (host, port, database): [data-test^=store-location-], [data-test^=catalog-store-] and #catalog-store-location, and only from the store-password check; the drawer's store name, every other text node, every attribute outside those elements and every input value stay in that check, and the connection-string check covers the whole page, those elements included.",
       "kind": "security",
       "level": "unit",
       "integrity_level": 3,
@@ -329451,6 +329606,28 @@
             "by": "server",
             "mac": "af41b3c9acc098fab67852885e76525aae3476e3f31fc7fc105fa987975b2143"
           }
+        },
+        {
+          "id": "EVD-6512",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:1694-1767 (0bf21347)",
+          "summary": "The three selectors are unchanged and now apply only to the clone behind outsideLocations, which feeds the password check; whole (unexcluded) feeds the connection-string check. Inputs and textareas stay in both. The earlier residual (a password in a catalog-store-* cell is not caught) stands; a connection string there now is.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 1694,
+                "end": 1767
+              },
+              "commit": "0bf213474a132df7407ccdee5b2666df6d7ed4ca"
+            }
+          },
+          "recorded_at": "2026-12-01T01:17:47.804455238Z",
+          "seal": {
+            "by": "server",
+            "mac": "07af610bd4e175c1906beaece2f4f4de2750f849907aa375093b3071aa44ac68"
+          }
         }
       ],
       "verdicts": [
@@ -329467,13 +329644,26 @@
             "by": "server",
             "mac": "8b7818276c846b3790d96c7006633c4b9e6d3db07c97a45c00124cc81b20eae8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on the updated statement at 0bf21347: the selectors are unchanged, the exclusion now reaches only the password check, and connection strings are checked everywhere. Residual: a password echoed into a catalog-store-* cell or tooltip is still not caught.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6512"
+          ],
+          "recorded_at": "2026-12-01T01:18:18.553578185Z",
+          "seal": {
+            "by": "server",
+            "mac": "6070f5b0c4007292e7ab6c74b7b10ff2425ca0b9745702e8c8f9e0fbc6c8f8e1"
+          }
         }
       ],
       "created_at": "2026-12-01T00:39:21.376888443Z",
-      "updated_at": "2026-12-01T00:42:31.597509123Z",
+      "updated_at": "2026-12-01T01:18:18.553578185Z",
       "seal": {
         "by": "server",
-        "mac": "fdf26e698b2c01286a8936ba82b46350f7581cd3b293eb49072e1805fdcb9240"
+        "mac": "46e1554a2457b465c520f5dbcc8d342ed20b8738358568e5a660047a9cbb59b4"
       }
     },
     {
@@ -329520,6 +329710,28 @@
             "by": "server",
             "mac": "9b443cc52364c5c89bcf2de3b691baa7a67e1101c39566c9f594ca7f0eb56c7d"
           }
+        },
+        {
+          "id": "EVD-6519",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/harness.rs:1740-1767 (0bf21347); target/i1301-logs/mut.log, mut2.log",
+          "summary": "The earlier mutations stay valid on the changed helper by reading: #catalog-store-name and #audit-table are not matched by the location selectors, so the password there is inside outsideLocations and still fails the password assert with the state's name. The mutation logs predate the helper change and were not rerun.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 1694,
+                "end": 1767
+              },
+              "commit": "0bf213474a132df7407ccdee5b2666df6d7ed4ca"
+            }
+          },
+          "recorded_at": "2026-12-01T01:17:58.289001575Z",
+          "seal": {
+            "by": "server",
+            "mac": "2909dfad15b160dec224df740e246fcdd264f57c6cdca42e1271c8c7359eb039"
+          }
         }
       ],
       "verdicts": [
@@ -329548,13 +329760,27 @@
             "by": "server",
             "mac": "83ba396398a0e6cbd77c5677cdeb8b223f1bce056ff4a5d8014f146a8731979b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The drawer and audit mutations (mut.log, mut2.log) put the password in elements that the location selectors do not match, so on the changed helper they still reach the password check by reading (EVD-6519); the logs were not rerun on the changed helper.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6502",
+            "EVD-6519"
+          ],
+          "recorded_at": "2026-12-01T01:18:20.096537414Z",
+          "seal": {
+            "by": "server",
+            "mac": "12c3286585accc3d7e2e5470ef0fd458b7c47340c5defc5f16595e51d036e818"
+          }
         }
       ],
       "created_at": "2026-12-01T00:39:21.376888443Z",
-      "updated_at": "2026-12-01T00:59:50.093469035Z",
+      "updated_at": "2026-12-01T01:18:20.096537414Z",
       "seal": {
         "by": "server",
-        "mac": "6c8ffe20ec7540ef04fe3a578a41037d1c49a3193db48853d4dc2d80cb956fa7"
+        "mac": "3b1d84b9673e96b55efd63ead05c14a7e9f02f68f9aa8124437d09ebb1697c09"
       }
     },
     {
@@ -330531,6 +330757,28 @@
             "by": "server",
             "mac": "f8e947a3b8077be297900c87c14aa18f21caf714a03ff9d884f038f0981cc524"
           }
+        },
+        {
+          "id": "EVD-6518",
+          "kind": "analysis",
+          "locator": "git grep -nE 'EVERYTHING_SHOWN|CONNECTION_STRINGS|fn assert_no_credential' -- tests (0bf21347)",
+          "summary": "Unchanged at the final HEAD: the three items are defined only in harness.rs (the function pub, the two constants private) and stores.rs defines none.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "EVERYTHING_SHOWN|CONNECTION_STRINGS|fn assert_no_credential",
+              "scope": [
+                "tests"
+              ],
+              "hits": 5,
+              "commit": "0bf213474a132df7407ccdee5b2666df6d7ed4ca"
+            }
+          },
+          "recorded_at": "2026-12-01T01:17:49.160147020Z",
+          "seal": {
+            "by": "server",
+            "mac": "9580c48a1c7bb412c1cfa9603f8a251394d2622ee17e51564e290ad323a5a852"
+          }
         }
       ],
       "verdicts": [
@@ -330559,13 +330807,26 @@
             "by": "server",
             "mac": "ec4ddd599a197e87e6853427d50dfc478c5c12c240707085bfc9d7622b506510"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Unchanged at the final HEAD: definitions only in harness.rs, function pub, constants private.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6518"
+          ],
+          "recorded_at": "2026-12-01T01:18:19.855387781Z",
+          "seal": {
+            "by": "server",
+            "mac": "7095e52fa649f74f88f96085a57f430a1dd23fdbd2fe199c3f58a65dbeced2cc"
+          }
         }
       ],
       "created_at": "2026-12-01T00:39:21.376888443Z",
-      "updated_at": "2026-12-01T00:59:50.307261846Z",
+      "updated_at": "2026-12-01T01:18:19.855387781Z",
       "seal": {
         "by": "server",
-        "mac": "aa76765f7340b84dd0f1e15b94e2ace6c3fafca1a3c12abaa95132fb60c16124"
+        "mac": "e8e0752ec44ff1d2ebc6db5b72532902871c56109e607271d7c38bc725f5fa6a"
       }
     },
     {
@@ -330753,6 +331014,18 @@
             "by": "server",
             "mac": "4fc18b21c94f438bbd36ec6b4c274aec27dae66758bf4994451156a9ddd216c1"
           }
+        },
+        {
+          "id": "EVD-6515",
+          "kind": "log",
+          "locator": "target/i1301-logs/ui3.log:325,383",
+          "summary": "ui3.log (20:16:31) ends 'test result: ok. 373 passed; 0 failed; 1 ignored; 0 measured; 210 filtered out; finished in 800.21s', journey ok at line 325. It ran on 3f9616a6; the later HEAD commit 0bf21347 only reflows one array literal in harness.rs (git diff 3f9616a6 0bf21347: 4 lines added, 1 removed, no token change). Read, not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:17:48.441308498Z",
+          "seal": {
+            "by": "server",
+            "mac": "48fd7372dd802757f4aa0d7a81d64eb851c91de4b5e1195363b22384cd21284a"
+          }
         }
       ],
       "verdicts": [
@@ -330781,13 +331054,26 @@
             "by": "server",
             "mac": "60fec5e9cc43e8aadd044b6b0f5daf7963870cb3d3b9234dae58a902fdd08992"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "ui3.log ends 373 passed, 0 failed, 1 ignored, on 3f9616a6. The final HEAD differs only by a token-neutral reflow in harness.rs. The head the PR names is not literally the head run, hence the caveat. Read, not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6515"
+          ],
+          "recorded_at": "2026-12-01T01:18:19.228700997Z",
+          "seal": {
+            "by": "server",
+            "mac": "44b28e5bec0e361d647472031d3ff681ea416b0e74f740f3cfe957d8c0aab859"
+          }
         }
       ],
       "created_at": "2026-12-01T00:39:21.376888443Z",
-      "updated_at": "2026-12-01T00:59:50.969803785Z",
+      "updated_at": "2026-12-01T01:18:19.228700997Z",
       "seal": {
         "by": "server",
-        "mac": "cc53d932dbdfdb50cd25ed88e9b121dc9b6adba65368f6d6c4655c5e84e41a69"
+        "mac": "77250e74086256fbf3f10dae7fdee2f73fe87d04a5b8f789183b569abd066692"
       }
     },
     {
@@ -330835,6 +331121,18 @@
             "by": "server",
             "mac": "7b1ce3161bd6e9a6be8f20f237e7229e0ae16ce4ff9bf4a1ffa7b87ac3f63baf"
           }
+        },
+        {
+          "id": "EVD-6516",
+          "kind": "demonstration",
+          "locator": "cargo fmt --all --check (exit 0, run by me at 0bf21347); target/i1301-logs/lint4.log (exit 0)",
+          "summary": "At the final HEAD 0bf21347 cargo fmt --all --check exits 0 (run by me); lint4.log (20:17:01) ends 'gate.sh: lint waited 0 s for the lock, seed 0 s, ran 16 s (exit 0)', and the commit chain ends with the fmt commit. Clippy not rerun by me.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:17:48.651028014Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4816842faae83918b77f6a5289880ee7b1bac68511c2555b5c34668095a69bb"
+          }
         }
       ],
       "verdicts": [
@@ -330863,13 +331161,26 @@
             "by": "server",
             "mac": "8e2846fd66f731cb8164c175710308c54499cb29c48d49e0086478d7350648a6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At the final HEAD fmt --check exits 0 (run by me) and lint4.log exits 0. Clippy not rerun by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6516"
+          ],
+          "recorded_at": "2026-12-01T01:18:19.441441108Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdb2bac41f4f11a14d52b4f4f8867d55d46264db501a9a301684648d9de2a48d"
+          }
         }
       ],
       "created_at": "2026-12-01T00:39:21.376888443Z",
-      "updated_at": "2026-12-01T00:59:51.194372400Z",
+      "updated_at": "2026-12-01T01:18:19.441441108Z",
       "seal": {
         "by": "server",
-        "mac": "14092e63082c8f0675cfa095c26c37e409ce61cea2215d14dde52e54a6394915"
+        "mac": "b8726f0c0c7e8c2a9efccb80c25b2a945356213f1a9a4e6764ed343c44e61c54"
       }
     },
     {
@@ -330916,6 +331227,18 @@
             "by": "server",
             "mac": "4862b817c7307a83b8a3387d999a707b9c3389834b881a13dfe5e407f8a43ca6"
           }
+        },
+        {
+          "id": "EVD-6517",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD --name-only (0bf21347)",
+          "summary": "The range holds the changelog entry, claims.json, tests/ui_e2e/harness.rs and tests/ui_e2e/stores.rs; no src/ file. The two new commits touch only harness.rs (and the changelog).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:17:48.878183190Z",
+          "seal": {
+            "by": "server",
+            "mac": "85ce1bd87d5efebf5efd27a1fcde102ef86b1e556a4a69cd8763aca1e97a9ce0"
+          }
         }
       ],
       "verdicts": [
@@ -330944,13 +331267,105 @@
             "by": "server",
             "mac": "c4f7a3081839b3ff3891a1690f100abeb66a5943e343762139be698889959fb6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "No src/ file in the range at 0bf21347; the range now also holds claims.json.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6517"
+          ],
+          "recorded_at": "2026-12-01T01:18:19.649026657Z",
+          "seal": {
+            "by": "server",
+            "mac": "43333636b7a0df48f0519637cb6912480693eb14622890dd1027ef61eeb81307"
+          }
         }
       ],
       "created_at": "2026-12-01T00:39:21.376888443Z",
-      "updated_at": "2026-12-01T00:59:51.407967450Z",
+      "updated_at": "2026-12-01T01:18:19.649026657Z",
       "seal": {
         "by": "server",
-        "mac": "3019595002f2e732f4c8d02cb640f9c80e37148a1fe834c75f6687918c61995c"
+        "mac": "c982fe77d94e343b6a8ee01ba00971c7f76e244e5ca96bd075fe912f5fc5b05a"
+      }
+    },
+    {
+      "id": "CLM-3892",
+      "statement": "assert_no_credential looks for postgres:// and postgresql:// in the whole page and the toasts, location elements included, and for the store password only outside the location elements; a connection string in a location (for example a Catalogs Store cell tooltip) fails the journey naming the state.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR review of #1301: the location exclusions also hid connection strings (commit 3f9616a6)",
+      "derived_from": [
+        "CLM-3871"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6510",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:1694-1767 (0bf21347)",
+          "summary": "EVERYTHING_SHOWN returns {whole, outsideLocations}: whole is built from document.documentElement, outsideLocations from a clone with the three location selectors removed. assert_no_credential checks each CONNECTION_STRINGS shape against whole and the toasts, then the password against outsideLocations and the toasts; messages are '{state}: {place} shows a connection string ({shape})' and '{state}: {place} shows the store password'. Inputs and textareas are read in both.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 1694,
+                "end": 1767
+              },
+              "commit": "0bf213474a132df7407ccdee5b2666df6d7ed4ca"
+            }
+          },
+          "recorded_at": "2026-12-01T01:17:47.379836235Z",
+          "seal": {
+            "by": "server",
+            "mac": "409b2eecf3739e7bc6807e21c14e7235675a8274bb98c845c2bfb1c451cb041d"
+          }
+        },
+        {
+          "id": "EVD-6511",
+          "kind": "log",
+          "locator": "target/i1301-logs/mut3.log:14-15,25,28",
+          "summary": "mut3.log: the journey panicked at harness.rs:1752:13 with 'the Catalogs list: the page shows a connection string (postgres://)' (1 failed, exit 101). Line 1752 is the connection-string assert on the whole page. The author reports the mutation as a title='postgres://u:p@h/d' on [data-test=catalog-store-alpha], a location element that the password check excludes; the log does not hold the mutated code, it was reverted (git diff shows only harness.rs and changelog changes since b2eeebae), and I did not reproduce it.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T01:17:47.590622896Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f35ac7c594444c1b76e94b31d79dce6d97953437b3557f64b7cc06009ffe31e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code checks connection-string shapes against the whole page and toasts and the password against the location-free text (EVD-6510), and mut3.log shows the journey failing at the connection-string assert with 'the Catalogs list: the page shows a connection string (postgres://)' (EVD-6511). The mutated code is not in the log (reverted; I did not reproduce it); the failing assert line and message match the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6510",
+            "EVD-6511"
+          ],
+          "recorded_at": "2026-12-01T01:18:18.321241920Z",
+          "seal": {
+            "by": "server",
+            "mac": "4af5ec1017ed7f864c2e9d413ff6a48cfa6e903427339b2776a04d72cb4eaa70"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T01:17:26.314440462Z",
+      "updated_at": "2026-12-01T01:18:18.321241920Z",
+      "seal": {
+        "by": "server",
+        "mac": "4285ecadb430efd3eda9ef38302c8c92e6695fead5cf249bcf21ca61ec1413d6"
       }
     }
   ]

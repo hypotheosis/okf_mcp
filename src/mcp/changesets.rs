@@ -61,7 +61,7 @@ pub struct ListedChangeset {
     pub catalog_label: String,
     /// The key it belongs to; null once that key is deleted.
     pub key: Option<String>,
-    /// Whether the credential making this call opened it. False for one another credential of your own user opened (or, for an admin, another user's): you can read and publish it, but only its opener or an admin can discard it or write to it.
+    /// Whether the credential making this call opened it. False for one another credential of your own user opened (or, for an admin, another user's). A changeset belongs to its user, so you may use it as the opener may, within your own access to its catalog.
     pub own: bool,
     /// The key's grouping name; null once that key is deleted.
     pub key_name: Option<String>,
@@ -126,8 +126,8 @@ fn idle_cutoff(now: DateTime<Utc>, idle: Duration) -> DateTime<Utc> {
 /// # Returns
 /// Open changesets, empty ones included, in the catalogs the connection
 /// offers ([`ToolContext::offers`]) or the one named: the key's own, those
-/// another credential of the same user opened (in a catalog where the caller
-/// has `write`; a console session counts as its user), and with `admin`
+/// another credential of the same user opened (in a catalog the caller
+/// reaches; a console session counts as its user), and with `admin`
 /// every key's. Without `catalog`, a catalog whose owner team is suspended
 /// is left out for a key below `admin` (M13).
 ///
@@ -148,7 +148,7 @@ pub(crate) async fn list_changesets(
     // The database narrows to the caller's own credentials and its user's
     // others (unless admin) and to the catalogs, so another user's
     // changesets and paths never leave it. The rows of the user's other
-    // credentials are then kept only in catalogs where the caller may write
+    // credentials are then kept only in catalogs the caller reaches
     // (`ToolContext::may_share_in`, below).
     let credentials = if admin {
         None
@@ -170,8 +170,8 @@ pub(crate) async fn list_changesets(
             let store = ctx.app().store_db(state.store()).await?;
             let mut rows =
                 changesets::list_open(accounts, &store, &[state.id()], key_filter).await?;
-            // Another credential's rows need `write` here; the caller's own
-            // stay, as before.
+            // Another credential's rows need a catalog the caller reaches; the
+            // caller's own stay, as before.
             if !admin && rows.iter().any(|row| !is_own(principal, row)) {
                 let shared = ctx.may_share_in(&*ctx.row(&state).await?);
                 rows.retain(|row| shared || is_own(principal, row));
@@ -216,9 +216,9 @@ pub(crate) async fn list_changesets(
                     // Gone, or now another catalog: nothing of it to list.
                     Err(_) => continue,
                 };
-                // Another credential's changeset (the same user's) needs
-                // `write` on its catalog; the caller's own is shown at any
-                // level it reaches, as before.
+                // Another credential's changeset (the same user's) needs a
+                // catalog the caller reaches; the caller's own is shown at
+                // any level it reaches, as before.
                 if (admin || is_own(principal, &row) || ctx.may_share_in(&catalog))
                     && ctx.offers(&catalog)
                     && principal.check_not_suspended(&catalog).is_ok()
@@ -418,8 +418,8 @@ impl OkfServer {
     #[tool(
         title = "List Changesets",
         description = "Find drafts that are still open. List the open changesets this key may use: its own, those another \
-                       credential (key, OAuth connection or console session) of the same user opened in a catalog where \
-                       you have write access, and, for an admin, every key's, in the \
+                       credential (key, OAuth connection or console session) of the same user opened in a catalog \
+                       you reach, and, for an admin, every key's, in the \
                        catalogs it reaches, with their handles, paths and last change; idle \
                        means nothing changed within the idle timeout. Empty changesets are \
                        listed too, but one with no write within 24 hours is discarded and no \
@@ -559,7 +559,9 @@ impl OkfServer {
                        reads take one to see its drafts. Nothing is published until \
                        publish; a published concept is visible only to those with access to \
                        the catalog (a personal catalog's owner unless they share it, a team \
-                       catalog's team). Several changesets may be open at once. A changeset with no \
+                       catalog's team). A changeset belongs to your user: another key or connection of \
+                       the same user may use it, within its own access to the catalog, and no one else \
+                       finds it. Several changesets may be open at once. A changeset with no \
                        edits is discarded after 24 hours. Write access.",
         annotations(
             title = "Open Changeset",
@@ -632,15 +634,16 @@ pub struct Published {
 /// refuse the publish come back as `lint_overridden` and the changeset is
 /// published; nothing else is waived. Without it, behaviour is unchanged.
 ///
-/// A changeset another credential of the caller's own user opened resolves
-/// too ([`ToolContext::changeset_shared`]); the revisions and the audit entry
+/// A changeset belongs to the user who opened it: another credential of the
+/// caller's own user resolves it too ([`ToolContext::changeset`], with
+/// `write`); the revisions and the audit entry
 /// name the caller, never the opener.
 ///
 /// # Errors
 /// [`OkfError::Forbidden`] for `override_lint` from a credential below
 /// `admin` (checked first, whatever the handle, so it tells nothing about
 /// handles); [`OkfError::Refused`] for a blank message; as
-/// [`ToolContext::changeset_shared`] (with `write`); as
+/// [`ToolContext::changeset`] (with `write`); as
 /// [`crate::store::publish::publish`].
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) async fn publish(
@@ -660,9 +663,7 @@ pub(crate) async fn publish(
             reason: "publish needs a message saying what changed".to_string(),
         });
     }
-    let Pinned { state, row } = ctx
-        .changeset_shared(&params.changeset, Access::Write)
-        .await?;
+    let Pinned { state, row } = ctx.changeset(&params.changeset, Access::Write).await?;
     let input = publishing::PublishInput {
         changeset: &row,
         actor: &ctx.principal().actor,
@@ -695,8 +696,8 @@ impl OkfServer {
                        then stays open (an error the published file already has is a warning, not \
                        a refusal). Lint errors elsewhere come back as warnings. When every \
                        edit already matches the published text, the changeset is closed with \
-                       published: true and no revisions. You may publish a changeset another \
-                       credential of your own user opened (for instance a draft left open by another \
+                       published: true and no revisions. A changeset belongs to your user: you may publish one \
+                       another credential of your own user opened (for instance a draft left open by another \
                        client), given write access to its catalog; the revisions name you, not the \
                        opener, and a changeset of another user is never found. Admin credentials only: \
                        set override_lint to publish despite lint errors; they come back as \
@@ -851,9 +852,10 @@ fn stored_path(reference: &str) -> Result<String, OkfError> {
 /// run one after the other, and a write queued behind a closing discard is
 /// refused.
 ///
-/// Closing a changeset another key owns (an admin's) records
-/// `catalog.changeset_discarded` in the same transaction; the owner's own
-/// discards are not administrative changes and record nothing.
+/// Closing a changeset another key opened (an admin's, or another credential
+/// of the opener's user: `reason` `admin` or `same_user`) records
+/// `catalog.changeset_discarded` in the same transaction; the opening key's
+/// own discards record nothing.
 ///
 /// # Arguments
 /// * `ctx` - the call's context.
@@ -914,6 +916,13 @@ pub(crate) async fn discard(
     let principal = ctx.principal();
     let recorded =
         paths.is_none() && changeset.key_id.as_deref() != Some(principal.key_id.as_str());
+    // Who closed it: an admin, or another credential of the opener's user
+    // (a changeset belongs to its user, issue #1350).
+    let reason = if principal.access >= Access::Admin {
+        "admin"
+    } else {
+        "same_user"
+    };
     // Dropping `tx` without `commit()` (any `?`) rolls back.
     // A recorded close wraps the store transaction in an account one (the
     // entry's account ids); the store commits first. The entry itself is
@@ -960,7 +969,7 @@ pub(crate) async fn discard(
                 details: serde_json::json!({
                     "changeset": changeset.handle,
                     "files": discarded.removed,
-                    "reason": "admin",
+                    "reason": reason,
                 }),
             };
             audit::record_catalog(&mut tx, resolved, &entry, now).await?;
@@ -1102,9 +1111,9 @@ pub(crate) async fn revert(
 /// The changed paths and their diffs.
 ///
 /// # Errors
-/// As [`ToolContext::changeset_shared`] with `read`: the key that owns it, an
-/// admin, or another credential of the same user with `write` on the catalog
-/// may ask; a `read` key owns none.
+/// As [`ToolContext::changeset`] with `read`: the key that opened it, an
+/// admin, or another credential of the same user that reaches the catalog
+/// may ask.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) async fn pending_changes(
     ctx: &ToolContext,
@@ -1112,9 +1121,7 @@ pub(crate) async fn pending_changes(
 ) -> Result<PendingChanges, OkfError> {
     use crate::store::changesets;
 
-    let Pinned { state, row } = ctx
-        .changeset_shared(&params.changeset, Access::Read)
-        .await?;
+    let Pinned { state, row } = ctx.changeset(&params.changeset, Access::Read).await?;
     let store = ctx.app().store_db(state.store()).await?;
     let entries = changesets::entries(store.executor(), row.id).await?;
     // An entry made on another replica (or before this one's snapshot moved)
@@ -1411,8 +1418,7 @@ impl OkfServer {
                        replay (a free edit) gets conflict_note: publish would refuse it with \
                        Conflict until the path is discarded and the edit redone, and its diff \
                        is against the text published now. Works on a changeset another credential \
-                       of your own user opened, when you have write access to its catalog (find it \
-                       with list_changesets).",
+                       of your own user opened (find it with list_changesets).",
         annotations(
             title = "Show Pending Changes",
             read_only_hint = true,

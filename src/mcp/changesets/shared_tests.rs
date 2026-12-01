@@ -1,15 +1,22 @@
-//! The same-user recovery path and the admin lint override (issue #1344).
+//! A changeset belongs to the user who opened it (issues #1344 and #1350), and
+//! the admin lint override (issue #1344).
 //!
-//! A caller with `write` on a catalog may list, inspect (`pending_changes`)
-//! and publish a changeset another credential of the same user opened; no
-//! other operation, and no one else, reaches it. `publish` takes an
-//! admin-only `override_lint` that waives lint errors and nothing else.
+//! Any credential of that user resolves it for every operation that takes a
+//! changeset handle (reads through it, edits, `discard`, `revert`,
+//! `pending_changes`, `publish`, `lint`), limited by that credential's own
+//! access to the catalog. Another user's credential gets `UnknownChangeset`,
+//! as for a made-up handle. `publish` takes an admin-only `override_lint`
+//! that waives lint errors and nothing else.
 
 use super::*;
 
 use chrono::Utc;
 
 use crate::config::Config;
+use crate::mcp::documents::{get_concept, GetConceptParams};
+use crate::mcp::reports::{
+    links, lint_report, open_questions, CatalogParam, LinksParams, LintParams,
+};
 use crate::mcp::testing::{
     app_with, cached_principal, context, open, pending_entry, principal_as, store_key,
     stored_secret_of, PendingEdit, TestApp,
@@ -112,6 +119,31 @@ fn pending(handle: &str) -> PendingParams {
     }
 }
 
+async fn write_to(ctx: &ToolContext, handle: &str, path: &str) -> Result<(), OkfError> {
+    let params = ReplaceBodyParams {
+        path: path.to_string(),
+        body: "Concurrent.\n".to_string(),
+        changeset: handle.to_string(),
+    };
+    replace_body(ctx, params).await.map(drop)
+}
+
+fn edit_params(handle: &str) -> ReplaceBodyParams {
+    ReplaceBodyParams {
+        path: "/b.md".to_string(),
+        body: "Changed.\n".to_string(),
+        changeset: handle.to_string(),
+    }
+}
+
+fn links_through(handle: &str) -> LinksParams {
+    LinksParams {
+        catalog: None,
+        changeset: Some(handle.to_string()),
+        mentions: Some(false),
+    }
+}
+
 fn handles(listed: &Listed) -> Vec<&str> {
     listed
         .changesets
@@ -154,26 +186,37 @@ async fn revision_of(world: &World, path: &str) -> (String, Option<String>, Stri
     .expect("the revision exists")
 }
 
-/// Alice's other credential resolves the handle for `pending_changes` and
-/// `publish` (`changeset_shared`), and for nothing else.
+/// Alice's other write credential resolves the handle for every operation,
+/// as the opening key does; her read key reads it and is refused writes
+/// with `Forbidden` (its own access limits it).
 #[tokio::test(flavor = "multi_thread")]
-async fn the_users_other_credential_resolves_it_for_inspection_and_publish_only() {
+async fn the_users_other_credential_resolves_it_for_every_operation() {
     let world = world().await;
     let handle = draft(&world, &world.laptop, "b.md", FINE).await;
 
-    let shared_read = world.phone.changeset_shared(&handle, Access::Read).await;
-    let shared_write = world.phone.changeset_shared(&handle, Access::Write).await;
-    let narrow = world.phone.changeset(&handle, Access::Write).await;
+    let read = world.phone.changeset(&handle, Access::Read).await;
+    let write = world.phone.changeset(&handle, Access::Write).await;
     let pinned = world.phone.pin(Some(&handle)).await;
-    let discarded = discard(
-        &world.phone,
-        DiscardParams {
-            paths: None,
-            changeset: handle.clone(),
-        },
-    )
-    .await;
-    let written = replace_body(
+    let viewer_read = world.viewer.changeset(&handle, Access::Read).await;
+    let viewer_pin = world.viewer.pin(Some(&handle)).await;
+    let viewer_write = world.viewer.changeset(&handle, Access::Write).await;
+
+    assert_eq!(read.unwrap().row.handle, handle);
+    assert_eq!(write.unwrap().row.handle, handle);
+    assert_eq!(pinned.unwrap().unwrap().row.handle, handle);
+    assert_eq!(viewer_read.unwrap().row.handle, handle);
+    assert!(viewer_pin.unwrap().is_some());
+    assert_eq!(viewer_write.unwrap_err().kind(), "Forbidden");
+}
+
+/// The other credential edits, reverts and discards the changeset, as the
+/// opening key may.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_users_other_credential_edits_reverts_and_discards() {
+    let world = world().await;
+    let handle = draft(&world, &world.laptop, "b.md", FINE).await;
+
+    replace_body(
         &world.phone,
         ReplaceBodyParams {
             path: "/b.md".to_string(),
@@ -181,8 +224,9 @@ async fn the_users_other_credential_resolves_it_for_inspection_and_publish_only(
             changeset: handle.clone(),
         },
     )
-    .await;
-    let reverted = revert(
+    .await
+    .unwrap();
+    revert(
         &world.phone,
         RevertParams {
             path: "/a.md".to_string(),
@@ -191,30 +235,91 @@ async fn the_users_other_credential_resolves_it_for_inspection_and_publish_only(
             changeset: handle.clone(),
         },
     )
+    .await
+    .unwrap();
+    let (state, paths) = state_of(&world, &handle).await;
+    assert_eq!(state, ChangesetState::Open);
+    assert!(paths.contains(&"b.md".to_string()) && paths.contains(&"a.md".to_string()));
+
+    discard(
+        &world.phone,
+        DiscardParams {
+            paths: None,
+            changeset: handle.clone(),
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(state_of(&world, &handle).await.0, ChangesetState::Discarded);
+    // Closing another key's changeset is recorded, as its user's other key.
+    let closed = crate::store::audit::testing::entries(
+        world.test.app.accounts().executor(),
+        "catalog.changeset_discarded",
+    )
+    .await;
+    assert_eq!(closed.len(), 1, "{closed:?}");
+    assert_eq!(closed[0].details["reason"], "same_user");
+}
+
+/// The read key of the same user cannot write: its own access limits it.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_users_read_key_cannot_edit_or_discard_it() {
+    let world = world().await;
+    let handle = draft(&world, &world.laptop, "b.md", FINE).await;
+
+    let written = replace_body(
+        &world.viewer,
+        ReplaceBodyParams {
+            path: "/b.md".to_string(),
+            body: "Changed.\n".to_string(),
+            changeset: handle.clone(),
+        },
+    )
+    .await;
+    let discarded = discard(
+        &world.viewer,
+        DiscardParams {
+            paths: None,
+            changeset: handle.clone(),
+        },
+    )
     .await;
 
-    assert_eq!(shared_read.unwrap().row.handle, handle);
-    assert_eq!(shared_write.unwrap().row.handle, handle);
-    for (what, refused) in [
-        ("changeset", narrow.map(drop)),
-        ("pin", pinned.map(drop)),
-        ("discard", discarded.map(drop)),
-        ("write", written.map(drop)),
-        ("revert", reverted.map(drop)),
-    ] {
-        let kind = refused.expect_err(what).kind();
-        assert_eq!(kind, "UnknownChangeset", "{what}");
-    }
-    // None of the refusals touched it.
+    assert_eq!(written.unwrap_err().kind(), "Forbidden");
+    assert_eq!(discarded.unwrap_err().kind(), "Forbidden");
     assert_eq!(
         state_of(&world, &handle).await,
         (ChangesetState::Open, vec!["b.md".to_string()])
     );
 }
 
+/// Two of the user's connections edit one changeset at once: the writes take
+/// turns on the changeset's queue and row lock, so both land, as two
+/// connections of one key do.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_connections_of_one_user_edit_one_changeset_at_once() {
+    let world = world().await;
+    let handle = draft(&world, &world.laptop, "b.md", FINE).await;
+    let (one, two) = tokio::time::timeout(std::time::Duration::from_secs(30), async {
+        tokio::join!(
+            write_to(&world.laptop, &handle, "/b.md"),
+            write_to(&world.phone, &handle, "/a.md")
+        )
+    })
+    .await
+    .expect("both writes finish within 30 s");
+
+    one.unwrap();
+    two.unwrap();
+    let (state, mut paths) = state_of(&world, &handle).await;
+    paths.sort();
+    assert_eq!(state, ChangesetState::Open);
+    assert_eq!(paths, ["a.md", "b.md"]);
+}
+
 /// Everyone else gets `UnknownChangeset`, indistinguishable from a
-/// made-up handle: a read key of the same user, another user with write
-/// access, a key outside the catalog, and a key no user owns.
+/// made-up handle, for every operation: another user with write access, a
+/// key outside the catalog, and a key no user owns.
 #[tokio::test(flavor = "multi_thread")]
 async fn nobody_else_resolves_it() {
     let world = world().await;
@@ -222,14 +327,13 @@ async fn nobody_else_resolves_it() {
     let made_up = "00000000-0000-4000-8000-000000000000";
 
     for (who, ctx) in [
-        ("viewer", &world.viewer),
         ("bob", &world.bob),
         ("work_only", &world.work_only),
         ("legacy", &world.legacy),
     ] {
         for access in [Access::Read, Access::Write] {
-            let refused = ctx.changeset_shared(&handle, access).await.expect_err(who);
-            let fake = ctx.changeset_shared(made_up, access).await.expect_err(who);
+            let refused = ctx.changeset(&handle, access).await.expect_err(who);
+            let fake = ctx.changeset(made_up, access).await.expect_err(who);
             assert_eq!(refused.kind(), "UnknownChangeset", "{who}");
             assert_eq!(
                 refused.to_string().replace(&handle, made_up),
@@ -243,6 +347,21 @@ async fn nobody_else_resolves_it() {
             .unwrap_err();
         assert_eq!(inspected.kind(), "UnknownChangeset", "{who}");
         assert_eq!(published.kind(), "UnknownChangeset", "{who}");
+        // The edit tools, discard, revert and the reads give the same answer.
+        let written = replace_body(ctx, edit_params(&handle)).await.unwrap_err();
+        let discarded = discard(
+            ctx,
+            DiscardParams {
+                paths: None,
+                changeset: handle.clone(),
+            },
+        )
+        .await
+        .unwrap_err();
+        let read = links(ctx, links_through(&handle)).await.unwrap_err();
+        for (what, refused) in [("write", written), ("discard", discarded), ("read", read)] {
+            assert_eq!(refused.kind(), "UnknownChangeset", "{who} {what}");
+        }
         assert!(
             handles(&list_changesets(ctx, all()).await.unwrap()).is_empty(),
             "{who}"
@@ -267,8 +386,8 @@ async fn a_key_no_user_owns_keeps_the_owning_key_rule() {
     let world = world().await;
     let own = draft(&world, &world.legacy, "b.md", FINE).await;
 
-    let mine = world.legacy.changeset_shared(&own, Access::Write).await;
-    let theirs = world.laptop.changeset_shared(&own, Access::Write).await;
+    let mine = world.legacy.changeset(&own, Access::Write).await;
+    let theirs = world.laptop.changeset(&own, Access::Write).await;
     let listed = list_changesets(&world.legacy, all()).await.unwrap();
     let users = list_changesets(&world.laptop, all()).await.unwrap();
 
@@ -279,7 +398,7 @@ async fn a_key_no_user_owns_keeps_the_owning_key_rule() {
     assert!(handles(&users).is_empty());
 }
 
-/// The listing agrees with the boundary: the user's other credential sees
+/// The listing agrees with the boundary: the user's other credentials see
 /// it (not `own`), an admin sees everything, nobody else sees it, and a
 /// connection list that leaves the catalog out hides it.
 #[tokio::test(flavor = "multi_thread")]
@@ -320,7 +439,8 @@ async fn the_listing_follows_the_same_boundary() {
     both.sort_unstable();
     assert_eq!(admin_sees, both);
     assert_eq!(handles(&by_bob), [bobs.as_str()]);
-    assert!(handles(&by_viewer).is_empty());
+    // The read key reaches the catalog, so it lists what its user opened.
+    assert_eq!(handles(&by_viewer), [handle.as_str()]);
     assert!(handles(&list_changesets(&on_work_only, all()).await.unwrap()).is_empty());
 }
 
@@ -460,4 +580,135 @@ async fn the_override_still_refuses_a_conflict_and_a_secret() {
         (ChangesetState::Open, vec!["leak.md".to_string()])
     );
     assert!(!is_published(&world, "leak.md").await);
+}
+
+fn lint_of(handle: &str) -> LintParams {
+    LintParams {
+        catalog: None,
+        changeset: Some(handle.to_string()),
+    }
+}
+
+/// Issue #1350: the user's other credential lints the changeset and gets
+/// the findings the opening key gets.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_users_other_credential_lints_it_as_the_opener_does() {
+    let world = world().await;
+    let handle = draft(&world, &world.laptop, "b.md", BROKEN).await;
+
+    let own = lint_report(&world.laptop, lint_of(&handle)).await.unwrap();
+    let shared = lint_report(&world.phone, lint_of(&handle)).await.unwrap();
+
+    assert!(own.pending);
+    assert!(
+        own.report
+            .errors
+            .iter()
+            .any(|finding| finding.file == "b.md"),
+        "the opener's lint reports the broken link: {own:?}"
+    );
+    assert_eq!(shared, own);
+    // A read key of the user lints it too.
+    let viewer = lint_report(&world.viewer, lint_of(&handle)).await.unwrap();
+    assert_eq!(viewer, own);
+    // Linting did not change the changeset.
+    assert_eq!(
+        state_of(&world, &handle).await,
+        (ChangesetState::Open, vec!["b.md".to_string()])
+    );
+}
+
+/// Everyone else, and a made-up handle, get the same `UnknownChangeset`
+/// from `lint`: no existence oracle.
+#[tokio::test(flavor = "multi_thread")]
+async fn lint_refuses_everyone_else_as_for_a_made_up_handle() {
+    let world = world().await;
+    let handle = draft(&world, &world.laptop, "b.md", BROKEN).await;
+    let made_up = "00000000-0000-4000-8000-000000000000";
+
+    for (who, ctx) in [
+        ("bob", &world.bob),
+        ("work_only", &world.work_only),
+        ("legacy", &world.legacy),
+    ] {
+        let refused = lint_report(ctx, lint_of(&handle)).await.unwrap_err();
+        let fake = lint_report(ctx, lint_of(made_up)).await.unwrap_err();
+        assert_eq!(refused.kind(), "UnknownChangeset", "{who}");
+        assert_eq!(
+            refused.to_string().replace(&handle, made_up),
+            fake.to_string(),
+            "{who}: the answer differs from a made-up handle's"
+        );
+    }
+}
+
+/// A closed changeset is refused to the other credential as it is to the
+/// opener (it resolves, then is not open).
+#[tokio::test(flavor = "multi_thread")]
+async fn lint_of_a_published_changeset_is_refused() {
+    let world = world().await;
+    let handle = draft(&world, &world.laptop, "b.md", FINE).await;
+    publish(&world.laptop, publish_params(&handle, false))
+        .await
+        .unwrap();
+
+    let own = lint_report(&world.laptop, lint_of(&handle))
+        .await
+        .unwrap_err();
+    let shared = lint_report(&world.phone, lint_of(&handle))
+        .await
+        .unwrap_err();
+
+    assert_eq!(own.kind(), "Refused");
+    assert_eq!(shared.to_string(), own.to_string());
+}
+
+/// Every read through a changeset resolves it for the user's credentials,
+/// including a read key, and not for another user's.
+#[tokio::test(flavor = "multi_thread")]
+async fn every_read_through_a_changeset_follows_the_user_rule() {
+    let world = world().await;
+    let handle = draft(&world, &world.laptop, "b.md", FINE).await;
+    let concept = |changeset: &str| GetConceptParams {
+        path: "/b.md".to_string(),
+        catalog: None,
+        links: false,
+        raw: false,
+        section: None,
+        full: false,
+        changeset: Some(changeset.to_string()),
+    };
+    let questions = |changeset: &str| CatalogParam {
+        catalog: None,
+        changeset: Some(changeset.to_string()),
+    };
+
+    for (who, ctx) in [
+        ("laptop", &world.laptop),
+        ("phone", &world.phone),
+        ("viewer", &world.viewer),
+    ] {
+        let seen = get_concept(ctx, concept(&handle)).await.expect(who);
+        assert_eq!(seen.path, "/b.md", "{who}");
+        links(ctx, links_through(&handle)).await.expect(who);
+        open_questions(ctx, questions(&handle)).await.expect(who);
+    }
+    let refused = get_concept(&world.bob, concept(&handle)).await.unwrap_err();
+    let fake = get_concept(&world.bob, concept("00000000-0000-4000-8000-000000000000"))
+        .await
+        .unwrap_err();
+    assert_eq!(refused.kind(), "UnknownChangeset");
+    assert_eq!(
+        refused
+            .to_string()
+            .replace(&handle, "00000000-0000-4000-8000-000000000000"),
+        fake.to_string()
+    );
+    assert_eq!(
+        links(&world.bob, links_through(&handle))
+            .await
+            .unwrap_err()
+            .kind(),
+        "UnknownChangeset"
+    );
 }

@@ -360,9 +360,9 @@ a `LintFailed` error and `a.md` in `lint`'s result, on purpose.
 | `oldest` | The concepts least recently touched, stalest first, with the dates behind each rank (`open_questions_only` lists only those with queued questions) |
 | `sprawl` | How large each concept is and how it is organized, worst first, or one concept with `path` |
 | `links_report` | Broken and missing links, orphans and unlinked mentions of other concepts (`mentions`, default true) |
-| `lint` | The catalog's findings (errors and warnings) on the published catalog, or with `changeset` on that changeset's drafts applied to it |
+| `lint` | The catalog's findings (errors and warnings) on the published catalog, or with `changeset` on that changeset's drafts applied to it (a changeset another credential of your user opened works too) |
 | `pending_changes` | The changeset `changeset` names: each changed path, its base and current revision, whether it is stale or replayable, and a unified diff (of the replayed text for a stale replayable entry, or the reason its replay would fail) |
-| `list_changesets` | The open changesets the key may use, empty ones included: its own, those of the same user's other credentials where it has `write`, or with an `admin` key every key's in the catalogs it reaches. Each row has the handle, catalog, key name and immutable id, actor, creation and last-change times, `/`-prefixed paths, and `idle` (no change within `session_idle_timeout`) |
+| `list_changesets` | The open changesets the key may use, empty ones included: its own, those of the same user's other credentials in the catalogs it reaches, or with an `admin` key every key's in the catalogs it reaches. Each row has the handle, catalog, key name and immutable id, actor, creation and last-change times, `/`-prefixed paths, and `idle` (no change within `session_idle_timeout`) |
 
 `get_concept`, `read_document` and `history` without `catalog` answer from
 the first selected catalog that has the path; the reports run on the first
@@ -507,16 +507,18 @@ parameter check (`missing field \`changeset\``); a write never opens a
 changeset by itself. A key may have several changesets open at once, and the
 write tools take no `catalog`: the changeset's catalog is the one written.
 
-The handle works on any connection of the key that opened it, so after a
-reconnect or a server restart the same handle carries on. An `admin` key
-that reaches the catalog may use it too. So may another credential (another
-key, an OAuth connection, a console session) of the same user, but only to
-`list_changesets`, `pending_changes` and `publish`, and only with `write` on
-the catalog: that is how to finish work a lost connection left behind. Edits,
-`discard`, `revert` and reads through the handle stay with the key that
-opened it (and admins). Any other key gets `UnknownChangeset`, worded exactly
-as for a handle that does not exist. A key no user owns keeps the
-owning-key-only rule.
+A changeset belongs to the user who opened it, not to one key. Every
+credential of that user (another key, an OAuth connection, a console session)
+may use the handle for every tool and route that takes one: reads through it
+(`get_concept`, `read_document`, `search`, `cited_by`, `lint` and the other
+reports), edits, `revert`, `discard`, `pending_changes`, `publish` and
+`list_changesets`. Each credential's own access still limits it: it needs
+`read` on the catalog to read a draft, and `write` to edit, discard, revert or
+publish (a read key of the user gets `Forbidden` for those). That is also how
+to finish work a lost connection left behind. An `admin` key that reaches the
+catalog may use any user's handle. Any other key gets `UnknownChangeset`,
+worded exactly as for a handle that does not exist. A key no user owns keeps
+the owning-key-only rule.
 
 Nothing in a changeset is visible to anyone else until `publish`, and a read
 sees its drafts only when it passes the handle. A changeset survives
@@ -599,11 +601,11 @@ Changesets:
 | Tool | Key | Does |
 |---|---|---|
 | `open_changeset` | `write` | Opens a changeset in a catalog and returns its handle |
-| `pending_changes` | `read` (the owner, another credential of the owner's user with `write`, or an admin) | What the changeset holds, with diffs |
-| `publish` | `write` (the owner, another credential of the owner's user, or an admin) | Publishes the changeset with a `message` (see below); `override_lint` (admin only) publishes despite lint errors |
-| `discard` | `write` | Drops the named `paths` from the changeset, or every entry, which closes it for good: its handle is refused from then on, so call `open_changeset` for new work |
+| `pending_changes` | `read` (the opening key, another credential of its user, or an admin) | What the changeset holds, with diffs |
+| `publish` | `write` (the opening key, another credential of its user, or an admin) | Publishes the changeset with a `message` (see below); `override_lint` (admin only) publishes despite lint errors |
+| `discard` | `write` (the opening key, another credential of its user, or an admin) | Drops the named `paths` from the changeset, or every entry, which closes it for good: its handle is refused from then on, so call `open_changeset` for new work |
 | `revert` | `write` | Adds a document's content at an earlier `revision` (from `history`), or its deletion, to the changeset |
-| `list_changesets` | `read`; `admin` to see every key's | The open changesets the key may use, with their handles: how to find a handle again after a reconnect. A key lists its own and, with `write` on the catalog, those of the same user's other credentials (`own: false`); an admin lists every key's and may use another key's handle directly |
+| `list_changesets` | `read`; `admin` to see every key's | The open changesets the key may use, with their handles: how to find a handle again after a reconnect. A key lists its own and those of the same user's other credentials in the catalogs it reaches (`own: false`); an admin lists every key's and may use another key's handle directly |
 
 `lint` with `changeset` checks the changeset before publishing.
 

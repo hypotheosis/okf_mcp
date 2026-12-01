@@ -901,7 +901,7 @@ pub async fn opener_users(
 /// grants (`api_keys.user_id`) and their console session's id
 /// (`session:<user name>`). The set [`opener_users`] maps back to the user, so
 /// "changesets the same user opened" means the same thing for one handle
-/// (`ToolContext::changeset_shared`) and for a listing (issue #1344).
+/// (`ToolContext::changeset`) and for a listing (issue #1344).
 ///
 /// # Arguments
 /// * `accounts` - the account database.

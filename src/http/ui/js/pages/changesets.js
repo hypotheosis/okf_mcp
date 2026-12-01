@@ -85,8 +85,9 @@ async function show(main, row, reload, result) {
     const writable = store.canOn('write', row.catalog);
     const diff = h('div', { id: 'changeset-diff' }, h('p', { class: 'muted' }, 'Loading the diff...'));
     const publisher = writable ? publishForm(row, key, ticket, reload, result) : null;
-    // The server lets only the opening credential, or an admin, discard.
-    const discardButton = writable && (row.own || store.can('admin'))
+    // A changeset belongs to its user (issue #1350): any of the user's
+    // write credentials, and an admin, may discard it.
+    const discardButton = writable
         ? guard(h('button', { type: 'button', id: 'changeset-discard', class: 'danger',
             onclick: () => once(key, () => discardOne(row, reload)) }, 'Discard'), key)
         : null;

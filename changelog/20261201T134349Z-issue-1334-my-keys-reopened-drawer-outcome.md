@@ -49,3 +49,8 @@ recorded in the #1271 changelog entry.
   `a_renames_late_list_read_never_redraws_a_revoked_key_as_active` holds that
   read across the revoke and checks the revoked drawer keeps no controls; it
   fails without the fix.
+- Review fix, second ordering: a rename the server takes before the revoke
+  can answer after the revoke settles, numbered after the bump. A per-key
+  `revoked` flag, set by the revoke, keeps that answer's key out of the cache
+  and off the drawer. `a_rename_answered_after_a_revoke_never_redraws_the_key_as_active`
+  holds the PATCH's answer across the revoke; it fails with the bump alone.

@@ -298,7 +298,7 @@ function newKey(main, account, reload) {
 // (`drawerOf`), not only the one it started in.
 function showKey(main, key, reload, ticket = drawerTicket(main), refusal = null) {
     shownKey = { id: key.id, key, ticket, main, reload };
-    if (!keyRenames.has(key.id)) keyRenames.set(key.id, { latest: 0, key: null });
+    if (!keyRenames.has(key.id)) keyRenames.set(key.id, { latest: 0, key: null, revoked: false });
     const renames = keyRenames.get(key.id);
     const base = `/me/keys/${enc(key.id)}`;
     const state = keyState(key);
@@ -346,11 +346,13 @@ function showKey(main, key, reload, ticket = drawerTicket(main), refusal = null)
         // older rename whose list read answers late never redraws the
         // drawer over a newer one.
         const mine = ++renames.latest;
-        renames.key = updated;
+        // A rename the server took before a revoke can answer after it: its
+        // key is active as it was then, so it is neither kept nor drawn.
+        if (!renames.revoked) renames.key = updated;
         toast(`Renamed ${key.name} to ${updated.name}.`, 'ok');
         if (main.isConnected) await reload();
         const view = drawerOf(key.id);
-        if (mine === renames.latest && view) showKey(view.main, updated, view.reload, view.ticket);
+        if (mine === renames.latest && !renames.revoked && view) showKey(view.main, updated, view.reload, view.ticket);
     });
     const revoke = guard(h('button', {
         type: 'button', id: 'my-key-revoke', class: 'danger',
@@ -372,6 +374,7 @@ function showKey(main, key, reload, ticket = drawerTicket(main), refusal = null)
             // from drawing that active key over the revoked one.
             renames.latest += 1;
             renames.key = null;
+            renames.revoked = true;
             // A drawer opened again meanwhile still offers Revoke: close it.
             drawerOf(key.id)?.ticket.close();
             if (main.isConnected) await reload();

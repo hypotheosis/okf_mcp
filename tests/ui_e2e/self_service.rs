@@ -815,6 +815,60 @@ async fn a_renames_late_list_read_never_redraws_a_revoked_key_as_active() {
     assert!(key.revoked_at.is_some());
 }
 
+/// PR #1366 review: the server takes a rename, but its answer reaches the
+/// page only after a revoke of the key has settled and the revoked drawer
+/// was opened. The rename's key, active as it was before the revoke, must
+/// not be drawn over the revoked drawer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_rename_answered_after_a_revoke_never_redraws_the_key_as_active() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        // Counts the page's requests, so the rename's list read can be
+        // waited for below.
+        let _tracking = ui.track_fetches();
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.hold_answer("PATCH", &path, || {
+            ui.click("#my-key-rename-form button[type=submit]");
+        });
+        ui.click("#my-key-revoke");
+        ui.click("#confirm-ok");
+        ui.wait_text("#toasts", "Revoked");
+        ui.click("#my-keys-show-old");
+        ui.wait_text("[data-test=my-key-state-desk]", "revoked");
+        ui.click("[data-test=my-key-desk]");
+        ui.wait_text("#drawer-title", "desk");
+        assert!(!ui.present("#my-key-rename-form"));
+        ui.release_held();
+        ui.wait_text("#toasts", "Renamed laptop to desk");
+        // The rename redraws after its list read: let that finish first.
+        ui.wait_fetches_settled();
+        assert!(
+            !ui.present("#my-key-rename-form"),
+            "the late rename answer redrew the revoked key with Rename"
+        );
+        assert!(
+            !ui.present("#my-key-revoke"),
+            "the late rename answer redrew the revoked key with Revoke"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let key = key_named(&server, "desk").await.expect("the renamed key");
+    assert!(key.revoked_at.is_some());
+}
+
 /// Issue #1271: a refused rename or revoke keeps its reason in the drawer,
 /// under its own control, and the controls work again.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3965,
+  "next_claim_seq": 3990,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "d7c862486ff622d55c8086e101a059af7e29caa014d6b74b3f56a03a4faa4f05"
+    "mac": "46112308df77bbe29567da2da8f6246872505f7c9f11912c516356457c39ac7d"
   },
-  "next_evidence_seq": 6627,
+  "next_evidence_seq": 6719,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "51158d7d7b206189a3ec74e753cacda9eb20edef01d54c232790e0d57f7e7578"
+    "mac": "03b139d1b7924e0086d2f4e36495284c4b58b55fc4ba95d4f8dc66ddf5d068a4"
   },
   "claims": [
     {
@@ -275870,7 +275870,7 @@
     },
     {
       "id": "CLM-3149",
-      "statement": "my-keys.js: showKey keeps a per-drawer rename counter shared across its redraws, takes a number as Rename's PATCH settles (before reload()), and redraws only if that number is still the latest and the ticket is current, so an older rename never redraws over a newer one.",
+      "statement": "my-keys.js: showKey takes a number from the per-key-id keyRenames entry as Rename's PATCH settles (before reload()), and redraws the drawer showing the key now (drawerOf) only if that number is still the latest, so an older rename never redraws over a newer one, including across a close and reopen.",
       "kind": "functional",
       "level": "component",
       "integrity_level": 3,
@@ -275954,6 +275954,94 @@
             "by": "server",
             "mac": "5875de914668327ab2f49aa3e32ec9693988d418f30d8888201a8e32fdb202aa"
           }
+        },
+        {
+          "id": "EVD-6684",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:57-62,301-302,346-354",
+          "summary": "keyRenames per key id; redraw gated by drawerOf and mine === renames.latest",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 346,
+                "end": 354
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:03.185436966Z",
+          "seal": {
+            "by": "server",
+            "mac": "b38d6846677b8362d9939290ad2cc0b1ef072099988ddf0974b64af0e388c970"
+          }
+        },
+        {
+          "id": "EVD-6698",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:57-62,301-302",
+          "summary": "keyRenames Map keyed by key id, entry looked up in showKey",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 57,
+                "end": 62
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:32:36.222559813Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f19804d46925dced81f6dc8efe030d934388218dd8574aa7c3d8d51c7c904b4"
+          }
+        },
+        {
+          "id": "EVD-6699",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:346-354",
+          "summary": "number taken before reload(); redraw via drawerOf(key.id) only if mine === renames.latest",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 346,
+                "end": 354
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:32:37.666346701Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c1de249c0755de99a02652af26e132053d4a5f543bab1aa4595024e0139e2ec"
+          }
+        },
+        {
+          "id": "EVD-6700",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:868-910,916-971 an_older_renames_late_list_read_never_erases_a_newer_refusal / ..._never_redraws_over_a_newer_rename",
+          "summary": "hold the older rename's list read, settle a newer write, release: the older answer draws nothing; both ok in narrow2.log",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 868,
+                "end": 971
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:32:39.100311531Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ac8d5f1759b403be20b3213559bb42c0a2632a48f9747f0808c2a7ba6f4a9d8"
+          }
         }
       ],
       "verdicts": [
@@ -275995,13 +276083,41 @@
             "by": "server",
             "mac": "3688650f60253113b588f3f2dc4afa96b8fd97d33df496f5f5957887e9a1a198"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Ours (this diff changed the anchored lines). Stale wording: the counter is no longer per drawer. It is a module-level per-key-id entry (keyRenames) shared by every drawer of the key, and the redraw is gated by drawerOf(key.id) (the drawer showing the key now), not the starting ticket. Behaviour the claim cares about (an older rename never redraws over a newer one) still holds. Fix: update_claim/re-register the statement as: 'my-keys.js: showKey takes a number from the per-key-id keyRenames entry as Rename's PATCH settles (before reload()), and redraws the drawer showing the key now (drawerOf) only if that number is still the latest, so an older rename never redraws over a newer one, including across a close and reopen.'",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6684"
+          ],
+          "recorded_at": "2026-12-01T19:28:04.511717142Z",
+          "seal": {
+            "by": "server",
+            "mac": "214cdfd4a1c5e2a33200c3317418bad6ac78753d22eab2c639b12c99ad10334e"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Against HEAD 2fc14cc1: keyRenames is a per-key-id Map (my-keys.js:57-62, 301-302); the rename handler takes `mine = ++renames.latest` right after the PATCH settles and before `await reload()` (348-351); the redraw goes to drawerOf(key.id) and only when mine === renames.latest (352-353). The Map is shared by every drawer of the key, so the guard survives a close and reopen. Tests an_older_renames_late_list_read_never_redraws_over_a_newer_rename and ..._never_erases_a_newer_refusal pass (narrow2.log). No test holds an older rename's list read across a close and reopen, so that clause rests on the code.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6698",
+            "EVD-6699",
+            "EVD-6700"
+          ],
+          "recorded_at": "2026-12-01T19:32:40.603871081Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4c03484648b44adf2e3bb29d30618fd4eea1eed749ad386df18e780833b06da"
+          }
         }
       ],
       "created_at": "2026-11-29T20:15:09.227541129Z",
-      "updated_at": "2026-11-30T15:58:06.560633559Z",
+      "updated_at": "2026-12-01T19:32:40.603871081Z",
       "seal": {
         "by": "server",
-        "mac": "4903a7dbeae2328f327b54317a12650425a9dfbfc6ccd3f6a4310647c9164778"
+        "mac": "bf0d6c809fc4151c81e8f453c98420149e21a84ff36c76c92168a6b45783c75e"
       }
     },
     {
@@ -316927,6 +317043,28 @@
             "by": "server",
             "mac": "c694aa0e6d08112cc7ebfdaa98a34a76ae0c2b254cd3d30692f8a01989538a1f"
           }
+        },
+        {
+          "id": "EVD-6690",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:333,355-374",
+          "summary": "guard(h('button',{id:'my-key-revoke'...}), revokeKey)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 355,
+                "end": 374
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:17.478217279Z",
+          "seal": {
+            "by": "server",
+            "mac": "89c9a281a1efbb164a77340d2cf66153db80623fea2ccc8e755ee0185ed1c920"
+          }
         }
       ],
       "verdicts": [
@@ -316955,13 +317093,26 @@
             "by": "server",
             "mac": "596c8ff413328a15793b9e403eb49bcfae3b8ec97744fab32cc39c8e278be067"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours (lines moved/changed). The Revoke button is still wrapped in guard(..., revokeKey) with revokeKey = `mykey:${key.id}:revoke` (my-keys.js:333, 355-374).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6690"
+          ],
+          "recorded_at": "2026-12-01T19:28:18.985892950Z",
+          "seal": {
+            "by": "server",
+            "mac": "cabf16e2dbebb3d13dcb6d8738784faf4ebecea53c095ce006c4148a16860fcc"
+          }
         }
       ],
       "created_at": "2026-11-30T15:31:58.209260651Z",
-      "updated_at": "2026-11-30T15:58:07.172290520Z",
+      "updated_at": "2026-12-01T19:28:18.985892950Z",
       "seal": {
         "by": "server",
-        "mac": "5bb32eeb9d6932239a06843dbe54959d92919a4f9e1c8516ed33ec726944fabd"
+        "mac": "5a2884167c70a1ca2c3335262b87a7c8461bf374ae64737a1323b8055797a61c"
       }
     },
     {
@@ -317051,6 +317202,50 @@
             "by": "server",
             "mac": "29c9bd4d7c67bca9ef0f84b06692d907299c86149881c9f21951545f8e13cad4"
           }
+        },
+        {
+          "id": "EVD-6691",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:341-346,365-368",
+          "summary": "once(renameKey, api.patch) and once(revokeKey, api.del)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 341,
+                "end": 368
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:20.462457348Z",
+          "seal": {
+            "by": "server",
+            "mac": "93b4681bb977393f5cd706caf5c48d9ff6ef2fc562e57822facc5fd0df9e1381"
+          }
+        },
+        {
+          "id": "EVD-6692",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:667-771",
+          "summary": "held write sends one request (held_matches == 1) across double submit and reopen",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 667,
+                "end": 771
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:21.980623828Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e1d85d1a68dc6440db1024986388da0c2ef2b2362f7a583c89dfb632aef4c59"
+          }
         }
       ],
       "verdicts": [
@@ -317081,13 +317276,27 @@
             "by": "server",
             "mac": "d1451400191b3cfa5b03fe388ed56d716354b21e29c59f685a333d240102a1b3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours (lines changed). PATCH inside once(renameKey, ...) at my-keys.js:341 and DELETE inside once(revokeKey, ...) at 365 are unchanged; the held double-submit and reopen journeys pass (audit-narrow.log).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6691",
+            "EVD-6692"
+          ],
+          "recorded_at": "2026-12-01T19:28:23.507668016Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ed9d4e6b8ce66fb0b8e612069dae637b365b37fe9010b9ac63f55d7818bf5aa"
+          }
         }
       ],
       "created_at": "2026-11-30T15:31:58.209260651Z",
-      "updated_at": "2026-11-30T15:58:07.512802653Z",
+      "updated_at": "2026-12-01T19:28:23.507668016Z",
       "seal": {
         "by": "server",
-        "mac": "f937e27da37f6824eb40b84cf4596b5f69f8242d587cbd0f5ff63209879110f4"
+        "mac": "b0a538ad0f03fa55b01b6deb925dcc73a7b6a71a9a38c22b878e826945033214"
       }
     },
     {
@@ -317176,6 +317385,40 @@
             "by": "server",
             "mac": "9cac1f901004ea298e1f3c70ec0433b496794543eb051c996554a56a4b4f7f94"
           }
+        },
+        {
+          "id": "EVD-6688",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:324-331,376-377",
+          "summary": "refusal reason drawn under rename/revoke control",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 324,
+                "end": 377
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:13.107021253Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3423f5a2514d2f260b9edccc648801ecbac47daf46e6f65932af4a57d8e0397"
+          }
+        },
+        {
+          "id": "EVD-6689",
+          "kind": "log",
+          "locator": "target/i1334-logs/audit-narrow.log",
+          "summary": "a_refused_rename_or_revoke_keeps_its_reason_in_the_drawer ... ok",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:28:14.553081635Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d3684e6a20635ee537a7a1d78f90c64c7b20476d9aea6b7a27f9093f4bd0cce"
+          }
         }
       ],
       "verdicts": [
@@ -317206,13 +317449,27 @@
             "by": "server",
             "mac": "c3f604bb695835f100823616dd231581960fbed7ccc712676f371fbe5dcdc0f3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Unchanged behaviour: refusal redraws via showKey(..., {area, reason, typed}) (my-keys.js:324-328); shown(area) renders #my-key-<area>-error under the control (330-331, 376-377); journey a_refused_rename_or_revoke_keeps_its_reason_in_the_drawer (self_service.rs:773-817) passes.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6688",
+            "EVD-6689"
+          ],
+          "recorded_at": "2026-12-01T19:28:15.992956697Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cc3587f27f1299ef1e96006a1900adb7fc234f1290237e10e61473032e9d291"
+          }
         }
       ],
       "created_at": "2026-11-30T15:31:58.209260651Z",
-      "updated_at": "2026-11-30T15:58:07.871184614Z",
+      "updated_at": "2026-12-01T19:28:15.992956697Z",
       "seal": {
         "by": "server",
-        "mac": "9ab4c9707000fefa4baeda5b648428a790c4d9f53808f959d0f08675022f41c3"
+        "mac": "cf5e594758aea791674852db20c5087e39b516acad3c70a64467a097fdcf8afa"
       }
     },
     {
@@ -317302,6 +317559,40 @@
             "by": "server",
             "mac": "1f6e21a1cb9c315778e19136fa812c07e9763b60f1c6474627c49ecaabf7d54d"
           }
+        },
+        {
+          "id": "EVD-6693",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:667-771",
+          "summary": "wait_visible(\"#my-key-rename-form button[disabled]\") / \"#my-key-revoke[disabled]\" in the reopened drawer",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 667,
+                "end": 771
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:25.113149880Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a5a77c896871e86408d4d7d83acb10a0fa13a9c0e7a0d55688a336f27eb49b3"
+          }
+        },
+        {
+          "id": "EVD-6694",
+          "kind": "log",
+          "locator": "target/i1334-logs/audit-narrow.log",
+          "summary": "both journeys ... ok",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:28:26.630590245Z",
+          "seal": {
+            "by": "server",
+            "mac": "9917c469dd5ff6943f231fd8b78453b2f6940de5c3ef5ba004709a190f2ca7c1"
+          }
         }
       ],
       "verdicts": [
@@ -317332,13 +317623,27 @@
             "by": "server",
             "mac": "8c110ef8d551ec9646b39e0dac0737bfbb9008a241527377cf6e45a6922a45b0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours (test lines changed). Journeys still assert the reopened drawer's controls disabled (self_service.rs:667-771 `[disabled]` waits) and pass; pending state is module-level in core/pending.js.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6693",
+            "EVD-6694"
+          ],
+          "recorded_at": "2026-12-01T19:28:28.131902355Z",
+          "seal": {
+            "by": "server",
+            "mac": "411960efb8b924a0e5bc15b7479027b7936c779ea2296d7f89db5b96042d08ba"
+          }
         }
       ],
       "created_at": "2026-11-30T15:31:58.209260651Z",
-      "updated_at": "2026-11-30T15:58:08.190563239Z",
+      "updated_at": "2026-12-01T19:28:28.131902355Z",
       "seal": {
         "by": "server",
-        "mac": "6013ab670367fb9bbfe2a6004f3dbf5ddc663bf183214109ae426b50ea10ea2b"
+        "mac": "2cf33013f1ca81ba75a80ecf57fe7cdfcd0b8a1be04c2fb71b460925f36cfbeb"
       }
     },
     {
@@ -317405,6 +317710,28 @@
             "by": "server",
             "mac": "d9c2352a1251417ec3327a2158fbb44b44dd0833824780f2907c8b42c758e168"
           }
+        },
+        {
+          "id": "EVD-6695",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:667-771",
+          "summary": "a_rename_runs_once_and_settles_in_a_reopened_drawer and a_revoke_runs_once_and_settles_in_a_reopened_drawer",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 667,
+                "end": 771
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:29.612364054Z",
+          "seal": {
+            "by": "server",
+            "mac": "0723e0e81e6ec96112ab6e0814358988bb1ade41e5d6ee4b4751c63d30f4e539"
+          }
         }
       ],
       "verdicts": [
@@ -317433,13 +317760,26 @@
             "by": "server",
             "mac": "9e78bf907b85ed5ffc5da507d349e612a70311bb4d2ff91a47157428a311c840"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours (test lines changed; the #1334 diff only adds assertions to these two journeys). Both journeys still hold the write, assert held_matches == 1 and the disabled controls in the reopened drawer (self_service.rs:667-771).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6695"
+          ],
+          "recorded_at": "2026-12-01T19:28:31.094994575Z",
+          "seal": {
+            "by": "server",
+            "mac": "a528293843d17a5ff905e26021c718d0d7c3d83f51e67260f94b2d8d698b4444"
+          }
         }
       ],
       "created_at": "2026-11-30T15:31:58.209260651Z",
-      "updated_at": "2026-11-30T15:58:08.511314397Z",
+      "updated_at": "2026-12-01T19:28:31.094994575Z",
       "seal": {
         "by": "server",
-        "mac": "97d87bad476b1adcd96f51d5af8208409e07750f2cc7dd03f9f1ef259228dd17"
+        "mac": "03cfb246cec4d2eafb431a8d47e07423406c3e2338ce2f301fa48207bfa63870"
       }
     },
     {
@@ -317792,6 +318132,28 @@
             "by": "server",
             "mac": "bb1acc8abbe62884494728f2f319ef7a4421cf8b0a3949ec0313b4568e50f6ad"
           }
+        },
+        {
+          "id": "EVD-6696",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:341-352,365-372",
+          "summary": "once() wraps only the PATCH/DELETE; reload() is outside",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 341,
+                "end": 372
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:32.659722807Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3a9e38fc46dbdfd4037ced44036ae9b1d9c631317d67560410c093f75a97abf"
+          }
         }
       ],
       "verdicts": [
@@ -317820,13 +318182,26 @@
             "by": "server",
             "mac": "e1f4f224a75192561139b311d1fb0180c0f51281bb7fdd8f6b0b96ebb0d5a2f3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours (lines changed). Only api.patch (341) and api.del (365) sit inside once(); reload() runs after, outside it (351, 372).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6696"
+          ],
+          "recorded_at": "2026-12-01T19:28:34.174541653Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f308ffdab74fcec94f1bbb1594d33878c7c86e421216c16f05e6ed3ffea17e5"
+          }
         }
       ],
       "created_at": "2026-11-30T15:31:58.209260651Z",
-      "updated_at": "2026-11-30T15:58:09.843826534Z",
+      "updated_at": "2026-12-01T19:28:34.174541653Z",
       "seal": {
         "by": "server",
-        "mac": "4e30f02581ef5d6b4af0ce9ef523a86795fc837d2c7316099ad315b252dbdcaa"
+        "mac": "ab19ccda76afe014b18a613636b9191f7e8265a93439109edf4c0b07338507f3"
       }
     },
     {
@@ -317887,7 +318262,7 @@
     },
     {
       "id": "CLM-3718",
-      "statement": "my-keys.js: a successful Revoke closes the drawer (ticket.close()) and calls no showKey, and a refused Revoke redraws the drawer only while ticket.current(), so Revoke has no stale redraw and needs no number.",
+      "statement": "my-keys.js: a successful Revoke closes the drawer showing the key now (drawerOf(key.id)?.ticket.close()) and calls no showKey; a refused Revoke redraws the drawer showing the key now with the reason, taking a number like a refused rename (renames.latest += 1).",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 2,
@@ -317950,6 +318325,94 @@
             "by": "server",
             "mac": "35abdd916e4ede50bbfbe97c2264e188e249f3d0b956e84cedbb9dd550b3e217"
           }
+        },
+        {
+          "id": "EVD-6685",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:324-329,368-372",
+          "summary": "drawerOf-based close and refusal redraw",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 368,
+                "end": 372
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:05.883330971Z",
+          "seal": {
+            "by": "server",
+            "mac": "2be04ca4f5c091c52840b3fb36de4f68af28d7958d201bc24c5fb2e3f8caf55e"
+          }
+        },
+        {
+          "id": "EVD-6701",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:368-372",
+          "summary": "successful revoke closes the shown drawer via drawerOf; no showKey call",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 368,
+                "end": 372
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:32:42.110054104Z",
+          "seal": {
+            "by": "server",
+            "mac": "7888774f6227d320dfc5ee4f412c79cc4cc8cb29f47c4510e0a6be001218f90b"
+          }
+        },
+        {
+          "id": "EVD-6702",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:324-329",
+          "summary": "refused(): drawerOf gate, renames.latest += 1, redraw with the reason",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 324,
+                "end": 329
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:32:43.547858593Z",
+          "seal": {
+            "by": "server",
+            "mac": "a52291ef4c24e6429164894b02cec4ac8e906ecbb470cb92b20e54b498d4f111"
+          }
+        },
+        {
+          "id": "EVD-6703",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:724-771,773-817",
+          "summary": "revoke journey asserts Revoke hidden after settle; refused journey asserts #my-key-revoke-error; both ok in audit-narrow.log",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 724,
+                "end": 817
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:32:45.032025635Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2cfe5cd2d7614ced15a49edfe001451ec2b9c39ab34381df39c7dcd7e16024e"
+          }
         }
       ],
       "verdicts": [
@@ -317978,13 +318441,41 @@
             "by": "server",
             "mac": "d58251d70c27b814a7add1e6e0f602994220f66fcc336152367ee8d60be01c5e"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Ours. Stale as worded: a successful Revoke now closes via drawerOf(key.id)?.ticket.close() (my-keys.js:371), i.e. the drawer showing the key, not necessarily the starting ticket; a refused Revoke redraws via drawerOf (324-329) and bumps renames.latest, so 'needs no number' is also off. Intent (no stale redraw after revoke) still holds. Fix: reword to: 'a successful Revoke closes the drawer showing the key now (drawerOf(key.id)?.ticket.close()) and calls no showKey; a refused Revoke redraws the drawer showing the key now with the reason, taking a number like a refused rename'.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6685"
+          ],
+          "recorded_at": "2026-12-01T19:28:07.228945653Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f4629f7aa16cc5c0bdb48f5e5d562b40615fe66801c7a47a22e6808983e7e49"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Against HEAD 2fc14cc1: a successful revoke runs toast then `drawerOf(key.id)?.ticket.close()` and never calls showKey (my-keys.js:368-372); a refused revoke goes through refused('revoke', error), which returns when no drawer shows the key, else does renames.latest += 1 and showKey(view.main, renames.key ?? view.key, view.reload, view.ticket, {area, reason, typed}) (324-329). Journeys a_revoke_runs_once_and_settles_in_a_reopened_drawer (close) and a_refused_rename_or_revoke_keeps_its_reason_in_the_drawer (refusal reason) pass (audit-narrow.log).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6701",
+            "EVD-6702",
+            "EVD-6703"
+          ],
+          "recorded_at": "2026-12-01T19:32:46.575952806Z",
+          "seal": {
+            "by": "server",
+            "mac": "31ab86df34a3c764141e8fa553cb47bd7040010fb7e4bde1a5083866e0990648"
+          }
         }
       ],
       "created_at": "2026-11-30T15:34:12.035950747Z",
-      "updated_at": "2026-11-30T15:58:10.241790932Z",
+      "updated_at": "2026-12-01T19:32:46.575952806Z",
       "seal": {
         "by": "server",
-        "mac": "cc8daf90d59fdc95b50fae418a89a1919305dd07e7a0ea9e39de1014d583f5b8"
+        "mac": "35577ef3be9e50cec0d50b08d874936facb567f01e062fe2d4a7f44a9f177095"
       }
     },
     {
@@ -318029,6 +318520,40 @@
             "by": "server",
             "mac": "7a53045bdac6e7ab2edbd9932b28bc50341b3a44f7909756c0e14f9169d93a35"
           }
+        },
+        {
+          "id": "EVD-6686",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:324-329,348-349",
+          "summary": "refused() numbering and renames.key fallback",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 324,
+                "end": 349
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:08.725164453Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4dc8430fed80422a3cd99e76fc461cd68fea3d03481ba464917ecbd1a17c090"
+          }
+        },
+        {
+          "id": "EVD-6687",
+          "kind": "log",
+          "locator": "target/i1334-logs/narrow2.log",
+          "summary": "an_older_renames_late_list_read_never_erases_a_newer_refusal ... ok",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:28:10.160024828Z",
+          "seal": {
+            "by": "server",
+            "mac": "e412d3820a416c8df2d8129497607df0e2209b02fc05ed845080a910f9bcbfe6"
+          }
         }
       ],
       "verdicts": [
@@ -318044,13 +318569,27 @@
             "by": "server",
             "mac": "474cd05a62e9b28a5e3153edbbb6ea11ecdd443baea274bd137f9fdf891a1055"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Still true with one rename: refused() bumps renames.latest and redraws from `renames.key ?? view.key` (my-keys.js:324-328; `view.key` is the shown drawer's key where the old text said `key`); renames.key is set at 349. Journey an_older_renames_late_list_read_never_erases_a_newer_refusal passes (narrow2.log).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6686",
+            "EVD-6687"
+          ],
+          "recorded_at": "2026-12-01T19:28:11.636945152Z",
+          "seal": {
+            "by": "server",
+            "mac": "166a4605eae06ad43fd18a1c97c8c56d32c199a628f968cad712e3d8a25c4dc5"
+          }
         }
       ],
       "created_at": "2026-11-30T15:57:02.116344555Z",
-      "updated_at": "2026-11-30T15:58:05.262037083Z",
+      "updated_at": "2026-12-01T19:28:11.636945152Z",
       "seal": {
         "by": "server",
-        "mac": "75cf89f7b0d0b4687f9d0303754499d261e26d7fff46c809621bf45d59a4ad13"
+        "mac": "fdc2cbafc62ef8bedc0d7db04e3fe7ca463a21910eead5da2f855a76b9df6aab"
       }
     },
     {
@@ -318161,6 +318700,28 @@
             "by": "server",
             "mac": "40923024d8d0790be89160518b2de6c6c5923a6e90c518f03ab811b1fce519e7"
           }
+        },
+        {
+          "id": "EVD-6697",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:667-771",
+          "summary": "journeys send one request, re-enable once settled, and show no 404 toast",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 667,
+                "end": 771
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:28:35.728228769Z",
+          "seal": {
+            "by": "server",
+            "mac": "c15ed8fccf428a52b0f072479fa2c243e3243a71e76a5b551e779ded2daa6a4e"
+          }
         }
       ],
       "verdicts": [
@@ -318176,13 +318737,26 @@
             "by": "server",
             "mac": "bcfd780e74f1e80ba526a6279fdff69d306f9012de56037a1dfcc55464a66d83"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours (anchor lines changed). The quoted PR #1333 body statement still holds: the two journeys behave as quoted and pass (self_service.rs:667-771; audit-narrow.log). The #1334 diff only strengthens their final assertions.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6697"
+          ],
+          "recorded_at": "2026-12-01T19:28:37.196247291Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bbadd8978d40e197b23037817e45ab2cfea82255eff8c190caf07a8b18d4fcf"
+          }
         }
       ],
       "created_at": "2026-11-30T15:57:02.116344555Z",
-      "updated_at": "2026-11-30T15:58:05.901904226Z",
+      "updated_at": "2026-12-01T19:28:37.196247291Z",
       "seal": {
         "by": "server",
-        "mac": "a196d0e049f08b6eb5267c5b6230abc88b5869bdf49295ee24f027068c4c7c09"
+        "mac": "f030c08c638ac906b7ffd3137f2b3618d72dd0ebf5f513c66acec8370cad2e57"
       }
     },
     {
@@ -336861,6 +337435,2261 @@
       "seal": {
         "by": "server",
         "mac": "ffd10e142d3303b606016795f47100446ba2b3423d33c86dca65a96df94c7e6c"
+      }
+    },
+    {
+      "id": "CLM-3965",
+      "statement": "my-keys.js: after a held revoke settles, a My keys drawer closed and reopened mid-write does not offer Revoke for the revoked key (the drawer showing the key is closed).",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source": "issue #1334 requirement 1",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6627",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:368-372",
+          "summary": "after DELETE succeeds: toast, then drawerOf(key.id)?.ticket.close(); drawerOf returns the drawer showing the key now, including a reopened one",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 368,
+                "end": 372
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:24:55.416565347Z",
+          "seal": {
+            "by": "server",
+            "mac": "6be7a27118e02c6d7f5db6078bad6653101d6f6a7dc3d14a51cb646fd4c2e342"
+          }
+        },
+        {
+          "id": "EVD-6628",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:724-771 a_revoke_runs_once_and_settles_in_a_reopened_drawer",
+          "summary": "holds DELETE, closes and reopens the drawer, releases, then wait_hidden(\"#my-key-revoke\") at line 757",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 724,
+                "end": 771
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:24:56.609246493Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bce401b42bdee7a99618eecbdde2234109acccad1491ccc8d4a3a195fada31f"
+          }
+        },
+        {
+          "id": "EVD-6629",
+          "kind": "log",
+          "locator": "target/i1334-logs/narrow2.log: a_revoke_runs_once_and_settles_in_a_reopened_drawer ... ok; audit-narrow.log (re-run by auditor): 4 passed",
+          "summary": "passes with the fix",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:24:57.859680744Z",
+          "seal": {
+            "by": "server",
+            "mac": "c899ab9218d0672d727e4645f924799228714c30f24b0c74804a0b8cea8c1570"
+          }
+        },
+        {
+          "id": "EVD-6630",
+          "kind": "log",
+          "locator": "target/i1334-logs/revert.log:27",
+          "summary": "with the old my-keys.js: timed out waiting for #my-key-revoke to be hidden, so the check fails without the fix",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:24:59.181640124Z",
+          "seal": {
+            "by": "server",
+            "mac": "151c203ca74f6080f0ad8b78004656893cd60735a81da736a8fff1c20ad64fe3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Settled revoke closes the drawer showing the key (my-keys.js:371 via drawerOf), so a reopened drawer no longer offers Revoke. Journey asserts it (self_service.rs:757) and fails on the old code. Divergence from the issue's wording: the drawer is closed, not redrawn as revoked; issue journey (a) only requires Revoke not offered, so it is met.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6627",
+            "EVD-6628",
+            "EVD-6629",
+            "EVD-6630"
+          ],
+          "recorded_at": "2026-12-01T19:25:00.521732366Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0709e88a051d911ebcb38b841b7ef08ee5deb354a96c24deeaca48b6a92d16e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:00.521732366Z",
+      "seal": {
+        "by": "server",
+        "mac": "e2b247711690c3e952b4831c5fa01a8c5246c89797d210677db1f34d8b65c436"
+      }
+    },
+    {
+      "id": "CLM-3966",
+      "statement": "my-keys.js: after a held rename settles, a drawer closed and reopened mid-write is redrawn with the renamed key (title and Rename input show the new name).",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source": "issue #1334 requirement 1",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6631",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:346-354",
+          "summary": "after PATCH: number taken, renames.key set, toast, reload, then view = drawerOf(key.id); showKey(view.main, updated, view.reload, view.ticket) when still the newest",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 346,
+                "end": 354
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:01.897252320Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b94f3df931240bc1d0e79fb1cb4059d2767adbc083e6036c04bc918eb5b7f43"
+          }
+        },
+        {
+          "id": "EVD-6632",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:667-722 a_rename_runs_once_and_settles_in_a_reopened_drawer",
+          "summary": "wait_text(#drawer-title,\"desk\") at 704 and the input value assert_eq \"desk\" at 705-714 in the reopened drawer",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 667,
+                "end": 722
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:03.335785162Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6845a93771b34a2b0657d6159de7000cf5a1d2558b548aec2b7400931333920"
+          }
+        },
+        {
+          "id": "EVD-6633",
+          "kind": "log",
+          "locator": "target/i1334-logs/revert.log:19",
+          "summary": "old my-keys.js: timed out waiting for #drawer-title containing \"desk\"",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:04.694544865Z",
+          "seal": {
+            "by": "server",
+            "mac": "d43ebd251b3d0f4d5f203d038e648eaba9981fe0066da688081e9a9a746c5a25"
+          }
+        },
+        {
+          "id": "EVD-6634",
+          "kind": "log",
+          "locator": "target/i1334-logs/audit-narrow.log",
+          "summary": "a_rename_runs_once_and_settles_in_a_reopened_drawer ... ok with the fix",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:06.056909180Z",
+          "seal": {
+            "by": "server",
+            "mac": "50b3cd22a1eeb60a848ea7598a3ef3981cc97e0b003c164ca41ebd601dcf29bd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Settled rename redraws drawerOf(key.id) with the renamed key (my-keys.js:352-353); journey checks title and input value (self_service.rs:704-714) and times out on the old code (revert.log:19).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6631",
+            "EVD-6632",
+            "EVD-6633",
+            "EVD-6634"
+          ],
+          "recorded_at": "2026-12-01T19:25:07.435410518Z",
+          "seal": {
+            "by": "server",
+            "mac": "8324c3dbe9607bde136dac72ce6c87fc57e4272d8332bc5afaeab12ef4fe02b9"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:07.435410518Z",
+      "seal": {
+        "by": "server",
+        "mac": "e56313d1604284c6ef0c3c01cd806cf5fd1fa0cb051ea2db21fb464bc0b58db5"
+      }
+    },
+    {
+      "id": "CLM-3967",
+      "statement": "my-keys.js: a refusal arriving after the drawer was closed and reopened is drawn in the reopened drawer (reason under the control, typed name kept for a rename), not only toasted.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source": "issue #1334 requirement 2",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6635",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:324-331",
+          "summary": "refused(): view = drawerOf(key.id); returns only when no drawer shows the key; else bumps renames.latest and showKey(view.main, renames.key ?? view.key, view.reload, view.ticket, {area, reason, typed})",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 324,
+                "end": 331
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:08.841081823Z",
+          "seal": {
+            "by": "server",
+            "mac": "cae4a8aa4890d938c99769a58a312fb54fa82936949a76e148b7a6adfa9ca68c"
+          }
+        },
+        {
+          "id": "EVD-6636",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:819-861 a_refusal_settling_after_a_reopen_shows_in_the_reopened_drawer",
+          "summary": "holds PATCH with name 'no spaces', close+reopen, release; waits #my-key-rename-error contains 'must be letters', input value 'no spaces', title 'laptop'",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 819,
+                "end": 861
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:10.248822773Z",
+          "seal": {
+            "by": "server",
+            "mac": "9aea74249305642cf04437b9c479fc22cedcb2e89a1514ac287842a97e932982"
+          }
+        },
+        {
+          "id": "EVD-6637",
+          "kind": "log",
+          "locator": "target/i1334-logs/revert.log:10",
+          "summary": "old my-keys.js: timed out waiting for #my-key-rename-error containing \"must be letters\"",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:11.598269785Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cbb971e98551c8093ed037129511aa77e680fb8728ece72ed3e53c85a00922f"
+          }
+        },
+        {
+          "id": "EVD-6638",
+          "kind": "log",
+          "locator": "target/i1334-logs/audit-narrow.log",
+          "summary": "a_refusal_settling_after_a_reopen_shows_in_the_reopened_drawer ... ok with the fix",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:12.941992366Z",
+          "seal": {
+            "by": "server",
+            "mac": "537d66e4f16e6fbeccbc6edb2769e9993aa54e813225fd3890d0697c453d8e5d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. refused() redraws drawerOf(key.id) with the reason and typed name (my-keys.js:324-329), shown() draws the reason under the control (330-331, 376-377). New journey holds a refused rename across a reopen and checks the reason, typed value and title (self_service.rs:819-861); it times out on the old code (revert.log:10).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6635",
+            "EVD-6636",
+            "EVD-6637",
+            "EVD-6638"
+          ],
+          "recorded_at": "2026-12-01T19:25:14.307548819Z",
+          "seal": {
+            "by": "server",
+            "mac": "944440fb6a378801521549762328805f3d73a605059b924956795cd6f4c86f06"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:14.307548819Z",
+      "seal": {
+        "by": "server",
+        "mac": "5d2e75e8699c05a5021264675ff494edb6bb4e53a56789da6b600021fc01cc40"
+      }
+    },
+    {
+      "id": "CLM-3968",
+      "statement": "my-keys.js tracks the drawer showing a key in module state (shownKey) and drawerOf(id) returns it only while its ticket is current and it shows that key id, so a settled write redraws or closes whichever drawer shows the key now and nothing is drawn when none does.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "issue #1334 suggested fix; changelog Added",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6639",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:53-67",
+          "summary": "module state shownKey and drawerOf(id)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 53,
+                "end": 67
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:15.686731903Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee2a7a7f0b486316f78b820da5dc66b8fecd7bbfff4fc80bd09765b6f2bf5d8c"
+          }
+        },
+        {
+          "id": "EVD-6640",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:299-302",
+          "summary": "showKey sets shownKey = {id, key, ticket, main, reload} first thing",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 299,
+                "end": 302
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:17.057854010Z",
+          "seal": {
+            "by": "server",
+            "mac": "547b0caeecafe8450d480e8fc0cbfd7ea3858b49a9321b2ad82e43bfada13d54"
+          }
+        },
+        {
+          "id": "EVD-6641",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/drawer.js:16-29",
+          "summary": "ticket.current() is mine === generation && view.isConnected; any openDrawer/closeDrawer bumps generation, so one drawer is current at a time",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/drawer.js",
+              "lines": {
+                "start": 16,
+                "end": 29
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:18.415678211Z",
+          "seal": {
+            "by": "server",
+            "mac": "589bf47772acdd81dbd671a8cfb1b2b4e5b0cb4153088e7f147929744d6af6d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. shownKey (my-keys.js:55) is set on every showKey (299) and drawerOf (65-67) returns it only while shownKey.id matches and ticket.current(); refused (325), rename (352) and revoke (371) all go through it and draw nothing when it is null. The issue suggests a map from key id to ticket; a single slot is equivalent because drawerTicket allows one open drawer (core/drawer.js generation counter), so only the last-shown drawer can be current.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6639",
+            "EVD-6640",
+            "EVD-6641"
+          ],
+          "recorded_at": "2026-12-01T19:25:19.697431078Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0aa3dae3a5fc67858ee9a33d6c4d0e8ea0a917299f9ce08fd5fdb91955ecce2"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:19.697431078Z",
+      "seal": {
+        "by": "server",
+        "mac": "4ad7bed73c4b06f2584f107066dde2f4c5de8f87db99e9968a1e57ecfeb4ad10"
+      }
+    },
+    {
+      "id": "CLM-3969",
+      "statement": "tests/ui_e2e/self_service.rs has the journeys the issue asks for: (a) a held revoke, reopen, release, assert Revoke is not offered; (b) a held rename the server refuses, reopen, release, assert the reason shows in the reopened drawer.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1334 suggested fix",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6642",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/self_service.rs:667-861",
+          "summary": "three journeys carry #1334 assertions (704-714, 757, 823-861)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 667,
+                "end": 861
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:20.989428633Z",
+          "seal": {
+            "by": "server",
+            "mac": "9016913a1779d4b31fc5473ce42dbe6426d2ad3e59f7dcf6a12e4f7268108cc9"
+          }
+        },
+        {
+          "id": "EVD-6643",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:603-608",
+          "summary": "wait_hidden waits until the selector is absent or hidden",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 603,
+                "end": 608
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:22.342692222Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b356199458d35f91ef2063728bf85e659b45ff3b27a01ca645670746dea1690"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Journey (a) is a_revoke_runs_once_and_settles_in_a_reopened_drawer (wait_hidden Revoke, 757); journey (b) is the new a_refusal_settling_after_a_reopen_shows_in_the_reopened_drawer (819-861); the rename journey also gained a settled-name check. Weak spot: wait_hidden passes for an absent element, so (a) cannot tell a closed drawer from one redrawn as revoked; the issue only asks that Revoke is not offered.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6642"
+          ],
+          "recorded_at": "2026-12-01T19:25:23.704450942Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd99d11c4d740dd39f92294e8848ec4394836c048807f769377ee423fd17ae4e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:23.704450942Z",
+      "seal": {
+        "by": "server",
+        "mac": "f657d92ed269aea68650259eead30e0c4776912aa9dbad426309171115d7e699"
+      }
+    },
+    {
+      "id": "CLM-3970",
+      "statement": "The rename/refusal numbering is scoped per key id (keyRenames), not page-wide, so a write of one key never cancels another key's pending redraw (lessons.md rule: scope the number to the object the write updates).",
+      "kind": "non_functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "tools/agentic/lessons.md:50",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6644",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:57-62,301-302",
+          "summary": "per-key-id {latest, key} entries",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 57,
+                "end": 62
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:35.624610965Z",
+          "seal": {
+            "by": "server",
+            "mac": "6879591e3d1106bee785cb6b66222590b4d8b1e342360e325c4eb140521593b3"
+          }
+        },
+        {
+          "id": "EVD-6645",
+          "kind": "inspection",
+          "locator": "tools/agentic/lessons.md:50",
+          "summary": "rule: scope the number to the drawer or object the write updates, not page-wide",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lessons.md",
+              "lines": {
+                "start": 50,
+                "end": 50
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:37.011673306Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c428e564bba1880c43490cfecbbe8dd6bfbff98caf1fadf5ad5e99fdb080cb9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. keyRenames is a Map keyed by key id (my-keys.js:62, 301-302), so renames.latest/key of one key never touch another's; lessons.md:50 asks for exactly this scoping.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6644",
+            "EVD-6645"
+          ],
+          "recorded_at": "2026-12-01T19:25:38.402447047Z",
+          "seal": {
+            "by": "server",
+            "mac": "dccd6b07367af20145ae4ca7318a1972f7ae0c7f5f739565439d6a766e02e96a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:38.402447047Z",
+      "seal": {
+        "by": "server",
+        "mac": "c6bf2f77df77e3a2f7b328f86f065e90bdd02ad84cc3299bd00d4b6ad865c0af"
+      }
+    },
+    {
+      "id": "CLM-3971",
+      "statement": "Before this change a settled revoke closed only the drawer that started it (ticket.close()); now it closes whichever drawer shows the key, the same behaviour as before for the unreopened case.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Notes paragraph",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6646",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src/http/ui/js/pages/my-keys.js (hunk @@ -343,9 +366,10 @@)",
+          "summary": "- ticket.close(); + drawerOf(key.id)?.ticket.close();",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:39.850998881Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a7df05ac77df71458190fa61e8e66928c3447f81c07305c41e04d901a142ccb"
+          }
+        },
+        {
+          "id": "EVD-6647",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:369-372",
+          "summary": "current code",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 369,
+                "end": 372
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:41.222128411Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c6d48dcf5e9f6c820d218a42d53c88f8e4c3747baf9d7c7ecd55eb456388ece"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. git diff origin/main..HEAD shows the removed line `ticket.close();` in the revoke handler and its replacement `drawerOf(key.id)?.ticket.close();` (my-keys.js:371). Without a reopen, drawerOf returns the starting drawer's own entry, so behaviour is unchanged.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6646",
+            "EVD-6647"
+          ],
+          "recorded_at": "2026-12-01T19:25:42.598747993Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2154d548ebc594bf0b2e16a75a8e925b05280935b94ff97f335932af46a1474"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:42.598747993Z",
+      "seal": {
+        "by": "server",
+        "mac": "94f220b7a49c245e00830657e4a24c58bc3f7544937de9357672c1469a75454e"
+      }
+    },
+    {
+      "id": "CLM-3972",
+      "statement": "showKey no longer takes a renames argument; it looks the numbering up by key id in the module-level keyRenames map shared by every drawer of that key.",
+      "kind": "documentation",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Changes",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6648",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:299-302",
+          "summary": "signature and keyRenames lookup",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 299,
+                "end": 302
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:25:43.994866064Z",
+          "seal": {
+            "by": "server",
+            "mac": "e93def34593b307c8800c574dd102fa6baeb3041adee5e1c0d984cc06a759c77"
+          }
+        },
+        {
+          "id": "EVD-6649",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:92,328,353",
+          "summary": "callers: showKey(main,key,load); showKey(view.main,...,view.ticket,{...}); showKey(view.main,updated,view.reload,view.ticket)",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:45.286338484Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9b7160ab9632c483466e512bc78e824f07eaa6eb632fc7e77f980ec53b61b21"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. showKey's signature is (main, key, reload, ticket, refusal) (my-keys.js:299); its three callers (92, 328, 353) pass no renames; the numbering comes from keyRenames.get(key.id) (301-302).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6648",
+            "EVD-6649"
+          ],
+          "recorded_at": "2026-12-01T19:25:46.542116572Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac349db282c8898093e36f79d16c0a770ac9f7ee9bcedc7b29818a9aaaeb312d"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:46.542116572Z",
+      "seal": {
+        "by": "server",
+        "mac": "e28a5bd9454906f2fc61636a4c5d0d8853ac1748a6a1b19db98f2e70ea3be656"
+      }
+    },
+    {
+      "id": "CLM-3973",
+      "statement": "With the old my-keys.js the three new checks fail by timeout (new name in #drawer-title, hidden #my-key-revoke, refusal reason in #my-key-rename-error) and the changed code passes them.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation (revert check); changelog Notes",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6650",
+          "kind": "log",
+          "locator": "target/i1334-logs/revert.log:10,19,27,40",
+          "summary": "running 4 tests; 3 FAILED with the three timeouts; 1 passed",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:47.798346726Z",
+          "seal": {
+            "by": "server",
+            "mac": "447533b1ad5e8f087a794ef65120105b17b610b03d9eb8c1b5a27d7de541ad9d"
+          }
+        },
+        {
+          "id": "EVD-6651",
+          "kind": "log",
+          "locator": "target/i1334-logs/audit-narrow.log",
+          "summary": "same 4 tests, 4 passed with the fix",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:49.012328864Z",
+          "seal": {
+            "by": "server",
+            "mac": "4d6c0a51085dd963f814f3de5f6c88ad1e16e157301da8438b8c88647c81f596"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. revert.log shows the three new checks fail by timeout with the old file (waits for #my-key-rename-error 'must be letters', #drawer-title 'desk', #my-key-revoke hidden) and the fourth journey, the older refused-rename one, passes; with the fix all pass (narrow2.log, audit-narrow.log). target/i1334-logs/my-keys.fixed.js is byte-identical to HEAD's file (cmp), so the restored file is the committed one. Caveat: the log does not show that the reverted file was exactly origin/main's.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6650",
+            "EVD-6651"
+          ],
+          "recorded_at": "2026-12-01T19:25:50.238839206Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c93128b67bffdaa924a08ec68955a6b9313c84f2e5dba251471562ba78f9cd6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:50.238839206Z",
+      "seal": {
+        "by": "server",
+        "mac": "9280393f7e5b93cc056c2b759c4edbf1c7193cbaebe9bdd1792e44a77f5511d2"
+      }
+    },
+    {
+      "id": "CLM-3974",
+      "statement": "gate.sh fmt and gate.sh lint (clippy, rustdoc, JS syntax check) pass on the change.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6652",
+          "kind": "log",
+          "locator": "target/i1334-logs/fmt.log:2",
+          "summary": "gate.sh: fmt ran 6 s (exit 0)",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:51.593772672Z",
+          "seal": {
+            "by": "server",
+            "mac": "633b9d1821505850d6e7f5ff0d5b3fcbfd98e8c02a54fc68ab8962ed68579059"
+          }
+        },
+        {
+          "id": "EVD-6653",
+          "kind": "log",
+          "locator": "target/i1334-logs/lint.log (last line)",
+          "summary": "gate.sh: lint waited 0 s for the lock, ran 371 s (exit 0)",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:52.836953817Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddf00b442dc50ffbcb42b1f67768e346707eed1bbd8767362b9286341837c2c6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "fmt.log ends 'fmt ran 6 s (exit 0)'; lint.log ends Finished + rustdoc generated, 'lint ... ran 371 s (exit 0)'. lint ran at 13:50, after the last my-keys.js write (13:39), so it covers the final JS.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6652",
+            "EVD-6653"
+          ],
+          "recorded_at": "2026-12-01T19:25:54.092936127Z",
+          "seal": {
+            "by": "server",
+            "mac": "70d1a5c3fa23e5825855ded431bd0b2b33adbdc6758e7ee2379e9c4c694cb4c7"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:54.092936127Z",
+      "seal": {
+        "by": "server",
+        "mac": "074c0eddb163040be0dcf6a379994155502921e4af125f148a32edde324b96b4"
+      }
+    },
+    {
+      "id": "CLM-3975",
+      "statement": "gate.sh narrow --test it ui_e2e::self_service:: ran 26 tests, all passed, with a real Chromium (no skipped browser journeys).",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6654",
+          "kind": "log",
+          "locator": "target/i1334-logs/narrow2.log (tail)",
+          "summary": "test result: ok. 26 passed; 0 failed; ... gate.sh: narrow ran 242 s (exit 0)",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:55.394804186Z",
+          "seal": {
+            "by": "server",
+            "mac": "9cafa9973b0f3de79ad7b4180a74401275fc393689a77e2aa312a4cefcdfac18"
+          }
+        },
+        {
+          "id": "EVD-6655",
+          "kind": "log",
+          "locator": "target/i1334-logs/narrow2.log grep \"skipping browser\"",
+          "summary": "0 matches: no journey was skipped for a missing Chromium",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:56.680477915Z",
+          "seal": {
+            "by": "server",
+            "mac": "f553b8003fa1685f547ec74419af373dac662e25cd5f06559aa103fd2834acd9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "narrow2.log (run after the final my-keys.js) ends 'test result: ok. 26 passed; 0 failed' and has no 'skipping browser journey' line (count 0), so the journeys ran in a browser.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6654",
+            "EVD-6655"
+          ],
+          "recorded_at": "2026-12-01T19:25:58.064082849Z",
+          "seal": {
+            "by": "server",
+            "mac": "f75ad323439f4343796f902d75e1787701e2a4d1309b5cb56a2c4ee2f493c372"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:25:58.064082849Z",
+      "seal": {
+        "by": "server",
+        "mac": "dd7031e1f24b5cbdd2e321b41d73584a11319efe7b189dbb58e8cfe9627c5339"
+      }
+    },
+    {
+      "id": "CLM-3976",
+      "statement": "gate.sh test-ui reports 378 passed, 0 failed, 1 ignored.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6656",
+          "kind": "log",
+          "locator": "target/i1334-logs/test-ui.log (tail)",
+          "summary": "378 passed; 0 failed; 1 ignored; gate.sh: test-ui ran 1163 s (exit 0)",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:25:59.526024481Z",
+          "seal": {
+            "by": "server",
+            "mac": "5957b3d892747a443bed6fcd0098b5c501df3d68910a831ab451639ecf8bde7a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "test-ui.log tail: 'test result: ok. 378 passed; 0 failed; 1 ignored; ... filtered out 210', gate exit 0; command is cargo test --test it ui_e2e:: (test-ui.log:1).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6656"
+          ],
+          "recorded_at": "2026-12-01T19:26:00.987509637Z",
+          "seal": {
+            "by": "server",
+            "mac": "35eca4ca64b7edeb9998a83c95741286fb4fdbec7b47cc07b1219fc37cd393fb"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:26:00.987509637Z",
+      "seal": {
+        "by": "server",
+        "mac": "eae22cc5ca8cbad8d657c5724f1f57e2325582b886ed86726f7006018e767a22"
+      }
+    },
+    {
+      "id": "CLM-3977",
+      "statement": "gate.sh dylint, gate.sh mcpjam and gate.sh build-release pass.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6657",
+          "kind": "log",
+          "locator": "target/i1334-logs/mcpjam.log (tail)",
+          "summary": "Tests 48 passed (48); exit 0",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:26:02.199606924Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e7a38d781210c4cfffb278b2d02009e3db0e1d4c61c09027b46200d29bcd398"
+          }
+        },
+        {
+          "id": "EVD-6658",
+          "kind": "log",
+          "locator": "target/i1334-logs/build-release.log (tail)",
+          "summary": "Finished release profile; exit 0",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:26:03.377280910Z",
+          "seal": {
+            "by": "server",
+            "mac": "be1214796329b11a751121ea4c8af10058049537ae778d9366930157aab9126e"
+          }
+        },
+        {
+          "id": "EVD-6659",
+          "kind": "log",
+          "locator": "target/i1334-logs/dylint.log (tail) and gates.txt",
+          "summary": "final run exit 0; an earlier run rc=101 is listed in gates.txt",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:26:04.558283721Z",
+          "seal": {
+            "by": "server",
+            "mac": "d704b3e28f15383a4d42b7cb76d5f1e954d732c9020cfc025cb1a899fd656b2a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mcpjam.log: 48 passed, exit 0; build-release.log: Finished release, exit 0; dylint.log: Finished, exit 0. gates.txt also records an earlier 'dylint rc=101' before the final 'dylint rc=0'; that run's log was overwritten, so the first failure's cause is not in the evidence. The PR states only the passing result.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6657",
+            "EVD-6658",
+            "EVD-6659"
+          ],
+          "recorded_at": "2026-12-01T19:26:05.758993200Z",
+          "seal": {
+            "by": "server",
+            "mac": "d196b43d63238ee3d5b1015e3537200ebf54d32ca9f8691be9f6130647a723ba"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:26:05.758993200Z",
+      "seal": {
+        "by": "server",
+        "mac": "45846a051ac25a72dd41a38975e62769fbc9999a0e72ac061ee9383fa5e5fc0f"
+      }
+    },
+    {
+      "id": "CLM-3978",
+      "statement": "gate.sh test reports 4139 passed, 2 failed, 20 skipped with no FLAKY lines.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6660",
+          "kind": "log",
+          "locator": "target/i1334-logs/test2.log:4392,8658",
+          "summary": "Summary [591.551s] / [680.663s] 4141 tests run: 4139 passed, 2 failed, 20 skipped",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:26:06.955761698Z",
+          "seal": {
+            "by": "server",
+            "mac": "329375c772e12978f2f7c89acb566fa79cd4ffeb2a1a14b209616576be5ad3b4"
+          }
+        },
+        {
+          "id": "EVD-6661",
+          "kind": "log",
+          "locator": "target/i1334-logs/test2.log grep FLAKY",
+          "summary": "0 matches",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:26:08.129267547Z",
+          "seal": {
+            "by": "server",
+            "mac": "c172f49c4bb80e5a2cef1570e3058600432083616f661fc8e53785642e704e6f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "test2.log has both store modes (same, separate): Summary at line 4392 and 8658 each '4141 tests run: 4139 passed, 2 failed, 20 skipped'; 'FLAKY' occurs 0 times. The gate exits 1 (red) on those two failures; the PR discloses them.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6660",
+            "EVD-6661"
+          ],
+          "recorded_at": "2026-12-01T19:26:09.329503419Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebe6a7d8db309a667b5d3267f74ff2f016336cabc5f21b43704260385063904f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:26:09.329503419Z",
+      "seal": {
+        "by": "server",
+        "mac": "c6ffb4b2bc5f8f55b9c3c2a7977b7f66ec38c1c2fddb540833b142c15c537175"
+      }
+    },
+    {
+      "id": "CLM-3979",
+      "statement": "The two gate.sh test failures, investigator_journal_lock_survives_atomic_save and investigator_journal_replays_lost_claim, fail both tries with Err(Permission).",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6662",
+          "kind": "log",
+          "locator": "target/i1334-logs/test2.log:3749-3823",
+          "summary": "TRY 1 FAIL / TRY 2 FAIL for investigator_journal_lock_survives_atomic_save and investigator_journal_replays_lost_claim, Err(Permission)",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:26:10.574789185Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9eb2c69f70c1187bd43b63211a95642bddffe8ee252a44af3909b1c185aeae5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "test2.log:3749-3823 shows TRY 1 FAIL and TRY 2 FAIL for both tests, each with 'called `Result::unwrap()` on an `Err` value: Permission' (3765, 3785, 3804, 3823); same again in the second store mode (8015+).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6662"
+          ],
+          "recorded_at": "2026-12-01T19:26:11.828708390Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bb6b21df312a68d917efef20829b0536c0f28913e723ac543d2c7bff7bec006"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:26:11.828708390Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd22bf25d9a0b1240d61a852587b17b86dce9262fc4aa95b7eb8be9eeaabf048"
+      }
+    },
+    {
+      "id": "CLM-3980",
+      "statement": "The Err(Permission) comes from trusted_ancestor (src/investigator/journal.rs:708) refusing an ancestor of the checkout that is group-writable (mode 775) without the sticky bit.",
+      "kind": "documentation",
+      "level": "component",
+      "verification_method": "analysis",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6663",
+          "kind": "inspection",
+          "locator": "src/investigator/journal.rs:705-712",
+          "summary": "trusted_ancestor rejects group/other-writable ancestors without the sticky bit",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/journal.rs",
+              "lines": {
+                "start": 705,
+                "end": 712
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:26:13.090040760Z",
+          "seal": {
+            "by": "server",
+            "mac": "2137eafffe4f6edfd9fd5aaef5e24170094c33653c26034c1f56535792483e1b"
+          }
+        },
+        {
+          "id": "EVD-6664",
+          "kind": "inspection",
+          "locator": "tests/investigator.rs:432-438",
+          "summary": "tempdir_in(std::env::current_dir()) then JournalStore::open(...).unwrap() panics at 438",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/investigator.rs",
+              "lines": {
+                "start": 432,
+                "end": 438
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:26:14.507715112Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f0f30e0000a406252e13979e71bb2e7b2bdb2924e135672d933f7fa557f6ba9"
+          }
+        },
+        {
+          "id": "EVD-6665",
+          "kind": "demonstration",
+          "locator": "stat -c \"%a %U:%G\" /var/lib/zidane/projects",
+          "summary": "775 zidane:zidane (no sticky); .worktrees and okf_mcp are 700",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:26:15.919763898Z",
+          "seal": {
+            "by": "server",
+            "mac": "16b1aeb3c8ede5ed25833a52ed372bf60fbacb8b8adf9a6fb60cdc564d867537"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The failing line tests/investigator.rs:438 opens JournalStore in a tempdir under std::env::current_dir() (the checkout); trusted_ancestor (journal.rs:705-712) returns RunnerError::Permission when mode&0o022 != 0 and the sticky bit (0o1000) is unset (line 708). stat shows /var/lib/zidane/projects, an ancestor of the checkout, is mode 775 without sticky. journal.rs:708 is the condition line; the fn starts at 705.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6663",
+            "EVD-6664",
+            "EVD-6665"
+          ],
+          "recorded_at": "2026-12-01T19:26:17.291657818Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca83be33ca9dbc00a26a0df01cf2b14f33065542d11feace95b54044e0a81378"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:26:17.291657818Z",
+      "seal": {
+        "by": "server",
+        "mac": "d9b79a26b6083637636ff83885ff4f05e45c138429fe2164ebd5dbbad67ea044"
+      }
+    },
+    {
+      "id": "CLM-3981",
+      "statement": "This PR does not touch the investigator journal code (src/investigator/journal.rs or tests/investigator.rs).",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6666",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "3 files changed, none under src/investigator or tests/investigator.rs",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:26:18.653480706Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ae812e14d0c48bb9cce7c4bd20715999b842545f39e3df3b59478f30b51c534"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --stat origin/main..HEAD lists only the changelog entry, src/http/ui/js/pages/my-keys.js and tests/ui_e2e/self_service.rs; `git diff origin/main..HEAD --stat -- src/investigator` is empty, and tests/investigator.rs is not in the list.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6666"
+          ],
+          "recorded_at": "2026-12-01T19:26:20.020121558Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb3b75154f5b3048ccfbb7a92ac78dba994d6503f2c17e6fd3dd2d6f533f94ad"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:26:20.020121558Z",
+      "seal": {
+        "by": "server",
+        "mac": "affad15a200b9b2ebc16bd653ec57b86c23907fcbe8a509375c799354c54fe8c"
+      }
+    },
+    {
+      "id": "CLM-3982",
+      "statement": "Run at nextest's default of one test per CPU (64 here), gate.sh test's first run logged 177 'failed to spawn thread' errors (EAGAIN), and the service the gates ran under has a cgroup pids.max of 4096, which counts threads.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6667",
+          "kind": "log",
+          "locator": "target/i1334-logs/test.log:309",
+          "summary": "failed to spawn thread: Os { code: 11, kind: WouldBlock ... }",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:26:21.375087774Z",
+          "seal": {
+            "by": "server",
+            "mac": "66321af3b4dde795872942cb1d2999193fab37179b9edc3af80502982b08f743"
+          }
+        },
+        {
+          "id": "EVD-6668",
+          "kind": "demonstration",
+          "locator": "nproc; bash -c \"ulimit -u\"; /proc/sys/kernel/pid_max",
+          "summary": "64 CPUs; ulimit -u 2061681; pid_max 4194304; no 4096 limit visible from the auditor's shell",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T19:26:22.631912531Z",
+          "seal": {
+            "by": "server",
+            "mac": "47e20b1041ae068a73fd6348c971876a79e433616ecf4b6ccb81d3535497cbd0"
+          }
+        },
+        {
+          "id": "EVD-6669",
+          "kind": "log",
+          "locator": "target/i1334-logs/test2.log:170",
+          "summary": "recipe only; NEXTEST_TEST_THREADS not recorded",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T19:26:23.882539941Z",
+          "seal": {
+            "by": "server",
+            "mac": "b87acf4cbd0343ba7330f458b30b3bfabbced40a761d8f5f2947bd85f0e5694e"
+          }
+        },
+        {
+          "id": "EVD-6704",
+          "kind": "log",
+          "locator": "target/i1334-logs/test.log (grep -c \"failed to spawn thread\")",
+          "summary": "177 matches, e.g. test.log:309 Os { code: 11, kind: WouldBlock, message: \"Resource temporarily unavailable\" }",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:32:49.944581979Z",
+          "seal": {
+            "by": "server",
+            "mac": "9754f289a564e92c83471644d2d96a46b1626921d6c6f227f7821b7c72aea211"
+          }
+        },
+        {
+          "id": "EVD-6705",
+          "kind": "demonstration",
+          "locator": "cat /proc/self/cgroup; cat /sys/fs/cgroup/system.slice/zidane-machine.service/pids.max; nproc",
+          "summary": "0::/system.slice/zidane-machine.service; pids.max 4096; 64 CPUs",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:32:51.560530654Z",
+          "seal": {
+            "by": "server",
+            "mac": "db116a61ad1d9b019f0f7847c91624ceed6ffdc3ce835967600b5258207027ae"
+          }
+        },
+        {
+          "id": "EVD-6706",
+          "kind": "log",
+          "locator": "target/i1334-logs/test.log:35633 Summary",
+          "summary": "4141 tests run: 3792 passed, 228 failed, 91 exec failed, 30 timed out: the unthrottled run was wrecked, as the PR says",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:32:53.177867107Z",
+          "seal": {
+            "by": "server",
+            "mac": "983af76a9d7a9681b6d973b21a94cd65a3cd47756ddc056a4100e310573cd0f1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Parts verified: the first gate run died with 'failed to spawn thread: ... Resource temporarily unavailable' (test.log:309, EAGAIN) and nproc is 64. Not verifiable: the 4096-process limit (this shell's `ulimit -u` reports 2061681, kernel pid_max is 4194304, no cgroup pids.max file) and that the second run used NEXTEST_TEST_THREADS=12 (no log records the variable; test2.log:170 shows only the recipe). Fix: state where 4096 comes from (the `ulimit -u` or cgroup pids.max of the shell that ran the gate) in the PR body, or drop the number; have the run log its NEXTEST_TEST_THREADS.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6667",
+            "EVD-6668",
+            "EVD-6669"
+          ],
+          "recorded_at": "2026-12-01T19:26:25.196982349Z",
+          "seal": {
+            "by": "server",
+            "mac": "f11ad65be2151181bc77c0450f6f6f9e59234d26639895d66eb88cc77d753059"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-read against the new PR body wording. Checked: `grep -c 'failed to spawn thread' target/i1334-logs/test.log` = 177, each `Os { code: 11, kind: WouldBlock }` (EAGAIN); nproc = 64; /proc/self/cgroup = 0::/system.slice/zidane-machine.service and /sys/fs/cgroup/system.slice/zidane-machine.service/pids.max = 4096 (cgroup v2's pids controller counts every task, threads included). Caveats: this reads the unit as it is now; its cgroup directory dates from 14:08, about when the first run's log ends, and pids.events shows max 0 for this instance, so I could not read the first run's own pids.events; and that the gates ran under this unit is inferred from the unit name. The NEXTEST_TEST_THREADS=12 half of the old statement is split into its own claim.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6704",
+            "EVD-6705",
+            "EVD-6706"
+          ],
+          "recorded_at": "2026-12-01T19:32:54.841675308Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba4e6db74481045c63d4b7fb97e514a6d1ecf016f8b78b7be19768f2d8da51cc"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:32:54.841675308Z",
+      "seal": {
+        "by": "server",
+        "mac": "baa9685f0371d0e17e89ca7876d3972a216c229f8dfb0c210b9111d848292e00"
+      }
+    },
+    {
+      "id": "CLM-3983",
+      "statement": "Manual Test Plan: `tools/agentic/gate.sh narrow --test it ui_e2e::self_service::a_re -- --test-threads=2` runs 4 tests and all 4 pass with a Chromium rustwright can find.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Manual Test Plan",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6670",
+          "kind": "demonstration",
+          "locator": "target/i1334-logs/audit-narrow.log",
+          "summary": "4 passed; 0 failed; filtered out 585; gate.sh: narrow ran 62 s (exit 0)",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:26:26.536292753Z",
+          "seal": {
+            "by": "server",
+            "mac": "1389fda61732d6b4b65152cad7825415ae1afb1dc80d16b23369bb55aa174ae8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Auditor re-ran the exact command: `tools/agentic/gate.sh narrow --test it ui_e2e::self_service::a_re -- --test-threads=2` -> 'running 4 tests ... test result: ok. 4 passed; 0 failed' (audit-narrow.log), no skip line, exit 0.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6670"
+          ],
+          "recorded_at": "2026-12-01T19:26:27.813894864Z",
+          "seal": {
+            "by": "server",
+            "mac": "31f131049ea22ba40f026d3d7e6070560503c6bb5d22e36a3b2185a61f29611a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:26:27.813894864Z",
+      "seal": {
+        "by": "server",
+        "mac": "89c44e3e20c09f217f05f7d11248c67a32b2fa4b0f3e59e4aef02a7b43046fbd"
+      }
+    },
+    {
+      "id": "CLM-3984",
+      "statement": "The 'known gap recorded in the #1271 changelog entry' that the 1334 changelog cites exists in changelog/20261130T145441Z-issue-1271-my-keys-pending-writes.md.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "changelog/20261201T134349Z-issue-1334-my-keys-reopened-drawer-outcome.md Cause",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6671",
+          "kind": "inspection",
+          "locator": "changelog/20261130T145441Z-issue-1271-my-keys-pending-writes.md:25-30",
+          "summary": "'(see the known gap)'",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261130T145441Z-issue-1271-my-keys-pending-writes.md",
+              "lines": {
+                "start": 25,
+                "end": 30
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:26:29.056847720Z",
+          "seal": {
+            "by": "server",
+            "mac": "26b00e425415f8782de75ef814b5ea331c22419213701122a13bd56e761bd1a2"
+          }
+        },
+        {
+          "id": "EVD-6672",
+          "kind": "inspection",
+          "locator": "changelog/20261201T134349Z-issue-1334-my-keys-reopened-drawer-outcome.md:8-12",
+          "summary": "cites it",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261201T134349Z-issue-1334-my-keys-reopened-drawer-outcome.md",
+              "lines": {
+                "start": 8,
+                "end": 12
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:26:30.281608364Z",
+          "seal": {
+            "by": "server",
+            "mac": "6111d1a9a28680d66f0a4fa3721a82f71051b1987149c6c76f2aaa1860e6e6f7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "changelog/20261130T145441Z-issue-1271-my-keys-pending-writes.md:29 says the journey does not check the reopened Revoke after settlement 'see the known gap'; the 1334 changelog cites it at line 10.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6671",
+            "EVD-6672"
+          ],
+          "recorded_at": "2026-12-01T19:26:31.504365605Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6730db37be0d79903153f9d2db6c27b58b52c70bfbc6ca73700ee84598906a7"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:26:31.504365605Z",
+      "seal": {
+        "by": "server",
+        "mac": "ad5b23fc0fbc1e7bfb2391864eda0479c1bd6a768d2664fc773770755c88a1db"
+      }
+    },
+    {
+      "id": "CLM-3985",
+      "statement": "Reopening a revoked key from the reloaded list (with Show revoked and expired keys) draws it revoked, without Rename or Revoke.",
+      "kind": "documentation",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "changelog/20261201T134349Z-issue-1334-my-keys-reopened-drawer-outcome.md Notes",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6673",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:42-46,314-317",
+          "summary": "keyState and the non-active early return",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 314,
+                "end": 317
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:26:32.736897955Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbbd176c233c00635a1daa2f06fef9e66a065a2cc792e0e1419e11a42b244b0b"
+          }
+        },
+        {
+          "id": "EVD-6674",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:98",
+          "summary": "' Show revoked and expired keys' label",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 98,
+                "end": 98
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:26:33.961614185Z",
+          "seal": {
+            "by": "server",
+            "mac": "72b4cc70fd40e5959ee52af00b33f9a09eb5e9366cf7590073c746d923e24b03"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By inspection (not run): keyState returns 'revoked' for a key with revoked_at (my-keys.js:42-46); showKey for a non-active key opens the drawer with facts only, no Rename or Revoke (315-317); the list has a 'Show revoked and expired keys' toggle (98).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6673",
+            "EVD-6674"
+          ],
+          "recorded_at": "2026-12-01T19:26:35.188438313Z",
+          "seal": {
+            "by": "server",
+            "mac": "862d1c40de8bca79ac639f39c4172a5d8bde14054d74f2179ff130133257c53e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:26:35.188438313Z",
+      "seal": {
+        "by": "server",
+        "mac": "33cd1f55038bc5cb6f9c36fef6cca4356fb5f7119a6620a099c4213a8a12fe39"
+      }
+    },
+    {
+      "id": "CLM-3986",
+      "statement": "my-keys.js: when a write settles with a reopened drawer on a different page instance than the one that started it (the user navigated away and back), the list is still reloaded so the drawer and the table agree.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "analysis",
+      "source": "audit observation on the reload gate `main.isConnected` (my-keys.js:351)",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6675",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:350-353",
+          "summary": "if (main.isConnected) await reload(); then redraw into view.main",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 350,
+                "end": 353
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:26:36.428665865Z",
+          "seal": {
+            "by": "server",
+            "mac": "5270d4b1af6a4fd270e81b9be35b7b0c3c5583587db92726f271f19773613a53"
+          }
+        },
+        {
+          "id": "EVD-6676",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:350-353",
+          "summary": "if (main.isConnected) await reload(); then redraw into view.main",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 350,
+                "end": 353
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:27:17.466083319Z",
+          "seal": {
+            "by": "server",
+            "mac": "607b7da7161c651661fac4c126f4252e09ba5ad96e88d1471bb729f1fb41d53d"
+          }
+        },
+        {
+          "id": "EVD-6677",
+          "kind": "other",
+          "locator": "git grep for a journey that navigates away mid-write in tests/ui_e2e/self_service.rs",
+          "summary": "none found by reading the #1271/#1334 journeys (667-861)",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T19:27:18.682796098Z",
+          "seal": {
+            "by": "server",
+            "mac": "125d0f526c2f7c1bda286b1b57112f440378abaea0958faf5d952ed9864b2721"
+          }
+        },
+        {
+          "id": "EVD-6680",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:350-353",
+          "summary": "if (main.isConnected) await reload(); then redraw into view.main",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 350,
+                "end": 353
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:27:34.447070138Z",
+          "seal": {
+            "by": "server",
+            "mac": "89d2f2dfb90c4da844be90a4290bf74921a0a5152bebb770d2c8fcadba2772d9"
+          }
+        },
+        {
+          "id": "EVD-6681",
+          "kind": "other",
+          "locator": "git grep for a journey that navigates away mid-write in tests/ui_e2e/self_service.rs",
+          "summary": "none found by reading the #1271/#1334 journeys (667-861)",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T19:27:35.692797391Z",
+          "seal": {
+            "by": "server",
+            "mac": "9393700ba153530e56b642ba442a28e1637d026907140c6642b8dfd8b4618d6e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Ours (the diff now draws into view.main while the reload is still gated on the starting page instance). my-keys.js:351 and :372 reload only `if (main.isConnected)`, where main is the page that started the write; the redraw goes to view.main/view.reload (352-353). If the user left the page and came back mid-write, the new page's table may keep the old name or the revoked row until its next read. No journey covers it, and I did not run one. Fix: reload through the shown drawer's page (view.reload) when main is disconnected, or add a journey that navigates away and back during a held rename and asserts the table, or state the limit in the changelog.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6676",
+            "EVD-6677"
+          ],
+          "recorded_at": "2026-12-01T19:27:19.919639330Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3165177baa92be081e9024b82a2b4dfa3b3804db4f513f7fdcd33e104c6d427"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Ours (the diff now draws into view.main while the reload is still gated on the starting page instance). my-keys.js:351 and :372 reload only `if (main.isConnected)`, where main is the page that started the write; the redraw goes to view.main/view.reload (352-353). If the user left the page and came back mid-write, the new page's table may keep the old name or the revoked row until its next read. No journey covers it, and I did not run one. Fix: reload through the shown drawer's page (view.reload) when main is disconnected, or add a journey that navigates away and back during a held rename and asserts the table, or state the limit in the changelog.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6680",
+            "EVD-6681"
+          ],
+          "recorded_at": "2026-12-01T19:27:37.028852887Z",
+          "seal": {
+            "by": "server",
+            "mac": "631a6681fe311da644f545a0b4844db9b4cd0eff4ea3cffb6aa8e7d5afc4e1b3"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:27:37.028852887Z",
+      "seal": {
+        "by": "server",
+        "mac": "4d2db68375d56e1544ac5f8f0a2e42d845b279b6502b4e8182a783c6c65aa332"
+      }
+    },
+    {
+      "id": "CLM-3987",
+      "statement": "src/http/ui/js/pages/keys.js (admin API keys page) redraws a settled write in whichever drawer shows the key now, not only the drawer that started it (lessons.md:50).",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "inspection",
+      "source": "tools/agentic/lessons.md:50",
+      "source_anchor": {
+        "path": "src/http/ui/js/pages/keys.js",
+        "lines": {
+          "start": 340,
+          "end": 362
+        },
+        "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6678",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:340-362",
+          "summary": "change() and userAssign.after redraw with the starting `ticket` only while ticket.current()",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 340,
+                "end": 362
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:27:21.275743235Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d6a31f49996e14add7864033d458df08c8f45b505b5a58900f32ca52922b032"
+          }
+        },
+        {
+          "id": "EVD-6679",
+          "kind": "inspection",
+          "locator": "tools/agentic/lessons.md:50",
+          "summary": "rule: re-render whichever drawer shows the written object now",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lessons.md",
+              "lines": {
+                "start": 50,
+                "end": 50
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:27:22.526283520Z",
+          "seal": {
+            "by": "server",
+            "mac": "10400aeae5f829a3968261dcc6d87431b372e6b5e8ab00eff1d76978f561d47a"
+          }
+        },
+        {
+          "id": "EVD-6682",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:340-362",
+          "summary": "change() and userAssign.after redraw with the starting `ticket` only while ticket.current()",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 340,
+                "end": 362
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:27:38.433881931Z",
+          "seal": {
+            "by": "server",
+            "mac": "44ff01dfc19561e6414165e0887a75b27fb4906dcdc029a8ffb03e1767bbccc7"
+          }
+        },
+        {
+          "id": "EVD-6683",
+          "kind": "inspection",
+          "locator": "tools/agentic/lessons.md:50",
+          "summary": "rule: re-render whichever drawer shows the written object now",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lessons.md",
+              "lines": {
+                "start": 50,
+                "end": 50
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:27:39.682818372Z",
+          "seal": {
+            "by": "server",
+            "mac": "436c60b5f80ba4e903bcf75c584746e02b1bae2ed4a3b8a7983aa124ced4c2fe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Elsewhere (not touched by this PR). keys.js redraws a settled write only `if (ticket.current())` of the drawer that started it (lines 345, 360; also userAssign.after, 577 for codes), the pattern lessons.md:50 warns about. Whether the admin page can be reopened mid-write depends on its pending guards, which I did not trace. Fix: file a follow-up issue (not part of #1334) to apply the shown-drawer tracker to keys.js, and check my-grants.js:100 the same way.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6678"
+          ],
+          "recorded_at": "2026-12-01T19:27:23.797755678Z",
+          "seal": {
+            "by": "server",
+            "mac": "f819f9ad57955e9a359702df834a20aed571dc26663ca347b7d699d4e7de2187"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Elsewhere (not touched by this PR). keys.js redraws a settled write only `if (ticket.current())` of the drawer that started it (lines 345, 360; also userAssign.after, 577 for codes), the pattern lessons.md:50 warns about. Whether the admin page can be reopened mid-write depends on its pending guards, which I did not trace. Fix: file a follow-up issue (not part of #1334) to apply the shown-drawer tracker to keys.js, and check my-grants.js:100 the same way.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6682"
+          ],
+          "recorded_at": "2026-12-01T19:27:41.004691846Z",
+          "seal": {
+            "by": "server",
+            "mac": "57d4238eeb0158a24829d41f6065287de658a94973d429cfdbbcc94d55b8f8b9"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:23:32.617045809Z",
+      "updated_at": "2026-12-01T19:34:16.260728845Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e8e2f91b905e50c8fc0be70a6c3377d8c667b26dcdf0425cf58437d24e627d7"
+      }
+    },
+    {
+      "id": "CLM-3988",
+      "statement": "gate.sh test's second run was made with NEXTEST_TEST_THREADS=12 set in the shell that ran gate.sh.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source": "PR #1334 body (target/i1334-logs/pr-body.md), Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6707",
+          "kind": "log",
+          "locator": "target/i1334-logs/test2.log (grep -c \"failed to spawn thread\")",
+          "summary": "0 matches in the run the PR attributes to NEXTEST_TEST_THREADS=12; consistent, not proof of the value",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T19:32:58.246263085Z",
+          "seal": {
+            "by": "server",
+            "mac": "205ef51ef6a174275838f924d59e9c38c0128817503e380733fa1f540cae165f"
+          }
+        },
+        {
+          "id": "EVD-6708",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh (grep NEXTEST)",
+          "summary": "no match: the gate neither sets nor prints the variable",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T19:32:59.839792399Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa9ecf44736065edd43432aaa7a9821f94853b4f92f497e9a3fce4ed69e15cf3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Ours (PR body). No log, config or script records the variable: test2.log:174 only prints 'Starting 4141 tests across 9 binaries', tools/agentic/gate.sh has no NEXTEST handling, and nextest does not print its thread count. What is consistent with it: test2.log (both store modes) has 0 'failed to spawn thread' errors and ran to a clean summary. Fix: have the implementer attach `env | grep NEXTEST` from the gate shell, or have gate.sh print NEXTEST_TEST_THREADS in its header so the log shows it.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6707",
+            "EVD-6708"
+          ],
+          "recorded_at": "2026-12-01T19:33:01.456276110Z",
+          "seal": {
+            "by": "server",
+            "mac": "c7048b5f6a8349dd5b38fed3e56a7787ef89405a27f991fcdcc61ff865e554ab"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:32:56.599370772Z",
+      "updated_at": "2026-12-01T19:33:01.456276110Z",
+      "seal": {
+        "by": "server",
+        "mac": "f0b6da41009ff70ea02353ca1fa024017ade5d519266fddbeddb0c5dd9d83c8f"
+      }
+    },
+    {
+      "id": "CLM-3989",
+      "statement": "A second DELETE /me/keys/{id} for an own key that is already revoked is refused with 409, not 404, and the changelog entry and the PR body say 409.",
+      "kind": "interface",
+      "level": "component",
+      "verification_method": "inspection",
+      "source": "PR #1334 body (Summary and Out of scope); changelog/20261201T134349Z-issue-1334-my-keys-reopened-drawer-outcome.md:9; issue #1334 body",
+      "source_anchor": {
+        "path": "changelog/20261201T134349Z-issue-1334-my-keys-reopened-drawer-outcome.md",
+        "lines": {
+          "start": 8,
+          "end": 10
+        },
+        "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6709",
+          "kind": "inspection",
+          "locator": "src/http/api/me.rs:1138-1143,1255-1258",
+          "summary": "revoke route doc: 404 for another user's key or an unknown id; 409 if already revoked",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 1138,
+                "end": 1143
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:33:33.151103737Z",
+          "seal": {
+            "by": "server",
+            "mac": "1bf5c0a18c0d4a1884bc92838418eef6a0cfa250d568d63dbcc396395d946534"
+          }
+        },
+        {
+          "id": "EVD-6710",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1784-1793",
+          "summary": "UPDATE ... WHERE revoked_at IS NULL; 0 rows -> OkfError::Refused \"no active key\"",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1784,
+                "end": 1793
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:33:34.733839060Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a6782b78c87db8d4883ea6f18fa163588a2dbadab250ac3c8d11135adb7e2f5"
+          }
+        },
+        {
+          "id": "EVD-6711",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:155-158",
+          "summary": "OkfError::Refused maps to StatusCode::CONFLICT",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 155,
+                "end": 158
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:33:36.306164474Z",
+          "seal": {
+            "by": "server",
+            "mac": "5500361723b5f9308da258f126f75c3053598588d435f2693c6cd47622e60af2"
+          }
+        },
+        {
+          "id": "EVD-6712",
+          "kind": "inspection",
+          "locator": "src/http/api/keys.rs:1313",
+          "summary": "admin revoke twice asserts 409 'already revoked'",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/keys.rs",
+              "lines": {
+                "start": 1313,
+                "end": 1313
+              },
+              "commit": "2fc14cc143bb344586d6d3b8617f03a809ce5297"
+            }
+          },
+          "recorded_at": "2026-12-01T19:33:37.888698108Z",
+          "seal": {
+            "by": "server",
+            "mac": "648d82c761adee32be3c6f1ec5f8ef7be0c9dcef7f50f21dff1c879ea66351c8"
+          }
+        },
+        {
+          "id": "EVD-6713",
+          "kind": "inspection",
+          "locator": "changelog/20261201T134349Z-issue-1334-my-keys-reopened-drawer-outcome.md:8-11",
+          "summary": "changelog now: 'a DELETE the server refuses with 409, already revoked'; grep for 404 in the file: no match",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261201T134349Z-issue-1334-my-keys-reopened-drawer-outcome.md",
+              "lines": {
+                "start": 8,
+                "end": 11
+              },
+              "commit": "2174cf6f690f92b7aeb138c4c07f42ee1060fb84"
+            }
+          },
+          "recorded_at": "2026-12-01T19:35:49.795552033Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5adce661b14a1849d4b06bc8d2d5064b3284ba1ae0a7d35dac6aa7fd524b250"
+          }
+        },
+        {
+          "id": "EVD-6714",
+          "kind": "inspection",
+          "locator": "target/i1334-logs/pr-body.md:2,13",
+          "summary": "Summary: 'a second DELETE, which the server refuses with 409 because the key is already revoked; the issue says 404'; bullet 2: 'which the server refuses with 409'; no other 404 in the body",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T19:35:51.385674491Z",
+          "seal": {
+            "by": "server",
+            "mac": "65ce5b1ec9a901f30fb074713bd63bb814b84472b8115d739d746cc7e3f273c1"
+          }
+        },
+        {
+          "id": "EVD-6715",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:155-158",
+          "summary": "OkfError::Refused -> StatusCode::CONFLICT",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 155,
+                "end": 158
+              },
+              "commit": "2174cf6f690f92b7aeb138c4c07f42ee1060fb84"
+            }
+          },
+          "recorded_at": "2026-12-01T19:35:52.993897942Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f5be95b8e5a2fb18f8cee199cef7789a6d0118171a27c7e2769182b7a244326"
+          }
+        },
+        {
+          "id": "EVD-6716",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1784-1793",
+          "summary": "UPDATE ... WHERE revoked_at IS NULL; 0 rows -> OkfError::Refused",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1784,
+                "end": 1793
+              },
+              "commit": "2174cf6f690f92b7aeb138c4c07f42ee1060fb84"
+            }
+          },
+          "recorded_at": "2026-12-01T19:35:54.605049768Z",
+          "seal": {
+            "by": "server",
+            "mac": "606e1443aaff3acc358374235a7cb359a44269a1cdfa9bea520da77d65037ccf"
+          }
+        },
+        {
+          "id": "EVD-6717",
+          "kind": "inspection",
+          "locator": "src/http/api/me.rs:1138-1143",
+          "summary": "route doc: 409 if it is already revoked",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 1138,
+                "end": 1143
+              },
+              "commit": "2174cf6f690f92b7aeb138c4c07f42ee1060fb84"
+            }
+          },
+          "recorded_at": "2026-12-01T19:35:56.227916546Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b35ced1b6860aa3e3599cb18611c21b248dc75db8394adca451ed28e867d8ba"
+          }
+        },
+        {
+          "id": "EVD-6718",
+          "kind": "other",
+          "locator": "git log -1 2fc14cc1 (commit message)",
+          "summary": "still says 'a DELETE that answers 404'; history, left as is; 2174cf6f's message states the 409 correction",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T19:35:57.820765408Z",
+          "seal": {
+            "by": "server",
+            "mac": "a27d89f9164085c71acc7c8a1955bd624d2d8de9bba5b5736fc8841ae7e85ead"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Ours (PR body Summary 'a DELETE that answers 404', Out-of-scope bullet 2 'which answers 404', and changelog line 9). The route's own doc says 409 if already revoked (me.rs:1142, 1258). own() finds a revoked key (store::keys::record_by_id has no revoked filter), so the 404 branch is not taken; revoke_with's UPDATE ... WHERE revoked_at IS NULL affects 0 rows and returns OkfError::Refused (keys.rs:1784-1793), which http/mod.rs:155-158 maps to 409 CONFLICT; the admin route's test asserts 409 'already revoked' (api/keys.rs:1313). 404 is only for an unknown id or another user's key. The wording comes from the issue and the #1271 entry. Fix: write 409 (or 'is refused') in the PR Summary and Out-of-scope bullet 2, and in changelog line 9 (a committed file, so it needs a commit).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6709",
+            "EVD-6710",
+            "EVD-6711",
+            "EVD-6712"
+          ],
+          "recorded_at": "2026-12-01T19:33:39.505965242Z",
+          "seal": {
+            "by": "server",
+            "mac": "26cbf75801d7fd50021d922cf2fbfa42234724da37918ca08f2c8dd6f1c73616"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Re-audited at HEAD 2174cf6f. The statement is reworded to the corrected fact, because the old wording ('answers 404') stays false and its refutation stays in the history. Server side is unchanged since the refutation: Refused maps to 409 (http/mod.rs:155-158), revoke_with returns Refused when no active row is updated (store/keys.rs:1784-1793), the route doc says 409 (me.rs:1142). Artifacts: changelog lines 8-10 now read 'a DELETE the server refuses with 409, already revoked'; the PR body Summary says 409 'because the key is already revoked; the issue says 404' (accurate: the issue body says 404) and out-of-scope bullet 2 says 409; no '404' remains in either except that quoted attribution. Left alone: the commit message of 2fc14cc1 still says 404 (history, not the claim's target) and the #1271 changelog and the comment at self_service.rs:725 still say 404, which this PR did not write. Only the admin route has a test for 409 (api/keys.rs:1313); no test drives the /me route's second DELETE, so the 409 for it rests on the code path.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6713",
+            "EVD-6714",
+            "EVD-6715",
+            "EVD-6716",
+            "EVD-6717"
+          ],
+          "recorded_at": "2026-12-01T19:35:59.459850382Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc5a91de85157799d6e2ad288ae34c8921115c5521cfb7372f6ee3ed20b6c3e0"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T19:33:31.514823805Z",
+      "updated_at": "2026-12-01T19:35:59.459850382Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd0594bd0bded02938660d691100983c9691de4d2df7878f3d0171d7bd6d9843"
       }
     }
   ]

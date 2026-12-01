@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "6caa845b3b02798aff2229ad089c94fc033965a21ebffa310e2888619a0e62da"
   },
-  "next_evidence_seq": 6728,
+  "next_evidence_seq": 6732,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "86793de6b6aeae84ceed99012fd6f7ec38119871d414aedcdc0f0414b27bd8ee"
+    "mac": "4ee2267d24493e5f6dd2f98f7b5b464832df27fd8d6004e8186b4943026e152a"
   },
   "claims": [
     {
@@ -341142,7 +341142,7 @@
     },
     {
       "id": "CLM-4021",
-      "statement": "Migration 0054 creates the buckets table, stores.bucket (FK to buckets), catalogs.bucket (text NOT NULL DEFAULT 'default', no FK) and catalogs.attachment_quota (bigint CHECK >= 0), with the same columns and constraints as the SQL in the issue.",
+      "statement": "Migration 0054 creates the buckets table, stores.bucket (FK stores_bucket_fkey to buckets, added NOT VALID), catalogs.bucket (text NOT NULL DEFAULT 'default', no FK) and catalogs.attachment_quota (bigint, CHECK >= 0 as catalogs_attachment_quota_check added NOT VALID), and 0056 validates both, otherwise as the SQL in the issue.",
       "kind": "functional",
       "level": "artifact",
       "integrity_level": 3,
@@ -341182,6 +341182,50 @@
             "by": "server",
             "mac": "171ed92042bb973d91db3f150e288eb9a20c6d5aabb1980d004af89d3cd7fb83"
           }
+        },
+        {
+          "id": "EVD-6728",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0054_attachment_buckets.sql:27-51",
+          "summary": "At HEAD 0054 creates buckets (name regex, backend, download and buckets_backend_shape checks), adds stores.bucket plain then stores_bucket_fkey FOREIGN KEY (bucket) REFERENCES buckets (name) NOT VALID, adds catalogs.bucket text NOT NULL DEFAULT 'default' with no FK, adds catalogs.attachment_quota bigint plain then catalogs_attachment_quota_check CHECK (attachment_quota >= 0) NOT VALID. Matches the reworded statement.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0054_attachment_buckets.sql",
+              "lines": {
+                "start": 27,
+                "end": 51
+              },
+              "commit": "5dd7d2a8889e4c2bd2adabb1135b97cac36663ab"
+            }
+          },
+          "recorded_at": "2026-12-01T23:30:57.334340817Z",
+          "seal": {
+            "by": "server",
+            "mac": "36d1fb844c650cf697c05757734b16ab6e708554673443da04889637fb00e1c8"
+          }
+        },
+        {
+          "id": "EVD-6729",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0056_attachment_audit_validate.sql:1-11",
+          "summary": "0056 runs VALIDATE CONSTRAINT for stores_bucket_fkey and catalogs_attachment_quota_check (plus the two audit checks), so both NOT VALID constraints from 0054 are validated. Plan SQL block (docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md ~333-345) shows the same split form.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0056_attachment_audit_validate.sql",
+              "lines": {
+                "start": 1,
+                "end": 11
+              },
+              "commit": "5dd7d2a8889e4c2bd2adabb1135b97cac36663ab"
+            }
+          },
+          "recorded_at": "2026-12-01T23:30:57.566095680Z",
+          "seal": {
+            "by": "server",
+            "mac": "be44c445f516f121e56c80dfed423ceb985f6607f6e29ab457518205885483e9"
+          }
         }
       ],
       "verdicts": [
@@ -341197,13 +341241,27 @@
             "by": "server",
             "mac": "d21a99f71798a1b9113622bcd3043d20a2594069ee087887e61b75de776e6abd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Reworded statement matches 0054 and 0056 at HEAD; the only deviation from the issue SQL is the deliberate NOT VALID split, now stated in the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6728",
+            "EVD-6729"
+          ],
+          "recorded_at": "2026-12-01T23:31:02.995705445Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6e0f5b802aae2de40fd2ee99af267505ff63d932ffdb4600a448a0a186e7cf1"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:16:02.338237988Z",
+      "updated_at": "2026-12-01T23:31:02.995705445Z",
       "seal": {
         "by": "server",
-        "mac": "e989587d0fe4a4a501e5991fe5931ebd9e4f75c84c9c8931e4437cbbb3d8d966"
+        "mac": "930ca9e99a06313da7eb8d15b429970132ebfebb320ea1f7602dcd4c1de74e4f"
       }
     },
     {
@@ -341984,6 +342042,28 @@
             "by": "server",
             "mac": "c5efcfa824aaa45db2467cb6617b4d9e16f4c220ea7f869d29f401f1e48f118c"
           }
+        },
+        {
+          "id": "EVD-6730",
+          "kind": "inspection",
+          "locator": "src/db.rs:4189-4247 (bucket_target_kind_is_accepted); git grep of the other seven names",
+          "summary": "bucket_target_kind_is_accepted still exists at src/db.rs:4190 and now also asserts no unvalidated constraint remains on audit_entries, stores or catalogs, that stores_bucket_fkey and catalogs_attachment_quota_check exist and are validated (count 2), and that inserting quota -1 is refused by catalogs_attachment_quota_check, besides the earlier bucket-accepted and shape and kind rejections. The other seven test functions are each still defined once in src (7 hits); existing_catalogs_get_the_default_bucket at src/db.rs:4249 is unchanged by the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 4189,
+                "end": 4247
+              },
+              "commit": "5dd7d2a8889e4c2bd2adabb1135b97cac36663ab"
+            }
+          },
+          "recorded_at": "2026-12-01T23:30:57.817412994Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff5b654bf16a2c12f46b09d832c66762abaea46207dcdb5f0e451feb0a1e79d7"
+          }
         }
       ],
       "verdicts": [
@@ -342000,13 +342080,26 @@
             "by": "server",
             "mac": "553dc89d75a897c7b7e8d372abb3dcdbfc788083668c5ef3b738408d4cd9262b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All eight tests still exist; the changed one asserts more, consistent with its name.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6730"
+          ],
+          "recorded_at": "2026-12-01T23:31:03.225341695Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d98806ba7f76d07ff2efbbbe7a1d5b9ccdf8bcc6bc1dc0e101e62cfaa437b86"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:16:04.682039844Z",
+      "updated_at": "2026-12-01T23:31:03.225341695Z",
       "seal": {
         "by": "server",
-        "mac": "d9fb32a912b50659f151287c2c677c13bb26b82939f400dc219f37d93adf240c"
+        "mac": "a59dcc059b088c96344abe1ed341986acfa86fa186988855e08e51df2408fa24"
       }
     },
     {
@@ -342108,6 +342201,28 @@
             "by": "server",
             "mac": "f66f78a39dc0af76cf9433c970478ddaf3bbfa0171608a52e6c6f42134842743"
           }
+        },
+        {
+          "id": "EVD-6731",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:518-525",
+          "summary": "The Task 3 note headed \"Corrected (issue #1371, 2026-12-01)\" is at 518, with bullets for the classification API, callers not yet switched, Snapshot never holding an attachment (521), the seven audit actions (522), where the tests are (523), a new NOT VALID constraints bullet (524) and migration numbers (525). The new bullet matches 0054/0056 and the existing bullets are unchanged by the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 518,
+                "end": 525
+              },
+              "commit": "5dd7d2a8889e4c2bd2adabb1135b97cac36663ab"
+            }
+          },
+          "recorded_at": "2026-12-01T23:30:58.062582213Z",
+          "seal": {
+            "by": "server",
+            "mac": "f95032b800914b1c4f5e5dbe254c0eba5673879a9f8f8d4f139bf4e3a8fd2cc2"
+          }
         }
       ],
       "verdicts": [
@@ -342123,13 +342238,26 @@
             "by": "server",
             "mac": "dab6f73ed60efe3dfe7236ee7fda828410ed270ed3ee8604ecb539f475097928"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Dated note present with all described parts; added bullet is accurate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6731"
+          ],
+          "recorded_at": "2026-12-01T23:31:03.468585893Z",
+          "seal": {
+            "by": "server",
+            "mac": "ecb72a9f0bc9a5f2aaf41421ee8b1ed4daf709683038a0f5582d4397d83d3e2a"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:16:05.116201504Z",
+      "updated_at": "2026-12-01T23:31:03.468585893Z",
       "seal": {
         "by": "server",
-        "mac": "a4f8bd537507e0534bc6a9a6277da613907f96eac676cbb26710929896bfdfb9"
+        "mac": "c8c2eac6d46767629581501f729775e13c85c9feb6832add2b0051691ff19747"
       }
     },
     {

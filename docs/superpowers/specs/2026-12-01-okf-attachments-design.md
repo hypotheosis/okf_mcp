@@ -337,7 +337,7 @@ This epic is done when:
 | `attachments::store` | `AttachmentStore` trait (`put_stream`, `promote`, `head`, `get_stream`, `delete_all_versions`, `presign_get`) over `aws-sdk-s3` and an in-house filesystem backend (plan P2); an in-memory fake for tests. |
 | `attachments::buckets` | Bucket rows, credential resolution, the per-bucket client cache, the default-bucket seed. |
 | `attachments::manifest` | Manifest and tombstone types, filename validation, `.files/` path rules. |
-| `attachments::ingest` | The staging pipeline shared by upload, inline and import: hash, quota, promote, text capture, secret scan, stage. |
+| `attachments::ingest` | The staging pipeline shared by upload, inline and import: hash, quota, text capture and secret scan outside any transaction; then promote and stage in one transaction that holds the catalog row and the upload's intent, so catalog deletion never strands an object. |
 | `attachments::purge` | Owner and admin purge. |
 | `http::attachments` | Upload and download routes. |
 | `mcp::attachments` | `attach`, `attach_inline`, `get_attachment`, `move_attachment`, `purge_attachment`; the `search` and `get_concept` additions. |

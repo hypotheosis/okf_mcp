@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4019,
+  "next_claim_seq": 4040,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6f1f407250173a675b14b4b052e45f2b6c791af0d57e5f3e515b7a5b0611ea3f"
+    "mac": "6caa845b3b02798aff2229ad089c94fc033965a21ebffa310e2888619a0e62da"
   },
-  "next_evidence_seq": 6704,
+  "next_evidence_seq": 6728,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a27577c2a70f16b7b4198dc830e4f2524a4183e15a5cb92b0b5d1cad79527a54"
+    "mac": "86793de6b6aeae84ceed99012fd6f7ec38119871d414aedcdc0f0414b27bd8ee"
   },
   "claims": [
     {
@@ -341019,6 +341019,1452 @@
       "seal": {
         "by": "server",
         "mac": "e2991b74089f6d04f64b92b57059fa19075ab22fce6e7ac2491a2874df463a36"
+      }
+    },
+    {
+      "id": "CLM-4019",
+      "statement": "The change delivers Task 3 (Migrations) of the attachments plan as issue #1371 specifies it.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1371",
+      "derived_from": [],
+      "artifacts": [
+        "migrations/",
+        "src/okf/snapshot.rs",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6727",
+          "kind": "analysis",
+          "locator": "children of CLM-4019",
+          "summary": "The children cover the issue's requirements: the five migrations and their content, the classification and kind_name, browse and analysis skips, the audit actions, the eight named tests (exist and pass in both modes), the plan correction and the changelog. All children are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T23:16:06.450883882Z",
+          "seal": {
+            "by": "server",
+            "mac": "80fa98fd25be9f0a849127def2cbd920fa42812069797d0d8e58a23d2b794a4d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every child requirement is supported by code, tests and gate logs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6727"
+          ],
+          "recorded_at": "2026-12-01T23:16:10.701682632Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac4324841eb15dec10acc99f5e7da16de73d38f35aa92b2c7fc241a037ba3af9"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:10.701682632Z",
+      "seal": {
+        "by": "server",
+        "mac": "f4ad8bb9cc85c3ef4da8419eb76b53b51debb1ba41146c9247295f1f3d084ea5"
+      }
+    },
+    {
+      "id": "CLM-4020",
+      "statement": "The five migration files exist: migrations/accounts/0054_attachment_buckets.sql, 0055_attachment_audit.sql, 0056_attachment_audit_validate.sql, and migrations/catalog/0009_attachments.sql and 0010_attachments_validate.sql, numbered as the next free numbers in each folder.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1371: \"create the five migration files above (accounts 0054, 0055 and 0056; catalog 0009 and 0010)\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "migrations/accounts/0054_attachment_buckets.sql",
+        "migrations/catalog/0009_attachments.sql"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6704",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/milestone/1368-attachments..HEAD (migrations/)",
+          "summary": "The diff adds all five files; the base's highest numbers were accounts 0053 and catalog 0008, so these are the next free numbers.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0010_attachments_validate.sql",
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:23.869085775Z",
+          "seal": {
+            "by": "server",
+            "mac": "319308ca42bffaacb6d43091cfe2af2444b8e72229001954fc9ad44a7e2fc7e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All five files are in the diff and numbered next after 0053 / 0008.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6704"
+          ],
+          "recorded_at": "2026-12-01T23:16:02.120653236Z",
+          "seal": {
+            "by": "server",
+            "mac": "82ff0c42ec62424db4afc0c1fa874befcef08b2175aeee85e9156c019cec3d7c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:02.120653236Z",
+      "seal": {
+        "by": "server",
+        "mac": "60f6199b04d9d06a864642f2f6408999eea75a1a80d1742ea097fdbb646fa3b7"
+      }
+    },
+    {
+      "id": "CLM-4021",
+      "statement": "Migration 0054 creates the buckets table, stores.bucket (FK to buckets), catalogs.bucket (text NOT NULL DEFAULT 'default', no FK) and catalogs.attachment_quota (bigint CHECK >= 0), with the same columns and constraints as the SQL in the issue.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1371, Account migrations (Task 3) SQL block",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "migrations/accounts/0054_attachment_buckets.sql"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6705",
+          "kind": "analysis",
+          "locator": "migrations/accounts/0054_attachment_buckets.sql:22-42 vs issue #1371 SQL block",
+          "summary": "Compared line by line with the issue's SQL: same buckets columns, CHECKs (name regex, backend, download, buckets_backend_shape), stores.bucket REFERENCES buckets(name), catalogs.bucket text NOT NULL DEFAULT 'default' with no FK, catalogs.attachment_quota bigint CHECK >= 0. Only comments added.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0054_attachment_buckets.sql",
+              "lines": {
+                "start": 22,
+                "end": 42
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:24.100170366Z",
+          "seal": {
+            "by": "server",
+            "mac": "171ed92042bb973d91db3f150e288eb9a20c6d5aabb1980d004af89d3cd7fb83"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The SQL matches the issue's block exactly (comments aside).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6705"
+          ],
+          "recorded_at": "2026-12-01T23:16:02.338237988Z",
+          "seal": {
+            "by": "server",
+            "mac": "d21a99f71798a1b9113622bcd3043d20a2594069ee087887e61b75de776e6abd"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:02.338237988Z",
+      "seal": {
+        "by": "server",
+        "mac": "e989587d0fe4a4a501e5991fe5931ebd9e4f75c84c9c8931e4437cbbb3d8d966"
+      }
+    },
+    {
+      "id": "CLM-4022",
+      "statement": "Migration 0055 adds 'bucket' to audit_entries_target_kind_check and a 'bucket' arm (target_name set, no team/credential/person) to audit_entries_target_shape, both NOT VALID, alone in its file; 0056 validates both constraints.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1371: \"0055 ... NOT VALID ... 0056: VALIDATE both, as 0039\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "migrations/accounts/0055_attachment_audit.sql",
+        "migrations/accounts/0056_attachment_audit_validate.sql"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6706",
+          "kind": "analysis",
+          "locator": "migrations/accounts/0055_attachment_audit.sql:9-28; 0056_attachment_audit_validate.sql:6-7",
+          "summary": "0055 drops and re-adds audit_entries_target_kind_check with 'bucket' and audit_entries_target_shape with a 'bucket' arm (target_name NOT NULL, team/credential/person NULL), both NOT VALID, containing only those statements. 0056 runs VALIDATE CONSTRAINT on both. bucket_target_kind_is_accepted additionally asserts no unvalidated constraint remains.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0055_attachment_audit.sql",
+              "lines": {
+                "start": 9,
+                "end": 28
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:24.358749862Z",
+          "seal": {
+            "by": "server",
+            "mac": "8594be0081ac0857b11ba9fb2221d9a7886c638d5482ff829b4d0f148a54a309"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "0055 and 0056 read as specified; follows the 0038/0039 pattern.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6706"
+          ],
+          "recorded_at": "2026-12-01T23:16:02.549551925Z",
+          "seal": {
+            "by": "server",
+            "mac": "30f3cf9b1e9bf75fe70581e77fbb740252fea852a76ab01c77f03ac7ada83da8"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:02.549551925Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb287d01bed51d3ef2972b1bbbe3d47bf3006b44c06092271e979317b9614c35"
+      }
+    },
+    {
+      "id": "CLM-4023",
+      "statement": "Migration 0009 adds catalog_state.attachments_ready_at as a nullable timestamptz with no default, so it is NULL for every existing catalog, and does not read any document path.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1371: \"0009 adds catalog_state.attachments_ready_at (NULL for existing catalogs)\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "migrations/catalog/0009_attachments.sql"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6707",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0009_attachments.sql:20",
+          "summary": "ALTER TABLE catalog.catalog_state ADD COLUMN attachments_ready_at timestamptz; no DEFAULT, nullable, so existing rows are NULL. The file contains no UPDATE or SELECT on documents.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0009_attachments.sql",
+              "lines": {
+                "start": 20,
+                "end": 20
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:24.588346167Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e570831ef96243f7a03bbabaddd09db6b35a4f7bc6b3b20dee4aa07ff33eeb3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Nullable column, no default; migration touches no documents.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6707"
+          ],
+          "recorded_at": "2026-12-01T23:16:02.761176064Z",
+          "seal": {
+            "by": "server",
+            "mac": "50dfc6e52fb2626b89ade7041a81b4fab032caccbe1f21a06eeef1f37308c16a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:02.761176064Z",
+      "seal": {
+        "by": "server",
+        "mac": "988180b17731501e890fb04224a10fa4fa26204f0e0ffd9327878ceed02f7cb7"
+      }
+    },
+    {
+      "id": "CLM-4024",
+      "statement": "Migration 0009 adds attachment_manifest boolean NOT NULL DEFAULT false to both catalog.changeset_entries and catalog.revisions.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1371: \"attachment_manifest boolean NOT NULL DEFAULT false on changeset_entries and revisions\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "migrations/catalog/0009_attachments.sql"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6708",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0009_attachments.sql:21-24",
+          "summary": "ADD COLUMN attachment_manifest boolean NOT NULL DEFAULT false on catalog.changeset_entries and on catalog.revisions; the test catalog_migration_adds_attachment_tables asserts both columns are boolean, NOT NULL.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0009_attachments.sql",
+              "lines": {
+                "start": 21,
+                "end": 24
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:24.895341800Z",
+          "seal": {
+            "by": "server",
+            "mac": "7adaaf9c31b70c040e8aee5ae0f95f31775a1d7622acfae1c242bdf336b861f7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both ALTERs present as specified.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6708"
+          ],
+          "recorded_at": "2026-12-01T23:16:02.971981789Z",
+          "seal": {
+            "by": "server",
+            "mac": "2377c7fcf05cfddf88a862cb1ae60efc6cca23eb016920594f82fe23664e2391"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:02.971981789Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e36f0220f56bb6e4ed2387029ebc8f9b3a7cefd7a9227449f8468cc5b2b1706"
+      }
+    },
+    {
+      "id": "CLM-4025",
+      "statement": "Migration 0009 creates attachment_blobs, attachment_text (with a generated tsvector tsv and a gin index) and attachment_uploads exactly as the issue's SQL gives them, and re-adds documents_kind_check NOT VALID with 'attachment' among the kinds; 0010 validates documents_kind_check.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1371, Catalog migrations (Task 3) SQL block",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "migrations/catalog/0009_attachments.sql",
+        "migrations/catalog/0010_attachments_validate.sql"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6709",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0009_attachments.sql:26-70; 0010_attachments_validate.sql:6",
+          "summary": "Tables attachment_blobs (with partial index), attachment_text (generated tsv, gin index) and attachment_uploads match the issue's SQL column for column; documents_kind_check dropped and re-added NOT VALID with the five kinds; 0010 validates it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0009_attachments.sql",
+              "lines": {
+                "start": 26,
+                "end": 70
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:25.199157221Z",
+          "seal": {
+            "by": "server",
+            "mac": "770e28e881f4dc2e4d640b3854e48ccd42f7f25ef0f40161e1bcb9deaeda51b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tables, indexes and constraint swap match the issue's SQL; 0010 validates.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6709"
+          ],
+          "recorded_at": "2026-12-01T23:16:03.183534077Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a39761489a095a8a33407a1002d26f6cd9e61d7aac85910de2fb843815085eb"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:03.183534077Z",
+      "seal": {
+        "by": "server",
+        "mac": "1799e3f4f8a0d81e0b99c1b7466d51f77276b465d5a47e2c8005a35934bcfaa6"
+      }
+    },
+    {
+      "id": "CLM-4026",
+      "statement": "DocKind::Attachment exists, and DocKind::attachment(path, ready) returns Some(Attachment) only when ready is true and AttachmentPath::parse(path) is Some; with ready false it returns None for every path, so the kind is decided as before.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1371: \"DocKind::Attachment is decided by AttachmentPath::parse(path).is_some() ... only when the catalog's attachments_ready_at is set; otherwise the kind is decided as today\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/okf/snapshot.rs"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6710",
+          "kind": "inspection",
+          "locator": "src/okf/snapshot.rs:90-111",
+          "summary": "DocKind::attachment returns (attachments_ready && AttachmentPath::parse(path).is_some()).then_some(Attachment); && short-circuits so a non-ready catalog gets None. DocKind::of is unchanged and markdown-only. The rule is a separate function rather than inside DocKind::of; the plan correction note documents this.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/snapshot.rs",
+              "lines": {
+                "start": 90,
+                "end": 111
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:25.509461017Z",
+          "seal": {
+            "by": "server",
+            "mac": "502c8550ba540f7adb23976f4deea21b548e99b69b4dc2f7b4c4cdcdca8aacf0"
+          }
+        },
+        {
+          "id": "EVD-6711",
+          "kind": "test",
+          "locator": "src/store/attachment_migration_tests.rs classification_follows_attachments_ready_at, with_attachments_never_enabled_no_path_is_classified; PASS in target/i1371-logs/test.log (both modes)",
+          "summary": "The first asserts the same path is Some(Attachment) with ready=true and None with false, and that nested, topic.files/b.md, index.files/x, notes/topic.md, AGENTS.md stay None even when ready. The second asserts None and Derived::of equality for six paths with ready=false. Assertions consistent with AttachmentPath::parse; both PASS in test.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_migration_tests.rs",
+              "lines": {
+                "start": 282,
+                "end": 324
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:25.809302543Z",
+          "seal": {
+            "by": "server",
+            "mac": "edcf013253225f21b9b2eb48cbc809b90d202609a2c210de3ad6ebe09c67d503"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and passing tests agree with the requirement. The rule is in DocKind::attachment, not inside DocKind::of, a deviation the plan note records.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6710",
+            "EVD-6711"
+          ],
+          "recorded_at": "2026-12-01T23:16:03.396081429Z",
+          "seal": {
+            "by": "server",
+            "mac": "1dd4442eb01a870771dbe377c7216488b1ec6f71b9cd0ac22c084a061fceb62b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:03.396081429Z",
+      "seal": {
+        "by": "server",
+        "mac": "df404b4e3a28739207020228c8a77c4c1637b40fce52841822f7f192af0cff95"
+      }
+    },
+    {
+      "id": "CLM-4027",
+      "statement": "kind_name in src/store/documents.rs maps DocKind::Attachment to \"attachment\", and Derived::of_path stores kind \"attachment\" (and no other column) for an attachment path in a ready catalog, falling back to Derived::of otherwise.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1371: \"kind_name maps it to \\\"attachment\\\"\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/store/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6712",
+          "kind": "inspection",
+          "locator": "src/store/documents.rs:138-163, 392-400",
+          "summary": "of_path matches DocKind::attachment(path, ready): Some(kind) gives Self{kind: Some(kind_name(kind)), ..default}, None falls back to Self::of(doc). kind_name has the arm DocKind::Attachment => \"attachment\". Test an_attachment_path_is_derived_as_attachment asserts Derived{kind: Some(\"attachment\"), ..default}.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/documents.rs",
+              "lines": {
+                "start": 138,
+                "end": 163
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:26.103132735Z",
+          "seal": {
+            "by": "server",
+            "mac": "efa433832f56ce5f3a18d56e23e65a4d63a9b15800f3e79420d4b955df572057"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "of_path and kind_name read as claimed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6712"
+          ],
+          "recorded_at": "2026-12-01T23:16:03.606108931Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ee3f0d4f3ebfd303a0cfc9ce5936bcd90b44e9169372a34336ea255eff48992"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:03.606108931Z",
+      "seal": {
+        "by": "server",
+        "mac": "accef634177a8ed36574757200b071e335c8d382a35b17ea19c7a52899038cbb"
+      }
+    },
+    {
+      "id": "CLM-4028",
+      "statement": "kind_name in src/http/api/browse.rs gives DocKind::Attachment the name \"attachment\".",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1371: \"In src/http/api/browse.rs:236, attachments get \\\"attachment\\\"\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/http/api/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6713",
+          "kind": "inspection",
+          "locator": "src/http/api/browse.rs:237",
+          "summary": "kind_name has the arm DocKind::Attachment => Some(\"attachment\").",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 230,
+                "end": 238
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:26.494865235Z",
+          "seal": {
+            "by": "server",
+            "mac": "93ffb997a4305656002370111adb9082759484a07c2c951c719d8f0cb9ee5320"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The arm exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6713"
+          ],
+          "recorded_at": "2026-12-01T23:16:03.816113513Z",
+          "seal": {
+            "by": "server",
+            "mac": "834de754868ba80ffeb2831d593d965553f1227cd25a912ffc6ec6ff94f6745f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:03.816113513Z",
+      "seal": {
+        "by": "server",
+        "mac": "9c4d9038ec8b8ded67844a2a14e1385d98bf86337061c9a56ad700b1c36c91ed"
+      }
+    },
+    {
+      "id": "CLM-4029",
+      "statement": "Lint, sprawl, search and links skip DocKind::Attachment documents: lint and index-drift match arms skip it, SnapshotDoc::in_link_graph is false for it, sprawl filters to Concept, and search uses fields that an attachment does not have.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1371: \"Lint, sprawl, search and links skip Attachment documents as they skip non-markdown files. Add a test per analysis.\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/okf/analysis/lint.rs",
+        "src/okf/analysis/links.rs",
+        "src/okf/snapshot.rs",
+        "src/okf/analysis/sprawl.rs"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6714",
+          "kind": "inspection",
+          "locator": "src/okf/analysis/lint.rs:239; links.rs:223; snapshot.rs:332; sprawl.rs:386",
+          "summary": "lint's match and links' index_drift match list Attachment as skipped; in_link_graph is `kind != Attachment && !outside_link_graph`; sprawl filters kind == Concept. Search only ranks docs with search_fields (Some only for markdown built at snapshot.rs:596), and the test recast sets search = None. Caveat: a real Snapshot never holds an attachment, so the analyses test uses a test-only recast.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/lint.rs",
+              "lines": {
+                "start": 232,
+                "end": 240
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:26.800942065Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1656c433f55f50608a9e68c9b5d3fde774bdf34c4d03f03bf51addff9975824"
+          }
+        },
+        {
+          "id": "EVD-6715",
+          "kind": "test",
+          "locator": "src/okf/analysis/attachment_tests.rs analyses_skip_attachment_documents; PASS in target/i1371-logs/test.log (both modes)",
+          "summary": "Builds the same catalog without and with a bait markdown file (broken link, matching title) recast as Attachment; asserts equal JSON for lint, links_report (mentions on/off), sprawl and oldest, and that search for 'zebra' returns no hit. Real equalities; PASS in both modes in test.log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/attachment_tests.rs",
+              "lines": {
+                "start": 53,
+                "end": 111
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:27.101256222Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccf4b407992936c10b66cb885aeb99f0bde13cdd1c8cd211630df34f81ec0c58"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each analysis skips by code, and the passing test compares real outputs with and without a recast file. Caveat: exercised only through a test-only recast since real snapshots hold no attachments (documented in the plan note).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6714",
+            "EVD-6715"
+          ],
+          "recorded_at": "2026-12-01T23:16:04.048664104Z",
+          "seal": {
+            "by": "server",
+            "mac": "c96da3b6de72e2ff92e468f9321469e71bcd0318a7d41e87081884ed2bc7147f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:04.048664104Z",
+      "seal": {
+        "by": "server",
+        "mac": "cdf6c0a0cb71ae166071900cd220986ce74bc1ce66e14ab79eb0e306b1c3039f"
+      }
+    },
+    {
+      "id": "CLM-4030",
+      "statement": "The audit module defines the actions bucket.added, bucket.changed, bucket.removed, store.bucket_changed, catalog.quota_changed, attachment.admin_purged and catalog.attachment_purged, and a Target::Bucket that is stored with target_kind 'bucket' and the bucket name.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1371: \"New audit actions\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6716",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:318-324, 348-349, 395",
+          "summary": "actions! lists BucketAdded/Changed/Removed, StoreBucketChanged, CatalogQuotaChanged, AttachmentAdminPurged, CatalogAttachmentPurged with the exact strings required; Target::Bucket(name) maps to plain(\"bucket\", name). bucket_target_kind_is_accepted covers the table CHECKs (target_kind 'bucket' accepted with a name; nameless/with-person rejected).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 318,
+                "end": 324
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:27.434108365Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2e0a1793c942c977f524696c0ca070eb88fe01464a9f71c8bca9a8fca439d3d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All seven action strings and Target::Bucket are in audit.rs; the target kind is accepted per the migration test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6716"
+          ],
+          "recorded_at": "2026-12-01T23:16:04.258234455Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5dc5f983da8ae3d68eb7d47553eb97bd32726dc3bac8dfb38076657f4ae0aab"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:04.258234455Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae56aece59757653e55ea79b8124e1ab799b02345b213f3298e024ec8fee4722"
+      }
+    },
+    {
+      "id": "CLM-4031",
+      "statement": "catalog.attachment_purged is a catalog event (Action::is_catalog_event is true), so it is written on the catalog's store, while the other six new actions are not catalog events.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1371: \"catalog store: catalog.attachment_purged\"; PR body: \"catalog.attachment_purged is a catalog event (stored on the catalog's store), so there are seven catalog events\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1371",
+        "from-pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6717",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:580-590; test a_bucket_entry_is_recorded_by_name_and_the_purge_is_a_catalog_event",
+          "summary": "is_catalog_event matches!(...) now includes Action::CatalogAttachmentPurged beside the previous six, so seven. The test asserts five of the other new actions are not catalog events and CatalogAttachmentPurged is (BucketAdded is recorded through the account db record()).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 580,
+                "end": 590
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:27.733147598Z",
+          "seal": {
+            "by": "server",
+            "mac": "be551edd50ca76c36a63dc8a543137fb0e6fc62dcf0e2a24044a6f315a57ffcb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "matches! list holds exactly seven variants, with CatalogAttachmentPurged added.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6717"
+          ],
+          "recorded_at": "2026-12-01T23:16:04.469399091Z",
+          "seal": {
+            "by": "server",
+            "mac": "90f21752f4d349196626690829a1dc364e611b20cccbf315cd221ef4ca465b9c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:04.469399091Z",
+      "seal": {
+        "by": "server",
+        "mac": "1168a958696bd227d6a191322e4ca74f061019b5e5cb18e7224d2cf703260d7b"
+      }
+    },
+    {
+      "id": "CLM-4032",
+      "statement": "The eight tests the issue names exist and assert what their names say: existing_catalogs_are_not_ready_after_migration, classification_follows_attachments_ready_at, with_attachments_never_enabled_no_path_is_classified, catalog_migration_adds_attachment_tables, existing_catalogs_get_the_default_bucket, an_attachment_path_is_derived_as_attachment, analyses_skip_attachment_documents, bucket_target_kind_is_accepted.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1371, Task 3 tests lists",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/store/attachment_migration_tests.rs",
+        "src/okf/analysis/attachment_tests.rs",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6718",
+          "kind": "inspection",
+          "locator": "git grep -E 'fn (<the eight names>)\\(' src",
+          "summary": "All eight test functions are defined (eight hits) in src/store/attachment_migration_tests.rs (5), src/db.rs (2) and src/okf/analysis/attachment_tests.rs (1).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn (existing_catalogs_are_not_ready_after_migration|classification_follows_attachments_ready_at|with_attachments_never_enabled_no_path_is_classified|catalog_migration_adds_attachment_tables|existing_catalogs_get_the_default_bucket|an_attachment_path_is_derived_as_attachment|analyses_skip_attachment_documents|bucket_target_kind_is_accepted)\\(",
+              "scope": [
+                "src"
+              ],
+              "hits": 8,
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:28.046111844Z",
+          "seal": {
+            "by": "server",
+            "mac": "d37ae1b9351ddf694fa96740c62c5a892b35f7e1bbc38d580e7cdbb79ce170f3"
+          }
+        },
+        {
+          "id": "EVD-6719",
+          "kind": "inspection",
+          "locator": "src/db.rs:4189-4264; attachment_migration_tests.rs:68-125, 178-229",
+          "summary": "Assertions read: bucket_target_kind_is_accepted checks a named bucket accepted, nameless/with-person rejected by target_shape, unknown kind rejected, no unvalidated constraint remains. existing_catalogs_get_the_default_bucket migrates to 53, inserts a catalog, runs the rest, asserts bucket 'default', quota None, zero buckets rows, stores.bucket NULL. existing_catalogs_are_not_ready_after_migration builds the 0008 schema with a .files document, revision and entry, runs the rest, asserts NULL ready, false manifest flags, NULL kind. catalog_migration_adds_attachment_tables asserts three tables, the three columns and a validated kind check containing 'attachment'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 4189,
+                "end": 4264
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:28.365609095Z",
+          "seal": {
+            "by": "server",
+            "mac": "c5efcfa824aaa45db2467cb6617b4d9e16f4c220ea7f869d29f401f1e48f118c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Eight definitions found; assertions read and match their names.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6718",
+            "EVD-6719"
+          ],
+          "recorded_at": "2026-12-01T23:16:04.682039844Z",
+          "seal": {
+            "by": "server",
+            "mac": "553dc89d75a897c7b7e8d372abb3dcdbfc788083668c5ef3b738408d4cd9262b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:04.682039844Z",
+      "seal": {
+        "by": "server",
+        "mac": "d9fb32a912b50659f151287c2c677c13bb26b82939f400dc219f37d93adf240c"
+      }
+    },
+    {
+      "id": "CLM-4033",
+      "statement": "The eight named tests pass, in both OKF_TEST_STORE=same and separate modes.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1371 Validation: \"Every named test in the task text passes, in both OKF_TEST_STORE=same and separate modes\"; PR body: \"4168 tests run, 4168 passed, 20 skipped, in both modes\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/store/attachment_migration_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1371",
+        "from-pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6720",
+          "kind": "log",
+          "locator": "target/i1371-logs/test.log lines 490,544,2144,2776-2789 (mode same) and 4714,4757,6354,6988-7005 (mode separate); line 152 loops `for mode in same separate`",
+          "summary": "Each of the eight named tests shows PASS twice in test.log, once per mode (the gate loops OKF_TEST_STORE over same then separate); summaries at lines 4327 and 8541 read \"4168 tests run: 4168 passed, 20 skipped\" for each mode, no FLAKY lines (grep count 0). Log is for pre-merge head afac7d02 per the author; the merge added only src/attachments/token.rs and mod.rs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T23:15:28.695516177Z",
+          "seal": {
+            "by": "server",
+            "mac": "8be288d95ea9822ccab6b4309bec6493acaae1a4ba84b8e4bb8cacec00b07af9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "test.log shows every named test PASS in both modes. The log is for the pre-merge head, and the merge only added token.rs and a mod line, which these tests do not touch.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6720"
+          ],
+          "recorded_at": "2026-12-01T23:16:04.892534068Z",
+          "seal": {
+            "by": "server",
+            "mac": "f80f3f7c7f918c7c175ef85af70d087068827633a82ec6eb064ab302995748eb"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:04.892534068Z",
+      "seal": {
+        "by": "server",
+        "mac": "325bcdc623279a7333991ffef71cf478df5e52196830d03cc9cf7aa77b88a797"
+      }
+    },
+    {
+      "id": "CLM-4034",
+      "statement": "The plan's Task 3 carries a dated \"Corrected (issue #1371, 2026-12-01)\" note describing the shipped classification API, the callers not yet switched, the seven audit actions and where the tests are.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1371: \"fix the plan in the same PR ... with a dated > **Corrected (issue #N).** note\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6721",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:505-511",
+          "summary": "Under Task 3 the plan has a note headed \"Corrected (issue #1371, 2026-12-01)\" with bullets on classification API, callers not switched, a Snapshot never holding an attachment, audit (seven actions, Task 17 must update operations.md), where tests are, and migration numbers. All match the code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 505,
+                "end": 511
+              },
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:29.022563497Z",
+          "seal": {
+            "by": "server",
+            "mac": "f66f78a39dc0af76cf9433c970478ddaf3bbfa0171608a52e6c6f42134842743"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The dated note exists and each bullet matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6721"
+          ],
+          "recorded_at": "2026-12-01T23:16:05.116201504Z",
+          "seal": {
+            "by": "server",
+            "mac": "dab6f73ed60efe3dfe7236ee7fda828410ed270ed3ee8604ecb539f475097928"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:05.116201504Z",
+      "seal": {
+        "by": "server",
+        "mac": "a4f8bd537507e0534bc6a9a6277da613907f96eac676cbb26710929896bfdfb9"
+      }
+    },
+    {
+      "id": "CLM-4035",
+      "statement": "A changelog entry changelog/20261201T224207Z-m23-task-03-attachment-migrations.md exists with ## Added, ## Changed and ## Notes sections, following the plan's naming convention changelog/<UTC ts>-m23-task-<NN>-<slug>.md.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1371 Validation (changelog entry); plan Conventions",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "changelog/20261201T224207Z-m23-task-03-attachment-migrations.md"
+      ],
+      "tags": [
+        "from-issue:1371"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6722",
+          "kind": "inspection",
+          "locator": "changelog/20261201T224207Z-m23-task-03-attachment-migrations.md; plan line 49",
+          "summary": "The file exists, is named per the plan convention, and has the headings ## Added, ## Changed and ## Notes.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "^## (Added|Changed|Notes)$",
+              "scope": [
+                "changelog/20261201T224207Z-m23-task-03-attachment-migrations.md"
+              ],
+              "hits": 3,
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:29.335703084Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7ac129feeface43600523f2c1fccc16c794108d79b925073c7d70c50461ac56"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File and three headings present, name follows the convention.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6722"
+          ],
+          "recorded_at": "2026-12-01T23:16:05.336716027Z",
+          "seal": {
+            "by": "server",
+            "mac": "9995ce5189ec05af7d52277f45b5b2cf4d7777f08d45681aed1dcd03f54119b0"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:05.336716027Z",
+      "seal": {
+        "by": "server",
+        "mac": "fe38d34e240c731b4a848a6e146762c6e4a7d676c64198c89282c039c4e13d5c"
+      }
+    },
+    {
+      "id": "CLM-4036",
+      "statement": "No catalog is ready after the change: no migration or code path sets attachments_ready_at, so every existing catalog stays not ready and behaviour is unchanged with attachments absent or disabled.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"Every existing catalog stays not ready, so behaviour is unchanged with attachments absent or disabled.\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "migrations/catalog/0009_attachments.sql",
+        "src/store/"
+      ],
+      "tags": [
+        "from-issue:1371",
+        "from-pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6723",
+          "kind": "analysis",
+          "locator": "git grep attachments_ready_at in the four write callers and documents.rs",
+          "summary": "attachments_ready_at is only added as a nullable column in 0009 (and dropped by the test helper undo_adoption); no non-test code writes it; the only hit among the write paths is one doc comment in documents.rs. The write callers still use Derived::of, so classification gives the old kinds.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "attachments_ready_at",
+              "scope": [
+                "src/store/catalogs.rs",
+                "src/store/documents.rs",
+                "src/store/import.rs",
+                "src/store/publish.rs",
+                "src/store/repair.rs"
+              ],
+              "hits": 1,
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:29.576161571Z",
+          "seal": {
+            "by": "server",
+            "mac": "38cb2cfbea51a08bfd7c295568ae5eb0e9b00ce6194726d854e08b701c7b9050"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only the column is added; write callers still use Derived::of, so nothing is classified. The one grep hit in documents.rs is a doc comment.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6723"
+          ],
+          "recorded_at": "2026-12-01T23:16:05.562972684Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ea9297aeddf1c12f5c34bb13f8c33b5506931a6c791fbd024bcbfe4ceda8850"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:05.562972684Z",
+      "seal": {
+        "by": "server",
+        "mac": "5590f657e383e5381843bea3cf208509469a8c0bb937d83fb8e3dee99e51684c"
+      }
+    },
+    {
+      "id": "CLM-4037",
+      "statement": "Derived::of is still the call in store/publish.rs, store/import.rs, store/catalogs.rs and store/repair.rs (none is switched to Derived::of_path), and docs/operations.md still says \"six catalog events\".",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Callers of Derived::of (publish, import, catalog creation, repair) are deliberately not switched yet\" and \"docs/operations.md ... six catalog events\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/store/publish.rs",
+        "src/store/import.rs",
+        "src/store/catalogs.rs",
+        "src/store/repair.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1371",
+        "from-pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6724",
+          "kind": "inspection",
+          "locator": "publish.rs:813, import.rs:261, catalogs.rs:876, repair.rs:233; docs/operations.md:4915",
+          "summary": "The four callers still use Derived::of(...); of_path has no non-test caller. docs/operations.md line 4915 still reads \"the six catalog events\".",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Derived::of\\(",
+              "scope": [
+                "src/store/catalogs.rs",
+                "src/store/import.rs",
+                "src/store/publish.rs",
+                "src/store/repair.rs"
+              ],
+              "hits": 4,
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:29.811387647Z",
+          "seal": {
+            "by": "server",
+            "mac": "029c3303b9976673184a33b6d6d538ad8b9fd2a7cb172aa56dd1609d9f7d5124"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Four Derived::of( callers remain and operations.md says six.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6724"
+          ],
+          "recorded_at": "2026-12-01T23:16:05.787494253Z",
+          "seal": {
+            "by": "server",
+            "mac": "7fab23530e3dbae3e81e8b41b935951b59ba86bdc88e10e946512cb67bb011f7"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:05.787494253Z",
+      "seal": {
+        "by": "server",
+        "mac": "bbc088a099219a1c534b945ee8335dbb4cf3721a00567f4604560c85a37065bf"
+      }
+    },
+    {
+      "id": "CLM-4038",
+      "statement": "The PR body's Tests added list is accurate: the named tests exist in the files it names (src/db.rs, src/store/attachment_migration_tests.rs, src/okf/analysis/attachment_tests.rs, and a bucket entry test in src/store/audit.rs).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, \"Tests added\"",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/db.rs",
+        "src/store/attachment_migration_tests.rs",
+        "src/okf/analysis/attachment_tests.rs",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1371",
+        "from-pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6725",
+          "kind": "inspection",
+          "locator": "PR body Tests added vs grep of test fns",
+          "summary": "The four tests beyond the eight named (the_blob_text_and_upload_tables_enforce_their_shape, a_new_catalog_is_not_ready_and_a_document_can_be_an_attachment, an_attachment_is_not_in_the_link_graph_and_gives_no_backlinks, a_bucket_entry_is_recorded_by_name_and_the_purge_is_a_catalog_event) exist (4 hits); the eight named ones exist in the stated files as well.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn (the_blob_text_and_upload_tables_enforce_their_shape|a_new_catalog_is_not_ready_and_a_document_can_be_an_attachment|an_attachment_is_not_in_the_link_graph_and_gives_no_backlinks|a_bucket_entry_is_recorded_by_name_and_the_purge_is_a_catalog_event)\\(",
+              "scope": [
+                "src"
+              ],
+              "hits": 4,
+              "commit": "015a69b6f3da756781ea7dd77a26a2edb9905270"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:30.045352819Z",
+          "seal": {
+            "by": "server",
+            "mac": "75592dc4d0a148fdab8df2a5f07d253873bb299237fa05a8df18e274ed85f08c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All listed tests exist in the named files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6725"
+          ],
+          "recorded_at": "2026-12-01T23:16:06.012033533Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0fa3d3024ada83e2520e8836ad0e790bce3444a14b4fe6daef33bf0d75f45f2"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:06.012033533Z",
+      "seal": {
+        "by": "server",
+        "mac": "c048ef461b4caea8ee8e2347921664e8aaa0247370c19e6d68558e6947179e11"
+      }
+    },
+    {
+      "id": "CLM-4039",
+      "statement": "The gates gate.sh fmt and lint are green on head, and gate.sh test ran 4168 tests with 4168 passed and 20 skipped in both store modes.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body, Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1371",
+        "from-pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6726",
+          "kind": "log",
+          "locator": "target/i1371-logs/lint.log (line 2 \"gate.sh: fmt ran 2 s (exit 0)\", end \"gate.sh: lint ... (exit 0)\"); target/i1371-logs/test.log:4327, 8541, 8582",
+          "summary": "lint.log shows `cargo fmt --all --check` exit 0 and the lint gate exit 0; test.log shows \"4168 tests run: 4168 passed, 20 skipped\" for mode same (line 4327) and separate (line 8541) and \"gate.sh: test ... (exit 0)\"; no FLAKY lines. gates.log: dylint, mcpjam, build-release exit 0. Logs are for pre-merge head afac7d02.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T23:15:30.261948994Z",
+          "seal": {
+            "by": "server",
+            "mac": "deba15da2c1e31020064542619693eb6e89e3a39b07d6d968e26171ad8a29b3e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate logs show fmt, lint and test exit 0 and the 4168/4168/20 counts in both modes. They cover the pre-merge head afac7d02, not the merge commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6726"
+          ],
+          "recorded_at": "2026-12-01T23:16:06.239800355Z",
+          "seal": {
+            "by": "server",
+            "mac": "f0179629078b6ef09abc031e986dea9b69e66b786d0b72f670f4ea6ba2fd2ade"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:34.259637691Z",
+      "updated_at": "2026-12-01T23:16:06.239800355Z",
+      "seal": {
+        "by": "server",
+        "mac": "837b170ce2bb5fe8fae39d96a20abaeaf0ad2e5ea6d999ac6e37b316660ebe76"
       }
     }
   ]

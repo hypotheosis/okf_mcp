@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3871,
+  "next_claim_seq": 3892,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ccc118f05ad956234effa04b6c60f1434bee98befacc33a9173edd69ada98d7f"
+    "mac": "06be1f8d6c48b63e31e21d612d96c1ef085a5927c7b7a0b4e9cd04b2354599a2"
   },
-  "next_evidence_seq": 6459,
+  "next_evidence_seq": 6510,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4eb9999dab1e094c456f7f2cb495996096c7ce500b3bc2b1bee45ee02f0c5480"
+    "mac": "2ad23def696ce24a213b8a4bb865ed0fa030d92f01b57df0b0f8b645e3f2148a"
   },
   "claims": [
     {
@@ -242497,7 +242497,9 @@
         "from-issue:1031"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Issue #1301: its literal scope (\"any page\") cannot be re-verdicted. Four audits left it not_enough_info because only store-derived pages can show a store credential and the claim never said which; its evidence trail (EVD-4761, EVD-5920, EVD-5921, EVD-5934) mixes a one-state Stores scan with notes that \"any page\" is wider than anything checked. Replaced by a claim scoped to every console page that renders store-derived data (Stores, Catalogs list and detail drawer, Audit log) and a claim, with a code-citation search, that no other page renders store data.",
+        "retired_at": "2026-12-01T00:38:53.746112578Z"
       },
       "evidence": [
         {
@@ -242622,10 +242624,10 @@
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-30T06:38:04.253050099Z",
+      "updated_at": "2026-12-01T00:38:53.746112578Z",
       "seal": {
         "by": "server",
-        "mac": "1a109d8b83e465e6fd05a1a5095d1a78fd7f2b8be5ae70d46befc065e9c0c2d3"
+        "mac": "a04ecee7d940bef3002aed2590c230cd311e050a76a466564a3e88c38eaede51"
       }
     },
     {
@@ -302389,6 +302391,28 @@
             "by": "server",
             "mac": "b8a539fa33071003ee68c0cc33a31d880023d5a4e63419e602be79c3e805fb45"
           }
+        },
+        {
+          "id": "EVD-6499",
+          "kind": "analysis",
+          "locator": "git grep -nE 'assert_no_credential\\(ui, &password, \"(a Set default held in flight|after Set default|after Pin|after Unpin|a refused pin|an add held in flight|after a held add completes)' -- tests/ui_e2e/stores.rs",
+          "summary": "Re-audit at 7d048192: the Set default (held and settled), Pin and Unpin, refused pin, held add and held-add-completes scans are all still in stores.rs (lines 267, 273, 300, 304, 329, 386, 402). Only their line numbers moved when the helper left the file.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "assert_no_credential\\(ui, &password, \"(a Set default held in flight|after Set default|after Pin|after Unpin|a refused pin|an add held in flight|after a held add completes)",
+              "scope": [
+                "tests/ui_e2e/stores.rs"
+              ],
+              "hits": 7,
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:43:13.357485942Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d8ca9e627322a030e707910c5f260b0cfbb4115b2a7b628b2011bbb2f7f3166"
+          }
         }
       ],
       "verdicts": [
@@ -302417,13 +302441,26 @@
             "by": "server",
             "mac": "f8b6b818d3c4c4197b729fc7e17f154877c75cf3b8fdaf6de4c9c885328a9cdd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 7d048192: all seven scans named by the claim remain in stores.rs (7 hits).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6499"
+          ],
+          "recorded_at": "2026-12-01T00:43:17.876116644Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e818cb06a14877dc6acf81478182e6a822b46b0426ca0f665ed1d7e6e8760dd"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-11-30T06:38:04.065853005Z",
+      "updated_at": "2026-12-01T00:43:17.876116644Z",
       "seal": {
         "by": "server",
-        "mac": "8d6b9b6d1168f6ff948cd7c7499758da2cdf33f55e224b13e0ae1d1c8477ddd9"
+        "mac": "994ca5b912ba500d61be2d4df614697fbd3d0820b6a2ab620ebfa064a2ef954e"
       }
     },
     {
@@ -302468,6 +302505,28 @@
             "by": "server",
             "mac": "ee64ade96cb09e22d99c747d656b70bc01186113a63b63fd0a6e6bd63c0fbea9"
           }
+        },
+        {
+          "id": "EVD-6492",
+          "kind": "analysis",
+          "locator": "git grep -n EVERYTHING_SHOWN tests (at 7d048192)",
+          "summary": "Re-audit after the helper moved: EVERYTHING_SHOWN still occurs twice, both in tests/ui_e2e/harness.rs (definition at 1699, the single use inside assert_no_credential at 1738); stores.rs holds none and all its 17 scans call assert_no_credential.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "EVERYTHING_SHOWN",
+              "scope": [
+                "tests"
+              ],
+              "hits": 2,
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:41:32.218650820Z",
+          "seal": {
+            "by": "server",
+            "mac": "23862be6dcbd97a80e2ee128ad2e77440d54cdbc5ecedda9d9826e13019a26ed"
+          }
         }
       ],
       "verdicts": [
@@ -302483,13 +302542,26 @@
             "by": "server",
             "mac": "e9301e52bfb3c1bc84759dc37c3bfe9cd69ddc853d82a35fca6f11c949b62895"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 7d048192 after the helper moved (its anchor files were touched): EVERYTHING_SHOWN has 2 hits, both in harness.rs; stores.rs scans only through the helper.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6492"
+          ],
+          "recorded_at": "2026-12-01T00:42:35.169472188Z",
+          "seal": {
+            "by": "server",
+            "mac": "10c7565c4463b82f1b979ebd2bde12ff1b6c996f9c3645863842e75fc6f92535"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-11-30T06:24:26.487545754Z",
+      "updated_at": "2026-12-01T00:42:35.169472188Z",
       "seal": {
         "by": "server",
-        "mac": "50c8fa18a8b761081e5d516ef0e6d3463c1976fdf42b8fe8cf5b563c22c9e561"
+        "mac": "5678adf60da7c2739789a858da76f4dda8dbc2a35c008db10b4492e62bf1fdca"
       }
     },
     {
@@ -302581,6 +302653,28 @@
             "by": "server",
             "mac": "b11da50567060388d3fcfefb5af7be5952a9c04f41d6ab1bd0e978110c41c6ef"
           }
+        },
+        {
+          "id": "EVD-6494",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:1737-1753; git grep -c 'ui.watch_page_load(&\\[\\])' tests/ui_e2e/stores.rs",
+          "summary": "Re-audit after the move: the helper (harness.rs 1737-1753) still reads ui.page_load_record().toasts and scans them for the password and both connection shapes, naming 'a toast'. stores.rs has 10 watch_page_load calls for its 10 journeys that scan (the 9 Stores journeys and the new one); the new one calls it right after login, before the first click.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "ui\\.watch_page_load\\(&\\[\\]\\)",
+              "scope": [
+                "tests/ui_e2e/stores.rs"
+              ],
+              "hits": 10,
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:41:37.240157189Z",
+          "seal": {
+            "by": "server",
+            "mac": "6700b2e38306baa55b0216d50a58128299da4721434aecb2c9b1edcf3f85d525"
+          }
         }
       ],
       "verdicts": [
@@ -302610,13 +302704,26 @@
             "by": "server",
             "mac": "37f90c23faff5c034e4e8d3f81ebebd5270834c0b5905909f43842167357d500"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 7d048192: the helper still checks the watcher's toast record, and all 10 scanning journeys start the watch before their scans.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6494"
+          ],
+          "recorded_at": "2026-12-01T00:42:35.433834494Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a3358fa50135edbbde3608fbe436c18d530bb89a273ae9956931b737a05a9db"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-11-30T06:29:30.632946199Z",
+      "updated_at": "2026-12-01T00:42:35.433834494Z",
       "seal": {
         "by": "server",
-        "mac": "bc24d4345c66b9508876ccef8ea86d3bbb4ed65cd8ee8d6f7be4c81d750fc73f"
+        "mac": "0237aa84d526df9fa4e97740de9e48f1fbc8c9d373cd5723bc01ae6ee390725f"
       }
     },
     {
@@ -302661,6 +302768,28 @@
             "by": "server",
             "mac": "6caeb5d38fdcc4a93b771eb131d885e60e4685c0193909c0cb0d408bf8569bc6"
           }
+        },
+        {
+          "id": "EVD-6493",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:1694-1753",
+          "summary": "Re-audit after the move and the widened exclusion: the scan still joins page text, every attribute value and every input/textarea value, and fails with '{state}: {place} shows ...'. The excluded elements are now the Stores location cell, the Catalogs store cell (name and tooltip) and the drawer location; the statement's '(location cells excluded)' holds for the Stores and drawer cells, and the Catalogs store cell is a store name plus its location tooltip, a small extension noted in CLM-3875.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 1694,
+                "end": 1753
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:41:32.557651683Z",
+          "seal": {
+            "by": "server",
+            "mac": "e01b72ccdaa8b45bbe62220861dfd65a998f15066d2efde4d84900c02ceaac09"
+          }
         }
       ],
       "verdicts": [
@@ -302676,13 +302805,26 @@
             "by": "server",
             "mac": "be48c918165660da967fc0e018861b419d8f1f66ac17b20ef956aec625500de2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 7d048192: same inputs scanned, failure message names the state; the exclusion now also covers the Catalogs store cell and drawer location (CLM-3875).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6493"
+          ],
+          "recorded_at": "2026-12-01T00:42:35.679097002Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a4296531deeff5fec6433a4afe10cc7ec409c382f52ef7b315b5269f553d2f6"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-11-30T06:24:26.860553804Z",
+      "updated_at": "2026-12-01T00:42:35.679097002Z",
       "seal": {
         "by": "server",
-        "mac": "d96d784cebc940efaf7bd693a3e6915b6ea65826d3cde88350ae01ffc84e0e63"
+        "mac": "2c2a3d6863b7b6fe24f6a238e4f8c12eab604b1bfdc608b9b049375a41d353f5"
       }
     },
     {
@@ -302727,6 +302869,28 @@
             "by": "server",
             "mac": "8ac59604d9627a3452d031a8265ec1ad6dd66216e4d7603cd5e55cb2eed6a61b"
           }
+        },
+        {
+          "id": "EVD-6498",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:1712-1737",
+          "summary": "Re-audit after the move: the doc comment (now in harness.rs) keeps the four Stores state bullets (the list; an add being refused, with the typed fields kept for a correction; an add that succeeded; a lesser admin's list) and 'never the password'; its opening lines now say 'a console page' and add 'Run on every page that can show store-derived data: Stores, Catalogs (the list and the drawer) and Audit (issue #1301)'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 1712,
+                "end": 1737
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:43:13.139197867Z",
+          "seal": {
+            "by": "server",
+            "mac": "4768af521bcee738b32dc267b1e59247296f020c5fbc5ae38a20e4f1fe356be8"
+          }
         }
       ],
       "verdicts": [
@@ -302742,13 +302906,26 @@
             "by": "server",
             "mac": "6d9dbc4b0de76b93e9e7487623dcdacf6928efd34f5bcd7c2f453bb39da11a44"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 7d048192: the doc comment moved with the helper and still states each state's allowed content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6498"
+          ],
+          "recorded_at": "2026-12-01T00:43:17.663537851Z",
+          "seal": {
+            "by": "server",
+            "mac": "3367f0ce9a73f5420d0cc680dda16c28bf4c9073c9a87bdfa1834e12b5c0b681"
+          }
         }
       ],
       "created_at": "2026-11-30T06:22:32.303234458Z",
-      "updated_at": "2026-11-30T06:24:27.041198679Z",
+      "updated_at": "2026-12-01T00:43:17.663537851Z",
       "seal": {
         "by": "server",
-        "mac": "8437a19a0cad1bd883aa1e39eb24496d669af31b4718411e62c45c8f47981241"
+        "mac": "2e3b4446424ecdba42bac521830aae5069a21debd6f6c42d9504b20e31f71c0d"
       }
     },
     {
@@ -328829,6 +329006,1951 @@
       "seal": {
         "by": "server",
         "mac": "1672fe8d3a73ec5769bc58baaa6b8d9ddfecdc2e44511b32666539cfae4323e8"
+      }
+    },
+    {
+      "id": "CLM-3871",
+      "statement": "Issue #1301 is delivered: the console pages that render store-derived data are identified, each is scanned for a store credential, and CLM-2736's unscoped 'any page' claim is replaced by claims scoped to those pages.",
+      "kind": "security",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1301 (CLM-2736: scan other console pages for store credentials, or narrow the claim to the Stores page)",
+      "derived_from": [
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs",
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6497",
+          "kind": "analysis",
+          "locator": "children of CLM-3871",
+          "summary": "Children CLM-3872 (scan scoped to Stores, Catalogs list and drawer, Audit) and CLM-3877 (no other page renders store data) are supported, and the PR's statements of fact hold except CLM-3886 (the two constants are not public) and CLM-3885 (the New catalog drawer renders store names but is not scanned, so 'each page that renders store data' is not literally met); CLM-3876 (the new scans were never seen to fail) is not decided.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-01T00:42:49.745592148Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d37cb65b836a086923993e75fb4ac27594bef8dc9612b08c872be4452076a8e"
+          }
+        },
+        {
+          "id": "EVD-6509",
+          "kind": "analysis",
+          "locator": "children of CLM-3871",
+          "summary": "After b2eeebae every child is supported: the previously refuted CLM-3885 (New catalog drawer now scanned) and CLM-3886 (PR body reworded), and the previously undecided CLM-3876 (two mutation runs fail naming the state).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:59:51.623591498Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3d2e680812d83b73c285996d1b5e4865d3bd11da1e27c98fd697bfbbc69a75d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Two children are refuted (CLM-3885: the New catalog drawer renders store names and is not scanned; CLM-3886: the PR body says the two constants are public) and CLM-3876 is undecided (EVD-6497). The replacement claims themselves hold. Fix: add a scan of the New catalog drawer to the new journey (click #catalog-create, wait for #catalog-create-form, assert_no_credential, close), reword the PR line about the moved items, ideally show the new scans failing under a mutation, then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6497"
+          ],
+          "recorded_at": "2026-12-01T00:42:54.374393853Z",
+          "seal": {
+            "by": "server",
+            "mac": "1dc66fa1fecf72dcaeac3dbcd30ffdc8969c8d13ca1ddcd74e7b1dab9de8f47a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children are now supported: CLM-3885 (New catalog drawer scanned in b2eeebae), CLM-3886 (PR body reworded), CLM-3876 (mutation runs), plus the earlier supported scope, scan, no-other-page, log and diff claims. Caveats stay with the children: logs read not rerun, and the Catalogs store cell is excluded from the scan.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6509"
+          ],
+          "recorded_at": "2026-12-01T00:59:56.282593927Z",
+          "seal": {
+            "by": "server",
+            "mac": "76b4b1994693ec726e233b466d59752073913b67c9408f376fa642f23025b022"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:59:56.282593927Z",
+      "seal": {
+        "by": "server",
+        "mac": "ac844cb74ca5e3565c033110530f010155798e2e92f561f5fdcc038fa89e336f"
+      }
+    },
+    {
+      "id": "CLM-3872",
+      "statement": "A UI check asserts that no store credential value (the store password, postgres:// or postgresql://) appears in the text, field values, attributes or toasts of every console page that renders store-derived data: the Stores page, the Catalogs list and catalog detail drawer, and the Audit log.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1301 option (a); replaces retired CLM-2736",
+      "derived_from": [
+        "CLM-3871",
+        "CLM-2726"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs",
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6495",
+          "kind": "analysis",
+          "locator": "children of CLM-3872",
+          "summary": "The Stores page (all 14 journey states), the Catalogs list, the Catalogs detail drawer and the Audit log are each scanned through the one helper, which covers page text, attributes, field values and watched toasts; the exclusions are limited to store names and locations. Not covered by this claim: the New catalog drawer (tracked separately) and no failing run for the new states.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:42:42.245258850Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f19b1b0fe15b7a4845220e9a78f6dad32c5233ce11b1a1825cb4b9cced3339f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three children are supported (EVD-6495): Stores states, new journey, and limited exclusions. Replaces retired CLM-2736 with an explicit page scope.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6495"
+          ],
+          "recorded_at": "2026-12-01T00:42:49.215396821Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d290730308dd122af2ab2e8fdae43f357828032a05990e7be089459bf5654ae"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:49.215396821Z",
+      "seal": {
+        "by": "server",
+        "mac": "c427c5eeded0de41c9e512ffcfd52897755e88eb29d36e6917d5c55db23ce059"
+      }
+    },
+    {
+      "id": "CLM-3873",
+      "statement": "The Stores page is scanned with assert_no_credential in every Stores journey state of tests/ui_e2e/stores.rs (the list, two refused adds, a successful add, a held and a settled Set default, the pinned and the unpinned row, a refused pin, the lesser admin's list, a held add and its completion, and the list with separate stores off and on).",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1301; CLM-3512 children",
+      "derived_from": [
+        "CLM-3872"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6459",
+          "kind": "analysis",
+          "locator": "git grep -n 'assert_no_credential(' tests/ui_e2e/stores.rs; tests/ui_e2e/stores.rs:113-455",
+          "summary": "At HEAD stores.rs has 17 hits for 'assert_no_credential(' (1 import-free call sites: 14 in the seven Stores journeys plus the two with-separate-stores-off/on tests, and the 3 in the new journey). The Stores states, by their state-name arguments: the list, a refused add (variable unset), a refused add (password resolved), a successful add, a Set default held and settled, the Pin and Unpin rows, a refused pin, a lesser admin's list, an add held and after it completes, and the list with separate stores off and on (lines 136-451). Each of these journeys calls ui.watch_page_load first (so toasts are included). Correction to the count above: the 14 Stores states are the 17 hits minus the 3 new-journey calls.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "assert_no_credential\\(",
+              "scope": [
+                "tests/ui_e2e/stores.rs"
+              ],
+              "hits": 17,
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:39:43.958548512Z",
+          "seal": {
+            "by": "server",
+            "mac": "a597720fec4a40d6d02d536e7360dfac04470e2d95425e88b7bc2956cac787d5"
+          }
+        },
+        {
+          "id": "EVD-6503",
+          "kind": "analysis",
+          "locator": "git grep -c 'assert_no_credential(' tests/ui_e2e/stores.rs (b2eeebae)",
+          "summary": "Now 18 calls: the same 14 Stores states plus 4 in the new journey (list, Catalogs drawer, New catalog drawer, Audit log). The Stores states are unchanged by the new commit.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "assert_no_credential\\(",
+              "scope": [
+                "tests/ui_e2e/stores.rs"
+              ],
+              "hits": 18,
+              "commit": "b2eeebaee881cf82eb899deff5f05285670eaa0d"
+            }
+          },
+          "recorded_at": "2026-12-01T00:58:56.045808784Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9e79f58050189c6229c1126fa962cd232743d5603e018d658cb1b45e286cffa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "stores.rs has 17 assert_no_credential( calls: 14 in the nine Stores journeys (list; two refused adds; successful add; held and settled Set default; Pin and Unpin; refused pin; lesser admin; held add and its completion; separate stores off; on) plus 3 in the new journey, and all ten journeys start the page-load watch. (The evidence summary's parenthetical wording is garbled; the count is 17 = 14 + 3.)",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6459"
+          ],
+          "recorded_at": "2026-12-01T00:42:31.171443321Z",
+          "seal": {
+            "by": "server",
+            "mac": "72328f92ee1f0ccd6d07a94b3c61e8b2dd3868a146e5bd0e80374aed24c35812"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The Stores states (14 calls) are unchanged; the new journey adds 4 calls, 18 in total.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6503"
+          ],
+          "recorded_at": "2026-12-01T00:59:50.724886767Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4c2ec518c23dc9420311764b1ea688e03cd0bf5fd64c9aaad42a48928916c4b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:59:50.724886767Z",
+      "seal": {
+        "by": "server",
+        "mac": "a6837ff92cf66568aa81ab294dee3be8efd40276d169c094655f42ba65c88732"
+      }
+    },
+    {
+      "id": "CLM-3874",
+      "statement": "The new journey the_catalogs_and_audit_pages_show_a_store_and_never_a_credential scans the Catalogs list, the Catalogs detail drawer and the Audit log with assert_no_credential, each after waiting until the page shows the store's data (the store cell and #catalog-store-name read acme; the audit table holds store.added and catalog.created).",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"new journey `the_catalogs_and_audit_pages_show_a_store_and_never_a_credential` ... scans the Catalogs list, Catalogs drawer and Audit log\"",
+      "derived_from": [
+        "CLM-3872"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6460",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:460-501",
+          "summary": "The journey logs in as an admin, starts ui.watch_page_load, opens Catalogs and waits for [data-test=catalog-store-alpha] to read acme, scans 'the Catalogs list'; clicks [data-catalog=alpha], waits for #catalog-store-name to read acme, scans 'the Catalogs drawer'; closes it, opens Audit, waits for store.added and catalog.created in #audit-table, scans 'the Audit log'; finally assert_no_console_errors.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 460,
+                "end": 501
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:39:44.169507711Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed6812df7c48843db10a9fd81d04bb212d5bc7ee1faf0a3b5e2db3379f667ea9"
+          }
+        },
+        {
+          "id": "EVD-6461",
+          "kind": "test",
+          "locator": "target/i1301-logs/ui.log:325,383",
+          "summary": "ui.log line 325: 'test ui_e2e::stores::the_catalogs_and_audit_pages_show_a_store_and_never_a_credential ... ok'; line 383: 'test result: ok. 373 passed; 0 failed; 1 ignored'. I did not rerun the UI suite (instructed not to); this is the author's gate log, read by me.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:39:44.376364195Z",
+          "seal": {
+            "by": "server",
+            "mac": "862f2c202c37056fc7272e7f308bd60125ee94a03caddd670bbe0603fa100397"
+          }
+        },
+        {
+          "id": "EVD-6507",
+          "kind": "log",
+          "locator": "target/i1301-logs/ui2.log:325,383; tests/ui_e2e/stores.rs:477-507",
+          "summary": "At HEAD b2eeebae the journey still scans the Catalogs list, the Catalogs drawer and the Audit log after the same waits (the New catalog drawer scan sits between the drawer and Audit); ui2.log shows it ok in a 373-pass run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 477,
+                "end": 507
+              },
+              "commit": "b2eeebaee881cf82eb899deff5f05285670eaa0d"
+            }
+          },
+          "recorded_at": "2026-12-01T00:59:12.179949638Z",
+          "seal": {
+            "by": "server",
+            "mac": "3db508d0ee1d85fa633614b8624c1f52fab5d22cde26e855543cec47ba189a48"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The journey code scans each of the three pages after a wait on the page's store data, and the author's UI log shows it passing (373 passed). I read the log, not a rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6460",
+            "EVD-6461"
+          ],
+          "recorded_at": "2026-12-01T00:42:31.379875551Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6a0ddad3b49f77807c711ce566c0b40d2807251e639de1545df36f54fbeee44"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At b2eeebae the journey still scans the Catalogs list, drawer and Audit log; ui2.log shows it ok.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6507"
+          ],
+          "recorded_at": "2026-12-01T00:59:50.518644127Z",
+          "seal": {
+            "by": "server",
+            "mac": "e08a1e7ab27a9077d729f9a9116ffc8326abcd47793681557f2b66b7d9ccc609"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:59:50.518644127Z",
+      "seal": {
+        "by": "server",
+        "mac": "b811d83709248cebbe1a3c6f939dfdbbd5edd6269da4991fa3f2805534e580b7"
+      }
+    },
+    {
+      "id": "CLM-3875",
+      "statement": "The scan's exclusions remove only elements that render a store's name or location (host, port, database): [data-test^=store-location-], [data-test^=catalog-store-] and #catalog-store-location; the drawer's store name, every other text node, every attribute outside those elements and every input value stay scanned.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"The scan also leaves out the Catalogs page's store cell and drawer location, as it left out the Stores location cell (a database name may contain the password's letters).\"",
+      "derived_from": [
+        "CLM-3872"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/harness.rs",
+        "src/http/ui/js/pages/catalogs.js"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6462",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:1694-1705; src/http/ui/js/pages/catalogs.js:64-70,735-743",
+          "summary": "EVERYTHING_SHOWN removes elements matching '[data-test^=store-location-], [data-test^=catalog-store-], #catalog-store-location' from a clone before reading text and attributes; fields are read from the live document. In catalogs.js the only elements with data-test catalog-store-<name> is the list's Store cell (span showing row.store.name, title = storeLocation) and #catalog-store-location is the drawer's location text; the drawer's section has data-test='catalog-store' (no trailing dash, not matched) and #catalog-store-name is not excluded. So the excluded text is a store name (list cell only) plus host:port/database. Weaker than the Stores exclusion in one respect: the Catalogs cell's store NAME text is also dropped from the list scan (the name still appears in the store filter option and the drawer's #catalog-store-name, which are scanned). The excluded data comes from StorePlace, which holds no credential (see CLM-3880).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 1694,
+                "end": 1705
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:39:44.587937656Z",
+          "seal": {
+            "by": "server",
+            "mac": "85cbc81c17380b81485f0d17b699eb464f157e57ad6cc4d5cb68f873b3abaa83"
+          }
+        },
+        {
+          "id": "EVD-6463",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/catalogs.js:64-70",
+          "summary": "The list's Store cell renders row.store.name with title storeLocation(row.store) and data-test catalog-store-<catalog>; nothing else carries a catalog-store-* data-test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/catalogs.js",
+              "lines": {
+                "start": 64,
+                "end": 70
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:39:44.804039795Z",
+          "seal": {
+            "by": "server",
+            "mac": "7087a0c85f89c91e9c0e491ef64b261cfcf11b06ae97d14cef64b849a39f87a7"
+          }
+        },
+        {
+          "id": "EVD-6464",
+          "kind": "analysis",
+          "locator": "git grep -nE 'catalog-store' -- src/http/ui tests/ui_e2e",
+          "summary": "Hits for 'catalog-store' across the UI and its tests, to confirm no other element falls under the widened prefix selector (the Catalogs cell data-test, the drawer's section/name/location ids, the create drawer's #catalog-create-store, and the tests' selectors). #catalog-create-store is an id, not a data-test, so it is not removed.",
+          "stance": "neutral",
+          "anchor": {
+            "search": {
+              "pattern": "catalog-store",
+              "scope": [
+                "src/http/ui",
+                "tests/ui_e2e"
+              ],
+              "hits": 20,
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:39:45.033532806Z",
+          "seal": {
+            "by": "server",
+            "mac": "af41b3c9acc098fab67852885e76525aae3476e3f31fc7fc105fa987975b2143"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The three exclusion selectors match only the Stores location cell, the Catalogs Store cell (store name with its location tooltip) and the drawer's location span; the drawer's store name and every other text, attribute and field stay scanned. What is excluded is name and host:port/database from StorePlace, which holds no credential (CLM-3880). Residual weakness, acceptable: a password echoed into the Catalogs Store cell or its tooltip would not be caught, and the list scan drops the cell's store name text (the filter option and drawer name still show it).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6462",
+            "EVD-6463"
+          ],
+          "recorded_at": "2026-12-01T00:42:31.597509123Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b7818276c846b3790d96c7006633c4b9e6d3db07c97a45c00124cc81b20eae8"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:31.597509123Z",
+      "seal": {
+        "by": "server",
+        "mac": "fdf26e698b2c01286a8936ba82b46350f7581cd3b293eb49072e1805fdcb9240"
+      }
+    },
+    {
+      "id": "CLM-3876",
+      "statement": "The new journey's scans of the Catalogs and Audit pages fail when the password is shown there (a mutation that echoes the store password into those pages makes the journey fail naming the state).",
+      "kind": "security",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1301 acceptance: each page scanned with assert_no_credential",
+      "derived_from": [
+        "CLM-3871"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6465",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD --stat; ls target/i1301-logs",
+          "summary": "No mutation run exists for the new states: target/i1301-logs holds only fmt, lint and ui logs. The helper itself was shown to fail on the Stores page (page and toast branches, earlier mutation evidence on CLM-3518 and CLM-3512), and the helper is the same function, but no run shows it failing on the Catalogs list, drawer or Audit log. A reading argument holds (the clone of document.documentElement includes the drawer and #audit-table text, and the waits ensure those are drawn) but is not a failing run.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T00:40:02.402105826Z",
+          "seal": {
+            "by": "server",
+            "mac": "79c4206afbf1aa03fab23e8e309b35eb2497d9d69afeabca52d56272b568d64b"
+          }
+        },
+        {
+          "id": "EVD-6502",
+          "kind": "log",
+          "locator": "target/i1301-logs/mut.log:13-14,27; target/i1301-logs/mut2.log:13-14,27",
+          "summary": "mut.log: the journey panicked at harness.rs:1742 with 'the Catalogs drawer: the page shows the store password' (1 failed, exit 101). mut2.log: panicked with 'the Audit log: the page shows the store password' (1 failed, exit 101). Both failures are in the new journey, through the helper's page branch, naming the state. The mutated code is not in the logs and was reverted: git diff 7d048192..HEAD shows only the New catalog drawer lines in stores.rs and a changelog line, no src change. I did not reproduce the mutations. Not shown: the Catalogs list and the New catalog drawer failing, and the toast branch on these pages.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:58:55.694195773Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b443cc52364c5c89bcf2de3b691baa7a67e1101c39566c9f594ca7f0eb56c7d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The helper is the same one shown failing on the Stores page (page and toast branches), and a reading shows the Catalogs drawer and #audit-table text lie inside document.documentElement, but no run shows the new scans failing when the password is on the Catalogs or Audit page. Fix: run a throwaway mutation (for example, append the store password to the Catalogs Store cell tooltip in a drawer subtitle and to an audit details cell) and show the journey failing with 'the Catalogs drawer' and 'the Audit log' in its message, then revert it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6465"
+          ],
+          "recorded_at": "2026-12-01T00:42:31.819061459Z",
+          "seal": {
+            "by": "server",
+            "mac": "91425bc80492fa3fa5f85fd2da6bc933e3271144da139f7612f297bb8c5bd32b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Two throwaway mutations made the new journey fail naming the state: the password in a #catalog-store-name attribute gave 'the Catalogs drawer: the page shows the store password' (mut.log), and appended to #audit-table gave 'the Audit log: ...' (mut2.log), each exit 101. The logs show the failures; I did not reproduce them, and git diff shows no src change left behind. The list, New catalog drawer and toast branch were not mutated; they use the same helper.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6502"
+          ],
+          "recorded_at": "2026-12-01T00:59:50.093469035Z",
+          "seal": {
+            "by": "server",
+            "mac": "83ba396398a0e6cbd77c5677cdeb8b223f1bce056ff4a5d8014f146a8731979b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:59:50.093469035Z",
+      "seal": {
+        "by": "server",
+        "mac": "6c8ffe20ec7540ef04fe3a578a41037d1c49a3193db48853d4dc2d80cb956fa7"
+      }
+    },
+    {
+      "id": "CLM-3877",
+      "statement": "No console page other than the Stores page, the Catalogs page (list, detail drawer and New catalog drawer) and the Audit log renders any store-derived field.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1301 option (b) reasoning; PR body: \"The Settings page shows only the `separate_stores` switch ..., and Teams and Users render no store.\"",
+      "derived_from": [
+        "CLM-3871"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6496",
+          "kind": "analysis",
+          "locator": "children of CLM-3877",
+          "summary": "No other page script reads a store route or field (search, zero hits); Settings lists no default_store; API replies and audit details carry only names, locations, credential kind and reference; StoreUnavailable is fixed text; the Catalogs and New catalog drawer render names and locations only. Together they show the store-rendering pages are Stores, Catalogs (list, detail drawer, New catalog drawer) and Audit.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:42:42.452056664Z",
+          "seal": {
+            "by": "server",
+            "mac": "04e5c709e24d15a9698a0cfbade3c63f6b3b6ed5b4f3fc2a3ae667aa33990b5f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All seven children are supported (EVD-6496); the three-page scope is complete as far as the code shows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6496"
+          ],
+          "recorded_at": "2026-12-01T00:42:49.530620805Z",
+          "seal": {
+            "by": "server",
+            "mac": "64f4b4abe32e8c324688514938b59380312ab037ea93a1ca74ce3a1fdeceb6bd"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:49.530620805Z",
+      "seal": {
+        "by": "server",
+        "mac": "bca5f4ed695e16ee2b853b6ca9f2c24f6a559b30e2d7d8b1ac3fec388541578f"
+      }
+    },
+    {
+      "id": "CLM-3878",
+      "statement": "No page script under src/http/ui/js other than pages/stores.js and pages/catalogs.js reads GET /stores, unavailable_stores, a catalog's store object, a credential kind or reference, a pinned team list or default_store.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"Teams and Users render no store\"; issue #1301 'list the console pages that render store-derived data'",
+      "derived_from": [
+        "CLM-3877"
+      ],
+      "artifacts": [
+        "src/http/ui/js"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6466",
+          "kind": "analysis",
+          "locator": "git grep -nE '/stores|unavailable_stores|credential_ref|credential_kind|pinned_team|default_store|row\\.store|place\\.store' -- <every page, core, components, signin and main.js under src/http/ui/js except stores.js and catalogs.js>",
+          "summary": "Zero hits for every store field name, the /stores route, unavailable_stores and default_store across the 16 other page scripts (account, audit, browse, changesets, findings, keys, my-grants, my-keys, recent, runs, search, settings, teams, transfer, unlocks, users), core/, components/, signin/ and main.js. The only other mention of stores in src/http/ui is the nav link in index.html. Settings mentions separate_stores (not matched by '/stores').",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "/stores|unavailable_stores|credential_ref|credential_kind|pinned_team|default_store|row\\.store|place\\.store",
+              "scope": [
+                "src/http/ui/js/components",
+                "src/http/ui/js/core",
+                "src/http/ui/js/main.js",
+                "src/http/ui/js/pages/account.js",
+                "src/http/ui/js/pages/audit.js",
+                "src/http/ui/js/pages/browse.js",
+                "src/http/ui/js/pages/changesets.js",
+                "src/http/ui/js/pages/findings.js",
+                "src/http/ui/js/pages/keys.js",
+                "src/http/ui/js/pages/my-grants.js",
+                "src/http/ui/js/pages/my-keys.js",
+                "src/http/ui/js/pages/recent.js",
+                "src/http/ui/js/pages/runs.js",
+                "src/http/ui/js/pages/search.js",
+                "src/http/ui/js/pages/settings.js",
+                "src/http/ui/js/pages/teams.js",
+                "src/http/ui/js/pages/transfer.js",
+                "src/http/ui/js/pages/unlocks.js",
+                "src/http/ui/js/pages/users.js",
+                "src/http/ui/js/signin"
+              ],
+              "hits": 0,
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:02.632945172Z",
+          "seal": {
+            "by": "server",
+            "mac": "4fb3c3e9b70d6e829c8724cde0111722d186bc20764696fb43141114f9227c51"
+          }
+        },
+        {
+          "id": "EVD-6467",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/catalogs.js:242-250; src/http/ui/js/pages/stores.js",
+          "summary": "The two excluded files are the stores' and catalogs' own scripts: stores.js is the Stores page, and catalogs.js reads GET /stores only in openCreate (the New catalog drawer), so catalogs.js is a page that renders store data and is scanned (list, drawer) or accounted for (create drawer, CLM-3884/CLM-3885).",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/catalogs.js",
+              "lines": {
+                "start": 242,
+                "end": 250
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:02.849032031Z",
+          "seal": {
+            "by": "server",
+            "mac": "efdcee5a5b28c2cfb2d9dd142e628fa17eb89b5b143f77b8415e09097767cd9d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A zero-hit search over the 16 other page scripts, core, components, signin and main.js finds none of the store routes or fields; the only other mention is the nav link in index.html. The search pattern covers the route, the reply field names and default_store.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6466"
+          ],
+          "recorded_at": "2026-12-01T00:42:32.028009470Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0058dafd9ce2cf857ac09403fd28eaae924656a68d55e4f40dc20f9695d838e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:32.028009470Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a164bfa1b5a39606b58ea699fc31619974e26abbbd90bb5b00399a1c264ee5e"
+      }
+    },
+    {
+      "id": "CLM-3879",
+      "statement": "The Settings page shows only the separate_stores switch of the store settings: default_store is not a SettingKey, so GET /settings does not list it.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"The Settings page shows only the `separate_stores` switch (`default_store` is not a `SettingKey`)\"",
+      "derived_from": [
+        "CLM-3877"
+      ],
+      "artifacts": [
+        "src/store/settings.rs",
+        "src/http/ui/js/pages/settings.js"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6468",
+          "kind": "inspection",
+          "locator": "src/store/settings.rs:275-345; src/stores/placement.rs:16; src/http/ui/js/pages/settings.js:50-53",
+          "summary": "SettingKey's variants end at separate_stores (password_sign_in ... unlock_notify_owners, separate_stores); default_store is only the string constant DEFAULT_STORE_KEY in stores/placement.rs, stored by store::stores::set_default through its own SQL, not a SettingKey. settings.js mentions stores only in the separate_stores label and its boolean set.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/placement.rs",
+              "lines": {
+                "start": 14,
+                "end": 17
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:03.059396788Z",
+          "seal": {
+            "by": "server",
+            "mac": "78617cfbabcdbc7c67cf5ad36f002f7e4621fa18284fd96dc5b9872162992b08"
+          }
+        },
+        {
+          "id": "EVD-6469",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/settings.js:50-53",
+          "summary": "The Settings page's only store reference is the separate_stores label and its place in BOOLEAN_SETTINGS.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/settings.js",
+              "lines": {
+                "start": 50,
+                "end": 53
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:03.270685528Z",
+          "seal": {
+            "by": "server",
+            "mac": "4af2fb99b71cb7e03828133b0e4eb1a00a790baedaf6b6f8e6d351257ca6efd9"
+          }
+        },
+        {
+          "id": "EVD-6470",
+          "kind": "inspection",
+          "locator": "src/store/settings.rs:1116-1140",
+          "summary": "settings::list builds its rows by iterating SettingKey::ALL, not by reading every server_settings row, so the default_store row (written by store::stores::set_default into server_settings) is never listed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/settings.rs",
+              "lines": {
+                "start": 1116,
+                "end": 1140
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:25.471202960Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2d3337524d02fc58840934ac85e564c5d34dfbf5f7fa82d62ddd9d6ff2d13c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SettingKey ends at separate_stores, settings::list iterates SettingKey::ALL, so default_store (stored in server_settings under a constant) is never listed; settings.js names stores only for separate_stores.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6468",
+            "EVD-6469",
+            "EVD-6470"
+          ],
+          "recorded_at": "2026-12-01T00:42:32.232814227Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a293c70f2711217cbc902c8bf45c7cb38f1f785f5fd865ce90cf6bdab0f5c59"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:32.232814227Z",
+      "seal": {
+        "by": "server",
+        "mac": "9b6d9b15b2223592a863355cf4ba4763a18585fb510a9735e4c695c05f9fc398"
+      }
+    },
+    {
+      "id": "CLM-3880",
+      "statement": "No API reply type that carries store data holds a credential value: StoreView carries a credential kind and reference (an env variable name, secret ARN or IAM user) and StorePlace only name, location, host, port and database, and the stores table has no column that holds a secret.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "PR body: \"No API reply type carries a credential value: `StoreView` and `StorePlace` carry only a credential kind and reference\"",
+      "derived_from": [
+        "CLM-3877"
+      ],
+      "artifacts": [
+        "src/http/api/stores.rs",
+        "src/http/api/catalogs.rs",
+        "migrations/accounts/0036_stores.sql"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6471",
+          "kind": "inspection",
+          "locator": "src/http/api/stores.rs:36-60,131-190",
+          "summary": "StorePlace has name, location, host, port, database. StoreView adds credential_kind (iam, secrets-manager, env), credential_ref (variable name, ARN or IAM user, documented 'Never the credential'), created_at, is_default, pinned_teams, pinned_team_names, catalogs. The From<StoreSummary> impl fills credential fields only from StoreLocation::Host's credential_kind and credential_ref.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 36,
+                "end": 190
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:25.693877869Z",
+          "seal": {
+            "by": "server",
+            "mac": "00cd6a22ab541ce091722f2c820322250e5cbf9e48c523e7d26644aaf30bd7de"
+          }
+        },
+        {
+          "id": "EVD-6472",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0036_stores.sql:13-33",
+          "summary": "The only credential columns of the stores table are credential_kind (CHECK in iam, secrets-manager, env) and credential_ref (text); a CHECK ties them to the host location. No column holds a secret value. The server reads the password at connect time from the environment, a secret or an IAM token and never writes it to this table. (Existing claims CLM-0878 and CLM-1229 make the same point.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0036_stores.sql",
+              "lines": {
+                "start": 13,
+                "end": 33
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:25.907993365Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d39e8dbd0c6b64ab92f868821e60df151f9796d8fbd9d19837e6a0bbe8044b7"
+          }
+        },
+        {
+          "id": "EVD-6473",
+          "kind": "analysis",
+          "locator": "src/http/api/stores.rs:227-260; src/http/api/catalogs.rs:100-110",
+          "summary": "The other store-carrying replies: PinView (team, store name, changed), the default-store reply (key, value store name), and a catalog's `store: Option<StorePlace>` (admin only). None carries a credential. Limit: credential_ref is admin-typed text; if an admin typed a password into the reference field, StoreView would echo it on the Stores page. That is the admin's own input rather than a stored secret, and is outside what the scan can distinguish (the scan checks for the harness's password, not for an arbitrary string).",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/stores.rs",
+              "lines": {
+                "start": 227,
+                "end": 260
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:26.121084447Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2658cbc3662b78393aaef287234d1e6a7e5d01affa4b48d1fd0ab820ae10232"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "StorePlace and StoreView expose only location fields plus credential_kind and credential_ref (a pointer), and the stores table has no secret column, so a credential value cannot reach these replies from the database. Caveat (EVD-6473): credential_ref is admin-typed text, so an admin who typed a password there would see it echoed; that is not a stored credential value and no replies other than StoreView carry the ref.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6471",
+            "EVD-6472"
+          ],
+          "recorded_at": "2026-12-01T00:42:32.438193176Z",
+          "seal": {
+            "by": "server",
+            "mac": "d802c5809619e27032b970b4f0e72366f129f5fb6ce6e15268b3d6a8199d4cec"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:32.438193176Z",
+      "seal": {
+        "by": "server",
+        "mac": "63201a5396268a9455bbe5a50990ed92aa21ec3c892ec58eeb13e42f2d2ab9fd"
+      }
+    },
+    {
+      "id": "CLM-3881",
+      "statement": "OkfError::StoreUnavailable answers with the fixed text 'the catalog's data is temporarily unavailable; retry later' and an error body with no store name, host, port or credential.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"`StoreUnavailable` answers with fixed text\"",
+      "derived_from": [
+        "CLM-3877"
+      ],
+      "artifacts": [
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6474",
+          "kind": "inspection",
+          "locator": "src/error.rs:274-281,380-402,610-619",
+          "summary": "StoreUnavailable's Display is the fixed string '#[error(\\\"the catalog's data is temporarily unavailable; retry later\\\")]'; its store field is 'Read only by the local log, never by a caller'; the JSON body builder's match arm for StoreUnavailable adds no field (it sits among the variants with an empty arm), so the body is only error and message.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 274,
+                "end": 281
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:26.332630663Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c27351677b065ea68027f223ef20fbfc0f8f003ba5c138115ba9ea7c161426f"
+          }
+        },
+        {
+          "id": "EVD-6475",
+          "kind": "inspection",
+          "locator": "src/error.rs:610-619",
+          "summary": "The body match lists OkfError::StoreUnavailable { .. } in the arm with no body additions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 608,
+                "end": 619
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:26.546991710Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1bd7de87f6c0779689c1139cbd6ba13cd4c6c12a49c4d167c0f08d8b0f7d749"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "StoreUnavailable's message is a fixed string, its store field is for the local log only, and the body builder adds no field for it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6474",
+            "EVD-6475"
+          ],
+          "recorded_at": "2026-12-01T00:42:32.660014343Z",
+          "seal": {
+            "by": "server",
+            "mac": "cfb07c9c0473e3227d6ad6312ce2aad64fac6e02e9be96d6470cbedd8b4e8b20"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:32.660014343Z",
+      "seal": {
+        "by": "server",
+        "mac": "4215e6a4d1e0229acb9f7751a0c29724c8432264150f5a7fbdc02c9fa929c46f"
+      }
+    },
+    {
+      "id": "CLM-3882",
+      "statement": "The Audit log's store entries carry no credential: store.added details hold only {location: host, credential_kind} (never the host or credential reference), and catalog.created details hold only the store name, an explicit flag and, for an explicit store, an overrode_pin flag.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "PR body: \"Audit (`store.added` details hold only the location kind and credential kind; `catalog.created` records the store name)\"",
+      "derived_from": [
+        "CLM-3877"
+      ],
+      "artifacts": [
+        "src/store/stores.rs",
+        "src/store/catalogs.rs",
+        "src/http/ui/js/pages/audit.js"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6476",
+          "kind": "inspection",
+          "locator": "src/store/stores.rs:518-534; src/store/catalogs.rs:313-316",
+          "summary": "store::stores::insert records store.added with details {location: 'host', credential_kind} and the comment 'Never the host or the credential reference'; catalogs create records details {store: <name>, explicit: false} (and the explicit branch records the same shape). Audit page renders entry.details as JSON.stringify (audit.js detailsCell), so these are the only store-derived fields it can show.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 518,
+                "end": 534
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:26.760100622Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc3922ea20bb5bac9fb12946ea17403fa71589f62cc46fbdb6a98ea2fe7a6540"
+          }
+        },
+        {
+          "id": "EVD-6477",
+          "kind": "inspection",
+          "locator": "src/store/stores.rs:1256-1286 (every_store_change_is_audited); src/store/catalogs.rs:313-340",
+          "summary": "The existing test asserts store.added details equal {location: host, credential_kind: env} exactly, setting.default_store_changed details {from, to} store names, team.store_pinned and unpinned {from, to} store names. Neither this nor the details tests read a credential or host. Not re-run by me (no Rust changed, and the test lives in the library suite).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/stores.rs",
+              "lines": {
+                "start": 1256,
+                "end": 1286
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:26.969498749Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca3a067787e15e49d2b00ac6b42232feee4aad57cda202af3334259b18a70264"
+          }
+        },
+        {
+          "id": "EVD-6478",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:313-334",
+          "summary": "catalog.created details: {store, explicit:false} when placed by pin or default; {store, explicit:true, overrode_pin} when the admin named the store. Only a store name and booleans.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 313,
+                "end": 334
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:47.559556596Z",
+          "seal": {
+            "by": "server",
+            "mac": "73c78cbd11177b9d3efbdadaae28d60edab5ec17eca0c6dc5d19ba5aaab650cf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The audit details written for store.added (location kind, credential kind) and catalog.created (store name and booleans) hold no host, reference or credential, and the existing every_store_change_is_audited test asserts the store.added shape exactly. The PR's description matches; the claim was widened to name the overrode_pin flag.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6476",
+            "EVD-6477",
+            "EVD-6478"
+          ],
+          "recorded_at": "2026-12-01T00:42:32.867590559Z",
+          "seal": {
+            "by": "server",
+            "mac": "4fe3da2be36bb0c491f75dfadeb5af96f69366d4d0564aa6e841afe457eb5be9"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:32.867590559Z",
+      "seal": {
+        "by": "server",
+        "mac": "4cc9e698224c77f569c0a39573aa1c3183b7bb217def388ea542698c2145722a"
+      }
+    },
+    {
+      "id": "CLM-3883",
+      "statement": "For an admin the Catalogs page renders a catalog's `store` with name, host, port and database from StorePlace, and the names of stores that are down from `unavailable_stores`; the Store column and drawer show the store's name and location only.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"Catalogs for an admin (`store` with name, host, port, database from `StorePlace`; `unavailable_stores` names)\"",
+      "derived_from": [
+        "CLM-3877"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs",
+        "src/http/ui/js/pages/catalogs.js"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6479",
+          "kind": "inspection",
+          "locator": "src/http/api/catalogs.rs:100-110,164-200; src/http/ui/js/pages/catalogs.js:34-38,64-70,101-117,735-743",
+          "summary": "CatalogView.store is Option<StorePlace> (name, location, host, port, database), filled only when may_see_stores; unavailable_stores maps catalog to store name, again admin only. The list's Store column shows store.name with the location as its tooltip, the unavailable note shows 'Store NAME cannot be reached; left out: catalogs', and the drawer's Store section shows the name and storeLocation(). No credential kind or reference is read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 100,
+                "end": 110
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:47.773888313Z",
+          "seal": {
+            "by": "server",
+            "mac": "da697f137f529bb9ee246e0b6fa65786f425c387098c250b2ce0942bcca332f5"
+          }
+        },
+        {
+          "id": "EVD-6480",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/catalogs.js:34-38,64-70,735-743",
+          "summary": "The UI's storeLocation() uses place.location, host, port and database only; the Store cell and drawer use place.name.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/catalogs.js",
+              "lines": {
+                "start": 34,
+                "end": 38
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:47.984852557Z",
+          "seal": {
+            "by": "server",
+            "mac": "0cfdfab9aec771b1487a446794afbd38543393c3a809483244c2f460d2d9c64a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "CatalogView.store is StorePlace for an admin only, unavailable_stores maps catalog to store name, and the page script renders name and location only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6479",
+            "EVD-6480"
+          ],
+          "recorded_at": "2026-12-01T00:42:33.096791182Z",
+          "seal": {
+            "by": "server",
+            "mac": "965f6aeff74e2039ed1cb30d4cbe6dcedbf719a7022125a3a3abb2607c7aac02"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:33.096791182Z",
+      "seal": {
+        "by": "server",
+        "mac": "baac22221c61122cf026991a0a52b54505cb256e837fa26cfd1e65bcf7642679"
+      }
+    },
+    {
+      "id": "CLM-3884",
+      "statement": "The New catalog drawer on the Catalogs page reads GET /stores and renders only each store's name, its default marker and its pinned team names (in the Store picker and the 'Default (name)' option), never a location or a credential field.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1301 'list the console pages that render store-derived data'",
+      "derived_from": [
+        "CLM-3877"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/catalogs.js"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6481",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/catalogs.js:242-262",
+          "summary": "openCreate reads GET /stores and uses stores.find(s => s.pinned_team_names.includes(team))?.name, s.is_default and s.name to build the Store select and the 'Default (name)' label; no host, port, database, credential_kind or credential_ref is read, although the reply carries credential_kind and credential_ref for the list (the script ignores them).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/catalogs.js",
+              "lines": {
+                "start": 242,
+                "end": 262
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:48.199338094Z",
+          "seal": {
+            "by": "server",
+            "mac": "91bfd4eda17c0a42e383e19b51873bafff89d6558cc19d5bbbf44cde426e1ba7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "openCreate reads only name, is_default and pinned_team_names from GET /stores.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6481"
+          ],
+          "recorded_at": "2026-12-01T00:42:33.319673822Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff95f78cce1183056799332719d9b7c20470579c4fb64ce736bdbd7f1209913a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:33.319673822Z",
+      "seal": {
+        "by": "server",
+        "mac": "cc48d89f2c676b7dfd2379c919672275a2c729dded5583147e6159dfb378808e"
+      }
+    },
+    {
+      "id": "CLM-3885",
+      "statement": "The New catalog drawer, which renders store-derived data (store names and the pinned default), is scanned with assert_no_credential in tests/ui_e2e.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1301: 'run assert_no_credential on each' page that renders store-derived data",
+      "derived_from": [
+        "CLM-3871"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs",
+        "src/http/ui/js/pages/catalogs.js"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6482",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:460-501",
+          "summary": "Where the scan of the New catalog drawer would plug in: the new journey ends its Catalogs work after the detail drawer (line 491-493) and goes straight to Audit; nothing opens the create form.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 484,
+                "end": 497
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:48.527761372Z",
+          "seal": {
+            "by": "server",
+            "mac": "0894e1955a502bd2533b4e940169d0421c5252d2d9bc6e5343bacbf21ad15204"
+          }
+        },
+        {
+          "id": "EVD-6483",
+          "kind": "analysis",
+          "locator": "git grep -nE 'catalog-create|openCreate|New catalog\\b' -- tests/ui_e2e/stores.rs tests/ui_e2e/harness.rs",
+          "summary": "No test in stores.rs or harness.rs opens the New catalog form (catalog-create-*): the only 'New catalog' hit is a toast text about the default store ('New catalogs now go on acme'); the form is exercised in tests/ui_e2e/catalogs.rs without a credential scan, and assert_no_credential is not called outside stores.rs.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "catalog-create|openCreate|New catalog\\b",
+              "scope": [
+                "tests/ui_e2e/harness.rs",
+                "tests/ui_e2e/stores.rs"
+              ],
+              "hits": 0,
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:57.258176414Z",
+          "seal": {
+            "by": "server",
+            "mac": "46736ba2f16660ee14b04af139b3c557bdb98389bcb0c4b4b5e55a12525fa449"
+          }
+        },
+        {
+          "id": "EVD-6500",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:490-500 (b2eeebae)",
+          "summary": "After the Catalogs drawer scan the journey closes the drawer, clicks #catalog-create, waits for #catalog-create-form and for '#catalog-create-store option[value=acme]' (so the stores were fetched and drawn), calls assert_no_credential(ui, &password, \"the New catalog drawer\") and closes the drawer. #catalog-create and #catalog-create-form are the ids catalogs.js and tests/ui_e2e/catalogs.rs use.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 488,
+                "end": 502
+              },
+              "commit": "b2eeebaee881cf82eb899deff5f05285670eaa0d"
+            }
+          },
+          "recorded_at": "2026-12-01T00:58:55.243281999Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e0797f81ef7dffb30a9658395108efa259608cb6b5ae194e2602e86b168f519"
+          }
+        },
+        {
+          "id": "EVD-6501",
+          "kind": "log",
+          "locator": "target/i1301-logs/ui2.log:325,383",
+          "summary": "The rerun on the new code lists the journey ok (line 325) and ends 'test result: ok. 373 passed; 0 failed; 1 ignored' (line 383). ui2.log was written at 19:58:05, ten seconds before the HEAD commit; stores.rs at HEAD equals the snapshot used by the author's lint run. I read the log; I did not rerun it.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:58:55.475427024Z",
+          "seal": {
+            "by": "server",
+            "mac": "d86a074ad86a57765f3a502086ea9a5c22cf40cec65ac5e9cac00400aff22a75"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The New catalog drawer renders store names from GET /stores (whose reply also carries credential_kind and credential_ref), and no test opens it with assert_no_credential: the new journey stops at an existing catalog's detail drawer. The issue asks every page that renders store data to be scanned. Low severity: the drawer shows names only (CLM-3884). Fix: in the new journey, click #catalog-create on the Catalogs page, wait for #catalog-create-form, call assert_no_credential(ui, &password, \"the New catalog drawer\"), and close the drawer; or leave the drawer out and say in the PR that it renders only store names.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6482",
+            "EVD-6483"
+          ],
+          "recorded_at": "2026-12-01T00:42:33.528804694Z",
+          "seal": {
+            "by": "server",
+            "mac": "14547cc1cfe44f699827d4cfc95b6e7e4c7688982330f6a1b52edc8a795801be"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Commit b2eeebae adds the scan the earlier refutation asked for: click #catalog-create, wait for #catalog-create-form and the acme option, assert_no_credential \"the New catalog drawer\", close. The rerun lists the journey ok in a 373-pass run (log read, not rerun). The earlier refuting evidence (EVD-6482, EVD-6483) described 7d048192 and is superseded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6500",
+            "EVD-6501"
+          ],
+          "recorded_at": "2026-12-01T00:59:49.885062126Z",
+          "seal": {
+            "by": "server",
+            "mac": "602f448ce9eb9781f829f9c8ac1c80d5009f5d8bd7045a1acce8d493f34cae54"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:59:49.885062126Z",
+      "seal": {
+        "by": "server",
+        "mac": "8e3c51a53217331f5158a9a457914be3a92e041ab8a759d40649809078170f87"
+      }
+    },
+    {
+      "id": "CLM-3886",
+      "statement": "assert_no_credential (public to the suite), with its EVERYTHING_SHOWN and CONNECTION_STRINGS constants, moved from tests/ui_e2e/stores.rs to tests/ui_e2e/harness.rs, and the three are defined nowhere else.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body (reworded): \"`tests/ui_e2e/harness.rs`: `assert_no_credential` (public to the suite), with its `EVERYTHING_SHOWN` and `CONNECTION_STRINGS` constants, moved here.\"",
+      "derived_from": [
+        "CLM-3871"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/harness.rs",
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6484",
+          "kind": "analysis",
+          "locator": "git grep -nE 'EVERYTHING_SHOWN|CONNECTION_STRINGS|fn assert_no_credential' -- tests; git show origin/main:tests/ui_e2e/stores.rs | grep -nE 'EVERYTHING_SHOWN|CONNECTION_STRINGS|fn assert_no_credential'",
+          "summary": "At HEAD the three items are defined only in tests/ui_e2e/harness.rs (lines 1699, 1710, 1737; the fn is `pub fn`; the consts are private to harness.rs, which is enough because only the helper uses them); stores.rs no longer defines them and imports assert_no_credential from harness. On origin/main they were in stores.rs (lines 102, 112, 136) as private items. Note: the PR body says all three are 'public to the suite'; only assert_no_credential is `pub`, the two constants are private.",
+          "stance": "neutral",
+          "anchor": {
+            "search": {
+              "pattern": "EVERYTHING_SHOWN|CONNECTION_STRINGS|fn assert_no_credential",
+              "scope": [
+                "tests"
+              ],
+              "hits": 5,
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:40:57.474048767Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a79038fd89a0193011de4c188a324dc29d4fa72ef461662e79b3cb163de5000"
+          }
+        },
+        {
+          "id": "EVD-6485",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:1699,1710,1737",
+          "summary": "Only `assert_no_credential` is `pub fn`; `EVERYTHING_SHOWN` and `CONNECTION_STRINGS` are private `const`s of harness.rs. The PR body's '(public to the suite)' is accurate for the function but not for the two constants. The move itself (definitions only in harness.rs, none left in stores.rs) holds.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 1699,
+                "end": 1710
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:41:19.439743858Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c7e96b4f4b1aa907274a5e518aeb5b70c23031ff99c468b5f5783d1a05a4eda"
+          }
+        },
+        {
+          "id": "EVD-6508",
+          "kind": "analysis",
+          "locator": "git grep -nE 'EVERYTHING_SHOWN|CONNECTION_STRINGS|fn assert_no_credential' -- tests (b2eeebae); reworded PR body line",
+          "summary": "At HEAD the three items are defined only in harness.rs: assert_no_credential is `pub fn`, the two constants are private, and stores.rs defines none and imports the function. The reworded PR body says exactly this (function public to the suite, constants moved with it). The earlier inexactness is gone.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "EVERYTHING_SHOWN|CONNECTION_STRINGS|fn assert_no_credential",
+              "scope": [
+                "tests"
+              ],
+              "hits": 5,
+              "commit": "b2eeebaee881cf82eb899deff5f05285670eaa0d"
+            }
+          },
+          "recorded_at": "2026-12-01T00:59:24.259392811Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8e947a3b8077be297900c87c14aa18f21caf714a03ff9d884f038f0981cc524"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The three items did move to harness.rs and are defined nowhere else, but only assert_no_credential is `pub`; EVERYTHING_SHOWN and CONNECTION_STRINGS are private consts, so the PR body's '(public to the suite)' for all three is inexact (the changelog says only the function is usable by any journey). Cosmetic. Fix: reword the PR body line to 'assert_no_credential (public to the suite), with its EVERYTHING_SHOWN and CONNECTION_STRINGS constants, moved here'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6485"
+          ],
+          "recorded_at": "2026-12-01T00:42:33.737936086Z",
+          "seal": {
+            "by": "server",
+            "mac": "42bbe976eeafbd5df05fbe3552c146d90bd150ff7ea670a177d84ac95b9543b2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged against the reworded PR body and statement: the function is pub and the two constants moved with it as private items; all three are defined only in harness.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6508"
+          ],
+          "recorded_at": "2026-12-01T00:59:50.307261846Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec4ddd599a197e87e6853427d50dfc478c5c12c240707085bfc9d7622b506510"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:59:50.307261846Z",
+      "seal": {
+        "by": "server",
+        "mac": "aa76765f7340b84dd0f1e15b94e2ace6c3fafca1a3c12abaa95132fb60c16124"
+      }
+    },
+    {
+      "id": "CLM-3887",
+      "statement": "The new journey seeds a store `acme`, pins the team `family` to it and places the catalog `alpha` on it, so the Catalogs and Audit pages hold a store, a pinned team and a catalog on that store.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"seeds a store `acme`, pins a team to it, places catalog `alpha` on it\"",
+      "derived_from": [
+        "CLM-3871"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6486",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:460-483; tests/ui_e2e/stores.rs:27-45",
+          "summary": "The journey calls register(&server, \\\"acme\\\") (store_rows::add of a host store), teams::set_store(pool, \\\"family\\\", Some(&acme), ...) and catalog_rows::create_in with NewCatalog name alpha, owner_team family, which places it by the team's pin; server() creates the team `family` (the `server()` helper at line 27 adds it).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 460,
+                "end": 483
+              },
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:41:19.648799334Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f8b921defde4ea752c94753e8686467ed28062d905be453a563e16977df3aad"
+          }
+        },
+        {
+          "id": "EVD-6487",
+          "kind": "test",
+          "locator": "target/i1301-logs/ui.log:325",
+          "summary": "The journey passes; its waits (the Catalogs cell reads acme, #catalog-store-name reads acme, the audit table shows store.added and catalog.created) can only succeed if the store, pin and catalog exist.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:41:19.866488473Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc292e859fba508840a558fd6c02d5721319370c411173e9c1748f775f90a41a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The journey's setup registers acme, pins family to it and creates alpha through the placement path, and its waits on acme in the Catalogs cell, drawer and the audit entries pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6486",
+            "EVD-6487"
+          ],
+          "recorded_at": "2026-12-01T00:42:33.948165923Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c3c4a66b330a583c06db75273c98de158ffcad366772f5f75682697d03eefb5"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:33.948165923Z",
+      "seal": {
+        "by": "server",
+        "mac": "bb1e560f978eb0d206992d76254093dba6b5b3affc7729714b341d0901213760"
+      }
+    },
+    {
+      "id": "CLM-3888",
+      "statement": "A changelog entry for the issue exists under changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`changelog/` entry for the issue\"",
+      "derived_from": [
+        "CLM-3871"
+      ],
+      "artifacts": [
+        "changelog/20261201T001921Z-issue-1301-credential-scan-pages.md"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6488",
+          "kind": "inspection",
+          "locator": "changelog/20261201T001921Z-issue-1301-credential-scan-pages.md",
+          "summary": "The file exists in origin/main..HEAD (git diff --name-only) and describes the new journey, the move of assert_no_credential and the widened exclusion. (A second 1301 file, 20261130T130109Z-issue-1256-otlp-closed-set.md, is another issue's and unrelated.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261201T001921Z-issue-1301-credential-scan-pages.md",
+              "commit": "7d0481922706af1824e5e006069d06f019b2abc6"
+            }
+          },
+          "recorded_at": "2026-12-01T00:41:20.099402204Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9bef8e5b7f4992aa86f5b1d0aba38518e7da79d189a56eb43bcf7ee0198086d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The changelog file for the issue is in the range.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6488"
+          ],
+          "recorded_at": "2026-12-01T00:42:34.158153958Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb08c8e1eda8c0676041e14be6018cc4af186bd64cc15f3023dde6f1a83975c3"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:42:34.158153958Z",
+      "seal": {
+        "by": "server",
+        "mac": "deacdf2546f519e0ffc70d239d0dd5d95c5bca81e02ba462b91d3d441000efee"
+      }
+    },
+    {
+      "id": "CLM-3889",
+      "statement": "gate.sh test-ui ran 373 passed, 0 failed, 1 ignored on the head commit, including the new journey.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`gate.sh test-ui`: 373 passed, 0 failed, 1 ignored\"",
+      "derived_from": [
+        "CLM-3871"
+      ],
+      "artifacts": [
+        "target/i1301-logs/ui.log"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6489",
+          "kind": "log",
+          "locator": "target/i1301-logs/ui.log:383; target/i1301-logs/ui.exit",
+          "summary": "ui.log ends 'test result: ok. 373 passed; 0 failed; 1 ignored; 0 measured; 210 filtered out; finished in 806.57s' and line 325 lists the new journey 'ok'; ui.exit holds 0. I did not rerun it (instructed not to). The log is not tied to a commit, but git status was clean at HEAD 7d048192 (only .claims.json.lock untracked) and the diff holds only the test files and the changelog.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:41:20.335069633Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e72e1ddc5beeb34bd633067d73205e916155083e5a6f35de289c3e7f34b71e2"
+          }
+        },
+        {
+          "id": "EVD-6504",
+          "kind": "log",
+          "locator": "target/i1301-logs/ui2.log:383",
+          "summary": "The rerun on b2eeebae: 'test result: ok. 373 passed; 0 failed; 1 ignored; 0 measured; 210 filtered out; finished in 800.48s', journey ok at line 325. Written 10 s before the commit. Read, not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:58:56.264426073Z",
+          "seal": {
+            "by": "server",
+            "mac": "4fc18b21c94f438bbd36ec6b4c274aec27dae66758bf4994451156a9ddd216c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The author's ui.log reports 373 passed, 0 failed, 1 ignored and the new journey ok; exit 0. Not rerun (per instruction); the log is not commit-stamped, only reasoned to match head by the clean tree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6489"
+          ],
+          "recorded_at": "2026-12-01T00:42:34.379707343Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e58220ef550bdb882bb4062e063ef4f890556001300248ab67ecf9019989d73"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "ui2.log, written for b2eeebae, ends 373 passed, 0 failed, 1 ignored. Read, not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6504"
+          ],
+          "recorded_at": "2026-12-01T00:59:50.969803785Z",
+          "seal": {
+            "by": "server",
+            "mac": "60fec5e9cc43e8aadd044b6b0f5daf7963870cb3d3b9234dae58a902fdd08992"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:59:50.969803785Z",
+      "seal": {
+        "by": "server",
+        "mac": "cc53d932dbdfdb50cd25ed88e9b121dc9b6adba65368f6d6c4655c5e84e41a69"
+      }
+    },
+    {
+      "id": "CLM-3890",
+      "statement": "gate.sh fmt and gate.sh lint exited 0 for this change.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`gate.sh fmt` passed\"; \"`gate.sh lint` passed\"",
+      "derived_from": [
+        "CLM-3871"
+      ],
+      "artifacts": [
+        "target/i1301-logs/fmt.log",
+        "target/i1301-logs/lint.log"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6490",
+          "kind": "log",
+          "locator": "target/i1301-logs/fmt.log (last line); target/i1301-logs/lint.log (last line); lint.exit",
+          "summary": "fmt.log ends 'gate.sh: fmt ran 1 s (exit 0)'; lint.log ends 'gate.sh: lint waited 0 s for the lock, seed 0 s, ran 103 s (exit 0)' and lint.exit holds lint=0. Not rerun by me.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:41:20.547467458Z",
+          "seal": {
+            "by": "server",
+            "mac": "32112f4d4f3cc306772a06975bc7014bf1bb2094fa3161f655c4f5bec6b5cb16"
+          }
+        },
+        {
+          "id": "EVD-6505",
+          "kind": "demonstration",
+          "locator": "cargo fmt --all --check (exit 0, run by me at b2eeebae); target/i1301-logs/lint2.log (exit 0)",
+          "summary": "I ran cargo fmt --all --check at HEAD: exit 0. lint2.log ends 'gate.sh: lint ... ran 11 s (exit 0)'; it was written 19:44, before the commit, but tests/ui_e2e/stores.rs at HEAD is byte-identical to the stores.rs.good snapshot the author took at 19:43, and the commit changed only stores.rs and the changelog since 7d048192. Clippy was not rerun by me.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:58:56.485030420Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b1ce3161bd6e9a6be8f20f237e7229e0ae16ce4ff9bf4a1ffa7b87ac3f63baf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The fmt and lint logs both end in exit 0. Not rerun by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6490"
+          ],
+          "recorded_at": "2026-12-01T00:42:34.591387164Z",
+          "seal": {
+            "by": "server",
+            "mac": "767c1af62e65b14c324444710c6e5b9434d9ef46a8ad4d0a5e66528a37d3692c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "cargo fmt --check exits 0 at HEAD (run by me); lint2.log exit 0 on a stores.rs byte-identical to HEAD's. Clippy not rerun by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6505"
+          ],
+          "recorded_at": "2026-12-01T00:59:51.194372400Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e2846fd66f731cb8164c175710308c54499cb29c48d49e0086478d7350648a6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:59:51.194372400Z",
+      "seal": {
+        "by": "server",
+        "mac": "14092e63082c8f0675cfa095c26c37e409ce61cea2215d14dde52e54a6394915"
+      }
+    },
+    {
+      "id": "CLM-3891",
+      "statement": "No Rust file outside tests/ui_e2e changed in origin/main..HEAD, so gate.sh test did not need to run.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"`gate.sh test` not run: no Rust outside tests/ui_e2e changed.\"",
+      "derived_from": [
+        "CLM-3871"
+      ],
+      "artifacts": [
+        "tests/ui_e2e"
+      ],
+      "tags": [
+        "from-issue:1301"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6491",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD --name-only",
+          "summary": "The range changes three files: changelog/20261201T001921Z-issue-1301-credential-scan-pages.md, tests/ui_e2e/harness.rs and tests/ui_e2e/stores.rs. No src/ file is touched (git diff origin/main..HEAD --stat -- . ':!tests/ui_e2e' ':!changelog' prints nothing). claims.json is not in the range yet (it is committed after this audit).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:41:20.765333518Z",
+          "seal": {
+            "by": "server",
+            "mac": "d77b6689a40ff0adb1f5f568b76855ae006a270ecf257b96e6fb29e0ace98daa"
+          }
+        },
+        {
+          "id": "EVD-6506",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD --name-only; git diff 7d048192..HEAD --stat",
+          "summary": "At b2eeebae the range still holds only the changelog, harness.rs and stores.rs; the new commit adds 6 lines to stores.rs and edits 1 changelog line; no src change.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T00:58:56.710537377Z",
+          "seal": {
+            "by": "server",
+            "mac": "4862b817c7307a83b8a3387d999a707b9c3389834b881a13dfe5e407f8a43ca6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The range touches only two test files and a changelog entry; no src/ change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6491"
+          ],
+          "recorded_at": "2026-12-01T00:42:34.897373396Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7de2ee41b957c7dc0753ee65325823b54802fc1153c8a26db65bd5a667986c2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The range still holds only the changelog, harness.rs and stores.rs; no src change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6506"
+          ],
+          "recorded_at": "2026-12-01T00:59:51.407967450Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4f7a3081839b3ff3891a1690f100abeb66a5943e343762139be698889959fb6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:39:21.376888443Z",
+      "updated_at": "2026-12-01T00:59:51.407967450Z",
+      "seal": {
+        "by": "server",
+        "mac": "3019595002f2e732f4c8d02cb640f9c80e37148a1fe834c75f6687918c61995c"
       }
     }
   ]

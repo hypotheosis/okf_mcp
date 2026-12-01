@@ -275,6 +275,11 @@ CREATE TABLE catalog.attachment_uploads (
     catalog_id   bigint NOT NULL REFERENCES catalog.catalog_state (id) ON DELETE CASCADE,
     changeset_id bigint REFERENCES catalog.changesets (id) ON DELETE SET NULL,
     sha256       bytea,
+    -- Captured text and the sniffed type, set with sha256 (P4 step 2), so a
+    -- prepared file carries no text in memory until finalize moves it into
+    -- attachment_text (review of PR #1365, round 8).
+    captured_text text,
+    media_type_sniffed text,
     created_at   timestamptz NOT NULL
 );
 CREATE INDEX attachment_uploads_created ON catalog.attachment_uploads (created_at);
@@ -514,8 +519,8 @@ all -> 17 -> 18
 **Files:** create `src/attachments/ingest.rs`, `src/http/attachments.rs`, `src/mcp/attachments.rs`; modify `src/http/mod.rs`, `src/mcp/mod.rs`, `src/mcp/reference.rs`, `src/app.rs`.
 
 - [ ] Ingest is split into byte preparation and transaction-local finalization (review of PR #1365, round 3), so the upload route, `attach_inline` and import (Task 13) share it:
-  - `ingest::prepare(app, catalog: &CatalogRow, Source, changeset_id: Option<i64>) -> Prepared { intent: Uuid, sha256, size, text: Option<String>, media_type_sniffed }`: P4 steps 1-2 and text capture with the secret scan, outside any transaction. `Source` is `Stream(BodyStream, u64 max)` or `Bytes(Bytes)`.
-  - `ingest::finalize(conn: &mut PgConnection, catalog: &CatalogRow, store: &dyn AttachmentStore, prepared: &[Prepared], published_at: Option<DateTime<Utc>>)`: P4 step 4's database and object work for each prepared file, on the caller's transaction. It takes `catalog_state` `FOR KEY SHARE`, then the digest locks in ascending digest order (no deadlock between two multi-file callers), then each intent `FOR UPDATE` (a missing intent refuses the whole call before any object is written), then promotes each content object if absent, upserts the blob rows (`published_at` set when given, never cleared), inserts text and deletes the intents.
+  - `ingest::prepare(app, catalog: &CatalogRow, Source, changeset_id: Option<i64>) -> Prepared { intent: Uuid, sha256, size, has_text: bool, media_type_sniffed }`: P4 steps 1-2 and text capture with the secret scan, outside any transaction. Captured text is written to the intent row's `captured_text` with `sha256`, never kept in `Prepared`, so preparing many files holds no text in memory (review of PR #1365, round 8); capture itself still buffers at most `text_capture_max` for one file at a time. `Source` is `Stream(BodyStream, u64 max)` or `Bytes(Bytes)`.
+  - `ingest::finalize(conn: &mut PgConnection, catalog: &CatalogRow, store: &dyn AttachmentStore, prepared: &[Prepared], published_at: Option<DateTime<Utc>>)`: P4 step 4's database and object work for each prepared file, on the caller's transaction. It takes `catalog_state` `FOR KEY SHARE`, then the digest locks in ascending digest order (no deadlock between two multi-file callers), then each intent `FOR UPDATE` (a missing intent refuses the whole call before any object is written), then promotes each content object if absent, upserts the blob rows (`published_at` set when given, never cleared), moves text with `INSERT INTO attachment_text .. SELECT captured_text FROM attachment_uploads` (no round trip through the process) and deletes the intents.
   - `ingest::cleanup_tmp(store, &[Prepared])`: P4 step 5, after the caller's commit.
   - `ingest::stage(app, &Pinned, &AttachmentPath, Source, declared_type: Option<&str>, by)` (the upload route passes `grant.media_type`) `-> StagedAttachment { path, sha256, size }` is the single-file changeset path: `prepare`, then `write::apply_staged` with a `StoreHook` running `finalize(.., None)` and an op staging the manifest, then `cleanup_tmp`.
   - it follows P4: intent row, then `tmp`, then digest, then one store transaction that promotes and:
@@ -695,6 +700,7 @@ all -> 17 -> 18
   - `a_live_and_a_purged_attachment_round_trip_together` (a concept with a live `report.txt` and a purged `notes.txt`: export, import, and both come back as they were; an archive holding `x.purged.json` with no tombstone shape is refused by import);
   - `export_import_round_trip_preserves_attachments_and_digests`;
   - `import_over_quota_writes_nothing`;
+  - `a_many_text_attachment_import_holds_no_captured_text_in_memory` (200 distinct text attachments of `text_capture_max` each: every `Prepared` has `has_text` and no text field exists to hold it; the text rows arrive in `attachment_text` after commit);
   - `read_tarball_spools_attachment_entries` (a 20 MiB attachment comes back `Spooled` with the right length and digest; the in-memory `Files` content totals only the concept documents);
   - `a_replace_import_counts_retained_historical_blobs`;
   - `an_archive_with_an_orphan_attachment_is_refused_with_nothing_committed` (`missing.files/report.txt` without `missing.md`: no documents, no blob rows, no objects outside `tmp/`), and the same for an orphan tombstone;
@@ -734,17 +740,18 @@ all -> 17 -> 18
   - **Digest across the server:** every catalog on every store is examined through `Stores::all` and `attachment_blobs`, and each catalog holding the digest is purged with `purge_in_catalog`.
   - **Unlock:** no unlock is required (spec Decision 23).
 - [ ] **A durable request record bridges the two databases** (review of PR #1365, round 7). The purge commits in a catalog store, while the account audit and owner mail commit in the account database. A crash between them would otherwise lose the notice for good, because a retry finds the catalog through `attachment_blobs`, and purge deletes that row. So:
-  1. Before purging anything, insert `attachment_admin_purges (id uuid, actor, reason, sha256 NULL, catalog NULL, path NULL, created_at, completed_at NULL)` and, after enumerating the stores, one `attachment_admin_purge_targets (purge_id, catalog_id, store, purged_at NULL, notified_at NULL)` row per catalog holding the digest, all in one account transaction.
+  1. Before purging anything, insert `attachment_admin_purges (id uuid, actor, reason, sha256 NULL, catalog NULL, path NULL, created_at, completed_at NULL)` and one `attachment_admin_purge_stores (purge_id, store, discovered_at NULL)` row per store to search (every store for a digest purge; the catalog's store for a path purge), in one account transaction (review of PR #1365, round 8).
+  1a. Discovery, per pending store: query its `attachment_blobs` for the digest; in one account transaction, insert one `attachment_admin_purge_targets (purge_id, catalog_id, store, purged_at NULL, notified_at NULL)` row per catalog holding it (`ON CONFLICT DO NOTHING`) and set `discovered_at`. An unreachable store keeps `discovered_at` NULL.
   2. For each target: `purge_in_catalog`, then set `purged_at`.
   3. Then, in one account transaction: lock the target `FOR UPDATE`, skip if `notified_at` is set, write the `attachment.admin_purged` account audit, queue the owner mail, and set `notified_at`. Retrying never sends a second notice.
-  4. Set `completed_at` when every target is notified.
+  4. Set `completed_at` only when every store row is discovered **and** every target is notified. A store that was down during discovery therefore keeps the request open.
   - `purge_in_catalog` is idempotent and, on a re-run, reports the paths whose tombstones name the digest, so a resumed notice still lists them.
-  - `Task::ResumeAdminPurges` (housekeeping, every 5 minutes) resumes requests with `completed_at` NULL that are older than 5 minutes, from whichever step a target stopped at.
+  - `Task::ResumeAdminPurges` (housekeeping, every 5 minutes) resumes requests with `completed_at` NULL that are older than 5 minutes: it runs discovery for stores still pending, then each target from whichever step it stopped at. Recovery is automatic; the operator never has to re-run a request.
 - [ ] Recording and notice:
   - the account audit gets `attachment.admin_purged` per catalog with the reason;
   - the catalog audit gets `catalog.attachment_purged` with the reason;
   - the owners of each affected catalog's team are mailed through the extracted owner-notice helper, with the catalog's label, paths, time and reason.
-- [ ] The response and the CLI print the `PurgeReport` per catalog, plus the stores that were unavailable. Their catalogs are not purged; the operator re-runs.
+- [ ] The response and the CLI print the request id, the `PurgeReport` per catalog, and the stores still pending discovery or purge. Pending work is finished by `ResumeAdminPurges`; `okf-mcp attachments purge-status <id>` shows a request's progress.
 - [ ] CLI: `okf-mcp attachments purge --reason <text> (--sha256 <hex> | --catalog <name> --path <path>)`.
 - [ ] Tests:
   - `admin_purge_by_digest_covers_every_catalog_and_store`;
@@ -753,6 +760,7 @@ all -> 17 -> 18
   - `admin_purge_needs_no_unlock`;
   - `owners_are_notified_with_the_reason`;
   - `an_unavailable_store_is_reported_and_its_catalogs_untouched` (its target stays pending, and resumption purges it once the store returns);
+  - `a_store_down_during_discovery_keeps_the_request_open_until_resumed` (outage during enumeration: no target exists for that store, `completed_at` stays NULL after the reachable targets are notified, and once the store returns `ResumeAdminPurges` discovers, purges and notifies its catalogs, then completes the request);
   - `a_crash_after_the_store_commit_still_audits_and_notifies_once` (fault after `purge_in_catalog` commits, before the account transaction: `ResumeAdminPurges` writes the audit, sends exactly one mail listing the paths, and completes the request);
   - `resuming_a_notified_target_sends_no_second_mail`.
 

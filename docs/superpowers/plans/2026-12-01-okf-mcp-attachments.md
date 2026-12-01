@@ -682,18 +682,20 @@ all -> 17 -> 18
   - Purged attachments are written as their tombstone at `<path>.purged.json`.
 - [ ] Import:
   - **first, before any bytes are written, validate the archive's attachment paths** (review of PR #1365, round 5), as `write::apply` (Task 7) and publish (Task 9) do for edits: every file under a `.files/` directory, and every `.purged.json` tombstone, must parse as an `AttachmentPath` with a valid `AttachmentName`, and its owning concept must exist in the **resulting** catalog. With `--replace` that is the archive's documents; otherwise it is the existing live documents plus the archive's. Refuse with every orphan named, before preparing anything. Inside the transaction, the same check runs again on the final document set, because `existing_rows` is read there (`src/store/import.rs:214`);
-  - then every file under a `.files/` directory goes through `ingest::prepare` (`Source::Bytes`, no changeset), and the quota is checked against the prepared sizes (distinct digests only), failing before any database write;
+  - **attachment entries are spooled to disk, not held in memory** (review of PR #1365, round 7). `read_tarball` (`src/archive.rs:95`, which today `read_to_end`s every entry into `Files`, `:140-153`) gains a spooling mode: an entry under a `.files/` directory that is not a `.purged.json` tombstone is copied with `std::io::copy` into an anonymous temp file (`tempfile::tempfile_in(import_spool_dir)`, default the OS temp dir) and kept as `StoredContent::Spooled { file, len }` instead of bytes. Concept documents and tombstones stay in memory as today. The temp files vanish when dropped, also on a crash, since they are unlinked at creation. `max_import_bytes` still caps the whole archive;
+  - then every spooled attachment goes through `ingest::prepare` with `Source::File(File, len)` (no changeset), which streams it through the same 8 MiB-part path as an upload, and the quota is checked against the prepared sizes (distinct digests only), failing before any database write;
   - in `store::import::import`'s one catalog transaction (`src/store/import.rs:175-270`), which writes documents and revisions directly with no changeset: `ingest::finalize(.., Some(now))`, so imported blobs are published and counted at once and the sweep never sees them as staged; each attachment's manifest is written as the document at its path;
   - **then the quota again, inside that transaction and under the catalog lock** (review of PR #1365, round 4): published bytes already in `attachment_blobs` (a `--replace` import keeps the old revisions, so their blobs stay chargeable) plus the newly imported distinct digests. Over quota rolls the import back. The early check only saves work; this one is the guarantee, as publish's is (Task 9);
   - `<path>.purged.json` files are imported as tombstone manifests at `<path>`, without bytes;
   - after commit, `ingest::cleanup_tmp`. If the import fails, nothing is committed; its intents remain and the sweep (Task 9) removes their objects.
-  - The whole-archive cap stays `max_import_bytes`; the docs (Task 17) say to raise it for catalogs with attachments.
+  - The whole-archive cap stays `max_import_bytes`; the docs (Task 17) say to raise it for catalogs with attachments, and that the spool needs that much free disk. Raising it no longer raises memory use.
 - [ ] Tests:
   - `export_contains_attachment_bytes_at_their_paths`;
   - `export_of_a_purged_attachment_is_its_tombstone`;
   - `a_live_and_a_purged_attachment_round_trip_together` (a concept with a live `report.txt` and a purged `notes.txt`: export, import, and both come back as they were; an archive holding `x.purged.json` with no tombstone shape is refused by import);
   - `export_import_round_trip_preserves_attachments_and_digests`;
   - `import_over_quota_writes_nothing`;
+  - `read_tarball_spools_attachment_entries` (a 20 MiB attachment comes back `Spooled` with the right length and digest; the in-memory `Files` content totals only the concept documents);
   - `a_replace_import_counts_retained_historical_blobs`;
   - `an_archive_with_an_orphan_attachment_is_refused_with_nothing_committed` (`missing.files/report.txt` without `missing.md`: no documents, no blob rows, no objects outside `tmp/`), and the same for an orphan tombstone;
   - `an_import_racing_a_publish_cannot_exceed_the_quota`;
@@ -726,11 +728,18 @@ all -> 17 -> 18
 
 ### Task 15: admin purge for legal requests
 
-**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`; modify `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
+**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`, `migrations/accounts/0057_attachment_admin_purges.sql`; modify `src/housekeeping.rs`, `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
 
 - [ ] `POST /api/v1/admin/attachments/purge` takes `{reason, catalog?, path?, sha256?}`: either `catalog` and `path`, or `sha256` alone. It is for admin users only, and is refused for provisioners and team-scoped credentials.
   - **Digest across the server:** every catalog on every store is examined through `Stores::all` and `attachment_blobs`, and each catalog holding the digest is purged with `purge_in_catalog`.
   - **Unlock:** no unlock is required (spec Decision 23).
+- [ ] **A durable request record bridges the two databases** (review of PR #1365, round 7). The purge commits in a catalog store, while the account audit and owner mail commit in the account database. A crash between them would otherwise lose the notice for good, because a retry finds the catalog through `attachment_blobs`, and purge deletes that row. So:
+  1. Before purging anything, insert `attachment_admin_purges (id uuid, actor, reason, sha256 NULL, catalog NULL, path NULL, created_at, completed_at NULL)` and, after enumerating the stores, one `attachment_admin_purge_targets (purge_id, catalog_id, store, purged_at NULL, notified_at NULL)` row per catalog holding the digest, all in one account transaction.
+  2. For each target: `purge_in_catalog`, then set `purged_at`.
+  3. Then, in one account transaction: lock the target `FOR UPDATE`, skip if `notified_at` is set, write the `attachment.admin_purged` account audit, queue the owner mail, and set `notified_at`. Retrying never sends a second notice.
+  4. Set `completed_at` when every target is notified.
+  - `purge_in_catalog` is idempotent and, on a re-run, reports the paths whose tombstones name the digest, so a resumed notice still lists them.
+  - `Task::ResumeAdminPurges` (housekeeping, every 5 minutes) resumes requests with `completed_at` NULL that are older than 5 minutes, from whichever step a target stopped at.
 - [ ] Recording and notice:
   - the account audit gets `attachment.admin_purged` per catalog with the reason;
   - the catalog audit gets `catalog.attachment_purged` with the reason;
@@ -743,7 +752,9 @@ all -> 17 -> 18
   - `admin_purge_refuses_non_admins_and_provisioners`;
   - `admin_purge_needs_no_unlock`;
   - `owners_are_notified_with_the_reason`;
-  - `an_unavailable_store_is_reported_and_its_catalogs_untouched`.
+  - `an_unavailable_store_is_reported_and_its_catalogs_untouched` (its target stays pending, and resumption purges it once the store returns);
+  - `a_crash_after_the_store_commit_still_audits_and_notifies_once` (fault after `purge_in_catalog` commits, before the account transaction: `ResumeAdminPurges` writes the audit, sends exactly one mail listing the paths, and completes the request);
+  - `resuming_a_notified_target_sends_no_second_mail`.
 
 ### Task 16: web reader
 

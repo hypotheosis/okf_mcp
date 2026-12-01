@@ -491,6 +491,12 @@ async fn the_catalogs_and_audit_pages_show_a_store_and_never_a_credential() {
         ui.wait_text("#catalog-store-name", "acme");
         assert_no_credential(ui, &password, "the Catalogs drawer");
         ui.click("#drawer-close");
+        // The New catalog drawer lists the stores to place a catalog on.
+        ui.click("#catalog-create");
+        ui.wait_visible("#catalog-create-form");
+        ui.wait_visible("#catalog-create-store option[value=acme]");
+        assert_no_credential(ui, &password, "the New catalog drawer");
+        ui.click("#drawer-close");
         ui.click("a[data-nav=audit]");
         ui.wait_text("#audit-table", "store.added");
         ui.wait_text("#audit-table", "catalog.created");

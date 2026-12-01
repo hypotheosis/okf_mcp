@@ -3,7 +3,7 @@
 ## Added
 - `the_catalogs_and_audit_pages_show_a_store_and_never_a_credential`
   (`tests/ui_e2e/stores.rs`): seeds a store and a catalog placed on it, then
-  scans the Catalogs list, the Catalogs drawer and the Audit log for the store
+  scans the Catalogs list, the Catalogs detail drawer, the New catalog drawer and the Audit log for the store
   password and a connection string.
 
 ## Changed

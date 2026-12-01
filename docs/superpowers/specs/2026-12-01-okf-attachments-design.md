@@ -70,7 +70,8 @@ This epic is done when:
    `/infra/time-server.md` owns `/infra/time-server.files/<filename>`.
    Ownership is the path; there is no ownership table. Filenames are one
    path segment, NFC-normalized, at most 255 bytes, with no control
-   characters or `/`, and also follow the existing path rules. An
+   characters or `/`, not ending in `.md` or in `.purged.json` (reserved for
+   exported tombstones, Decision 25), and also follow the existing path rules. An
    attachment cannot exist without its concept: staging one for a concept
    that does not exist (in the catalog or the changeset) is refused.
 
@@ -105,8 +106,10 @@ This epic is done when:
    the life of the catalog, because revert must be able to restore any
    revision. Purge (Decisions 22 and 23) is the only way to remove a
    published blob before the catalog is deleted. Deleting a catalog deletes
-   its blobs, its text and its bookkeeping, as the catalog-data delete
-   already does for documents.
+   its objects first, then its blobs, text and bookkeeping rows: the store
+   cleanup that drops the catalog's data deletes every object its inventory
+   names before the cascading delete, and a bucket outage leaves the
+   inventory in place for the next retry (plan Task 9).
 
 ### Placement
 
@@ -175,7 +178,11 @@ This epic is done when:
     up the token's user and check their current access to the catalog
     (including restricted team catalogs). A user who lost access after the
     token was minted is refused. Upload also checks that the changeset is
-    still open and owned by that user.
+    still open and owned by that user. A presigned S3 URL (Decision 16) is
+    redeemed by the bucket, not the server, so its access check happens
+    only when it is minted: a revocation reaches presigned downloads within
+    their 5-minute lifetime. Deployments that need immediate revocation use
+    `download = proxy`.
 
 14. **Uploads go through the server.**
     1. `attach(changeset, concept, filename, media_type?)` checks write
@@ -207,7 +214,8 @@ This epic is done when:
     `download_url`:
     - `presign`: an S3 presigned GET (5 minutes) against the bucket's
       `public_endpoint` (else `endpoint`), with
-      `response-content-disposition: attachment`;
+      `response-content-disposition: attachment`. Access is checked at
+      minting only (Decision 13);
     - `proxy`: `GET /attachments/download/{token}`, streamed from the
       bucket with `Content-Disposition: attachment`,
       `X-Content-Type-Options: nosniff`, and

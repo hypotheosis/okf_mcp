@@ -289,7 +289,7 @@ all -> 17 -> 18
 
 - [ ] `AttachmentName::new`:
   - NFC-normalize (use `unicode-normalization` if already in the tree, else add it and note it in the changelog);
-  - refuse empty, more than 255 bytes, control characters, `/`, `\`, `.`, `..`, and a trailing `.md`, so an attachment is never mistaken for a concept;
+  - refuse empty, more than 255 bytes, control characters, `/`, `\`, `.`, `..`, a trailing `.md` (so an attachment is never mistaken for a concept), and a trailing `.purged.json` (reserved for exported tombstones, Task 13; review of PR #1365);
   - also apply the existing path rules (`okf::paths::normpath` must leave it unchanged).
 - [ ] `AttachmentPath::new(concept_path, name)` requires `concept_path` to be a concept path (`paths::is_concept`). `AttachmentPath::parse(path)` returns `Some` exactly when the parent directory's basename ends in `.files` and the stem is non-empty.
 - [ ] `Manifest` serde round-trips, rejects unknown fields, and serializes with sorted keys and no whitespace (stable bytes, so equal manifests diff as equal). `Digest` serializes as 64 lowercase hex characters.
@@ -297,7 +297,7 @@ all -> 17 -> 18
 - [ ] Add `AttachmentsConfig` to `Config` with the keys and validation above.
 - [ ] Tests:
   - `attachment_names_follow_the_rules` (a hegel property: every accepted name round-trips through `AttachmentPath::parse(path())`);
-  - `md_and_dot_names_are_refused`;
+  - `md_dot_and_tombstone_suffix_names_are_refused`;
   - `parse_recognizes_only_files_directories`;
   - `manifest_bytes_are_stable`;
   - `purged_manifest_round_trips`;
@@ -451,15 +451,27 @@ all -> 17 -> 18
 
 **Files:** modify `src/write.rs`, `src/okf/ops/mod.rs`, `src/okf/ops/content.rs`, `src/okf/paths.rs`.
 
+- [ ] **A transaction-aware staging boundary** (prerequisite for Task 8's atomic ingest, review of PR #1365). `apply_audited` begins its own store transaction (`src/write.rs:201`) and commits it (`:319`), so ingest cannot wrap it. Add `write::apply_staged(ctx, changeset, by, audit, op, hook: Option<StoreHook>)`, where
+  ```rust
+  /// Runs on the write's store transaction after the entries are upserted and
+  /// before commit; an error rolls the whole write back.
+  pub type StoreHook = Box<
+      dyn for<'c> FnOnce(&'c mut PgConnection) -> BoxFuture<'c, Result<(), OkfError>> + Send,
+  >;
+  ```
+  `apply_audited` becomes `apply_staged(.., None)`. The hook runs after the account transaction and locks are taken (the acquisition order at `src/write.rs:195` is unchanged), and takes no other connection.
+
 - [ ] `OpOutcome` gains `attachment_op: bool`, set only by the attachment ops. `write::apply` refuses with `InvalidPath` any touched attachment path when the op is not an attachment op, naming the attachment tools in the message.
 - [ ] `paths::new_concept_path` and every op that creates a concept refuse a path inside a `.files` directory.
-- [ ] An attachment op's touched attachment paths must have their owning concept in the post-op workspace. The check is in `write::apply`, so move and delete are held to it too.
+- [ ] Every attachment path that is **present in the post-op workspace** must have its owning concept there too. Attachment paths the op removed are exempt, so `delete_concept` and the old paths of `move_concept` pass. The check is in `write::apply`, so move and delete are held to it too (review of PR #1365).
 - [ ] Manifest content gets the existing secret rule, which is harmless JSON. The frontmatter rule doesn't apply, since the file isn't markdown.
 - [ ] Tests:
   - `edit_document_cannot_write_an_attachment_path`;
   - `create_concept_refuses_a_files_directory`;
   - `an_attachment_without_its_concept_is_refused`;
-  - `attachment_ops_may_write_attachment_paths`.
+  - `attachment_ops_may_write_attachment_paths`;
+  - `delete_concept_with_attachments_passes_write_apply` and `move_concept_with_attachments_passes_write_apply`, both through `write::apply`, not only the pure ops;
+  - `a_failing_store_hook_rolls_back_the_entries_and_audit` (a hook that inserts a row and then errors: neither the row, the entries nor the audit entry remain).
 
 ### Task 8: ingest, the upload route, `attach` and `attach_inline`
 
@@ -470,8 +482,10 @@ all -> 17 -> 18
   - it follows P4: intent row, then `tmp`, then digest, then promote, then one store transaction that:
     1. upserts `attachment_blobs`;
     2. inserts `attachment_text` when captured;
-    3. stages the manifest through `write::apply` with an attachment op;
+    3. stages the manifest with an attachment op;
     4. deletes the intent row.
+
+    These are one transaction: `write::apply_staged` (Task 7) with a `StoreHook` doing steps 1, 2 and 4, while the op does step 3.
 - [ ] Quota at staging:
   - `published bytes + size` (if the digest is not already counted) must not exceed `catalogs.attachment_quota`, else `default_catalog_quota`;
   - otherwise `AttachmentQuotaExceeded`, and the tmp object and intent are removed.
@@ -502,11 +516,12 @@ all -> 17 -> 18
   - `transfer_cap_answers_503`;
   - `attach_inline_rejects_both_or_neither`;
   - `tools_are_hidden_when_disabled`;
+  - `ingest_writes_roll_back_together` (a fault in the hook after the blob upsert: no blob row, no text, no staged manifest, and the intent row remains for the sweep);
   - `a_crash_after_promote_is_finished_by_the_sweep` (drop the transaction via a fault hook, then run Task 9's sweep in the same test file once it exists: mark `#[ignore]` with the issue number until then).
 
 ### Task 9: publish, quota re-check, sweep and quota overrides
 
-**Files:** modify `src/store/publish.rs`, `src/housekeeping.rs`, `src/store/catalogs.rs`, `src/http/api/catalogs.rs`, `src/cli/catalogs.rs` (or where `catalog` subcommands live); create `src/attachments/sweep.rs`.
+**Files:** modify `src/store/publish.rs`, `src/housekeeping.rs`, `src/store/cleanups.rs`, `src/store/catalogs.rs`, `src/http/api/catalogs.rs`, `src/cli/catalogs.rs` (or where `catalog` subcommands live); create `src/attachments/sweep.rs`.
 
 - [ ] `publish`, inside its transaction after the catalog lock:
   - collects the digests named by the changeset's attachment manifests;
@@ -516,6 +531,12 @@ all -> 17 -> 18
   - removes P4 intents older than 24 hours;
   - removes P5 unpublished blobs older than 24 hours that no open changeset entry names (match `convert_from(content,'UTF8')::jsonb->>'sha256'` on entries whose path matches `%.files/%`).
   - Deletes objects before rows, so a failed delete is retried next slot.
+- [ ] **Objects go before a deleted catalog's rows** (review of PR #1365). `CleanupStores` (`src/store/cleanups.rs`) drops `catalog_state` and cascades, which would erase the object inventory while the objects remain. For kind `catalog`, before that delete:
+  1. read the bucket from the registry row (kept until the cleanup finishes, catalog stores P6);
+  2. in batches of 1000, delete the objects named by `attachment_blobs`, `attachment_purges` (Task 14) and `attachment_uploads` (`tmp/{id}`) with `delete_all_versions`, then those rows;
+  3. only when all three are empty, drop `catalog_state` as today.
+
+  If the bucket is unreachable, the row stays, `attempts` counts up, and the next run resumes where it stopped. The existing retry, give-up logging and "name reserved until done" behaviour then apply unchanged.
 - [ ] Quota override:
   - `PUT /api/v1/catalogs/{name}/attachment-quota` (body `{bytes}` or `null`), admin only;
   - CLI `okf-mcp catalog quota <name> <size|--default>`;
@@ -527,7 +548,9 @@ all -> 17 -> 18
   - `a_blob_staged_in_an_open_changeset_is_kept`;
   - `stale_intents_remove_tmp_and_unreferenced_blobs`;
   - `a_younger_intent_protects_its_digest`;
-  - `quota_override_is_admin_only_and_audited`.
+  - `quota_override_is_admin_only_and_audited`;
+  - `deleting_a_catalog_deletes_its_objects_then_its_rows`;
+  - `catalog_cleanup_survives_a_bucket_outage_and_resumes` (`MemoryStore::fail_next` during cleanup: rows and inventory kept, the next run finishes, and no object remains).
   - Un-ignore Task 8's crash test.
 
 ### Task 10: downloads, `get_attachment`, and `get_concept` listing
@@ -540,7 +563,7 @@ all -> 17 -> 18
   - otherwise returns `{path, sha256, size, media_type, download_url, expires_at}`;
   - with `inline: true`, returns `text` for a captured text attachment of at most `inline_max`, else an error saying why and pointing to `download_url`.
 - [ ] URL choice by the catalog's bucket `download`:
-  - `presign`: `presign_get` with `DOWNLOAD_LIFETIME` and `attachment; filename*=UTF-8''<percent-encoded name>`;
+  - `presign`: `presign_get` with `DOWNLOAD_LIFETIME` and `attachment; filename*=UTF-8''<percent-encoded name>`. Access is checked when the URL is minted only; S3 redeems it without the server, so a revocation takes effect for presigned URLs within `DOWNLOAD_LIFETIME` (5 minutes). This window is the documented contract (spec Decisions 13 and 16, review of PR #1365);
   - `proxy`: a `GET /attachments/download/{token}` URL on the server's `public_url`.
 - [ ] `GET /attachments/download/{token}`:
   - verifies the token and re-checks read access;
@@ -552,7 +575,8 @@ all -> 17 -> 18
   - `presign_mode_returns_a_presigned_url`;
   - `proxy_mode_streams_with_safe_headers`;
   - `filesystem_bucket_always_proxies`;
-  - `lost_read_access_rejects_a_download_token`;
+  - `lost_read_access_rejects_a_download_token` (proxy mode only);
+  - `presign_checks_access_at_mint` (a user without read access gets no URL);
   - `a_revision_download_returns_the_old_bytes`;
   - `a_staged_attachment_is_downloadable_by_its_changesets_owner`;
   - `purged_is_410_and_tool_error`;
@@ -612,6 +636,7 @@ all -> 17 -> 18
 - [ ] Tests:
   - `export_contains_attachment_bytes_at_their_paths`;
   - `export_of_a_purged_attachment_is_its_tombstone`;
+  - `a_live_and_a_purged_attachment_round_trip_together` (a concept with a live `report.txt` and a purged `notes.txt`: export, import, and both come back as they were; an archive holding `x.purged.json` with no tombstone shape is refused by import);
   - `export_import_round_trip_preserves_attachments_and_digests`;
   - `import_over_quota_writes_nothing`;
   - `export_streams_without_holding_a_blob` (a 20 MiB blob with a peak-allocation guard, using the M18 test helper if one exists, else asserting the bridge is used via the fake store's read-chunk counter).
@@ -713,7 +738,7 @@ all -> 17 -> 18
 - **Spec coverage:**
   - Decisions 1-4: Tasks 1, 3, 7 and 11.
   - Decision 5 / P1: Tasks 4 and 8.
-  - Decisions 6-7: Tasks 3, 8, 9 and 14.
+  - Decisions 6-7: Tasks 3, 8, 9 (including catalog deletion) and 14.
   - Decisions 8-11: Tasks 5 and 6.
   - Decision 12: Task 2.
   - Decision 13: Tasks 8 and 10.

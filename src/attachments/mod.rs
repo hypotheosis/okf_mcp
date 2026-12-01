@@ -10,3 +10,4 @@
 pub mod buckets;
 pub mod manifest;
 pub mod store;
+pub mod token;

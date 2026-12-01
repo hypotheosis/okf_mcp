@@ -162,7 +162,7 @@ async fn a_setup_link_sets_a_password_and_the_console_shows_the_user() {
         ui.fill("#setup-password", PASSWORD);
         ui.fill("#setup-confirm", PASSWORD);
         ui.click("#setup-submit");
-        ui.wait_visible("#app");
+        ui.wait_booted();
         ui.wait_text("#whoami", "Alice - read");
         assert!(!ui.page.is_visible("[data-need=admin]").expect("visible"));
         // The first sign-out request fails (a 503 from a fetch wrapper):
@@ -332,7 +332,7 @@ async fn the_welcome_page_links_on_to_the_console_signed_in() {
     drive(server.base.clone(), move |ui| {
         set_password_and_welcome(ui, &setup);
         ui.click("#setup-console");
-        ui.wait_visible("#app");
+        ui.wait_booted();
         ui.wait_text("#whoami", "Alice - ");
     })
     .await;
@@ -494,7 +494,7 @@ async fn a_refused_password_says_so_and_a_session_survives_a_reload() {
         ui.wait_text("#whoami", "bob - write");
         // The cookie session resumes after a reload, with no key stored.
         ui.open("");
-        ui.wait_visible("#app");
+        ui.wait_booted();
         ui.wait_text("#whoami", "bob - write");
         assert!(!ui.page.is_visible("#login").expect("visible"));
     })

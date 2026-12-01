@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3902,
+  "next_claim_seq": 3913,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "2c7edc547b061b87cd41f8e7c965559f770b9b4be7bc2af84b9ef1e228c55d8d"
+    "mac": "ae6909534c7c24afadc7ca5f74fbeeaa763234e43b256eb2207c30404a98f081"
   },
-  "next_evidence_seq": 6539,
+  "next_evidence_seq": 6553,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "22300d884a06488b02d4af671eba676a58636430925f4050e22483f72d3f7eef"
+    "mac": "3a1ad4346ec315abb1152dcd87296f0b257ccc0934f9c4a62f49a536e9598468"
   },
   "claims": [
     {
@@ -306534,6 +306534,40 @@
             "by": "server",
             "mac": "224ad08500802d433c30f5cb48863680926aa6e469a08136eb402ce6e0c8c3c2"
           }
+        },
+        {
+          "id": "EVD-6547",
+          "kind": "log",
+          "locator": "target/i1305-logs/exp-a1..a3.log, exp-b1..b3.log, exp-c1..c3.log",
+          "summary": "Read all nine. Each shows only the build line, 'test ui_e2e::browse::the_suspended_view_names_the_catalog_and_its_team_by_label ... ok', '1 passed; 0 failed' and gate exit 0 (5.3-6.7 s). No log records the code that was run: browse.rs.orig and harness.rs.orig are identical to head, no diff or hold marker is captured, so that variants a/b/c were what the caller says is the caller's description, not shown by the logs. What the logs do show: 9 of 9 passes.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T02:26:04.115270794Z",
+          "seal": {
+            "by": "server",
+            "mac": "1fd77ae3460b19253559e9dab5c36c5007d40fa7059e2ba9f1d823ff675c1382"
+          }
+        },
+        {
+          "id": "EVD-6548",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/browse.rs:666-690; changelog/20261128T231000Z-issue-1047-router-hashchange-routed-twice.md; src/http/ui/js/core/router.js:56-70",
+          "summary": "The historical order needs the boot's default Browse view to finish rendering and draw the notice (so wait_text matches the FIRST view), and then the journey's ui.open('/browse/main') to replace it with a fresh 'Loading...' view before the next read (mount does replaceChildren(view), a new view without #browse-suspended). Variants (b) and (c) hold the boot's /tree answer, so the boot view stays at 'Loading...' and can never show the notice: wait_text can then only match the final view, the failing order is excluded by construction. (c) releases after the open, when the boot view is already detached, which also cannot make wait_text match it. Only (a), the natural race, can produce the order, and it ran 3 times; the base rate was 1 failure in 6 runs (changelog 1047), so 3 clean runs have probability about 0.58 if the rate is 1/6 (5/6)^3. A pass of (b)/(c) is therefore uninformative and (a) is under-powered; nothing refutes or confirms the causal claim.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/browse.rs",
+              "lines": {
+                "start": 666,
+                "end": 690
+              },
+              "commit": "33f1194a5155473f9d71d1609e63c209e3953230"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:04.374172760Z",
+          "seal": {
+            "by": "server",
+            "mac": "98f2f872d29bf7930b36c3daa941238a1b3f36291528b746a8d0e91ec811a5e0"
+          }
         }
       ],
       "verdicts": [
@@ -306549,13 +306583,27 @@
             "by": "server",
             "mac": "1f6acba82e846a0c160141de445e53d57d08f3d64ba47e9fbffc0171507d2be1"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Re-audited with the nine experiment logs (EVD-5993 plus new EVD-6547, EVD-6548). They show 9 passes, which neither confirm nor refute the cause: variants (b) and (c) hold the boot read so cannot produce the historical order (CLM-3912), and (a) is the natural race run only three times against a 1-in-6 failure rate (about 58 percent chance of three clean runs even if the race were the cause); the logs also record no code so the variants are unverifiable from them. The claim stays undecided.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6547",
+            "EVD-6548"
+          ],
+          "recorded_at": "2026-12-01T02:26:47.574998690Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad6476bfdc11cb7d0a1ba874583f79c728f5f92d38b1d0ae20227dfa25ce1837"
+          }
         }
       ],
       "created_at": "2026-11-30T08:54:32.316020006Z",
-      "updated_at": "2026-11-30T08:54:44.775796669Z",
+      "updated_at": "2026-12-01T02:26:47.574998690Z",
       "seal": {
         "by": "server",
-        "mac": "bd16a38441e0073311e32fd0a70bc8c7cbc672a653df9058dd3090d19aefd027"
+        "mac": "871786141c1e0e1f54a95b542727dbc1d1c92e90c25d7bc9f3f99210fef4db2a"
       }
     },
     {
@@ -332068,6 +332116,681 @@
       "seal": {
         "by": "server",
         "mac": "151ae130960da636f411a8e5673009f299f11068a83cd50c38311460da94083b"
+      }
+    },
+    {
+      "id": "CLM-3902",
+      "statement": "Issue #1305 is delivered: each raw wait_visible(\"#app\") that follows a sign-in outside tests/ui_e2e/harness.rs is replaced, removed or kept with a reason, Ui::sign_in_password has a delayed-boot journey that can fail, and CLM-3564 is re-judged after a pre-fix experiment.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1305 (Possible fix)",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/account.rs",
+        "tests/ui_e2e/keys.rs",
+        "tests/ui_e2e/login.rs",
+        "tests/ui_e2e/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6552",
+          "kind": "analysis",
+          "locator": "children of CLM-3902",
+          "summary": "The children cover each requirement: no raw post-sign-in wait remains but the kept one with its reason, the 13-row disposition table matches the diff, the sign_in_password journey exists and fails without the wait, validation holds, and the experiment was run and recorded; CLM-3564 was re-judged (not_enough_info, with the reason the experiment could not decide it).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:26:53.465301Z",
+          "seal": {
+            "by": "server",
+            "mac": "f9bd551ab8a20c202e56e71ace5c6bd6909724ec0bcdbdf2b036432e8ae1a107"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children supported; the only refuted claim (CLM-3912) concerns the issue's suggested experiment design, not the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6552"
+          ],
+          "recorded_at": "2026-12-01T02:26:57.829107712Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6627e3ca52dfd5481677f66aa97b5698320b7f5447bcbfda5107849532d4d71"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:24:58.157902265Z",
+      "updated_at": "2026-12-01T02:26:57.829107712Z",
+      "seal": {
+        "by": "server",
+        "mac": "ebf015909ffc55e9a49e693de258d189d7035d127530de82fca940d3bdc4907d"
+      }
+    },
+    {
+      "id": "CLM-3903",
+      "statement": "At head, the only wait_visible(\"#app\") in tests/ui_e2e besides the one inside Ui::login in harness.rs is the kept call in login.rs (the journey that holds the boot's /tree read).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Each of the 13 raw calls outside harness.rs is now either ui.wait_booted(), removed as redundant, or kept with a reason.\"",
+      "derived_from": [
+        "CLM-3902"
+      ],
+      "artifacts": [
+        "tests/ui_e2e"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6539",
+          "kind": "analysis",
+          "locator": "git grep -n 'wait_visible(\"#app\")' tests/ui_e2e",
+          "summary": "At head exactly two hits: harness.rs:319 (inside Ui::login, followed by wait_booted) and login.rs:196 (the kept call). The other #app waits use a different selector (#app[data-brand-loaded=true], help.rs:61, settings.rs:430: wait for the brand, not a raw sign-in wait).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "wait_visible\\(\"#app\"\\)",
+              "scope": [
+                "tests/ui_e2e"
+              ],
+              "hits": 2,
+              "commit": "33f1194a5155473f9d71d1609e63c209e3953230"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:26.041708728Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0dad68c08b3b6159a0ab5f5b16e45b493f7733e6fd390e1b962a4312bbd9f1c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Repo-wide search at head finds exactly two hits, one in Ui::login (followed by wait_booted) and the kept one.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6539"
+          ],
+          "recorded_at": "2026-12-01T02:26:47.993269187Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ee0ec6f86efe23bfd33022f0cb095140af59d533350fd16f97b5204e1649e2e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:24:58.157902265Z",
+      "updated_at": "2026-12-01T02:26:47.993269187Z",
+      "seal": {
+        "by": "server",
+        "mac": "cdd8360a257c9016ce012a0a1f515910312d3969e71d09f6a4ffa4e2f00be9ed"
+      }
+    },
+    {
+      "id": "CLM-3904",
+      "statement": "The PR's table of 13 dispositions is accurate: 9 calls (account.rs x3, login.rs 71/93/228, signin.rs x3) now call wait_booted, 3 (keys.rs x2, login.rs 418) are removed because they directly follow ui.login or ui.sign_in_password, and 1 (login.rs 176) is kept.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Changes table",
+      "derived_from": [
+        "CLM-3902"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/account.rs",
+        "tests/ui_e2e/keys.rs",
+        "tests/ui_e2e/login.rs",
+        "tests/ui_e2e/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6540",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- tests/ui_e2e; git grep -n 'wait_booted()' tests/ui_e2e/{account,keys,login,signin}.rs",
+          "summary": "Diff shows 9 wait_visible(\\\"#app\\\") -> wait_booted() swaps (account.rs 1300/1366/1468, login.rs 71/93/228, signin.rs 165/335/497), 3 plain deletions (keys.rs 1229 and 1269 after ui.login; login.rs 418 after ui.sign_in_password, both helpers call wait_booted at harness.rs:~320 and ~355), 1 untouched (login.rs 176). 9+3+1=13, matching base grep at 6d401093 (account 3, keys 2, login 5, signin 3). Each swapped call sits after a sign-in/OIDC/setup submit or reload as the table says.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "wait_booted\\(\\)",
+              "scope": [
+                "tests/ui_e2e/account.rs",
+                "tests/ui_e2e/keys.rs",
+                "tests/ui_e2e/login.rs",
+                "tests/ui_e2e/signin.rs"
+              ],
+              "hits": 10,
+              "commit": "33f1194a5155473f9d71d1609e63c209e3953230"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:26.288672342Z",
+          "seal": {
+            "by": "server",
+            "mac": "8aaa2b18a4eda9bb8e1e9fbb482ee75dce1cf31a0cda91cdaa13ba51d4f69d8c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff against base: 9 swaps, 3 deletions after helpers that wait, 1 kept; totals 13 matching the base grep.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6540"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.206126567Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3d596fa78e913b3dcf5d77b36200eee5711d58e5b1a56631ae6cd07a6a1ec74"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:24:58.157902265Z",
+      "updated_at": "2026-12-01T02:26:48.206126567Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b0d09a01d64de6aac1acbbac71708d9937283aa7f54f5f0a00cf7fbf2253061"
+      }
+    },
+    {
+      "id": "CLM-3905",
+      "statement": "The kept call (login.rs:176 at base, 196 at head) is on a journey that holds the boot's /tree read and asserts the boot view is still unsettled, so waiting for the boot view there would deadlock or defeat the journey.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"kept: the journey asserts the boot view is still unsettled, so it must not wait for it\"",
+      "derived_from": [
+        "CLM-3902"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/login.rs"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6541",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/login.rs:186-215",
+          "summary": "The journey a_route_opened_while_the_boot_view_is_in_flight_is_the_one_left_on_screen does hold_next(GET,/tree), clicks submit, wait_visible(#app), waits for the held request, then asserts a '#main .view:not([data-rendered])' exists and text contains 'Loading...'. A wait_booted there would never return while the read is held (released only at release_held later), so the raw wait is required. Reason given in PR matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/login.rs",
+              "lines": {
+                "start": 186,
+                "end": 215
+              },
+              "commit": "33f1194a5155473f9d71d1609e63c209e3953230"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:26.631628636Z",
+          "seal": {
+            "by": "server",
+            "mac": "c30558afb641b37cc769acc1733da8dfadc14b149af45f177a142eb75313706a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The kept call sits in a journey that holds /tree and asserts the view is unsettled; wait_booted would not return.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6541"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.419951822Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f876b888fbe66b6f3d26e8b7ae956d75ac1f5c35f7ade2302a394e17712fd48"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:24:58.157902265Z",
+      "updated_at": "2026-12-01T02:26:48.419951822Z",
+      "seal": {
+        "by": "server",
+        "mac": "fb16d47b40c07494ee47351607f28b956227f7dac50363c02de1f04471da698a"
+      }
+    },
+    {
+      "id": "CLM-3906",
+      "statement": "The new journey sign_in_password_returns_only_after_the_boots_first_view_has_rendered delays the boot's /tree read 1 s from document start, signs in with sign_in_password, and asserts without polling that the view is settled (rendered, no 'Loading...') on return.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"modelled on the login one: the boot's /tree read is delayed 1 s and the view must be settled the moment sign_in_password returns\"",
+      "derived_from": [
+        "CLM-3902"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/login.rs"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6542",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/login.rs:128-183",
+          "summary": "DELAY_BOOT_TREE wraps window.fetch so a URL ending /tree waits 1000 ms; it is installed via at_document_start (Page.addScriptToEvaluateOnNewDocument, covers the /signin->/ui navigation). The new journey calls ui.sign_in_password then one unpolled ui.eval(SETTLED_VIEW) asserted == true (rendered view and no 'Loading...'), then waits .browse-tree. Same shape as the login journey at 148-163. The member has Access::Write with a catalog, so the boot view reads /tree.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/login.rs",
+              "lines": {
+                "start": 128,
+                "end": 183
+              },
+              "commit": "33f1194a5155473f9d71d1609e63c209e3953230"
+            }
+          },
+          "recorded_at": "2026-12-01T02:25:26.866532205Z",
+          "seal": {
+            "by": "server",
+            "mac": "2185a0e4dea6f2ae61c010f390e76c481c7aea190400da281a808eb8007994e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code read: 1 s fetch delay at document start, sign_in_password, one unpolled settled-view assertion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6542"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.632457811Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c916faac4a3b370a670594504036da8970b2efb61dae9257a339a06d48974cc"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:24:58.157902265Z",
+      "updated_at": "2026-12-01T02:26:48.632457811Z",
+      "seal": {
+        "by": "server",
+        "mac": "b148fb17820e022f9dcf4252582b1188ecbeec1714e208b32ba68c31d6ec2a78"
+      }
+    },
+    {
+      "id": "CLM-3907",
+      "statement": "With the wait_booted() call removed from Ui::sign_in_password the new journey fails with \"sign_in_password returned while the boot's view was still loading\" (two runs), and it passes with the call restored.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Fail-proof paragraph",
+      "derived_from": [
+        "CLM-3902"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/login.rs",
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6543",
+          "kind": "log",
+          "locator": "target/i1305-logs/failproof1.log, failproof2.log (panic at login.rs:175); narrow1.log",
+          "summary": "Both fail-proof logs show the new journey FAILED with 'sign_in_password returned while the boot's view was still loading  left: Bool(false) right: Bool(true)'; narrow1.log shows it ok at head (1 passed, exit 0). The logs do not record the edit made (only the pass/fail outputs); that the edit was the removal of wait_booted from sign_in_password is the caller's description. Consistent: a view-unsettled failure is exactly the assertion's message, and the head harness.rs (identical to harness.rs.orig) still has the call at the end of sign_in_password.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:25:27.078706259Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d7de9c5e597195321838e5c297b6c5fd61317c5bfa6c089f7988a90a0a516b9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two failing logs carry exactly the assertion message, and a passing narrow run at head. The edit itself is not recorded in the logs, but the message can only arise when sign_in_password returns before the delayed /tree view settles, which with the call present (head harness.rs) it does not; independent code reading agrees. I did not rerun the mutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6543"
+          ],
+          "recorded_at": "2026-12-01T02:26:48.844597948Z",
+          "seal": {
+            "by": "server",
+            "mac": "13f5d61df8456cea1d7b3d17d2b6f949dabd801769bb404ea7bbc3b4ced633d8"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:24:58.157902265Z",
+      "updated_at": "2026-12-01T02:26:48.844597948Z",
+      "seal": {
+        "by": "server",
+        "mac": "5119ab2a3c119c9e8dba435f098fd0a8cfec0122c5ac801c656f7c6ddd8b71ac"
+      }
+    },
+    {
+      "id": "CLM-3908",
+      "statement": "The PR's validation lines hold: gate.sh fmt and lint passed, and gate.sh test-ui passed with 375 passed, 0 failed, 1 ignored.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation",
+      "derived_from": [
+        "CLM-3902"
+      ],
+      "artifacts": [
+        "tests/ui_e2e"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6544",
+          "kind": "log",
+          "locator": "target/i1305-logs/test-ui.log:385-387",
+          "summary": "Log ends 'test result: ok. 375 passed; 0 failed; 1 ignored; ... 210 filtered out' and 'gate.sh: test-ui ... (exit 0)'. File mtime (Nov 30 21:23) is after the head commit (21:16). I did not rerun it (instructed not to run the full suite); fmt and lint results are unevidenced here (no logs). The log itself carries no head sha.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T02:25:27.289873220Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a8f7b43f35f1312549d2e078e3fb96686585442cf6a0c60dab07568f124c021"
+          }
+        },
+        {
+          "id": "EVD-6546",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh fmt; tools/agentic/gate.sh lint (rerun at head 33f1194a)",
+          "summary": "fmt: 'cargo fmt --all --check' exit 0. lint: clippy/doc stages finished, 'gate.sh: lint ran 13 s (exit 0)'. test-ui result stays the caller's log (EVD-6544): 375 passed, 0 failed, 1 ignored, exit 0, written after the head commit.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:26:03.886062228Z",
+          "seal": {
+            "by": "server",
+            "mac": "64d5a64c62404b52096a69014b81f3da4429c1cda8f97bf92b269b349652ffd0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I reran fmt and lint at head (both exit 0); test-ui 375/0/1 is from a log written after the head commit, which I did not rerun by instruction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6546",
+            "EVD-6544"
+          ],
+          "recorded_at": "2026-12-01T02:26:49.054520095Z",
+          "seal": {
+            "by": "server",
+            "mac": "8884edd9246cedf7d0b619831c4b343e3340746c99259069cd007de17fa5af21"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:24:58.157902265Z",
+      "updated_at": "2026-12-01T02:26:49.054520095Z",
+      "seal": {
+        "by": "server",
+        "mac": "86687db5e7077948d05902107ad62d241645a5963c1c960fdb2291f09d2f99c9"
+      }
+    },
+    {
+      "id": "CLM-3909",
+      "statement": "The PR changes 6 files: account.rs, keys.rs, login.rs, signin.rs, one changelog entry and claims.json, and no Rust outside tests/ui_e2e.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Files changed: 6\"; \"no Rust outside tests/ui_e2e changed\"",
+      "derived_from": [
+        "CLM-3902"
+      ],
+      "artifacts": [
+        "changelog"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6545",
+          "kind": "inspection",
+          "locator": "git diff --name-only origin/main..HEAD; git diff --stat origin/main..HEAD -- src",
+          "summary": "Commit range touches 5 files: changelog/20261201T020839Z-issue-1305-wait-booted-journeys.md and tests/ui_e2e/{account,keys,login,signin}.rs; nothing under src/. claims.json is modified in the work tree and is the sixth file once committed. No Rust outside tests/ui_e2e changed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:25:27.570177469Z",
+          "seal": {
+            "by": "server",
+            "mac": "648a223ebeb764c94fa4e44b8a3c64147cf71107be89ba9322c6fd94344799e4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Five files in the commit range, none under src, plus claims.json to be committed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6545"
+          ],
+          "recorded_at": "2026-12-01T02:26:49.260988076Z",
+          "seal": {
+            "by": "server",
+            "mac": "616175f4bba823f5e0e17635da35460d85c929f0fd7c9f34e4eb51bd59be9ec5"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:24:58.157902265Z",
+      "updated_at": "2026-12-01T02:26:49.260988076Z",
+      "seal": {
+        "by": "server",
+        "mac": "f80a223341f54798e87f786891ec32571575be3776c9d2274c22e00230390dbb"
+      }
+    },
+    {
+      "id": "CLM-3910",
+      "statement": "The pre-fix experiment ran the browse suspended-view journey three times in each of three variants, all nine passed, and the variants could have reproduced the order CLM-2810 described.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"All nine runs passed. The experiment did not reproduce the failure CLM-2810 described\"",
+      "derived_from": [
+        "CLM-3902"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "My own wording added a clause (\"could have reproduced the order\") that the PR body does not assert; replaced by claims that match the PR's text.",
+        "retired_at": "2026-12-01T02:26:10.463949057Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6549",
+          "kind": "log",
+          "locator": "target/i1305-logs/exp-a1..c3.log; tests/ui_e2e/browse.rs:666-690",
+          "summary": "Nine logs, nine passes, three per variant: the 'ran three times each, all nine passed' part holds. The 'variants could have reproduced the order' part does not: (b) and (c) hold the boot's /tree answer, so the boot view cannot show the notice before the journey's open replaces it, and the order needed (first view matches wait_text, then replaced) is excluded. Only (a) can race, 3 runs against a 1-in-6 base rate. The logs also record no code, so the variants are unverifiable from them.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-01T02:26:04.636112464Z",
+          "seal": {
+            "by": "server",
+            "mac": "9929dfd13d43aa490887170796ebe7cb94e91b189dc2786505429ea3b8986d75"
+          }
+        }
+      ],
+      "verdicts": [],
+      "created_at": "2026-12-01T02:24:58.157902265Z",
+      "updated_at": "2026-12-01T02:26:10.463949057Z",
+      "seal": {
+        "by": "server",
+        "mac": "9d230615e3c624803f833f706c4b7c8f3ff45eefecba598051f35912aa90f8e8"
+      }
+    },
+    {
+      "id": "CLM-3911",
+      "statement": "The pre-fix experiment ran the browse suspended-view journey three times in each of three variants and all nine runs passed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"ran three times each with: (a) ... (b) ... (c) ... All nine runs passed.\"",
+      "derived_from": [
+        "CLM-3902"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6550",
+          "kind": "log",
+          "locator": "target/i1305-logs/exp-a1.log .. exp-c3.log",
+          "summary": "Nine logs (a1-3, b1-3, c1-3), each 'the_suspended_view_names_the_catalog_and_its_team_by_label ... ok', '1 passed; 0 failed', gate exit 0. Count matches. The logs record neither the code run nor the variants' edits; the variant definitions are the caller's description (browse.rs.orig and harness.rs.orig equal head).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:26:21.578332398Z",
+          "seal": {
+            "by": "server",
+            "mac": "a537a6b77297b279b4318bb08ba9f9182c4aff7123c6ff4b511c017fbe45ddcf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Nine logs, three per variant, each passing. Variant definitions are the caller's account (logs record no code).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6550"
+          ],
+          "recorded_at": "2026-12-01T02:26:47.785183469Z",
+          "seal": {
+            "by": "server",
+            "mac": "246756c8a8926917fad1093caac624f8933cdb38c2d2aed876a735364bdcc672"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:26:14.254765411Z",
+      "updated_at": "2026-12-01T02:26:47.785183469Z",
+      "seal": {
+        "by": "server",
+        "mac": "5876ed4489a45f2c1fc7f40df52e4b3d5f3b3ad04d906a8e133901257f4c779b"
+      }
+    },
+    {
+      "id": "CLM-3912",
+      "statement": "The experiment's variants (b) and (c), which hold the boot's /tree read, can exercise the order CLM-2810 described (boot view shows the notice, then the journey's open replaces it before the next read).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1305: \"Running the browse suspended-view journey before the fix, with the boot's /tree read held, would decide it.\"",
+      "derived_from": [
+        "CLM-3564"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1305"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6551",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/browse.rs:666-690; src/http/ui/js/core/router.js:63-70",
+          "summary": "The order needs the boot view to render the notice (needs the /tree answer, 403 Suspended) before the journey's open replaces it, so that wait_text matches the first view. Holding the boot's /tree read keeps the boot view at 'Loading...' with no #browse-suspended; once the open mounts the new view (router.js mount: replaceChildren(view)) the boot view is detached, and releasing the held read later only writes into the detached view. wait_text can only match the final view, so the failing order cannot occur in (b) or (c). Holding the read is the opposite of what the order needs (boot render finished before the open takes effect).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/router.js",
+              "lines": {
+                "start": 63,
+                "end": 70
+              },
+              "commit": "33f1194a5155473f9d71d1609e63c209e3953230"
+            }
+          },
+          "recorded_at": "2026-12-01T02:26:21.792683975Z",
+          "seal": {
+            "by": "server",
+            "mac": "1724e0f3e5f46b15aba9da0ef2b5894543b55c60368ced7335087cdb6725b30d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Holding the boot's /tree read keeps the boot view at Loading with no notice, so wait_text can only match the final view and the first-view-then-replaced order cannot occur in (b) or (c). Pre-existing design weakness of the issue's suggested experiment, not a defect in this diff. Fix: to decide CLM-3564, add a journey (or a throwaway run) that lets the boot view render the notice fully (no hold), then ui.open('/browse/main') and reads #browse-suspended once with no wait, repeated enough runs (20+) to beat the 1-in-6 base rate, asserting the read is empty on the old harness.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6551"
+          ],
+          "recorded_at": "2026-12-01T02:26:47.363003630Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d85ea75fa986cafb4744ab07856c1ca5cee452c49b11c19b5ab84dd99819189"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:26:14.254765411Z",
+      "updated_at": "2026-12-01T02:26:47.363003630Z",
+      "seal": {
+        "by": "server",
+        "mac": "35b883ad9e71cf93a29c0d931e8739d42ed94b394048c7eb9dd40d6f1d49707f"
       }
     }
   ]

@@ -68,7 +68,7 @@ async fn a_read_key_sees_no_administer_group_and_stays_signed_in() {
         ui.wait_text("#whoami", "read");
         assert!(!ui.page.is_visible("[data-need=admin]").expect("visible"));
         ui.open("");
-        ui.wait_visible("#app"); // localStorage kept the key across the reload
+        ui.wait_booted(); // localStorage kept the key across the reload
     })
     .await;
 }
@@ -90,7 +90,7 @@ async fn sign_in_works_when_storage_throws() {
         );
         ui.fill("#login-form input[name=key]", &key);
         ui.click("#login-form button[type=submit]");
-        ui.wait_visible("#app");
+        ui.wait_booted();
         ui.wait_text("#whoami", "read");
         ui.click("#theme-toggle"); // a preference write must not throw either
     })
@@ -163,6 +163,26 @@ async fn login_returns_only_after_the_boots_first_view_has_rendered() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sign_in_password_returns_only_after_the_boots_first_view_has_rendered() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    drive(console_base(&server), |ui| {
+        let _delay = ui.at_document_start(DELAY_BOOT_TREE);
+        ui.sign_in_password(EMAIL, PASSWORD);
+        // No polling: the view is settled the moment `sign_in_password`
+        // returns, though the boot's read still had a second to run when the
+        // identity showed.
+        assert_eq!(
+            ui.eval(SETTLED_VIEW, serde_json::json!(null)),
+            serde_json::json!(true),
+            "sign_in_password returned while the boot's view was still loading"
+        );
+        ui.wait_visible(".browse-tree");
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_route_opened_while_the_boot_view_is_in_flight_is_the_one_left_on_screen() {
     let server = server().await;
     let key = server
@@ -225,7 +245,7 @@ async fn the_theme_toggle_flips_and_persists() {
         let after = theme(ui);
         assert_ne!(before, after);
         ui.open("");
-        ui.wait_visible("#app");
+        ui.wait_booted();
         assert_eq!(theme(ui), after);
     })
     .await;
@@ -415,7 +435,6 @@ async fn the_shell_keeps_the_owner_team_labels_of_every_labels_page() {
     member(&server, Access::Write).await;
     drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.wait_visible("#app");
         ui.eval(
             TWO_LABEL_PAGES,
             serde_json::json!({ "pages": {

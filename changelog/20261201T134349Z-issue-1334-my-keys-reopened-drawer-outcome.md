@@ -6,8 +6,8 @@
 that started a rename or revoke. A drawer closed and opened again while the
 write ran is a new instance (a new `drawerTicket`), so it never learned the
 outcome: after a held revoke settled it still offered an enabled Revoke (a
-DELETE that answers 404), after a held rename it kept the old name, and a
-refusal arriving after the reopen was only toasted. This is the known gap
+DELETE the server refuses with 409, already revoked), after a held rename it
+kept the old name, and a refusal arriving after the reopen was only toasted. This is the known gap
 recorded in the #1271 changelog entry.
 
 ## Added

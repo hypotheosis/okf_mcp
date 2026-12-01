@@ -544,16 +544,26 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - both run with `AttachmentAuthority::Attachment`, and both only in a ready catalog (P9); elsewhere they behave as today.
   Relinking inbound links to moved attachments, the delete warning for links to them, and `move_attachment` stay in Task 11.
 
-- [ ] **A transaction-aware staging boundary** (prerequisite for Task 8's atomic ingest, review of PR #1365). `apply_audited` begins its own store transaction (`src/write.rs:201`) and commits it (`:319`), so ingest cannot wrap it. Add `write::apply_staged(ctx, changeset, by, audit, op, hook: Option<StoreHook>)`, where
+- [ ] **A transaction-aware staging boundary** (prerequisite for Task 8's atomic ingest, review of PR #1365). `apply_audited` begins its own store transaction (`src/write.rs:201`) and commits it (`:319`), so ingest cannot wrap it. Add `write::apply_staged(ctx, changeset, by, audit, staged: Staged<T>)`, where
   ```rust
   /// Runs on the write's store transaction after `lock_catalog` and
-  /// `changesets::lock`, and before any entry is upserted (P6's lock order:
-  /// digest locks before entry-row locks); an error rolls the whole write back.
-  pub type StoreHook = Box<
-      dyn for<'c> FnOnce(&'c mut PgConnection) -> BoxFuture<'c, Result<(), OkfError>> + Send,
+  /// `changesets::lock`, and before the op is computed or any entry is upserted
+  /// (P6's lock order: digest locks before entry-row locks). Its value is handed
+  /// to the op builder; an error rolls the whole write back.
+  pub type StoreHook<T> = Box<
+      dyn for<'c> FnOnce(&'c mut PgConnection) -> BoxFuture<'c, Result<T, OkfError>> + Send,
   >;
+
+  /// What to stage: an optional hook, and a builder that turns the hook's value
+  /// (`None` when there is no hook) into the op, so values decided under the
+  /// hook's locks reach the content written.
+  pub struct Staged<T> {
+      pub hook: Option<StoreHook<T>>,
+      pub op: Box<dyn FnOnce(Option<T>) -> Box<dyn Op> + Send>,
+  }
   ```
-  `apply_audited` becomes `apply_staged(.., None)`. The hook runs after the account transaction, `lock_catalog` and `changesets::lock` (the acquisition order at `src/write.rs:195` is unchanged) and **before any entry is upserted** (P6's lock order), and takes no other connection.
+  `apply_audited(.., op)` becomes `apply_staged(.., Staged { hook: None, op: Box::new(move |_| op) })`. The hook runs after the account transaction, `lock_catalog` and `changesets::lock` (the acquisition order at `src/write.rs:195` is unchanged), **before the op is computed** (today at `src/write.rs:238`, now moved after the hook) and before any entry is upserted (`:285`), and takes no other connection.
+  - **This is how a manifest learns its incarnation** (review of PR #1365, round 25). Ingest's hook runs `finalize`, which under the digest lock either inserts the blob row with a new incarnation or keeps the existing row's, and returns `Vec<Finalized { sha256, size, incarnation }>`. The op builder then writes `Manifest::Live` with exactly that incarnation. No incarnation is generated during preparation or read before the digest lock.
 
 - [ ] `OpOutcome` gains `attachment_authority: AttachmentAuthority` (`None` by default; `Attachment` for the attachment ops and `move_concept` / `delete_concept`; `HistoryRevert` for `revert`). `write::apply` refuses with `InvalidPath` any touched attachment path when the authority is `None`, naming the attachment tools in the message.
 - [ ] Under `HistoryRevert`, every touched attachment path's new content must equal, byte for byte, the content of a stored revision of that same path (or be a deletion), which `revert` already reads from history. `revert` (`src/mcp/changesets.rs:1016`) sets the authority; add `src/mcp/changesets.rs` to this task's files.
@@ -578,6 +588,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `a_revert_to_a_flagged_manifest_revision_succeeds_whatever_its_timestamp`;
   - `a_legacy_write_racing_the_readiness_transition` (deterministic, both orders: an ordinary `edit_document` on `example.files/notes.txt` holds its `FOR KEY SHARE` while `try_mark_ready` starts; the catalog ends either not ready with the entry staged, or ready with the write refused, never ready with plain text staged);
   - `the_store_hook_runs_before_any_entry_upsert` (the hook observes the changeset's entries unchanged);
+  - `the_op_builder_receives_the_hook_value`;
   - `a_failing_store_hook_rolls_back_the_entries_and_audit` (a hook that inserts a row and then errors: neither the row, the entries nor the audit entry remain).
 
 ### Task 8: ingest, the upload route, `attach` and `attach_inline`
@@ -586,16 +597,16 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 - [ ] Ingest is split into byte preparation and transaction-local finalization (review of PR #1365, round 3), so the upload route, `attach_inline` and import (Task 13) share it:
   - `ingest::prepare(app, catalog: &CatalogRow, Source, changeset_id: Option<i64>) -> Prepared { intent: Uuid, sha256, size, has_text: bool, media_type_sniffed }`: P4 steps 1-2 and text capture with the secret scan, outside any transaction. Captured text is written to the intent row's `captured_text` with `sha256`, never kept in `Prepared`, so preparing many files holds no text in memory (review of PR #1365, round 8); capture itself still buffers at most `text_capture_max` for one file at a time. `Source` is `Stream(BodyStream, u64 max)` or `Bytes(Bytes)`.
-  - `ingest::finalize(conn: &mut PgConnection, catalog: &CatalogRow, store: &dyn AttachmentStore, prepared: &[Prepared], published_at: Option<DateTime<Utc>>)`: P4 step 4's database and object work for each prepared file, on the caller's transaction. It takes `catalog_state` `FOR KEY SHARE`, then the digest locks through `lock_digests` (sorted, deduplicated lock keys, P6; no deadlock between two multi-file callers, even across catalogs), then each intent `FOR UPDATE` (a missing intent refuses the whole call before any object is written), then promotes each content object if absent, upserts the blob rows (`published_at` set when given, never cleared), moves text with `INSERT INTO attachment_text .. SELECT captured_text FROM attachment_uploads` (no round trip through the process) and marks the intents finalized (P4 step 4).
+  - `ingest::finalize(conn: &mut PgConnection, catalog: &CatalogRow, store: &dyn AttachmentStore, prepared: &[Prepared], published_at: Option<DateTime<Utc>>)`: P4 step 4's database and object work for each prepared file, on the caller's transaction. It takes `catalog_state` `FOR KEY SHARE`, then the digest locks through `lock_digests` (sorted, deduplicated lock keys, P6; no deadlock between two multi-file callers, even across catalogs), then each intent `FOR UPDATE` (a missing intent refuses the whole call before any object is written), then promotes each content object if absent, upserts the blob rows (`published_at` set when given, never cleared; an existing row keeps its incarnation, a new one gets a fresh UUID), returns each file's `Finalized { sha256, size, incarnation }`, moves text with `INSERT INTO attachment_text .. SELECT captured_text FROM attachment_uploads` (no round trip through the process) and marks the intents finalized (P4 step 4).
   - `ingest::cleanup_tmp(conn, store, &[Prepared])`: P4 step 5 after the caller's commit: each temporary copy's versions, then its finalized intent row.
-  - `ingest::stage(app, &Pinned, &AttachmentPath, Source, declared_type: Option<&str>, by)` (the upload route passes `grant.media_type`) `-> StagedAttachment { path, sha256, size }` is the single-file changeset path: `prepare`, then `write::apply_staged` with a `StoreHook` running `finalize(.., None)` and an op staging the manifest, then `cleanup_tmp`.
+  - `ingest::stage(app, &Pinned, &AttachmentPath, Source, declared_type: Option<&str>, by)` (the upload route passes `grant.media_type`) `-> StagedAttachment { path, sha256, size }` is the single-file changeset path: `prepare`, then `write::apply_staged` with a `Staged` whose hook runs `finalize(.., None)` and whose op builder stages the manifest with the returned incarnation, then `cleanup_tmp`.
   - it follows P4: intent row, then `tmp`, then digest, then one store transaction that promotes and:
     1. upserts `attachment_blobs`;
     2. inserts `attachment_text` when captured;
     3. stages the manifest with an attachment op;
     4. marks the intent row finalized (it is deleted after commit, once every version of `tmp/{id}` is gone: P4 step 5).
 
-    These are one transaction: `write::apply_staged` (Task 7) with a `StoreHook` that takes the digest lock (P6), locks the intent, promotes the content object if absent, upserts the blob row, inserts the text and marks the intent finalized, while the op stages the manifest. After commit, every version of `tmp/{id}` is deleted and then the intent row (P4 step 5).
+    These are one transaction: `write::apply_staged` (Task 7) with a `StoreHook` that takes the digest lock (P6), locks the intent, promotes the content object if absent, upserts the blob row, inserts the text and marks the intent finalized, then hands the incarnation to the op builder, which stages the manifest. After commit, every version of `tmp/{id}` is deleted and then the intent row (P4 step 5).
 - [ ] Quota at staging:
   - `published bytes + size` (if the digest is not already counted) must not exceed `catalogs.attachment_quota`, else `default_catalog_quota`;
   - otherwise `AttachmentQuotaExceeded`, and the tmp object and intent are removed.
@@ -615,6 +626,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `attach_inline(changeset, concept, filename, text?, base64?, media_type?)`, exactly one of `text`/`base64`, at most `inline_max` decoded.
 - [ ] Tests:
   - `upload_stages_a_manifest_and_a_blob`;
+  - `duplicate_uploads_share_the_incarnation_and_both_publish_live` (the same bytes attached as `a.txt` and then `b.txt`, in one changeset and again in two: both manifests carry the blob row's one incarnation, and after publish both are live, not tombstones);
   - `attachment_tools_refuse_in_a_catalog_that_is_not_ready_naming_the_paths`;
   - `content_written_while_disabled_is_not_reinterpreted_when_enabled` (a server with attachments disabled creates a catalog and publishes `example.files/notes.txt`; attachments are then enabled: the catalog is not ready, the file keeps its kind, and the attachment tools refuse naming it);
   - `versioned_bucket_ingest_leaves_no_tmp_version` (moved from Task 5, which has no ingest yet: after an upload, `ListObjectVersions` under `tmp/` is empty; Task 14 adds the same assertion for the content key after a purge);

@@ -567,7 +567,6 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `in_files_tree_matches_any_ancestor` (hegel: any path with a `.files` ancestor segment, at any depth);
   - `a_legacy_revision_published_while_readiness_waits_cannot_be_reverted` (deterministic, start order different from lock order: `try_mark_ready`'s transaction starts first; a publish then writes a legacy `.files/` revision and removes the live path; then `try_mark_ready` takes its locks and marks the catalog ready; `revert` to that legacy revision is refused because its flag is false);
   - `a_revert_to_a_flagged_manifest_revision_succeeds_whatever_its_timestamp`;
-  - `an_import_racing_the_readiness_transition` (deterministic, both orders: a not-ready import of `example.files/notes.txt` prepared before `try_mark_ready` commits is refused with `Conflict` and writes nothing; an import holding its row lock makes `try_mark_ready` wait and then stay not ready);
   - `a_legacy_write_racing_the_readiness_transition` (deterministic, both orders: an ordinary `edit_document` on `example.files/notes.txt` holds its `FOR KEY SHARE` while `try_mark_ready` starts; the catalog ends either not ready with the entry staged, or ready with the write refused, never ready with plain text staged);
   - `the_store_hook_runs_before_any_entry_upsert` (the hook observes the changeset's entries unchanged);
   - `a_failing_store_hook_rolls_back_the_entries_and_audit` (a hook that inserts a row and then errors: neither the row, the entries nor the audit entry remain).
@@ -766,6 +765,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `a_replace_import_counts_retained_historical_blobs`;
   - `an_archive_with_an_orphan_attachment_is_refused_with_nothing_committed` (`missing.files/report.txt` without `missing.md`: no documents, no blob rows, no objects outside `tmp/`), and the same for an orphan tombstone;
   - `an_import_racing_a_publish_cannot_exceed_the_quota`;
+  - `an_import_racing_the_readiness_transition` (deterministic, both orders: a not-ready import of `example.files/notes.txt` prepared before `try_mark_ready` commits is refused with `Conflict` and writes nothing; an import holding its row lock makes `try_mark_ready` wait and then stay not ready (owned here, not by Task 7, since import is built in this task);
   - `two_catalog_imports_with_inverted_lock_keys_do_not_deadlock` (deterministic: catalogs 1 and 2 on one store import the same two digests, chosen so their keys invert under digest order; both commit without a PostgreSQL deadlock error);
   - `a_failed_multi_file_import_commits_nothing_and_its_objects_are_swept` (a fault on the third attachment's finalize);
   - `imported_blobs_are_published_and_survive_the_sweep`;

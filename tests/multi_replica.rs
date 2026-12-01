@@ -10,9 +10,8 @@
 // The tests' futures hold whole servers, whose router's middleware stack
 // nests deeply enough to overflow the default query depth (128) when their
 // layout is computed, as in the library (`src/lib.rs`).
-#![recursion_limit = "256"]
 
-mod support;
+use crate::support;
 
 use std::time::Duration;
 
@@ -211,6 +210,28 @@ async fn a_team_suspended_on_one_replica_closes_its_catalogs_on_the_other() {
     .expect("B refuses the suspended team's catalog in time");
     let text = format!("{refused:?}").to_lowercase();
     assert!(text.contains("suspend"), "{text}");
+
+    // Lifting it, again on A, reopens the catalog on B (issue #757: one
+    // team-level message each way, not one per catalog).
+    api(
+        reqwest::Method::PUT,
+        &a.base,
+        &format!("/api/v1/teams/{OWNER}/suspension"),
+        &admin,
+        json!({"suspended": false}),
+    )
+    .await;
+    tokio::time::timeout(WAIT, async {
+        loop {
+            let answer = call(&client, "get_concept", args.clone()).await;
+            if answer.is_error != Some(true) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("B serves the catalog again once the suspension is lifted");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -258,286 +279,65 @@ async fn a_grant_revoked_on_one_replica_is_refused_on_the_other() {
     );
 }
 
-// ---- The M16 bridge (milestone 18 spec Decision 14) ----
-// M16 bridge (spec Decision 14): remove in the release after 0.23.
-
-/// What a milestone 16 replica's write looks like from here: `statement`
-/// (bound to `bind`) and an `admin_generation` bump in one transaction, and
-/// no change message, since an M16 replica sends none.
-///
-/// # Returns
-/// The `admin_generation` it committed, which its announcement names.
-async fn write_as_an_m16_replica(pool: &sqlx::PgPool, statements: &[(&'static str, &str)]) -> i64 {
-    let mut tx = pool.begin().await.expect("begin");
-    for (statement, bind) in statements {
-        sqlx::query(*statement)
-            .bind(bind)
-            .execute(&mut *tx)
-            .await
-            .expect("the M16 write");
-    }
-    let generation: i64 = sqlx::query_scalar(
-        "UPDATE server_state SET admin_generation = admin_generation + 1 \
-         RETURNING admin_generation",
-    )
-    .fetch_one(&mut *tx)
-    .await
-    .expect("bump admin_generation");
-    tx.commit().await.expect("commit");
-    generation
-}
-
-/// Publishes `payload` on the `admin_generation` channel, as an M16 replica
-/// announces a generation it loaded.
-async fn announce_as_an_m16_replica(redis: &TestRedis, payload: &str) {
+/// Restarts Redis and checks a handle built from the old URL reaches it
+/// again, and (in a cluster) that the node announces the same port again and
+/// a keyed `SET`/`GET` works (`start_again` has checked the node still owns
+/// every slot).
+async fn a_handle_survives_a_restart(redis: &TestRedis) {
     let handle = support::server::redis_connect(redis).await;
+    let url_before = redis.url.clone();
+    redis.stop().await;
+    redis.start_again().await;
+
+    assert_eq!(redis.url, url_before, "the URL is the one the handle uses");
     let mut connection = handle.connection();
-    let _: i64 = redis::cmd("PUBLISH")
-        .arg(handle.channel(okf_mcp::shared::announce::CHANNEL))
-        .arg(payload)
-        .query_async(&mut connection)
-        .await
-        .expect("publish");
-}
-
-/// The `api_keys.id` of `key`, through A's credential cache.
-async fn key_id(a: &TestServer, key: &str) -> String {
-    a.app
-        .find_key(key)
-        .await
-        .unwrap()
-        .expect("a live key")
-        .key_id
-        .clone()
-}
-
-const REVOKE_KEY: &str = "UPDATE api_keys SET revoked_at = now() WHERE id = $1";
-
-/// Waits until B's announcement subscriber is up and has answered an M16
-/// announcement: a probe key revoked as an M16 replica would is announced
-/// until B refuses it. B's first `Subscribed` catch-up marks every cache
-/// stale too, and it comes before any message, so after this nothing but a
-/// later announcement can make B reread what it caches.
-async fn until_b_hears_m16_announcements(a: &TestServer, b: &Sibling, redis: &TestRedis) {
-    let probe = a.key("probe", Access::Read, &[], None).await;
-    eventually!(
-        "B knows the probe key",
-        b.app.find_key(&probe).await.unwrap().is_some()
-    );
-    let generation =
-        write_as_an_m16_replica(&a.db.pool, &[(REVOKE_KEY, &key_id(a, &probe).await)]).await;
-    // One announcement per attempt, each given 2 s: one still queued at B
-    // when this returns would mark B's caches stale after the caller warmed
-    // them. A first one sent before B subscribed is lost, but then B's
-    // `Subscribed` catch-up refuses the probe.
-    for _ in 0..5 {
-        announce_as_an_m16_replica(redis, &generation.to_string()).await;
-        let heard = tokio::time::timeout(Duration::from_secs(2), async {
-            while b.app.find_key(&probe).await.unwrap().is_some() {
-                tokio::time::sleep(Duration::from_millis(50)).await;
-            }
-        })
-        .await;
-        if heard.is_ok() {
-            return;
-        }
-    }
-    panic!("B's subscriber never answered an M16 announcement");
-}
-
-/// Old writes reach new replicas (spec Decision 14): an M16 replica revokes
-/// a key, suspends the team owning `main` and turns `require_unlock` on, in
-/// one transaction with no change message, then announces its generation.
-/// Catalog rows and credentials live an hour and the poll runs hourly, so
-/// only the announcement can make B reread the credential, the catalog row
-/// and the settings.
-#[tokio::test(flavor = "multi_thread")]
-async fn an_m16_replicas_write_reaches_a_new_replica_through_its_announcement() {
-    let redis = TestRedis::start().await;
-    let long_lived = |_: &str| Config {
-        catalog_ttl: Duration::from_secs(3600),
-        ..Config::default()
-    };
-    let a = TestServer::start_shared(pg(), &redis, long_lived).await;
-    let b = a.sibling(&redis, long_lived).await;
-    until_b_hears_m16_announcements(&a, &b, &redis).await;
-    let reader = a.key("reader", Access::Read, &[], None).await;
-    let doomed = a.key("doomed", Access::Read, &[], None).await;
-    eventually!(
-        "B knows both keys",
-        b.app.find_key(&reader).await.unwrap().is_some()
-            && b.app.find_key(&doomed).await.unwrap().is_some()
-    );
-    let principal = b.app.find_key(&reader).await.unwrap().expect("reader");
-    assert!(!principal.facts.require_unlock);
-    principal
-        .require_in(b.app.directory(), Access::Read, "main")
-        .await
-        .expect("main is open, and its row is cached on B");
-
-    let generation = write_as_an_m16_replica(
-        &a.db.pool,
-        &[
-            (REVOKE_KEY, &key_id(&a, &doomed).await),
-            (
-                "UPDATE teams SET suspended_at = now(), suspension_notice = 'Paused.' \
-                 WHERE name = $1",
-                OWNER,
-            ),
-            (
-                "INSERT INTO server_settings (key, value, updated_at, updated_by) \
-                 VALUES ($1, 'true', now(), 'cli')",
-                "require_unlock",
-            ),
-        ],
-    )
-    .await;
-    assert!(
-        b.app.find_key(&doomed).await.unwrap().is_some(),
-        "nothing reached B before the announcement"
-    );
-    principal
-        .require_in(b.app.directory(), Access::Read, "main")
-        .await
-        .expect("B still serves main's cached row");
-
-    announce_as_an_m16_replica(&redis, &generation.to_string()).await;
-
-    // The announcement marks the credentials, then the catalog rows, then
-    // checks the settings: wait for all three.
-    eventually!(
-        "B refuses the revoked key, reads main as suspended and requires unlocks",
-        b.app.find_key(&doomed).await.unwrap().is_none() && {
-            let principal = b.app.find_key(&reader).await.unwrap().expect("reader");
-            principal.facts.require_unlock
-                && matches!(
-                    principal
-                        .require_in(b.app.directory(), Access::Read, "main")
-                        .await,
-                    Err(okf_mcp::error::OkfError::Suspended { .. })
-                )
-        }
-    );
-}
-
-/// New writes reach old replicas (spec Decision 14), and this is the
-/// announcement half: an administrative HTTP write on A publishes the bridge
-/// payload once it committed. An M16 replica's subscriber reloads on any
-/// payload but its loaded generation, and the bridge's is not a number; its
-/// reload (and its poll) load the change because `admin_generation` moved.
-#[tokio::test(flavor = "multi_thread")]
-async fn an_administrative_http_write_publishes_the_m16_announcement() {
-    let redis = TestRedis::start().await;
-    let (a, _b, admin) = pair(&redis).await;
-    let key = a.key("reader", Access::Read, &[], None).await;
-    let id = key_id(&a, &key).await;
-    let handle = support::server::redis_connect(&redis).await;
-    let mut subscription = handle
-        .subscribe(&handle.channel(okf_mcp::shared::announce::CHANNEL))
-        .await
-        .expect("subscribe");
-    assert_eq!(
-        next_event(&mut subscription).await,
-        okf_mcp::shared::SubscriptionEvent::Subscribed
-    );
-    let before: i64 = sqlx::query_scalar("SELECT admin_generation FROM server_state")
-        .fetch_one(&a.db.pool)
-        .await
-        .expect("admin_generation");
-
-    api(
-        reqwest::Method::POST,
-        &a.base,
-        &format!("/api/v1/keys/{id}/revoke"),
-        &admin,
-        serde_json::Value::Null,
-    )
-    .await;
-
-    let okf_mcp::shared::SubscriptionEvent::Message(payload) = next_event(&mut subscription).await
-    else {
-        panic!("expected an announcement");
-    };
-    assert_eq!(
-        payload,
-        okf_mcp::shared::announce::BRIDGE_PAYLOAD.as_bytes()
-    );
-    assert!(
-        std::str::from_utf8(&payload)
-            .expect("text")
-            .parse::<i64>()
-            .is_err(),
-        "never mistaken for an M16 replica's loaded generation"
-    );
-    let after: i64 = sqlx::query_scalar("SELECT admin_generation FROM server_state")
-        .fetch_one(&a.db.pool)
-        .await
-        .expect("admin_generation");
-    assert!(
-        after > before,
-        "an M16 replica's check finds a new generation"
-    );
-    let revoked: Option<chrono::DateTime<Utc>> =
-        sqlx::query_scalar("SELECT revoked_at FROM api_keys WHERE id = $1")
-            .bind(&id)
-            .fetch_one(&a.db.pool)
+    eventually!("the old handle reaches the restarted server", {
+        redis::cmd("PING")
+            .query_async::<String>(&mut connection)
             .await
-            .expect("the key row");
-    assert!(revoked.is_some(), "and reads the revocation");
-}
+            .is_ok()
+    });
+    if redis.cluster {
+        let port = redis
+            .url
+            .rsplit(':')
+            .next()
+            .expect("a port")
+            .trim_end_matches("/0");
+        let announced: Vec<String> = redis::cmd("CONFIG")
+            .arg("GET")
+            .arg("cluster-announce-port")
+            .query_async(&mut connection)
+            .await
+            .expect("config get");
+        assert_eq!(announced.get(1).map(String::as_str), Some(port));
 
-/// The subscription's next event, within [`WAIT`].
-async fn next_event(
-    subscription: &mut okf_mcp::shared::Subscription,
-) -> okf_mcp::shared::SubscriptionEvent {
-    tokio::time::timeout(WAIT, subscription.next())
-        .await
-        .expect("an event in time")
-        .expect("the stream")
-}
-
-/// Revokes `key` as an M16 replica would, then announces it.
-async fn revoke_as_an_m16_replica(a: &TestServer, redis: &TestRedis, key: &str) {
-    let generation =
-        write_as_an_m16_replica(&a.db.pool, &[(REVOKE_KEY, &key_id(a, key).await)]).await;
-    announce_as_an_m16_replica(redis, &generation.to_string()).await;
+        let key = format!("{}restart-probe", support::redis::random_prefix());
+        let _: () = redis::cmd("SET")
+            .arg(&key)
+            .arg("after")
+            .query_async(&mut connection)
+            .await
+            .expect("a keyed SET through the old handle");
+        let value: String = redis::cmd("GET")
+            .arg(&key)
+            .query_async(&mut connection)
+            .await
+            .expect("a keyed GET through the old handle");
+        assert_eq!(value, "after");
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-// Whether B hears the revoke from the resubscribed stream or from its
-// `Subscribed` catch-up depends on timing; the missed-announcement ordering
-// is pinned by `shared::announce::catch_up_tests`. This one checks the
-// whole server keeps hearing an M16 replica whose announcement arrives
-// after its subscriber connection was killed.
-async fn a_subscriber_whose_connection_is_killed_still_learns_of_a_revoke() {
-    let redis = TestRedis::start().await;
-    let (a, b, _admin) = pair(&redis).await;
-    let key = a.key("reader", Access::Read, &[], None).await;
-    eventually!(
-        "B knows the key",
-        b.app.find_key(&key).await.unwrap().is_some()
-    );
-
-    kill_pubsub_connections(&redis).await;
-    revoke_as_an_m16_replica(&a, &redis, &key).await;
-
-    eventually!(
-        "B refuses the key after resubscribing",
-        b.app.find_key(&key).await.unwrap().is_none()
-    );
+async fn a_handle_built_before_a_restart_reaches_redis_afterwards() {
+    let redis = TestRedis::start().await.dedicated().await;
+    a_handle_survives_a_restart(&redis).await;
 }
 
-/// `CLIENT KILL TYPE pubsub`: ends every subscriber connection.
-async fn kill_pubsub_connections(redis: &TestRedis) {
-    let handle = support::server::redis_connect(redis).await;
-    let mut connection = handle.connection();
-    let _: redis::Value = redis::cmd("CLIENT")
-        .arg("KILL")
-        .arg("TYPE")
-        .arg("pubsub")
-        .query_async(&mut connection)
-        .await
-        .expect("client kill");
+#[tokio::test(flavor = "multi_thread")]
+async fn a_handle_built_before_a_restart_reaches_the_cluster_afterwards() {
+    let redis = TestRedis::start_cluster().await.dedicated().await;
+    a_handle_survives_a_restart(&redis).await;
 }
 
 // ---- MCP sessions shared between replicas (Task 5) ----
@@ -808,13 +608,10 @@ async fn delete_ends_the_session_everywhere() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn redis_down_answers_503_not_a_fallback() {
-    let redis = TestRedis::start().await;
+    let redis = TestRedis::start().await.dedicated().await;
     let (a, _b, key) = session_pair(&redis, Config::default()).await;
     let session = open_ready(&a.mcp_url(), &key).await;
-    if redis.stop().await.is_none() {
-        // A shared server: it cannot be stopped for one test.
-        return;
-    }
+    redis.stop().await;
 
     // A holds the session locally, but the binding check is authoritative.
     let status = tokio::time::timeout(
@@ -893,17 +690,8 @@ async fn default_user_may(redis: &TestRedis, rule: &str) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_redis_failure_after_admission_answers_503_not_404() {
-    let shared_server = [
-        support::redis::SERVER_URL_VAR,
-        support::redis::CLUSTER_URL_VAR,
-    ]
-    .iter()
-    .any(|var| std::env::var(var).is_ok_and(|url| !url.is_empty()));
-    if shared_server {
-        // Changing the default user would break every test sharing it.
-        return;
-    }
-    let redis = TestRedis::start().await;
+    // Changing the default user would break every test sharing it.
+    let redis = TestRedis::start().await.dedicated().await;
     let (a, b, key) = session_pair(&redis, Config::default()).await;
     let session = open_ready(&a.mcp_url(), &key).await;
 
@@ -1091,9 +879,30 @@ async fn housekeeping_runs_each_slot_once_across_two_serving_replicas() {
             .iter()
             .filter(|(key, ..)| key.starts_with(&format!("{}:", task.as_str())))
             .collect();
-        // Within a minute or two only `cluster_stats` can reach a second slot.
+        // Within a minute or two only the every-minute tasks can reach a
+        // second slot: at most three slots for each cluster or store job
+        // (the key without its slot, `<task>` or `<task>:<store>`).
         assert!(!slots.is_empty(), "{task:?}: {jobs:?}");
-        assert!(slots.len() <= 3, "{task:?}: {jobs:?}");
+        let mut series: Vec<&str> = slots
+            .iter()
+            .filter_map(|(key, ..)| key.rsplit_once(':').map(|(series, _)| series))
+            .collect();
+        series.sort_unstable();
+        for name in &series {
+            let count = series.iter().filter(|other| *other == name).count();
+            assert!(count <= 3, "{task:?}: {jobs:?}");
+        }
+        // Tasks on catalog data have a job on the store `main` (plan Task 16).
+        assert_eq!(
+            series.contains(&format!("{}:main", task.as_str()).as_str()),
+            task.runs_per_store(),
+            "{task:?}: {jobs:?}"
+        );
+        assert_eq!(
+            series.contains(&task.as_str()),
+            task.runs_on_cluster(),
+            "{task:?}: {jobs:?}"
+        );
         assert!(
             slots
                 .iter()
@@ -1132,7 +941,7 @@ async fn a_catalog_imported_through_the_store_is_served_on_both_replicas() {
         now: Utc::now(),
     };
     let report = okf_mcp::store::import::import(
-        &a.db.pool,
+        &support::stores::main_store(&a.db.pool),
         "main",
         files(&[("b.md", "---\ntype: Note\n---\n# B\n")]),
         &options,
@@ -1178,7 +987,7 @@ async fn a_catalog_created_on_one_replica_is_readable_on_the_other() {
         description: "",
         owner_team: OWNER,
     };
-    okf_mcp::store::catalogs::create(&a.db.pool, &new, &AuditActor::cli(), Utc::now())
+    support::stores::create_catalog(&a.db.pool, &new, &AuditActor::cli(), Utc::now())
         .await
         .expect("create notes");
 

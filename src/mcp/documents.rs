@@ -1,8 +1,6 @@
 //! `get_concept` and `read_document`: one document, from the first selected
 //! catalog that has it (Decision 1).
 
-use std::sync::Arc;
-
 use axum::http::request::Parts;
 use rmcp::handler::server::tool::Extension;
 use rmcp::handler::server::wrapper::Parameters;
@@ -13,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalog::CatalogState;
 use crate::error::OkfError;
-use crate::mcp::context::{is_broken_overlay, require_selected, Pinned, ToolContext};
+use crate::mcp::context::{is_broken_overlay, require_selected, Pinned, ReadSet, ToolContext};
 use crate::mcp::{reply, OkfServer};
 use crate::okf::outline::{Outline, OutlineHeading};
 use crate::okf::paths::{basename, escapes_root, normpath};
@@ -119,6 +117,11 @@ pub struct Concept {
     /// The section returned (with `section`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub section: Option<OutlineHeading>,
+    /// Whether `section` named exactly one heading; absent without `section`.
+    /// When false the concept itself was read, but no body is returned: the
+    /// `outline` and a `note` say what to pass instead.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub section_found: Option<bool>,
     /// The file verbatim (with `raw`, within the limit or with `full`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub raw: Option<String>,
@@ -128,6 +131,17 @@ pub struct Concept {
     /// Backlinks (with `links`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub backlinks: Option<Vec<InboundLink>>,
+    /// With `changeset`: the frontmatter, body and `raw` are the pending
+    /// entry redone on the current published text, what publish would
+    /// write, because the entry was made on an older base. Absent otherwise.
+    /// As `read_document`'s `replayed`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub replayed: bool,
+    /// With `changeset`: publish cannot replay this stale entry, so what is
+    /// returned is its stored text, built on the old base. Absent otherwise.
+    /// As `read_document`'s `replay_error`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replay_error: Option<String>,
 }
 
 /// `read_document`'s arguments.
@@ -153,6 +167,15 @@ pub struct Document {
     pub path: String,
     /// The file verbatim.
     pub text: String,
+    /// With `changeset`: `text` is the pending entry redone on the current
+    /// published text, what publish would write, because the entry was made
+    /// on an older base. Absent otherwise.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub replayed: bool,
+    /// With `changeset`: publish cannot replay this stale entry, so `text`
+    /// is its stored text, built on the old base. Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replay_error: Option<String>,
 }
 
 /// A frontmatter string value.
@@ -164,7 +187,7 @@ pub struct Document {
 /// # Returns
 /// The value, when the frontmatter parses and `key` holds a string.
 #[tracing::instrument(level = "trace", skip_all)]
-fn text_field(doc: &SnapshotDoc, key: &str) -> Option<String> {
+pub(crate) fn text_field(doc: &SnapshotDoc, key: &str) -> Option<String> {
     // `?` on an `Option` returns `None` at once, like a Python early return.
     let data = doc.frontmatter().data()?;
     data.get(key).and_then(Value::as_str).map(str::to_string)
@@ -208,8 +231,8 @@ fn frontmatter_json(doc: &SnapshotDoc) -> (serde_json::Value, Option<String>) {
 /// `full`; with `section`, the body is that section at any size.
 ///
 /// # Errors
-/// [`OkfError::Refused`] if `section` names no heading (the message lists
-/// them) or several (it lists their slugs).
+/// None for a `section` that names no heading or several: that is a result
+/// with `section_found: false`, the outline and a `note`, not an error.
 #[tracing::instrument(level = "trace", skip_all)]
 fn concept(
     catalog: &str,
@@ -224,27 +247,41 @@ fn concept(
     // `str::lines`, as `search` counts: a final unterminated line counts.
     let lines = whole.lines().count();
     let within = params.full || chars <= limit;
+    let mut section_note = None;
+    let mut section_found = None;
     let (body, section, outline) = match params.section.as_deref() {
-        Some(want) => {
-            let (entry, text) = Outline::of(doc.text()).section(want)?;
-            (Some(text), Some(entry), None)
-        }
+        Some(want) => match Outline::of(doc.text()).section(want) {
+            Ok((entry, text)) => {
+                section_found = Some(true);
+                (Some(text), Some(entry), None)
+            }
+            // A read that finds no one section is an answer, not a failed
+            // call: return the outline so the caller can pick a slug.
+            Err(OkfError::Refused { reason }) => {
+                section_found = Some(false);
+                section_note = Some(missing_section_note(&reason));
+                (None, None, Some(Outline::of(doc.text()).entries()))
+            }
+            Err(other) => return Err(other),
+        },
         None if within => (Some(whole), None, None),
         None => (None, None, Some(Outline::of(doc.text()).entries())),
     };
-    let note = (!within).then(|| {
-        let returned = if section.is_some() {
-            "only the section is returned"
-        } else {
-            "only its outline is returned"
-        };
-        format!(
-            "The body is {chars} characters, over this server's limit of {limit}, so \
+    let note = section_note.or_else(|| {
+        (!within).then(|| {
+            let returned = if section.is_some() {
+                "only the section is returned"
+            } else {
+                "only its outline is returned"
+            };
+            format!(
+                "The body is {chars} characters, over this server's limit of {limit}, so \
              {returned}, without `raw`. Pass `section` (a heading's text or slug from the \
              outline) to read one section, or `full: true` for the whole body. To add to it, \
              edit_document with an `old_str` anchored on a heading. A concept this large may \
              be worth splitting (split_concept)."
-        )
+            )
+        })
     });
     let (frontmatter, frontmatter_error) = frontmatter_json(doc);
     // `bool::then(closure)` is `Some(closure())` when true, else `None`, so
@@ -288,15 +325,34 @@ fn concept(
         frontmatter_error,
         lines,
         chars,
-        truncated: !within,
+        // A missed `section` returns no body, so the body is not whole.
+        truncated: !within || section_found == Some(false),
         note,
+        section_found,
         body,
         outline,
         section,
         raw: (params.raw && within).then(|| doc.raw()),
         links,
         backlinks,
+        replayed: false,
+        replay_error: None,
     })
+}
+
+/// The `note` for a `section` that matched no heading or several.
+///
+/// # Arguments
+/// * `reason` - the [`OkfError::Refused`] reason `Outline::section` gave.
+///
+/// # Returns
+/// The reason, without its heading list (the `outline` carries that).
+#[tracing::instrument(level = "trace", skip_all)]
+fn missing_section_note(reason: &str) -> String {
+    match reason.split_once("; headings are:") {
+        Some((head, _)) => format!("{head}; read one of the outline's sections by its slug"),
+        None => reason.to_string(),
+    }
 }
 
 /// Finds a concept in the read set.
@@ -325,11 +381,11 @@ pub(crate) async fn get_concept(
 ) -> Result<Concept, OkfError> {
     let mut refused = None;
     let mut broken = None;
-    let (states, pinned) =
+    let (set, pinned) =
         read_set(ctx, params.catalog.as_deref(), params.changeset.as_deref()).await?;
-    for state in states {
+    for state in &set.states {
         // The pinned changeset's overlay in its own catalog, else published.
-        let Some(view) = view_or_note(ctx, &state, pinned.as_ref(), &mut broken).await? else {
+        let Some(view) = view_or_note(ctx, state, pinned.as_ref(), &mut broken).await? else {
             continue;
         };
         let snapshot = view.snapshot();
@@ -339,14 +395,17 @@ pub(crate) async fn get_concept(
                     .get(&path)
                     .expect("resolve_concept returns only paths the snapshot holds");
                 let limit = ctx.app().config().concept_outline_chars;
-                return concept(
+                let mut found = concept(
                     state.name(),
                     &ctx.catalog_label(state.name()).await?,
                     snapshot,
                     doc,
                     &params,
                     limit,
-                );
+                )?;
+                // As `read_document`: what the view did with a stale entry.
+                (found.replayed, found.replay_error) = view.replay_marks(&path);
+                return Ok(found);
             }
             Err(OkfError::NotFound { .. }) => {}
             // Keep looking, but report this if nothing better turns up.
@@ -355,6 +414,11 @@ pub(crate) async fn get_concept(
                 refused.get_or_insert(error);
             }
         }
+    }
+    // An unreachable store before any "not found" (plan P3): the catalog
+    // behind it might have held the concept, so no later one answers.
+    if let Some(blocked) = set.blocked {
+        return Err(blocked);
     }
     // A broken overlay first: the concept may be among its pending edits.
     Err(broken
@@ -371,20 +435,25 @@ pub(crate) async fn get_concept(
 /// * `changeset` - the call's `changeset` argument.
 ///
 /// # Returns
-/// The catalogs to read, in order, and the pinned changeset, if any.
+/// The catalogs to read, in order, up to the first whose store cannot be
+/// reached ([`ReadSet`]), and the pinned changeset, if any.
 ///
 /// # Errors
-/// A selection error; as [`ToolContext::pin`]; as [`require_selected`].
+/// A selection error; as [`ToolContext::pin`]; as [`require_selected`]
+/// (but when a catalog's store cannot be reached, the changeset's catalog
+/// may be behind it, so that failure is returned instead).
 #[tracing::instrument(level = "debug", skip_all)]
 async fn read_set(
     ctx: &ToolContext,
     catalog: Option<&str>,
     changeset: Option<&str>,
-) -> Result<(Vec<Arc<CatalogState>>, Option<Pinned>), OkfError> {
-    let states = ctx.read_set(catalog).await?;
+) -> Result<(ReadSet, Option<Pinned>), OkfError> {
+    let mut set = ctx.read_set(catalog).await?;
     let pinned = ctx.pin(changeset).await?;
-    require_selected(pinned.as_ref(), &states)?;
-    Ok((states, pinned))
+    if let Err(refused) = require_selected(pinned.as_ref(), &set.states) {
+        return Err(set.blocked.take().unwrap_or(refused));
+    }
+    Ok((set, pinned))
 }
 
 /// The call's view of one catalog of a read set, or `None` if its overlay
@@ -471,20 +540,27 @@ pub(crate) async fn read_document(
         });
     }
     let mut broken = None;
-    let (states, pinned) =
+    let (set, pinned) =
         read_set(ctx, params.catalog.as_deref(), params.changeset.as_deref()).await?;
-    for state in states {
-        let Some(view) = view_or_note(ctx, &state, pinned.as_ref(), &mut broken).await? else {
+    for state in &set.states {
+        let Some(view) = view_or_note(ctx, state, pinned.as_ref(), &mut broken).await? else {
             continue;
         };
         if let Some(doc) = view.snapshot().get(&path) {
+            let (replayed, replay_error) = view.replay_marks(&path);
             return Ok(Document {
                 catalog: state.name().to_string(),
                 catalog_label: ctx.catalog_label(state.name()).await?,
                 path: format!("/{path}"),
                 text: doc.raw(),
+                replayed,
+                replay_error,
             });
         }
+    }
+    // As for `get_concept`: an unreachable store comes before "not found".
+    if let Some(blocked) = set.blocked {
+        return Err(blocked);
     }
     Err(broken.unwrap_or(OkfError::NotFound { path: asked }))
 }
@@ -501,17 +577,22 @@ impl OkfServer {
     // schema.
     #[tool(
         title = "Get Concept",
-        description = "Get a concept: its frontmatter as JSON, its body and the body's size \
+        description = "Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size \
                        (`lines`, `chars`). A body over the server's limit (20,000 characters \
                        by default) comes back as an `outline` instead, with `truncated: true` \
                        and a `note`: each heading's text, slug, level, line and section size. \
                        `section` (a heading's slug, which wins, or its text) returns just that \
                        section with its subsections, at any size; `full: true` returns the whole body anyway. \
+                       A `section` that matches no heading, or several, is not an error: the result \
+                       has `section_found: false`, the `outline` and a `note`. \
                        With `links`, its resolved outbound links (target, title, description, \
                        broken) and its backlinks; with `raw`, the file verbatim, but only \
                        within the limit or with `full`. Without `catalog`, the first selected \
                        catalog that has it answers. With `changeset` (a handle from \
-                       open_changeset), its catalog reads through that changeset's drafts.",
+                       open_changeset), its catalog reads through that changeset's drafts; a concept \
+                       with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or \
+                       `remove_source` edit is shown as publish would write it (`replayed: true`), \
+                       or as stored with a `replay_error` when publish cannot replay it.",
         annotations(
             title = "Get Concept",
             read_only_hint = true,
@@ -532,10 +613,12 @@ impl OkfServer {
     /// The `read_document` tool.
     #[tool(
         title = "Read Document",
-        description = "Read the raw text of an index.md (default /index.md), log.md or \
+        description = "Read a catalog's index or log. Read the raw text of an index.md (default /index.md), log.md or \
                        AGENTS.md. Without `catalog`, the first selected catalog that has it \
                        answers. With `changeset` (a handle from open_changeset), its catalog \
-                       reads through that changeset's drafts.",
+                       reads through that changeset's drafts; a stale log or index entry is shown \
+                       as publish would write it (`replayed`), or as stored with a \
+                       `replay_error`.",
         annotations(
             title = "Read Document",
             read_only_hint = true,
@@ -802,8 +885,8 @@ mod tests {
         let by_slug = get_concept(&ctx, section("notes")).await.unwrap();
         let second = get_concept(&ctx, section("#notes-1")).await.unwrap();
         let by_text = get_concept(&ctx, section("## LAST")).await.unwrap();
-        let repeated = get_concept(&ctx, section("Notes")).await.unwrap_err();
-        let unknown = get_concept(&ctx, section("Nowhere")).await.unwrap_err();
+        let repeated = get_concept(&ctx, section("Notes")).await.unwrap();
+        let unknown = get_concept(&ctx, section("Nowhere")).await.unwrap();
 
         assert_eq!(
             by_slug.body.as_deref(),
@@ -819,18 +902,22 @@ mod tests {
             .contains("only the section is returned"));
         assert_eq!(second.body.as_deref(), Some("## Notes\nSecond.\n"));
         assert_eq!(by_text.body.as_deref(), Some("## Last\nEnd.\n"));
-        assert_eq!(repeated.kind(), "Refused");
+        for miss in [&repeated, &unknown] {
+            assert_eq!(miss.section_found, Some(false));
+            assert!(miss.truncated && miss.body.is_none() && miss.raw.is_none());
+            assert!(miss.section.is_none());
+            assert!(miss.outline.as_ref().is_some_and(|o| o.len() > 2));
+        }
+        assert_eq!(by_slug.section_found, Some(true));
+        let note = repeated.note.as_deref().unwrap();
         assert!(
-            repeated
-                .to_string()
-                .contains("pass the anchor slug instead: notes, notes-1"),
-            "{repeated}"
+            note.contains("pass the anchor slug instead: notes, notes-1"),
+            "{note}"
         );
-        assert_eq!(unknown.kind(), "Refused");
-        let listed = unknown.to_string();
+        let note = unknown.note.as_deref().unwrap();
         assert!(
-            listed.contains("no heading 'Nowhere'") && listed.contains("### Detail"),
-            "{listed}"
+            note.contains("no heading 'Nowhere'") && !note.contains("### Detail"),
+            "{note}"
         );
     }
 
@@ -849,6 +936,27 @@ mod tests {
         assert_eq!(concept.body.as_deref(), Some("## Last\nEnd.\n"));
         assert_eq!(concept.raw, Some(format!("{BIG_HEAD}{BIG_BODY}")));
         assert!(!concept.truncated && concept.note.is_none());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_missing_section_within_the_limit_is_still_a_result_with_the_outline() {
+        let test = big_server(BIG_BODY.len()).await;
+        let ctx = context(&test, principal(&[], Some("pg")), None);
+        let params = GetConceptParams {
+            section: Some("Hosting".to_string()),
+            raw: true,
+            ..concept_params("big")
+        };
+
+        let concept = get_concept(&ctx, params).await.unwrap();
+
+        assert_eq!(concept.section_found, Some(false));
+        // `raw` is the file as asked, within the limit; the body is not returned.
+        assert!(concept.body.is_none() && concept.raw.is_some());
+        assert!(concept.outline.is_some_and(|outline| !outline.is_empty()));
+        assert!(concept
+            .note
+            .is_some_and(|note| note.contains("no heading 'Hosting'")));
     }
 
     #[tokio::test(flavor = "multi_thread")]

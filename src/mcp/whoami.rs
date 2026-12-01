@@ -23,7 +23,7 @@ use crate::mcp::context::ToolContext;
 use crate::mcp::{reply, OkfServer};
 
 /// The tool's description: short, since every client loads it up front.
-const DESCRIPTION: &str = "Who this connection acts for and the server's current time: the \
+const DESCRIPTION: &str = "Who you act for, and the time. Who this connection acts for and the server's current time: the \
     user (id and label), the actor writes are recorded as (what `by` defaults to), the \
     credential (`api_key`, or `oauth` with its client's name), its access, the catalogs it \
     reaches with each level, its default catalog, and `now` (UTC, as stamps are written). \
@@ -47,7 +47,7 @@ pub struct WhoAmI {
     pub user_label: Option<String>,
     /// What writes are recorded as, and what `by` defaults to.
     pub actor: String,
-    /// The actor's label, when the actor is a user; null for a key or OAuth actor.
+    /// The label of the actor when the actor is itself a user (a console session); null for a key or OAuth actor. The person behind a credential is `user_label`.
     pub actor_label: Option<String>,
     /// `api_key` or `oauth`.
     pub credential: String,

@@ -16,9 +16,11 @@ export async function refreshIdentity() {
     // rather than failing the whole identity.
     const [session, me, labels] = await Promise.all([
         store.session ? api.get('/session') : null,
-        // Every page: the switcher offers every catalog, and the labels
-        // table names every catalog the key reaches.
-        api.pages('/whoami', 'catalogs'),
+        // Every page: the switcher offers every catalog this identity may
+        // read now (`readable`: an admin's locked catalogs are left out; the
+        // Catalogs page and the Unlock drawer still list them), and the
+        // labels table names every catalog the key reaches.
+        api.pages('/whoami?readable=true', 'catalogs'),
         api.pages('/labels', 'catalogs', { quiet: true }).catch(() => null),
     ]);
     if (session) {
@@ -46,20 +48,22 @@ export async function refreshIdentity() {
 }
 
 // Whether an element marked data-need="<need>" shows: "session" for the
-// account pages (signed in with an account, not a key), "audit", "records"
-// and "owner" (below), else an access level.
+// account pages (signed in with an account, not a key), "audit", "records",
+// "account" (below), else an access level.
 // "audit" for the Audit link: an admin that reaches every catalog, or anyone
 // signed in with an account (every user owns at least its personal team, and
-// the page lists the teams it owns). "records" for the Records group and its
-// Unlocks link: those, and any admin credential (a scoped admin reads the
-// unlocks of the catalogs it administers). "owner" for the Catalogs link of someone signed in with an account who is
-// not an admin (the Administer group has it for admins): its drawer holds
-// the maintenance switch of the catalogs their teams own.
+// the page lists the teams it owns). "records" for the Unlocks link: those,
+// and any admin credential (a scoped admin reads the unlocks of the
+// catalogs it administers). "account" for the Your account group, which
+// holds the Catalogs link: an admin credential (key or account) or anyone
+// signed in with an account (a member's Catalogs drawer holds the
+// maintenance switch of the catalogs their teams own). An admin by key sees
+// that link alone, as the Administer group had it.
 function shows(need) {
     if (need === 'session') return !!store.session;
     if (need === 'audit') return canAdministerPeople() || !!store.session;
     if (need === 'records') return shows('audit') || store.whoami?.access === 'admin';
-    if (need === 'owner') return !!store.session && !store.session.admin;
+    if (need === 'account') return !!store.session || store.can('admin');
     return store.can(need);
 }
 
@@ -126,7 +130,9 @@ let brandTicket = 0;
 let brand = null;
 
 // The sidebar's help entries, from the last brand.json answer: the
-// "Documentation" link (Settings: docs_url), shown to everyone, and one
+// "Documentation" link (Settings: docs_url), shown to everyone, the
+// "Billing" link (Settings: billing_url) under "Your account", shown only
+// to someone signed in with an account (never by key alone), and one
 // feedback entry. The in-console form (#feedback-open, brand.json's
 // `feedback_form`, there with a `[feedback]` table) needs an account's
 // session, so for someone signed in that way it wins over the external
@@ -138,14 +144,16 @@ function drawHelp() {
     const link = document.getElementById('feedback-link');
     const open = document.getElementById('feedback-open');
     const url = value => (typeof value === 'string' && value ? value : null);
-    const docsUrl = url(brand?.docs_url);
-    if (docsUrl) docs.href = docsUrl; else docs.removeAttribute('href');
-    docs.hidden = !docsUrl;
+    const setLink = (el, target) => {
+        if (target) el.href = target; else el.removeAttribute('href');
+        el.hidden = !target;
+    };
+    setLink(docs, url(brand?.docs_url));
+    setLink(document.getElementById('billing-link'), store.session ? url(brand?.billing_url) : null);
     const form = store.session && brand?.feedback_form ? brand.feedback_form : null;
     open.hidden = !form;
     const feedbackUrl = form ? null : url(brand?.feedback_url);
-    if (feedbackUrl) link.href = feedbackUrl; else link.removeAttribute('href');
-    link.hidden = !feedbackUrl;
+    setLink(link, feedbackUrl);
     // For the browser tests: the entries above now follow a brand.json
     // answer (until then every one is hidden, as index.html draws them).
     if (brand) document.getElementById('app').dataset.brandLoaded = 'true';

@@ -55,6 +55,7 @@ const COVERED: &[&str] = &[
     "team delete",
     "team suspend",
     "team unsuspend",
+    "catalog create --store",
     "catalog set-owner",
     "catalog set-member-access",
     "catalog set-maintenance",
@@ -68,6 +69,11 @@ const COVERED: &[&str] = &[
     "mail queue",
     "mail retry",
     "mail delete",
+    "stores list",
+    "stores add",
+    "stores set-default",
+    "stores pin",
+    "stores unpin",
     "unlock create",
     "unlock list",
     "unlock end",
@@ -75,7 +81,8 @@ const COVERED: &[&str] = &[
     "audit export",
 ];
 
-/// The command groups whose every subcommand must be covered.
+/// The command groups whose every subcommand must be covered. (`stores` is
+/// not among them: `stores migrate` has no route, so it has no row.)
 const SCANNED_GROUPS: &[&str] = &["user", "team", "settings", "mail", "audit", "unlock"];
 
 /// The parity section: from its heading to the next heading of any level.

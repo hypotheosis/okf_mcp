@@ -10,6 +10,9 @@ use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
 use crate::store::audit::{self, Action, AuditActor, Entry, Target};
 use crate::store::catalogs::{self, is_unique_violation};
+use crate::store::cursor;
+use crate::store::decode_column;
+use crate::store::oauth::grant_edit;
 use crate::store::users;
 
 /// What a key may do. Each level includes the ones before it, so the
@@ -270,6 +273,21 @@ struct KeyRow {
     last_activity: Option<DateTime<Utc>>,
 }
 
+/// How many characters of a key's name, actor and id the listing's order and
+/// cursor use (issue #1081): the keyset pages order by `left(name, 128)`,
+/// `left(actor, 128)`, the creation time, `left(id, 128)` and `md5(id)`, and
+/// the indexes `api_keys_page` and `api_keys_user_page` hold those, so every
+/// column of an index entry is bounded and so is a cursor. The three columns
+/// are unbounded text, and an older server stored what it was given: a name
+/// or actor of any length, and before migration 0005 an id that was the
+/// key's name. For a name, actor and id of 128 characters or fewer, which is
+/// every one in use (new ids are UUIDs), it is the whole text, so the order
+/// is the one [`list`] gives. The id's MD5 (32 hex digits) keeps two long
+/// legacy ids that share their first 128 characters apart. Postgres's `left`
+/// counts characters, as `chars` does. The SQL below spells the number out;
+/// a test keeps the two equal.
+pub const PAGE_PREFIX_CHARS: usize = 128;
+
 /// Is `name` valid under the schema's `api_keys_name_check` constraint? Sign-in
 /// codes use the same rule for their names (`store::oauth::codes`).
 ///
@@ -473,7 +491,7 @@ pub async fn create_provisioner(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     tx.commit().await?;
     Ok(CreatedKey { id, key })
 }
@@ -528,11 +546,23 @@ pub async fn create_with_id(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<CreatedKey, OkfError> {
+    audit::restart_on_owner_move(|| create_with_id_once(pool, new, audit, now)).await
+}
+
+/// One attempt of [`create_with_id`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.create_with_id_once"))]
+async fn create_with_id_once(
+    pool: &PgPool,
+    new: &NewKey<'_>,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<CreatedKey, OkfError> {
     let mut tx = pool.begin().await?;
     lock_new_key(&mut tx, new, audit, audit::RowLock::KeyShare).await?;
     let created = insert_key(&mut tx, new, now).await?;
     record_created(&mut tx, &created.id, new, audit, now).await?;
-    invalidate(&mut tx, &[Invalidation::credential(&created.id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&created.id)]).await?;
     tx.commit().await?;
     Ok(created)
 }
@@ -702,6 +732,19 @@ pub async fn create_self_issued(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<CreatedKey, OkfError> {
+    audit::restart_on_owner_move(|| create_self_issued_once(pool, new, max_live, audit, now)).await
+}
+
+/// One attempt of [`create_self_issued`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.create_self_issued_once"))]
+async fn create_self_issued_once(
+    pool: &PgPool,
+    new: &NewKey<'_>,
+    max_live: u32,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<CreatedKey, OkfError> {
     // The count below only covers self-issued keys, so an unmarked key
     // would slip past it.
     if !new.self_issued {
@@ -732,7 +775,7 @@ pub async fn create_self_issued(
     }
     let created = insert_key(&mut tx, new, now).await?;
     record_created(&mut tx, &created.id, new, audit, now).await?;
-    invalidate(&mut tx, &[Invalidation::credential(&created.id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&created.id)]).await?;
     tx.commit().await?;
     Ok(created)
 }
@@ -843,7 +886,8 @@ pub(crate) async fn catalog_ids(
     // the caller's order with a NULL id for each unknown name.
     let rows: Vec<(String, Option<i64>)> = sqlx::query_as(
         "SELECT n.name, c.id FROM unnest($1::text[]) WITH ORDINALITY AS n (name, ord) \
-         LEFT JOIN catalogs c ON c.name = n.name ORDER BY n.ord",
+         LEFT JOIN catalogs c ON c.name = n.name AND c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL \
+         ORDER BY n.ord",
     )
     .bind(names)
     .fetch_all(&mut *conn)
@@ -915,11 +959,12 @@ pub(crate) async fn resolve_grants(
 
 // The key-record SELECT, shared by `list`, `record_by_hash` and
 // `record_by_id` (a macro so `concat!` can add each query's extra columns
-// and put its `WHERE` before the shared `GROUP BY` at compile time). `levels` is aggregated in the same
-// order as `catalogs`, so the two arrays pair up; `COALESCE(g.access,
-// k.access)` resolves a NULL level to the key's own.
-macro_rules! select_key_records {
-    ($extra:literal, $filter:literal) => {
+// and put its `WHERE` before the shared `GROUP BY` at compile time). `levels`
+// is aggregated in the same order as `catalogs`, so the two arrays pair up;
+// `COALESCE(g.access, k.access)` resolves a NULL level to the key's own.
+// `$source` is the table (`api_keys k`) or a subquery of it named `k`.
+macro_rules! select_key_records_from {
+    ($extra:literal, $source:expr, $filter:expr) => {
         concat!(
             "SELECT ",
             $extra,
@@ -934,7 +979,9 @@ macro_rules! select_key_records {
                     COALESCE(array_agg(COALESCE(g.access, k.access) ORDER BY c.name) \
                                  FILTER (WHERE c.name IS NOT NULL), \
                              '{}'::text[]) AS levels \
-             FROM api_keys k \
+             FROM ",
+            $source,
+            " \
              LEFT JOIN catalogs d ON d.id = k.default_catalog_id \
              LEFT JOIN oauth_clients oc ON oc.client_id = k.client_id \
              LEFT JOIN users u ON u.id = k.user_id \
@@ -946,7 +993,18 @@ macro_rules! select_key_records {
     };
 }
 
-impl From<KeyRow> for KeyRecord {
+// [`select_key_records_from`] over the whole `api_keys` table.
+macro_rules! select_key_records {
+    ($extra:literal, $filter:expr) => {
+        select_key_records_from!($extra, "api_keys k", $filter)
+    };
+}
+
+/// `TryFrom`, not `From`: a stored access or kind that is not a known
+/// spelling (a hand-edited row) is an error, not a panic (issue #642).
+impl TryFrom<KeyRow> for KeyRecord {
+    type Error = OkfError;
+
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -954,20 +1012,24 @@ impl From<KeyRow> for KeyRecord {
             reason = "trivial accessor or conversion: maps a value, no I/O"
         )
     )]
-    fn from(row: KeyRow) -> Self {
-        let catalog_access =
-            row.catalogs
-                .iter()
-                .cloned()
-                .zip(row.levels.iter().map(|level| {
-                    Access::parse(level).expect("the schema checks key_catalogs.access")
-                }))
-                .collect();
-        KeyRecord {
+    fn try_from(row: KeyRow) -> Result<Self, OkfError> {
+        let catalog_access = row
+            .catalogs
+            .iter()
+            .cloned()
+            .zip(row.levels.iter())
+            .map(|(catalog, level)| {
+                Ok((
+                    catalog,
+                    decode_column(Access::parse(level), "key_catalogs.access")?,
+                ))
+            })
+            .collect::<Result<_, OkfError>>()?;
+        Ok(KeyRecord {
             id: row.id,
             name: row.name,
             sha256: row.sha256,
-            access: Access::parse(&row.access).expect("the schema checks api_keys.access"),
+            access: decode_column(Access::parse(&row.access), "api_keys.access")?,
             provisioner: row.provisioner,
             maintenance_report: row.maintenance_report,
             all_catalogs: row.all_catalogs,
@@ -978,14 +1040,14 @@ impl From<KeyRow> for KeyRecord {
             created_at: row.created_at,
             revoked_at: row.revoked_at,
             expires_at: row.expires_at,
-            kind: KeyKind::parse(&row.kind).expect("the schema checks api_keys.kind"),
+            kind: decode_column(KeyKind::parse(&row.kind), "api_keys.kind")?,
             client_id: row.client_id,
             client_name: row.client_name,
             user: row.user,
             user_id: row.user_id,
             self_issued: row.self_issued,
             last_activity: row.last_activity,
-        }
+        })
     }
 }
 
@@ -1007,8 +1069,385 @@ pub async fn list(pool: &PgPool) -> Result<Vec<KeyRecord>, OkfError> {
     ))
     .fetch_all(pool)
     .await?;
-    // `KeyRecord::from` is the `From<KeyRow>` above.
-    Ok(rows.into_iter().map(KeyRecord::from).collect())
+    // `KeyRecord::try_from` is the `TryFrom<KeyRow>` above; collecting
+    // `Result`s stops at the first error.
+    rows.into_iter().map(KeyRecord::try_from).collect()
+}
+
+/// Every key and grant with no user (rows from before migration 0009), in
+/// [`list`]'s order, with its granted catalogs. The `WHERE` is what lets the
+/// partial index `api_keys_unassigned` answer it, so the read costs the
+/// unassigned rows, not every key (issue #1249).
+///
+/// # Arguments
+/// * `pool` - the database.
+///
+/// # Returns
+/// The records, ordered as [`list`] orders them, revoked ones included.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.list_unassigned"))]
+pub async fn list_unassigned(pool: &PgPool) -> Result<Vec<KeyRecord>, OkfError> {
+    let rows = sqlx::query_as::<_, KeyRow>(UNASSIGNED_SQL)
+        .fetch_all(pool)
+        .await?;
+    rows.into_iter().map(KeyRecord::try_from).collect()
+}
+
+/// [`list_unassigned`]'s statement: [`list`]'s with `k.user_id IS NULL`.
+pub(crate) const UNASSIGNED_SQL: &str = concat!(
+    select_key_records!("", "WHERE k.user_id IS NULL"),
+    " ORDER BY k.name, k.actor, k.created_at, k.id"
+);
+
+/// The first [`PAGE_PREFIX_CHARS`] characters of `text`: what a key's name,
+/// actor and id count for in a page's order and cursor.
+///
+/// # Arguments
+/// * `text` - a key's name, actor or id.
+///
+/// # Returns
+/// The prefix (all of `text` when it is not longer).
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: maps a value, no I/O"
+    )
+)]
+fn prefix(text: &str) -> String {
+    text.chars().take(PAGE_PREFIX_CHARS).collect()
+}
+
+/// The MD5 of a key's id as Postgres's `md5(text)` spells it (32 lowercase
+/// hex digits of the UTF-8 bytes): the last column of a page's order, so a
+/// position stays unique when two ids share their first
+/// [`PAGE_PREFIX_CHARS`] characters. An order tie-breaker only, not a
+/// security measure.
+///
+/// # Arguments
+/// * `id` - a key's id.
+///
+/// # Returns
+/// The digest in hex.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: maps a value, no I/O"
+    )
+)]
+fn id_digest(id: &str) -> String {
+    use md5::{Digest, Md5};
+    use std::fmt::Write;
+    // `Md5::digest` returns a fixed 16-byte array; each byte is two digits.
+    Md5::digest(id.as_bytes())
+        .iter()
+        .fold(String::with_capacity(32), |mut hex, byte| {
+            // Writing to a `String` cannot fail.
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        })
+}
+
+/// Is `digest` spelt as [`id_digest`] spells one: 32 lowercase hex digits?
+///
+/// # Arguments
+/// * `digest` - a cursor's last part.
+///
+/// # Returns
+/// `true` when it is.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: checks a value, no I/O"
+    )
+)]
+fn is_id_digest(digest: &str) -> bool {
+    digest.len() == 32
+        && digest
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Where a keyset page of keys or grants starts: after the row it names, in
+/// the order of [`list`] (name, actor, creation time, id), with the name,
+/// actor and id cut to [`PAGE_PREFIX_CHARS`] and the id's MD5 last, so the
+/// position is unique and every part of it is bounded. Its text
+/// ([`KeyCursor::encode`]) is the listing's `next`, spelled as the catalog
+/// listings spell theirs (issue #1081).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct KeyCursor(String, String, i64, String, String);
+
+impl KeyCursor {
+    /// The position of `record`: the next page starts after it.
+    ///
+    /// # Arguments
+    /// * `record` - the last row of a page.
+    ///
+    /// # Returns
+    /// Its position.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: maps a value, no I/O"
+        )
+    )]
+    pub fn of(record: &KeyRecord) -> Self {
+        Self::at(
+            &record.name,
+            &record.actor,
+            record.created_at.timestamp_micros(),
+            &record.id,
+        )
+    }
+
+    /// The position of a row with this name, actor, creation time (in
+    /// microseconds) and id.
+    ///
+    /// # Arguments
+    /// * `name`, `actor`, `id` - the row's, whole.
+    /// * `micros` - its creation time, in microseconds since the epoch.
+    ///
+    /// # Returns
+    /// Its position.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: maps a value, no I/O"
+        )
+    )]
+    fn at(name: &str, actor: &str, micros: i64, id: &str) -> Self {
+        Self(
+            prefix(name),
+            prefix(actor),
+            micros,
+            prefix(id),
+            id_digest(id),
+        )
+    }
+
+    /// The cursor as the client sees it: opaque unpadded base64url.
+    ///
+    /// # Returns
+    /// The text to send back as `after`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: maps a value, no I/O"
+        )
+    )]
+    pub fn encode(&self) -> String {
+        cursor::encode(self)
+    }
+
+    /// Reads a client's `after`.
+    ///
+    /// # Arguments
+    /// * `after` - the client's value, if any.
+    ///
+    /// # Returns
+    /// The position, or `None` for the first page.
+    ///
+    /// # Errors
+    /// [`OkfError::InvalidPath`] (400, naming `after`) for a value this
+    /// server did not give, before any query runs.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn parse(after: Option<&str>) -> Result<Option<Self>, OkfError> {
+        let Some(position) = cursor::decode::<Self>(after)? else {
+            return Ok(None);
+        };
+        cursor::bindable(&[&position.0, &position.1, &position.3])?;
+        // No cursor of this server's holds more of a name, actor or id than
+        // that, or a digest spelt otherwise.
+        if position.0.chars().count() > PAGE_PREFIX_CHARS
+            || position.1.chars().count() > PAGE_PREFIX_CHARS
+            || position.3.chars().count() > PAGE_PREFIX_CHARS
+            || !is_id_digest(&position.4)
+        {
+            return Err(cursor::bad_cursor());
+        }
+        cursor::time_of(position.2)?;
+        Ok(Some(position))
+    }
+}
+
+/// One keyset page of [`list_filtered`].
+#[derive(Debug, Clone, Copy)]
+pub struct KeyPage<'a> {
+    /// The last row of the previous page; `None` for the first.
+    pub after: Option<&'a KeyCursor>,
+    /// The most rows to read (a caller that wants to know whether more
+    /// follow asks for one more than it shows).
+    pub limit: i64,
+}
+
+/// Which keys and grants [`list_filtered`] reads: each field set narrows the
+/// answer, and the default (every field `None`) is [`list`].
+///
+/// The database only narrows what is read (issue #741); the caller still
+/// applies its own authorization check to every record it gets back.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct KeyFilter<'a> {
+    /// Only credentials of this user, by `users.id`.
+    pub user_id: Option<&'a str>,
+    /// Only credentials of this user, by `users.name`; ignored when
+    /// `user_id` is set.
+    pub user_name: Option<&'a str>,
+    /// Only keys or only grants.
+    pub kind: Option<KeyKind>,
+    /// Only credentials a caller that reaches exactly these catalogs
+    /// manages: not a provisioner, not all-catalogs, and every named catalog
+    /// among these. `None` leaves the reach out (a caller reaching every
+    /// catalog).
+    pub reaching: Option<&'a [String]>,
+    /// One keyset page of the answer (issue #1081); `None` reads it all.
+    pub page: Option<KeyPage<'a>>,
+}
+
+// The filtered statements pick one keyset page of key ids first (`i`), from
+// the table through an index in [`list`]'s order (`api_keys_page`,
+// `api_keys_user_page`), and join and aggregate only those rows (`k`): the
+// aggregate's `GROUP BY` would otherwise hide the index order from the
+// planner and every page would read the whole table. `$4`..`$8` are the
+// position to continue after (the empty name sorts before every name, as the
+// schema allows none: see `first_position`), `$9` the page size (NULL for no
+// limit).
+//
+// The user condition is a separate statement per case, not `$1 IS NULL
+// OR ...`: a generic plan cannot use an index through the OR. The other
+// conditions only narrow rows already found, so a NULL bind leaves them out.
+// `<> ALL` over the reached names finds a granted catalog outside them; an
+// empty array rejects nothing, so a key with no catalogs passes, as
+// `Iterator::all` over none does in `manages`.
+//
+// The order and the position use `left(name, 128)`, `left(actor, 128)`,
+// `left(id, 128)` ([`PAGE_PREFIX_CHARS`] characters) and `md5(id)`, as the
+// indexes do: see there. The order of the unpaged [`list`] is by the whole
+// text; the two differ only for a name, actor or id over 128 characters: by
+// byte order only among rows sharing their first 128 characters, and under a
+// locale collation possibly also between two such long values whose prefixes
+// compare differently from the whole text.
+macro_rules! filtered {
+    ($user:literal) => {
+        concat!(
+            select_key_records_from!(
+                "",
+                concat!(
+                    "api_keys k JOIN (SELECT i.id FROM api_keys i WHERE ",
+                    $user,
+                    " AND ($2::text IS NULL OR i.kind = $2) \
+                     AND ($3::text[] IS NULL OR (NOT i.provisioner AND NOT i.all_catalogs \
+                         AND NOT EXISTS (SELECT 1 FROM key_catalogs x \
+                             JOIN catalogs xc ON xc.id = x.catalog_id \
+                             WHERE x.key_id = i.id AND xc.name <> ALL($3)))) \
+                     AND (left(i.name, 128), left(i.actor, 128), i.created_at, \
+                          left(i.id, 128), md5(i.id)) \
+                         > ($4::text, $5::text, $6::timestamptz, $7::text, $8::text) \
+                     ORDER BY left(i.name, 128), left(i.actor, 128), i.created_at, \
+                              left(i.id, 128), md5(i.id) \
+                     LIMIT $9::bigint) p ON p.id = k.id"
+                ),
+                ""
+            ),
+            " ORDER BY left(k.name, 128), left(k.actor, 128), k.created_at, \
+              left(k.id, 128), md5(k.id)"
+        )
+    };
+}
+
+/// [`list_filtered`]'s statement for one user by id (`$1`).
+const FILTERED_BY_USER_ID_SQL: &str = filtered!("i.user_id = $1");
+
+/// [`list_filtered`]'s statement for one user by name (`$1`); an unknown name
+/// matches nothing.
+const FILTERED_BY_USER_NAME_SQL: &str =
+    filtered!("i.user_id = (SELECT u0.id FROM users u0 WHERE u0.name = $1)");
+
+/// [`list_filtered`]'s statement for every user (`$1` is NULL).
+const FILTERED_SQL: &str = filtered!("$1::text IS NULL");
+
+/// The position before every key: no name is empty (`api_keys_name_check`),
+/// so the tuple comparison is decided by the name alone.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: maps a value, no I/O"
+    )
+)]
+fn first_position() -> (
+    &'static str,
+    &'static str,
+    DateTime<Utc>,
+    &'static str,
+    &'static str,
+) {
+    ("", "", DateTime::UNIX_EPOCH, "", "")
+}
+
+/// The keys and grants matching `filter`, in [`list`]'s order, with their
+/// granted catalogs: the per-action reads of `/me`, `/keys` and
+/// `/users/{name}` use it instead of listing every key and filtering in
+/// memory (issue #741), and with `filter.page` one keyset page of them, each
+/// page a seek of the table's index to the cursor's position, reading forward
+/// from there (issue #1081).
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `filter` - what to keep.
+///
+/// # Returns
+/// The records, ordered as [`list`] orders them, revoked ones included; at
+/// most the page's `limit` of them after its `after`.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.list_filtered"))]
+pub async fn list_filtered(
+    pool: &PgPool,
+    filter: &KeyFilter<'_>,
+) -> Result<Vec<KeyRecord>, OkfError> {
+    let (sql, user) = match (filter.user_id, filter.user_name) {
+        (Some(id), _) => (FILTERED_BY_USER_ID_SQL, Some(id)),
+        (None, Some(name)) => (FILTERED_BY_USER_NAME_SQL, Some(name)),
+        (None, None) => (FILTERED_SQL, None),
+    };
+    // The cursor's time was checked when it was parsed, so it binds.
+    let ((name, actor, created_at, id, digest), limit) = match filter.page {
+        Some(KeyPage {
+            after: Some(KeyCursor(name, actor, micros, id, digest)),
+            limit,
+        }) => (
+            (
+                name.as_str(),
+                actor.as_str(),
+                DateTime::from_timestamp_micros(*micros).unwrap_or(DateTime::UNIX_EPOCH),
+                id.as_str(),
+                digest.as_str(),
+            ),
+            Some(limit),
+        ),
+        other => (first_position(), other.map(|page| page.limit)),
+    };
+    let rows = sqlx::query_as::<_, KeyRow>(sql)
+        .bind(user)
+        .bind(filter.kind.map(KeyKind::as_str))
+        .bind(filter.reaching)
+        .bind(name)
+        .bind(actor)
+        .bind(created_at)
+        .bind(id)
+        .bind(digest)
+        .bind(limit)
+        .fetch_all(pool)
+        .await?;
+    rows.into_iter().map(KeyRecord::try_from).collect()
 }
 
 /// A key or grant with the audit id its accesses are recorded with: what
@@ -1032,7 +1471,9 @@ struct CredentialRow {
     audit_credential: Option<i64>,
 }
 
-impl From<CredentialRow> for CredentialRecord {
+impl TryFrom<CredentialRow> for CredentialRecord {
+    type Error = OkfError;
+
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -1040,11 +1481,11 @@ impl From<CredentialRow> for CredentialRecord {
             reason = "trivial accessor or conversion: maps a value, no I/O"
         )
     )]
-    fn from(row: CredentialRow) -> Self {
-        Self {
-            record: KeyRecord::from(row.key),
+    fn try_from(row: CredentialRow) -> Result<Self, OkfError> {
+        Ok(Self {
+            record: KeyRecord::try_from(row.key)?,
             audit_credential: row.audit_credential,
-        }
+        })
     }
 }
 
@@ -1075,7 +1516,7 @@ pub async fn record_by_hash(
     .bind(sha256.as_slice())
     .fetch_optional(pool)
     .await?;
-    Ok(row.map(CredentialRecord::from))
+    row.map(CredentialRecord::try_from).transpose()
 }
 
 /// The key or grant with this id, with its audit id, in one query: what the
@@ -1086,12 +1527,19 @@ pub async fn record_by_hash(
 /// * `id` - its `api_keys.id`.
 ///
 /// # Returns
-/// Its record, revoked or not, or `None` for no such row.
+/// Its record, revoked or not, or `None` for no such row (an id with a NUL
+/// is no such row).
 ///
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.record_by_id"))]
 pub async fn record_by_id(pool: &PgPool, id: &str) -> Result<Option<CredentialRecord>, OkfError> {
+    // Postgres rejects NUL in text, which would be a 500; no id has one, so
+    // it takes the path of an unknown id (the routes look keys up by a
+    // client-chosen id).
+    if id.contains('\0') {
+        return Ok(None);
+    }
     let row = sqlx::query_as::<_, CredentialRow>(select_key_records!(
         "(SELECT a.id FROM audit_credentials a WHERE a.credential_id = k.id) \
              AS audit_credential, ",
@@ -1100,7 +1548,7 @@ pub async fn record_by_id(pool: &PgPool, id: &str) -> Result<Option<CredentialRe
     .bind(id)
     .fetch_optional(pool)
     .await?;
-    Ok(row.map(CredentialRecord::from))
+    row.map(CredentialRecord::try_from).transpose()
 }
 
 /// Sets the independent maintenance-report capability on an active key.
@@ -1185,6 +1633,22 @@ async fn set_maintenance_report_with(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| {
+        set_maintenance_report_with_once(pool, selector, enabled, audit, now)
+    })
+    .await
+}
+
+/// One attempt of [`set_maintenance_report_with`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.set_maintenance_report_with_once"))]
+async fn set_maintenance_report_with_once(
+    pool: &PgPool,
+    selector: Selector<'_>,
+    enabled: bool,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
     let mut tx = pool.begin().await?;
     let id = select(&mut tx, selector).await?;
     audit::lock_credential_people(&mut tx, audit, &id, false, &audit::People::default()).await?;
@@ -1235,7 +1699,7 @@ async fn set_maintenance_report_with(
             now,
         )
         .await?;
-        invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+        invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     } else {
         // `resolve_active` accepts an exact generated id even if revoked.
         let active: bool = sqlx::query_scalar(
@@ -1297,6 +1761,18 @@ pub async fn revoke_by_id(
 /// The body of [`revoke_target`] and [`revoke_by_id`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.revoke_with"))]
 async fn revoke_with(
+    pool: &PgPool,
+    selector: Selector<'_>,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| revoke_with_once(pool, selector, audit, now)).await
+}
+
+/// One attempt of [`revoke_with`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.revoke_with_once"))]
+async fn revoke_with_once(
     pool: &PgPool,
     selector: Selector<'_>,
     audit: &AuditActor,
@@ -1466,6 +1942,19 @@ async fn revoke_if_idle(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<Option<DateTime<Utc>>, OkfError> {
+    audit::restart_on_owner_move(|| revoke_if_idle_once(pool, id, idle_before, audit, now)).await
+}
+
+/// One attempt of [`revoke_if_idle`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.revoke_if_idle_once"))]
+async fn revoke_if_idle_once(
+    pool: &PgPool,
+    id: &str,
+    idle_before: DateTime<Utc>,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Option<DateTime<Utc>>, OkfError> {
     // Dropping `tx` without `commit` (the early return) rolls it back.
     let mut tx = pool.begin().await?;
     // The same lock order as `revoke_with`: the people, then the row
@@ -1575,6 +2064,20 @@ async fn grant_with(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| grant_with_once(pool, selector, catalog, audit, now)).await
+}
+
+/// One attempt of [`grant_with`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.grant_with_once"))]
+async fn grant_with_once(
+    pool: &PgPool,
+    selector: Selector<'_>,
+    catalog: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
     let mut tx = pool.begin().await?;
     // Keep the existing unknown-catalog precedence without taking a row lock.
     catalogs::find(&mut *tx, catalog).await?;
@@ -1592,6 +2095,7 @@ async fn grant_with(
     .await?;
     let catalog = catalogs::find(&mut *tx, catalog).await?;
     require_named_grants(&mut tx, &id).await?;
+    let before = grant_edit::current_levels(&mut tx, &id).await?;
     let inserted = sqlx::query(
         "INSERT INTO key_catalogs (key_id, catalog_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
     )
@@ -1604,6 +2108,7 @@ async fn grant_with(
     }
     let teams = audit::catalog_teams(&mut tx, catalog.id).await?;
     let target = key_target(&mut tx, &id).await?;
+    let after = grant_edit::current_levels(&mut tx, &id).await?;
     audit::record(
         &mut tx,
         audit,
@@ -1612,12 +2117,16 @@ async fn grant_with(
             target,
             person: None,
             teams: &teams,
-            details: serde_json::json!({"catalog": catalog.name}),
+            details: serde_json::json!({
+                "catalog": catalog.name,
+                "before": grant_edit::levels_json(&before),
+                "after": grant_edit::levels_json(&after),
+            }),
         },
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     tx.commit().await?;
     Ok(id)
 }
@@ -1691,6 +2200,20 @@ async fn ungrant_with(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| ungrant_with_once(pool, selector, catalog, audit, now)).await
+}
+
+/// One attempt of [`ungrant_with`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.ungrant_with_once"))]
+async fn ungrant_with_once(
+    pool: &PgPool,
+    selector: Selector<'_>,
+    catalog: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
     let mut tx = pool.begin().await?;
     // Keep the existing unknown-catalog precedence without taking a row lock.
     catalogs::find(&mut *tx, catalog).await?;
@@ -1708,6 +2231,7 @@ async fn ungrant_with(
     .await?;
     let catalog = catalogs::find(&mut *tx, catalog).await?;
     require_named_grants(&mut tx, &id).await?;
+    let before = grant_edit::current_levels(&mut tx, &id).await?;
     let deleted = sqlx::query("DELETE FROM key_catalogs WHERE key_id = $1 AND catalog_id = $2")
         .bind(&id)
         .bind(catalog.id)
@@ -1725,6 +2249,7 @@ async fn ungrant_with(
     }
     let teams = audit::catalog_teams(&mut tx, catalog.id).await?;
     let target = key_target(&mut tx, &id).await?;
+    let after = grant_edit::current_levels(&mut tx, &id).await?;
     audit::record(
         &mut tx,
         audit,
@@ -1733,12 +2258,16 @@ async fn ungrant_with(
             target,
             person: None,
             teams: &teams,
-            details: serde_json::json!({"catalog": catalog.name}),
+            details: serde_json::json!({
+                "catalog": catalog.name,
+                "before": grant_edit::levels_json(&before),
+                "after": grant_edit::levels_json(&after),
+            }),
         },
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::credential(&id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::credential(&id)]).await?;
     tx.commit().await?;
     Ok(id)
 }
@@ -1780,6 +2309,19 @@ pub async fn assign_user_by_id(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| assign_user_by_id_once(pool, id, user, audit, now)).await
+}
+
+/// One attempt of [`assign_user_by_id`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.assign_user_by_id_once"))]
+async fn assign_user_by_id_once(
+    pool: &PgPool,
+    id: &str,
+    user: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
     let mut tx = pool.begin().await?;
     let name = set_user(&mut tx, id, user, audit, now)
         .await?
@@ -1809,6 +2351,21 @@ pub async fn assign_user_by_id(
 /// unknown user; [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.assign_user_target"))]
 pub async fn assign_user_target(
+    pool: &PgPool,
+    target: &str,
+    actor: Option<&str>,
+    user: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| assign_user_target_once(pool, target, actor, user, audit, now))
+        .await
+}
+
+/// One attempt of [`assign_user_target`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #1273).
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.assign_user_target_once"))]
+async fn assign_user_target_once(
     pool: &PgPool,
     target: &str,
     actor: Option<&str>,
@@ -2123,6 +2680,9 @@ mod audit_tests;
 #[cfg(test)]
 #[path = "keys/idle_tests.rs"]
 mod idle_tests;
+#[cfg(test)]
+#[path = "keys/page_tests.rs"]
+mod page_tests;
 
 #[cfg(test)]
 mod tests {
@@ -2599,7 +3159,7 @@ mod tests {
         )
         .await;
 
-        catalogs::delete(
+        catalogs::delete_settled(
             &db.pool,
             "pg",
             false,
@@ -2679,7 +3239,10 @@ mod tests {
         )
         .await
         .unwrap();
-        let mut tx = db.pool.begin().await.unwrap();
+        let mut tx = crate::stores::CatalogDb::main_of(&db.pool)
+            .begin()
+            .await
+            .unwrap();
         let old_changeset = crate::store::changesets::open(
             &mut tx,
             work_catalog.id,
@@ -2691,7 +3254,7 @@ mod tests {
         .unwrap();
         tx.commit().await.unwrap();
         sqlx::query(
-            "INSERT INTO revisions \
+            "INSERT INTO catalog.revisions \
              (catalog_id, path, revision, op, content, executable, actor, changeset_id, \
               message, created_at) \
              VALUES ($1, 'owned.md', 1, 'create', $2, false, $3, $4, 'original publish', $5)",
@@ -2701,7 +3264,7 @@ mod tests {
         .bind(terminal.actor)
         .bind(old_changeset.id)
         .bind(now())
-        .execute(&db.pool)
+        .execute(&crate::db::store_pool(&db.pool))
         .await
         .unwrap();
         assert_ne!(first.id, "claude");
@@ -2742,9 +3305,14 @@ mod tests {
         .await
         .unwrap();
         assert_ne!(replacement.id, first.id);
-        let historical = crate::store::changesets::list_open(&db.pool, &[work_catalog.id], None)
-            .await
-            .unwrap();
+        let historical = crate::store::changesets::list_open(
+            &crate::stores::AccountDb::of(&db.pool),
+            &crate::stores::CatalogDb::main_of(&db.pool),
+            &[work_catalog.id],
+            None,
+        )
+        .await
+        .unwrap();
         let historical = historical
             .iter()
             .find(|row| row.changeset.handle == old_changeset.handle)
@@ -2755,9 +3323,15 @@ mod tests {
         );
         assert_eq!(historical.key_name.as_deref(), Some("claude"));
         assert_eq!(historical.changeset.actor, terminal.actor);
-        let revisions = crate::store::history::revisions(&db.pool, work_catalog.id, "owned.md", 20)
-            .await
-            .unwrap();
+        let revisions = crate::store::history::revisions(
+            &crate::stores::CatalogDb::main_of(&db.pool),
+            work_catalog.id,
+            "owned.md",
+            20,
+            None,
+        )
+        .await
+        .unwrap();
         assert_eq!(revisions.len(), 1);
         assert_eq!(revisions[0].actor, terminal.actor);
         assert_eq!(revisions[0].message, "original publish");
@@ -4479,5 +5053,91 @@ mod tests {
         }
         let principal = crate::auth::Principal::from(record);
         assert!(principal.provisioner && !principal.reaches("main"));
+    }
+
+    /// Issue #642: a stored access or kind that is not a known spelling is a
+    /// database error from the key readers, not a panic.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_corrupt_access_or_kind_is_a_database_error() {
+        let db = test_db().await;
+        let id = "corrupt-key";
+        insert_legacy_test_key(&db.pool, id, Access::Write, "actor", now()).await;
+        crate::store::drop_check_constraints(&db.pool, "api_keys").await;
+
+        // Each round corrupts one column, reads, then puts the column right.
+        for (column, bad, good, set) in [
+            (
+                "access",
+                "bogus-access",
+                "write",
+                "UPDATE api_keys SET access = $1 WHERE id = $2",
+            ),
+            (
+                "kind",
+                "bogus-kind",
+                "key",
+                "UPDATE api_keys SET kind = $1 WHERE id = $2",
+            ),
+        ] {
+            sqlx::query(set)
+                .bind(bad)
+                .bind(id)
+                .execute(&db.pool)
+                .await
+                .unwrap();
+
+            let listed = list(&db.pool).await;
+            let by_id = record_by_id(&db.pool, id).await;
+
+            let name = format!("api_keys.{column}");
+            crate::store::assert_decode_error(listed, &name, bad);
+            crate::store::assert_decode_error(by_id, &name, bad);
+            sqlx::query(set)
+                .bind(good)
+                .bind(id)
+                .execute(&db.pool)
+                .await
+                .unwrap();
+        }
+    }
+    /// Issue #642, review of PR #939: the per-catalog level is its own decode
+    /// path (`key_catalogs.access`, read through the aggregated pairs).
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_corrupt_catalog_grant_level_is_a_database_error() {
+        let db = test_db().await;
+        catalogs::create(
+            &db.pool,
+            &crate::store::catalogs::NewCatalog {
+                name: "main",
+                display_name: &crate::labels::DisplayName::default(),
+                description: "",
+                owner_team: crate::db::TEST_TEAM,
+            },
+            &crate::store::audit::AuditActor::cli(),
+            now(),
+        )
+        .await
+        .unwrap();
+        let names = ["main".to_string()];
+        let created = create_with_id(
+            &db.pool,
+            &new_key("laptop", Grants::Catalogs(&names), None),
+            &crate::store::audit::AuditActor::cli(),
+            now(),
+        )
+        .await
+        .unwrap();
+        crate::store::drop_check_constraints(&db.pool, "key_catalogs").await;
+        sqlx::query("UPDATE key_catalogs SET access = 'bogus-level' WHERE key_id = $1")
+            .bind(&created.id)
+            .execute(&db.pool)
+            .await
+            .unwrap();
+
+        let listed = list(&db.pool).await;
+        let by_id = record_by_id(&db.pool, &created.id).await;
+
+        crate::store::assert_decode_error(listed, "key_catalogs.access", "bogus-level");
+        crate::store::assert_decode_error(by_id, "key_catalogs.access", "bogus-level");
     }
 }

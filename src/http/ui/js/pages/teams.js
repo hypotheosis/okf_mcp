@@ -20,6 +20,15 @@ import { canAdministerPeople, refreshIdentity } from '../core/shell.js';
 import { guard, once } from '../core/pending.js';
 
 const ROLES = ['member', 'owner'];
+// The page now mounted, if any: a write that settles after the user left this
+// page and came back reloads the page shown now, not the one the write started
+// on (which is gone, so its list would keep showing the old rows).
+let mounted = null;
+
+function reloadMounted() {
+    return mounted?.main.isConnected ? mounted.load() : undefined;
+}
+
 const NEEDS_EVERY_CATALOG = 'Changing teams needs an admin key that reaches every catalog.';
 
 function roleSelect(attrs, selected) {
@@ -64,6 +73,7 @@ export async function render(main) {
     let shown = null;
     let reads = 0;
     const listReads = latest(main);
+    mounted = { main, load };
     await load();
 
     // Reads the list again; a slower older read never draws over a newer one.
@@ -100,7 +110,7 @@ export async function render(main) {
             } catch { return; /* toasted: an invalid or taken name, or an unknown owner */ }
             toast(`Created team ${name}.`, 'ok');
             ticket.close();
-            if (main.isConnected) await load();
+            await reloadMounted();
         });
         ticket.open('New team', 'A shared team; its owner is its first member.', form);
     }
@@ -118,16 +128,34 @@ export async function render(main) {
     // read answers late. A drawer of another team (shown or still loading)
     // keeps its number; and with none of `name` shown now, there is nothing
     // to redraw, since a drawer of `name` opened later reads it afresh.
-    async function changed(name, team, { message = null, refusal = null } = {}) {
+    async function changed(name, team, { message = null, refusal = null, area = 'suspension' } = {}) {
         const settled = shown;
         const read = settled?.name === name && settled.ticket.current() ? ++reads : null;
         if (message) toast(message, 'ok');
-        if (main.isConnected) await load();
+        await reloadMounted();
         if (read === null) return;
         const view = shown;
         if (view?.name === name && view.ticket.current()) {
-            await openDetail(name, view.ticket, { known: team, refusal, last: view.last, read });
+            await openDetail(name, view.ticket, { known: team, refusal, area, last: view.last, read });
         }
+    }
+
+    // A membership write (role, Remove, Add member) of `team`, started once
+    // per `key` (core/pending.js). `request` resolves to the team as the
+    // server answered it. Resolves to true once it was written, false when
+    // it was refused (its reason stays in the drawer, which is drawn again
+    // from a fresh read) and undefined when the same write was running.
+    async function memberWrite(team, key, area, request, message) {
+        let answer = null;
+        let refused = null;
+        try {
+            answer = await once(key, request);
+        } catch (error) {
+            refused = error.message;   // already toasted by api.js
+        }
+        if (answer === undefined) return undefined;
+        await changed(team.name, answer, { message: refused ? null : message, refusal: refused, area });
+        return refused === null;
     }
 
     // The drawer: members with their roles, adding one, the suspension, and
@@ -145,7 +173,7 @@ export async function render(main) {
     // `changed` took when its write settled) and only the newest draws, so
     // a read or a write that started before another never draws over it.
     async function openDetail(name, ticket = drawerTicket(main),
-                              { known = null, refusal = null, last = null, read = ++reads } = {}) {
+                              { known = null, refusal = null, area = 'suspension', last = null, read = ++reads } = {}) {
         // A redraw already overtaken (another read took a newer number).
         if (read !== reads) return;
         shown = { name, ticket, last };
@@ -166,48 +194,51 @@ export async function render(main) {
         const members = h('ul', { class: 'grant-list', id: 'team-members' }, team.members.map(member => {
             const role = roleSelect({ 'aria-label': `Role of ${member.user}`, disabled: !manager,
                                       dataset: { test: `member-role-${member.user}` } }, member.role);
+            const key = `team:${team.name}:member:${member.user}`;
+            guard(role, key, manager);
             role.addEventListener('change', async () => {
-                let answer;
-                try { answer = await api.put(`${base}/${enc(member.user)}`, { role: role.value }); } catch {
-                    role.value = member.role;   // refused (the last owner): show the role it kept
-                    return;
-                }
-                await changed(team.name, answer.team, { message: `${member.label} is now ${role.value} of ${team.label}.` });
+                const kept = member.role;
+                const newRole = role.value;
+                const done = await memberWrite(team, key, 'members',
+                    async () => (await api.put(`${base}/${enc(member.user)}`, { role: newRole })).team,
+                    `${member.label} is now ${newRole} of ${team.label}.`);
+                if (done === false) role.value = kept;   // refused (the last owner): show the role it kept
             });
             const personal = member.user === team.personal_of;
-            const remove = h('button', {
-                type: 'button', class: 'text-btn', disabled: !manager || personal,
+            const remove = guard(h('button', {
+                type: 'button', class: 'text-btn',
                 title: personal ? 'A personal team always keeps its user.' : null,
                 dataset: { test: `member-remove-${member.user}` },
-                onclick: async () => {
-                    let updated;
-                    try { updated = await api.del(`${base}/${enc(member.user)}`); } catch { return; }
-                    await changed(team.name, updated, { message: `Removed ${member.label} from ${team.label}.` });
-                },
-            }, 'Remove');
+                onclick: () => memberWrite(team, key, 'members',
+                    () => api.del(`${base}/${enc(member.user)}`), `Removed ${member.label} from ${team.label}.`),
+            }, 'Remove'), key, manager && !personal);
             return h('li', {}, named(member.label, member.user), role, remove);
         }));
         const candidates = users.names.filter(user => !team.members.some(member => member.user === user));
+        const addKey = `team:${team.name}:add`;
         const add = h('form', { id: 'member-form', class: 'inline-form' },
-            picker({ name: 'user', required: true, 'aria-label': 'User to add', disabled: !manager }, candidates, null, users.labelOf),
-            roleSelect({ name: 'role', 'aria-label': 'Role', disabled: !manager }, 'member'),
-            h('button', { type: 'submit', disabled: !manager || !candidates.length }, 'Add member'));
+            guard(picker({ name: 'user', required: true, 'aria-label': 'User to add' }, candidates, null, users.labelOf), addKey, manager),
+            guard(roleSelect({ name: 'role', 'aria-label': 'Role' }, 'member'), addKey, manager),
+            guard(h('button', { type: 'submit' }, 'Add member'), addKey, manager && candidates.length > 0));
         add.addEventListener('submit', async event => {
             event.preventDefault();
             const data = new FormData(add);
             const user = String(data.get('user') ?? '');
-            let answer;
-            try { answer = await api.put(`${base}/${enc(user)}`, { role: String(data.get('role') ?? 'member') }); } catch {
-                return;
-            }
-            await changed(team.name, answer.team, { message: `Added ${users.labelOf(user)} to ${team.label}.` });
+            await memberWrite(team, addKey, 'members',
+                async () => (await api.put(`${base}/${enc(user)}`, { role: String(data.get('role') ?? 'member') })).team,
+                `Added ${users.labelOf(user)} to ${team.label}.`);
         });
-        const suspension = suspensionSection(team, refusal);
+        const suspension = suspensionSection(team, area === 'suspension' ? refusal : null);
+        const shownRefusal = where => (area === where && refusal
+            ? h('p', { id: `team-${where}-error`, class: 'error small', role: 'alert' }, refusal) : null);
         const reason = team.personal_of
             ? `This is ${team.personal_of}'s personal team: it is deleted with its user.`
             : team.catalogs.length ? `It owns catalogs: ${team.catalogs.join(', ')}. Give them another owner first.` : '';
-        const remove = h('button', {
-            type: 'button', id: 'team-delete', class: 'danger', disabled: !manager || !!reason,
+        // A pending write keyed by the team (core/pending.js): a second click,
+        // in this drawer or one drawn again meanwhile, sends no second DELETE.
+        const deleting = `team:${team.name}:delete`;
+        const remove = guard(h('button', {
+            type: 'button', id: 'team-delete', class: 'danger',
             onclick: async () => {
                 const ok = await confirmDialog({
                     title: `Delete team ${team.label}?`,
@@ -215,18 +246,30 @@ export async function render(main) {
                     action: 'Delete',
                 });
                 if (!ok) return;
-                try { await api.del(`/teams/${enc(team.name)}`); } catch { return; }
+                // A refused delete keeps its reason in the drawer; undefined
+                // means the same delete was already running.
+                const refused = await once(deleting, async () => {
+                    try { await api.del(`/teams/${enc(team.name)}`); } catch (error) {
+                        return error.message;   // already toasted by api.js
+                    }
+                    return null;
+                });
+                if (refused === undefined) return;
+                if (refused !== null) {
+                    await changed(team.name, null, { refusal: refused, area: 'delete' });
+                    return;
+                }
                 toast(`Deleted team ${team.label}.`, 'ok');
                 ticket.close();
-                if (main.isConnected) await load();
+                await reloadMounted();
             },
-        }, 'Delete team');
+        }, 'Delete team'), deleting, manager && !reason);
         ticket.open(team.label, team.personal_of ? 'Personal team' : 'Team',
             teamStale || usersStale ? h('p', { id: 'team-stale', class: 'error small', role: 'status' },
                 teamStale
                     ? 'Could not read this team again, so what is shown may be out of date.'
                     : 'Could not read the users again, so the users to add may be out of date.') : null,
-            nameSection(team),
+            nameSection(team, shownRefusal('name')),
             h('dl', { class: 'facts', id: 'team-detail' },
                 h('dt', {}, 'Team ID'), h('dd', {}, h('code', {}, team.name)),
                 h('dt', {}, 'Catalogs'), h('dd', {}, team.catalogs.length ? team.catalogs.join(', ') : '-'),
@@ -234,12 +277,14 @@ export async function render(main) {
             h('section', {},
                 h('h3', {}, 'Members'),
                 members,
-                add),
+                add,
+                shownRefusal('members')),
             suspension,
             manager ? null : h('p', { class: 'muted small' }, NEEDS_EVERY_CATALOG),
             h('section', { class: 'danger-zone' },
                 h('h3', {}, 'Delete'),
                 remove,
+                shownRefusal('delete'),
                 reason ? h('p', { id: 'team-delete-reason', class: 'muted small' }, reason) : null));
     }
 
@@ -247,7 +292,7 @@ export async function render(main) {
     // user, so it has none. Saving is a pending write keyed by the team
     // (core/pending.js); the list, the drawer and every label on screen are
     // read again once it settles, a refusal's reason staying in the drawer.
-    function nameSection(team) {
+    function nameSection(team, refusalShown) {
         if (team.personal_of) {
             return h('p', { id: 'team-named-after', class: 'muted small' }, 'Named after its user.');
         }
@@ -267,10 +312,10 @@ export async function render(main) {
                     refused = error.message;   // already toasted by api.js
                 }
                 await refreshIdentity().catch(() => {});
-                await changed(team.name, answer, { message: refused ? null : 'Display name saved.', refusal: refused });
+                await changed(team.name, answer, { message: refused ? null : 'Display name saved.', refusal: refused, area: 'name' });
             });
         });
-        return h('section', {}, h('h3', {}, 'Display name'), form);
+        return h('section', {}, h('h3', {}, 'Display name'), form, refusalShown);
     }
 
     // The drawer's Suspension section. A suspended team's catalogs refuse
@@ -303,11 +348,23 @@ export async function render(main) {
             const lift = guard(h('button', { type: 'button', id: 'team-unsuspend' }, 'Lift suspension'), key, manager);
             lift.addEventListener('click',
                 write({ suspended: false }, `Lifted the suspension of team ${team.name}.`));
+            // Saving a new notice keeps the team suspended and its original
+            // `suspended_at`: lifting and suspending again would reopen the
+            // catalogs to members for a moment and reset the date.
+            const notice = guard(h('textarea', { name: 'notice', maxlength: 2000, rows: 3,
+                'aria-label': 'Notice for its members' }, team.suspension_notice), key, manager);
+            const saveNotice = guard(h('button', { type: 'submit', id: 'team-notice-save' }, 'Save notice'), key, manager);
+            const noticeForm = h('form', { id: 'team-notice-form' }, notice, saveNotice);
+            noticeForm.addEventListener('submit', event => {
+                event.preventDefault();
+                return write({ suspended: true, notice: notice.value }, `Saved the notice of team ${team.name}.`)();
+            });
             return h('section', { id: 'team-suspension' }, heading,
                 h('p', {}, `Suspended since ${when(team.suspended_at)}. Its catalogs refuse everyone but admins, except export.`),
                 team.suspension_notice
                     ? h('p', { class: 'muted', id: 'team-suspension-notice' }, team.suspension_notice)
                     : null,
+                noticeForm,
                 lift,
                 error);
         }

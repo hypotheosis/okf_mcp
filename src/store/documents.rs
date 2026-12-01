@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgExecutor};
+use sqlx::PgExecutor;
 
 use crate::error::OkfError;
 use crate::okf::analysis::lint::CommitTimes;
@@ -198,6 +198,11 @@ pub struct RevisionRecord<'a> {
     pub changeset_id: Option<i64>,
     /// The publish message (`import` for an import).
     pub message: &'a str,
+    /// The `users.id` of the person who published it, from the publishing
+    /// credential; `None` for an import, a repair, a starter file or a
+    /// credential no user owns. Stored without a foreign key: deleting the
+    /// user leaves it.
+    pub user_id: Option<&'a str>,
 }
 
 impl<'a> RevisionRecord<'a> {
@@ -225,6 +230,7 @@ impl<'a> RevisionRecord<'a> {
             file,
             changeset_id: None,
             message: "import",
+            user_id: None,
         }
     }
 }
@@ -241,12 +247,16 @@ impl<'a> RevisionRecord<'a> {
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "documents.write_document"))]
-pub async fn write_document(
-    conn: &mut PgConnection,
+pub async fn write_document<C>(
+    conn: &mut C,
     write: &DocumentWrite<'_>,
     file: &StoredFile,
     derived: &Derived,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query(
         "INSERT INTO documents (catalog_id, path, content, executable, revision, deleted_at, \
                                 updated_at, updated_by, kind, concept_type, title, status, tags) \
@@ -284,10 +294,11 @@ pub async fn write_document(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "documents.delete_document"))]
-pub async fn delete_document(
-    conn: &mut PgConnection,
-    write: &DocumentWrite<'_>,
-) -> Result<(), OkfError> {
+pub async fn delete_document<C>(conn: &mut C, write: &DocumentWrite<'_>) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query(
         "UPDATE documents SET content = ''::bytea, executable = false, revision = $3, \
              deleted_at = $4, updated_at = $4, updated_by = $5, kind = NULL, \
@@ -309,21 +320,25 @@ pub async fn delete_document(
 /// # Arguments
 /// * `conn` - the transaction's connection.
 /// * `write` - path, revision, actor and time.
-/// * `record` - op, content, changeset and message.
+/// * `record` - op, content, changeset, message and person.
 ///
 /// # Errors
 /// [`OkfError::Database`]: a unique violation if the revision already
 /// exists (which the publish lock rules out; publish maps it to a conflict).
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "documents.record_revision"))]
-pub async fn record_revision(
-    conn: &mut PgConnection,
+pub async fn record_revision<C>(
+    conn: &mut C,
     write: &DocumentWrite<'_>,
     record: &RevisionRecord<'_>,
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query(
         "INSERT INTO revisions (catalog_id, path, revision, op, content, executable, actor, \
-                                changeset_id, message, created_at) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+                                changeset_id, message, created_at, user_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
     )
     .bind(write.catalog_id)
     .bind(write.path)
@@ -335,6 +350,7 @@ pub async fn record_revision(
     .bind(record.changeset_id)
     .bind(record.message)
     .bind(write.now)
+    .bind(record.user_id)
     .execute(&mut *conn)
     .await?;
     Ok(())
@@ -481,7 +497,7 @@ mod tests {
             (other.id, "c.md", false),
         ] {
             sqlx::query(
-                "INSERT INTO documents (catalog_id, path, content, executable, revision, \
+                "INSERT INTO catalog.documents (catalog_id, path, content, executable, revision, \
                                         deleted_at, updated_at, updated_by) \
                  VALUES ($1, $2, $3, false, 1, $4, $5, 'test')",
             )
@@ -490,12 +506,12 @@ mod tests {
             .bind(path.as_bytes())
             .bind(deleted.then_some(at))
             .bind(at)
-            .execute(&db.pool)
+            .execute(&crate::db::store_pool(&db.pool))
             .await
             .unwrap();
         }
 
-        let rows = published(&db.pool, catalog.id).await.unwrap();
+        let rows = published(&db.store(), catalog.id).await.unwrap();
 
         let paths: Vec<&str> = rows.iter().map(|row| row.path.as_str()).collect();
         // index.md and log.md are the catalog's starter files.

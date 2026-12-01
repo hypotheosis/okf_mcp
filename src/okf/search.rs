@@ -14,11 +14,13 @@
 //! catalog order, then path.
 
 use std::cmp::Ordering;
+use std::collections::HashMap;
 
 // `rayon::prelude` brings `par_iter` into scope (trait methods are only
 // callable when the trait is imported).
 use rayon::prelude::*;
 
+use crate::closed_set;
 use crate::okf::caller::Caller;
 use serde::Serialize;
 
@@ -26,6 +28,7 @@ use crate::okf::markdown::split_frontmatter;
 use crate::okf::pystr::py_strip;
 use crate::okf::snapshot::{Snapshot, SnapshotDoc};
 use crate::okf::yaml::Value;
+use crate::render::{block_text, excerpt};
 
 /// Snippets are cut to this many characters.
 const SNIPPET_LEN: usize = 160;
@@ -40,11 +43,12 @@ enum Field {
     Body = 3,
 }
 
+// Every field, best first: the list's order is the tiers' order.
+closed_set!(Field: Names, Tags, Description, Body);
+
 impl Field {
-    /// Every field, best first.
-    const ALL: [Field; 4] = [Field::Names, Field::Tags, Field::Description, Field::Body];
     /// Added to the tier when only single terms (not the whole query) match.
-    const COUNT: u8 = Field::ALL.len() as u8;
+    const TERM_TIER_OFFSET: u8 = Field::COUNT as u8;
 }
 
 /// A concept's lowercased search fields, built once per snapshot.
@@ -160,6 +164,9 @@ pub struct SearchQuery {
     pub status: Option<String>,
     /// At most this many hits.
     pub limit: usize,
+    /// Also make each hit's [`SearchHit::snippet_text`] (the web API's
+    /// reader asks for it; the MCP tool does not).
+    pub plain_snippets: bool,
 }
 
 impl SearchQuery {
@@ -178,6 +185,7 @@ impl SearchQuery {
             tags: Vec::new(),
             status: None,
             limit: 20,
+            plain_snippets: false,
         }
     }
 }
@@ -208,6 +216,12 @@ pub struct SearchHit {
     /// any term, stripped and cut to 160 characters; `None` for an empty
     /// query or when no body line matches.
     pub snippet: Option<String>,
+    /// The snippet's text without markdown syntax, with `plain_snippets`:
+    /// the text of the block holding the snippet's line, from that line on,
+    /// cut to 160 characters with an ellipsis. Not serialized:
+    /// the web API copies it into its own answer.
+    #[serde(skip)]
+    pub snippet_text: Option<String>,
     /// Lines in the concept's whole file, frontmatter included: about what
     /// a `get_concept` or `read_document` of it puts in context. A last line
     /// without a trailing newline counts; an empty file has 0.
@@ -297,7 +311,7 @@ pub fn search(snapshot: &Snapshot, query: &SearchQuery) -> Vec<SearchHit> {
     ranked.sort_unstable_by(order);
     ranked
         .into_iter()
-        .map(|(rank, doc, fields)| hit(doc, fields, rank, &prepared))
+        .map(|(rank, doc, fields)| hit(doc, fields, rank, &prepared, query.plain_snippets))
         .collect()
 }
 
@@ -354,6 +368,110 @@ pub fn search_catalogs(catalogs: &[(&str, &Snapshot)], query: &SearchQuery) -> V
         .collect()
 }
 
+/// What a `sources` entry must match to count as citing a source
+/// (issue #761). It knows nothing of the `cited_by` tool's arguments, so a
+/// `sources` filter on `search` can build one from its own.
+///
+/// `id` matches case-insensitively and `resource` case-sensitively, both
+/// exactly (no substring). With both set, one entry must match both.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceMatch {
+    /// The entry's `id`, lowercased; `None` leaves the id unconstrained.
+    id: Option<String>,
+    /// The entry's `resource`, as given; `None` leaves it unconstrained.
+    resource: Option<String>,
+}
+
+impl SourceMatch {
+    /// Builds a matcher.
+    ///
+    /// # Arguments
+    /// * `id` - the entry id to match, case-insensitively.
+    /// * `resource` - the resource to match, exactly.
+    ///
+    /// # Returns
+    /// The matcher, or `None` when neither is given (it would match every
+    /// entry).
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn new(id: Option<&str>, resource: Option<&str>) -> Option<Self> {
+        if id.is_none() && resource.is_none() {
+            return None;
+        }
+        Some(Self {
+            id: id.map(str::to_lowercase),
+            resource: resource.map(str::to_string),
+        })
+    }
+
+    /// The entry this `sources` item is, if it matches.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "per-element predicate or scanner called in a hot loop (parser or analysis)"
+        )
+    )]
+    fn entry(&self, item: &Value) -> Option<CitedEntry> {
+        let Value::Map(map) = item else { return None };
+        let text = |key: &str| map.get(key).and_then(Value::as_str);
+        let id = text("id");
+        let resource = text("resource");
+        let id_matches = self
+            .id
+            .as_ref()
+            .is_none_or(|wanted| id.is_some_and(|id| id.to_lowercase() == *wanted));
+        let resource_matches = self
+            .resource
+            .as_ref()
+            .is_none_or(|wanted| resource == Some(wanted.as_str()));
+        (id_matches && resource_matches).then(|| CitedEntry {
+            id: id.map(str::to_string),
+            resource: resource.map(str::to_string),
+            title: text("title").map(str::to_string),
+            author: text("author").map(str::to_string),
+        })
+    }
+}
+
+/// One `sources` entry that matched, as a hit shows it. A `search` hit could
+/// carry a list of these as an optional field.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
+pub struct CitedEntry {
+    /// The entry's id, unique within its concept.
+    pub id: Option<String>,
+    /// What was consulted: a URI, a path or a description.
+    pub resource: Option<String>,
+    /// The entry's title, if it has one.
+    pub title: Option<String>,
+    /// The entry's author, if it has one.
+    pub author: Option<String>,
+}
+
+/// The concepts of a snapshot that cite a source.
+///
+/// # Arguments
+/// * `snapshot` - the catalog.
+/// * `wanted` - what an entry must match.
+///
+/// # Returns
+/// Each citing concept's path with its matching entries (at least one), in
+/// snapshot order; a caller that needs a fixed order sorts by path. A
+/// concept whose `sources` is not a list cites nothing.
+#[tracing::instrument(level = "debug", skip_all)]
+pub fn cites<'a>(
+    snapshot: &'a Snapshot,
+    wanted: &'a SourceMatch,
+) -> impl Iterator<Item = (&'a str, Vec<CitedEntry>)> + 'a {
+    snapshot.concepts().filter_map(move |doc| {
+        let Some(Value::Seq(items)) = doc.frontmatter().data().and_then(|d| d.get("sources"))
+        else {
+            return None;
+        };
+        let matched: Vec<CitedEntry> = items.iter().filter_map(|item| wanted.entry(item)).collect();
+        (!matched.is_empty()).then(|| (doc.path(), matched))
+    })
+}
+
 /// The tier, or `None` when some term occurs in no field.
 #[tracing::instrument(level = "trace", skip_all)]
 fn tier(fields: &SearchFields, query: &Prepared) -> Option<u8> {
@@ -374,12 +492,22 @@ fn tier(fields: &SearchFields, query: &Prepared) -> Option<u8> {
     let phrase_field = Field::ALL[best_term as usize..]
         .iter()
         .find(|&&field| fields.contains(field, &query.phrase));
-    Some(phrase_field.map_or(Field::COUNT + best_term as u8, |&field| field as u8))
+    Some(
+        phrase_field.map_or(Field::TERM_TIER_OFFSET + best_term as u8, |&field| {
+            field as u8
+        }),
+    )
 }
 
 /// Builds the result for a ranked concept.
 #[tracing::instrument(level = "trace", skip_all)]
-fn hit(doc: &SnapshotDoc, fields: &SearchFields, rank: SearchRank, query: &Prepared) -> SearchHit {
+fn hit(
+    doc: &SnapshotDoc,
+    fields: &SearchFields,
+    rank: SearchRank,
+    query: &Prepared,
+    plain: bool,
+) -> SearchHit {
     let description = doc
         .frontmatter()
         .data()
@@ -387,11 +515,23 @@ fn hit(doc: &SnapshotDoc, fields: &SearchFields, rank: SearchRank, query: &Prepa
         .and_then(Value::as_str)
         .map(str::to_string);
     let text = doc.text();
+    let body = split_frontmatter(text).1;
+    let matched = matched_line(body, &fields.body, query);
+    let snippet = matched.map(|(_, line)| cut(line));
+    // `bool::then` runs the closure only when asked; `flatten` turns the
+    // `Option<Option<_>>` into one. The line's byte range is `start` up to
+    // its length (its `\n` excluded).
+    let snippet_text = plain
+        .then(|| matched.map(|(start, line)| block_text(body, start..start + line.len())))
+        .flatten()
+        .filter(|text| !text.is_empty())
+        .map(|text| excerpt(&text, SNIPPET_LEN));
     SearchHit {
         path: format!("/{}", doc.path()),
         title: doc.title().map(str::to_string),
         description,
-        snippet: snippet(split_frontmatter(text).1, &fields.body, query),
+        snippet,
+        snippet_text,
         // Measured only for this catalog's (at most `limit`) hits, not every
         // match; `search_catalogs` merges several catalogs' hits and then cuts
         // to `limit`, so it measures at most catalogs x limit documents.
@@ -403,26 +543,31 @@ fn hit(doc: &SnapshotDoc, fields: &SearchFields, rank: SearchRank, query: &Prepa
     }
 }
 
-/// The first body line holding the phrase, else the first holding any term.
+/// The first body line holding the phrase, else the first holding any term,
+/// with the byte offset where it starts in `body`.
 ///
 /// `lowered` is `body.to_lowercase()`. Lowercasing never adds or removes a
 /// `\n`, so the two split into the same lines and can be zipped, which avoids
-/// lowercasing the body again.
+/// lowercasing the body again. The offsets are `body`'s (the original
+/// lines' lengths), never `lowered`'s.
 #[tracing::instrument(level = "trace", skip_all)]
-fn snippet(body: &str, lowered: &str, query: &Prepared) -> Option<String> {
+fn matched_line<'a>(body: &'a str, lowered: &str, query: &Prepared) -> Option<(usize, &'a str)> {
     if query.terms.is_empty() {
         return None;
     }
     let mut first_term_line = None;
+    let mut start = 0;
     for (line, lower) in body.split('\n').zip(lowered.split('\n')) {
         if lower.contains(query.phrase.as_str()) {
-            return Some(cut(line));
+            return Some((start, line));
         }
         if first_term_line.is_none() && query.terms.iter().any(|t| lower.contains(t.as_str())) {
-            first_term_line = Some(line);
+            first_term_line = Some((start, line));
         }
+        // The next line starts after this one and its `\n`.
+        start += line.len() + 1;
     }
-    first_term_line.map(cut)
+    first_term_line
 }
 
 /// A line stripped and cut to [`SNIPPET_LEN`] characters (not bytes).
@@ -698,5 +843,238 @@ mod tests {
         let json = serde_json::to_value(&all[0]).unwrap();
         assert_eq!(json["catalog"], "work");
         assert_eq!(json["path"], "/z.md");
+    }
+
+    #[test]
+    fn cites_matches_entries_exactly_and_ignores_odd_sources() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([
+            (
+                "a.md",
+                "---\ntype: Note\nsources:\n  - id: Diary\n    resource: R1\n  - id: x\n    resource: R2\n---\n",
+            ),
+            ("b.md", "---\ntype: Note\nsources: Diary\n---\n"),
+            ("c.md", "---\ntype: Note\nsources:\n  - Diary\n---\n"),
+        ]))
+        .unwrap();
+        let found = |id, resource| -> Vec<(String, usize)> {
+            let wanted = SourceMatch::new(id, resource).unwrap();
+            cites(&snapshot, &wanted)
+                .map(|(path, entries)| (path.to_string(), entries.len()))
+                .collect()
+        };
+
+        assert_eq!(found(Some("diary"), None), [("a.md".to_string(), 1)]);
+        assert_eq!(found(None, Some("R2")), [("a.md".to_string(), 1)]);
+        assert!(found(Some("diary"), Some("R2")).is_empty());
+        assert!(found(None, Some("r1")).is_empty());
+        assert!(SourceMatch::new(None, None).is_none());
+    }
+
+    /// The hit for `body` (the one concept of a catalog) searched for
+    /// `query` with plain snippets.
+    fn plain_hit(body: &str, query: &str) -> SearchHit {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([(
+            "a.md",
+            format!("---\ntitle: A\n---\n{body}").as_str(),
+        )]))
+        .expect("snapshot");
+        let mut search_query = SearchQuery::new(query);
+        search_query.plain_snippets = true;
+        search(&snapshot, &search_query).remove(0)
+    }
+
+    #[test]
+    fn a_plain_snippet_reads_emphasis_that_crosses_the_cut() {
+        let line = format!(
+            "{} **bold words that run past the cut** marmalade",
+            "x".repeat(150)
+        );
+        let hit = plain_hit(&format!("{line}\n"), "marmalade");
+        // The raw snippet is unchanged: the line cut at 160 characters, mid-span.
+        assert_eq!(hit.snippet.as_deref(), Some(&line[..160]));
+        let plain = hit.snippet_text.expect("a plain snippet");
+        assert!(!plain.contains('*'), "{plain}");
+        assert!(plain.starts_with(&"x".repeat(150)), "{plain}");
+        assert!(
+            plain.ends_with('\u{2026}') && plain.chars().count() <= SNIPPET_LEN,
+            "{plain}"
+        );
+    }
+
+    #[test]
+    fn a_plain_snippet_reads_a_link_that_crosses_the_cut() {
+        let line = format!(
+            "{} [a link whose text runs past the cut](b.md) marmalade",
+            "y".repeat(150)
+        );
+        let plain = plain_hit(&format!("{line}\n"), "marmalade")
+            .snippet_text
+            .expect("a plain snippet");
+        assert!(!plain.contains('[') && !plain.contains("]("), "{plain}");
+        assert!(plain.contains("a link"), "{plain}");
+    }
+
+    #[test]
+    fn a_plain_snippet_resolves_a_reference_link_and_drops_code_fences() {
+        let reference = plain_hit(
+            "Read [the guide][g] for marmalade.\n\n[g]: guide.md\n",
+            "marmalade",
+        );
+        assert_eq!(
+            reference.snippet_text.as_deref(),
+            Some("Read the guide for marmalade.")
+        );
+        let fenced = plain_hit("Intro.\n\n```sh\nmarmalade --serve\n```\n", "marmalade");
+        assert_eq!(fenced.snippet.as_deref(), Some("marmalade --serve"));
+        assert_eq!(fenced.snippet_text.as_deref(), Some("marmalade --serve"));
+        // The match on a later line of the fence starts the plain snippet,
+        // even after a line long enough to fill the cut on its own.
+        let later = plain_hit(
+            &format!(
+                "```sh\nunrelated setup {}\nmarmalade --serve\n```\n",
+                "z".repeat(200)
+            ),
+            "marmalade",
+        );
+        assert_eq!(later.snippet_text.as_deref(), Some("marmalade --serve"));
+    }
+
+    #[test]
+    fn a_plain_snippet_reads_a_quote_a_list_item_and_a_table_row() {
+        for (body, plain) in [
+            ("> marmalade on toast\n", "marmalade on toast"),
+            ("- parent\n  - **child** marmalade\n", "child marmalade"),
+            (
+                "| name | note |\n|---|---|\n| jam | marmalade |\n",
+                "jam marmalade",
+            ),
+        ] {
+            let hit = plain_hit(body, "marmalade");
+            assert_eq!(hit.snippet_text.as_deref(), Some(plain), "{body}");
+        }
+    }
+
+    #[test]
+    fn plain_snippets_are_made_only_when_asked_for() {
+        let hits = search(&snapshot(), &SearchQuery::new("time server"));
+        assert!(hits.iter().all(|hit| hit.snippet_text.is_none()));
+    }
+}
+
+/// One source as `cited_by` lists it when given no filter: the grouping key
+/// of its entries, how many concepts cite it, and a title.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
+pub struct CitedSource {
+    /// The entry id (the spelling that sorts first when entries differ only in case).
+    pub source_id: Option<String>,
+    /// What was consulted: a URI, a path or a description.
+    pub resource: Option<String>,
+    /// The source's title (the one that sorts first when entries differ).
+    pub title: Option<String>,
+    /// How many concepts cite it, each counted once.
+    pub cited_by: usize,
+}
+
+/// The grouping key of a source: `id` lowercased and `resource` as given,
+/// the two comparisons [`SourceMatch`] makes.
+type SourceKey = (Option<String>, Option<String>);
+
+/// Counts, in one pass over the catalogs, how many concepts cite each source.
+#[derive(Debug, Default)]
+pub struct SourceTally {
+    /// Each key's first-sorting original id, first-sorting title and count.
+    groups: HashMap<SourceKey, (Option<String>, Option<String>, usize)>,
+}
+
+impl SourceTally {
+    /// Adds every concept of `snapshot`; a concept citing one source
+    /// several times counts once for it.
+    ///
+    /// # Arguments
+    /// * `snapshot` - the catalog.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn add(&mut self, snapshot: &Snapshot) {
+        for doc in snapshot.concepts() {
+            let Some(Value::Seq(items)) = doc.frontmatter().data().and_then(|d| d.get("sources"))
+            else {
+                continue;
+            };
+            let mut seen: Vec<SourceKey> = Vec::with_capacity(items.len());
+            for item in items {
+                let Value::Map(map) = item else { continue };
+                let text = |key: &str| map.get(key).and_then(Value::as_str);
+                let key = (
+                    text("id").map(str::to_lowercase),
+                    text("resource").map(str::to_string),
+                );
+                if key == (None, None) {
+                    continue;
+                }
+                let group = self.groups.entry(key.clone()).or_default();
+                // Every entry may supply the spelling and title, so the choice does
+                // not depend on entry order; only the first one per concept counts.
+                keep_smaller(&mut group.0, text("id"));
+                keep_smaller(&mut group.1, text("title"));
+                if !seen.contains(&key) {
+                    group.2 += 1;
+                    seen.push(key);
+                }
+            }
+        }
+    }
+
+    /// The sources by count descending, then id, then resource, cut to `limit`.
+    ///
+    /// # Arguments
+    /// * `limit` - the most sources to return.
+    ///
+    /// # Returns
+    /// The kept sources, and whether more existed.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn top(self, limit: usize) -> (Vec<CitedSource>, bool) {
+        let mut all: Vec<CitedSource> = self
+            .groups
+            .into_iter()
+            .map(
+                |((_, resource), (source_id, title, cited_by))| CitedSource {
+                    source_id,
+                    resource,
+                    title,
+                    cited_by,
+                },
+            )
+            .collect();
+        // The key (lowercased id, resource) is unique, so this order is
+        // total apart from ids that differ only in case; the resource breaks that.
+        let order = |a: &CitedSource, b: &CitedSource| {
+            b.cited_by
+                .cmp(&a.cited_by)
+                .then_with(|| a.source_id.cmp(&b.source_id))
+                .then_with(|| a.resource.cmp(&b.resource))
+        };
+        let truncated = all.len() > limit;
+        if truncated {
+            // Partition the kept head in linear time, then sort only it.
+            all.select_nth_unstable_by(limit, order);
+            all.truncate(limit);
+        }
+        all.sort_unstable_by(order);
+        (all, truncated)
+    }
+}
+
+/// Keeps the smaller of `slot` and `candidate`, so the choice does not
+/// depend on the order concepts were visited in.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "per-element helper called in a hot loop (parser or analysis)"
+    )
+)]
+fn keep_smaller(slot: &mut Option<String>, candidate: Option<&str>) {
+    let Some(candidate) = candidate else { return };
+    if slot.as_deref().is_none_or(|current| candidate < current) {
+        *slot = Some(candidate.to_string());
     }
 }

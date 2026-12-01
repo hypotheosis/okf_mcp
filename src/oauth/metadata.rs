@@ -176,6 +176,11 @@ fn public(document: impl Serialize) -> Response {
         header::ACCESS_CONTROL_ALLOW_ORIGIN,
         HeaderValue::from_static("*"),
     );
+    // Without this a browser client's script cannot read `X-Trace-Id`.
+    response.headers_mut().insert(
+        header::ACCESS_CONTROL_EXPOSE_HEADERS,
+        HeaderValue::from_static("x-trace-id"),
+    );
     response
 }
 
@@ -199,6 +204,7 @@ mod tests {
                 .into(),
             access_token_ttl: std::time::Duration::from_secs(3600),
             refresh_token_ttl: std::time::Duration::from_secs(30 * 86_400),
+            refresh_reuse_grace: chrono::TimeDelta::seconds(60),
             code_max_expiry: std::time::Duration::from_secs(7 * 86_400),
             dcr_enabled,
             cimd_allow_private: false,
@@ -283,6 +289,10 @@ mod tests {
             assert_eq!(status, StatusCode::OK, "{path}");
             assert_eq!(body["resource"], "http://127.0.0.1:8080/mcp", "{path}");
             assert_eq!(headers["access-control-allow-origin"], "*", "{path}");
+            assert_eq!(
+                headers["access-control-expose-headers"], "x-trace-id",
+                "{path}"
+            );
             assert_eq!(headers[header::CACHE_CONTROL], "no-store", "{path}");
         }
         let (status, headers, body) = get(&test, "/.well-known/oauth-authorization-server").await;

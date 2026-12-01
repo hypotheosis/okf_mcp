@@ -90,9 +90,12 @@ pub(crate) async fn insert_grant(
     .execute(&mut *tx)
     .await
     .expect("grant the test grant its catalogs");
-    crate::invalidate::invalidate(&mut tx, &[crate::invalidate::Invalidation::credential(&id)])
-        .await
-        .expect("invalidate the test grant");
+    crate::invalidate::invalidate(
+        &mut *tx,
+        &[crate::invalidate::Invalidation::credential(&id)],
+    )
+    .await
+    .expect("invalidate the test grant");
     tx.commit().await.expect("commit");
     id
 }
@@ -154,7 +157,12 @@ pub(crate) async fn mint_access(
     } else {
         now + ttl * 2
     };
-    let mut conn = app.pool().acquire().await.expect("a connection");
+    let mut conn = app
+        .accounts()
+        .executor()
+        .acquire()
+        .await
+        .expect("a connection");
     tokens::insert(
         &mut conn,
         &NewToken {

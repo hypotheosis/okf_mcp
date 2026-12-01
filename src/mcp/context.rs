@@ -11,6 +11,7 @@ use chrono::{DateTime, Utc};
 
 use crate::app::App;
 use crate::auth::{Admission, CatalogScope, Principal, Reach};
+use crate::cache::directory::Lookup;
 use crate::catalog::{CatalogState, Loaded};
 use crate::error::OkfError;
 use crate::http::requester::Requester;
@@ -21,6 +22,7 @@ use crate::store::audit::{AccessKind, AccessRecord, AuditActor, Source};
 use crate::store::catalogs::{self, CatalogRow};
 use crate::store::changesets::{self, ChangesetRow, ChangesetState};
 use crate::store::keys::Access;
+use crate::stores::{StoreName, READ_CONCURRENCY};
 
 /// Is this [`ToolContext::view`] error a changeset's overlay failing to
 /// apply, rather than the database failing?
@@ -75,6 +77,44 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// What this call has found unreachable: whole stores (so the next catalog
+/// on one is not probed again, one connect timeout per store and not per
+/// catalog), and the catalogs resolved on them, by name.
+#[derive(Debug, Default)]
+struct Down {
+    stores: HashSet<StoreName>,
+    catalogs: HashMap<String, StoreName>,
+}
+
+/// The catalogs a first-match read looks through, in order (design Decision
+/// 13, plan P3): the states up to the first catalog whose store cannot be
+/// reached, and that failure. A tool answers from `states` if one holds
+/// what it was asked for, and otherwise returns `blocked` rather than
+/// "not found": the catalog behind the failure might have held the answer,
+/// and the catalogs after it are never consulted.
+#[derive(Debug)]
+pub struct ReadSet {
+    /// The catalogs before the first unreachable one, in selection order.
+    pub states: Vec<Arc<CatalogState>>,
+    /// The [`OkfError::StoreUnavailable`] that ended the list, if one did.
+    pub blocked: Option<OkfError>,
+}
+
+// `Deref` lets a `ReadSet` be indexed and iterated as its `Vec` of states
+// (like a Python class delegating to a list), so a caller that only reads
+// the states needs no `.states`.
+impl std::ops::Deref for ReadSet {
+    type Target = Vec<Arc<CatalogState>>;
+
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line accessor")
+    )]
+    fn deref(&self) -> &Self::Target {
+        &self.states
+    }
+}
+
 /// One tool call's context.
 // `Arc<T>` is a shared, reference-counted pointer (like holding a Python
 // reference): cloning one bumps a counter, it never copies `T`.
@@ -95,6 +135,9 @@ pub struct ToolContext {
     // and kind counts once per call (plan Decision 5). A `std` mutex: held
     // only to insert, never across an `.await`.
     noted: Mutex<HashSet<(String, AccessKind)>>,
+    // The stores and catalogs this call found unreachable. A `std` mutex,
+    // as above.
+    down: Mutex<Down>,
 }
 
 impl ToolContext {
@@ -123,6 +166,7 @@ impl ToolContext {
                 source: Source::Api,
             },
             noted: Mutex::default(),
+            down: Mutex::default(),
         }
     }
 
@@ -394,10 +438,26 @@ impl ToolContext {
             if rows.contains_key(*name) || self.principal.excludes(name) {
                 continue;
             }
-            if let Some(row) = self.app.directory().resolve(name).await? {
-                if self.principal.reaches_row(&row) {
-                    rows.insert(name.to_string(), row);
+            let known_down = self.down_stores();
+            let found = self
+                .app
+                .directory()
+                .resolve_or_unavailable(name, &known_down)
+                .await?;
+            // A catalog on an unreachable store is kept like any other: the
+            // key's reach is decided by the row (from the account
+            // database), so only a catalog the key reaches is ever named
+            // as unavailable.
+            let (row, unreachable) = match found {
+                Some(Lookup::Available(row)) => (row, false),
+                Some(Lookup::Unavailable(row)) => (row, true),
+                None => continue,
+            };
+            if self.principal.reaches_row(&row) {
+                if unreachable {
+                    self.mark_down(&row);
                 }
+                rows.insert(name.to_string(), row);
             }
         }
         // With no source naming a catalog, `resolve` falls back to the only
@@ -407,12 +467,60 @@ impl ToolContext {
         if names.is_empty() {
             if let Reach::Catalogs(levels) = &self.principal.reach {
                 let granted: Vec<String> = levels.keys().cloned().collect();
-                for row in self.app.directory().resolve_many(&granted).await? {
+                // A store this call already found down (the listing's page
+                // probed it) is not probed again; its rows are still read.
+                let known_down = self.down_stores();
+                let (found, down) = self
+                    .app
+                    .directory()
+                    .resolve_many_skipping(&granted, &known_down)
+                    .await?;
+                for row in found {
+                    if down.contains(&row.store) {
+                        self.mark_down(&row);
+                    }
                     rows.insert(row.name.clone(), row);
                 }
             }
         }
         Ok(rows)
+    }
+
+    /// Notes that `row`'s store could not be reached in this call, so the
+    /// catalog is unavailable and no other catalog on the store is probed.
+    /// A caller that read a directory page and found stores down tells the
+    /// call, so the selection and the state loads that follow do not spend a
+    /// timeout on the same store again.
+    ///
+    /// # Arguments
+    /// * `row` - a catalog on the unreachable store.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub(crate) fn mark_down(&self, row: &CatalogRow) {
+        let mut down = locked(&self.down);
+        down.stores.insert(row.store.clone());
+        down.catalogs.insert(row.name.clone(), row.store.clone());
+    }
+
+    /// The stores this call has found unreachable so far (per call; never
+    /// carried to another request).
+    ///
+    /// # Returns
+    /// A copy of the set, for a read that must not probe them again.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub(crate) fn down_stores(&self) -> HashSet<StoreName> {
+        locked(&self.down).stores.clone()
+    }
+
+    /// The unreachable store `name` was found on in this call, if any.
+    ///
+    /// # Arguments
+    /// * `name` - a catalog name.
+    ///
+    /// # Returns
+    /// The store, or `None` for a catalog not found unreachable.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn down_store_of(&self, name: &str) -> Option<StoreName> {
+        locked(&self.down).catalogs.get(name).cloned()
     }
 
     /// The directory row of `state`'s catalog, as it is now: what every
@@ -539,28 +647,92 @@ impl ToolContext {
         Ok(states)
     }
 
+    /// [`ToolContext::states`] for a read that merges what the catalogs
+    /// hold (a search): the catalogs whose store cannot be reached do not
+    /// fail the call. Their states load together, at most
+    /// [`READ_CONCURRENCY`] at a time.
+    ///
+    /// # Arguments
+    /// * `argument` - as [`ToolContext::select`].
+    ///
+    /// # Returns
+    /// The states of the catalogs that could be read, in selection order
+    /// (possibly none), and the ids of the selected catalogs that could not,
+    /// sorted and each once. Only selected catalogs, which the key reaches
+    /// and the connection offers, are ever named.
+    ///
+    /// # Errors
+    /// As [`ToolContext::select`]; any other error from loading a state.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub async fn states_or_unavailable(
+        &self,
+        argument: Option<&[String]>,
+    ) -> Result<(Vec<Arc<CatalogState>>, Vec<String>), OkfError> {
+        let selection = self.select(argument).await?;
+        // `join_all` runs a chunk's loads together; chunks of
+        // `READ_CONCURRENCY` bound how many run at once, in selection order.
+        let mut loads: Vec<Result<Arc<CatalogState>, OkfError>> =
+            Vec::with_capacity(selection.catalogs().len());
+        for chunk in selection.catalogs().chunks(READ_CONCURRENCY) {
+            loads.extend(
+                futures_util::future::join_all(chunk.iter().map(|name| self.state(name))).await,
+            );
+        }
+        let mut states = Vec::with_capacity(loads.len());
+        let mut unavailable = std::collections::BTreeSet::new();
+        for (name, load) in selection.catalogs().iter().zip(loads) {
+            match load {
+                Ok(state) => states.push(state),
+                Err(OkfError::StoreUnavailable { .. }) => {
+                    unavailable.insert(name.clone());
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Ok((states, unavailable.into_iter().collect()))
+    }
+
     /// The read set of a tool with a single `catalog` argument: that catalog,
-    /// else the selected catalogs (Decision 1).
+    /// else the selected catalogs (Decision 1), up to the first whose store
+    /// cannot be reached ([`ReadSet`]).
     ///
     /// # Arguments
     /// * `catalog` - the call's `catalog` argument.
     ///
     /// # Returns
-    /// The states, in order; never empty.
+    /// The states, in order, and the failure that ended them, if one did.
     ///
     /// # Errors
-    /// As [`ToolContext::select`].
+    /// As [`ToolContext::select`], and any error from loading a state but
+    /// [`OkfError::StoreUnavailable`].
     #[tracing::instrument(level = "debug", skip_all)]
-    pub async fn read_set(
-        &self,
-        catalog: Option<&str>,
-    ) -> Result<Vec<Arc<CatalogState>>, OkfError> {
+    pub async fn read_set(&self, catalog: Option<&str>) -> Result<ReadSet, OkfError> {
         // `select` takes a slice of `String`s, so the name is copied into one
         // `String` (a small allocation); `std::slice::from_ref` then views it
         // as a one-element slice without also allocating a `Vec`.
         let argument = catalog.map(str::to_string);
-        self.states(argument.as_ref().map(std::slice::from_ref))
-            .await
+        let selection = self
+            .select(argument.as_ref().map(std::slice::from_ref))
+            .await?;
+        let mut states = Vec::with_capacity(selection.catalogs().len());
+        for name in selection.catalogs() {
+            match self.state(name).await {
+                Ok(state) => states.push(state),
+                // P3: stop here. A later catalog must not answer in place of
+                // this one, which might have held the answer.
+                Err(error @ OkfError::StoreUnavailable { .. }) => {
+                    return Ok(ReadSet {
+                        states,
+                        blocked: Some(error),
+                    })
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(ReadSet {
+            states,
+            blocked: None,
+        })
     }
 
     /// The one catalog a call acts on: `catalog`, else the first selected.
@@ -873,7 +1045,7 @@ impl ToolContext {
                     .app
                     .overlays()
                     .get(
-                        self.app.pool(),
+                        &self.app.store_db(state.store()).await?,
                         self.app.rebuild_locks(),
                         state,
                         &pinned.row,
@@ -938,7 +1110,10 @@ impl ToolContext {
     /// - [`OkfError::UnknownChangeset`] for a handle that does not exist, is
     ///   in a catalog this key does not reach (or that is not loaded, or
     ///   that the connection's list leaves out), or
-    ///   belongs to another key while this one is not `admin`;
+    ///   belongs to a credential of another user (or of no user) while this
+    ///   one is not its opening key and not `admin`: a changeset belongs to
+    ///   its opener's user, so any credential of that user resolves it
+    ///   (issue #1350);
     /// - [`OkfError::Forbidden`] below `access`;
     /// - [`OkfError::UnlockRequired`] or [`OkfError::MaintenanceOff`] as
     ///   [`Principal::admission`] for `access`;
@@ -962,6 +1137,68 @@ impl ToolContext {
         Ok(pinned)
     }
 
+    /// Whether the caller may list another credential's changeset of the
+    /// same user in the catalog `row` describes: it has a user and reaches
+    /// the catalog. The part of the same-user rule that needs no changeset;
+    /// the listing applies it per row. What the caller may then do with the
+    /// changeset is its own access's call ([`ToolContext::changeset`]).
+    ///
+    /// # Arguments
+    /// * `row` - the changeset's catalog.
+    ///
+    /// # Returns
+    /// `true` for a caller with a `users.id` and at least `read` on `row`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub(crate) fn may_share_in(&self, row: &CatalogRow) -> bool {
+        self.principal.user_id.is_some()
+            && self
+                .principal
+                .level_at(row)
+                .is_some_and(|level| level >= Access::Read)
+    }
+
+    /// Every credential whose changesets the caller may list, before the
+    /// per-catalog reach check ([`ToolContext::may_share_in`]): its own and
+    /// the others of its user ([`changesets::user_credential_ids`]).
+    ///
+    /// # Returns
+    /// The credential ids, the caller's own first.
+    ///
+    /// # Errors
+    /// [`OkfError::Database`].
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub(crate) async fn listable_credentials(&self) -> Result<Vec<String>, OkfError> {
+        let mut ids = vec![self.principal.key_id.clone()];
+        if let Some(user_id) = self.principal.user_id.as_deref() {
+            let mut others = changesets::user_credential_ids(self.app.accounts(), user_id).await?;
+            others.retain(|id| *id != self.principal.key_id);
+            ids.extend(others);
+        }
+        Ok(ids)
+    }
+
+    /// Whether the user of the credential that opened `row` is the caller's
+    /// user (the same-user rule, [`ToolContext::changeset`]).
+    ///
+    /// # Errors
+    /// [`OkfError::Database`].
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn opened_by_same_user(&self, row: &ChangesetRow) -> Result<bool, OkfError> {
+        let (Some(caller), Some(opener)) =
+            (self.principal.user_id.as_deref(), row.key_id.as_deref())
+        else {
+            return Ok(false);
+        };
+        let openers = changesets::opener_users(self.app.accounts(), &[opener]).await?;
+        Ok(openers.get(opener).is_some_and(|user| user == caller))
+    }
+
     /// [`ToolContext::changeset`] without the admission: for a handle a read
     /// tool pins, whose catalog it admits only if it reads it.
     ///
@@ -975,15 +1212,29 @@ impl ToolContext {
         let unknown = || OkfError::UnknownChangeset {
             changeset: handle.to_string(),
         };
-        let row = changesets::by_handle(self.app.pool(), handle)
+        // A handle does not name its store, so every store is asked, `main`
+        // first. One that cannot be reached ends the search with
+        // `StoreUnavailable` (plan P3): the handle might be on it.
+        let (row, store) = self
+            .changeset_by_handle(handle)
             .await?
             .ok_or_else(unknown)?;
         // By the changeset's `catalogs.id`: that incarnation, never one
         // created since under its name. A catalog deleted since, or one
         // whose data does not build, resolves no handle.
-        let catalog = catalogs::row_by_id(self.app.pool(), row.catalog_id)
+        // The registry row carries no generation; the store's state row does.
+        let catalog = catalogs::row_by_id(self.app.accounts().executor(), row.catalog_id).await?;
+        let catalog = self
+            .app
+            .directory()
+            .with_generation(catalog)
             .await?
             .ok_or_else(unknown)?;
+        // A changeset row on a store the catalog is not on belongs to no
+        // catalog this call can reach.
+        if catalog.store != store {
+            return Err(unknown());
+        }
         let state = match self.held_state(&catalog).await {
             Ok(state) => state,
             Err(OkfError::CatalogNotSelected { .. }) => return Err(unknown()),
@@ -997,9 +1248,22 @@ impl ToolContext {
         // admins. Don't reorder these checks.
         let own = row.key_id.as_deref() == Some(self.principal.key_id.as_str());
         let admin = self.principal.access == Access::Admin;
-        if !self.offers(&catalog) || !(own || admin) {
+        if !self.offers(&catalog) {
             return Err(unknown());
         }
+        // Another credential of the caller's own user (issues #1344 and
+        // #1350: a changeset belongs to its opener's user); asked only when
+        // the cheaper checks did not already let the caller in. A stranger
+        // gets the same `UnknownChangeset`, whichever check refused. What the
+        // caller may do is then limited by its own access (`require_contents`
+        // below).
+        if !(own || admin) && !self.opened_by_same_user(&row).await? {
+            return Err(unknown());
+        }
+        // The caller owns (or administers) this changeset: its catalog is
+        // the call's, for the tool span (issue #834). Not before the check
+        // above, which must not tell a stranger which catalog a handle is in.
+        crate::mcp::note_catalog(state.name());
         // The whole content check, the unlock last (M14 Task 9b): it refuses
         // here, before `changeset` admits.
         self.require_contents(access, &state).await?;
@@ -1016,6 +1280,73 @@ impl ToolContext {
                 row.state.as_str()
             ),
         })
+    }
+
+    /// Every store's name, `main` first and the rest in name order: the
+    /// order a lookup that must try each store follows.
+    ///
+    /// # Errors
+    /// [`OkfError::Database`] if the registry cannot be read;
+    /// [`OkfError::Busy`] when the `stores` table (in the account database,
+    /// not a store) is locked past `store_connect_timeout`. No store is
+    /// unavailable then, so the call is told to retry, not given an
+    /// `unavailable` entry.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub(crate) async fn stores_main_first(&self) -> Result<Vec<StoreName>, OkfError> {
+        let mut stores = self.app.stores().all().await?;
+        // A stable sort on `false < true` moves `main` to the front and
+        // keeps the others in the order they came.
+        stores.sort_by_key(|store| *store != StoreName::main());
+        Ok(stores)
+    }
+
+    /// The changeset a handle names and the store holding it, trying each
+    /// store in turn ([`ToolContext::stores_main_first`]).
+    ///
+    /// # Arguments
+    /// * `handle` - the handle as the caller gave it.
+    ///
+    /// # Returns
+    /// The changeset's row and its store, or `None` if no store holds it
+    /// (or the handle is not the shape of an issued one, which no store is
+    /// asked about).
+    ///
+    /// # Errors
+    /// [`OkfError::StoreUnavailable`] when a store that comes before the one
+    /// holding the handle (or any, for an unknown handle) cannot be
+    /// reached, since the handle might be on it (a store already in
+    /// [`ToolContext::down_stores`] is answered so without connecting);
+    /// [`OkfError::Database`].
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn changeset_by_handle(
+        &self,
+        handle: &str,
+    ) -> Result<Option<(ChangesetRow, StoreName)>, OkfError> {
+        if !changesets::is_issued_handle(handle) {
+            return Ok(None);
+        }
+        // Stores this call already found down are not connected to again
+        // (a second connect timeout); the answer is the same error. Only
+        // this call's own set: nothing is remembered for the next call.
+        let known_down = self.down_stores();
+        for store in self.stores_main_first().await? {
+            if known_down.contains(&store) {
+                return Err(OkfError::store_unavailable(&store));
+            }
+            let db = self.app.store_db(&store).await?;
+            let found = changesets::by_handle(db.executor(), handle)
+                .await
+                // A connection that fails mid-query is the store being
+                // unreachable, as for a connect.
+                .map_err(|error| match error {
+                    OkfError::Database { source } => db.classify(source),
+                    other => other,
+                })?;
+            if let Some(row) = found {
+                return Ok(Some((row, store)));
+            }
+        }
+        Ok(None)
     }
 
     /// The state of catalog `name` for this call: the one it already
@@ -1038,7 +1369,12 @@ impl ToolContext {
     #[tracing::instrument(level = "trace", skip_all)]
     pub(crate) async fn state(&self, name: &str) -> Result<Arc<CatalogState>, OkfError> {
         if let Some(held) = locked(&self.held).get(name) {
-            return Ok(Arc::clone(&held.state));
+            let state = Arc::clone(&held.state);
+            crate::mcp::note_catalog(state.name());
+            return Ok(state);
+        }
+        if let Some(store) = self.down_store_of(name) {
+            return Err(OkfError::store_unavailable(&store));
         }
         // `remove`: the row is needed once, then the state stands for it.
         let selected = locked(&self.rows).remove(name);
@@ -1051,7 +1387,10 @@ impl ToolContext {
                     }
                 })?,
             };
-        self.held_state(&row).await
+        let state = self.held_state(&row).await?;
+        // The tool span's `okf.catalog` (issue #834).
+        crate::mcp::note_catalog(state.name());
+        Ok(state)
     }
 
     /// [`ToolContext::state`] for a listed row: the catalog's state, held
@@ -1075,9 +1414,84 @@ impl ToolContext {
         row: &CatalogRow,
     ) -> Result<Option<Arc<CatalogState>>, OkfError> {
         match self.held_state(row).await {
-            Ok(state) => Ok(Some(state)),
+            Ok(state) => {
+                crate::mcp::note_catalog(state.name());
+                Ok(Some(state))
+            }
             Err(OkfError::CatalogNotSelected { .. }) => Ok(None),
             Err(error) => Err(error),
+        }
+    }
+
+    /// [`ToolContext::listed_state`] for a page's rows, loading up to
+    /// [`LISTING_LOAD_CONCURRENCY`] at once.
+    ///
+    /// The first row of each store that needs the store (not held by this
+    /// call, not cached at its generation) loads first, the stores
+    /// concurrently, then the rest: a store that is lost is marked down by
+    /// that row, so the others on it are refused from the down set without a
+    /// connect attempt each, as a call probes a lost store once. A row
+    /// already cached is no probe: it loads in the first wave too, so a lost
+    /// store never hides it.
+    ///
+    /// # Arguments
+    /// * `rows` - the listed catalogs' rows, in page order.
+    ///
+    /// # Returns
+    /// One result per row, in the order of `rows`: as `listed_state` gives
+    /// it, so a caller handles a broken or unreachable catalog as before.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub(crate) async fn listed_states(
+        &self,
+        rows: &[&Arc<CatalogRow>],
+    ) -> Vec<Result<Option<Arc<CatalogState>>, OkfError>> {
+        let mut seen = std::collections::HashSet::new();
+        let mut heads = Vec::new();
+        let mut tails = Vec::new();
+        for (at, row) in rows.iter().enumerate() {
+            // A cached row costs no probe: it answers in the first wave, before
+            // a lost store is marked down, as it would in a serial walk.
+            if !self.needs_store(row).await || seen.insert(row.store.as_str()) {
+                heads.push(at);
+            } else {
+                tails.push(at);
+            }
+        }
+        // Loops, not `iter().map(..)`: a closure returning a borrowing
+        // future makes the handlers' futures fail Axum's `Send` check.
+        let mut results: Vec<Option<Result<Option<Arc<CatalogState>>, OkfError>>> =
+            std::iter::repeat_with(|| None).take(rows.len()).collect();
+        for wave in [heads, tails] {
+            let mut loads = Vec::with_capacity(wave.len());
+            for &at in &wave {
+                loads.push(self.listed_state(rows[at]));
+            }
+            for (at, result) in wave
+                .into_iter()
+                .zip(buffered_in_order(loads, LISTING_LOAD_CONCURRENCY).await)
+            {
+                results[at] = Some(result);
+            }
+        }
+        results
+            .into_iter()
+            .map(|result| result.expect("every row is in the heads or the tails"))
+            .collect()
+    }
+
+    /// Whether loading `row`'s state would contact its store: it is neither
+    /// held by this call nor cached at the row's generation.
+    #[tracing::instrument(level = "trace", skip_all)]
+    async fn needs_store(&self, row: &CatalogRow) -> bool {
+        let held = locked(&self.held)
+            .get(&row.name)
+            .is_some_and(|held| held.state.id() == row.id);
+        if held {
+            return false;
+        }
+        match self.app.catalog_cache().resident(row.id).await {
+            Some(state) => state.current().generation() < row.generation,
+            None => true,
         }
     }
 
@@ -1096,7 +1510,17 @@ impl ToolContext {
         if let Some(state) = held {
             return Ok(state);
         }
-        let state = self.app.catalog_state(row).await?;
+        if locked(&self.down).stores.contains(&row.store) {
+            return Err(OkfError::store_unavailable(&row.store));
+        }
+        let state = match self.app.catalog_state(row).await {
+            Ok(state) => state,
+            Err(error @ OkfError::StoreUnavailable { .. }) => {
+                self.mark_down(row);
+                return Err(error);
+            }
+            Err(error) => return Err(error),
+        };
         // `entry(..).or_insert`: a concurrent resolve of the same catalog in
         // this call (a `join!`) keeps the first snapshot taken.
         let mut held = locked(&self.held);
@@ -1109,6 +1533,37 @@ impl ToolContext {
         }
         Ok(state)
     }
+}
+
+/// How many snapshots of one listing page load at once. Bounded so a page of
+/// uncached catalogs cannot take more than this many pool connections.
+const LISTING_LOAD_CONCURRENCY: usize = 8;
+
+/// Polls `loads` at most `limit` at a time and returns their outputs in the
+/// order of `loads`.
+///
+/// # Arguments
+/// * `loads` - the futures to run, not yet started (the iterator is pulled
+///   as slots free up).
+/// * `limit` - the most in flight at once (at least 1).
+///
+/// # Returns
+/// Each output, in input order (a stream's `buffered`, not
+/// `buffer_unordered`, so the page keeps its order).
+#[tracing::instrument(level = "trace", skip_all)]
+async fn buffered_in_order<I>(
+    loads: I,
+    limit: usize,
+) -> Vec<<I::Item as std::future::Future>::Output>
+where
+    I: IntoIterator,
+    I::Item: std::future::Future,
+{
+    use futures_util::StreamExt;
+    futures_util::stream::iter(loads)
+        .buffered(limit.max(1))
+        .collect()
+        .await
 }
 
 /// An admission and the incarnation it was decided for
@@ -1156,7 +1611,7 @@ pub fn require_selected(
 mod tests {
     use chrono::Utc;
 
-    use super::{require_selected, ToolContext};
+    use super::{buffered_in_order, require_selected, ToolContext};
     use crate::config::Config;
     use crate::mcp::changesets::{open_changeset, OpenParams};
     use crate::mcp::testing::{
@@ -1264,7 +1719,7 @@ mod tests {
             .await
             .unwrap()
             .changeset;
-        let mut tx = test.app.pool().begin().await.unwrap();
+        let mut tx = test.app.main_db().await.begin().await.unwrap();
         for (handle, closed) in [
             (&discarded, ChangesetState::Discarded),
             (&published, ChangesetState::Published),
@@ -1485,7 +1940,10 @@ mod tests {
                 ),
                 (
                     "read_set",
-                    ctx.read_set(catalog).await.map_or_else(kind, named),
+                    ctx.read_set(catalog)
+                        .await
+                        .map(|set| set.states)
+                        .map_or_else(kind, named),
                 ),
                 (
                     "one",
@@ -1595,5 +2053,84 @@ mod tests {
         assert_eq!((actor.ip, actor.source), (Some(ip), Source::Console));
         let actor = bare.audit_actor();
         assert_eq!((actor.ip, actor.source), (None, Source::Api));
+    }
+
+    #[tokio::test]
+    async fn buffered_in_order_keeps_input_order_when_loads_finish_out_of_order() {
+        // Arrange: earlier items sleep longer, so they finish last.
+        let items = vec![30_u64, 20, 10, 0];
+
+        // Act
+        let out = buffered_in_order(
+            items.into_iter().map(|delay| async move {
+                tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
+                delay
+            }),
+            4,
+        )
+        .await;
+
+        // Assert
+        assert_eq!(out, vec![30, 20, 10, 0]);
+    }
+
+    #[tokio::test]
+    async fn buffered_in_order_never_runs_more_than_the_limit_at_once() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        // Arrange: a loader that counts the loads in flight.
+        let running = AtomicUsize::new(0);
+        let peak = AtomicUsize::new(0);
+
+        // Act
+        let out = buffered_in_order(
+            (0..20_usize).map(|item| {
+                let (running, peak) = (&running, &peak);
+                async move {
+                    let now = running.fetch_add(1, Ordering::SeqCst) + 1;
+                    peak.fetch_max(now, Ordering::SeqCst);
+                    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+                    running.fetch_sub(1, Ordering::SeqCst);
+                    item
+                }
+            }),
+            3,
+        )
+        .await;
+
+        // Assert: all ran, the bound held, and it was actually used.
+        assert_eq!(out, (0..20).collect::<Vec<_>>());
+        assert_eq!(peak.load(Ordering::SeqCst), 3);
+    }
+
+    #[tokio::test]
+    async fn buffered_in_order_returns_each_error_at_its_place() {
+        let out = buffered_in_order(
+            (0..4_u32).map(|item| async move {
+                if item % 2 == 1 {
+                    Err(format!("item {item} failed"))
+                } else {
+                    Ok(item)
+                }
+            }),
+            2,
+        )
+        .await;
+
+        assert_eq!(
+            out,
+            vec![
+                Ok(0),
+                Err("item 1 failed".to_string()),
+                Ok(2),
+                Err("item 3 failed".to_string())
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn buffered_in_order_treats_a_zero_limit_as_one() {
+        let out = buffered_in_order((0..3_u32).map(|item| async move { item }), 0).await;
+
+        assert_eq!(out, vec![0, 1, 2]);
     }
 }

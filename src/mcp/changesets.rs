@@ -25,16 +25,19 @@ use crate::clock::format_timestamp;
 use crate::error::OkfError;
 use crate::labels::directory::Wanted;
 use crate::mcp::context::{Pinned, ToolContext};
-use crate::mcp::{blocking, reply, OkfServer};
+use crate::mcp::{blocking, reply, reply_write, OkfServer};
 use crate::okf::ops::OpOutcome;
 use crate::okf::paths::{escapes_root, normpath};
 use crate::okf::rules;
 use crate::okf::workspace::Workspace;
 use crate::store::audit::Action;
+use crate::store::catalogs;
 use crate::store::keys::Access;
 // `as publishing`: the module's `publish` would clash with this file's
 // `publish` function.
+use crate::mcp::history::Persons;
 use crate::store::publish as publishing;
+use crate::stores::{StoreName, READ_CONCURRENCY};
 use crate::write::{apply_audited, OpAudit, WriteReport};
 
 /// `list_changesets`' arguments.
@@ -58,12 +61,18 @@ pub struct ListedChangeset {
     pub catalog_label: String,
     /// The key it belongs to; null once that key is deleted.
     pub key: Option<String>,
+    /// Whether the credential making this call opened it. False for one another credential of your own user opened (or, for an admin, another user's). A changeset belongs to its user, so you may use it as the opener may, within your own access to its catalog.
+    pub own: bool,
     /// The key's grouping name; null once that key is deleted.
     pub key_name: Option<String>,
     /// The actor of the key that opened it.
     pub actor: String,
-    /// The actor's label, when the actor is a user; null for a key or OAuth actor.
+    /// The label of the actor when the actor is itself a user (a console session); null for a key or OAuth actor. The person behind any credential is `user_label`.
     pub actor_label: Option<String>,
+    /// The person who opened it: their user id; null for a key no user owns. Read from the key now, so reassigning the key changes it.
+    pub user: Option<String>,
+    /// The person's label: say this to people. Null with no `user`.
+    pub user_label: Option<String>,
     /// When it was opened.
     pub created: String,
     /// Its last change.
@@ -79,6 +88,13 @@ pub struct ListedChangeset {
 pub struct Listed {
     /// By catalog, oldest change first.
     pub changesets: Vec<ListedChangeset>,
+    /// The ids of catalogs this call offers whose store could not be reached
+    /// (sorted, each once), so their changesets are not listed: retry. Only
+    /// set without `catalog`; absent when every store answered.
+    // Left out of the JSON when empty, as the other optional fields are.
+    // `default` keeps the key optional in the output schema, as it is in the JSON.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unavailable: Vec<String>,
 }
 
 /// The time before which an open changeset's last change makes it idle.
@@ -101,7 +117,7 @@ fn idle_cutoff(now: DateTime<Utc>, idle: Duration) -> DateTime<Utc> {
         .unwrap_or(DateTime::<Utc>::MIN_UTC)
 }
 
-/// Lists the open changesets this key may use (M8 Decision 8).
+/// Lists the open changesets this key may use (M8 Decision 8; issue #1344).
 ///
 /// # Arguments
 /// * `ctx` - the call's context.
@@ -109,9 +125,11 @@ fn idle_cutoff(now: DateTime<Utc>, idle: Duration) -> DateTime<Utc> {
 ///
 /// # Returns
 /// Open changesets, empty ones included, in the catalogs the connection
-/// offers ([`ToolContext::offers`]) or the one named: the key's own, and
-/// with `admin` every key's. Without `catalog`, a catalog whose owner team
-/// is suspended is left out for a key below `admin` (M13).
+/// offers ([`ToolContext::offers`]) or the one named: the key's own, those
+/// another credential of the same user opened (in a catalog the caller
+/// reaches; a console session counts as its user), and with `admin`
+/// every key's. Without `catalog`, a catalog whose owner team is suspended
+/// is left out for a key below `admin` (M13).
 ///
 /// # Errors
 /// A selection error for `catalog` (including [`OkfError::Suspended`]), or
@@ -127,17 +145,38 @@ pub(crate) async fn list_changesets(
 
     let principal = ctx.principal();
     let admin = principal.access >= Access::Admin;
-    // The database narrows by key (unless admin) and catalog, so other
-    // keys' changesets and paths never leave it.
-    let key_filter = (!admin).then_some(principal.key_id.as_str());
-    let pool = ctx.app().pool();
+    // The database narrows to the caller's own credentials and its user's
+    // others (unless admin) and to the catalogs, so another user's
+    // changesets and paths never leave it. The rows of the user's other
+    // credentials are then kept only in catalogs the caller reaches
+    // (`ToolContext::may_share_in`, below).
+    let credentials = if admin {
+        None
+    } else {
+        Some(ctx.listable_credentials().await?)
+    };
+    let key_filter: Option<Vec<&str>> = credentials
+        .as_ref()
+        .map(|ids| ids.iter().map(String::as_str).collect());
+    let key_filter = key_filter.as_deref();
+    let accounts = ctx.app().accounts();
+    let mut unavailable = Vec::new();
     let rows = match params.catalog.as_deref() {
         // `one` refuses a catalog the key does not reach; it checks the name
         // and the incarnation whose changesets are listed, and admits
         // nothing: a list of changesets reads no catalog's contents.
         Some(name) => {
-            let id = ctx.one(Some(name)).await?.id();
-            changesets::list_open(pool, &[id], key_filter).await?
+            let state = ctx.one(Some(name)).await?;
+            let store = ctx.app().store_db(state.store()).await?;
+            let mut rows =
+                changesets::list_open(accounts, &store, &[state.id()], key_filter).await?;
+            // Another credential's rows need a catalog the caller reaches; the
+            // caller's own stay, as before.
+            if !admin && rows.iter().any(|row| !is_own(principal, row)) {
+                let shared = ctx.may_share_in(&*ctx.row(&state).await?);
+                rows.retain(|row| shared || is_own(principal, row));
+            }
+            rows
         }
         None => {
             // A list naming a bad catalog fails here as it does elsewhere.
@@ -149,11 +188,15 @@ pub(crate) async fn list_changesets(
                 (Some(list), _) if !list.is_empty() => Some(list.to_vec()),
                 (_, Reach::Catalogs(levels)) => Some(levels.keys().cloned().collect()),
                 // A console session's ceiling is not listed: it is never
-                // admin, so the key filter (its own changesets) bounds the
+                // admin, so the credential filter (its user's own) bounds the
                 // rows, and each is checked against its row below.
                 (_, Reach::All | Reach::Ceiling) => None,
             };
-            let rows = changesets::open_for_catalogs(pool, names.as_deref(), key_filter).await?;
+            // Across catalogs: every store in turn, `main` first, each at
+            // most `READ_CONCURRENCY` at a time; a store that cannot be
+            // reached is left out and its catalogs are named below.
+            let (rows, down) = open_in_every_store(ctx, names.as_deref(), key_filter).await?;
+            unavailable = unreachable_catalogs(ctx, names.as_deref(), &down).await?;
             // A closed catalog shows no changesets: its handles and paths are
             // part of what suspension (M13) and a lock (M14) withhold.
             // `offers` (reach) is checked first; the lock is checked against
@@ -173,7 +216,11 @@ pub(crate) async fn list_changesets(
                     // Gone, or now another catalog: nothing of it to list.
                     Err(_) => continue,
                 };
-                if ctx.offers(&catalog)
+                // Another credential's changeset (the same user's) needs a
+                // catalog the caller reaches; the caller's own is shown at
+                // any level it reaches, as before.
+                if (admin || is_own(principal, &row) || ctx.may_share_in(&catalog))
+                    && ctx.offers(&catalog)
                     && principal.check_not_suspended(&catalog).is_ok()
                     && ctx
                         .check_contents_by_id(&row.catalog, catalog_id, Access::Read)
@@ -190,31 +237,177 @@ pub(crate) async fn list_changesets(
         ctx.app().clock().now(),
         ctx.app().config().session_idle_timeout,
     );
+    let persons = Persons::load(ctx, rows.iter().filter_map(|row| row.user_id.as_deref())).await?;
     let mut wanted = Wanted::default();
+    persons.want(&mut wanted);
     for row in &rows {
         wanted.catalog(&row.catalog).user(&row.changeset.actor);
     }
     let labels = ctx.labels_for(&wanted).await?;
     let changesets = rows
         .into_iter()
-        .map(|row| ListedChangeset {
-            changeset: row.changeset.handle,
-            catalog_label: labels
-                .catalog(&row.catalog)
-                .unwrap_or(&row.catalog)
-                .to_string(),
-            catalog: row.catalog,
-            actor_label: labels.actor(&row.changeset.actor).map(str::to_string),
-            key: row.changeset.key_id,
-            key_name: row.key_name,
-            actor: row.changeset.actor,
-            created: format_timestamp(row.changeset.created_at),
-            last_change: format_timestamp(row.changeset.updated_at),
-            idle: row.changeset.updated_at < idle_since,
-            paths: row.paths.iter().map(|path| format!("/{path}")).collect(),
+        .map(|row| {
+            let (user, user_label) = persons.show(row.user_id.as_deref(), &labels);
+            let own = is_own(principal, &row);
+            ListedChangeset {
+                own,
+                user,
+                user_label,
+                changeset: row.changeset.handle,
+                catalog_label: labels
+                    .catalog(&row.catalog)
+                    .unwrap_or(&row.catalog)
+                    .to_string(),
+                catalog: row.catalog,
+                actor_label: labels.actor(&row.changeset.actor).map(str::to_string),
+                key: row.changeset.key_id,
+                key_name: row.key_name,
+                actor: row.changeset.actor,
+                created: format_timestamp(row.changeset.created_at),
+                last_change: format_timestamp(row.changeset.updated_at),
+                idle: row.changeset.updated_at < idle_since,
+                paths: row.paths.iter().map(|path| format!("/{path}")).collect(),
+            }
         })
         .collect();
-    Ok(Listed { changesets })
+    Ok(Listed {
+        changesets,
+        unavailable,
+    })
+}
+
+/// Whether the caller's own credential opened this listed changeset.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+fn is_own(principal: &crate::auth::Principal, row: &crate::store::changesets::ListedRow) -> bool {
+    row.changeset.key_id.as_deref() == Some(principal.key_id.as_str())
+}
+
+/// The open changesets of the catalogs `names` (every catalog for `None`) in
+/// every store, read together (at most [`READ_CONCURRENCY`] stores at once)
+/// and each store within its connect timeout. A store the call already found
+/// down ([`ToolContext::down_stores`]) is not read again: it is returned as
+/// down.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `names` - as for [`crate::store::changesets::open_for_catalogs`].
+/// * `key_filter` - as for it.
+///
+/// # Returns
+/// The rows, by catalog name then last change (as one store gives them) and
+/// the stores that could not be reached.
+///
+/// # Errors
+/// [`OkfError::Database`] for a reachable store's failed read.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn open_in_every_store(
+    ctx: &ToolContext,
+    names: Option<&[String]>,
+    key_filter: Option<&[&str]>,
+) -> Result<(Vec<crate::store::changesets::ListedRow>, Vec<StoreName>), OkfError> {
+    use crate::store::changesets;
+
+    let accounts = ctx.app().accounts();
+    let bound = ctx.app().stores().connect_timeout();
+    let stores = ctx.stores_main_first().await?;
+    // Stores this call already found down (`check_connection`, a listing) are
+    // not probed again: they are reported down as if the read had failed.
+    let known_down = ctx.down_stores();
+    // A chunk's reads run together; chunks of `READ_CONCURRENCY` bound how
+    // many stores are asked at once, and the stores' order is kept.
+    let mut answers: Vec<Result<Vec<changesets::ListedRow>, OkfError>> =
+        Vec::with_capacity(stores.len());
+    for chunk in stores.chunks(READ_CONCURRENCY) {
+        answers.extend(
+            futures_util::future::join_all(chunk.iter().map(|store| async {
+                if known_down.contains(store) {
+                    return Err(OkfError::store_unavailable(store));
+                }
+                let read = async {
+                    let db = ctx.app().store_db(store).await?;
+                    changesets::open_for_catalogs(accounts, &db, names, key_filter)
+                        .await
+                        .map_err(|error| match error {
+                            // A connection that fails mid-query is the store
+                            // being unreachable, as for a connect.
+                            OkfError::Database { source } => db.classify(source),
+                            other => other,
+                        })
+                };
+                tokio::time::timeout(bound, read)
+                    .await
+                    .unwrap_or_else(|_| Err(OkfError::store_unavailable(store)))
+            }))
+            .await,
+        );
+    }
+    let mut rows = Vec::new();
+    let mut down = Vec::new();
+    let mut contributing = 0;
+    for (store, answer) in stores.into_iter().zip(answers) {
+        match answer {
+            Ok(found) => {
+                contributing += usize::from(!found.is_empty());
+                rows.extend(found);
+            }
+            Err(OkfError::StoreUnavailable { .. }) => down.push(store),
+            Err(error) => return Err(error),
+        }
+    }
+    // One store's own order stands (it is the database's collation); stores
+    // merge by catalog name, and a stable sort keeps each catalog's changesets
+    // in the order its store gave them.
+    if contributing > 1 {
+        rows.sort_by(|left, right| left.catalog.cmp(&right.catalog));
+    }
+    Ok((rows, down))
+}
+
+/// The ids of the catalogs this call offers that sit on the `down` stores:
+/// what a list names as unavailable. Read from the account database, and
+/// only catalogs the key reaches and the connection offers.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `names` - the catalogs the key reaches by name, or `None` for any.
+/// * `down` - the stores that could not be reached.
+///
+/// # Returns
+/// The ids, sorted, each once.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn unreachable_catalogs(
+    ctx: &ToolContext,
+    names: Option<&[String]>,
+    down: &[StoreName],
+) -> Result<Vec<String>, OkfError> {
+    let mut unavailable = Vec::new();
+    for store in down {
+        let rows = match names {
+            Some(names) => catalogs::rows_by_names(ctx.app().accounts().executor(), names)
+                .await?
+                .into_iter()
+                .filter(|row| row.store == *store)
+                .collect(),
+            None => catalogs::rows_on_store(ctx.app().accounts().executor(), store).await?,
+        };
+        unavailable.extend(
+            rows.iter()
+                .filter(|row| ctx.offers(row))
+                .map(|row| row.name.clone()),
+        );
+    }
+    unavailable.sort();
+    unavailable.dedup();
+    Ok(unavailable)
 }
 
 // As in the read tool modules: the macro turns this block's `#[tool]`
@@ -224,12 +417,15 @@ impl OkfServer {
     /// The `list_changesets` tool.
     #[tool(
         title = "List Changesets",
-        description = "List the open changesets this key may use (an admin: every key's, in the \
-                       catalogs it reaches), with their handles, paths and last change; idle \
+        description = "Find drafts that are still open. List the open changesets this key may use: its own, those another \
+                       credential (key, OAuth connection or console session) of the same user opened in a catalog \
+                       you reach, and, for an admin, every key's, in the \
+                       catalogs it reaches, with their handles, paths and last change; idle \
                        means nothing changed within the idle timeout. Empty changesets are \
                        listed too, but one with no write within 24 hours is discarded and no \
                        longer listed: open a new one then. Use it to find a handle again after a \
-                       reconnect or a lost context. Read access.",
+                       reconnect or a lost context. Read access. A catalog whose store cannot be \
+                       reached is listed in `unavailable`.",
         annotations(
             title = "List Changesets",
             read_only_hint = true,
@@ -311,9 +507,28 @@ pub(crate) async fn open_changeset(
     // catalog incarnation, and one of a catalog created again under its
     // name must not open a changeset in the replacement (PR #442).
     ctx.require_contents(Access::Write, &state).await?;
+    let db = ctx.app().store_db(state.store()).await?;
+    // The interlock with a deletion of the key (a user's, issue #972): its
+    // row `FOR KEY SHARE` on the account connection, taken BEFORE the
+    // store's connection (`CatalogDb::begin`'s order) and kept until after
+    // the store commits. `changesets.key_id` has no foreign key now, so
+    // this is what makes the deletion (which locks the key `FOR UPDATE`)
+    // wait for the open, and the cleanup it owes then find the changeset;
+    // an open that comes after the deletion finds no key and is refused.
+    let mut account_tx = db.accounts().begin().await?;
+    let held: Option<String> =
+        sqlx::query_scalar("SELECT id FROM api_keys WHERE id = $1 FOR KEY SHARE")
+            .bind(&principal.key_id)
+            .fetch_optional(&mut *account_tx)
+            .await?;
+    if held.is_none() {
+        return Err(OkfError::Forbidden {
+            reason: "this key no longer exists".to_string(),
+        });
+    }
     // The lock order of every changeset write: the catalog row first, so a
     // concurrent `catalog delete` either waits for this or is seen here.
-    let mut tx = ctx.app().pool().begin().await?;
+    let mut tx = db.begin().await?;
     changesets::lock_catalog(&mut tx, state.id()).await?;
     let opened = changesets::open(
         &mut tx,
@@ -324,6 +539,7 @@ pub(crate) async fn open_changeset(
     )
     .await?;
     tx.commit().await?;
+    account_tx.commit().await?;
     Ok(Opened {
         changeset: opened.handle,
         catalog: state.name().to_string(),
@@ -336,10 +552,16 @@ impl OkfServer {
     /// The `open_changeset` tool.
     #[tool(
         title = "Open Changeset",
-        description = "Open a changeset in a catalog and return its handle. Every edit, \
+        description = "Step 1 of saving to memory. Open a changeset in a catalog and return its handle: the first step \
+                       to saving what the person shares or asks you to remember, which the \
+                       catalog keeps across conversations. Every edit, \
                        publish, discard, revert and pending_changes needs a handle, and the \
-                       reads take one to see its drafts. Nothing is visible to anyone else until \
-                       publish. Several changesets may be open at once. A changeset with no \
+                       reads take one to see its drafts. Nothing is published until \
+                       publish; a published concept is visible only to those with access to \
+                       the catalog (a personal catalog's owner unless they share it, a team \
+                       catalog's team). A changeset belongs to your user: another key or connection of \
+                       the same user may use it, within its own access to the catalog, and no one else \
+                       finds it. Several changesets may be open at once. A changeset with no \
                        edits is discarded after 24 hours. Write access.",
         annotations(
             title = "Open Changeset",
@@ -368,9 +590,16 @@ impl OkfServer {
 pub struct PublishParams {
     /// What the change is, recorded on every revision it writes (like a commit message).
     pub message: String,
-    /// The changeset to publish: the handle `open_changeset` returned.
+    /// The changeset to publish: the handle `open_changeset` returned, or one another of your own credentials opened (see `list_changesets`).
     pub changeset: String,
+    /// Admin only, default false: publish despite lint errors in the changed files (they come back as `lint_overridden` and the changeset is published). A non-admin who sets it is refused with Forbidden and nothing changes. Conflicts and the content rules (secrets, front matter) still refuse.
+    #[serde(default)]
+    pub override_lint: bool,
 }
+
+/// What `publish` says when the changeset held no entries (issue #758).
+const EMPTY_PUBLISH_REASON: &str = "nothing to publish: this changeset has no entries. If you \
+    sent edits in the same turn, publish after they return.";
 
 /// `publish`'s result.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -381,6 +610,9 @@ pub struct Published {
     pub catalog_label: String,
     /// The changeset's handle. With `published: false` it was not published and stays open (it held no entries, for instance after a discard emptied it).
     pub changeset: String,
+    /// Why nothing was published (absent when something was, or when every edit already matched the published text): the changeset held no entries. Edits sent in the same turn as `publish` may not have landed yet; publish again after they return.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
     /// What was written; `flatten` puts its fields beside these.
     #[serde(flatten)]
     pub report: crate::store::publish::PublishReport,
@@ -398,14 +630,33 @@ pub struct Published {
 /// # Returns
 /// The report; `published: false` for a changeset with no entries.
 ///
+/// With `override_lint` (admin credentials only) the lint errors that would
+/// refuse the publish come back as `lint_overridden` and the changeset is
+/// published; nothing else is waived. Without it, behaviour is unchanged.
+///
+/// A changeset belongs to the user who opened it: another credential of the
+/// caller's own user resolves it too ([`ToolContext::changeset`], with
+/// `write`); the revisions and the audit entry
+/// name the caller, never the opener.
+///
 /// # Errors
-/// [`OkfError::Refused`] for a blank message; as [`ToolContext::changeset`]
-/// (with `write`); as [`crate::store::publish::publish`].
+/// [`OkfError::Forbidden`] for `override_lint` from a credential below
+/// `admin` (checked first, whatever the handle, so it tells nothing about
+/// handles); [`OkfError::Refused`] for a blank message; as
+/// [`ToolContext::changeset`] (with `write`); as
+/// [`crate::store::publish::publish`].
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) async fn publish(
     ctx: &ToolContext,
     params: PublishParams,
 ) -> Result<Published, OkfError> {
+    // The caller's own level decides, before anything is looked up: a
+    // refused override says nothing about any handle or catalog.
+    if params.override_lint && ctx.principal().access < Access::Admin {
+        return Err(OkfError::Forbidden {
+            reason: "override_lint needs an admin credential; publish without it, or fix the lint errors".to_string(),
+        });
+    }
     let message = params.message.trim();
     if message.is_empty() {
         return Err(OkfError::Refused {
@@ -417,12 +668,15 @@ pub(crate) async fn publish(
         changeset: &row,
         actor: &ctx.principal().actor,
         message,
+        lint_override: params.override_lint,
     };
     let report = publishing::publish(ctx.app(), &state, &input, &ctx.audit_actor()).await?;
+    let reason = (!report.published).then(|| EMPTY_PUBLISH_REASON.to_string());
     Ok(Published {
         catalog: state.name().to_string(),
         catalog_label: ctx.catalog_label(state.name()).await?,
         changeset: row.handle,
+        reason,
         report,
     })
 }
@@ -432,14 +686,29 @@ impl OkfServer {
     /// The `publish` tool.
     #[tool(
         title = "Publish Changeset",
-        description = "Publish the changeset `changeset` names: its edits become the \
+        description = "Final step of saving to memory. Publish the changeset `changeset` names: its edits become the \
                        published documents, each with a new revision carrying `message`. Refused \
                        with Conflict when a document changed since this changeset read it \
-                       (log.md and index.md bookkeeping is replayed onto the new text instead), \
+                       (log.md and index.md bookkeeping, and the stamp, review, question, unquestion, \
+                       add_source and remove_source edits of a concept, are replayed onto the new \
+                       text instead; a replay that can no longer apply is refused with its reason), \
                        or with LintFailed when a changed file has lint errors; the changeset \
-                       then stays open. Lint errors elsewhere come back as warnings. When every \
+                       then stays open (an error the published file already has is a warning, not \
+                       a refusal). Lint errors elsewhere come back as warnings. When every \
                        edit already matches the published text, the changeset is closed with \
-                       published: true and no revisions. Write access.",
+                       published: true and no revisions. A changeset belongs to your user: you may publish one \
+                       another credential of your own user opened (for instance a draft left open by another \
+                       client), given write access to its catalog; the revisions name you, not the \
+                       opener, and a changeset of another user is never found. Admin credentials only: \
+                       set override_lint to publish despite lint errors; they come back as \
+                       lint_overridden, the changeset is published, and a non-admin who sets it is \
+                       refused with Forbidden. Conflicts and the secret and front matter checks still \
+                       refuse. A changeset with no entries returns published: false with a \
+                       `reason` (edits sent in the same turn as publish may not have landed; publish \
+                       again after they return). With several replicas, a read on another replica may still show the previous revision for a \
+                       moment after this returns (usually well under a second); reads through a \
+                       changeset and pending_changes are always current for its own edits. \
+                       Write access.",
         annotations(
             title = "Publish Changeset",
             read_only_hint = false,
@@ -493,6 +762,9 @@ pub struct RevertParams {
     pub path: String,
     /// The revision to go back to, as `history` lists it; a `delete` revision means deleting the document.
     pub revision: i32,
+    /// The document's `latest_revision` as `history` showed it (for a live document the same number as `current_revision`; for a deleted one, the deletion's revision). If the document has been published since, the revert is refused with Conflict naming the revision now (nothing is written), so you can re-read `history`. Omit it to revert over whatever is published now.
+    #[serde(default)]
+    pub expected_revision: Option<i32>,
     /// The changeset to write to: the handle `open_changeset` returned.
     pub changeset: String,
 }
@@ -510,12 +782,14 @@ pub struct PendingFile {
     pub current_revision: Option<i32>,
     /// Whether the path was published since the entry was made (`base_revision` differs from `current_revision`). Publish replays a stale replayable entry and refuses any other with Conflict.
     pub stale: bool,
-    /// Whether publish can replay the entry onto newer text (log.md and index.md bookkeeping only).
+    /// Whether publish can replay the entry onto newer text (bookkeeping only: log.md and index.md edits, and a concept's stamp, review, question, unquestion, add_source and remove_source edits, unless a free edit of the path follows).
     pub replayable: bool,
     /// Whether `diff` shows the entry replayed onto the published text, the bytes publish would write: true only for a stale, replayable entry whose replay succeeds. Publish still runs its lint on that result. False: `diff` shows the entry's stored text, or the `replay_error` note.
     pub replayed: bool,
     /// Why publish cannot replay this stale, replayable entry (null otherwise): publish would refuse the changeset until the path is discarded and the change made again. `diff` is then a one-line note saying so.
     pub replay_error: Option<String>,
+    /// A warning on a stale entry publish cannot replay at all, a free edit of the path (null otherwise: a fresh entry, or a stale replayable one, whose `replay_error` says when it fails): publish would refuse the changeset with Conflict until the path is discarded and the edit made again on the current text. `diff` is then the entry's stored text against the text published now, not what publish would write.
+    pub conflict_note: Option<String>,
     /// A unified diff against the published text (`/dev/null` for a new or deleted file); for a stale, replayable entry, of its replayed text (`replayed`). A deletion of a path deleted since (no published file), a file equal to the published one, or a replay that would fail at publish (`replay_error`) gets a one-line note instead.
     pub diff: String,
 }
@@ -536,6 +810,10 @@ pub struct PendingChanges {
     pub catalog_label: String,
     /// The changeset's handle.
     pub changeset: String,
+    /// The person who opened it: their user id; null for a key no user owns. Read from the key now, so reassigning the key changes it.
+    pub user: Option<String>,
+    /// The person's label: say this to people. Null with no `user`.
+    pub user_label: Option<String>,
     /// Its entries, in path order.
     pub files: Vec<PendingFile>,
 }
@@ -574,9 +852,10 @@ fn stored_path(reference: &str) -> Result<String, OkfError> {
 /// run one after the other, and a write queued behind a closing discard is
 /// refused.
 ///
-/// Closing a changeset another key owns (an admin's) records
-/// `catalog.changeset_discarded` in the same transaction; the owner's own
-/// discards are not administrative changes and record nothing.
+/// Closing a changeset another key opened (an admin's, or another credential
+/// of the opener's user: `reason` `admin` or `same_user`) records
+/// `catalog.changeset_discarded` in the same transaction; the opening key's
+/// own discards record nothing.
 ///
 /// # Arguments
 /// * `ctx` - the call's context.
@@ -595,7 +874,7 @@ pub(crate) async fn discard(
     ctx: &ToolContext,
     params: DiscardParams,
 ) -> Result<Discarded, OkfError> {
-    use crate::store::audit::{self, Entry, Target};
+    use crate::store::audit::{self, CatalogEntry};
     use crate::store::catalogs;
     use crate::store::changesets::{self, ChangesetState};
 
@@ -637,12 +916,35 @@ pub(crate) async fn discard(
     let principal = ctx.principal();
     let recorded =
         paths.is_none() && changeset.key_id.as_deref() != Some(principal.key_id.as_str());
+    // Who closed it: an admin, or another credential of the opener's user
+    // (a changeset belongs to its user, issue #1350).
+    let reason = if principal.access >= Access::Admin {
+        "admin"
+    } else {
+        "same_user"
+    };
     // Dropping `tx` without `commit()` (any `?`) rolls back.
-    let mut tx = app.pool().begin().await?;
-    if recorded {
+    // A recorded close wraps the store transaction in an account one (the
+    // entry's account ids); the store commits first. The entry itself is
+    // written in the store transaction.
+    let mut account_tx = match recorded {
+        true => Some(app.accounts().begin().await?),
+        false => None,
+    };
+    let mut resolved = None;
+    if let Some(account_tx) = account_tx.as_mut() {
         // The entry's users before the changeset, as publish (issue #418).
-        crate::store::publish::lock_people(&mut tx, &ctx.audit_actor(), state.name()).await?;
+        crate::store::publish::lock_people(account_tx, &ctx.audit_actor(), state.name()).await?;
+        // Still before the store connection: the entry's account ids.
+        resolved = Some(audit::resolve_actor(account_tx, &ctx.audit_actor(), state.id()).await?);
     }
+    // Acquisition order (plan Task 11, issue #970): the account transaction
+    // and every account row lock (`lock_people`) come BEFORE the store
+    // connection. A change that held the store's connection while it waited
+    // for a user row would block a user deletion (which holds those rows and
+    // then needs a store connection) in a cycle PostgreSQL cannot see,
+    // because one edge is a pool wait.
+    let mut tx = app.store_db(state.store()).await?.begin().await?;
     catalogs::lock(&mut tx, state.id()).await?;
     changesets::lock_catalog(&mut tx, state.id()).await?;
     changesets::lock(&mut tx, changeset.id)
@@ -659,24 +961,25 @@ pub(crate) async fn discard(
     discarded.closed = paths.is_none();
     if discarded.closed {
         changesets::set_state(&mut tx, changeset.id, ChangesetState::Discarded, now).await?;
-        if recorded {
-            let teams = audit::catalog_teams(&mut tx, state.id()).await?;
-            let entry = Entry {
+        if let Some(resolved) = resolved.as_ref() {
+            let entry = CatalogEntry {
                 action: Action::CatalogChangesetDiscarded,
-                target: Target::Catalog(state.name()),
-                person: None,
-                teams: &teams,
+                catalog_id: state.id(),
+                catalog: state.name(),
                 details: serde_json::json!({
                     "changeset": changeset.handle,
                     "files": discarded.removed,
-                    "reason": "admin",
+                    "reason": reason,
                 }),
             };
-            audit::record(&mut tx, &ctx.audit_actor(), &entry, now).await?;
+            audit::record_catalog(&mut tx, resolved, &entry, now).await?;
         }
     }
     tx.commit().await?;
-    app.overlays().forget(changeset.id).await;
+    if let Some(account_tx) = account_tx {
+        account_tx.commit().await?;
+    }
+    app.overlays().forget(changeset.key()).await;
     Ok(discarded)
 }
 
@@ -694,15 +997,18 @@ pub(crate) async fn discard(
 ///
 /// # Arguments
 /// * `ctx` - the call's context.
-/// * `params` - the path, revision and changeset.
+/// * `params` - the path, revision, optional `expected_revision` and
+///   changeset.
 ///
 /// # Returns
 /// The write's report.
 ///
 /// # Errors
+/// [`OkfError::Conflict`] when `expected_revision` is given and is not the
+/// path's latest revision now (nothing is written; issues #795, #1127);
 /// [`OkfError::InvalidPath`] for machinery or a path outside the catalog
 /// (before any history is read); as [`ToolContext::changeset`] (with
-/// `write`); [`OkfError::NotFound`] for a
+/// `write`); [`OkfError::RevisionNotFound`] (kind `NotFound`, never given the parallel-call hint) for a
 /// revision the path never had; [`OkfError::Refused`] for content that is
 /// not UTF-8, or a deletion of a path this changeset's view does not hold;
 /// as [`apply_audited`].
@@ -716,6 +1022,7 @@ pub(crate) async fn revert(
     let RevertParams {
         path,
         revision,
+        expected_revision,
         changeset,
     } = params;
     // The write rules refuse machinery here, before the history is read;
@@ -724,11 +1031,17 @@ pub(crate) async fn revert(
     // The history is the changeset's catalog's; `apply` resolves the handle
     // again under its locks.
     let state = ctx.changeset(&changeset, Access::Write).await?.state;
-    let stored = history::content_at(ctx.app().pool(), state.id(), &path, revision)
-        .await?
-        .ok_or_else(|| OkfError::NotFound {
-            path: format!("/{path} (revision {revision})"),
-        })?;
+    let stored = history::content_at(
+        &ctx.app().store_db(state.store()).await?,
+        state.id(),
+        &path,
+        revision,
+    )
+    .await?
+    .ok_or_else(|| OkfError::RevisionNotFound {
+        path: format!("/{path}"),
+        revision,
+    })?;
     // `transpose` again: `Option<Result<String, _>>` to `Result<Option<..>>`.
     let content = stored
         .content
@@ -772,6 +1085,12 @@ pub(crate) async fn revert(
             replay: BTreeMap::new(),
             message,
             notes: Vec::new(),
+            // The caller's `history` read, checked in `apply` against the
+            // snapshot the base comes from (issue #795).
+            expected: expected_revision
+                .map(|seen| (path.clone(), seen))
+                .into_iter()
+                .collect(),
             rebased: BTreeSet::from([path]),
         })
     })
@@ -792,8 +1111,9 @@ pub(crate) async fn revert(
 /// The changed paths and their diffs.
 ///
 /// # Errors
-/// As [`ToolContext::changeset`] with `read`: the key that owns it or an
-/// admin may ask; a `read` key owns none.
+/// As [`ToolContext::changeset`] with `read`: the key that opened it, an
+/// admin, or another credential of the same user that reaches the catalog
+/// may ask.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) async fn pending_changes(
     ctx: &ToolContext,
@@ -802,8 +1122,8 @@ pub(crate) async fn pending_changes(
     use crate::store::changesets;
 
     let Pinned { state, row } = ctx.changeset(&params.changeset, Access::Read).await?;
-    let pool = ctx.app().pool();
-    let entries = changesets::entries(pool, row.id).await?;
+    let store = ctx.app().store_db(state.store()).await?;
+    let entries = changesets::entries(store.executor(), row.id).await?;
     // An entry made on another replica (or before this one's snapshot moved)
     // can have a base newer than the snapshot here: refresh before diffing,
     // or the diff would be against older text (issue #659).
@@ -814,17 +1134,30 @@ pub(crate) async fn pending_changes(
     // diff is against what the entries were made on.
     let before = state.current().generation();
     let loaded = state
-        .current_covering(pool, ctx.app().rebuild_locks(), bases)
+        .current_covering(&store, ctx.app().rebuild_locks(), bases)
         .await?;
     ctx.app()
         .catalog_cache()
         .refreshed_if_moved(&state, before)
         .await;
     let files = blocking(move || pending_files(&loaded, &entries)).await?;
+    let opener = match row.key_id.as_deref() {
+        Some(key) => changesets::opener_users(ctx.app().accounts(), &[key])
+            .await?
+            .remove(key),
+        None => None,
+    };
+    let persons = Persons::load(ctx, opener.as_deref()).await?;
+    let mut wanted = Wanted::default();
+    persons.want(&mut wanted);
+    let labels = ctx.labels_for(&wanted).await?;
+    let (user, user_label) = persons.show(opener.as_deref(), &labels);
     Ok(PendingChanges {
         catalog: state.name().to_string(),
         catalog_label: ctx.catalog_label(state.name()).await?,
         changeset: row.handle,
+        user,
+        user_label,
         files,
     })
 }
@@ -907,6 +1240,7 @@ fn pending_files(
                 let diff = unified_diff(&entry.path, old, entry.content.as_deref());
                 (false, None, diff)
             };
+            let conflict_note = (stale && !replayable).then(|| stale_free_edit_note(&entry.path));
             Ok(PendingFile {
                 path: format!("/{}", entry.path),
                 change,
@@ -916,6 +1250,7 @@ fn pending_files(
                 replayable,
                 replayed,
                 replay_error,
+                conflict_note,
                 diff,
             })
         })
@@ -933,7 +1268,7 @@ fn pending_files(
 /// # Returns
 /// The reason, naming the path and what to do.
 #[tracing::instrument(level = "trace", skip_all)]
-fn cannot_replay(path: &str, current: Option<i32>) -> String {
+pub(crate) fn cannot_replay(path: &str, current: Option<i32>) -> String {
     let now = match current {
         Some(revision) => format!("revision {revision}"),
         None => "a deleted document".to_string(),
@@ -941,6 +1276,25 @@ fn cannot_replay(path: &str, current: Option<i32>) -> String {
     format!(
         "Publish cannot replay this entry onto /{path} as published now ({now}) and would \
          refuse it with Conflict; discard /{path} from this changeset and make the change again"
+    )
+}
+
+/// The warning on a stale entry that is not replayable (a free edit of a
+/// path published since): publish refuses it with Conflict, and its `diff`
+/// is not what publish would write.
+///
+/// # Arguments
+/// * `path` - catalog-relative path.
+///
+/// # Returns
+/// The note, naming the path and what to do.
+#[tracing::instrument(level = "trace", skip_all)]
+fn stale_free_edit_note(path: &str) -> String {
+    format!(
+        "/{path} was published since this edit was made and the edit cannot be replayed, so \
+         publish would refuse this changeset with Conflict until /{path} is discarded from it \
+         and the edit made again on the current text. `diff` compares this entry's stored \
+         text with the text published now; it is not what publish would write"
     )
 }
 
@@ -999,7 +1353,7 @@ impl OkfServer {
     /// The `discard` tool.
     #[tool(
         title = "Discard Changeset Entries",
-        description = "Drop entries from the changeset `changeset` names: the named `paths`, or \
+        description = "Throw away unsaved changes. Drop entries from the changeset `changeset` names: the named `paths`, or \
                        every entry, which closes the changeset for good (its handle is refused \
                        from then on; call open_changeset for new work). Published documents are \
                        not touched. Write access.",
@@ -1023,10 +1377,13 @@ impl OkfServer {
     /// The `revert` tool.
     #[tool(
         title = "Revert Document",
-        description = "Add a document's content at an earlier revision (from `history`), or its \
+        description = "Undo a change to a saved note. Add a document's content at an earlier revision (from `history`), or its \
                        deletion for a `delete` revision, to the changeset `changeset` names, for \
                        review and publish like any other edit. Every write rule applies, so \
-                       machinery cannot be reverted. The revert is based on the revision \
+                       machinery cannot be reverted. Prefer passing `expected_revision` (the \
+                       `latest_revision` from `history`, which also guards restoring a deleted \
+                       document): it refuses with Conflict, writing \
+                       nothing, if the document was published since. The revert is based on the revision \
                        published now, even if this changeset edited the document before, so \
                        publish conflicts only if the document is published again after it. \
                        Reverting a file this changeset created to a `delete` revision drops it \
@@ -1034,7 +1391,7 @@ impl OkfServer {
         annotations(
             title = "Revert Document",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -1045,19 +1402,23 @@ impl OkfServer {
         Parameters(params): Parameters<RevertParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(revert(&ctx, params).await)
+        reply_write(revert(&ctx, params).await)
     }
 
     /// The `pending_changes` tool.
     #[tool(
         title = "Show Pending Changes",
-        description = "The unpublished changeset `changeset` names: each changed path \
+        description = "Preview what you are saving. The unpublished changeset `changeset` names: each changed path \
                        (create, update or delete), the revision it was based on and the one \
                        published now, whether that base is stale, whether publish can replay \
                        it, and a unified diff against the published text. A stale entry \
                        publish can replay is diffed as replayed onto the published text \
                        (replayed: true), the bytes publish would write; one whose replay would \
-                       fail gets replay_error and a note instead.",
+                       fail gets replay_error and a note instead. A stale entry publish cannot \
+                       replay (a free edit) gets conflict_note: publish would refuse it with \
+                       Conflict until the path is discarded and the edit redone, and its diff \
+                       is against the text published now. Works on a changeset another credential \
+                       of your own user opened (find it with list_changesets).",
         annotations(
             title = "Show Pending Changes",
             read_only_hint = true,
@@ -1184,8 +1545,11 @@ mod open_tests {
         list_changesets(&ctx, named("other")).await.unwrap();
         settle_access(&test).await;
 
-        let reads =
-            crate::store::audit::testing::entries(test.app.pool(), "catalog.admin_read").await;
+        let reads = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "catalog.admin_read",
+        )
+        .await;
         assert_eq!(
             reads.len(),
             1,
@@ -1473,11 +1837,11 @@ mod publish_tests {
         );
         let text = render(&registry);
         assert!(
-            text.contains(r#"okf_publish_duration_seconds_count{catalog="pg",outcome="ok"} 1"#),
+            text.contains(r#"okf_publish_duration_seconds_count{outcome="ok"} 1"#),
             "{text}"
         );
         assert!(
-            text.contains(r#"okf_publish_lock_wait_seconds_count{catalog="pg"} 1"#),
+            text.contains(r#"okf_publish_lock_wait_seconds_count 1"#),
             "{text}"
         );
     }
@@ -1494,16 +1858,16 @@ mod publish_tests {
         assert_eq!(error.kind(), "LintFailed");
         let text = render(&registry);
         assert!(
-            text.contains(r#"okf_lint_rejections_total{catalog="pg",rule="broken-link"}"#),
+            text.contains(r#"okf_lint_rejections_total{rule="broken-link"}"#),
             "{text}"
         );
         assert!(
-            text.contains(r#"okf_publish_duration_seconds_count{catalog="pg",outcome="error"} 1"#),
+            text.contains(r#"okf_publish_duration_seconds_count{outcome="error"} 1"#),
             "{text}"
         );
         // The lock was waited for before the lint refused.
         assert!(
-            text.contains(r#"okf_publish_lock_wait_seconds_count{catalog="pg"} 1"#),
+            text.contains(r#"okf_publish_lock_wait_seconds_count 1"#),
             "{text}"
         );
     }
@@ -1519,6 +1883,14 @@ mod publish_tests {
         // Counted by the `cluster_stats` housekeeping job, read into the
         // gauge by the ticker (issue #693): one cluster-wide series.
         let count = || async {
+            // The store's count, then the cluster's sum (plan Task 16).
+            crate::housekeeping::run_on_store(
+                crate::housekeeping::Task::ClusterStats,
+                &crate::stores::StoreName::main(),
+                &test.app,
+            )
+            .await
+            .unwrap();
             crate::housekeeping::run(crate::housekeeping::Task::ClusterStats, &test.app)
                 .await
                 .unwrap();
@@ -1544,7 +1916,7 @@ mod publish_tests {
         // loads the settings.
         crate::invalidate::testing::applied(&test.app, async {
             crate::store::settings::set(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 crate::store::settings::SettingKey::MaxKeysPerUser,
                 "5",
                 &crate::store::audit::AuditActor::cli(),
@@ -1600,6 +1972,7 @@ mod publish_tests {
         message: &str,
     ) -> Result<Published, OkfError> {
         let params = PublishParams {
+            override_lint: false,
             message: message.to_string(),
             changeset: handle.to_string(),
         };
@@ -1624,7 +1997,7 @@ mod publish_tests {
     async fn insert_entry(test: &TestApp, handle: &str, entry: EntryRow) {
         let state = test.app.catalog("pg").await.unwrap().unwrap();
         let row = changeset_row(test, handle).await;
-        let mut tx = test.app.pool().begin().await.unwrap();
+        let mut tx = test.app.main_db().await.begin().await.unwrap();
         changesets::lock_catalog(&mut tx, state.id()).await.unwrap();
         changesets::upsert_entry(&mut tx, row.id, &entry, Utc::now())
             .await
@@ -1635,11 +2008,12 @@ mod publish_tests {
     /// Waits until `count` backends of this database wait on a lock.
     async fn lock_waiters(test: &TestApp, count: i64) {
         for _ in 0..500 {
-            let waiting: i64 = sqlx::query_scalar(
-                "SELECT count(*) FROM pg_stat_activity \
-                 WHERE datname = current_database() AND wait_event_type = 'Lock'",
-            )
-            .fetch_one(test.app.pool())
+            let waiting: i64 = sqlx::query_scalar(concat!(
+                "SELECT count(*) FROM pg_stat_activity WHERE ",
+                crate::test_locks::own_databases!("datname"),
+                " AND wait_event_type = 'Lock'"
+            ))
+            .fetch_one(test.app.accounts().executor())
             .await
             .unwrap();
             if waiting >= count {
@@ -1665,6 +2039,7 @@ mod publish_tests {
         publish_as(&ctx, &handle, "first").await.unwrap();
 
         let input = crate::store::publish::PublishInput {
+            lint_override: false,
             changeset: &stale,
             actor: "a",
             message: "second",
@@ -1690,7 +2065,7 @@ mod publish_tests {
         use crate::invalidate::{testing::invalidations_of, Invalidation};
         let test = pg().await;
         let ctx = writer(&test, "writer-a", "pg").await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         let catalog = catalogs::find(pool, "pg").await.unwrap();
         let admin_before = catalogs::admin_generation(pool).await.unwrap();
         let handle = open(&ctx).await;
@@ -1710,7 +2085,7 @@ mod publish_tests {
             got,
             [Invalidation::Catalog {
                 id: catalog.id,
-                generation: catalog.generation + 1,
+                generation: catalogs::test_generation(pool, "pg").await,
             }]
         );
         assert_eq!(nothing, []);
@@ -1721,16 +2096,46 @@ mod publish_tests {
         );
     }
 
+    /// Issue #970: the counter a publish bumps is the store's
+    /// `catalog_state` row, read on the store's own pool; the registry row
+    /// has no generation any more.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn publish_bumps_generation_in_catalog_state() {
+        let test = pg().await;
+        let ctx = writer(&test, "writer-a", "pg").await;
+        let state = test.app.catalog("pg").await.unwrap().unwrap();
+        let on_store = || async {
+            sqlx::query_scalar::<_, i64>("SELECT generation FROM catalog_state WHERE id = $1")
+                .bind(state.id())
+                .fetch_one(test.app.main_db().await.executor())
+                .await
+                .unwrap()
+        };
+        let before = on_store().await;
+        let handle = open(&ctx).await;
+        body(&ctx, &handle, "/a.md", "# A\n\nNew.\n").await;
+
+        publish_as(&ctx, &handle, "edit a").await.unwrap();
+
+        assert_eq!(on_store().await, before + 1);
+        let registry_columns: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM information_schema.columns \
+             WHERE table_schema = 'public' AND table_name = 'catalogs' \
+               AND column_name = 'generation'",
+        )
+        .fetch_one(test.app.accounts().executor())
+        .await
+        .unwrap();
+        assert_eq!(registry_columns, 0);
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn publish_writes_revisions_bumps_the_generation_and_swaps_the_snapshot() {
         let test = pg().await;
         let ctx = writer(&test, "writer-a", "pg").await;
         let handle = open(&ctx).await;
         let state = test.app.catalog("pg").await.unwrap().unwrap();
-        let before = catalogs::find(test.app.pool(), "pg")
-            .await
-            .unwrap()
-            .generation;
+        let before = catalogs::test_generation(test.app.accounts().executor(), "pg").await;
         let written = body(&ctx, &handle, "/a.md", "# A\n\nNew.\n").await;
 
         let published = publish_as(&ctx, &handle, "edit a").await.unwrap();
@@ -1746,16 +2151,13 @@ mod publish_tests {
             }]
         );
         assert!(published.report.replayed.is_empty());
-        let after = catalogs::find(test.app.pool(), "pg")
-            .await
-            .unwrap()
-            .generation;
+        let after = catalogs::test_generation(test.app.accounts().executor(), "pg").await;
         assert_eq!(after, before + 1);
         assert_eq!(state.current().generation(), after);
         assert!(published_text(&test, "a.md")
             .await
             .ends_with("# A\n\nNew.\n"));
-        let rows = history::revisions(test.app.pool(), state.id(), "a.md", 5)
+        let rows = history::revisions(&test.app.main_db().await, state.id(), "a.md", 5, None)
             .await
             .unwrap();
         assert_eq!(
@@ -1768,15 +2170,15 @@ mod publish_tests {
             (2, "update", "writer-a", "edit a")
         );
         let changeset_id: Option<i64> = sqlx::query_scalar(
-            "SELECT changeset_id FROM revisions WHERE path = 'a.md' AND revision = 2",
+            "SELECT changeset_id FROM catalog.revisions WHERE path = 'a.md' AND revision = 2",
         )
-        .fetch_one(test.app.pool())
+        .fetch_one(&crate::db::store_pool(test.app.accounts().executor()))
         .await
         .unwrap();
         assert_eq!(changeset_id, Some(changeset_row(&test, &handle).await.id));
         let updated_by: String =
-            sqlx::query_scalar("SELECT updated_by FROM documents WHERE path = 'a.md'")
-                .fetch_one(test.app.pool())
+            sqlx::query_scalar("SELECT updated_by FROM catalog.documents WHERE path = 'a.md'")
+                .fetch_one(&crate::db::store_pool(test.app.accounts().executor()))
                 .await
                 .unwrap();
         assert_eq!(updated_by, "writer-a");
@@ -1801,6 +2203,7 @@ mod publish_tests {
         let same = RevertParams {
             path: "/infra/y.md".to_string(),
             revision: 1,
+            expected_revision: None,
             changeset: unchanged.clone(),
         };
         revert(&ctx, same).await.unwrap();
@@ -1809,7 +2212,7 @@ mod publish_tests {
         let noop = publish_as(&ctx, &unchanged, "nothing").await.unwrap();
 
         assert!(noop.report.revisions.is_empty(), "{noop:?}");
-        let recorded = entries(test.app.pool(), "catalog.published").await;
+        let recorded = entries(test.app.accounts().executor(), "catalog.published").await;
         assert_eq!(recorded.len(), 1, "{recorded:?}");
         let entry = &recorded[0];
         assert_eq!(entry.target.as_deref(), Some("pg"));
@@ -1817,10 +2220,7 @@ mod publish_tests {
         assert_eq!(entry.details["changeset"], handle.as_str());
         assert_eq!(entry.details["files"], 2);
         let generation: i64 =
-            sqlx::query_scalar("SELECT generation FROM catalogs WHERE name = 'pg'")
-                .fetch_one(test.app.pool())
-                .await
-                .unwrap();
+            crate::store::catalogs::test_generation(test.app.accounts().executor(), "pg").await;
         assert_eq!(entry.details["generation_to"], generation);
         assert_eq!(entry.details["generation_from"], generation - 1);
         assert_eq!(
@@ -1838,8 +2238,8 @@ mod publish_tests {
         let handle = open(&ctx).await;
         body(&ctx, &handle, "/a.md", "# A\n\nNew.\n").await;
         fail_on(
-            test.app.pool(),
-            "BEFORE INSERT ON audit_entries FOR EACH ROW",
+            test.app.accounts().executor(),
+            "BEFORE INSERT ON catalog.catalog_audit_entries FOR EACH ROW",
         )
         .await;
 
@@ -1853,10 +2253,67 @@ mod publish_tests {
             "the publish rolled back"
         );
         let state = test.app.catalog("pg").await.unwrap().unwrap();
-        let rows = history::revisions(test.app.pool(), state.id(), "a.md", 5)
+        let rows = history::revisions(&test.app.main_db().await, state.id(), "a.md", 5, None)
             .await
             .unwrap();
         assert_eq!(rows.len(), 1, "no revision was written");
+    }
+
+    /// The count of rows in the account's and the store's audit tables for
+    /// `catalog.published`.
+    async fn published_entries(test: &TestApp) -> (i64, i64) {
+        let pool = test.app.accounts().executor();
+        let account = sqlx::query_scalar(
+            "SELECT count(*) FROM audit_entries WHERE action = 'catalog.published'",
+        )
+        .fetch_one(pool)
+        .await
+        .unwrap();
+        let store = sqlx::query_scalar(
+            "SELECT count(*) FROM catalog.catalog_audit_entries WHERE action = 'catalog.published'",
+        )
+        .fetch_one(&crate::db::store_pool(pool))
+        .await
+        .unwrap();
+        (account, store)
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_publish_writes_its_audit_entry_on_the_store() {
+        let test = pg().await;
+        let ctx = writer(&test, "writer-a", "pg").await;
+        let handle = open(&ctx).await;
+        body(&ctx, &handle, "/a.md", "# A\n\nNew.\n").await;
+
+        publish_as(&ctx, &handle, "edit a").await.unwrap();
+
+        assert_eq!(
+            published_entries(&test).await,
+            (0, 1),
+            "the entry is on the store and none is written to the account database"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_failed_publish_writes_no_audit_entry() {
+        use crate::http::api::testing::fail_on;
+        let test = pg().await;
+        let ctx = writer(&test, "writer-a", "pg").await;
+        let handle = open(&ctx).await;
+        body(&ctx, &handle, "/a.md", "# A\n\nNew.\n").await;
+        // The entry is written before the changeset is marked published, so
+        // a failure there rolls the entry back with the revisions.
+        fail_on(
+            test.app.accounts().executor(),
+            "BEFORE UPDATE ON catalog.changesets FOR EACH ROW",
+        )
+        .await;
+
+        let refused = publish_as(&ctx, &handle, "edit a").await;
+
+        assert!(refused.is_err(), "{refused:?}");
+        assert_eq!(published_entries(&test).await, (0, 0));
+        assert_eq!(state_of(&test, &handle).await, ChangesetState::Open);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1877,7 +2334,7 @@ mod publish_tests {
         assert!(published.report.published);
         assert_eq!(state_of(&test, &handle).await, ChangesetState::Published);
         let state = test.app.catalog("pg").await.unwrap().unwrap();
-        let rows = history::revisions(test.app.pool(), state.id(), "a.md", 5)
+        let rows = history::revisions(&test.app.main_db().await, state.id(), "a.md", 5, None)
             .await
             .unwrap();
         // The publishing key's actor, not the opener's.
@@ -1920,10 +2377,7 @@ mod publish_tests {
         let test = pg().await;
         let ctx = writer(&test, "writer-a", "pg").await;
         let handle = open(&ctx).await;
-        let before = catalogs::find(test.app.pool(), "pg")
-            .await
-            .unwrap()
-            .generation;
+        let before = catalogs::test_generation(test.app.accounts().executor(), "pg").await;
 
         let nothing = publish_as(&ctx, &handle, "nothing").await.unwrap();
         let blank = publish_as(&ctx, &handle, "  ").await.unwrap_err();
@@ -1937,10 +2391,7 @@ mod publish_tests {
         assert_eq!(blank_unknown.kind(), "Refused");
         assert_eq!(unknown.kind(), "UnknownChangeset");
         assert_eq!(blank.kind(), "Refused");
-        let after = catalogs::find(test.app.pool(), "pg")
-            .await
-            .unwrap()
-            .generation;
+        let after = catalogs::test_generation(test.app.accounts().executor(), "pg").await;
         assert_eq!(after, before);
     }
 
@@ -1970,15 +2421,20 @@ mod publish_tests {
             ("log.md", "# Log\n"),
             ("z.md", "# Z\n"),
         ]);
-        import(test.app.pool(), "pg", republished, &options)
+        import(&test.app.main_db().await, "pg", republished, &options)
             .await
             .unwrap();
         let state = test.app.catalog("pg").await.unwrap().unwrap();
         let stale = state.current().generation();
-        let size = test.app.pool().options().get_max_connections();
+        let size = test
+            .app
+            .accounts()
+            .executor()
+            .options()
+            .get_max_connections();
         let mut held = Vec::with_capacity(size as usize);
         for _ in 1..size {
-            held.push(test.app.pool().acquire().await.unwrap());
+            held.push(test.app.accounts().executor().acquire().await.unwrap());
         }
 
         // Act: well inside sqlx's 30 s acquire timeout, which a publish
@@ -2019,9 +2475,12 @@ mod publish_tests {
             }]
         ));
         assert_eq!(state_of(&test, &mine).await, ChangesetState::Open);
-        let entries = changesets::entries(test.app.pool(), changeset_row(&test, &mine).await.id)
-            .await
-            .unwrap();
+        let entries = changesets::entries(
+            test.app.main_db().await.executor(),
+            changeset_row(&test, &mine).await.id,
+        )
+        .await
+        .unwrap();
         assert_eq!(entries.len(), 1);
         assert!(published_text(&test, "a.md").await.ends_with("From a.\n"));
     }
@@ -2191,7 +2650,9 @@ mod publish_tests {
     /// The entry `handle` holds for `path` (`path` without its `/`).
     async fn entry_for(test: &TestApp, handle: &str, path: &str) -> Option<EntryRow> {
         let row = changeset_row(test, handle).await;
-        let entries = changesets::entries(test.app.pool(), row.id).await.unwrap();
+        let entries = changesets::entries(test.app.main_db().await.executor(), row.id)
+            .await
+            .unwrap();
         entries.into_iter().find(|entry| entry.path == path)
     }
 
@@ -2200,6 +2661,7 @@ mod publish_tests {
         let params = RevertParams {
             path: path.to_string(),
             revision,
+            expected_revision: None,
             changeset: handle.to_string(),
         };
         revert(ctx, params).await.unwrap()
@@ -2340,6 +2802,136 @@ mod publish_tests {
         );
     }
 
+    /// `revert`'s `expected_revision` (issue #795): a matching value
+    /// succeeds, a stale one is refused with a Conflict naming the revision
+    /// now and writes nothing, and none behaves as before.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_revert_with_an_expected_revision_refuses_a_stale_one_and_writes_nothing() {
+        let test = pg().await;
+        let ours = writer(&test, "writer-a", "pg").await;
+        let theirs = writer(&test, "writer-b", "pg").await;
+        let (stale, fresh, plain) = (open(&ours).await, open(&ours).await, open(&ours).await);
+        publish_file(&theirs, "a.md", Some(&note("Two"))).await;
+        // What the caller's `history` showed.
+        let seen = published_revision(&test, "a.md").await;
+        assert_eq!(seen, Some(2));
+        let shown = |limit, path: &str| crate::mcp::history::HistoryParams {
+            path: path.to_string(),
+            catalog: None,
+            limit,
+            user: None,
+            since: None,
+            before: None,
+        };
+        // `history` shows it, even when `limit` leaves the newest rows out.
+        let live = crate::mcp::history::history(&ours, shown(Some(1), "/a.md"))
+            .await
+            .unwrap();
+        assert_eq!(live.current_revision, seen);
+        // Someone else publishes between that read and the revert.
+        publish_file(&theirs, "a.md", Some(&note("Three"))).await;
+        let now = published_revision(&test, "a.md").await;
+
+        let with = |handle: &str, expected| RevertParams {
+            path: "/a.md".to_string(),
+            revision: 1,
+            expected_revision: expected,
+            changeset: handle.to_string(),
+        };
+        let error = revert(&ours, with(&stale, seen)).await.unwrap_err();
+        assert!(
+            matches!(
+                error,
+                OkfError::Conflict { ref files } if files == &[ConflictFile {
+                    path: "/a.md".to_string(),
+                    base_revision: seen,
+                    current_revision: now,
+                }]
+            ),
+            "{error:?}"
+        );
+        assert!(entry_for(&test, &stale, "a.md").await.is_none());
+        assert_eq!(published_text(&test, "a.md").await, note("Three"));
+
+        let report = revert(&ours, with(&fresh, now)).await.unwrap();
+        assert_eq!(report.touched, ["/a.md"]);
+        let entry = entry_for(&test, &fresh, "a.md").await.unwrap();
+        assert_eq!(
+            (entry.base_revision, entry.content.as_deref()),
+            (now, Some(NOTE.as_bytes()))
+        );
+
+        // A deleted path has no live revision.
+        publish_file(&theirs, "a.md", None).await;
+        let gone = crate::mcp::history::history(&ours, shown(None, "/a.md"))
+            .await
+            .unwrap();
+        assert_eq!(gone.current_revision, None);
+
+        // No argument: unchanged behaviour.
+        revert(&ours, with(&plain, None)).await.unwrap();
+        assert!(entry_for(&test, &plain, "a.md").await.is_some());
+    }
+
+    /// `revert`'s `expected_revision` on a deleted path (issue #1127):
+    /// `history`'s `latest_revision` is the deletion's number, the revert
+    /// with it succeeds, and a re-create in between makes the same call
+    /// refuse with a Conflict and write nothing.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_revert_onto_a_deleted_path_is_guarded_by_the_latest_revision() {
+        let test = pg().await;
+        let ours = writer(&test, "writer-a", "pg").await;
+        let theirs = writer(&test, "writer-b", "pg").await;
+        let (fresh, stale) = (open(&ours).await, open(&ours).await);
+        publish_file(&theirs, "a.md", None).await;
+        let shown = crate::mcp::history::history(
+            &ours,
+            crate::mcp::history::HistoryParams {
+                path: "/a.md".to_string(),
+                catalog: None,
+                limit: None,
+                user: None,
+                since: None,
+                before: None,
+            },
+        )
+        .await
+        .unwrap();
+        // The deletion is revision 2; the path has no live revision.
+        assert_eq!(
+            (shown.current_revision, shown.latest_revision),
+            (None, Some(2))
+        );
+        let with = |handle: &str| RevertParams {
+            path: "/a.md".to_string(),
+            revision: 1,
+            expected_revision: shown.latest_revision,
+            changeset: handle.to_string(),
+        };
+
+        revert(&ours, with(&fresh)).await.unwrap();
+        assert!(entry_for(&test, &fresh, "a.md").await.is_some());
+
+        // Someone re-creates the path between `history` and the revert.
+        publish_file(&theirs, "a.md", Some(&note("Again"))).await;
+        let now = published_revision(&test, "a.md").await;
+        assert_eq!(now, Some(3));
+        let error = revert(&ours, with(&stale)).await.unwrap_err();
+        assert!(
+            matches!(
+                error,
+                OkfError::Conflict { ref files } if files == &[ConflictFile {
+                    path: "/a.md".to_string(),
+                    base_revision: Some(2),
+                    current_revision: now,
+                }]
+            ),
+            "{error:?}"
+        );
+        assert!(entry_for(&test, &stale, "a.md").await.is_none());
+        assert_eq!(published_text(&test, "a.md").await, note("Again"));
+    }
+
     /// A revert to a `delete` revision of a path the changeset had edited
     /// takes the revision published now as its base too: a deletion of a
     /// file published since, or no entry once the file is gone already.
@@ -2371,12 +2963,13 @@ mod publish_tests {
         assert_eq!(published_revision(&test, "a.md").await, None);
     }
 
-    /// The revert's base is the revision in the snapshot its write's overlay
-    /// is built on, never a newer one: a publish that snapshot has not seen
-    /// (here an import, with no refresh) leaves the base behind, and publish
-    /// reports the conflict instead of writing over that revision.
+    /// A revert on a snapshot this server has not refreshed (here after an
+    /// import, which refreshes nothing) refreshes it first, so the entry's
+    /// base is the revision published now and publish writes the revert over
+    /// it instead of reporting a conflict on a base that was only ever out
+    /// of date (issue #672).
     #[tokio::test(flavor = "multi_thread")]
-    async fn a_revert_on_a_stale_snapshot_keeps_the_older_base_and_conflicts() {
+    async fn a_revert_on_a_stale_snapshot_refreshes_and_takes_the_current_base() {
         let test = pg().await;
         let ours = writer(&test, "writer-a", "pg").await;
         let theirs = writer(&test, "writer-b", "pg").await;
@@ -2401,7 +2994,7 @@ mod publish_tests {
             ("infra/y.md", Y),
             ("log.md", "# Log\n"),
         ]);
-        import(test.app.pool(), "pg", incoming, &options)
+        import(&test.app.main_db().await, "pg", incoming, &options)
             .await
             .unwrap();
         // The import wrote revision 3; this server's snapshot still has 2
@@ -2409,26 +3002,16 @@ mod publish_tests {
         // still names the old generation, so no read here refreshes it).
         // The assertion on `seen` checks that premise.
         let seen = published_revision(&test, "a.md").await;
+        assert_eq!(seen, Some(2));
 
         revert_in(&ours, &handle, "/a.md", 1).await;
 
-        // Neither the first edit's base (1) nor the database's revision (3):
-        // the revision the write's snapshot holds.
+        // Not the stale snapshot's 2, nor the first edit's 1: the revision
+        // published now.
         let entry = entry_for(&test, &handle, "a.md").await.unwrap();
-        assert_eq!((seen, entry.base_revision), (Some(2), Some(2)));
-        let error = publish_as(&ours, &handle, "revert").await.unwrap_err();
-        assert!(
-            matches!(
-                error,
-                OkfError::Conflict { ref files } if files == &[ConflictFile {
-                    path: "/a.md".to_string(),
-                    base_revision: Some(2),
-                    current_revision: Some(3),
-                }]
-            ),
-            "{error:?}"
-        );
-        assert_eq!(published_text(&test, "a.md").await, "# Imported\n");
+        assert_eq!(entry.base_revision, Some(3));
+        publish_as(&ours, &handle, "revert").await.unwrap();
+        assert_ne!(published_text(&test, "a.md").await, "# Imported\n");
     }
 
     /// An entry nobody published over keeps today's diff: its stored text
@@ -2441,7 +3024,9 @@ mod publish_tests {
         log_entry(&ctx, &handle, "from a").await;
         let published = published_text(&test, "log.md").await;
         let row = changeset_row(&test, &handle).await;
-        let entries = changesets::entries(test.app.pool(), row.id).await.unwrap();
+        let entries = changesets::entries(test.app.main_db().await.executor(), row.id)
+            .await
+            .unwrap();
 
         let pending = shown(&ctx, &handle).await;
 
@@ -2498,6 +3083,142 @@ mod publish_tests {
         assert_eq!(error.kind(), "Conflict");
     }
 
+    /// A stale free edit (a path published since) carries `conflict_note`,
+    /// and publish does refuse it with Conflict (issue #911); a fresh entry
+    /// and a stale replayable one carry none.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_stale_free_edit_says_publish_will_refuse_it() {
+        let test = pg().await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let second = writer(&test, "writer-b", "pg").await;
+        let seed = open(&first).await;
+        body(&first, &seed, "/a.md", "# A\n").await;
+        publish_as(&first, &seed, "seed").await.unwrap();
+        let (ours, theirs) = (open(&first).await, open(&second).await);
+        body(&first, &ours, "/a.md", "# A\n\nours\n").await;
+        let fresh = shown(&first, &ours).await;
+        assert_eq!(fresh.files[0].conflict_note, None);
+        body(&second, &theirs, "/a.md", "# A\n\ntheirs\n").await;
+        publish_as(&second, &theirs, "theirs").await.unwrap();
+
+        let pending = shown(&first, &ours).await;
+
+        let file = &pending.files[0];
+        assert_eq!((file.stale, file.replayable), (true, false));
+        let note = file.conflict_note.as_deref().unwrap();
+        assert!(
+            note.contains("refuse this changeset with Conflict")
+                && note.contains("discarded")
+                && note.contains("not what publish would write"),
+            "{note}"
+        );
+        assert!(file.replay_error.is_none() && !file.diff.contains(note));
+        let error = publish_as(&first, &ours, "ours").await.unwrap_err();
+        assert_eq!(error.kind(), "Conflict");
+    }
+
+    /// A stale replayable entry, replayed or not, carries no
+    /// `conflict_note`: its `replay_error` speaks for it.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_stale_replayable_entry_carries_no_conflict_note() {
+        let test = pg().await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let second = writer(&test, "writer-b", "pg").await;
+        let (a, b) = (open(&first).await, open(&second).await);
+        log_entry(&first, &a, "from a").await;
+        log_entry(&second, &b, "from b").await;
+        publish_as(&second, &b, "theirs").await.unwrap();
+        let replayed = shown(&first, &a).await;
+        assert_eq!(
+            (replayed.files[0].replayed, &replayed.files[0].conflict_note),
+            (true, &None)
+        );
+        let unreadable = EntryRow {
+            path: "log.md".to_string(),
+            base_revision: Some(0),
+            content: Some(b"# Stored log\n".to_vec()),
+            executable: false,
+            replay: Some(serde_json::json!("not a list of operations")),
+        };
+        insert_entry(&test, &a, unreadable).await;
+
+        let failed = shown(&first, &a).await;
+
+        assert!(failed.files[0].replay_error.is_some());
+        assert_eq!(failed.files[0].conflict_note, None);
+    }
+
+    /// `read_document` of `/log.md` through `handle`.
+    async fn read_log(ctx: &ToolContext, handle: &str) -> crate::mcp::documents::Document {
+        let params = crate::mcp::documents::ReadDocumentParams {
+            path: Some("/log.md".to_string()),
+            catalog: None,
+            changeset: Some(handle.to_string()),
+        };
+        crate::mcp::documents::read_document(ctx, params)
+            .await
+            .unwrap()
+    }
+
+    /// A read through a changeset whose `log` entry went stale shows the
+    /// entry redone on the published text, with the entries published since
+    /// (issue #792), also when an overlay cached before the publish is
+    /// there. The stored entry, which a write builds on, is untouched.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_read_through_a_stale_log_entry_shows_what_publish_would_write() {
+        let test = pg().await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let second = writer(&test, "writer-b", "pg").await;
+        let (a, b) = (open(&first).await, open(&second).await);
+        log_entry(&first, &a, "from a").await;
+        log_entry(&second, &b, "from b").await;
+        let stored = entry_for(&test, &a, "log.md").await.unwrap().content;
+        // Warm the overlay cache before the other changeset publishes.
+        let fresh = read_log(&first, &a).await;
+        assert!(!fresh.replayed && fresh.replay_error.is_none());
+        assert!(fresh.text.contains("from a") && !fresh.text.contains("from b"));
+        publish_as(&second, &b, "theirs").await.unwrap();
+
+        let shown = read_log(&first, &a).await;
+
+        assert!(shown.replayed && shown.replay_error.is_none());
+        assert!(
+            shown.text.contains("from a") && shown.text.contains("from b"),
+            "{}",
+            shown.text
+        );
+        assert_eq!(
+            entry_for(&test, &a, "log.md").await.unwrap().content,
+            stored
+        );
+        publish_as(&first, &a, "ours").await.unwrap();
+        assert_eq!(published_text(&test, "log.md").await, shown.text);
+    }
+
+    /// A stale entry publish cannot replay is read as stored, with the
+    /// reason `pending_changes` gives.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_read_through_an_entry_publish_cannot_replay_shows_its_stored_text_and_why() {
+        let test = pg().await;
+        let ctx = writer(&test, "writer-a", "pg").await;
+        let handle = open(&ctx).await;
+        let unreadable = EntryRow {
+            path: "log.md".to_string(),
+            base_revision: Some(0),
+            content: Some(b"# Stored log\n".to_vec()),
+            executable: false,
+            replay: Some(serde_json::json!("not a list of operations")),
+        };
+        insert_entry(&test, &handle, unreadable).await;
+
+        let shown = read_log(&ctx, &handle).await;
+
+        assert!(!shown.replayed);
+        let reason = shown.replay_error.as_deref().unwrap();
+        assert!(reason.contains("refuse it with Conflict"), "{reason}");
+        assert_eq!(shown.text, "# Stored log\n");
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn a_lint_error_in_a_changed_file_is_refused() {
         let test = pg().await;
@@ -2516,6 +3237,85 @@ mod publish_tests {
             .any(|finding| finding.file == "a.md" && finding.rule == "broken-link"));
         assert_eq!(state_of(&test, &handle).await, ChangesetState::Open);
         assert_eq!(published_text(&test, "a.md").await, NOTE);
+    }
+
+    /// A catalog whose `log.md` and `old.md` hold a broken link already
+    /// (text from before angle-bracket links parsed as links).
+    async fn pg_with_old_broken_links() -> TestApp {
+        let old = format!("{NOTE}See [x](<a b.md>).\n");
+        let log = "# Log\n\n## 2026-11-01\n\n* **Update:** was ([x](<a b.md>), ...)\n";
+        let files: &[(&str, &str)] = &[("a.md", NOTE), ("old.md", &old), ("log.md", log)];
+        app_with(&[("pg", files)], Config::default()).await
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_logged_publish_over_an_old_broken_link_in_log_md_reports_it_as_a_warning() {
+        let test = pg_with_old_broken_links().await;
+        let ctx = writer(&test, "writer-a", "pg").await;
+        let handle = open(&ctx).await;
+        log_entry(&ctx, &handle, "fine").await;
+
+        let published = publish_as(&ctx, &handle, "log").await.unwrap();
+
+        assert!(published.report.published);
+        let text = published_text(&test, "log.md").await;
+        assert!(text.contains("* **Update:** fine"), "{text}");
+        assert!(
+            published
+                .report
+                .warnings
+                .iter()
+                .any(|finding| finding.file == "log.md"
+                    && finding.rule == "broken-link"
+                    && finding.message.contains("a b.md")),
+            "{:?}",
+            published.report.warnings
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_new_broken_link_in_a_log_entry_is_still_refused_beside_an_old_one() {
+        let test = pg_with_old_broken_links().await;
+        let ctx = writer(&test, "writer-a", "pg").await;
+        let handle = open(&ctx).await;
+        // The same target as the old finding: one old plus one new is one new.
+        log_entry(&ctx, &handle, "now [y](<a b.md>)").await;
+
+        let error = publish_as(&ctx, &handle, "log").await.unwrap_err();
+
+        let OkfError::LintFailed { errors, warnings } = &error else {
+            panic!("not LintFailed: {error:?}")
+        };
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(
+            (errors[0].file.as_str(), errors[0].rule.as_str()),
+            ("log.md", "broken-link")
+        );
+        assert!(warnings.iter().any(|finding| finding.rule == "broken-link"));
+        assert_eq!(state_of(&test, &handle).await, ChangesetState::Open);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_old_broken_link_in_a_concept_is_a_warning_when_the_concept_is_edited() {
+        let test = pg_with_old_broken_links().await;
+        let ctx = writer(&test, "writer-a", "pg").await;
+        let handle = open(&ctx).await;
+        body(
+            &ctx,
+            &handle,
+            "/old.md",
+            "See [x](<a b.md>).\n\nMore text.\n",
+        )
+        .await;
+
+        let published = publish_as(&ctx, &handle, "edit").await.unwrap();
+
+        assert!(published.report.published);
+        assert!(published
+            .report
+            .warnings
+            .iter()
+            .any(|finding| finding.file == "old.md" && finding.rule == "broken-link"));
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -2577,7 +3377,7 @@ mod publish_tests {
             audit: &crate::store::audit::AuditActor::cli(),
             now: Utc::now(),
         };
-        import(test.app.pool(), "pg", files(&incoming), &options)
+        import(&test.app.main_db().await, "pg", files(&incoming), &options)
             .await
             .unwrap();
         let state = test.app.catalog("pg").await.unwrap().unwrap();
@@ -2620,10 +3420,10 @@ mod publish_tests {
     /// `(revision, deleted, content)` of a document row.
     async fn document_row(test: &TestApp, path: &str) -> (i32, bool, Vec<u8>) {
         sqlx::query_as(
-            "SELECT revision, deleted_at IS NOT NULL, content FROM documents WHERE path = $1",
+            "SELECT revision, deleted_at IS NOT NULL, content FROM catalog.documents WHERE path = $1",
         )
         .bind(path)
-        .fetch_one(test.app.pool())
+        .fetch_one(&crate::db::store_pool(test.app.accounts().executor()))
         .await
         .unwrap()
     }
@@ -2696,9 +3496,9 @@ mod publish_tests {
         );
         // The deletion's history row: no content, and the changeset that made it.
         let deleted: (Option<Vec<u8>>, Option<i64>) = sqlx::query_as(
-            "SELECT content, changeset_id FROM revisions WHERE path = 'infra/y.md' AND revision = 2",
+            "SELECT content, changeset_id FROM catalog.revisions WHERE path = 'infra/y.md' AND revision = 2",
         )
-        .fetch_one(test.app.pool())
+        .fetch_one(&crate::db::store_pool(test.app.accounts().executor()))
         .await
         .unwrap();
         assert_eq!(
@@ -2717,12 +3517,12 @@ mod publish_tests {
         // A revision 2 of a.md that the publish lock should have ruled out
         // (a hand edit of the database): the backstop must report it.
         sqlx::query(
-            "INSERT INTO revisions (catalog_id, path, revision, op, content, executable, actor, \
+            "INSERT INTO catalog.revisions (catalog_id, path, revision, op, content, executable, actor, \
                                     message, created_at) \
              VALUES ($1, 'a.md', 2, 'update', 'x'::bytea, false, 'intruder', 'x', now())",
         )
         .bind(state.id())
-        .execute(test.app.pool())
+        .execute(&crate::db::store_pool(test.app.accounts().executor()))
         .await
         .unwrap();
 
@@ -2752,7 +3552,7 @@ mod publish_tests {
         body(&ctx, &handle, "/a.md", "# A\n\nFirst.\n").await;
         // Hold the changeset's row lock, so the publish and then the write
         // queue on it in that order.
-        let mut holder = test.app.pool().begin().await.unwrap();
+        let mut holder = test.app.main_db().await.begin().await.unwrap();
         changesets::lock_catalog(&mut holder, state.id())
             .await
             .unwrap();
@@ -2806,11 +3606,12 @@ mod publish_tests {
         let message = refused.to_string();
         assert!(message.contains("while this write waited"), "{message}");
         assert_eq!(published_text(&test, "infra/y.md").await, Y);
-        let entries: i64 =
-            sqlx::query_scalar("SELECT count(*) FROM changeset_entries WHERE path = 'infra/y.md'")
-                .fetch_one(test.app.pool())
-                .await
-                .unwrap();
+        let entries: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM catalog.changeset_entries WHERE path = 'infra/y.md'",
+        )
+        .fetch_one(&crate::db::store_pool(test.app.accounts().executor()))
+        .await
+        .unwrap();
         assert_eq!(entries, 0);
     }
 }
@@ -2857,7 +3658,7 @@ mod changes_tests {
             audit: &crate::store::audit::AuditActor::cli(),
             now: Utc::now(),
         };
-        import(test.app.pool(), "pg", files(entries), &options)
+        import(&test.app.main_db().await, "pg", files(entries), &options)
             .await
             .unwrap();
         test.app
@@ -2865,7 +3666,7 @@ mod changes_tests {
             .await
             .unwrap()
             .unwrap()
-            .refresh(test.app.pool(), test.app.rebuild_locks())
+            .refresh(&test.app.main_db().await, test.app.rebuild_locks())
             .await
             .unwrap();
     }
@@ -2904,6 +3705,7 @@ mod changes_tests {
         RevertParams {
             path: path.to_string(),
             revision,
+            expected_revision: None,
             changeset: handle.to_string(),
         }
     }
@@ -2933,7 +3735,7 @@ mod changes_tests {
     /// The paths of the changeset `handle` names, in order.
     async fn entry_paths(test: &TestApp, handle: &str) -> Vec<String> {
         let row = changeset_row(test, handle).await;
-        changesets::entries(test.app.pool(), row.id)
+        changesets::entries(test.app.main_db().await.executor(), row.id)
             .await
             .unwrap()
             .into_iter()
@@ -2953,11 +3755,12 @@ mod changes_tests {
     /// Waits until `count` backends wait on a lock (as `publish_tests` does).
     async fn lock_waiters(test: &TestApp, count: i64) {
         for _ in 0..500 {
-            let waiting: i64 = sqlx::query_scalar(
-                "SELECT count(*) FROM pg_stat_activity \
-                 WHERE datname = current_database() AND wait_event_type = 'Lock'",
-            )
-            .fetch_one(test.app.pool())
+            let waiting: i64 = sqlx::query_scalar(concat!(
+                "SELECT count(*) FROM pg_stat_activity WHERE ",
+                crate::test_locks::own_databases!("datname"),
+                " AND wait_event_type = 'Lock'"
+            ))
+            .fetch_one(test.app.accounts().executor())
             .await
             .unwrap();
             if waiting >= count {
@@ -3060,7 +3863,7 @@ mod changes_tests {
         body(&ctx, &handle, "/a.md", "First.\n").await;
         // Hold the changeset's row lock, so the discard and then the write
         // queue on it in that order.
-        let mut holder = test.app.pool().begin().await.unwrap();
+        let mut holder = test.app.main_db().await.begin().await.unwrap();
         changesets::lock_catalog(&mut holder, state.id())
             .await
             .unwrap();
@@ -3143,9 +3946,12 @@ mod changes_tests {
 
         assert_eq!(reverted.touched, ["/a.md"]);
         assert_eq!(reverted.message, "a.md: reverted to revision 1");
-        let entries = changesets::entries(test.app.pool(), changeset_row(&test, &handle).await.id)
-            .await
-            .unwrap();
+        let entries = changesets::entries(
+            test.app.main_db().await.executor(),
+            changeset_row(&test, &handle).await.id,
+        )
+        .await
+        .unwrap();
         assert_eq!(entries[0].content.as_deref(), Some(NOTE.as_bytes()));
         // Based on what is published now (revision 2), with no replay.
         assert_eq!(
@@ -3203,8 +4009,12 @@ mod changes_tests {
         discard(&owner, discard_paths(&kept, None)).await.unwrap();
         let closed = discard(&admin, discard_paths(&handle, None)).await.unwrap();
 
-        let reverted = entries(test.app.pool(), "catalog.reverted").await;
-        let discarded = entries(test.app.pool(), "catalog.changeset_discarded").await;
+        let reverted = entries(test.app.accounts().executor(), "catalog.reverted").await;
+        let discarded = entries(
+            test.app.accounts().executor(),
+            "catalog.changeset_discarded",
+        )
+        .await;
         assert_eq!(reverted.len(), 1, "{reverted:?}");
         assert_eq!(reverted[0].target.as_deref(), Some("pg"));
         assert_eq!(reverted[0].teams, [crate::db::TEST_TEAM]);
@@ -3239,8 +4049,8 @@ mod changes_tests {
             None,
         );
         fail_on(
-            test.app.pool(),
-            "BEFORE INSERT ON audit_entries FOR EACH ROW",
+            test.app.accounts().executor(),
+            "BEFORE INSERT ON catalog.catalog_audit_entries FOR EACH ROW",
         )
         .await;
 
@@ -3285,8 +4095,8 @@ mod changes_tests {
             .await
             .unwrap_err();
         // A revision whose bytes are not UTF-8 (no write tool stores one).
-        sqlx::query("UPDATE revisions SET content = '\\xff'::bytea WHERE path = 'a.md'")
-            .execute(test.app.pool())
+        sqlx::query("UPDATE catalog.revisions SET content = '\\xff'::bytea WHERE path = 'a.md'")
+            .execute(&crate::db::store_pool(test.app.accounts().executor()))
             .await
             .unwrap();
         let binary = revert(&ctx, revert_to(&handle, "/a.md", 1))
@@ -3297,9 +4107,12 @@ mod changes_tests {
             .unwrap_err();
 
         assert_eq!(deleted.touched, ["/b.md"]);
-        let entries = changesets::entries(test.app.pool(), changeset_row(&test, &handle).await.id)
-            .await
-            .unwrap();
+        let entries = changesets::entries(
+            test.app.main_db().await.executor(),
+            changeset_row(&test, &handle).await.id,
+        )
+        .await
+        .unwrap();
         assert_eq!(
             (entries[0].path.as_str(), entries[0].content.as_ref()),
             ("b.md", None)
@@ -3599,6 +4412,7 @@ mod restructure_publish_tests {
 
     async fn publish_as(session: &Session, message: &str) -> Result<Published, OkfError> {
         let params = PublishParams {
+            override_lint: false,
             message: message.to_string(),
             changeset: session.handle.clone(),
         };
@@ -3617,9 +4431,9 @@ mod restructure_publish_tests {
     /// Whether `path`'s `documents` row is a tombstone (`deleted_at` set).
     async fn tombstoned(test: &TestApp, path: &str) -> bool {
         // `$1` is a bind parameter; `documents` stores paths without the `/`.
-        sqlx::query_scalar("SELECT deleted_at IS NOT NULL FROM documents WHERE path = $1")
+        sqlx::query_scalar("SELECT deleted_at IS NOT NULL FROM catalog.documents WHERE path = $1")
             .bind(path)
-            .fetch_one(test.app.pool())
+            .fetch_one(&crate::db::store_pool(test.app.accounts().executor()))
             .await
             .unwrap()
     }
@@ -3657,10 +4471,10 @@ mod restructure_publish_tests {
             ]
         );
         assert!(published.report.replayed.is_empty());
-        let old = history::revisions(test.app.pool(), state.id(), "infra/x.md", 5)
+        let old = history::revisions(&test.app.main_db().await, state.id(), "infra/x.md", 5, None)
             .await
             .unwrap();
-        let new = history::revisions(test.app.pool(), state.id(), "infra/z.md", 5)
+        let new = history::revisions(&test.app.main_db().await, state.id(), "infra/z.md", 5, None)
             .await
             .unwrap();
         // Each path keeps its own history (plan Decision 16).
@@ -4085,6 +4899,7 @@ mod suspension_tests {
                         RevertParams {
                             path: "a.md".to_string(),
                             revision: 1,
+                            expected_revision: None,
                             changeset: changeset.clone(),
                         },
                     )
@@ -4122,6 +4937,7 @@ mod suspension_tests {
                     publish(
                         ctx,
                         PublishParams {
+                            override_lint: false,
                             message: "Edit a.md.".to_string(),
                             changeset,
                         },
@@ -4284,3 +5100,6 @@ mod suspension_tests {
 #[cfg(test)]
 #[path = "changesets/lock_order_tests.rs"]
 mod lock_order_tests;
+#[cfg(test)]
+#[path = "changesets/shared_tests.rs"]
+mod shared_tests;

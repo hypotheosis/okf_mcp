@@ -5,7 +5,8 @@
 //! snapshots (`catalog`) and the per-connection overlays (`overlay`), the
 //! database (`db`), API keys (`keys`) and the requests they authenticate
 //! (`auth`), which catalogs a call acts on (`selection`), the catalog store
-//! (`store`), the write path every write tool goes through (`write`), the
+//! (`store`), the database handles that tell the account database from a
+//! catalog store (`stores`), the write path every write tool goes through (`write`), the
 //! configuration file (`config`), the server's shared state and change-feed handlers
 //! (`app`), the bounded caches (`cache`), per-changeset async locks
 //! (`keyed_lock`), outgoing mail and its
@@ -29,6 +30,7 @@ pub mod catalog;
 pub mod cli;
 pub mod clock;
 pub mod clock_check;
+mod closed_set;
 pub mod config;
 pub mod db;
 pub mod error;
@@ -65,5 +67,12 @@ pub(crate) mod rows_returned;
 pub mod selection;
 pub mod shared;
 pub mod store;
+pub mod stores;
 pub mod telemetry;
+#[cfg(test)]
+pub(crate) mod test_locks;
+#[cfg(test)]
+pub(crate) mod test_net;
+#[cfg(test)]
+pub(crate) mod test_tracing;
 pub mod write;

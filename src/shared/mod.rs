@@ -8,6 +8,7 @@ pub mod limits;
 pub mod sessions;
 
 use std::fmt::Write as _;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -106,6 +107,9 @@ pub struct Redis {
     // `{<key_prefix>}`: the one hash tag every key and channel carries.
     prefix: Arc<str>,
     metrics: Metrics,
+    // Whether the shared rate limiter's last Redis call failed (issue #832):
+    // `/healthz` reports it. Shared by every clone of this handle.
+    limits_degraded: Arc<AtomicBool>,
 }
 
 // Hand-written: the client holds the URL, which may carry a password.
@@ -206,7 +210,52 @@ impl Redis {
             connection,
             prefix: Arc::from(format!("{{{}}}", config.key_prefix)),
             metrics: metrics.clone(),
+            limits_degraded: Arc::new(AtomicBool::new(false)),
         })
+    }
+
+    /// Whether the shared rate limiter's last Redis call failed, so every
+    /// limit is being decided by this replica's own bucket (`/healthz`'s
+    /// `rate_limits`).
+    ///
+    /// # Returns
+    /// `true` after a failed call, until a later one succeeds.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "one-line accessor or key formatter: a span would record nothing"
+        )
+    )]
+    pub fn limits_degraded(&self) -> bool {
+        self.limits_degraded.load(Ordering::Relaxed)
+    }
+
+    /// Records whether the shared rate limiter's last Redis call failed.
+    ///
+    /// # Arguments
+    /// * `degraded` - `true` after a failed call, `false` after a good one.
+    ///
+    /// # Returns
+    /// What the flag was before.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "one-line accessor or key formatter: a span would record nothing"
+        )
+    )]
+    pub fn set_limits_degraded(&self, degraded: bool) -> bool {
+        self.limits_degraded.swap(degraded, Ordering::Relaxed)
+    }
+
+    /// Counts one rate-limit decision made by a replica's own bucket.
+    ///
+    /// # Arguments
+    /// * `limiter` - which limiter fell back.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn count_fallback(&self, limiter: crate::telemetry::metrics::Limiter) {
+        self.metrics.rate_limit_fallback(limiter);
     }
 
     /// The full key of `id` in `space` (`{<prefix>}<space>:<id>`): the braces
@@ -580,13 +629,17 @@ mod tests {
             key_prefix: "okf:".into(),
             mode: RedisMode::Standalone,
         };
+        let refusing = crate::test_net::Refused::new();
         for url in [
-            "redis://:s3cretpw@127.0.0.1:1/0",
-            "http://user:s3cretpw@example.com",
+            format!("redis://:s3cretpw@{}/0", refusing.address()),
+            "http://user:s3cretpw@example.com".to_string(),
         ] {
-            let error = Redis::connect(&config, &|_| Some(url.to_string()), &Metrics::global())
-                .await
-                .unwrap_err();
+            let error = crate::test_net::bounded(
+                "a redis connect to a refusing or malformed address",
+                Redis::connect(&config, &|_| Some(url.clone()), &Metrics::global()),
+            )
+            .await
+            .unwrap_err();
             let message = error.to_string();
             assert!(
                 !message.contains("s3cretpw")
@@ -709,10 +762,11 @@ mod tests {
             key_prefix: "okf:".into(),
             mode: RedisMode::Standalone,
         };
-        Redis::connect(
-            &config,
-            &|_| Some("redis://127.0.0.1:1/0".to_string()),
-            &metrics,
+        let refusing = crate::test_net::Refused::new();
+        let url = format!("redis://{}/0", refusing.address());
+        crate::test_net::bounded(
+            "a redis connect to the refusing address",
+            Redis::connect(&config, &|_| Some(url.clone()), &metrics),
         )
         .await
         .unwrap_err();
@@ -801,10 +855,11 @@ mod tests {
             key_prefix: "okf:".into(),
             mode: RedisMode::Cluster,
         };
-        let error = Redis::connect(
-            &config,
-            &|_| Some("redis://:s3cretpw@127.0.0.1:1".to_string()),
-            &Metrics::global(),
+        let refusing = crate::test_net::Refused::new();
+        let url = format!("redis://:s3cretpw@{}", refusing.address());
+        let error = crate::test_net::bounded(
+            "a cluster connect to the refusing address",
+            Redis::connect(&config, &|_| Some(url.clone()), &Metrics::global()),
         )
         .await
         .unwrap_err();
@@ -855,6 +910,9 @@ mod tests {
     async fn subscription_survives_a_killed_connection(
         server: crate::db::redis_support::TestRedis,
     ) {
+        // `CLIENT KILL TYPE pubsub` below ends every subscriber on the server,
+        // so a shared server's other tests would lose theirs.
+        let server = server.dedicated().await;
         let redis = testing::connect(&server).await;
         let channel = redis.channel("announce");
         let mut subscription = redis.subscribe(&channel).await.expect("subscribe");

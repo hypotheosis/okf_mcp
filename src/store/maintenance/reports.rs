@@ -4,15 +4,16 @@ use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use sqlx::{PgConnection, PgPool, Row};
+use sqlx::Row;
 
-use super::{evidence, lock, receipt, refused, replay, runs, validate};
+use super::{evidence, lock, receipt, refused, replay, runs, validate, AuditTarget, RunWatch};
 use crate::error::OkfError;
 use crate::maintenance::types::{
     new_id, Actor, Disposition, Evidence, FindingInput, Lane, Receipt, RevisionPin, Submission,
     WorkOutcome,
 };
 use crate::maintenance::validate as report;
+use crate::stores::CatalogDb;
 
 /// An attributed finding, its append-only human history, and read-time freshness.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -53,12 +54,16 @@ pub struct DispositionRecord {
 }
 
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "reports.load_evidence"))]
-pub(super) async fn load_evidence(
-    conn: &mut PgConnection,
+pub(super) async fn load_evidence<C>(
+    conn: &mut C,
     catalog: i64,
     work: &str,
     finding: Option<&str>,
-) -> Result<Vec<Evidence>, OkfError> {
+) -> Result<Vec<Evidence>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let rows = sqlx::query("SELECT path,revision,excerpt FROM maintenance_evidence WHERE catalog_id=$1 AND work_id=$2 AND finding_id IS NOT DISTINCT FROM $3 ORDER BY ordinal")
         .bind(catalog).bind(work).bind(finding).fetch_all(conn).await?;
     rows.into_iter()
@@ -75,11 +80,11 @@ pub(super) async fn load_evidence(
 }
 
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "reports.finding"))]
-async fn finding(
-    conn: &mut PgConnection,
-    catalog: i64,
-    id: &str,
-) -> Result<FindingRecord, OkfError> {
+async fn finding<C>(conn: &mut C, catalog: i64, id: &str) -> Result<FindingRecord, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let row = sqlx::query("SELECT f.run_id,f.work_id,f.category,f.assertion,f.follow_up,f.uncertainty,f.relationship,f.external,f.created_at,r.actor, \
         EXISTS (SELECT 1 FROM maintenance_work w LEFT JOIN documents d ON d.catalog_id=w.catalog_id AND d.path=w.path WHERE w.catalog_id=f.catalog_id AND w.id=f.work_id AND (d.revision IS DISTINCT FROM w.revision OR d.deleted_at IS NOT NULL OR d.kind IS DISTINCT FROM 'concept')) \
         OR EXISTS (SELECT 1 FROM maintenance_evidence e LEFT JOIN documents d ON d.catalog_id=e.catalog_id AND d.path=e.path WHERE e.catalog_id=f.catalog_id AND e.work_id=f.work_id AND (d.revision IS DISTINCT FROM e.revision OR d.deleted_at IS NOT NULL OR d.kind IS DISTINCT FROM 'concept')) AS outdated \
@@ -135,12 +140,12 @@ async fn finding(
 /// `Refused` for blank IDs, `NotFound` for absent/foreign findings, or database errors.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "reports.get_finding", catalog_id = catalog_id))]
 pub async fn get_finding(
-    pool: &PgPool,
+    db: &CatalogDb,
     catalog_id: i64,
     finding_id: &str,
 ) -> Result<FindingRecord, OkfError> {
     runs::required_id(finding_id)?;
-    let mut tx = runs::snapshot(pool).await?;
+    let mut tx = runs::snapshot(db).await?;
     let result = finding(&mut tx, catalog_id, finding_id).await?;
     tx.commit().await?;
     Ok(result)
@@ -156,12 +161,12 @@ pub async fn get_finding(
 /// `Refused` for invalid limits, `NotFound` for absent/foreign cursors, or database errors.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "reports.list_findings", catalog_id = catalog_id))]
 pub async fn list_findings(
-    pool: &PgPool,
+    db: &CatalogDb,
     catalog_id: i64,
     after: Option<&str>,
     limit: u32,
 ) -> Result<runs::Page<FindingRecord>, OkfError> {
-    list_findings_with(pool, catalog_id, after, limit, None).await
+    list_findings_with(db, catalog_id, after, limit, None).await
 }
 
 /// [`list_findings`], keeping only findings whose current disposition (the
@@ -170,7 +175,7 @@ pub async fn list_findings(
 /// the catalog, so a cursor survives its finding changing disposition.
 ///
 /// # Arguments
-/// * `pool` - the database.
+/// * `db` - the store database holding the catalog's maintenance rows.
 /// * `catalog_id` - the catalog.
 /// * `after` - the previous page's last finding ID, if any.
 /// * `limit` - page size, 1..=200.
@@ -183,13 +188,13 @@ pub async fn list_findings(
 /// As [`list_findings`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "reports.list_findings_with", catalog_id = catalog_id))]
 pub async fn list_findings_with(
-    pool: &PgPool,
+    db: &CatalogDb,
     catalog_id: i64,
     after: Option<&str>,
     limit: u32,
     disposition: Option<Disposition>,
 ) -> Result<runs::Page<FindingRecord>, OkfError> {
-    let mut tx = runs::snapshot(pool).await?;
+    let mut tx = runs::snapshot(db).await?;
     let ids = runs::page_ids(
         &mut tx,
         catalog_id,
@@ -225,7 +230,7 @@ pub struct FindingCounts {
 /// Counts a catalog's findings by current disposition, in one query.
 ///
 /// # Arguments
-/// * `pool` - the database.
+/// * `db` - the store database holding the catalog's maintenance rows.
 /// * `catalog_id` - the catalog.
 ///
 /// # Returns
@@ -234,7 +239,7 @@ pub struct FindingCounts {
 /// # Errors
 /// Database errors; `Refused` for a stored disposition outside the four values.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "reports.count_findings", catalog_id = catalog_id))]
-pub async fn count_findings(pool: &PgPool, catalog_id: i64) -> Result<FindingCounts, OkfError> {
+pub async fn count_findings(db: &CatalogDb, catalog_id: i64) -> Result<FindingCounts, OkfError> {
     // The inner select computes each finding's current disposition, the outer
     // one groups them (grouping by a correlated subquery directly is refused).
     let rows: Vec<(String, i64)> = sqlx::query_as(concat!(
@@ -244,7 +249,7 @@ pub async fn count_findings(pool: &PgPool, catalog_id: i64) -> Result<FindingCou
          GROUP BY disposition"
     ))
     .bind(catalog_id)
-    .fetch_all(pool)
+    .fetch_all(db.executor())
     .await?;
     let mut counts = FindingCounts::default();
     for (text, n) in rows {
@@ -276,7 +281,7 @@ pub async fn count_findings(pool: &PgPool, catalog_id: i64) -> Result<FindingCou
 #[allow(clippy::too_many_arguments)]
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "reports.dispose", catalog_id = catalog_id))]
 pub async fn dispose(
-    pool: &PgPool,
+    db: &CatalogDb,
     catalog_id: i64,
     actor: &Actor,
     finding_id: &str,
@@ -290,14 +295,14 @@ pub async fn dispose(
     report::text(rationale)?;
     let payload =
         json!({"finding_id": finding_id, "disposition": disposition, "rationale": rationale});
-    let mut tx = pool.begin().await?;
+    let mut tx = db.begin().await?;
     lock(&mut tx, catalog_id, now).await?;
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM maintenance_findings WHERE catalog_id=$1 AND id=$2)",
     )
     .bind(catalog_id)
     .bind(finding_id)
-    .fetch_one(&mut *tx)
+    .fetch_one(&mut tx)
     .await?;
     if !exists {
         return Err(runs::not_found());
@@ -316,7 +321,7 @@ pub async fn dispose(
     }
     sqlx::query("INSERT INTO maintenance_dispositions (catalog_id,finding_id,disposition,rationale,credential_id,actor,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)")
         .bind(catalog_id).bind(finding_id).bind(enum_text(disposition)?).bind(rationale)
-        .bind(&actor.key_id).bind(&actor.actor).bind(now).execute(&mut *tx).await?;
+        .bind(&actor.key_id).bind(&actor.actor).bind(now).execute(&mut tx).await?;
     let result = finding(&mut tx, catalog_id, finding_id).await?;
     receipt(
         &mut tx,
@@ -371,13 +376,17 @@ pub(super) fn enum_text(value: impl Serialize) -> Result<String, OkfError> {
 }
 
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "reports.store_evidence"))]
-async fn store_evidence(
-    conn: &mut PgConnection,
+async fn store_evidence<C>(
+    conn: &mut C,
     catalog: i64,
     work: &str,
     finding: Option<&str>,
     items: &[Evidence],
-) -> Result<(), OkfError> {
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     for (ordinal, item) in items.iter().enumerate() {
         sqlx::query("INSERT INTO maintenance_evidence (catalog_id,work_id,finding_id,ordinal,path,revision,excerpt) VALUES ($1,$2,$3,$4,$5,$6,$7)")
             .bind(catalog).bind(work).bind(finding).bind(ordinal as i32).bind(&item.pin.path).bind(item.pin.revision).bind(&item.excerpt)
@@ -404,7 +413,7 @@ async fn store_evidence(
 #[allow(clippy::too_many_arguments)]
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "reports.submit", catalog_id = catalog_id))]
 pub async fn submit(
-    pool: &PgPool,
+    db: &CatalogDb,
     catalog_id: i64,
     actor: &Actor,
     work_id: &str,
@@ -437,21 +446,24 @@ pub async fn submit(
         item.pin = report::pin(&item.pin)?;
     }
     let payload = json!({"work_id":work_id,"token":token,"submission":input});
-    let mut tx = pool.begin().await?;
+    // Read before the store transaction: see `AuditTarget`.
+    let target = AuditTarget::read(db, catalog_id).await?;
+    let mut tx = db.begin().await?;
     // The catalog lock protects identity; state serializes maintenance writes.
     // Source row locks below exclude concurrent publication of the cited pins.
     lock(&mut tx, catalog_id, now).await?;
+    let watch = RunWatch::open(&mut tx, catalog_id, target).await?;
     let run_id: String =
         sqlx::query_scalar("SELECT run_id FROM maintenance_work WHERE catalog_id=$1 AND id=$2")
             .bind(catalog_id)
             .bind(work_id)
-            .fetch_optional(&mut *tx)
+            .fetch_optional(&mut tx)
             .await?
             .ok_or_else(missing)?;
     let run = sqlx::query("SELECT credential_id,state,deadline FROM maintenance_runs WHERE catalog_id=$1 AND id=$2 FOR UPDATE")
-        .bind(catalog_id).bind(&run_id).fetch_one(&mut *tx).await?;
+        .bind(catalog_id).bind(&run_id).fetch_one(&mut tx).await?;
     let work = sqlx::query("SELECT path,revision,lanes,aging_group,lease_token,lease_expires_at,outcome FROM maintenance_work WHERE catalog_id=$1 AND id=$2 FOR UPDATE")
-        .bind(catalog_id).bind(work_id).fetch_one(&mut *tx).await?;
+        .bind(catalog_id).bind(work_id).fetch_one(&mut tx).await?;
     if run.try_get::<String, _>("credential_id")? != actor.key_id
         || work.try_get::<String, _>("lease_token")? != token
     {
@@ -479,7 +491,7 @@ pub async fn submit(
     if now >= deadline || now >= expiry {
         runs::expire_submission(&mut tx, catalog_id, &run_id, work_id, now, now >= deadline)
             .await?;
-        tx.commit().await?;
+        watch.commit(tx, None).await?;
         return Err(stale());
     }
     // Do not call generic recovery here: a changed primary with a valid lease
@@ -510,7 +522,7 @@ pub async fn submit(
     paths.sort();
     paths.dedup();
     let sources: Vec<(String,i32,bool)> = sqlx::query_as("SELECT path,revision,deleted_at IS NULL AND kind='concept' FROM documents WHERE catalog_id=$1 AND path=ANY($2) ORDER BY path FOR SHARE")
-        .bind(catalog_id).bind(&paths).fetch_all(&mut *tx).await?;
+        .bind(catalog_id).bind(&paths).fetch_all(&mut tx).await?;
     let locked_current = |pin: &RevisionPin| {
         sources
             .iter()
@@ -541,19 +553,19 @@ pub async fn submit(
         sqlx::query("INSERT INTO maintenance_findings (id,run_id,work_id,catalog_id,category,assertion,follow_up,uncertainty,relationship,external,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)")
             .bind(&id).bind(&run_id).bind(work_id).bind(catalog_id).bind(enum_text(finding.category)?)
             .bind(&finding.assertion).bind(&finding.follow_up).bind(&finding.uncertainty).bind(enum_text(finding.relationship)?)
-            .bind(json!(finding.external)).bind(now).execute(&mut *tx).await?;
+            .bind(json!(finding.external)).bind(now).execute(&mut tx).await?;
         store_evidence(&mut tx, catalog_id, work_id, Some(&id), &finding.evidence).await?;
         finding_ids.push(id);
     }
     sqlx::query("UPDATE maintenance_work SET outcome=$3,assessment=$4,summary=$5,reported_tokens=$6,ended_at=$7,reason=$8 WHERE catalog_id=$1 AND id=$2")
         .bind(catalog_id).bind(work_id).bind(enum_text(outcome)?).bind(enum_text(input.assessment)?)
-        .bind(&input.summary).bind(tokens).bind(now).bind(if historical { Some("source_changed") } else { outdated.then_some("evidence_outdated") }).execute(&mut *tx).await?;
+        .bind(&input.summary).bind(tokens).bind(now).bind(if historical { Some("source_changed") } else { outdated.then_some("evidence_outdated") }).execute(&mut tx).await?;
     // Patch only this item's lanes on the locked current state, never a batch's
     // proposed cursor snapshot (another item may have completed since claim).
     if outcome == WorkOutcome::Completed {
         let group: Option<String> = work.try_get("aging_group")?;
         sqlx::query("UPDATE maintenance_state SET changed_cursor=CASE WHEN $2 THEN $3 ELSE changed_cursor END,expiry_cursor=CASE WHEN $4='expiry' THEN $3 ELSE expiry_cursor END,verification_cursor=CASE WHEN $4='verification' THEN $3 ELSE verification_cursor END,next_aging_group=CASE WHEN $4='expiry' THEN 'verification' WHEN $4='verification' THEN 'expiry' ELSE next_aging_group END,updated_at=$5 WHERE catalog_id=$1")
-            .bind(catalog_id).bind(reasons.contains(&Lane::Changed)).bind(&primary.path).bind(group).bind(now).execute(&mut *tx).await?;
+            .bind(catalog_id).bind(reasons.contains(&Lane::Changed)).bind(&primary.path).bind(group).bind(now).execute(&mut tx).await?;
     }
     runs::complete_if_terminal(&mut tx, catalog_id, &run_id, now).await?;
     let result = Receipt {
@@ -573,6 +585,6 @@ pub async fn submit(
         &result,
     )
     .await?;
-    tx.commit().await?;
+    watch.commit(tx, None).await?;
     Ok(result)
 }

@@ -40,9 +40,8 @@ changesets and the routes in detail.
   replica promptly through Redis: the catalog snapshots (best-effort pub/sub
   announcements of each catalog's new generation) and the access-token cache
   (a revocation counter). Credentials, users, settings and catalog rows learn
-  of changes through the Postgres change feed, with or without Redis (the
-  `admin-generation` channel only bridges milestone 16 replicas during a
-  rolling upgrade). Everything else stays as it was. The Redis section below says what to run, what it holds and what
+  of changes through the Postgres change feed, with or without Redis.
+  Everything else stays as it was. The Redis section below says what to run, what it holds and what
   happens when it fails; "Several replicas: what stays per replica" lists the
   caveats. Without the table nothing changes: no Redis code runs, no
   connection is made, and one replica is still required.
@@ -55,8 +54,19 @@ changesets and the routes in detail.
   | `GET /catalogs/{name}/export` | `read` on the catalog | The catalog as a `.tar.gz` |
   | `POST /catalogs/{name}/import[?replace=true&only_machinery=true&expect_generation=N]` | `write` on the catalog | Imports an uploaded `.tar.gz` |
 
-  Keys are bearer tokens (`Authorization: Bearer <key>`). Only `/healthz` is
-  open, and it names no catalog, host or secret.
+  Keys are bearer tokens (`Authorization: Bearer <key>`). Of these four routes
+  only `/healthz` is open, and it names no catalog, host or secret. The server
+  has other routes that take no bearer key, by design: the console and reader
+  pages, sign-in, and the OAuth endpoints (a client has no key until the flow
+  gives it one); see "OAuth connectors", "Signing in and self-service" and
+  "Web console". `/api/v1` takes a key or a console session cookie. A test
+  (`src/http/open_routes_tests.rs`) lists the open routes, checks that each
+  still answers without a credential and that every `/api/v1` and keyed route
+  refuses one for each of nine methods (`GET`, `POST`, `PUT`, `PATCH`,
+  `DELETE`, `HEAD`, `OPTIONS`, `TRACE`, `CONNECT`), and fails when a route is registered in `src/http` or
+  `src/oauth` by a literal or `const` path that the list does not name (a
+  route registered elsewhere, or in a `#[cfg(test)]` item or a test-only file, is not seen; production code after a test module is). The
+  separate metrics listener is not part of this router.
 - **The command line** (`okf-mcp catalog`, `key`, `import`, `export`,
   `migrate`) talks to the database directly, not to the server. Each write
   sends a change message (Postgres `NOTIFY`) from its own transaction, so
@@ -67,18 +77,20 @@ changesets and the routes in detail.
   rereads every row on next use. Key, user, team and settings changes travel
   the same way (a lost message is bounded by `credential_ttl`, 10 seconds by
   default). With `[redis]` the command line also announces imports and
-  `catalog repair-indexes` to the catalog subscribers, and sends the M16
-  bridge payload so that milestone 16 replicas, which still poll, notice at
-  once (best effort).
+  `catalog repair-indexes` to the catalog subscribers (best effort).
 
 ## 2. The image
 
-- **Name:** `ghcr.io/hypotheosis/okf-mcp:<version>`, for example `:0.24.0`.
-  Every build is also tagged `:sha-<short commit>`. There is no `:latest`:
-  manifests pin a version.
-- **Built by** `.github/workflows/image.yml` when a `v*` tag is pushed (`v0.24.0`
-  gives `:0.24.0`), and on a manual dispatch (which publishes `:sha-<short>`
-  only). The workflow runs no tests; they run before each merge.
+- **Name:** `ghcr.io/hypotheosis/okf-mcp:<version>`, for example `:0.37.0`.
+  Every push to `main` also publishes `:sha-<full commit sha>`. There is no
+  `:latest`: manifests pin a version.
+- **Built by** `.github/workflows/image.yml` on every push to `main`, which
+  publishes `:sha-<full commit sha>`; a `v*` tag also adds `:<version>` (`v0.37.0`
+  gives `:0.37.0`); a manual dispatch builds the current ref. The workflow runs
+  no tests; they run before each merge. Images carrying only a `sha-` tag are
+  deleted after 30 days (`image-cleanup.yml`, which covers `okf-mcp` and
+  `okf-maintenance`) and versioned ones are kept, so pin a version in manifests
+  and use `:sha-` only for short-lived testing.
 - **Contents:** Debian bookworm-slim with `ca-certificates`, and the binary at
   `/usr/local/bin/okf-mcp`. No git. The binary uses rustls and links no
   OpenSSL.
@@ -105,7 +117,10 @@ docker run --rm okf-mcp:dev --version
 ### The configuration file
 
 TOML, named by `--config` or `OKF_MCP_CONFIG`. Every key is optional, and
-unknown keys are ignored, so one file serves every version.
+unknown top-level keys are ignored, so one file serves every version. The `[redis]`,
+`[feedback]` and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an
+inline secret is caught; a new key in one of those tables therefore needs a binary
+that knows it, which matters on rollback.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -113,16 +128,19 @@ unknown keys are ignored, so one file serves every version.
 | `allowed_hosts` | `["localhost", "127.0.0.1", "::1"]` | The `Host` names (optionally `host:port`) that `/mcp` accepts: rmcp's DNS-rebinding check. Behind an ingress, the public host name |
 | `default_catalog` | none | The catalog a key with no default of its own reads and writes |
 | `session_idle_timeout` | `"2h"` | An idle MCP session is closed after this; an open changeset with no change within it is `idle` in `list_changesets` |
-| `poll_interval` | none | Deprecated and ignored since milestone 18: the server no longer polls, and logs a warning at start-up when the key is set. Changes reach every replica through the change feed, with `catalog_ttl` and `credential_ttl` as the backstop |
 | `maintenance_review_intervals` | `{}` (30 days per catalog) | Per-catalog review durations, e.g. `{ pg = "30d" }`; each must be at least one day |
 | `max_import_bytes` | `"64MiB"` | The largest uncompressed import (`MiB` is binary, `MB` decimal, or a number of bytes). The import route caps the request body at this plus 0.1% and 64 KiB of gzip slack |
 | `time_server` | none | The NTP server for the clock check (`host`, `host:port` or an address). Without it there is no check |
 | `concept_outline_chars` | `20000` | `get_concept` returns an outline of the headings, not the body, for a body longer than this many characters, unless the call passes `full` or `section` |
 | `database_max_connections` | `16` | The most database connections one process opens (`serve` and every subcommand). Writers queued on one changeset wait without one; the writer whose turn it is, a publish, and a read that builds an overlay each hold one |
-| `overlay_cache_bytes` | `"256MiB"` | The most memory the changeset overlays (an open changeset's view of its catalog) may take, estimated like a catalog snapshot (a fixed cost per file plus a multiple of the stored size, over the overlay's whole workspace, so many empty files count). Past it, an overlay is dropped and rebuilt on its next read; one larger than the whole budget is served but not kept. An overlay unused for `session_idle_timeout` is dropped too. `overlay_cache_size` is deprecated and ignored (a warning at start-up) |
+| `store_max_connections` | `8` | The most connections one process opens to each catalog store, beside `database_max_connections` (the account database). Every store, `main` included, has a pool of its own, opened on its first use. A store on its own database also holds one more connection for its change-feed listener, outside this limit |
+| `store_idle_timeout` | `"10m"` | How long an idle connection to a catalog store is kept open before it is closed. A store's pool holds no connection while unused |
+| `store_connect_timeout` | `"5s"` | How long opening a store's pool, or waiting for a connection to begin a transaction on it, may take. Past it the request fails with `StoreUnavailable`, which never names the store. Loading a catalog from a store may take 6 times this before the store is reported unavailable |
+| `overlay_cache_bytes` | `"256MiB"` | The most memory the changeset overlays (an open changeset's view of its catalog) may take, estimated like a catalog snapshot (a fixed cost per file plus a multiple of the stored size, over the overlay's whole workspace, so many empty files count). Past it, an overlay is dropped and rebuilt on its next read; one larger than the whole budget is served but not kept (a budget above 4 GiB is counted in coarser, rounded-up units, as for `catalog_cache_bytes`). An overlay unused for `session_idle_timeout` is dropped too |
 | `public_url` | none | The server's public origin, such as `"https://okf-mcp.example.com"` (no path, query or user info; a trailing `/` is dropped). Setting it turns on OAuth ("OAuth connectors") and console sign-in by account ("Signing in and self-service"); without it the OAuth and sign-in routes are 404. It must be `https`, except on a loopback host (such as `localhost`, `127.0.0.1` or `::1`) for local testing, and its host must be in `allowed_hosts` |
-| `oauth.access_token_ttl` | `"1h"` | How long an OAuth access token works |
+| `oauth.access_token_ttl` | `"24h"` | How long an OAuth access token works. A revoked one stops working at once whatever its lifetime, so the long default costs little; each refresh is a chance for a client's processes to race (`oauth.refresh_reuse_grace`) |
 | `oauth.refresh_token_ttl` | `"30d"` | How long a refresh token works. Each refresh issues a new one with a fresh lifetime, so a connection used within this stays signed in |
+| `oauth.refresh_reuse_grace` | `"60s"` | How long after its first use a refresh token presented again by the same client is rotated again instead of ending the connection ([Concurrent refreshes](#concurrent-refreshes)). `"0s"` turns it off; at most 10 minutes |
 | `oauth.idle_grant_revoke_after` | `"30d"` | The hourly `prune_oauth` housekeeping job revokes an OAuth grant that has had no token issued for this long and holds no live token ([Idle grants](#idle-grants)). At most 10 years; zero is refused |
 | `oauth.code_max_expiry` | `"7d"` | The longest expiry a sign-in code may be given (`oauth code create --expires`, the console's expiry) |
 | `oauth.dcr_enabled` | `true` | Accept dynamic client registration (RFC 7591) at `/oauth/register`. Clients that publish a Client ID Metadata Document work either way |
@@ -138,14 +156,13 @@ unknown keys are ignored, so one file serves every version.
 | `[[auth.oidc]]` | none | One table per OIDC provider: `id` (1 to 32 of `a-z`, `0-9` and `-`; stable, since each linked identity stores it), `label` (the button text), `issuer`, `client_id`, `client_secret_env` (the environment variable holding the secret) and `scopes` (default `["openid", "email", "profile"]`). Needs `public_url` |
 | `mail.provider` | `"log"` | `"smtp"`, `"postmark"`, `"ses"` or `"log"`. **`log` is for development only:** it writes each whole message, setup and reset links included, to the log at `info`, and delivers nothing |
 | `mail.from` | `"okf <okf@localhost>"` | The From address, such as `"okf <okf@example.com>"`; it must parse as one mailbox. Set it for `smtp`, `postmark` and `ses` (for `ses`, an identity verified in SES) |
-| `mail.worker` | none | Deprecated and ignored: every `serve` runs the mail worker, and logs a warning if the key is present. The workers share one pool of up to 3 connections per process, on top of `database_max_connections` |
 | `catalog_cache_bytes` | `"1GiB"` | The most memory this process's catalog snapshots may take, estimated from their stored size (`"512MiB"`, or a number of bytes). Catalogs load on first use, not at start-up; past the budget the least recently used one is dropped and loaded again when next read. A catalog larger than the whole budget is served but not kept |
 | `catalog_directory_entries` | `100000` | The most catalog rows the catalog directory keeps in memory, by name. It answers "does this catalog exist, and who owns it" without loading content |
 | `catalog_ttl` | `"10s"` | How long the directory serves a catalog row before reading it again, and so the longest a replica serves an older snapshot of a catalog whose change message it missed (each use refreshes the snapshot to its row). A change drops the row at once; this covers a change message that is lost while the listener stays connected (a reconnect marks every row stale). A name that does not exist is remembered for 5 seconds regardless |
 | `credential_cache_entries` | `100000` | The most API keys and OAuth grants each credential cache keeps in memory (one by key hash, one by grant id). A key or grant is read from the database the first time it is used; an unknown one is never cached |
 | `user_cache_entries` | `100000` | The most users the user cache keeps in memory: each one's admin flag, teams, entitlements and live unlocks, read on first use (a ceiling is resolved per catalog from these and the catalog's row, so an entry does not grow with the catalogs a user's teams own) |
 | `credential_ttl` | `"10s"` | How long a cached key, grant or user is served before it is read again. A change (a revocation, a team or admin change) drops it on every replica at once; this bounds how long one survives a change message that is lost |
-| `search_fanout_max` | `25` | The most catalogs `GET /api/v1/search` searches when the request names none, from 1 to 999. A credential that reaches more gets a 400 asking it to name the catalogs (`catalogs=`), so one request cannot search every catalog. MCP `search` is bounded by the connection's selection and does not use it, and neither does the console, which names every catalog it reaches in `catalogs=` |
+| `search_fanout_max` | `25` | The most catalogs one search may cover, from 1 to 999. `GET /api/v1/search` with no `catalogs=` searches every catalog the key reaches and answers 400 when it reaches more. A request that names more than this many distinct catalogs (in `catalogs=` or in MCP `search`'s `catalogs` argument) also gets a 400; a name repeated counts once. The console reads the cap from `GET /whoami` (`search_fanout_max`): a key that reaches no more searches them all, and one that reaches more is shown a chooser limited to the cap |
 | `worker_shutdown_grace` | `"30s"` | How long `serve` waits, once told to stop, for the mail worker to finish the mail in hand. Set the pod's `terminationGracePeriodSeconds` a few seconds above it |
 | `mail.smtp.host`, `mail.smtp.port`, `mail.smtp.starttls`, `mail.smtp.username`, `mail.smtp.password_env` | none, `587`, `true`, none, none | The SMTP relay. `starttls = true` requires STARTTLS; `false` is TLS from the first byte (port 465); there is no plain-text mode. `username` and `password_env` (the environment variable holding the password) go together |
 | `mail.postmark.token_env`, `mail.postmark.message_stream` | none, `"outbound"` | Postmark's server token (by environment variable) and message stream |
@@ -154,7 +171,7 @@ unknown keys are ignored, so one file serves every version.
 | `feedback.api_key_env` | none | The environment variable holding the form's API key, sent as `X-API-KEY`. Optional, but without a key Forminit takes one submission per 5 seconds from the server's address (5 per second with one), and a protected form needs it |
 | `feedback.worker` | `true` | Run the feedback worker in `serve`. With several replicas, turn it on for one only. Its own pool opens up to 3 connections, on top of `database_max_connections` |
 | `feedback.max_per_hour` | `10` | Submissions one credential (API key or OAuth grant) may make in any hour, 1 to 1000. Counted in Postgres, so it holds across replicas |
-| `feedback.retention` | `"30d"` | How long forwarded feedback is kept before the hourly prune deletes it, 1 day to 10 years. Failed feedback is kept |
+| `feedback.retention` | `"30d"` | How long forwarded feedback is kept before the hourly prune deletes it, 1 day to 10 years. Failed feedback is pruned after the same time, counted from when it failed |
 | `redis.url_env` | none | The `[redis]` table turns on shared state for several replicas (the [Redis](#redis) section). `url_env` is required: the name of the environment variable holding the URL, `redis://` or `rediss://`, which may carry a password (so it never goes in the file). Unknown keys in this table are an error |
 | `redis.key_prefix` | `"okf:"` | Starts every key and channel, so one Redis can serve several deployments. 1 to 64 bytes, with no whitespace, control character or brace: it goes inside the hash tag `{<key_prefix>}` |
 | `redis.mode` | `"standalone"` | `"standalone"` for one Redis or Valkey primary (or a managed primary endpoint), `"cluster"` for a cluster-aware client: ElastiCache Serverless, which runs only in cluster mode, and other clusters |
@@ -172,7 +189,7 @@ unknown keys are ignored, so one file serves every version.
 
 The server refuses to start (and every subcommand refuses to run) with a zero
 `session_idle_timeout`, `worker_shutdown_grace`,
-`database_max_connections`, `overlay_cache_bytes`, `catalog_cache_bytes`, `catalog_directory_entries`, `catalog_ttl`,
+`database_max_connections`, `store_max_connections`, `store_idle_timeout`, `store_connect_timeout`, `overlay_cache_bytes`, `catalog_cache_bytes`, `catalog_directory_entries`, `catalog_ttl`,
 `credential_cache_entries`, `user_cache_entries` or `credential_ttl`, a `search_fanout_max` outside 1 to 999, an empty `allowed_hosts` or a blank
 entry in it, or a `time_server` that is blank or has surrounding whitespace.
 `maintenance_review_intervals` also rejects invalid catalog names, malformed
@@ -240,8 +257,9 @@ overlay_cache_bytes = "256MiB"
 public_url = "https://okf-mcp.example.com"   # turns on OAuth; see "OAuth connectors"
 
 [oauth]
-access_token_ttl = "1h"
+access_token_ttl = "24h"
 refresh_token_ttl = "30d"
+refresh_reuse_grace = "60s"
 idle_grant_revoke_after = "30d"
 code_max_expiry = "7d"
 dcr_enabled = true
@@ -346,11 +364,16 @@ reads the same file as the server, with no extra flags.
   up to `database_max_connections` (16 by default) for requests, plus 1 for
   the change-feed listener (it holds one connection for the life of the
   process, on its own one-connection pool, so it never takes a request slot),
-  plus up to 3 for the worker pool that the mail and housekeeping workers
+  plus `store_max_connections` for the pool of the store `main`, which is in
+  the account database, plus up to 3 for the worker pool that the mail and housekeeping workers
   share (the feedback worker, if on, has its own 3). For N replicas that is
-  `N x (database_max_connections + 4)`, plus `3 x N` with the feedback worker
-  on. Keep the database's `max_connections` above that, with room for the
-  command line, `okf-mcp migrate` and your own tools.
+  `N x (database_max_connections + store_max_connections + 4)`, plus `3 x N`
+  with the feedback worker on, plus `N x (store_max_connections + 1)` on the
+  database of each separate store (its pool and its change-feed listener, held
+  while the pool is open and outside `store_max_connections`; a store inside
+  the account database has no listener, the account listener hears it). See
+  [Catalog stores](#catalog-stores). Keep the database's `max_connections` above that, with
+  room for the command line, `okf-mcp migrate` and your own tools.
 - **Two schemas.** okf's tables are in `public`; the mail queue is apalis'
   `apalis` schema, which `migrate` sets up after okf's migrations, with its
   own migration table (`apalis._sqlx_migrations`).
@@ -358,6 +381,21 @@ reads the same file as the server, with no extra flags.
   and by every subcommand. `okf-mcp migrate` applies them and exits, for a
   separate deploy step if you want one. They are forward-only: a binary older
   than the schema refuses to start.
+- **A migration never waits long for a lock.** While it runs, `migrate` (and
+  so `serve`, and `okf-mcp stores migrate` for a store) sets the connection's
+  `lock_timeout` to 10 seconds, so an `ALTER TABLE` queued behind a long
+  transaction cannot make every query on that table queue behind it without
+  limit. When the wait runs out the start fails with `busy: a migration waited
+  more than 10000 ms for a lock another transaction holds and was rolled back
+  ...; retry` (Postgres' own report, `canceling statement due to lock
+  timeout`, is in the log). **A retry is safe:** an ordinary migration is
+  rolled back with its history row, and an index built `CONCURRENTLY` that
+  was cut short leaves an INVALID index that the next start drops and builds
+  again. Find the long transaction (`pg_stat_activity`, oldest `xact_start`),
+  let it end or end it, and start again; a replica that fails this way
+  restarts under its orchestrator on its own. The bound does not apply to the
+  build's own run time, only to waits for locks, and it is put back when the
+  migration ends.
 
 ### TLS
 
@@ -404,6 +442,339 @@ Backups belong to the database, not the server. With CloudNativePG, use the
 barman-cloud plugin: WAL archiving and base backups to the site's object
 store (section 9).
 
+## Catalog stores
+
+A **store** is a named place where catalogs keep their data. The account
+database holds everything about people and access (users, teams, keys,
+grants, sessions, settings, the registry of catalogs and stores, and the
+audit of account actions). A store holds the catalogs' own data in a schema
+named `catalog`: documents and their revisions, changesets, maintenance
+runs, each catalog's generation and the catalog audit
+(`catalog.catalog_audit_entries`).
+
+- **`main`** is the store every deployment has. Its schema is inside the
+  account database, so a deployment that adds no store keeps one database.
+  Every existing catalog is on `main`.
+- A store on **its own database** (location `host`) keeps a team's catalog
+  data apart, for example on another Postgres cluster. Add one with
+  `POST /api/v1/stores` or `okf-mcp stores add` ([Adding a store](#adding-a-store)),
+  once the `separate_stores` setting is on ([The `separate_stores` gate](#the-separate_stores-gate)).
+- Each catalog is on exactly one store, chosen when it is created (by
+  `catalog create --store`, else by [Placement](#placement)) and never changed. Nothing moves a catalog between
+  stores.
+- Every store, `main` included, has a connection pool of its own, opened on
+  its first use, and each pool's `search_path` is fixed at connect (`catalog`
+  for a store, `public` for the account database). A query for account tables
+  sent to a store, or the reverse, fails with "relation does not exist", even
+  when the store is inside the account database.
+
+### The `separate_stores` gate
+
+The `separate_stores` setting (`true` or `false`, default `false`) decides
+whether a store in a database of its own can be **added**. While it is off,
+`POST /api/v1/stores` and `okf-mcp stores add` refuse with a message that
+names the setting and how to turn it on (HTTP 409), before they touch the
+new database. Both read the setting from the database at the moment of the
+add, not from the settings cache, so a change applies to the next add at
+once on every replica; if the API cannot read it the add is refused (409,
+"try again"). Turn it on with `okf-mcp settings set separate_stores on`, or
+in the console under Settings, then add the store.
+
+It gates only the add. Turning it off, or never turning it on, never cuts
+off a store that is already registered: that store keeps serving, so do the
+catalogs on it, and `stores set-default`, `stores pin` and `stores unpin`,
+and `catalog create --store` onto it, keep working. `main` is never affected.
+The Stores page shows the setting's state (from the settings cache, so it
+can lag a change briefly) and disables its Add form while
+the setting is off; it is changed in Settings, not on that page. Each change
+of the setting is audited like any setting (`setting.changed`).
+
+### Adding a store
+
+`okf-mcp stores add NAME --host H [--port 5432] --database D
+--credential-kind KIND --credential-ref REF`, or `POST /api/v1/stores`
+([Catalog stores API](#catalog-stores-api)), needs an admin that reaches every
+catalog, and the `separate_stores` setting on ([the gate](#the-separate_stores-gate)).
+Create the database and its login role first; the server creates the
+`catalog` schema and its tables itself. The add:
+
+1. refuses a name, or a host, port and database, that already has a row,
+   before the new database is touched (a refused request claims nothing);
+2. connects to the new database (a store that cannot be reached is refused,
+   and the reply names no host, port or credential; the log has the cause);
+3. refuses a database that holds the account tables (the account database
+   under another host name) or whose `catalog.store_identity` names another
+   registered store (an identity naming a store with no row is left by an
+   add that failed after step 4 and is replaced, so a retry works; adds of
+   one physical database take turns, whatever host name or store name they
+   use): each physical database answers to one store name, whatever host
+   name reached it, so adding the same database twice under two names is
+   refused;
+4. migrates it (`migrations/catalog/`: the baseline, then the identity row)
+   and stores the row. Every replica then drops any pool it had for that name.
+
+The stores table never holds a password. `credential_ref` says where to get
+it:
+
+| `credential_kind` | `credential_ref` | The login |
+|---|---|---|
+| `env` | The name of an environment variable holding the password. Set it on every replica and on the host that runs `okf-mcp stores migrate` | Host, port and database come from the row and the password from the variable; the user, TLS settings and other connection options are the account database's own (the account database's password is never sent to another host) |
+| `secrets-manager` | A secret's ARN, for example `arn:aws:secretsmanager:eu-west-1:111122223333:secret:okf/acme-AbCdEf`. The secret's value is JSON with `username` and `password` (the format RDS-managed secrets use) | The secret's `username` and `password`. Read when the pool opens, and again when the database refuses a login |
+| `iam` | The database user the token is signed for (the user must be allowed to log in with IAM) | The server signs a short-lived RDS IAM token with the AWS credentials it runs with (the same chain as the mail sender's SES client) and replaces the pool's token every 10 minutes and when a login is refused. The token is signed for the region in an RDS host name (`name.id.REGION.rds.amazonaws.com`); for any other host name (a proxy, a CNAME) the server's own region is used, and there is no per-store region setting |
+
+When a connection is refused its login (the secret rotated, the token
+expired), the server fetches a fresh login and tries once more, so the
+request that met the refusal succeeds. It waits for the refresh, at most
+`store_connect_timeout`, and acquires one more time; requests refused
+together wait on the same refresh, which fetches the login once. Only a
+refused login is retried: a timeout or a network failure is not, and a login
+still refused after the refresh ends in `StoreUnavailable`. The refresh runs
+at most once every 10 seconds, so a second rotation inside that gap can fail
+requests until the next one. The retry attempt has its own bound, the pool's
+connect timeout, so a request that waited for a refresh can take up to twice
+`store_connect_timeout` in all. A store using `env` has no refresh and no retry.
+The AWS credentials are used only for `secrets-manager` and `iam` stores.
+
+### Placement
+
+A new catalog goes on its owner team's pin if the team has one, else on the
+**default store** (the `default_store` setting, `main` until changed).
+`okf-mcp stores set-default STORE`, `stores pin TEAM STORE` and `stores unpin
+TEAM` change that, and each change is audited. Changing the default or a pin
+affects catalogs created afterwards only: existing catalogs stay where they
+are. `stores list` shows each store, which one is the default, its credential
+kind and reference, and how many teams are pinned to it. There is no command
+or route to remove a store.
+
+**Choosing the store for one catalog.** `okf-mcp catalog create NAME --owner
+TEAM --store STORE` and `POST /api/v1/catalogs` with a `store` put one catalog
+on that store without changing the default or a pin (issue #1032). The rules:
+
+- An explicit store wins over the owner team's pin. The `catalog.created` audit
+  entry records the `store`, that it was chosen (`explicit`), and whether it
+  overrode a pin (`overrode_pin`: the team is pinned to a different store).
+  Without a `store`, placement is as above and the entry records the store it
+  chose, with `explicit` false.
+- Only an admin that reaches every catalog may choose, the rule for changing
+  stores. Any other caller who names a `store` gets 403 and nothing is written.
+  A provisioner key may create catalogs but never choose their store: it gets
+  403 for a body with `store`, so placement stays the operator's decision.
+- A `store` that is not registered is 404 (as `PUT /settings/default_store`
+  answers) and nothing is written; a malformed name is 422.
+- The store is written to the catalog's registry row in the same transaction
+  that registers it, before its files exist, so the recovery task finishes a
+  half-created catalog on the store that was chosen.
+- The console's New catalog form has a Store picker for an admin that reaches
+  every catalog, and `Default (STORE)` is chosen at first: the owner team's pin,
+  else the current default.
+
+### The Stores page
+
+The console's **Stores** page (Administer → Stores, `/ui/#/stores`) does what
+`okf-mcp stores` does, with no shell access to the server. Any admin can open
+it; only an admin that reaches every catalog can change anything, and for any
+other admin its controls are disabled, with a note saying why (the server's
+checks decide in every case).
+
+- **The list** shows each store's name, whether it is the default, its
+  location (the account database, or host, port and database), its credential
+  kind and reference, when it was added, how many catalogs it holds, and the
+  teams pinned to it.
+- **Add a store** takes a name, host, port (5432 unless changed), database,
+  credential kind and credential reference. The server checks the connection
+  before it adds the store, as `POST /api/v1/stores` does, and shows its
+  answer. A refused check shows the server's message, which names no host,
+  port, database or credential. While the `separate_stores` setting is off
+  the form is disabled, with a note that says so and where to turn it on
+  ([the gate](#the-separate_stores-gate)); the rest of the page keeps working.
+- **Set default** makes a store the default for new catalogs.
+- **Pin** and **Unpin** attach a team to a store, or remove its pin, from the
+  store's row. Pinning a team that is pinned elsewhere moves its pin.
+
+No password is ever typed into, sent to or shown by the page. The credential
+reference names where the server finds the password (a variable name, a
+secret's ARN or an IAM user); the form says so. A change to the default or to
+a pin affects catalogs created afterwards only, as above.
+
+### Which store a catalog is on
+
+A catalog's store is fixed when it is created, so it is read-only anywhere it
+is shown. To see it:
+
+- `okf-mcp catalog list` prints `store NAME` after the owner.
+- `GET /api/v1/catalogs` (and the answer to `POST /api/v1/catalogs`) add a
+  `store` object to each catalog, for an admin credential only: `{name,
+  location, host, port, database}`, the same fields and values `GET
+  /api/v1/stores` gives (`location` is `account-database` or `host`; the host,
+  port and database are `null` for `main`). It never holds a credential kind,
+  reference or user. A key below admin and a provisioner key get no `store`
+  key at all, so their answer is what it was before.
+- When a catalog is left out of a listing because its store cannot be reached
+  ([When a store cannot be reached](#when-a-store-cannot-be-reached)), an admin
+  also gets `unavailable_stores`, a map from each id in `unavailable` to its
+  store's name, so the operator sees which store is down. Other callers get
+  `unavailable` alone.
+- `GET /api/v1/stores` gives each store a `catalogs` count: the catalogs placed
+  on it, as the listings count them (half-created and deleted ones are not
+  counted).
+- The console's Catalogs page shows a Store column for an admin (see [Web
+  console](#web-console)).
+
+### Migrating stores
+
+A store's schema migrations (`migrations/catalog/`, history in
+`catalog._sqlx_migrations`) run automatically the first time a process opens
+that store's pool, under an advisory lock, so replicas starting together
+migrate once. A store whose migration fails, or whose identity names another
+store, is `StoreUnavailable` for that process (logged with the store's name);
+nothing is cached, so the next request tries again, and no other store is
+affected.
+
+`okf-mcp stores migrate` migrates every store now, in name order, trying all
+of them. It prints one line per store: the name, a tab, then `up to date`,
+`<n> applied`, `adopted, <n> applied` or `failed: <error> (the log has the
+cause)`. If any failed, it exits with an error ending `<n> of <m> stores could
+not be migrated`. Run it as a deploy step beside `okf-mcp migrate` (which
+migrates the account database and adopts `main`) when you want a failure to
+stop a rollout instead of showing up on the first request.
+
+### Connections
+
+A process holds, at most:
+
+- on the account database: `database_max_connections` for requests, 1 for the
+  change-feed listener, up to 3 for the mail and housekeeping workers (3 more
+  for the feedback worker, when on), and **`store_max_connections` for the
+  pool of the store `main`**, which is inside it;
+- on each separate store's database it has opened: `store_max_connections`,
+  and 1 for that store's change-feed listener, which is outside that limit.
+
+For N replicas, each database must allow at least:
+
+| Database | Connections |
+|---|---|
+| Account | `N x (database_max_connections + store_max_connections + 4)`, plus `3 x N` with the feedback worker |
+| Each separate store | `N x (store_max_connections + 1)` |
+
+With the defaults (16 and 8) and 3 replicas, the account database needs 84 and
+a separate store 27. These are upper bounds: a store's pool opens on first
+use and closes a connection idle for `store_idle_timeout`. Leave room for the
+command line, `okf-mcp migrate`, `okf-mcp stores migrate` and your own tools.
+
+### Upgrading to the release with separate stores
+
+The release that moves the catalog tables from `public` to the `catalog`
+schema (account migrations `0041_catalog_schema` and `0042_catalog_audit`)
+removes tables and columns that older replicas still query. **It is not a
+rolling upgrade**; use a maintenance window:
+
+1. **Snapshot the database** (section 9). Migrations are forward-only; the
+   snapshot is the way back.
+2. **Scale `serve` to zero**, every replica, so no older binary runs against
+   the database.
+3. **Run `okf-mcp migrate`** with the new image. It applies the account
+   migrations, then adopts `main`: it records the catalog baseline as already
+   applied, because the moved tables exist, and writes `main`'s identity row.
+   Then run `okf-mcp stores migrate`; it should report `main` as `up to date`.
+4. **Start the new release.**
+
+Catalog audit entries written before the upgrade stay in the account audit
+table, and the audit log reads them and the newer ones as one list, each
+exactly once ([Audit API](#audit-api)). The earlier releases of the milestone
+(registry, placement) upgrade rolling as usual, because every catalog is still
+on `main`. To go back, restore the snapshot.
+
+### Upgrading to the release with the `separate_stores` setting
+
+The release that adds the `separate_stores` setting ([the
+gate](#the-separate_stores-gate)) needs no migration and upgrades rolling as
+usual. A deployment starts with the setting **off**, whatever stores it has:
+the separate stores it already registered keep working, with their catalogs,
+and only a **new** add is refused until an admin turns the setting on
+(`okf-mcp settings set separate_stores on`). Nothing is cut off by the
+upgrade, and there is nothing to run for the stores already added.
+
+### When a store cannot be reached
+
+A request that needs a store that does not answer within
+`store_connect_timeout` fails with `StoreUnavailable` (HTTP 503, MCP error
+`StoreUnavailable`: "the catalog's data is temporarily unavailable; retry
+later"). The message never names the store; the log does. Catalogs on other
+stores are unaffected. A call remembers a store it found down and does not
+spend another timeout on it (with the gaps below). Loading a catalog from a
+store may take up to 6 times the timeout before the store is reported
+unavailable.
+
+- **Writes** to a catalog on a lost store fail with `StoreUnavailable`.
+- **A changeset handle** does not say which store holds it, so a lookup asks
+  the stores in turn, `main` first, and stops at the one that has it. A handle
+  found before a lost store is reached still works. The lookup fails with
+  `StoreUnavailable` only when it meets a lost store before it finds the
+  handle, which includes a well-formed handle no store holds: it cannot be
+  ruled out while a store it must ask is down. A malformed handle is refused
+  without asking any store.
+- **Merging reads** return what they could and name the rest: `search`,
+  `list_catalogs`, `list_changesets` without `catalog`, `GET /api/v1/search`,
+  `GET /api/v1/catalogs`, `GET /api/v1/changesets` and the console's search
+  add `unavailable`, a sorted list of catalog ids (only catalogs the caller
+  reaches), omitted when every store answered. `GET /api/v1/catalogs` also
+  adds `unavailable_stores` for an admin, naming each such catalog's store
+  ([Which store a catalog is on](#which-store-a-catalog-is-on)).
+- **First-match reads** (`get_concept`, `read_document` and `history`
+  without `catalog`) walk the connection's selection in order. They answer
+  from a catalog before the first lost store; if none of those has the
+  document, they fail with `StoreUnavailable` instead of `NotFound` or an
+  answer from a later catalog, because the catalog on the lost store might
+  have held it. Catalogs after the lost one are not consulted.
+- **`cited_by`** fails with `StoreUnavailable` if any selected catalog's store
+  is lost; it does not merge.
+- A catalog in memory whose refresh finds its store lost is unavailable too;
+  it is not served from its stale copy.
+- **Housekeeping** runs per store, so a lost store fails only its own jobs;
+  `okf_changesets_open` carries its last count. `GET /healthz` checks the
+  account database only, so a lost store does not make a replica unready.
+
+A query run through the store's executor (`CatalogDb::executor()`, which
+every store-layer read takes) classifies its own driver errors (issue #995):
+a pool timeout, a closed pool, a transport or TLS failure and a refused login
+are `StoreUnavailable` wherever in the query they happen, while a constraint
+violation or a bad statement stays a `Database` error (HTTP 500). A
+statement in a transaction (`CatalogDb::begin`, which returns a `StoreTx`), its
+commit and rollback, and a statement on an acquired connection
+(`CatalogDb::acquire`, a `StoreConn`) classify the same way (issue #1200):
+a store lost mid-transaction answers `unavailable` (HTTP 503), not `Database`.
+The exceptions are the store's own startup and administration paths, which
+use the raw pool (`CatalogDb::pool`): opening a store, its schema migration
+and the add-a-store ownership check.
+
+A call probes a lost store once (issue #1017). The stores a call has found
+down are kept for that call only, never across requests, and a later read in
+the same call does not probe them again: the `list_catalogs` selection that
+falls back to a key's granted catalogs, and the per-store read of
+`list_changesets` without `catalog`, skip such a store. The account rows of
+its catalogs are still read (to check reach), so the answer is the same
+partial result with the same `unavailable` entries, only sooner.
+
+### What a separate store does and does not separate
+
+A catalog's content, history and catalog audit (paths, commit messages) are
+only in its store's database. That is all a store separates. These stay
+shared, so a store is not a secrecy boundary against whoever runs the server
+or the account database:
+
+- the **account database** holds users' names and emails, credential labels,
+  team and catalog **names**, who may reach them, and the audit of account
+  actions, which names catalogs and teams;
+- the **job queue** is in the account database; a housekeeping job names a
+  store and a slot, never a catalog's content;
+- every replica's **in-memory caches** hold the content of the catalogs it
+  has read, from whichever store;
+- **logs** name catalogs and stores (the local log names the store of a
+  `StoreUnavailable`); [Telemetry](#telemetry) says what is exported.
+
+Say which of these a deployment shares when you describe a store as
+segregated.
+
 ## Redis
 
 Redis is optional. It is what lets `okf-mcp serve` run as several replicas
@@ -446,6 +817,45 @@ mode = "standalone"         # or "cluster"
   seconds, and each command waits at most 2. The message names the variable
   and the Redis error's kind, never the URL.
 
+- **The Redis user's permissions.** A deployment whose Redis user is
+  restricted by an ACL must grant it every command the server runs, on every
+  key under `{<key_prefix>}` and, for the announcements, on the channels under
+  it:
+  - the connection: `PING`, `HELLO`, `AUTH` (`+@connection`);
+  - keys: `GET`, `MGET`, `SET`, `GETDEL`, `DEL`, `EXISTS`, `PEXPIRE`, `PTTL`, `INCR`
+    (`+@read +@write +@keyspace`);
+  - hashes, for the rate-limit buckets: `HMGET`, `HSET`;
+  - scripts: `EVALSHA`, `EVAL`, `SCRIPT LOAD` (`+@scripting`). **Redis checks
+    every command a script calls against the same ACL**, so the user needs
+    the commands above for the scripts too;
+  - pub/sub: `PUBLISH`, `SUBSCRIBE` (`+@pubsub`);
+  - with `mode = "cluster"`, also `CLUSTER SLOTS`, which the client sends to
+    learn the topology (`+cluster|slots`, not in any category above);
+  - **`TIME`**, which the rate limiter's script calls so that every replica
+    counts on Redis's one clock. `TIME` is in none of the categories above
+    (it is `@fast`), so a user granted those and denied `-@dangerous` must be
+    given `+time` by name. Without it the script fails with `ACL failure in
+    script: User ... has no permissions to run the 'time' command` on every
+    call, and every rate limit falls back to each replica's own bucket.
+
+  A working access string is `on >password ~{okf:}* &{okf:}* -@all +@read
+  +@write +@keyspace +@connection +@transaction +@scripting +@pubsub +time
+  -@dangerous` (with your `key_prefix`; add `+cluster|slots` for
+  `mode = "cluster"`). The server checks this at start-up:
+  it runs the limiter's script once against a throwaway key and, if Redis
+  refuses it, logs an **error** ("the shared rate limiter's script cannot run
+  on Redis") and reports `"rate_limits": "degraded"` on `/healthz` (section 7).
+  The server still starts; limits are decided per replica until the ACL is
+  fixed. Fallbacks are counted per limiter in `okf_ratelimit_fallbacks_total`
+  and logged as a warning at most once a minute per limiter. In exported logs
+  the limiter `oauth_token` is named `oauth-tok`, because Sentry's scrubbing was seen
+  replacing the value `oauth_token` with `[Filtered]`; the metric labels
+  keep their names.
+- **Why the script uses `TIME`.** One clock for every replica means no
+  replica's clock skew refills a bucket early. Passing the caller's clock
+  instead would drop the `+time` requirement but give that up, so the script
+  keeps `TIME`.
+
 ### What Redis holds
 
 `{p}` stands for `{<key_prefix>}`, and `h(x)` for the hex SHA-256 of `x`. A
@@ -460,12 +870,12 @@ session id: the keys and values that refer to one hold its hash.
 | `{p}oauth:pending:h(id)` | A consent page in progress | 10 minutes, fixed |
 | `{p}oauth:code:h(h(code))` (the server's own hash of the code, hashed again by the store) | An authorization code | 60 seconds, fixed. A used code stays until then, so a second use is seen as a replay and the token family is revoked |
 | `{p}oauth:access-revocations` | A counter of access-token revocations | None |
-| `{p}oidc:flow:h(cookie)` | An OIDC sign-in or link flow | 10 minutes, fixed |
+| `{p}oidc:flow:h(cookie)` | An OIDC sign-in, link or re-authentication flow | 10 minutes, fixed |
+| `{p}oidc:reauth:h(<hash of the console session id>)` | A finished OIDC re-authentication waiting for `DELETE /api/v1/me` | 5 minutes, fixed; taken once |
 | `{p}oidc:link:<hash of the console session id>` | Which flow that console session has in progress | 10 minutes, renewed on use |
 | `{p}passkey:ceremony:h(cookie)` | A passkey registration or sign-in ceremony | 5 minutes, fixed |
 | `{p}passkey:session:<hash of the console session id>` | Which ceremony that console session has in progress | 5 minutes, renewed on use |
 | `{p}ratelimit:<limiter>:h(id)` | A rate limit's token bucket: the tokens left and when they were counted. `<limiter>` is the `limiter` label of `okf_ratelimit_rejections_total`; `id` is the address key, the normalized email or the user id, or `global` for the OAuth limits | The time an empty bucket takes to refill (15 minutes for sign-in, an hour for the reset limits, 10 minutes for link starts, 60, 30 and 20 seconds for OAuth registration, token and consent), renewed on every request |
-| channel `{p}admin-generation` | The M16 bridge: `notified` from milestone 18 servers and the command line, a generation number or an empty message from milestone 16 binaries | Not stored |
 | channel `{p}catalog-generation` | Announcements that a catalog's snapshot is out of date: `<catalog id> <generation>` | Not stored |
 
 - **Values** are JSON with a version. A value of another version, or one that
@@ -484,20 +894,12 @@ session id: the keys and values that refer to one hold its hash.
   pending authorization is changed by a compare-and-set that retries up to 8
   times and then answers 503, so two replicas racing for one code produce one
   exchange and one replay.
-- **The `admin-generation` channel** is a bridge for a rolling upgrade from
-  milestone 16, not how milestone 18 replicas learn of key changes (they use
-  the Postgres change feed). A milestone 18 server, and the command line,
-  publish `notified` after each administrative change; a milestone 16
-  replica reads any payload as "check `admin_generation` now" and reloads its
-  keys. A milestone 18 replica that receives a number or an empty message
-  (from a milestone 16 binary) marks its credential, user and label caches
-  and its catalog directory stale, so each entry is read again on its next
-  use, and checks the settings against `admin_generation`; it ignores
-  `notified`, since the same change reached it through the change feed.
-  Settings are also checked against `admin_generation` once they are older
-  than `credential_ttl`. The bridge is removed in the release after 0.23.
-  A command that cannot reach Redis logs a warning; a milestone 16 replica
-  then notices within its own `poll_interval`.
+- **Administrative changes are not announced through Redis.** Keys, users,
+  teams, grants and settings reach every replica through the Postgres change
+  feed. A replica's settings are also checked against `admin_generation`
+  (a counter every administrative change bumps) once they are older than
+  `credential_ttl`. The `admin-generation` channel of releases up to 0.29.0 is
+  gone; nothing publishes or subscribes to it.
 - **Catalog snapshots** are announced, not stored. After a publish, an HTTP
   import, or (from the command line) an import or `catalog repair-indexes`
   commits, the writer publishes the catalog's id and new generation, and every
@@ -542,15 +944,20 @@ back to memory, because that would split the state between replicas.
 | `GET /healthz` | Still 200: `"redis": "unavailable"` (section 7) |
 | A catalog read or write | Unaffected: Postgres alone serves them |
 
-- **Bridge announcements.** A failed publish is counted and logged; it only
-  matters to milestone 16 replicas, whose own poll covers it, and the change
-  itself already reached every milestone 18 replica through Postgres. When a
-  replica's subscriber (re)subscribes it marks its credential, user and label
-  caches and its catalog directory stale, since a message sent while it was
-  disconnected is lost. The client resubscribes by itself after a reconnect;
-  a subscription that stays disconnected for 10 seconds is replaced by a new
-  one, retried with a wait that grows from 1 to 30 seconds. Key revocation
-  between milestone 18 replicas does not depend on Redis at all.
+- **Subscriber reconnects.** The client resubscribes by itself after a
+  reconnect; a subscription that stays disconnected for 10 seconds is replaced
+  by a new one, retried with a wait that grows from 1 to 30 seconds.
+- **Subscriber log lines.** The catalog subscriber (`subscriber="catalog"`)
+  logs at `info` every time it is subscribed (`resubscribe`
+  is `true` after the first, also when a replaced subscription is followed
+  by a new one; `disconnected_ms` says how long the outage lasted, counted
+  from the first loss, so it covers a replaced subscription and failed
+  subscribes, and is absent on the first subscribe), and at `warn` when the connection is lost, when a lost
+  connection outlasts the 10-second grace and the subscription is replaced,
+  when the subscription ends and when a subscribe fails. A replica with
+  `warn` lines and no later `info` line is not hearing announcements. No
+  line carries the Redis URL, a channel payload or a key. There is no
+  gauge: `okf_redis_errors_total{operation="subscribe"}` counts the losses.
 - **Catalog announcements** fail the same way: a failed publish is counted and
   logged. When a replica's catalog subscriber (re)subscribes, with the same
   reconnect and backoff, it marks every cached catalog row stale, so each
@@ -632,7 +1039,11 @@ two). What `[redis]` does not share:
   second, through its announcement ("Catalog snapshots" in the Redis
   section), but not before the write's answer returns: a client's next read
   on another replica may still see the old text. There is no read-your-writes
-  guarantee across replicas. A lost announcement (Redis down, or the
+  guarantee across replicas. Clients and test authors: read through the
+  changeset (or `pending_changes`, which is always current for its own edits)
+  before publishing, or retry a read briefly after `publish`; the `publish`
+  tool description says the same, and eval or MCPJam scenarios that fire calls
+  rapid-fire are the likeliest to notice (`tests/mcpjam/README.md`). A lost announcement (Redis down, or the
   subscriber reconnecting) is covered by the Postgres change message the same
   write sends; if that is missed too, by the catalog row's lifetime,
   `catalog_ttl` (10 seconds by default). A catalog created or deleted on one
@@ -645,8 +1056,9 @@ two). What `[redis]` does not share:
   Only while Redis fails does each replica count on its own (the Redis
   section, "When Redis fails").
 - **The mail worker** runs on every replica, with no per-pod setting.
-  apalis takes each job with `FOR UPDATE SKIP LOCKED`, so two replicas never
-  send the same mail at once. Each process opens up to 3 connections for
+  apalis takes each job with `FOR UPDATE SKIP LOCKED`, so two replicas do not
+  normally send the same mail at once, but delivery is at-least-once (see
+  [Mail](#mail)). Each process opens up to 3 connections for
   the worker pool the mail and housekeeping workers share, so N replicas add
   `3 * N` to Postgres's `max_connections`, beside the request pools, plus
   `3 * N` more with the feedback worker on (its pool is its own). A replica that
@@ -661,8 +1073,8 @@ two). What `[redis]` does not share:
   The hourly `prune_workers` housekeeping job deletes the `apalis.workers`
   rows of stopped replicas.
 - **The feedback worker** runs on every replica with `[feedback]` unless
-  `[feedback] worker = false`, like the mail worker: turn it on for one
-  replica, the same way. Fetching a job is exclusive in normal operation, so
+  `[feedback] worker = false`, which you can set on all but one replica.
+  Fetching a job is exclusive in normal operation, so
   two workers do not normally post the same job, but delivery is
   at-least-once (see [Feedback](#feedback)), and one worker is enough. The
   feedback rate limit is counted in Postgres, so unlike the
@@ -672,11 +1084,30 @@ two). What `[redis]` does not share:
   minutes), `prune_oauth` (idle OAuth grants, expired tokens and codes,
   unbound registered clients, sign-in events, emailed-link tokens, console
   sessions, mail jobs, finished housekeeping jobs and forwarded feedback,
-  hourly), `prune_audit` (the audit log, daily), `prune_workers` (hourly)
-  and `cluster_stats` (every minute). Every replica's ticker pushes each
+  hourly), `prune_audit` (the audit log, daily), `prune_workers` (hourly),
+  `cluster_stats` (every minute), `provision_catalogs` (every minute; see
+  [Half-created catalogs](#half-created-catalogs)) and `cleanup_stores` (every
+  minute; see [Store cleanup](#store-cleanup)) and `backfill_revision_users` (daily;
+  see [Backfilling revision users](#backfilling-revision-users)). Every replica's ticker pushes each
   task's current slot once a minute; a unique key per slot makes the other
   replicas' pushes no-ops, so each slot runs once, on whichever replica's
-  worker takes it. A failed job is retried twice with a backoff; a slot
+  worker takes it. The work on catalog data runs as one job per catalog
+  store, keyed `<task>:<store>:<slot>` (cluster jobs are `<task>:<slot>`):
+  `prune_changesets`, the store half of `prune_audit` (each store's
+  catalog events, past the same `audit_retention_days`), the open
+  changeset count of `cluster_stats` and `backfill_revision_users`. The ticker reads the `stores` table on
+  every push, so a store added while the replicas run gets its jobs within a
+  minute. A store that is down fails only its own jobs, which are retried.
+  A store job's own prune, count and write statements run under a 20 s
+  `lock_timeout` and `statement_timeout`, so a held lock doesn't keep a
+  worker waiting. Each step of a job (opening the store, the prune, the
+  count, the account write) also has its own 30 s `tokio` backstop, so a
+  job of several steps can run longer than 30 s in all, but no one step
+  can. Finding and opening
+  the store is bounded by `store_connect_timeout` instead, a store's
+  first-open migrations by the backstop alone, since a migration can
+  legitimately run long, and `prune_audit`'s read of the retention setting
+  by its own timeout, outside the step backstops. A failed job is retried twice with a backoff; a slot
   missed while every replica was down is not caught up, and the next slot
   does the same work. `okf_housekeeping_runs_total` counts the runs. A
   replica looks a slot up before pushing it, so a slot already scheduled
@@ -685,9 +1116,39 @@ two). What `[redis]` does not share:
   unique index: the Postgres log then shows one `duplicate key value
   violates unique constraint "idx_jobs_idempotency_key"` error, which the
   server ignores.
+- <a id="half-created-catalogs"></a>**Half-created catalogs.** Creating a
+  catalog takes three steps: the registry row is inserted with
+  `provisioned_at` empty, the store side (the starter files) is written under
+  the catalog's lock on its store, and `provisioned_at` is set. Until the
+  last step the catalog does not exist for any lookup, listing or
+  permission check, and its name is taken. A create that stops between the
+  steps (a crash, a failed store connection) leaves a row that the
+  `provision_catalogs` task, which looks at rows older than a minute, takes
+  the same lock for: if the store side is there it sets `provisioned_at`; if
+  not it records `catalog.deleted` with `failed_create: true` in the details
+  and removes the row, freeing the name. A create that was only slow is never
+  removed, because both sides take the lock, not because of the age: the
+  create either commits first (and the task finishes the catalog) or waits
+  behind the task, finds its row gone and fails with a retryable `Busy`.
+  Each recovery attempt is bounded: its transactions run with
+  `lock_timeout` and `statement_timeout` set to `store_connect_timeout`, and
+  the whole attempt, including the store's first open and migration, is
+  dropped after six times that (30 s by default). A store that stalls, or a
+  catalog lock another connection holds, fails that attempt; the task skips
+  that store's other rows for the rest of the run, keeps the first failure
+  as its result (so the job is retried), and goes on to the catalogs on
+  other stores. The row stays pending. There is no separate setting.
+  The first release that writes unprovisioned rows must run only after every
+  replica runs one that hides them (plan decision P11). Rows stuck for long
+  show up as `SELECT id, name, created_at FROM catalogs WHERE provisioned_at
+  IS NULL`; a failed job is logged as `recovering a half-created catalog
+  failed`.
 - **Cluster gauges.** `okf_changesets_open` and `okf_mail_queue_depth` come
   from the `cluster_stats` row, which every replica reads once a minute, so
   all replicas report the same value: use `max()` across replicas.
+  `okf_changesets_open` is the sum of each store's last count
+  (`cluster_store_stats`), so a store that cannot be reached contributes the
+  count it had when it was last reached.
 - **`okf_mcp_sessions_active`** counts the sessions each replica holds. A
   session restored on a second replica counts there too, so the sum over
   replicas can exceed the number of live sessions.
@@ -714,7 +1175,10 @@ first use.
 - **Sizing `catalog_cache_bytes`.** A snapshot's weight is
   `1024 + 1024 x files + 8 x stored bytes` per catalog (the method is in the
   milestone 18 design, decision 2), so a count of catalogs and a stored size
-  give the figure. Watch `okf_cache_bytes{cache="catalog"}` against the
+  give the figure. Any budget is accepted: above 4 GiB the cache counts in
+  coarser units (a power of two of bytes, rounded up, so a catalog is never
+  undercounted), and `okf_cache_bytes` still reports bytes. Watch
+  `okf_cache_bytes{cache="catalog"}` against the
   setting, and the hit ratio of `okf_cache_requests_total` for the same
   cache. A ratio that stays low with the cache at its limit, and
   `okf_cache_evictions_total{cause="size"}` rising, mean the working set is
@@ -731,6 +1195,15 @@ first use.
   before it answers, so the writer reads its own change. Delivery needs
   neither Redis nor an announcement, so any number of replicas may run.
   `okf_invalidations_lag_seconds` is the time from send to application.
+  Suspending a team or lifting it sends two messages whatever the team
+  owns: `team` (its label and members) and `team_catalogs` (every directory
+  row it owns), so a team with a million catalogs costs two `NOTIFY`s, not
+  a million. A replica of the previous release cannot read `team_catalogs`
+  (an unknown kind counts in `okf_invalidations_unreadable_total`), and
+  treats it as a lost message: it marks every cache stale, so it too refuses
+  the suspended team's catalogs on its next request. That makes a rolling
+  upgrade safe; the old replica rereads more than it needs to while it
+  lasts.
 - **What bounds a lost message.** While a listener is disconnected it loses
   messages, so when it reconnects every cached entry is marked stale (not
   dropped): each is read again on its next use, nothing is reloaded at once.
@@ -741,8 +1214,8 @@ first use.
   background sweep.
 - **Lists are queries.** `GET /api/v1/catalogs`, `/whoami`, `/labels` and MCP
   `list_catalogs` page through the directory by name (`after`, `limit`),
-  rather than scanning memory; `GET /api/v1/search` refuses to search more
-  than `search_fanout_max` catalogs unless it is told which. See the
+  rather than scanning memory, and `GET /api/v1/keys`, `/me/keys`, `/me/grants` and a user's keys and codes page through the credentials the same way (`after`, `limit`); `GET /api/v1/search` refuses to search more
+  than `search_fanout_max` catalogs unless it is told which, and refuses to be told more than that many. See the
   [API reference](#api-reference).
 - **Optional: ingress hashing on `Mcp-Session-Id`.** A session works on any
   replica, so nothing depends on this. Routing each session to one replica
@@ -839,7 +1312,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: okf-mcp
-          image: ghcr.io/hypotheosis/okf-mcp:0.24.0
+          image: ghcr.io/hypotheosis/okf-mcp:0.37.0
           args: ["serve"]
           ports:
             - name: http
@@ -976,8 +1449,8 @@ The objects for backups (`ObjectStore`, `ScheduledBackup`) are in section 9.
 - **Several replicas:** with `[redis]`, use the variant below. The Service
   needs no session affinity, and the Ingress needs no sticky annotation.
 - **Startup probe:** TCP on 8080, for up to 5 minutes (60 x 5 s). The server
-  opens its port only after it has run the migrations and loaded its keys and
-  settings; catalogs load on first use, so start-up does not grow with their
+  opens its port only after it has run the migrations and read its settings;
+  keys, users and catalogs load on first use, so start-up does not grow with their
   number.
 - **Readiness probe:** `GET /healthz`, which answers 503 while the database
   does not answer within 2 seconds, so the pod leaves the Service during a
@@ -1010,8 +1483,7 @@ url_env = "OKF_REDIS_URL"
 mode = "cluster"        # ElastiCache Serverless; "standalone" for one primary
 ```
 
-`[redis]` needs the release that includes multi-replica serve (milestone 16) or
-a later one: an older image, such as the 0.20.0 above, does not support it.
+`[redis]` needs 0.21.0 or later (milestone 16); an older image does not support it.
 Set that image tag in the variant below, and change the Deployment (the Secret `okf-mcp-redis` holds the URL under the
 key `url`, for example `rediss://redis.example.internal:6379`; create it however
 your site manages secrets):
@@ -1028,9 +1500,7 @@ spec:
     spec:
       containers:
         - name: okf-mcp
-          # The first release with multi-replica serve (milestone 16), not the
-          # 0.20.0 of the example above.
-          image: ghcr.io/hypotheosis/okf-mcp:<release with multi-replica serve>
+          image: ghcr.io/hypotheosis/okf-mcp:<0.21.0 or later>
           env:
             # ... the entries above, and:
             - name: OKF_REDIS_URL
@@ -1219,13 +1689,19 @@ selects it (path `/metrics`, every 30 seconds; add the label your Prometheus
 selects ServiceMonitors by, often `release: <name>`). A NetworkPolicy that
 admits only the Prometheus pods to port 9464 is a sensible addition.
 [`examples/grafana/okf-mcp.json`](../examples/grafana/okf-mcp.json) is an
-example Grafana dashboard (import it, and pick the Prometheus data source;
-it needs Grafana 10.4 or later). It has a panel for every family the server
+example Grafana dashboard (it needs Grafana 10.4 or later;
+import it in the UI, provision it from a file or post it to the HTTP API, and pick the data
+source from the dashboard's `datasource` variable. Any Prometheus-compatible
+data source works: Prometheus, Thanos Query, Mimir or VictoriaMetrics). It has a panel for every family the server
 exports, grouped in rows (overview, HTTP, MCP tools, publish, catalogs and
-change propagation, auth, mail, archives, platform), and shows each of the six duration
-histograms as a heatmap of the server's own buckets, next to p50/p95/p99
-lines. The `catalog` and `tool` variables narrow the panels that carry those
+change propagation, auth, mail, archives, platform), and shows each histogram the server
+exports as a heatmap of its own buckets, next to p50/p95/p99 lines
+(`tests/grafana_dashboard.rs` checks that none is missing). The `job` and `tool` variables narrow the panels that carry those
 labels; the tool-duration heatmap follows `tool`.
+A dashboard imported from a release before v0.33.0 still filters on the
+`catalog` label, which #1159 removed from the duration, publish, lint and
+archive metrics, so its panels go blank once the old samples age out;
+re-import it from the current `examples/grafana/okf-mcp.json`.
 Every query is scoped with `{job=~"$job"}`, because names such as
 `http_server_request_duration_seconds` are standard and other services (or
 another okf-mcp installation) in the same Prometheus would otherwise be merged
@@ -1236,6 +1712,19 @@ dashboard follows it.
 `tests/grafana_dashboard.rs` checks that it names only metrics the server
 exports, that it shows every one of them, and that each histogram's buckets
 are drawn as a heatmap. Each replica serves its own `/metrics`; the metrics Service's endpoints are every pod, so the ServiceMonitor gets one target per replica.
+
+[`examples/prometheus/okf-mcp-alerts.yml`](../examples/prometheus/okf-mcp-alerts.yml)
+is a Prometheus rule file with the alerts this document recommends on a metric:
+`increase(<counter>{outcome="error"}[1h]) > 0` for the three counters whose
+`outcome` has an `error` value (`okf_keycache_reloads_total`,
+`okf_housekeeping_runs_total` and `okf_clock_checks_total`), `reused` in
+`okf_oauth_refreshes_total` ([Concurrent refreshes](#concurrent-refreshes)),
+`okf_redis_errors_total` rising ([Redis](#redis)) and
+`okf_ratelimit_fallbacks_total` above 0. Add the file to `rule_files:` and add a
+`job` matcher to each selector if other services share the Prometheus. The
+recommendations to alert on a log line (the clock offset's `error` line, for an offset over 2 seconds)
+are not in it, and `tests/prometheus_alerts.rs` checks that every metric and
+label value the rules name is one the server exports.
 
 ### stderr
 
@@ -1278,16 +1767,58 @@ Nothing below reaches an OTLP span, event, log record or metric, or
 **What is exported is not anonymous.** The ids above are stable and can be
 resolved to a user or key by whoever can read your database or the audit log,
 so choose a receiver you trust with them. Catalog names are exported too, as
-the `okf.catalog` span attribute and the `catalog` metric label.
+the `okf.catalog` span attribute, but not on any metric (see below).
+
+**Catalog names are not metric labels (issue #1157).** No metric carries a
+`catalog` label, on `/metrics` or in OTLP. Decision: the dimension is removed
+rather than replaced by the catalog's database row id. A catalog name is
+operator- or user-supplied text that can identify a person or project, and one
+series per catalog is a cardinality the server cannot bound (a row id would
+hide the text but not the series count). Per-catalog figures are available
+from the `okf.catalog` span attribute, the audit log and the database, which
+are not time-series stores. The affected instruments are
+`okf_mcp_tool_duration_seconds`, `okf_publish_duration_seconds`,
+`okf_publish_lock_wait_seconds`, `okf_lint_rejections_total` and
+`okf_archive_size_bytes_total`; operations on every catalog now land in the same
+series, with the remaining labels unchanged.
+
+**Upgrading: the `catalog` metric label is gone.** Dashboards, recording rules
+and alerts that filter (`catalog="pg"`), match (`catalog=~"$catalog"`) or group
+(`sum by (catalog)`) on it must drop that matcher or grouping. PromQL reads a
+missing label as empty, so a matcher that needs a value (`catalog="pg"`,
+`catalog=~"pg|other"`) matches no new series, while `catalog=~".*"` still
+matches all of them; a `sum by (catalog)` now yields one series with an empty
+label, and a `label_values(..., catalog)` variable lists nothing for new
+samples. The example Grafana dashboard no longer
+has a `catalog` variable or per-catalog panels. **Samples already stored in
+Prometheus (or any OTLP backend) are not scrubbed:** series recorded before the
+upgrade keep their `catalog` label and its values until your retention drops
+them, or until you delete them with the TSDB admin API (`delete_series`) or
+your backend's equivalent. Old and new samples of one metric are different
+series, so a query that spans the upgrade sees both until the old ones age out.
+
+**Upgrading: `(none)` and `(multiple)` (span only).** A tool call that
+resolved no catalog used to be labelled `none`, and one that reached several
+`multiple`, which a catalog of that name could be mistaken for. They are now
+`(none)` and `(multiple)`, which no catalog name can match, in the
+`okf.catalog` span attribute. Searches and alerts on spans that match
+`okf.catalog:none` must change to `(none)` (and `multiple` to `(multiple)`).
+Before issue #1157 the tool metric carried the same values as a `catalog`
+label; that label no longer exists.
+
+`mcp.session.id` and `okf.changeset` are digests, never the raw values: a
+session id or a changeset handle lets whoever holds it act on the session or
+changeset (with the owning key), so neither leaves the server. Each is the
+first 16 hex digits of `SHA-256(kind, 0x00, value)`, unkeyed so every replica
+gives the same token: filter on `mcp.session.id` to see one session's calls,
+or on `okf.changeset` to see the calls on one changeset. To find the token
+for a session or handle you hold, hash it the same way. Both ids are random
+UUIDs, so the token cannot be turned back into the value.
 
 Metric labels come from closed sets only: route templates, registered tool
-names (anything else is `other`), catalog names, and fixed outcome, method,
-rule, reason and status words. No gauge has a series per catalog. The counters
-and histograms
-(`okf_publish_duration_seconds`, the tool and
-archive series) keep the series they recorded for that catalog until the
-process restarts, so a catalog created and deleted under many names leaves
-that many series behind.
+names (anything else is `other`), and fixed outcome, method,
+rule, reason and status words. No metric has a series per catalog, so a catalog created and deleted under many
+names adds none.
 
 **stderr is the one exception, and it is sensitive.** Events with the target
 `okf_mcp::local_only` reach stderr only (both OTLP layers turn them off), and
@@ -1312,24 +1843,33 @@ label names (`http.route` is `http_route`), durations are in seconds, and a
 counter ends in `_total`. A histogram is three series (`_bucket`, `_sum`,
 `_count`) with buckets from 1 ms to 60 s. Every family except
 `okf_build_info`, `okf_telemetry_export_failures_total`, `okf_mail_queue_depth`,
-`okf_changesets_open` and the gauges that read live state
+`okf_changesets_open`, the gauges that read live state
 (`db_client_connection_count`, and `okf_cache_entries` and `okf_cache_bytes`
-while their cache exists) has no series until its first event, so a scrape of an idle server lists
-fewer families than this table. Over OTLP the names are
-the dotted originals.
+while their cache exists) and the counters named next has no series until its
+first event, so a scrape of an idle server lists fewer families than this
+table. Every counter whose labels are all closed sets has every combination of
+its label values at 0 from the first scrape (since #1153), so
+`increase(<counter>{outcome="error"}[1h]) > 0` fires on the first error after a
+restart. Today that is every counter in the table below
+except `okf_telemetry_export_failures_total`, which already worked this way:
+18 counters and 171 series (167 since #1153, and the 4 of
+`okf_oauth_refreshes_total` since #887). Some series are permanent zeros: a
+replica sends mail through one provider, so the other providers'
+`okf_mail_jobs_total` series stay at 0. Over
+OTLP the names are the dotted originals.
 
 | Family | Type | Labels | Meaning |
 |---|---|---|---|
 | `http_server_request_duration_seconds` | histogram | `http_request_method`, `http_route`, `http_response_status_code` | Every HTTP request on the main port |
 | `http_server_active_requests` | gauge | `http_request_method`, `http_route` | Requests being served |
-| `okf_mcp_tool_duration_seconds` | histogram | `tool`, `catalog`, `outcome` | MCP tool calls. `tool` is a registered tool or `other`; `catalog` is an existing catalog or `none`; `outcome` is `ok` or `error` |
+| `okf_mcp_tool_duration_seconds` | histogram | `tool`, `outcome` | MCP tool calls. `tool` is a registered tool or `other`; `outcome` is `ok` or `error` |
 | `okf_mcp_sessions_active` | gauge | none | Open MCP sessions |
-| `okf_publish_duration_seconds` | histogram | `catalog`, `outcome` | A publish, from the first lock to the refreshed snapshot |
-| `okf_publish_lock_wait_seconds` | histogram | `catalog` | Time a publish waited for the catalog's locks |
-| `okf_lint_rejections_total` | counter | `catalog`, `rule` | Lint errors that refused a publish. `rule` is the lint's rule id, `secret` for any secret rule, or `other` |
+| `okf_publish_duration_seconds` | histogram | `outcome` | A publish, from the first lock to the refreshed snapshot |
+| `okf_publish_lock_wait_seconds` | histogram | none | Time a publish waited for the catalog's locks |
+| `okf_lint_rejections_total` | counter | `rule` | Lint errors that refused a publish. `rule` is the lint's rule id, `secret` for any secret rule, or `other` |
 | `okf_changesets_open` | gauge | none | Open changesets in the cluster, as of the last `cluster_stats` housekeeping job (the same on every replica) |
 | `okf_catalog_announcements_total` | counter | `result` | Catalog announcements handled, counting also each catalog found behind in the catch-up after a (re)subscribe: `applied` (rebuilt), `current` (already there), `unknown` (not loaded here, or deleted) or `failed`. Only with `[redis]` |
-| `okf_invalidations_queued_total` | counter | `kind` | Change-feed messages queued by this replica's write transactions; Postgres delivers one only if its transaction commits, so a rollback leaves this ahead of `received` (`catalog`, `catalog_meta`, `credential`, `user`, `team`, `settings`) |
+| `okf_invalidations_queued_total` | counter | `kind` | Change-feed messages queued by this replica's write transactions; Postgres delivers one only if its transaction commits, so a rollback leaves this ahead of `received` (`catalog`, `catalog_meta`, `credential`, `user`, `team`, `team_catalogs`, `settings`) |
 | `okf_invalidations_received_total` | counter | `kind` | Change-feed messages received and applied |
 | `okf_invalidations_unreadable_total` | counter | | Change-feed payloads this build could not read (each reloads the caches) |
 | `okf_invalidations_lag_seconds` | histogram | | Time from a message's send to its application on this replica |
@@ -1342,15 +1882,17 @@ the dotted originals.
 | `okf_redis_errors_total` | counter | `operation` | Failed Redis calls. `operation` is `connect`, `get`, `set`, `take`, `update`, `remove`, `index`, `admit`, `bind`, `publish`, `subscribe`, `counter`, `limit` (a shared rate-limit bucket; the request was decided by the replica's own bucket instead) or `decode` (a stored value that would not decode). A failed or late `/healthz` `PING` counts as `get`. Only with `[redis]` |
 | `okf_auth_attempts_total` | counter | `method`, `outcome` | Sign-in attempts. `method` is `password`, `passkey`, `oidc` or `setup`; `outcome` is `ok`, `failed` or `locked` |
 | `okf_oauth_tokens_issued_total` | counter | `grant` | Token pairs issued: `authorization_code` or `refresh_token` |
+| `okf_oauth_refreshes_total` | counter | `result` | Refresh-token presentations, by what the token turned out to be: `rotated` (first use), `grace` (a used token rotated again within `oauth.refresh_reuse_grace`), `reused` (presented past the window; the connection's tokens are revoked) or `unknown` (unknown, expired or revoked). The same values as the `okf.refresh` span attribute, from one source. All four series exist from the first scrape. [Alert on `reused`](#concurrent-refreshes) |
 | `okf_ratelimit_rejections_total` | counter | `limiter` | Requests a limiter refused: `sign_in_per_ip`, `forgot_per_email`, `forgot_per_ip`, `link_starts`, `oauth_register`, `oauth_token` or `oauth_consent` |
+| `okf_ratelimit_fallbacks_total` | counter | `limiter` | Decisions this replica's own bucket made because the shared (Redis) bucket failed, by the same `limiter` values. Any rate above 0 means the effective limit is the configured one times the replica count; alert on it. Only with `[redis]` |
 | `okf_mail_jobs_total` | counter | `provider`, `outcome` | Mail tries. `provider` is the configured one; `outcome` is `sent`, `retry` or `failed` |
 | `okf_mail_queue_depth` | gauge | `status` | Mail not yet sent, as of the last `cluster_stats` housekeeping job (the same on every replica): `pending`, `sending`, `retrying` or `failed` |
-| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers` or `cluster_stats`; `outcome` is `ok` or `error` (an error is retried) |
+| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores` or `backfill_revision_users`; `outcome` is `ok` or `error` (an error is retried) |
 | `okf_housekeeping_duration_seconds` | histogram | `task` | Housekeeping job duration |
 | `db_client_connection_count` | gauge | `state` | Postgres pool connections: `idle` and `used` sum to the pool's size |
 | `okf_clock_checks_total` | counter | `outcome` | Clock checks against `time_server` |
 | `okf_clock_offset_seconds` | gauge | none | The time server's clock minus the server's, at the last good check |
-| `okf_archive_size_bytes_total` | counter | `direction`, `catalog` | Archive bytes moved; `direction` is `export` or `import` |
+| `okf_archive_size_bytes_total` | counter | `direction` | Archive bytes moved; `direction` is `export` or `import` |
 | `okf_archive_duration_seconds` | histogram | `direction`, `outcome` | Archive exports and imports |
 | `okf_telemetry_export_failures_total` | counter | `signal`, `reason` | Failed OTLP exports. `signal` is `traces`, `logs` or `metrics`; `reason` is `timeout`, `transport`, `rejected` or `other`. All twelve series exist from the first scrape |
 | `okf_build_info` | gauge | `version` | Always 1; the label is the running version |
@@ -1359,20 +1901,26 @@ the dotted originals.
 
 Spans are exported with `info` as the default filter. A request span is a
 root, and a clock check, a housekeeping job and a mail job are roots too, since no
-request started them. A tool call's `mcp <tool>` span is not a child of its
-`POST /mcp` request span: it is seen as a trace of its own (rmcp runs the call
-on its own task), so find a call by its tool span, not by the request's trace.
+request started them. A tool call's `mcp <tool>` span is a child of its
+`POST /mcp` request span, in the same trace (rmcp runs the call on its own
+task, so the HTTP layer hands the request span over in the request's
+extensions). One trace shows the request, the tool call and, with a raised
+`traces_filter`, the tool's own spans. The request span stays a root: the
+caller's `traceparent` is a link only. The request span's exported duration can
+cover the tool call. `initialize`, `tools/list` and notifications never reach a
+tool, so at the default `info` filter their traces hold the request span alone.
 
 | Span | Attributes |
 |---|---|
-| `<METHOD> <route>`, such as `POST /signin` (server). No span for an unmatched route | `http.request.method` (`_OTHER` for an unknown method), `http.route`, `http.response.status_code`, `enduser.id`, `okf.key.id`. The status is `Error` for a 5xx only. The caller's `traceparent`, if any, is a link |
-| `mcp <tool>` (server): one per tool call; `other` for an unregistered name | `okf.tool`, `okf.catalog` (an existing catalog, else `none`), `okf.outcome` (`ok` or `error`), `okf.error.kind` on failure, `enduser.id`, `okf.key.id` |
+| `<METHOD> <route>`, such as `POST /signin` (server). No span for an unmatched route | `http.request.method` (`_OTHER` for an unknown method), `http.route`, `http.response.status_code`, `enduser.id`, `okf.key.id`, `okf.refusal` (on a 401 from a bearer credential check only: why it was refused, a closed set, see [Why a credential was refused](#why-a-credential-was-refused)). The status is `Error` for a 5xx only. The caller's `traceparent`, if any, is a link |
+| `mcp <tool>` (server): one per tool call; `other` for an unregistered name | `okf.tool`, `okf.catalog` (the catalog the tool resolved: an existing catalog's name, from the `catalog` argument, the changeset or the connection's selection; `(multiple)` when a call reached several, `(none)` when it resolved none; the parentheses keep both from ever being a catalog's name), `mcp.session.id` (a digest of the `Mcp-Session-Id`, only when the request has one), `okf.changeset` (a digest of the `changeset` argument, only when the call names one), `okf.outcome` (`ok` or `error`), `okf.error.kind` on failure and `error.type` (the same value, the OpenTelemetry name that Sentry and other backends show as the error type; never the message), `enduser.id`, `okf.key.id`. The kind is the tool error's name for an `isError` result; for a call that fails before the tool runs it is `InvalidParams` (arguments that don't parse, or an unknown tool name: rmcp 3.8 answers it with `INVALID_PARAMS`), `UnknownTool` (`METHOD_NOT_FOUND`), `Internal` (`INTERNAL_ERROR`) or `Protocol` (any other code) |
 | `okf.publish`, with children `okf.publish.lock`, `okf.publish.lint` and `okf.publish.write` | `okf.catalog`, `okf.changeset.entries` |
 | `okf.catalog.announcement`: a root per catalog announcement handled | `okf.catalog` (a catalog cached on this replica only), `okf.announcement.result` (as `okf_catalog_announcements_total`'s `result`) |
 | `okf.clock.check` | `okf.outcome`, `okf.clock.offset` (seconds) |
 | `okf.archive.export` and `okf.archive.import` | `okf.catalog` (only for a catalog that exists), `okf.archive.size` (bytes, on success), `okf.outcome` |
 | `okf.mail.job` | `okf.mail.template`, `okf.mail.provider`, `okf.outcome`. Never the address |
-| `okf.oauth.token` | `okf.oauth.grant` |
+| `okf.oauth.token` | `okf.grant` (`code` or `refresh`), `outcome` (`ok` or `failed`), `okf.error` (the RFC 6749 error code, on failure), `okf.refresh` for a refresh (`rotated`, `grace`, `reused` or `unknown`; [Concurrent refreshes](#concurrent-refreshes)). `okf.resource` when `invalid_target` came from a `resource` that was not this server's (see below). No key or value holds `auth` or `token`, which trace backends' default scrubbers hide. Never a code, token or client id |
+| `okf.oauth.authorize` | `okf.resource` only, when the request named a `resource` that was not this server's (as for `okf.oauth.token`: how it differed, never the value). Nothing else, and never a code, token or client id |
 | Redis calls: `connect` and `subscribe` (at `info`), then `publish`, `admits`, `bind`, `release`, `load_state`, `store_state`, `delete_state`, `run_counter`, the rate limits' `take` (operation `limit`) and the stored-state operations (at `debug`, off by default) | `db.system.name` (`redis`), `db.operation.name` (the same set as `okf_redis_errors_total`'s `operation`, except `decode`, which is a metric label only). Never a key name, a session or flow id, a value or the URL |
 | Everything else (store, handlers) | Function spans at `debug` and `trace`, off by default; they carry safe ids only |
 
@@ -1646,7 +2194,7 @@ replica that took the request.
 
 | Command | Does |
 |---|---|
-| `okf-mcp user create NAME [--display-name TEXT]` | Creates the user and its personal team `NAME` |
+| `okf-mcp user create NAME [--display-name TEXT] [--email ADDRESS]` | Creates the user and its personal team `NAME`, with the email when given: set in the same transaction, so an address another user has creates nothing |
 | `okf-mcp user update NAME --display-name TEXT` | Sets (or, with `""`, clears) the user's display name; its personal team's label follows. Prints `updated user NAME display name: "old" -> "new"` |
 | `okf-mcp user list [--email ADDRESS]` | One tab-separated line per user: name, `credentials N` (keys, grants and codes naming it, revoked ones included), `email E` (`-` when unset), `admin yes\|no`, `teams a,b`, then the display name. `--email` prints only the user with that email, in any letter case, and nothing when no user has it |
 | `okf-mcp user delete NAME` | Deletes a user with its credentials, sessions and personal team, discarding its open changesets; catalogs and history stay. Prints what went (see below) |
@@ -1667,9 +2215,9 @@ replica that took the request.
 | `okf-mcp team delete NAME` | Deletes a shared team that owns no catalog; its memberships go with it |
 | `okf-mcp team suspend NAME [--notice TEXT]` | Suspends the team: its catalogs refuse every non-admin credential except export (see [Suspending a team](#suspending-a-team)). Prints `suspended team NAME`. Repeating it replaces the notice (none when `--notice` is left out) and keeps the first suspension time |
 | `okf-mcp team unsuspend NAME` | Lifts the suspension. Prints `lifted the suspension of team NAME`; no change when the team is active |
-| `okf-mcp catalog create NAME --owner TEAM [--display-name TEXT] [--description TEXT]` | `--owner` is required |
+| `okf-mcp catalog create NAME --owner TEAM [--display-name TEXT] [--description TEXT] [--store STORE] [--member-access none\|read\|write]` | `--owner` is required. `--member-access` sets what the owner team's members get through the team when the catalog is created (`write` when left out); `none` creates a restricted catalog (see [Restricted catalogs](#restricted-catalogs)). `--store` puts the catalog on that store instead of the owner team's pin or the default store (see [Placement](#placement)); an unknown store is refused and nothing is written |
 | `okf-mcp catalog update NAME [--display-name TEXT] [--description TEXT]` | At least one flag is required; prints one `updated catalog NAME <field>: "old" -> "new"` line per flag given |
-| `okf-mcp catalog repair-indexes [NAME...] [--missing-only] [--dry-run] [--actor ACTOR]` | Adds the root `index.md`, `log.md`, folder indexes and listings the named catalogs are missing, rewrites old raw (unencoded) concept and folder listings, and publishes them at once. `--missing-only` keeps only catalogs without a root `index.md` (every such catalog when none is named); `--dry-run` writes nothing. Prints, per catalog, its summary, the files written and a note per created file and `TODO` placeholder, then `repaired N of M catalog(s)`. A failing catalog does not stop the others; the command then exits non-zero naming it. Revisions record `ACTOR` (default `okf-mcp/repair-indexes`) and the message `repair indexes` |
+| `okf-mcp catalog repair-indexes [NAME...] [--missing-only] [--dry-run] [--actor ACTOR]` | Adds the root `index.md`, `log.md`, folder indexes and listings the named catalogs are missing, rewrites old raw (unencoded) concept and folder listings, and publishes them at once. `--missing-only` keeps only catalogs without a root `index.md` (every such catalog when none is named); `--dry-run` writes nothing. Prints, per catalog, its summary, the files written and a note per created file and `TODO` placeholder, then `repaired N of M catalog(s)`. It visits every store and repairs each catalog on the store that holds it. A failing catalog or store does not stop the others; the command then exits non-zero naming it. Revisions record `ACTOR` (default `okf-mcp/repair-indexes`) and the message `repair indexes` |
 | `okf-mcp catalog set-owner NAME --team TEAM` | Moves a catalog to another team, or gives a legacy catalog its first owner. Prints `catalog C: owner OLD -> NEW` (`(none)` for a legacy catalog) |
 | `okf-mcp catalog set-member-access NAME --access none\|read\|write` | What members of the owner team reach through their own keys and grants (default `write`). Prints `catalog C: member access OLD -> NEW` |
 | `okf-mcp catalog set-maintenance NAME on\|off` | Lets the maintenance runner check the catalog (`on`, the default) or keeps it out (`off`); see [The maintenance runner](#unlock-before-access). Prints `catalog C: maintenance OLD -> NEW` |
@@ -1680,7 +2228,8 @@ replica that took the request.
 | `okf-mcp unassigned` | Every key, grant, sign-in code and catalog with no user or owner, one per line (`key NAME (id ID, actor ACTOR)`, `grant NAME (id ID)`, `code NAME (id ID)`, `catalog NAME`), or `nothing is unassigned` |
 
 `catalog list` prints name, `generation N`, `owner T` (`-` when unassigned),
-then the description. `key list`, `oauth grant list` and `oauth code list`
+`store S` (the [store](#catalog-stores) holding the catalog's data; `main` for
+the account database), then the description. `key list`, `oauth grant list` and `oauth code list`
 end with `user U` (`-` when unassigned); `key list` and `oauth grant list` then add `kind` and `client`. Every listing is tab-separated with
 no header row, so `cut -f` works on it.
 
@@ -1698,10 +2247,12 @@ Protect it like an admin key: it can take over any non-admin account by changing
 its email and sending a setup link. It cannot act on admin users: lookup leaves
 them out, detail refuses them, and mutations check the live flag under the user
 row lock. User detail never shows key, grant or sign-in-code lists to a
-provisioner; the user view retains their aggregate count. Administrative state
-changes are audited with its key as actor; metadata reads, unchanged operations
-and refusals do not themselves create use-log entries (the design asked for
-every use to be recorded; #423 tracks that gap). Team and catalog
+provisioner; the user view retains their aggregate count. Every state change
+it makes, every email lookup and every refused request is audited with its key
+as actor; its other reads (`GET /users/{name}`, `GET /teams`, `GET /teams/{name}`,
+`GET /audit`) and its requests that change nothing appear in request traces and
+metrics, not in the audit log (see the `user.looked_up` and `provisioner.refused`
+rows of the [audit log](#audit-log) table; #423). Team and catalog
 management remains server-wide, as the allow-list specifies; the admin-target
 refusal applies to named user operations and membership/initial-owner targets.
 
@@ -1790,14 +2341,230 @@ forces the migration to finish: assigning is bookkeeping, and an unassigned
 credential authenticates as before (`whoami` shows `user: null`). Making the
 columns `NOT NULL` once nothing is unassigned is future work (#296).
 
+### Backfilling revision users
+
+A revision records the person who published it (`revisions.user_id`) from
+the release that added the column (issue #986) on. Migration `0004` filled
+the past revisions it could join in SQL: those of the `main` store
+published through a key. The daily per-store housekeeping job
+`backfill_revision_users` (issue #1054) fills the rest, from the
+application, because only the account database knows the keys and users:
+
+- every other store's revisions: each changeset's key id is resolved to the
+  key's user through the account database. A key can be given to another
+  user later (`okf-mcp key assign`), so a revision is credited to the key's
+  user only if it was made at or after the key's last `key.user_assigned`
+  audit entry: what a key published before it was given to its current user
+  (it had none, or belonged to someone else) stays null. A key with no such
+  entry is taken to have had its user since before the oldest audit entry
+  kept, because the retention prune removes the oldest entries first; its
+  revisions from that entry on are credited, and older ones stay null,
+  since the log can no longer show who held the key. With an empty audit
+  log nothing about a key can be shown, and it is not resolved;
+- revisions published from a console session, whose changeset names
+  `session:<user name>`: the name is looked up in `users`, and only a user
+  that exists now is used, for revisions made at or after that user's
+  `created_at`, so a user deleted and a new one created under the same name
+  does not inherit the first one's console edits. This check relies on user
+  names never changing.
+
+A name that matches no user, a deleted key or user, an import (no
+changeset) and every revision the two rules above refuse keep a null
+`user_id`; nothing is guessed.
+
+It touches only `user_id IS NULL`, so a rerun changes nothing and it never
+overwrites a recorded person. It runs once per store and slot across the
+replicas like every per-store job, and is safe while the server serves
+traffic: it resolves up to 200 key ids at a time, then sets at most 1000
+revisions per statement, each in its own short transaction under the 20 s
+lock and statement bounds (a row lock on the revisions it sets, which
+blocks no read or publish). The account database is never read inside a
+store transaction. A store that cannot be reached fails only its own job
+(logged as `a housekeeping job failed`, retried twice with a backoff); the
+other stores' jobs are unaffected, and the next daily slot tries it again.
+Steady state: catalog migration 0006 builds the partial index
+`revisions_changeset_unset` (`CREATE INDEX CONCURRENTLY`, as 0005 does, so
+publishes continue while it builds; a build that failed part-way is dropped
+and built again by the next start). It holds only the revisions that have no
+user and a changeset, so once a store is filled a daily run reads that index
+range and no revision rows, whatever the number of revisions (it still reads
+the store's changesets table once). A test shows with
+`EXPLAIN` that both of the job's statements read it. The revisions that stay
+null for good keep their index entries: a key no user owns, a session name
+that matches no user, a session edit made before the user now holding the
+name existed, a revision made before its key was given to its current user
+or older than the audit log, and a revision published since by a key with no
+user. Their changesets' key ids are looked up again against the account
+database every day (per 200 ids: one read of `api_keys`, one of the key
+assignments in the audit log through the partial index `audit_entries_key_assigned`,
+built by accounts migration 0046 in the same way, one of the oldest audit
+entry and one of `users`; no write); the job does not remember which ids are
+unresolvable, since that would need a marker per changeset. A deleted key is
+not looked up at all once its store cleanup has cleared the key id on the
+store's changesets ([Store cleanup](#store-cleanup)). A publish by a key with
+no user adds one index entry per revision it writes.
+
+### Upgrading to the release that corrects revision users
+
+Migration `0004` credited each past revision of the `main` store to the
+owner its changeset's key had on the day it ran. A revision made before
+the key was given to that owner (the key had no user then, or belonged to
+someone else) was credited to a person who did not make it, so `history`
+and `recent_changes` name the wrong person for it and the `user` filter
+answers wrongly. The `backfill_revision_users` job (issue #1054) credits
+correctly, but it only fills null `user_id`s, so it never revisited what
+`0004` wrote. Catalog migration `0007` (issue #1242) takes the wrong
+credits back. **What changes in history:** each revision it matches shows
+no `user` (`null`, with a null `user_label`) from then on. Its `actor` is
+unchanged. The job does not credit such a revision again: the revision
+is older than its key's last assignment, which the job's rule never
+credits, so it stays without a user for good. Nobody is named for a
+revision they may not have made.
+
+A revision is set back only if all of these hold:
+
+- it has a person and a changeset whose key is known;
+- it was made before migration `0003` added the column. Nothing recorded a
+  person on such a revision at publish time, so a person on it was written
+  by `0004`. A revision made from `0003` on, with a person recorded when it
+  was published, is never touched, and neither is one the job filled by its
+  own rule;
+- its key has a `key.user_assigned` audit entry made after the revision and
+  at or before the time `0004` ran, so `0004` saw the key already given to
+  its owner after the revision was made, so that owner most likely had not
+  held it then. The test is by time alone: a key that went from user A to
+  user B and back to A also has A's earlier revisions set back, though they
+  were credited rightly (catalog migration `0008` gives those back, see
+  below). An assignment
+  made after `0004` ran does not count: `0004` credited the owner who held
+  the key then, and the revision stays credited to them when the key is
+  moved on. A key with no such entry (it was given its user before the audit
+  log began, or the entries were pruned) is left alone, because nothing
+  shows `0004` was wrong.
+
+The migration runs where `public.api_keys` and the audit tables exist, the
+`main` store, as `0004` did. A store on a database of its own was never
+written by `0004` and is not touched. It runs once, as every migration does:
+it is recorded in `catalog._sqlx_migrations`, and replicas starting together
+run it once under the migrator's advisory lock, so it is safe in a rolling
+upgrade. It is one `UPDATE` that takes row locks only (reads and publishes
+continue; it leaves dead row versions for autovacuum, as `0004` did). It
+reports the number of revisions it set back, when it is not zero, as a
+PostgreSQL warning, which the server logs at warn level (the default stderr
+filter shows it) as `migration 0007 set back the person of <n>
+revisions credited by 0004 before their key was assigned` (a count only, no
+user ids).
+
+**Giving back what `0007` took from a key that returned to its user.**
+Catalog migration `0008` (issue #1308) corrects that case. A revision `0007`
+cleared gets its person back when the key's `key.user_assigned` entries show
+the same user held the key when the revision was made (the assignee of the
+last entry at or before it) and when `0004` ran (the assignee of the last
+entry at or before `0004`'s time): `0004` then credited that user rightly. A
+revision made while another user held the key, or before anyone did, stays
+without a user. The assignee comes from the entry's `audit_people` row, so
+the migration never credits a user whose audit identity was forgotten
+(deleting a user clears it) or who no longer exists: those revisions stay
+without a user. A revision that is null for another reason and meets the same
+conditions is credited as well, since the audit log shows who held its key. It
+runs in the same places as `0007` (the `main` store), is one `UPDATE`, is safe
+on stores where `0007` already ran and when both run in one start, and a rerun
+changes nothing. It reports a count only, as a warning at warn level:
+`migration 0008 gave back the person of <n> revisions that 0007 set back
+although their key held the same user when they were made and when 0004 ran`.
+
+**Measure before upgrading.** This read-only query, run on the account
+database as a role that can read `public` and `catalog`, counts the
+revisions the migration will set back. If it returns 0 there is nothing to
+correct and the upgrade changes no history:
+
+```sql
+SELECT count(*) AS revisions_to_set_back
+  FROM catalog.revisions r
+  JOIN catalog.changesets cs ON cs.id = r.changeset_id
+  JOIN (SELECT c.credential_id AS key_id, max(e.at) AS assigned_at
+          FROM public.audit_entries e
+          JOIN public.audit_credentials c ON c.id = e.target_credential_ref
+         WHERE e.action = 'key.user_assigned'
+           AND e.at <= (SELECT installed_on FROM catalog._sqlx_migrations
+                         WHERE version = 4)
+         GROUP BY c.credential_id) a ON a.key_id = cs.key_id
+ WHERE r.user_id IS NOT NULL
+   AND r.created_at < (SELECT installed_on FROM catalog._sqlx_migrations
+                        WHERE version = 3)
+   AND r.created_at < a.assigned_at;
+```
+
+Run it before the upgrade and compare with the count in the log afterwards.
+A test runs this query as written here. A deployment that upgrades from a
+release before `0003` straight to this one runs `0004` and `0007` in one
+start, and `0007` corrects `0004`'s writes at once.
+
+### Store cleanup
+
+A catalog or key deletion commits on the account database first and owes the
+rest to the store its data lives on: one row in `store_cleanups`, written in
+the same transaction. The `cleanup_stores` job (every minute, once per
+cluster) drains the rows store by store, up to 100 per store per run. For a
+deleted catalog it removes the store's rows (the cascade from
+`catalog_state`; the catalog's audit entries stay) and then the `catalogs`
+row; until then the name stays reserved and no reader sees the catalog. Until
+then, deleting the team or user that owns the catalog is refused (409) with
+`catalog "<name>" is still being deleted; try again shortly`; retry after the
+next run. For a
+deleted key it discards the key's open changesets (a `catalog.changeset_discarded`
+entry with `reason` `key_deleted` each) and clears the key from the store's
+changeset and maintenance-run history.
+
+A store that is down, or a cleanup that fails, is retried every run: the row
+counts its `attempts`, and a store that fails never holds up the others or the
+deletion itself, and a row that keeps failing is tried after the rows that
+have failed less, so it cannot starve the rest of its store. Past 20 attempts the job logs `a store cleanup keeps failing` at
+error level on every run and keeps the row; look at `store_cleanups` for the
+store, kind and subject, and fix the store (its credential, its reachability).
+If the store's commit fails after the account's, the catalog is gone from
+every lookup and its data stays unmarked until the cleanup removes it all the
+same.
+
+Each attempt is bounded, at the database first. Every statement the job
+issues, on the account database and on a store, runs in a transaction that
+sets `lock_timeout` and `statement_timeout` to 20 seconds (`LIMITS.wait`, a
+constant, not a setting), so PostgreSQL itself gives up on a row held under a
+lock (a changeset another session has `FOR UPDATE`, a catalog's `catalog_state`
+row, a default key's row) and rolls the transaction back. A `tokio` timeout of
+30 seconds per row (`LIMITS.attempt`) wraps the attempt as a backstop for what
+the database cannot bound, such as a store that stops answering; dropping a
+future does not cancel its statement, which is why the database bound comes
+first. An attempt that fails either way is counted as a failed try like any
+other, and the run goes on to the next row and store. A catalog's cleanup
+removes the store's data and commits that before it takes the account half, so
+no attempt holds a store connection while it waits for an account one, or the
+reverse. A user's keys are deleted with their `maintenance_runs` and
+changeset references cleared by the cleanup; a maintenance claim and a
+changeset open each hold the key's row `FOR KEY SHARE` until their store
+commit, so the deletion waits for them and the cleanup it owes then finds
+what they wrote.
+
+One failure never ends the run. The only error that stops it is the first
+read of which stores have rows (the account database cannot be reached).
+Everything else is tied to one store or one row and stays there: a store
+that cannot be opened, a store whose rows cannot be read, a row that fails,
+and even counting a failed try (say the row itself is locked by another
+session) are logged with the store and the row's `id` and the run goes on to
+the next row and store. A try that could not be counted is logged at error
+level as `a store cleanup failed and its try could not be counted`; the row
+keeps its old `attempts` and is tried on the next run.
+
 ### Deletion rules
 
 Deleting a user takes everything that is only theirs, in one transaction:
 its keys and OAuth grants (revoked ones too), sign-in codes, console
 sessions, passwords, passkeys, sign-in identities, emailed links, sign-in
 events, entitlements, team memberships and personal team. The open
-changesets of its keys and grants are discarded, each with a
-`catalog.changeset_discarded` audit entry. Catalogs, their history (whose
+changesets of its keys and grants are discarded a little later, each with a
+`catalog.changeset_discarded` audit entry, by the `cleanup_stores` job
+([Store cleanup](#store-cleanup)): the deletion owes it in the same
+transaction, so it is never lost. Catalogs, their history (whose
 `actor` text stays as written) and every audit entry are kept; the deletion
 is recorded as `user.deleted`, and from then on the log names the user
 `deleted user #N` and its credentials `credential #N`.
@@ -1862,7 +2629,7 @@ name, else its description (cut to 80 characters), else "Untitled catalog".
   label to people, pass the id in calls. Audit details record only the
   length of a display name, never the text.
 - **Where labels show.** Views gain `label` fields, MCP results gain
-  `catalog_label` (and `actor_label`), and the console resolves ids
+  `catalog_label` (and `actor_label`, the label of a user actor; `user_label` for the person behind a revision, see [Who made a revision](#who-made-a-revision)), and the console resolves ids
   through `GET /api/v1/labels` (its own user and teams, and the catalogs
   it reaches) and, for the other users and teams a view shows, `GET
   /api/v1/labels/named`; pickers label users and teams from their own
@@ -1968,7 +2735,9 @@ do; the command line needs only the database, as every subcommand does.
 Every admin command for users, teams, assignment, sign-in, settings, mail,
 the audit log and unlocks has a REST route and a console control.
 `tests/admin_parity.rs` fails when a `user`, `team`, `settings`, `mail`,
-`audit` or `unlock` subcommand, or one of the other commands below, has no
+`audit` or `unlock` subcommand, or one of the other commands below (the
+`stores` commands among them, except `stores migrate`, which has no route:
+it migrates the databases from the host that runs it), has no
 row here or its row names a route the API reference does not document. A
 row may name a subcommand's flag (`user list --email`);
 the test checks the flag exists.
@@ -1989,6 +2758,8 @@ the test checks the flag exists.
 | `okf-mcp team delete` | `DELETE /api/v1/teams/{name}` | Teams → team → Delete team |
 | `okf-mcp team suspend` | `PUT /api/v1/teams/{name}/suspension` | Teams → team → Suspension → Suspend |
 | `okf-mcp team unsuspend` | `PUT /api/v1/teams/{name}/suspension` | Teams → team → Suspension → Lift suspension |
+| `okf-mcp catalog create --store` | `POST /api/v1/catalogs` | Catalogs → New catalog → Store |
+| `okf-mcp catalog create --member-access` | `POST /api/v1/catalogs` (`member_access`) | Catalogs → New catalog → Team member access |
 | `okf-mcp catalog set-owner` | `PUT /api/v1/catalogs/{catalog}/owner` | Catalogs → catalog → Change owner (Assign when unassigned); Users → What is unassigned |
 | `okf-mcp key create --provisioner` | `POST /api/v1/keys` | API keys > New key > Provisioner |
 | `okf-mcp key assign` | `PUT /api/v1/keys/{id}/user` | API keys → key or grant → Assign / Change user; Users → What is unassigned |
@@ -1997,12 +2768,12 @@ the test checks the flag exists.
 | `okf-mcp user set-admin` | `PUT /api/v1/users/{name}/admin` | Users → user → Admin switch |
 | `okf-mcp user set-email` | `PUT /api/v1/users/{name}/email` | Users → user → Email (Save, Clear) |
 | `okf-mcp user invite` | `POST /api/v1/users/{name}/invite` | Users → user → Send setup email |
-| `okf-mcp user entitle` | `PUT /api/v1/users/{name}/entitlements/{catalog}` | Users → user → Entitlements → Entitle, or a level |
-| `okf-mcp user unentitle` | `DELETE /api/v1/users/{name}/entitlements/{catalog}` | Users → user → Entitlements → Remove |
+| `okf-mcp user entitle` | `PUT /api/v1/users/{name}/entitlements/{catalog}` | Users → user → Entitlements → Entitle, or a level; an owner of the catalog's shared team: Catalogs → catalog → Entitlements → Entitle |
+| `okf-mcp user unentitle` | `DELETE /api/v1/users/{name}/entitlements/{catalog}` | Users → user → Entitlements → Remove; an owner: Catalogs → catalog → Entitlements → Remove |
 | `okf-mcp user sessions` | `GET /api/v1/users/{name}/sessions` | Users → user → Console sessions |
 | `okf-mcp user revoke-sessions` | `DELETE /api/v1/users/{name}/sessions` | Users → user → Sign out everywhere |
 | `okf-mcp user sign-ins` | `GET /api/v1/users/{name}/sign-ins` | Users → user → Recent sign-ins |
-| `okf-mcp catalog set-member-access` | `PUT /api/v1/catalogs/{catalog}/member-access` | Catalogs → catalog → Team member access |
+| `okf-mcp catalog set-member-access` | `PUT /api/v1/catalogs/{catalog}/member-access` | Catalogs → catalog → Team member access (an owner of the catalog's shared team too, in a console session) |
 | `okf-mcp catalog set-maintenance` | `PUT /api/v1/catalogs/{catalog}/maintenance` | Catalogs → catalog → Maintenance switch |
 | `okf-mcp settings list` | `GET /api/v1/settings` | Settings → Policy |
 | `okf-mcp settings set` | `PUT /api/v1/settings/{key}` | Settings → Policy → a value's Save |
@@ -2011,6 +2782,11 @@ the test checks the flag exists.
 | `okf-mcp mail queue` | `GET /api/v1/mail/queue` | Settings → Mail queue |
 | `okf-mcp mail retry` | `POST /api/v1/mail/queue/{id}/retry` | Settings → Mail queue → Retry |
 | `okf-mcp mail delete` | `DELETE /api/v1/mail/queue/{id}` | Settings → Mail queue → Delete |
+| `okf-mcp stores list` | `GET /api/v1/stores` | Stores |
+| `okf-mcp stores add` | `POST /api/v1/stores` | Stores → Add a store |
+| `okf-mcp stores set-default` | `PUT /api/v1/settings/default_store` | Stores → a store's Set default |
+| `okf-mcp stores pin` | `PUT /api/v1/teams/{team}/store` | Stores → a store's Pin |
+| `okf-mcp stores unpin` | `DELETE /api/v1/teams/{team}/store` | Stores → a pinned team's Unpin |
 | `okf-mcp unlock create` | `POST /api/v1/unlocks` | Unlock (on a locked catalog), or Unlocks → Unlock a catalog |
 | `okf-mcp unlock list` | `GET /api/v1/unlocks` | Unlocks |
 | `okf-mcp unlock end` | `DELETE /api/v1/unlocks/{id}` | Unlocks → End |
@@ -2022,13 +2798,79 @@ team's drawer in the console) have no command of their own: `user list` and
 `team list` show the same facts. Nor do `DELETE
 /api/v1/users/{name}/sessions/{id_prefix}` (one session's Sign out in the
 drawer; `user revoke-sessions` ends them all) and `GET
-/api/v1/catalogs/{catalog}/member-access` (`catalog set-member-access`
-prints the previous level). The self-service routes under `/api/v1/me` are
+/api/v1/catalogs/{catalog}/member-access` and `GET
+/api/v1/catalogs/{catalog}/entitlements` (`catalog set-member-access`
+prints the previous level; the owner's entitlement section reads the second). The self-service routes under `/api/v1/me` are
 not admin actions and have no command. The users, teams and unassigned writes need
 an admin key that reaches every catalog, as `POST /api/v1/catalogs` does;
 reading users and teams needs any admin key, so a scoped admin can pick the
 user of a key it creates. For any other admin the console shows these
 controls disabled, or the Unassigned view a note, saying why.
+
+### Who made a revision
+
+Every revision keeps two names for who made it. `actor` is the credential's
+actor: a key's actor, the OAuth client's name (a self-issued grant's actor is
+the client's name, so every Claude Code user's edits share one), or a console
+session's user name. It never changes. `user` is the person: the name (the id
+the API uses, as `whoami` shows) of the user whose credential published the
+revision. What is stored, at publish time, is that user's `users.id`
+(`revisions.user_id`, a catalog-store column, null when no person is known),
+and each read resolves it to the name, so a renamed or reused name never
+misattributes an old revision.
+
+- **Recorded once.** A publish records the publishing credential's user: a
+  key's or grant's user, or the signed-in person of a console session. It is
+  the publisher, not the opener of the changeset, who is recorded. An import,
+  `catalog repair-indexes` and a catalog's starter files record none. Reassigning a
+  key to another user afterwards changes nothing already recorded.
+- **Deleting a user keeps it.** There is no foreign key: deleting a user
+  leaves `revisions.user_id` as it was, so the revision still names that user.
+  The user's name and label no longer resolve, so history shows
+  `deleted:<users.id>` (the stored uuid) as `user` and `null` as `user_label`.
+  Passing that exact value as the `user` filter finds their revisions; their
+  old name does not. The prefix keeps names and stored ids apart: a name is
+  `[a-z0-9-]+`, so no name has a colon, and a bare `user` is always a name. A
+  user created later with a name equal to a deleted user's uuid (a uuid is a
+  valid name) is that new user for the filter, and `deleted:<uuid>` is still
+  the deleted one. A bare value no user has as a name matches nothing. This
+  may be revisited for privacy.
+- **Existing revisions.** Catalog migration 0004 fills `user_id` from the
+  changeset's key (`changesets.key_id` to `api_keys.user_id`) where that
+  resolves, on the account database's own store (`main`) only: another store's
+  database has no `api_keys` table, and a console session's changeset names
+  `session:<user>`, no key. The `backfill_revision_users` job fills those
+  ([Backfilling revision users](#backfilling-revision-users)). The migration is two files, so the table lock
+  is short: 0003 adds the nullable column (a brief ACCESS EXCLUSIVE lock, no
+  rewrite), 0004 backfills with one UPDATE that takes only row locks (reads
+  and publishes continue; it makes dead rows for autovacuum), and 0005 builds
+  the partial index `revisions_catalog_user_recent` (0006 builds the one
+  the backfill job reads) with `CREATE INDEX
+  CONCURRENTLY`, so publishes continue while it builds. A build that failed
+  part-way is dropped and built again by the next start.
+  0004 credited a key's owner as of its own run, not as of the revision;
+  migration 0007 sets those wrong credits back to null ([Upgrading to the
+  release that corrects revision users](#upgrading-to-the-release-that-corrects-revision-users)).
+- **Where it shows.** `history` and `recent_changes` (MCP) and `GET
+  /api/v1/catalogs/{catalog}/history/{path}` and `.../recent-changes` (HTTP)
+  give each revision `user` and `user_label` beside `actor` and
+  `actor_label`. `actor_label` is the label of a user *actor* (a console
+  session): for a key or an OAuth grant it is null, and the person is
+  `user_label`. `list_changesets` and `pending_changes` show the person who
+  opened a changeset the same way, read from its key now (there is no
+  revision yet). Anyone who may read a catalog's history sees these fields,
+  the same readers who already see its actors; the person's display name and
+  user id reach them even when the credential is an OAuth grant or a key.
+- **Filters.** `history` and the HTTP history route take `user` (a user's
+  id, or `deleted:<id>` as a revision shows a deleted user) and `since` (an RFC 3339
+  time; a revision made at that time counts). A path whose revisions the
+  filters exclude answers an empty list. `recent_changes` and the HTTP
+  `recent-changes` route list a catalog's revisions across every path, newest
+  first, with the same filters, and page by `after` (the previous page's
+  `next_after`); a page holds `limit` revisions (default 50, at most 200).
+  The unfiltered and `since` pages read `revisions_catalog_recent` and a
+  `user` page reads `revisions_catalog_user_recent`, backwards, so a page
+  reads about one page of index entries whatever the catalog's size.
 
 ### Audit log
 
@@ -2044,9 +2886,9 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | Action | Recorded when | Details |
 |---|---|---|
 | **Users** | | |
-| `user.deleted` | A user is deleted (`user delete`, `DELETE /api/v1/users/{name}`, the console), or deletes their own account (`DELETE /api/v1/me`, with the person as the actor). A refused deletion records nothing | `keys` (keys and grants deleted), `codes` (sign-in codes deleted), `changesets_discarded` |
-| `user.created` | A user is created (`user create`, `POST /api/v1/users`, the console). A refused create records nothing | none |
-| `user.email_changed` | A user's email is set or cleared (`user set-email`, `PUT /api/v1/users/{name}/email`). A change of letter case only, or clearing an email that is not set, records nothing | `cleared` (never the address) |
+| `user.deleted` | A user is deleted (`user delete`, `DELETE /api/v1/users/{name}`, the console), or deletes their own account (`DELETE /api/v1/me`, with the person as the actor). A refused deletion records nothing | `keys` (keys and grants deleted), `codes` (sign-in codes deleted) |
+| `user.created` | A user is created (`user create`, `POST /api/v1/users`, the console). A refused create records nothing. A create with an email also records `user.email_changed` | none |
+| `user.email_changed` | A user's email is set or cleared (`user set-email`, `PUT /api/v1/users/{name}/email`). A change of letter case only, or clearing an email that is not set, records nothing. A create with an email records it right after `user.created` | `cleared` (never the address) |
 | `user.display_name_changed` | A user's display name changes. A provisioner is refused an admin user; the same text again, and a refused change, record nothing | `length` (in characters; never the text) |
 | `user.admin_changed` | A user's admin flag changes (`user set-admin`, `PUT /api/v1/users/{name}/admin`). Setting the flag it already has records nothing | `from`, `to` |
 | `user.invited` | A setup email is queued (`user invite`, `POST /api/v1/users/{name}/invite`). A refused invite (no email, no `public_url`) records nothing | none |
@@ -2063,19 +2905,20 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | `team.display_name_changed` | A shared team's display name changes, by an admin, a provisioner or an owner of the team. A personal team is refused (its label follows its user); the same text again, and a refused change, record nothing | `length` (in characters; never the text) |
 | `team.unsuspended` | A suspension is lifted (`team unsuspend`, the same `PUT`). Lifting an active team's suspension records nothing | none |
 | **Catalogs** | | |
-| `catalog.created` | A catalog is created (`catalog create`, `POST /api/v1/catalogs`) | none |
+| `catalog.created` | A catalog is created (`catalog create`, `POST /api/v1/catalogs`) | `store` (where it was placed), `explicit` (an admin chose the store), and, when explicit, `overrode_pin` (the owner team is pinned to a different store); all three are removed for owners, who are never told a catalog's store. `member_access` (`none` or `read`) when the catalog was created with something other than the default `write`; owners see it |
 | `catalog.owner_changed` | A catalog gets another owner team (`catalog set-owner`, `PUT /api/v1/catalogs/{catalog}/owner`); the entry belongs to both teams. Giving it to the team that owns it records nothing | `from` (the old team's audit id, `null` for a catalog that had no owner), `to` |
 | `catalog.description_changed` | A catalog's description changes (`catalog update`, `PATCH /api/v1/catalogs/{catalog}`). The same text again records nothing | `length` (in characters; never the text) |
 | `catalog.display_name_changed` | A catalog's display name changes, by an admin on the catalog or an owner of its team. The same text again, and a refused change, record nothing | `length` (in characters; never the text) |
 | `catalog.member_access_changed` | A catalog's member access changes (`catalog set-member-access`, `PUT /api/v1/catalogs/{catalog}/member-access`). The same value again records nothing | `from`, `to` (`none`, `read` or `write`) |
 | `catalog.maintenance_changed` | A catalog's maintenance flag changes (`catalog set-maintenance`, `PUT /api/v1/catalogs/{catalog}/maintenance`), by an admin that reaches every catalog or an owner of its team signed in to the console. The same value again, and a refused change, record nothing | `from`, `to` (`on` or `off`) |
-| `catalog.deleted` | A catalog is deleted (`catalog delete`, `DELETE /api/v1/catalogs/{catalog}`), recorded before the row goes. A refused deletion records nothing | `forced` (unpublished changes were deleted with it), `generation` |
+| `catalog.deleted` | A catalog is deleted (`catalog delete`, `DELETE /api/v1/catalogs/{catalog}`), recorded in the deleting transaction, which also marks the catalog deleted and owes the store cleanup ([Store cleanup](#store-cleanup)). A refused deletion records nothing | `forced` (unpublished changes were deleted with it), `generation` |
 | `catalog.repaired` | `okf-mcp catalog repair-indexes` writes at least one file (a dry run, or a catalog with nothing missing, records nothing) | `files` (the paths written), `generation` (after the repair) |
 | `catalog.imported` | An import writes or deletes at least one file (`okf-mcp import`, `POST /catalogs/{name}/import` and its `/api/v1` twin, the console). An import that changes nothing, or is refused, records nothing | `replace`, `scope` (`everything` or `machinery`), `written` (files added or changed), `deleted`, `generation` (after the import) |
 | **Credentials** | | |
 | `key.created` | An admin or signed-in user creates a key (CLI, API, console, self-service); provisioner creation also records this action | `access`, `all_catalogs`, `catalogs` (count), `maintenance_report`, `self_issued`, `expires` (boolean); a provisioner records only `provisioner: true` |
 | `key.revoked`, `oauth.grant_revoked` | An API key or OAuth grant is revoked, including self-service. An already revoked or unknown target records nothing | none |
-| `key.catalog_granted`, `key.catalog_ungranted` | A key's or OAuth grant's catalog grant is added or removed (the entry's target is a `key` or a `grant`); unchanged grants record nothing. Scoped to that catalog's owner team | `catalog` |
+| `key.catalog_granted`, `key.catalog_ungranted` | A key's or OAuth grant's catalog grant is added or removed (the entry's target is a `key` or a `grant`); unchanged grants record nothing. The details name the `catalog` and list the key's or grant's catalogs and levels `before` and `after`; team owners do not see `before` and `after`, which can name other teams' catalogs. Scoped to that catalog's owner team | `catalog` |
+| `key.catalogs_changed` | A user edited the catalogs or levels of one of their own OAuth grants (`PUT /api/v1/me/grants/{id}/catalogs`); the target is the `grant`, the actor the user, and the details list the catalogs and levels `before` and `after` (not shown to team owners, as the lists can name other teams' catalogs; and `default_catalog_cleared` when the default went with its catalog). An edit that changes nothing records nothing. Scoped to the owner teams of the catalogs before and after | `catalog` |
 | `key.user_assigned` | A key, grant or sign-in code gets a different user (including revoked credentials); the entry's person is the new user. Assigning the existing user records nothing | none |
 | `key.report_flag_changed` | A key's reporting flag changes; an unchanged or refused flag records nothing | `from`, `to` |
 | `oauth.code_created`, `oauth.code_revoked` | A sign-in code is created or revoked; refused operations record nothing | Creation: `access`, `all_catalogs`, `catalogs` (count); revocation: none |
@@ -2083,13 +2926,20 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | **Settings** | | |
 | `setting.changed` | `settings set` or `PUT /api/v1/settings/{key}` changes a setting ([Settings](#settings)). Setting the value already stored records nothing | `from` (the stored value before, `null` without an override) and `to`; for `support_contact` only `set` (whether a contact is set now), never the address |
 | `setting.cleared` | `settings reset` or `DELETE /api/v1/settings/{key}` removes an override (with none, nothing is recorded) | `from`; nothing for `support_contact` |
+| **Catalog stores** | | |
+| `store.added` | `stores add` or `POST /api/v1/stores` adds a store (target kind `store`, named by the store). Refused additions record nothing | `location` (`host`) and `credential_kind`; never the host, port or credential reference |
+| `setting.default_store_changed` | `stores set-default` or `PUT /api/v1/settings/default_store` changes the default store (target: the setting `default_store`). The same store again records nothing | `from`, `to` (store names) |
+| `team.store_pinned`, `team.store_unpinned` | `stores pin` / `stores unpin` or `PUT` / `DELETE /api/v1/teams/{team}/store` changes a team's pin. An unchanged pin records nothing | `from`, `to` (store names, `null` for no pin) |
 | **Catalog writes** | | |
-| `catalog.published` | A publish (the `publish` tool, `POST /api/v1/changesets/{handle}/publish`, the console's Publish) writes at least one revision (one that changes nothing writes none and records nothing). Moves, splits and concept deletes are publishes and are recorded as such | `changeset` (the handle; the diff stays in the catalog's history), `files` (revisions written), `generation_from`, `generation_to` |
+| `catalog.published` | A publish (the `publish` tool, `POST /api/v1/changesets/{handle}/publish`, the console's Publish) writes at least one revision (one that changes nothing writes none and records nothing). Moves, splits and concept deletes are publishes and are recorded as such | `changeset` (the handle; the diff stays in the catalog's history), `files` (revisions written), `generation_from`, `generation_to`; with an admin's `override_lint`, also `lint_override: true` and `lint_errors_overridden` (the count of errors it waived, 0 when lint found none) |
 | `catalog.reverted` | A `revert` succeeds: a document's old revision (or its deletion) goes into a changeset. A refused revert records nothing | `path`, `revision`, `changeset` |
-| `catalog.changeset_discarded` | An admin closes another key's changeset (`discard` without `paths`, or `DELETE /api/v1/changesets/{handle}`), or a user deletion discards an open changeset of one of the user's keys (the entry's person is that user). A key discarding its own changeset records nothing | `changeset`, `files` (entries dropped), `reason` (`admin` or `user_deleted`) |
+| `catalog.changeset_discarded` | An admin, or another credential of the opener's user, closes another key's changeset (`discard` without `paths`, or `DELETE /api/v1/changesets/{handle}`), or the store cleanup after a user deletion discards an open changeset of one of the deleted user's keys (`reason` `key_deleted`; the entry's person is the system). The opening key discarding its own changeset records nothing | `changeset`, `files` (entries dropped), `reason` (`admin`, `same_user` or `key_deleted`) |
 | **Data access** | | |
 | `catalog.exported` | Every export, whoever asks: `okf-mcp export` (source `cli`), `GET /catalogs/{name}/export` and its `/api/v1` twin, the console. Written before the archive is compressed; an export whose entry cannot be written fails. A refused export records nothing | `generation` (the one the archive holds), `files`, `catalog_id`; the entry belongs to the team that owned the catalog when it was read |
 | `catalog.admin_read` | An admin credential reads a catalog's contents (MCP read tools, a changeset read, the console's and the API's browse, history and search routes) and its user is not in the catalog's owner team; a key with no user always counts. One entry per credential (or session user), catalog identity, owning team and clock hour, with an exact request count; members' reads, writes (recorded as publishes) and paths that read no contents (listing catalogs or changesets, opening a changeset, the connection's catalog list) record nothing. Only the catalogs a call actually reads count: a read that answers from the first catalog of a connection's list records only that one | `hour` (its start), `catalog_id` (the catalog's immutable id), and the request count |
+| **Provisioner use** | | |
+| `user.looked_up` | A provisioner key looks a user up by email (`GET /api/v1/users?email=`). One entry per key, outcome, matched user and clock hour, with an exact request count. A found user is the entry's person; no match, and an admin user (which a provisioner is never shown), is `not_found` with the route as the target (`GET /api/v1/users`). The address is never stored, not even hashed. No team's owners see it: it belongs to no team, and its actor is an operator. The provisioner's other reads and its requests that change nothing record nothing | `outcome` (`found` or `not_found`), `hour` (its start), and the request count; `overflow` for the hour's overflow entry (below) |
+| `provisioner.refused` | A request by a provisioner key is refused: a route outside its allow-list (a 403 from the API's gate, or from MCP and the archive routes, `/mcp` and `/catalogs/{name}/export` and `/import`, which never take a provisioner key), or an allow-listed route its handler or a store check refuses (any other 403: a listing with no `email`, an admin user as the target). One entry per key, method, route template, reason and clock hour, with an exact request count. The target is the route (`GET /api/v1/keys`); no team's owners see it | `method` (a standard method, else `OTHER`), `route` (the matched template, never the literal path, query or body), `reason` (`route_not_allowed` or `forbidden`), `hour`, and the request count; `overflow` for the hour's overflow entry (below) |
 | **Unlocks and maintenance passes** | | |
 | `catalog.unlocked` | An admin unlocks a catalog (`unlock create`, `POST /api/v1/unlocks`, the console's Unlock). The entry's person is the unlocked admin, marked operator, so owners see neither who it was nor the reason. A refused unlock records nothing | `unlock` (its id), `category`, `reason` (removed for owners), `starts`, `expires` |
 | `catalog.unlock_ended` | An admin ends a live unlock early (`unlock end`, `DELETE /api/v1/unlocks/{id}`, Unlocks → End); its person is the unlock's admin, as above. An unlock that simply expires records nothing more, and ending one already ended or expired is refused and records nothing | `unlock` |
@@ -2102,8 +2952,39 @@ the CLI records its operating-system actor. Secrets and hashes never enter
 entry details. New credentials get their audit reference in the creation
 transaction. An older credential's first reference resolution can wait on
 another first resolver; existing-reference refreshes skip locked rows.
-These credential-change entries do not claim to record every provisioner
-request (the separate every-use design work remains outstanding).
+These credential-change entries do not record every provisioner request:
+its lookups and refusals are recorded as above, and its other reads and
+no-op requests stay in request traces and metrics.
+
+Provisioner lookups and refusals are written off the request path too,
+with the key (its `audit_credentials` id), source and address fixed when the
+request is let in, and bounded so a scripted flood cannot fill the log:
+
+- Repeats collapse. Within a clock hour one entry per key and kind of event
+  (a lookup's outcome and matched user; a refusal's method, route template
+  and reason) counts every request exactly, in the way `catalog.admin_read`
+  does.
+- A key opens at most 50 entries an hour. Further kinds that hour count in
+  one overflow entry per action, target `*`, with `details.overflow` set;
+  the entry for a kind already opened keeps counting in its own entry. The
+  budget's counter rows are removed by the daily `prune_audit` job once
+  their hour ended over an hour before (a grace for a lagging replica
+  clock), not kept for the audit retention period: they gate only their
+  own hour, and the entries hold the counts.
+- At most 32 such writes are pending on a replica; a request that finds them
+  all busy loses its count (a debug event says so) rather than queueing
+  without bound. A failed write is logged and never fails the request.
+
+An email lookup stores no part of the address, not even a hash. A found
+lookup already names the user it matched, and a not-found one has no user to
+name, so nothing needs to correlate repeated lookups of one address. A keyed
+hash (under `server_keys`) would only add a value that links lookups of the
+same unknown address, with nothing in the log to use it for, and a key to
+rotate.
+A team's owners never see these entries: they belong to no team, and the
+actor is an operator, whom owners see only as "an operator". Admins see
+them, and a provisioner key reading `GET /api/v1/audit` sees the ones it
+wrote.
 
 Admin reads are counted off the request path: the server notes each
 catalog at most once per request and writes the count in the background,
@@ -2301,8 +3182,8 @@ route answers 404 (`POST /signin` included).
 - **one button per `[[auth.oidc]]` provider**;
 - **Use an API key instead**: the console's pasted-key card.
 
-It takes `return_to`, a same-origin path starting `/ui/` or
-`/oauth/authorize?`; anything else becomes `/ui/`. The console's card links
+It takes `return_to`, a same-origin path starting `/ui/`, `/read/` (the
+mobile reader) or `/oauth/authorize?`; anything else becomes `/ui/`. A browser with a live session is not shown the form: the page answers 303 to that same checked `return_to`. (A session that is expired, idle, revoked or cannot be checked gets the form.) The console's card links
 to it with "Sign in with your account", carrying the page you were on.
 
 - **One refusal for everything.** Every refused password sign-in (a wrong
@@ -2347,6 +3228,15 @@ token derived from it, stored hashed too.
   whichever comes first. Use is recorded at most once per
   `min(1 minute, idle / 4)`, so an idle session ends between `idle` and
   `idle` plus that interval after its last use.
+- **A dead cookie.** A request whose cookie names no live session gets
+  401 and nothing else: the answer does not clear the cookie. A late answer
+  for the old session (a request another tab sent before this one signed in
+  again) would otherwise remove the new session's cookie (issue #1212). The
+  cookie authenticates nothing (the server holds only the hash of a live
+  session's id), the next sign-in overwrites it, and it ends with its
+  `Max-Age`. Signing out (`DELETE /api/v1/session`) and deleting your own
+  account clear it. Clients read the 401, not the cookie jar, as "signed
+  out".
 - **CSRF.** Every write the cookie authenticates must carry `X-OKF-CSRF`
   with the session's token (`GET /api/v1/session` gives it); otherwise it
   gets 403. The console does this itself.
@@ -2393,11 +3283,66 @@ again that it is them, in the same request:
   the account's passkeys can answer; the ceremony is single use, bound to
   the 5-minute `okf_passkey` cookie and to this session).
 
-An account with neither a password nor a passkey (only a linked OIDC
-account) cannot confirm, and the page says to set a password or add a
-passkey first. The page draws no deletion control until it has read the
-account, since the confirmation asks you to type its ID. A key or OAuth token is refused (403): only a console session
-may delete its account.
+- with a fresh re-authentication at a linked OIDC provider, for a person
+  whose only sign-in method is a linked account (issue #775). The page's
+  "Re-authenticate with <provider>" button runs
+  `POST /api/v1/me/identities/{provider}/reauth`, which sends the browser to
+  the provider with `prompt=login` and `max_age=0`. The callback (the same
+  `/auth/oidc/{provider}/callback` route) verifies the ID token as a
+  sign-in does (signature, issuer, audience, nonce, expiry), and the
+  token must also carry an **`auth_time` claim no more than 5 minutes
+  before the callback** (and at most a minute ahead of the server's clock,
+  for skew); a token with no `auth_time`, or an older one, is not accepted
+  as a proof (see below for what the person is told). So a
+  provider that ignores `max_age` is accepted only if the person really did
+  authenticate within those 5 minutes; one that never sends `auth_time`
+  cannot be used for deletion at all. The window is fixed in the server
+  (`REAUTH_AUTH_TIME_WINDOW`), not configurable. The token's subject must be
+  the one the person linked at that provider when the flow started. The
+  callback creates no session, links nothing and records no sign-in: it only
+  keeps a proof for this console session, valid for 5 minutes and taken
+  once by `DELETE /api/v1/me` with `{"oidc_reauth": true}`. A sign-in or
+  link callback never makes one, and a callback finished in another
+  browser or session is refused (400). The flow shares the link starts'
+  allowance (10 in a burst, then one a minute). With Redis the proof lives
+  in the `oidc:reauth` key space, so any replica can finish and spend it.
+- **A provider that did not vouch for a fresh sign-in.** When the token is
+  genuine (it passed every other check) but its `auth_time` is missing, too
+  old or in the future, the callback still returns to the Account page and
+  keeps a marker for this session instead of a proof. The next
+  `DELETE /api/v1/me` with `{"oidc_reauth": true}` then answers **403 with
+  `"error": "ReauthStale"`** (a kind of its own, distinct from `Forbidden`),
+  spends the marker, and says: "`<label>` did not confirm a fresh sign-in, so
+  the account cannot be deleted yet; sign out of `<label>`, sign back in,
+  then try again." `<label>` is the provider's configured display label,
+  never the issuer, the subject or token details. The Account page shows
+  that text with a "Try again" button. Every other refusal (another
+  identity, a used or expired proof, another session's proof) stays generic
+  and never says this.
+- **Telling the person on their return, before any delete attempt** (issue
+  #1099). When the Account page loads after the return from the provider, it
+  asks `GET /api/v1/me/identities/{provider}/reauth`, which answers
+  `{"state": "none" | "ready" | "stale"}` and nothing else (no subject,
+  issuer or time): `ready` when a fresh proof waits for this session,
+  `stale` when the marker above waits, `none` when nothing waits (never
+  started, expired, already used, made for another provider, or another
+  session's, which a session cannot see). On `stale` the page shows the
+  sign-out/sign-in text and the "Try again" button at once and offers no
+  delete button; on `ready` it offers the delete button. The call is
+  read-only: it does not take the proof, write anything or extend its 5
+  minutes, so a delete after `ready` still succeeds, and it applies the same
+  rule as the deletion (one function judges the stored outcome for both). It
+  needs a console session (403 for a key, a grant or no session; 401
+  without credentials) and answers 404 for an unknown provider or with OIDC
+  off. If the call fails, the page falls back to offering the delete
+  button, and the deletion answers as before.
+
+The page offers each way the account has. An account with no password, no
+passkey and no linked account at a configured provider cannot confirm, and
+the page says to set a password, add a passkey or link an account first. The
+page draws no deletion control until it has read the account, since the
+confirmation asks you to type its ID. A key or OAuth token is refused (403):
+only a console session may delete its account.
 
 The deletion is the same one an admin's `DELETE /api/v1/users/{name}` runs
 ([Deletion rules](#deletion-rules)), in one transaction under the user's
@@ -2405,9 +3350,10 @@ row lock: keys and OAuth grants (revoked ones too), sign-in codes, every
 console session, passkeys, linked identities, emailed links, entitlements,
 team memberships and the personal team all go, or nothing does. Under that
 lock it also checks that this session is still in force, and that the
-password is still the one typed or the passkey is still the account's, so
-a reset, password change, passkey removal or sign-out that commits first
-refuses the deletion. It is recorded as `user.deleted`, with the person as
+password is still the one typed, the passkey is still the account's or the
+re-authenticated identity is still linked to it, so a reset, password
+change, passkey removal, unlink or sign-out that commits first refuses the
+deletion. A refused deletion still uses the proof up; re-authenticate again. It is recorded as `user.deleted`, with the person as
 the actor (the log then names them `deleted user #N`, as for any deleted
 user). The refusals are the deletion rules': the last admin user, a
 personal team that owns a catalog, and the only owner of a shared team are
@@ -2454,9 +3400,9 @@ only at that host: changing it strands every registered passkey (people then
 sign in another way and add a new one). Sign-in uses discoverable
 credentials. The server stores public keys only, and checks and advances each
 passkey's signature counter: a counter that did not move is logged at `warn`
-and refused as a failed sign-in. A ceremony waits at most 5 minutes, in
-memory, keyed by the `okf_passkey` cookie (`SameSite=Strict`), so a restart
-ends the ones in progress.
+and refused as a failed sign-in. A ceremony waits at most 5 minutes, keyed by the `okf_passkey` cookie
+(`SameSite=Strict`): in memory without `[redis]`, where a restart or another
+replica ends it, and in Redis with `[redis]`.
 
 ### OIDC providers
 
@@ -2507,8 +3453,12 @@ holding the session that started the link, and returns to `/ui/#/account`.
 Each user may start 10 links in a burst, then one a minute. A user links
 at most one account per provider, and an account linked to another user
 cannot be linked (409). Unlinking is refused for the last sign-in method
-(409). The Settings page lists the providers (id, label, issuer), never a
-secret. Changing a provider's `id` orphans its linked identities.
+(409). A person whose only sign-in method is a linked account can
+re-authenticate at the provider to delete their account
+([Deleting your own account](#deleting-your-own-account)): the same callback,
+a flow of its own kind that signs nobody in and requires an `auth_time` no
+more than 5 minutes old. The Settings page lists the providers (id, label,
+issuer), never a secret. Changing a provider's `id` orphans its linked identities.
 
 ### Mail
 
@@ -2533,7 +3483,16 @@ server's own Postgres database (the `apalis` schema, section 4); a setup
 link and a "method added" notice are queued in the same transaction as the
 change they report. A worker in every `serve` process
 sends it, on the workers' shared pool; `user invite` and `mail test`
-on the command line only queue. Two workers never send the same mail.
+on the command line only queue.
+
+Delivery is at-least-once. A worker takes a job exclusively in normal
+operation (`FOR UPDATE SKIP LOCKED`), but a retry after an unconfirmed or
+unrecorded acceptance can send a duplicate. A timeout after the provider
+accepted the mail is retried, possibly on another replica. A job that was
+sent but not marked done (the update failed, or the replica died first)
+stays held by that worker, and once the worker is gone another replica takes
+it back after about a minute and sends it again. The mail carries no key
+the provider de-duplicates on, so the recipient can then get it twice.
 
 - A provider error that may pass is retried: a network error, Postmark 401,
   429 or 5xx, an SMTP 4xx, and for SES a timeout, throttling or a sending
@@ -2642,9 +3601,9 @@ reaches the browser.
 [feedback]
 forminit_form_id = "<form id>"            # not a secret
 api_key_env = "OKF_MCP_FORMINIT_API_KEY"  # optional: the variable holding the X-API-KEY
-# worker = true                           # one replica only, as [mail] worker
+# worker = true                           # set false on the replicas that must not run it
 # max_per_hour = 10                       # per credential
-# retention = "30d"                       # how long sent feedback is kept
+# retention = "30d"                       # how long sent and failed feedback is kept
 ```
 
 What a submission holds, and nothing else: text blocks `message`, `kind`
@@ -2658,6 +3617,26 @@ the credential's user slug (`unassigned` for a legacy key no user owns).
 No email, display name, key name, token or catalog content is sent unless
 it is in the message. The tool's description tells agents so, and to ask
 the user before including catalog content or personal details.
+
+When a tool fails with an internal error (`Database`, `Migrate`, `Io` or
+`Config`), the client gets only the generic message ("internal error; the
+server log has the details"), and the detail stays in the server's log. The
+error body also carries two fields, neither of which reveals the detail:
+
+- `trace_id`: the tool span's OpenTelemetry trace id, the same id the
+  exported `tool failed` event and the stderr line carry (with
+  `telemetry.stderr.format = "json"`), so an operator can go from a feedback
+  entry to the failing span and its stderr detail. It is sent with or without
+  `[feedback]`, and left out when the span has no valid trace (telemetry off).
+- `report`: one optional sentence ("If this keeps happening, you can report
+  it with send_feedback (kind: bug, tool: <tool>), quoting trace_id.").
+  Sent only when `[feedback]` is set, so it never names a tool the client does
+  not have, and not for a passing database outage (a pool timeout, a lost
+  connection, a Postgres shutdown), which would otherwise make every
+  connected agent send a report of the same incident.
+
+No other error carries either field. The HTTP API's internal errors carry `trace_id` too
+(see the `/api/v1` error shape in the Web console section), but never `report`.
 
 Any credential can send, `read` included, and no catalog is needed. A
 message is at most 4,000 characters, and each credential may send
@@ -2685,8 +3664,29 @@ the post, or a failure to mark the row `sent` afterwards, sends it again on
 the next try, possibly from another replica. A duplicate carries the same
 `feedback_id`, so de-duplicate on that field in Forminit.
 
-The hourly prune deletes `sent` rows `retention` (30 days) after they were
-sent. `failed` rows stay, for the operator to read:
+The hourly prune deletes `sent` and `failed` rows `retention` (30 days)
+after they were sent or given up on. Until then the operator sees and
+retries failed rows from the command line (a running server's worker does
+the sending):
+
+```sh
+okf-mcp feedback list         # failed rows: id, user, kind, attempts, failed at, error
+okf-mcp feedback retry ID     # back to pending with no tries, and queued again
+```
+
+A `failed` row with `FORM_NOT_FOUND` or `VALIDATION_ERROR` fails every
+submission until the form id or the rating block is fixed, so check
+`[feedback]` before retrying. The worker logs a warning for each row it
+marks `failed` (`feedback not delivered; marked failed`, with the error
+code as `reason`). Deleting a user deletes that user's `pending` and
+`failed` feedback in the same transaction, and a submission racing the
+deletion either lands before it (and goes with it) or is refused because
+the user is gone; `sent` rows, already delivered,
+are left for the prune. No try that starts after the deletion commits
+sends the deleted rows. A post the worker had already started is not
+cancelled and can still reach Forminit with the user's name (the deletion
+does not wait up to 30 seconds for it); its answer then updates nothing,
+so it is not sent again. For anything else, read the table:
 
 ```sql
 SELECT id, status, attempts, last_error, created_at
@@ -2703,7 +3703,7 @@ and `true`.
 
 A deployment that rebrands the server sets the branding in `[auth]`, so a
 fresh database shows it with no Settings change (`support_contact`,
-`feedback_url`, `docs_url` and `onboarding_url` are left out for none):
+`feedback_url`, `docs_url`, `billing_url` and `onboarding_url` are left out for none):
 
 ```toml
 [auth]
@@ -2711,6 +3711,7 @@ product_name = "Acme Notes"
 support_contact = "help@example.com"
 feedback_url = "https://example.com/feedback"
 docs_url = "https://docs.example.com"
+billing_url = "https://billing.example.com/login"
 onboarding_url = "https://docs.example.com/start/first-15-minutes/"
 mcp_server_name = "acme-notes"
 ```
@@ -2745,15 +3746,17 @@ name when the server starts.
 | `console_session_absolute` | `7d` | Console session absolute timeout |
 | `setup_link_ttl` | `24h` | Setup link lifetime |
 | `reset_link_ttl` | `1h` | Password reset link lifetime |
-| `product_name` | `okf` | The product name people see: in every email (subjects and text), the console (sidebar, login card and tab title), the sign-in, forgot, setup, reset and OAuth consent pages and (from the config file only) the passkey prompt. 1 to 60 characters with no control characters; surrounding spaces are trimmed |
+| `product_name` | `okf` | The product name people see: in every email (subjects and text), the console (sidebar, login card and tab title), the sign-in, forgot, setup, reset and OAuth consent pages, the [mobile reader](reference/reader.md#name) (its install name "<product> Reader", home-screen label and tab title) and (from the config file only) the passkey prompt. 1 to 60 characters with no control characters; surrounding spaces are trimmed |
 | `support_contact` | `none` | An email address or an `https://` URL (with a host). When set, every email ends with "Questions? Contact ..." and the server pages show the same line (a URL as a link); `none` shows no line |
 | `feedback_url` | `none` | An `https://` URL (with a host, at most 500 characters, no whitespace or control characters; an email address is refused). When set, the console's sidebar footer shows a "Send feedback" link to it, opening in a new tab; `none` shows no link. With a `[feedback]` table, someone signed in with an account sees the in-console feedback form instead ([Feedback](#feedback)), never both; a key still sees this link. Nothing else changes when it is unset |
 | `docs_url` | `none` | An `https://` URL, checked as `feedback_url` is. When set, the console's sidebar shows a "Documentation" link to it on every page, for everyone signed in (by key or account, admin or not), opening in a new tab; `none` shows no link |
-| `onboarding_url` | `none` | An `https://` URL, checked as `feedback_url` is: where a successful first password setup (`POST /account/setup`) sends the person, still signed in, instead of the console. A setup that continues an OAuth authorization (`return_to=/oauth/authorize?...`) resumes it instead; sign-in, password reset and a passkey setup are unchanged. `none` goes to the console as before |
+| `billing_url` | `none` | An `https://` URL, checked as `feedback_url` is: the start page of an external billing service, which should sign the person in through this server's OAuth (as a registered client, authorization code with PKCE) and send them to their own billing. Because they are already signed in to the console, they enter no password or email. Never a customer-specific session URL or a secret: it is public in `/ui/brand.json`, and no credentials or personal information are passed in it. This server holds no billing-provider code or customer mapping. When set, the console's sidebar shows a "Billing" link under "Your account" to it, for people signed in with an account (admin or not), opening in a new tab with `rel="noopener noreferrer"`; people signed in with an API key alone never see it. `none` (the default) shows no link, and saving or disabling it updates an open console without a reload. Which service a deployment points it at is the operator's to configure; nothing in this repository names one |
+| `onboarding_url` | `none` | An `https://` URL, checked as `feedback_url` is: where a successful first password setup (`POST /account/setup`) sends the person, still signed in, instead of the console. The setup answers with a short welcome page ("Your account is ready", signed in) that has a button linking to the URL and a link to the console, not a 303 and not a timed refresh: browsers apply the console CSP's `form-action 'self'` to redirects after a form POST and would block one to another origin, and a link click is not a form submission. The person clicks to continue; nothing moves on its own. A setup that continues an OAuth authorization (`return_to=/oauth/authorize?...`) resumes it instead; sign-in, password reset and a passkey setup are unchanged. `none` goes to the console as before |
 | `audit_retention_days` | `400` | How many days [audit log](#audit-log) entries are kept, `30` to `3650`. A daily pass deletes older ones |
 | `require_unlock` | `false` | Whether operator credentials (admin keys, admin users' sessions) need an unlock, with a reason and a time limit, before they open a customer catalog's contents |
 | `unlock_max_hours` | `4` | The longest an unlock lasts, in hours, `1` to `72`; a longer one is refused (422, `limit: "unlock_max_hours"`) |
 | `unlock_notify_owners` | `true` | Whether the owners of a catalog's owner team (those with an email address) are emailed when it is unlocked: the catalog, the category and the end, never who or the reason |
+| `separate_stores` | `false` | Whether a store in a database of its own may be added (`POST /api/v1/stores`, `okf-mcp stores add`). Off refuses only the add; stores already added keep working, with their catalogs ([the gate](#the-separate_stores-gate)). No config-file key: change it with `settings set` or in Settings |
 
 ```sh
 okf-mcp settings list                      # key, value, then "default" or "set by WHO at T"
@@ -2763,6 +3766,7 @@ okf-mcp settings set product_name "Acme Notes"
 okf-mcp settings set support_contact https://example.com/help
 okf-mcp settings set feedback_url https://example.com/feedback
 okf-mcp settings set docs_url https://docs.example.com
+okf-mcp settings set billing_url https://billing.example.com/login
 okf-mcp settings set onboarding_url https://docs.example.com/start/first-15-minutes/
 okf-mcp settings set audit_retention_days 730
 ```
@@ -2770,7 +3774,7 @@ okf-mcp settings set audit_retention_days 730
 A value is checked as its config key is: `true`/`false` (or `on`/`off`), a
 whole number, or a duration like `12h` above zero and at most ten years
 (`none` for `max_key_lifetime`); `product_name`, `support_contact`,
-`feedback_url`, `docs_url` and `onboarding_url` as in the table. A bad one is refused, naming the key: 422
+`feedback_url`, `docs_url`, `billing_url` and `onboarding_url` as in the table. A bad one is refused, naming the key: 422
 over REST, a non-zero exit on the command line, and an unknown key is clap's
 list of the keys. Each change records who made it (`cli:<os user>` for the
 command line, the admin's actor over REST and in the console), writes an
@@ -2805,6 +3809,41 @@ removes passkeys, links and unlinks providers, lists and ends sessions, and
 shows recent sign-ins, teams and the ceiling. It refuses to remove the last
 sign-in method (409).
 
+### Editing a grant's catalogs
+
+An OAuth grant's reach is editable by id, like a key's. Three paths:
+
+- **A user, on their own grants** (My grants, a grant's drawer, or `PUT
+  /api/v1/me/grants/{id}/catalogs`). The body replaces the grant's catalogs
+  and the level on each. A grant from the user's own consent (`self_issued`)
+  may gain and lose catalogs and change levels, but never above the ceiling,
+  which is read in the same transaction as the edit (every requested
+  catalog is checked, unchanged ones too, as consent checks them). A grant
+  from an admin's sign-in code is **narrow only**: the edit may remove
+  catalogs or lower a level, never add one or raise one, and a widening is a
+  409 naming the catalog. The bound is the grant as it is now, so a grant
+  narrowed once cannot be widened again; ask an admin for a new code. A
+  grant keeps at least one catalog (revoke it instead), and one granted every
+  catalog is not edited here. The default catalog stays while the grant
+  still has it and is cleared otherwise. Keys are not editable this way.
+- **An admin** (`PUT` and `DELETE /api/v1/keys/{id}/catalogs/{catalog}`,
+  one catalog at a time, by the grant's id), for any grant, unbounded by
+  the ceiling. The CLI's `key grant` and `key ungrant` resolve keys only.
+- **The grant's own client** has no way to change its reach.
+
+The change takes effect for the grant's existing tokens without a new
+sign-in: it bumps the administrative generation and sends the cache
+invalidation, so the next MCP request with the same access token resolves
+the new reach (other replicas on their next poll or notification).
+
+The locks are taken in the order every credential change uses: the user
+rows, the grant row `FOR UPDATE` (which waits for a token use in flight,
+which holds it `FOR SHARE`), the catalogs it names, then the generation
+bump. Every edit through the user's route records a `key.catalogs_changed`
+entry (see [Audit actions](#audit-log)); the admin routes record
+`key.catalog_granted` and `key.catalog_ungranted` with the admin as actor and
+the catalogs and levels before and after.
+
 ### The ceiling and member access
 
 A user's **ceiling** is what their self-issued keys and grants may reach:
@@ -2831,9 +3870,96 @@ okf-mcp user entitle bob notes --access read             # one more catalog for 
 okf-mcp user unentitle bob notes
 ```
 
-Only admins change member access and entitlements, and changing them needs
-an admin that reaches every catalog. Team owners may later (#352): the
-server's one check is `store::ceiling::may_set_member_access`.
+Admins change member access and entitlements, and changing them through a
+key needs an admin that reaches every catalog (the server's check is
+`store::ceiling::may_set_member_access`). An **owner of a shared team**
+signed in to the console may also do both for the catalogs their team owns
+(issue #352), from the catalog's drawer (Catalogs, then the catalog: Team
+member access, and Entitlements). The rules:
+
+- **Console session only.** An owner's API keys and OAuth grants cannot
+  change member access or entitlements, as with the maintenance switch, the
+  audit viewer and the unlock list: they keep the admin-only refusal (403).
+- **Shared teams only.** The owner of a personal team gets none of these
+  controls on its catalogs.
+- **Entitlements go to members of the owning team only**, at `read` or
+  `write` (never `admin`): the use is raising one member above the team's
+  member access. An unknown user and a user outside the team get the same
+  403, with the same body, so nothing about other tenants can be probed; an
+  unknown catalog and one the caller does not own are refused alike. The
+  answer carries only the entitlement on that catalog, never the user's
+  entitlements elsewhere (an admin still gets all of them). An entitlement
+  an admin gave to someone who has since left the team is not shown to the
+  owner and cannot be removed by one.
+- **Checked under locks.** The owner's membership row (and, for an
+  entitlement, the user's and the catalog's) is locked in the transaction
+  that writes, so a demotion, a removal or a change of the catalog's owner
+  team that commits meanwhile is refused or waits.
+- **Same effects as an admin's change:** a ceiling write bumps
+  `admin_generation` and re-caps running keys and grants at once, and the
+  change is audited (`catalog.member_access_changed`,
+  `user.entitlement_set`, `user.entitlement_removed`) with the owner as
+  actor.
+
+### Restricted catalogs
+
+A catalog whose member access is `none` is **restricted** (issue #1345): the
+team that owns it gives its members nothing, so only the people the team's
+owners **entitle** reach it, each at `read` or `write`. It reuses the ceiling
+above, with no second access list. Set it when the catalog is created
+(`okf-mcp catalog create --member-access none`, `POST /api/v1/catalogs` with
+`"member_access": "none"`, or the New catalog form), or later with
+`catalog set-member-access`. At creation the choice is validated as the
+setter validates it (`none`, `read` or `write`; anything else is a 400) and
+only a caller who may set member access may make it (a provisioner or an
+admin that reaches every catalog); the default stays `write`. The row is
+inserted restricted, so members never see it between its creation and a
+later change. The choice is recorded in the `catalog.created` entry as
+`member_access` (omitted for the default), which is one entry for one act; a
+later change is a `catalog.member_access_changed` entry.
+
+What each person gets from a restricted catalog `C` of team `T`:
+
+| Who | Listing (`GET /catalogs`, MCP `list_catalogs`, search, labels) | Content (read, export, search, MCP tools) | Write |
+|---|---|---|---|
+| A member of `T` with an entitlement at `read` | Listed | Yes | No |
+| A member of `T` with an entitlement at `write` | Listed | Yes | Yes |
+| A member of `T` with no entitlement | Absent | Refused as a catalog that does not exist | Same |
+| An owner of `T` with no entitlement | Absent from every listing but the console's own (below) | Refused as a catalog that does not exist | Same |
+| Someone outside `T` | Absent | Refused as a catalog that does not exist | Same |
+
+Because the user is the unit of access, each credential is also capped by its
+own level. Self-issued keys and grants are capped by the user's ceiling, so
+they follow an entitlement the moment it is granted or removed, and a key
+whose default catalog the ceiling no longer reaches stops naming it. The
+exceptions, which are the issue's to keep and are unchanged:
+
+- **Admin-issued keys** keep the levels they were stored with. Removing
+  someone's entitlement does not shorten a key an admin issued them; revoke
+  that key too.
+- **Grants from sign-in codes** are never capped.
+- **Admin users** reach every catalog in the console, restricted or not, and
+  see what the audit log shows an operator.
+- **The maintenance runner** (a reporting key) reads catalogs its grants
+  name, unless the catalog's owners turned maintenance off.
+- **Owners and admins see the audit entries** about a restricted catalog and
+  its entitlements, as for any catalog of the team.
+
+**What an owner sees.** An owner of a shared team who is not entitled would
+otherwise have no way to open the catalog's sharing controls, so the console
+asks for `GET /api/v1/catalogs?restricted=true`. For a console session only,
+that listing adds the restricted catalogs of the shared teams the session's
+user owns and does not reach, each with `restricted: true`, zero counts, no
+generation or last change, and no store. They are never loaded, so no content
+is read for them, and no other listing, `readable=true`, key, grant or MCP
+tool offers them; the owner's content requests are refused as for a catalog
+that does not exist. The owner opens the drawer and manages Team member
+access and Entitlements, as above. Personal teams' catalogs and teams the user
+only belongs to are never added.
+
+A PATCH of a suspended team's catalog by someone who neither owns the team
+nor reaches the catalog gets the refusal any other caller who may not edit it
+gets; an owner of the team is still told it is suspended.
 
 ### Rollout
 
@@ -3402,11 +4528,12 @@ the same port as `/mcp`:
 | `GET /ui`, `GET /ui/` | none | `/ui` redirects (308) to `/ui/`, which serves the console's shell |
 | `GET /ui/*` | none | The console's static files, embedded in the binary at build time; an unknown file is 404 |
 | `GET /ui/manifest.json` | none | `{"pages": [...]}`: the console pages this build has |
-| `GET /ui/brand.json` | none | `{"product_name", "support_contact", "feedback_url", "docs_url", "feedback_form"}`: the [branding settings](#settings) (`null` when unset), which the console shows before anyone signs in, and `feedback_form`, `{"disclosure", "max_message_chars", "kinds"}` with a `[feedback]` table, else `null` (never the form id or the API key). `onboarding_url` is not in it |
+| `GET /ui/brand.json` | none | `{"product_name", "support_contact", "feedback_url", "docs_url", "billing_url", "feedback_form"}`: the [branding settings](#settings) (`null` when unset), which the console shows before anyone signs in, and `feedback_form`, `{"disclosure", "max_message_chars", "kinds"}` with a `[feedback]` table, else `null` (never the form id or the API key). `onboarding_url` is not in it |
+| `GET /read`, `GET /read/` | none | The [mobile reader](reference/reader.md), an installable read-only app for phones: `/read` redirects (308) to `/read/`. `/read/` and `/read/manifest.webmanifest` are rendered per request with the current `product_name`; signed out, the page stays and shows a Sign in button rather than redirecting. Its files (`GET /read/*`, `GET /read/sw.js`, and `GET /read/shell.json`, the worker's precache listing with a SHA-256 per file) are embedded in the binary, carry the console's security headers and hold no catalog data; the app reads `/api/v1` with the console's session cookie |
 | `/api/v1/*` | bearer key or console session | The JSON API; each endpoint checks the level it needs |
 | `GET /signin`, `POST /signin` | none | The sign-in page and its password form ([Signing in and self-service](#signing-in-and-self-service)). Without `public_url` the page offers only the pasted key and the POST is 404; with `password_sign_in` off the POST is 404 |
 | `GET /signin/forgot`, `POST /signin/forgot` | none | Ask for a reset link; only with `public_url` set |
-| `GET /account/setup`, `POST /account/setup` | setup link (`?token=`) | Choose a password (or, with the page's script, register a passkey); signs in, then redirects (303) to `onboarding_url` when it is set and the setup does not continue an OAuth authorization, else to `return_to` |
+| `GET /account/setup`, `POST /account/setup` | setup link (`?token=`) | Choose a password (or, with the page's script, register a passkey); signs in, then shows a welcome page linking to `onboarding_url` when it is set and the setup does not continue an OAuth authorization, else redirects (303) to `return_to` |
 | `GET /account/reset`, `POST /account/reset` | reset link (`?token=`) | Set a new password; signs every session out |
 | `POST /auth/passkey/signin/start`, `POST /auth/passkey/signin/finish` | none | Passkey sign-in (discoverable credentials); only while passkeys are on. The finish answers `{redirect}` with the session cookie, or 401 |
 | `POST /auth/passkey/setup/start`, `POST /auth/passkey/setup/finish` | setup link (in the body) | Register a passkey from the setup page, use the link and sign in; 422 for a credential that does not verify |
@@ -3415,15 +4542,24 @@ the same port as `/mcp`:
 The console's files hold no catalog data, so they need no key. Every
 `/ui/` response carries:
 
-- `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`
+- `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: no-referrer`
 - `Cache-Control: no-cache` on each file (the browser revalidates on every load)
 
 Google Fonts (`fonts.googleapis.com` for the stylesheet, `fonts.gstatic.com`
-for the fonts) is the only third-party origin the console loads from. Behind
+for the fonts) is the only third-party origin the console loads from. The
+reader at `/read/` serves its own fonts, hence `font-src 'self'`. Behind
 a proxy that adds its own CSP, keep these sources or the fonts fall back to
 the system ones.
+
+Every response the HTTP server sends, whatever its status (pages, the API,
+`/mcp`, redirects, 401s, 404s, static files), also carries
+`X-Robots-Tag: noindex, nofollow`, set by one layer on the whole router, so
+no page of the server is indexed by a search engine. There is no `robots.txt`
+`Disallow`: a crawler must fetch a page to see it is marked. The `/metrics`
+listener is separate, internal and never routed by the ingress, so it does not
+send it.
 
 Every `/api/v1` response carries `Cache-Control: no-store` and
 `X-Content-Type-Options: nosniff`. The API uses the same bearer keys and the
@@ -3431,6 +4567,40 @@ same errors as the other routes: 401 without a valid key (plain text, with
 `WWW-Authenticate: Bearer`), and otherwise `{"error": ..., "message": ...}`
 with the statuses in the README's "Routes". An unknown `/api/v1` path is 404,
 key or not.
+
+An internal error (`Database`, `Migrate`, `Io` or `Config`: every 500 from a
+route) answers with the generic message ("internal error; the server log has
+the details") and one more field, `trace_id`: the OpenTelemetry trace id of the
+request's span, the one the exported `request failed` event and the stderr line
+carry (with `telemetry.stderr.format = "json"`). A user can quote it in a
+report and the operator can open that trace. It is 32 hex digits, left out
+when the request has no valid trace (telemetry off, or the span filtered out)
+and never sent as zeros. The failed credential lookup of the bearer-key middleware (MCP and archive
+routes) answers the same way. The OAuth routes' 500s carry it too, in their own
+shapes (see the OAuth section). No other error carries it, and no error carries the
+detail. The console shows it in its error toast.
+
+Every response of a routed request also carries `X-Trace-Id`, the same 32 hex
+digits, so a user can quote the id of a slow or wrong-but-200 request, not
+only a failed one; on an error answer it equals the body's `trace_id`. Like
+the body field it is left off, never zeros, when the request has no valid
+trace (telemetry off, or the span filtered out). It is left off embedded
+static files (the console's and reader's scripts, styles, fonts, the
+reader's pages and worker), whose bytes are the same for every caller, so a
+cache or CDN cannot pin one caller's id on them, and off a request that
+matches no route (an unknown path), which has no request span. The OAuth
+discovery documents, the only cross-origin readable responses, send
+`Access-Control-Expose-Headers: x-trace-id`, so a browser client's script can
+read it; the console is same-origin and needs nothing.
+
+Every answer a route gives a signed-in caller also carries `X-OKF-Account`:
+16 hex digits of SHA-256 of a prefixed id (the user's id for a console
+session, the key's id for a bearer key or grant). It is stable per account,
+differs between accounts, and names no user, key or secret; the mobile
+reader's service worker uses it to keep its copies to one account. The
+refusals given before a route runs (the 401 for a missing or bad
+credential, the 403 for a console write without `X-OKF-CSRF`, a 500 from
+the credential lookup) and the 404 for an unknown path do not carry it.
 
 The sign-in pages use the console's CSP (their scripts are static files
 under `/ui/js/signin/`), with `Cache-Control: no-store`. Sign-out is
@@ -3451,14 +4621,19 @@ account" (My keys, My grants, Account), and Administer only to an admin
 user; hiding it is a convenience, since the API refuses a member's session on
 admin routes (403).
 
-Two more groups follow. **Records** holds Audit, for an admin that reaches
+The sidebar begins with a search box (Enter shows the results in the main
+panel, at the linkable `#/search/<query>`; a blank box sends nothing), then
+the groups **Catalogs** (Browse, Recent changes, Import & export, and the
+catalog selector), **Records**, Administer and Your account. **Records**
+holds Findings, Runs and Changesets, then Audit, for an admin that reaches
 every catalog and for anyone signed in with an account (every user owns
 at least its personal team; an owner picks one of the teams they own), and
 Unlocks, for those and for any admin credential (a scoped admin sees the
-unlocks of the catalogs it administers). **Your teams** shows to someone
-signed in with an account who is not an admin: its Catalogs link lists the
-catalogs the user reaches, and a catalog's drawer holds only the
-Maintenance switch, enabled for an owner of the catalog's owner team. Where a
+unlocks of the catalogs it administers). **Your account** also holds the
+Catalogs link, which shows to an admin credential and to anyone signed in
+with an account: it lists the catalogs the user reaches, and a catalog's
+drawer for a member holds only the Maintenance switch, enabled for an owner
+of the catalog's owner team. Where a
 locked catalog is refused (`UnlockRequired`), the console offers Unlock,
 to an admin credential whose user is an admin user (`whoami`'s
 `user_admin`), with a short form for the category,
@@ -3485,8 +4660,8 @@ key and acts only on the signed-in user's own rows. Every endpoint also takes a 
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/whoami` | any | The calling credential: `key_id`, `name`, `actor`, `access`, `maintenance_report`, `all_catalogs`, `catalogs` (one page of the catalogs it reaches, sorted; see [Catalog listings are paginated](#catalog-listings-are-paginated)) with `next`, `levels` (its level on each catalog of the page, `{catalog: "read"\|"write"\|"admin"}`: for a console session the ceiling's level there, resolved per catalog), `default_catalog`, `kind` (`key`, `oauth` or `session`), `client_name` (a grant's client), `user` (the user it belongs to, `null` when unassigned), `teams` (that user's teams, sorted) and `user_admin` (whether that user is an admin user, `false` without one; the console offers Unlock only when it is true). A session's `key_id` is `session:<user>`, its `name` `null` and its `actor` the user's name. Never a key, token or hash |
-| `GET /api/v1/session` | console session | `{user, email, admin, csrf, expires_at}`: the signed-in user's name, email and admin flag, the CSRF token writes must send as `X-OKF-CSRF`, and when the session ends at the latest. It holds no ceiling (issue #736): the session's level on each catalog is in `GET /api/v1/whoami`'s `levels`, and `GET /api/v1/me/ceiling` pages the ceiling. 401 without a usable session (a dead cookie is cleared); a bearer credential gets 403 |
+| `GET /api/v1/whoami` | any | The calling credential: `key_id`, `name`, `actor`, `access`, `maintenance_report`, `all_catalogs`, `catalogs` (one page of the catalogs it reaches, sorted; see [Catalog listings are paginated](#catalog-listings-are-paginated)) with `next`, `search_fanout_max` (the most catalogs one search may name), `levels` (its level on each catalog of the page, `{catalog: "read"\|"write"\|"admin"}`: for a console session the ceiling's level there, resolved per catalog), `default_catalog`, `kind` (`key`, `oauth` or `session`), `client_name` (a grant's client), `user` (the user it belongs to, `null` when unassigned), `teams` (that user's teams, sorted) and `user_admin` (whether that user is an admin user, `false` without one; the console offers Unlock only when it is true). A session's `key_id` is `session:<user>`, its `name` `null` and its `actor` the user's name. Never a key, token or hash |
+| `GET /api/v1/session` | console session | `{user, email, admin, csrf, expires_at}`: the signed-in user's name, email and admin flag, the CSRF token writes must send as `X-OKF-CSRF`, and when the session ends at the latest. It holds no ceiling (issue #736): the session's level on each catalog is in `GET /api/v1/whoami`'s `levels`, and `GET /api/v1/me/ceiling` pages the ceiling. 401 without a usable session (a dead cookie is not cleared: see [Sessions](#sessions)); a bearer credential gets 403 |
 | `DELETE /api/v1/session` | console session | Signs out: deletes the session and clears the cookie; 204. Needs `X-OKF-CSRF` (403 without); a bearer credential gets 403 |
 
 ```sh
@@ -3520,13 +4695,13 @@ ones included, has Assign (unassigned) or Change user.
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/keys` | admin | The keys the caller manages, revoked ones included: `id`, `name`, `actor`, `access`, `kind` (`key` or `oauth`), `client_name`, `maintenance_report`, `all_catalogs`, `catalogs`, `catalog_access` (each catalog's level), `default_catalog`, `created_at`, `revoked_at`, `expires_at` (`null`: never), `self_issued`, `user` (`null` when unassigned). Never a secret or hash |
+| `GET /api/v1/keys?after=&limit=` | admin | One page of the keys the caller manages (see [Credential listings are paginated](#credential-listings-are-paginated)), as `{keys, next}`, revoked ones included: `id`, `name`, `actor`, `access`, `kind` (`key` or `oauth`), `client_name`, `maintenance_report`, `all_catalogs`, `catalogs`, `catalog_access` (each catalog's level), `default_catalog`, `created_at`, `revoked_at`, `expires_at` (`null`: never), `self_issued`, `user` (`null` when unassigned). Never a secret or hash |
 | `POST /api/v1/keys` | admin | Body `{name, user, access: "read"\|"write"\|"admin", all, catalogs, default_catalog, actor, maintenance_report, provisioner}` (`user` required; `actor` defaults to `name`). `access` is required unless `provisioner: true`; a provisioner needs an every-catalog admin and refuses any supplied access, all, catalogs, default or reporting option (409). The returned key includes `provisioner`. Answers `{key, secret}`. 400 for a bad `access`, 403 for `all` from a scoped caller, 404 for an unreached catalog or an unknown user, 409 for a bad or taken name, no catalogs, or `all` with `catalogs`, 422 for an unknown field or a missing `user` |
 | `PATCH /api/v1/keys/{id}` | admin | Body `{maintenance_report: bool}`. 409 for a revoked key, or for enabling reporting on an OAuth grant |
 | `PUT /api/v1/keys/{id}/user` | admin | Body `{user}`. Gives the key or OAuth grant (live or revoked) that user, or changes it; access is unchanged. Answers its view, and its next request runs as that user. 404 for an unmanaged key or an unknown user, 422 without `user` |
 | `POST /api/v1/keys/{id}/revoke` | admin | Refused from the key's next request on. 409 if already revoked |
-| `PUT /api/v1/keys/{id}/catalogs/{catalog}` | admin | Grants a catalog. 404 for an unreached catalog or an unmanaged key; 409 for a revoked or all-catalogs key |
-| `DELETE /api/v1/keys/{id}/catalogs/{catalog}` | admin | Removes a grant, and the default if it was that catalog. Errors as for the grant |
+| `PUT /api/v1/keys/{id}/catalogs/{catalog}` | admin | Grants a catalog. 404 for an unreached catalog or an unmanaged key; 409 for a revoked or all-catalogs key. `{id}` may be an OAuth grant's id: a grant's reach is editable like a key's, and the change reaches its live tokens ([Editing a grant's catalogs](#editing-a-grants-catalogs)) |
+| `DELETE /api/v1/keys/{id}/catalogs/{catalog}` | admin | Removes a grant, and the default if it was that catalog. Errors as for the grant, and as for a grant's id |
 
 ```sh
 curl -fsS -H "Authorization: Bearer $OKF_MCP_KEY" -H 'Content-Type: application/json' \
@@ -3558,7 +4733,7 @@ OAuth on and connect a client.
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/oauth/codes` | admin | The codes the caller manages, newest first: `id`, `name`, `actor`, `access`, `all_catalogs`, `catalogs`, `default_catalog`, `state`, `created_at`, `expires_at`, `redeemed_at`, `grant_id`, `revoked_at`, `user` (`null` when unassigned). Never a code or hash |
+| `GET /api/v1/oauth/codes?after=&limit=` | admin | One page of the codes the caller manages, newest first, as `{codes, next, max_expiry_secs}` (see [Credential listings are paginated](#credential-listings-are-paginated)); each code has `id`, `name`, `actor`, `access`, `all_catalogs`, `catalogs`, `default_catalog`, `state`, `created_at`, `expires_at`, `redeemed_at`, `grant_id`, `revoked_at`, `user` (`null` when unassigned). Never a code or hash |
 | `POST /api/v1/oauth/codes` | admin | Body `{name, user, actor, access: "read"\|"write", all, catalogs, default_catalog, expires_in}` (`user` required; `actor` optional, and absent or blank means `name`; `expires_in` like `2h` or `3d`, default 24h). Answers `{code, secret}`. 400 for a bad `access` or `expires_in`, 403 for `all` from a scoped caller, 404 for an unreached catalog or an unknown user, 409 for `admin`, a bad name, no catalogs, `all` with `catalogs` or too long an expiry, 422 for an unknown field or a missing `user` |
 | `DELETE /api/v1/oauth/codes/{id}` | admin | Revokes an unredeemed code; answers its view. 404 for an unmanaged code, 409 if redeemed or already revoked |
 | `PUT /api/v1/oauth/codes/{id}/user` | admin | Body `{user}`. Gives the code (in any state) that user; answers its view. A grant the code already became keeps its own user (`PUT /api/v1/keys/{id}/user`). 404 for an unmanaged code or an unknown user, 422 without `user` |
@@ -3583,15 +4758,15 @@ admin). Every change takes effect at once. A refusal under the
 | Method and path | Key | Does |
 |---|---|---|
 | `GET /api/v1/users` | admin | `?email=` (optional) answers only the user with that email, in any letter case: zero or one, in the same view; text that cannot be an address finds none, and an unknown parameter is 400. `{users}`, by name: `name`, `display_name`, `label` (what people are shown: the display name, else the email's local part, else "Unnamed user"), `created_at`, `credentials` (keys, grants and codes naming it, whoever manages them), `teams`, `email` (`null` when unset), `is_admin`, `has_password` (never the password or its hash) |
-| `POST /api/v1/users` | admin, every catalog | Body `{name, display_name}` (`display_name` optional: trimmed, at most 80 characters, no control characters or line breaks; the personal team gets it too). Creates the user and its personal team; 201 with the user. 409 for an invalid or taken name, 422 without `name` or for a refused `display_name` |
-| `GET /api/v1/users/{name}` | admin | `{user, keys, codes, entitlements}`: the user, the keys, grants and codes naming it that the caller manages, and its entitlements (`[{catalog, access, created_at}]`, by catalog) |
+| `POST /api/v1/users` | admin, every catalog, or a provisioner | Body `{name, display_name, email}` (`display_name` optional: trimmed, at most 80 characters, no control characters or line breaks; the personal team gets it too; `email` optional, `null` or absent leaves it unset). Creates the user and its personal team, and sets the email in the same transaction, so a refused address creates nothing; 201 with the user. 409 for an invalid or taken name, or `Another user has this email` for an address another user has (in any letter case): the same status and body whoever holds it, an admin included, and it names no account. 422 without `name`, for a refused `display_name` or for an address that is not one. The email needs no more than `PUT /api/v1/users/{name}/email` does |
+| `GET /api/v1/users/{name}?keys_after=&codes_after=&limit=&list=` | admin | `{user, keys, keys_next, codes, codes_next, entitlements}`: the user, one page of the keys and grants and one page of the codes naming it that the caller manages (each list has its own cursor; see [Credential listings are paginated](#credential-listings-are-paginated)), and its entitlements (`[{catalog, access, created_at}]`, by catalog; all of them) |
 | `PATCH /api/v1/users/{name}` | admin, every catalog | Body `{display_name}` (`deny_unknown_fields`; empty clears it). Answers the user. 422 (`limit: "display_name"`) for one over 80 characters or holding a control character or line break. The CLI is `user update` |
-| `DELETE /api/v1/users/{name}` | admin, every catalog | Deletes the user with its credentials, sessions and personal team (see "Deletion rules"); 204. Optional query `?unless_shared_member=true`: delete nothing and answer 409 while the user is a member, in any role, of any team other than its own personal team (suspended teams included); the check runs under the delete's own locks, so a membership committed concurrently is never removed silently. A client tells this 409 from the others by the `message`: it starts `the user is a member of shared team(s): ` and then the quoted team names, while every other deletion refusal starts `user "<name>" cannot be deleted`. It wins over every other refusal, the last-owner one included. `false` or no parameter: unchanged. 400 for another query parameter or a non-boolean value. Otherwise 409 for a personal team that owns catalogs, the last owner of a shared team, or the last admin user |
+| `DELETE /api/v1/users/{name}` | admin, every catalog | Deletes the user with its credentials, sessions and personal team (see "Deletion rules"); 204. Optional query `?unless_shared_member=true`: delete nothing and answer 409 while the user is a member, in any role, of any team other than its own personal team (suspended teams included); the check runs under the delete's own locks, so a membership committed concurrently is never removed silently. A client tells this 409 from the others by the `message`: it starts `the user is a member of shared team(s): ` and then the quoted team names, while every other deletion refusal starts `user "<name>" cannot be deleted`. It wins over every other refusal, the last-owner one included. Optional query `?unless_has_email=true`: delete nothing and answer 409 while the user has an email address; the message is `the user has an email address`, it names no address or other user, and the check runs under the user's row lock, which `PUT /api/v1/users/{name}/email` takes too, so an email set concurrently is never lost with the account. The shared-team refusal still comes first when both apply, and this one wins over the others. `false` or no parameter: unchanged. 400 for another query parameter or a non-boolean value. Otherwise 409 for a personal team that owns catalogs, the last owner of a shared team, or the last admin user |
 | `PUT /api/v1/users/{name}/admin` | admin, every catalog | Body `{admin: bool}`. Answers `{name, previous, admin}`. A change signs the user out of every console session (they sign in again with the new flag). 409 for clearing the last admin user (only the CLI may), 422 without `admin` |
 | `PUT /api/v1/users/{name}/email` | admin, every catalog | Body `{email}` (`null` clears; the field is required). Answers the user. A change ends the user's outstanding emailed links. 409 "Another user has this email" (in any letter case), 422 for an address that is not one or without `email` |
 | `POST /api/v1/users/{name}/invite` | admin, every catalog | Queues a setup email with a single-use link (replacing any older one) to the user's email; 202 `{name, email}`. 409 without an email or without `public_url` |
-| `PUT /api/v1/users/{name}/entitlements/{catalog}` | admin, every catalog | Body `{access: "read"\|"write"}`. Adds the entitlement or changes its level; answers `{name, entitlements}`. 400 for another level, 404 for an unknown user or catalog |
-| `DELETE /api/v1/users/{name}/entitlements/{catalog}` | admin, every catalog | Removes it (none given: no change); answers `{name, entitlements}` |
+| `PUT /api/v1/users/{name}/entitlements/{catalog}` | admin, every catalog; or an owner of the catalog's shared team, signed in to the console, for a member of that team | Body `{access: "read"\|"write"}`. Adds the entitlement or changes its level; answers `{name, entitlements}` (for an owner, only the entitlement on this catalog). 400 for another level, 404 for an unknown user or catalog asked by an admin. 403 for an owner's key or grant, a non-owner, a personal team's owner, and, for an owner, one identical refusal for an unknown user and a user outside the team |
+| `DELETE /api/v1/users/{name}/entitlements/{catalog}` | admin, every catalog; or an owner, as `PUT` | Removes it (none given: no change); answers `{name, entitlements}` (an owner: this catalog's only). The same refusals as `PUT` |
 | `GET /api/v1/users/{name}/sessions` | admin | `{sessions}`, most recently used first: `id_prefix`, `created_at`, `last_seen_at`, `ip`, `user_agent`, `current` (always `false` here). Never a session id, token or hash |
 | `DELETE /api/v1/users/{name}/sessions` | admin, every catalog | Signs the user out of every console session (keys and grants keep working); answers `{name, revoked}` |
 | `DELETE /api/v1/users/{name}/sessions/{id_prefix}` | admin, every catalog | Signs one session out; 204. 404 for a malformed prefix or one that matches none of the user's sessions, 409 for one that matches several (none is ended) |
@@ -3625,12 +4800,13 @@ does. Limits are in [Signing in and self-service](#signing-in-and-self-service).
 |---|---|---|
 | `GET /api/v1/me` | console session, or a key that belongs to a user | `{user, display_name, email, admin, has_password, teams, owned_teams, ceiling_access, session, password_sign_in, limits}`: `owned_teams` are the teams the user owns, sorted, its personal team included (whose audit log its console session can read); `ceiling_access` is the ceiling's highest level (`read` or `write`, `null` when it reaches no catalog; the ceiling itself is paged by `GET /api/v1/me/ceiling`), `session` says whether a console session asked, and `limits` is `{max_keys_per_user, max_key_lifetime_secs}` (`null` for no lifetime limit). 404 for a key without a user |
 | `GET /api/v1/me/ceiling` | console session, or a key that belongs to a user | `?prefix=&after=&limit=`: one page of the user's ceiling, `{ceiling: [{catalog, access}], next}`, by catalog name in byte order; `prefix` (trimmed, lowercased) keeps the names that start with it, and one no name can start with finds nothing; `next` is present when more follow (send it back as `after`); `limit` is 100 by default, at most 1000. Each page is one bounded read: no request reads the whole ceiling. 400 for a malformed `after`, 404 for a key without a user |
-| `GET /api/v1/me/keys` | console session | `{keys, ceiling}`: the user's keys, revoked and expired ones included, as `GET /api/v1/keys` shows them (with `catalog_access`, `expires_at`, `self_issued`), and the ceiling on the catalogs its live self-issued keys name (`{catalog: "read"\|"write"}`; a catalog left out is outside it) |
+| `GET /api/v1/me/keys?after=&limit=` | console session | `{keys, ceiling, next}`: one page of the user's keys (see [Credential listings are paginated](#credential-listings-are-paginated)), revoked and expired ones included, as `GET /api/v1/keys` shows them (with `catalog_access`, `expires_at`, `self_issued`), and the ceiling on the catalogs of this page's live self-issued keys (`{catalog: "read"\|"write"}`; a catalog left out is outside it, or is named by a key on another page) |
 | `POST /api/v1/me/keys` | console session | Body `{name, catalogs: [{catalog, access}], default_catalog, actor, expires_at}` (`actor` defaults to `name`; `expires_at` RFC 3339, and absent means the lifetime limit, or none). Answers `{key, secret}`, the secret once. 400 for no catalogs, a repeated catalog, an unknown level, or a malformed or past expiry; 409 for a bad or taken name or a default that is not one of `catalogs`; 422 above the ceiling (`admin` included), past the key limit or the lifetime limit (`limit` is `ceiling`, `max_keys_per_user` or `max_key_lifetime`), or for an unknown field such as `all`, `user` or `maintenance_report` |
-| `DELETE /api/v1/me` | console session | Deletes your own account ([Deleting your own account](#deleting-your-own-account)). Body `{password}` or `{passkey}` (the browser's answer to `POST /api/v1/me/passkeys/confirm/start`), exactly one. 204, clearing the session cookie and any `okf_passkey` ceremony cookie, whichever proof was used. 400 for neither or both; 403 for a key or token, a wrong password, a locked account, a passkey that does not verify, another session's ceremony, or a password or passkey changed meanwhile (never 401, which the console reads as signed out); 401 once this session has ended; 404 for a passkey while passkeys are off; 409 for a refusal of the deletion rules (the last admin user, a personal team owning a catalog, the only owner of a shared team); 410 for an expired or used passkey ceremony |
+| `DELETE /api/v1/me` | console session | Deletes your own account ([Deleting your own account](#deleting-your-own-account)). Body `{password}`, `{passkey}` (the browser's answer to `POST /api/v1/me/passkeys/confirm/start`) or `{oidc_reauth: true}` (the provider re-authentication `POST /api/v1/me/identities/{provider}/reauth` and its callback finished for this session, single use, 5 minutes; its ID token needed an `auth_time` within 5 minutes of the callback), exactly one. 204, clearing the session cookie and any `okf_passkey` ceremony cookie, whichever proof was used. 400 for none or more than one; 403 for a key or token, a wrong password, a locked account, a passkey that does not verify, another session's ceremony or re-authentication, `"error": "ReauthStale"` when the provider's `auth_time` was missing or not fresh (the message tells the person to sign out of the provider, sign back in and try again), or a password, passkey or linked identity changed meanwhile (never 401, which the console reads as signed out); 401 once this session has ended; 404 for a passkey while passkeys are off, or a re-authentication while OIDC is off; 409 for a refusal of the deletion rules (the last admin user, a personal team owning a catalog, the only owner of a shared team); 410 for an expired or used passkey ceremony, or a provider re-authentication that was never finished, expired or was used |
 | `PATCH /api/v1/me/keys/{id}` | console session | Body `{name}`. Renames a live key; answers its view. 409 for a bad or taken name or a revoked key |
 | `DELETE /api/v1/me/keys/{id}` | console session | Revokes it (the row stays, revoked); answers its view. 409 if already revoked |
-| `GET /api/v1/me/grants` | console session | `{grants, ceiling}`: the user's OAuth grants, revoked ones included, as key views (`client_name`, `catalog_access`, `self_issued`, `revoked_at`, ...), and the ceiling on the catalogs its live self-issued grants name, as for `/me/keys` |
+| `GET /api/v1/me/grants?after=&limit=` | console session | `{grants, ceiling, next}`: one page of the user's OAuth grants (see [Credential listings are paginated](#credential-listings-are-paginated)), revoked ones included, as key views (`client_name`, `catalog_access`, `self_issued`, `revoked_at`, ...), and the ceiling on the catalogs of this page's live self-issued grants, as for `/me/keys` |
+| `PUT /api/v1/me/grants/{id}/catalogs` | console session | Body `{catalogs: [{catalog, access}]}` (`access` is `read` or `write`): sets the catalogs of one of your own OAuth grants, and the level on each, as one change; answers its view. A grant from your own consent may gain and lose catalogs and change levels, within your ceiling read in the same transaction; one from an admin's sign-in code may only be narrowed ([Editing a grant's catalogs](#editing-a-grants-catalogs)). 400 for an empty or repeated list or an unknown level; 403 for a key or token; 404 for an unknown id, a key's id, or another user's grant (the same answer for all three); 409 for a revoked grant, an all-catalogs grant, a change that would leave no catalog, or a widening of an admin-minted grant; 422 above the ceiling (`limit: "ceiling"`) |
 | `DELETE /api/v1/me/grants/{id}` | console session | Revokes the grant and every token it holds; its client is refused from its next request. Answers its view; 409 if already revoked |
 | `PUT /api/v1/me/password` | console session | Body `{current_password, new_password, keep_sessions}` (`current_password` required while the user has a password). 204. 403 for a wrong current password, a locked account or a password changed meanwhile (never 401, which the console would read as signed out); 401 once this session has ended; 422 for the policy (`limit: "password"`). Signs the other sessions out unless `keep_sessions`, and queues the notice, in the same transaction |
 | `GET /api/v1/me/passkeys` | console session | `{passkeys}`, oldest first: `id` (unpadded base64url), `name`, `created_at`, `last_used_at` |
@@ -3641,6 +4817,8 @@ does. Limits are in [Signing in and self-service](#signing-in-and-self-service).
 | `DELETE /api/v1/me/passkeys/{id}` | console session | Removes it; 204. 409 for the last sign-in method |
 | `GET /api/v1/me/identities` | console session | `{identities, providers}`: the linked identities (`provider`, `email_at_link`, `created_at`, `last_used_at`; never the subject) and the configured providers (`id`, `label`) |
 | `POST /api/v1/me/identities/{provider}/link` | console session | Body `{keep_sessions}`. Starts linking: answers `{url}`, the provider's sign-in URL (the flow cookie is set); the callback links the identity and returns to `/ui/#/account`. 404 for an unknown provider or with no providers, 429 past the per-user allowance, 503 when the provider cannot be reached |
+| `POST /api/v1/me/identities/{provider}/reauth` | console session | Starts re-authenticating at the provider where you have an identity linked, to delete your account: answers `{url}`, the provider's sign-in URL with `prompt=login` and `max_age=0` (the flow cookie is set). The callback verifies the ID token (it must carry an `auth_time` within 5 minutes, and the subject you linked), keeps a single-use proof for this session for 5 minutes and returns to `/ui/#/account`; it never signs in or links. 404 for an unknown provider, with OIDC off, or when you have no identity linked there; 429 past the per-user allowance shared with link starts, 503 when the provider cannot be reached |
+| `GET /api/v1/me/identities/{provider}/reauth` | console session | Read-only status of this session's provider re-authentication for deleting your account: `{"state": "none"}`, `{"state": "ready"}` (a fresh proof waits) or `{"state": "stale"}` (the provider did not vouch for a fresh sign-in), and nothing else. Never takes or extends the proof; the same rule as `DELETE /api/v1/me`. 403 for a key, a grant or no console session; 404 for an unknown provider or with OIDC off |
 | `DELETE /api/v1/me/identities/{provider}` | console session | Unlinks it; 204. 404 when none is linked there, 409 for the last sign-in method |
 | `GET /api/v1/me/sessions` | console session | `{sessions}`, most recently used first: `id_prefix` (12 hex characters, never the id), `created_at`, `last_seen_at`, `ip`, `user_agent`, `current` (this browser's) |
 | `DELETE /api/v1/me/sessions/{id_prefix}` | console session | Signs one session out, this browser's included; 204. 404 for a malformed prefix or one none of the user's sessions has; 409 for one several share (none is ended) |
@@ -3663,6 +4841,31 @@ reaches every catalog.
 | `GET /api/v1/mail/queue` | admin | `{mail}`: every mail not yet sent, oldest due first: `id`, `to`, `template`, `status` (`pending`, `sending`, `retrying` or `failed`), `attempts`, `last_error`, `run_at`. Never a body |
 | `POST /api/v1/mail/queue/{id}/retry` | admin, every catalog | Sends failed mail again now, with a new 24-hour retry window; 204. 404 for an unknown id, 409 for mail that has not failed |
 | `DELETE /api/v1/mail/queue/{id}` | admin, every catalog | Deletes mail that is not being sent right now; 204. 404 for an unknown id, 409 while a worker is sending it |
+
+### Catalog stores API
+
+The routes behind `okf-mcp stores ...`. Reading needs any admin key; every
+change needs an admin key that reaches every catalog (403 for any other key,
+a provisioner key included). A change is recorded in the [audit
+log](#audit-log) in its own transaction and sent to every replica, which
+drops its pool for the changed store. None of these moves a catalog: a
+catalog's store is chosen when it is created (named by `store` on
+`POST /api/v1/catalogs`, else its owner team's pin, else the default store)
+and never changes.
+
+| Method and path | Key | Does |
+|---|---|---|
+| `GET /api/v1/stores` | admin | `{stores, separate_stores}`: `separate_stores` is the setting's state, `false` while adding a store is refused. `stores` in name order: `name`, `location` (`account-database` or `host`), `host`, `port`, `database`, `credential_kind`, `credential_ref` (a variable name, secret ARN or IAM identity, never the credential; all `null` for `main`), `created_at`, `is_default`, `pinned_teams` (a count), `pinned_team_names` (those teams' names, sorted), `catalogs` (how many catalogs it holds, a count) |
+| `POST /api/v1/stores` | admin, every catalog | Body `{name, host, port, database, credential_kind, credential_ref}` (`credential_kind` is `env`, `secrets-manager` or `iam`). Refused with 409 while the `separate_stores` setting is off, before the new database is touched, and the reply says how to turn it on ([the gate](#the-separate_stores-gate)); stores already added are unaffected. Opens a connection to the new store first and answers 201 with the store only if that works. 409 when it cannot be reached (the reply names no host, port or credential; the cause is in the server log), when a name or a host, port and database is already used (refused before the store's database is touched), or when the store's schema cannot be migrated (a retry is safe: a database left claimed by an add that failed is re-claimed by the next add); 422 for a malformed body |
+| `PUT /api/v1/settings/default_store` | admin, every catalog | Body `{value}`, a store's name. Answers `{key, value}`. 404 for an unknown store |
+| `PUT /api/v1/teams/{team}/store` | admin, every catalog | Body `{store}`. Pins the team: catalogs it owns are created there from now on. Answers `{team, store, changed}`. 404 for an unknown team or store |
+| `DELETE /api/v1/teams/{team}/store` | admin, every catalog | Removes the pin; answers `{team, store: null, changed}`. 404 for an unknown team |
+
+The command line has the same operations: `stores list`, `stores add NAME
+--host H [--port 5432] --database D --credential-kind env --credential-ref
+VAR` (refused while `separate_stores` is off), `stores set-default STORE`, `stores pin TEAM STORE` and `stores unpin
+TEAM`. They have no console control yet, so `stores` is not in the parity
+table above. There is no command or route to remove a store.
 
 ### Audit API
 
@@ -3688,7 +4891,11 @@ actor as `{"kind": "operator"}`, with no person, credential, label or IP;
 client IPs show only for the team's own members; a target person who
 was an admin user when the entry was written (such as the admin an unlock
 is for) is hidden, and so is a key, grant or code of theirs; an unlock's
-free-text `reason` leaves `details`; and `teams` lists only the owner's own
+free-text `reason` leaves `details`, and so do the `before` and `after`
+catalog-and-level lists of a key's or grant's catalog edit
+(`key.catalogs_changed`, `key.catalog_granted`, `key.catalog_ungranted`),
+which can name catalogs of teams the owner does not own (an every-catalog
+admin and the CLI still read them; the export is the same view); and `teams` lists only the owner's own
 team. For an owner the `actor` filter never matches an operator's entry and
 the `target` filter never matches a hidden person or credential, so neither
 reveals who operator staff are. A deleted user reads as `deleted user #N`
@@ -3700,12 +4907,31 @@ team by its user's name), `action` (one action name; 400 for an unknown
 one), `actor` (a person, credential id or actor label), `target` (a target
 name, a target person, or a credential id), `since` and `until` (RFC 3339;
 `since` inclusive, `until` exclusive; 400 otherwise), `after` (the cursor:
-entries older than this id; 400 when it is not an integer, or for an owner
-not a cursor issued for that team) and `limit` (1 to 500, default 100). A
-filter that can name nothing (a malformed team, a NUL) matches no entry.
+entries older than this position; 400 when it is not a cursor, a bare entry
+id included, or for an owner not a cursor issued for that team) and `limit`
+(1 to 500, default 100). A filter that can name nothing (a malformed team,
+a NUL) matches no entry.
 
-An entry is `{id, at, action, source, actor, ip, target, teams, details,
-requests}` (a team owner's has no `id`, below): `actor` is `{"kind": "operator"}` or `{"kind": "known", person,
+Where entries live: the six catalog events (`catalog.published`,
+`catalog.imported`, `catalog.repaired`, `catalog.reverted`,
+`catalog.changeset_discarded`, `catalog.maintenance_run`) are written in
+the store of the catalog they are about, in the transaction that makes the
+change, so an entry exists exactly when its change does. Every other action
+is written to the account database, and so are catalog events written
+before stores were split. The log reads the account database and every
+store together and merges them by time, then store, then id, newest
+first, so an entry appears once and a page never skips or repeats one. Ids
+are per source: an entry's `id` is only unique together with its `store`.
+Entries stay readable after their catalog is deleted or moved to another
+team, and names are read from the account database when the page is built,
+so deleting a user clears their name in store entries too. A store that
+cannot be reached fails the request (503) instead of returning a page
+without its entries.
+
+An entry is `{id, store, at, action, source, actor, ip, target, teams,
+details, requests}` (`store` is the name of the store the entry is on, left
+out for the account database; a team owner's has neither `id` nor `store`,
+below): `actor` is `{"kind": "operator"}` or `{"kind": "known", person,
 credential, label, operator}`; `ip` is `null` when not shown; `target` is
 `{kind, name, person}` (`name` is `null` for a user); `teams` are names,
 a personal team shown as its user; `requests` is a `catalog.admin_read`
@@ -3715,13 +4941,15 @@ A team owner never sees an entry id (issue #430). Ids are one sequence
 across the whole server, so the gaps between two of a team's entries would
 show how much every other team did in between. An owner's entries, on the
 page and in the export, have no `id` key, and an owner's `next_after` is an
-opaque string: the next entry's id and the owner's team, encrypted
+opaque string: the next entry's position (time, store and id) and the owner's team, encrypted
 (ChaCha20-Poly1305, a fresh random nonce each time, so two cursors for the
 same place look unrelated) under a server key. Pass it back unchanged as
-`?after=`. It is the only cursor an owner's request accepts: a raw id, an
-altered cursor, or one issued for another team the user owns is 400
-(`InvalidPath`, the same message whatever is wrong) and shows no entries.
-Admins and provisioners keep the integer `id` and an integer `next_after`.
+`?after=`. It is the only cursor an owner's request accepts: a readable
+cursor, an altered cursor, or one issued for another team the user owns is
+400 (`InvalidPath`, the same message whatever is wrong) and shows no
+entries. Admins and provisioners keep the integer `id` and get a readable
+`next_after`, `<microseconds>:<store>:<id>` (the store is empty for the
+account database); treat it as opaque and pass it back as `?after=`.
 
 The key is 32 random bytes the server creates the first time an owner
 reads the log, in the `server_keys` table (row `audit_cursor`), so every
@@ -3735,7 +4963,7 @@ from the first page with Refresh; no entry is lost or shown to anyone else.
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/audit` | admin, every catalog; a team owner's console session with `?team=`; a provisioner | `{entries, next_after, actions}`: entries newest first, at most `limit`; `next_after` is the last entry's id when the page is full (an owner's is an opaque string instead; pass either as `?after=`; a full last page is followed by an empty one), else `null`; `actions` lists every action name |
+| `GET /api/v1/audit` | admin, every catalog; a team owner's console session with `?team=`; a provisioner | `{entries, next_after, actions}`: entries newest first, at most `limit`; `next_after` is the last entry's cursor when the page is full (readable for an admin or a provisioner, sealed for an owner; pass it back as `?after=`; a full last page is followed by an empty one), else `null`; `actions` lists every action name |
 | `GET /api/v1/audit/export` | as `GET /api/v1/audit`, not a provisioner | Every entry the filters select (`after` starts it, an owner's opaque cursor for an owner; `limit` is ignored), newest first, as JSON Lines (`application/x-ndjson`, one entry per line, downloaded as `audit.jsonl`) |
 
 ```sh
@@ -3749,12 +4977,12 @@ as an every-catalog admin), taking the same filters as flags (`--team`,
 `--limit`) and refusing a bad one the same way:
 
 ```sh
-# Newest first, one tab-separated line per entry: id, time, action, actor
+# Newest first, one tab-separated line per entry: cursor, time, action, actor
 # (`person NAME`, else `credential ID`, else the actor label), target
 # (`user NAME`, or `KIND NAME`, then `person NAME` when the entry names one),
 # teams (comma-separated, `-` for none) and the details as JSON. Control
-# characters in names and labels are escaped. Pass a full page's last id as
-# --after for the next page.
+# characters in names and labels are escaped. Pass a full page's last cursor
+# (the first column) as --after for the next page.
 okf-mcp audit list --action user.created --limit 20
 
 # Every matching entry as JSON Lines, the records `GET /api/v1/audit/export`
@@ -3824,7 +5052,8 @@ curl -s -H "Authorization: Bearer $OKF_MCP_KEY" \
     "https://okf-mcp.example.com/api/v1/catalogs/main/reports/oldest?n=10"
 ```
 
-The Health page is the console's landing page. Its five tiles are these
+Health is the top section of Recent changes (`#/health` still works and
+lands there); the console opens on Browse. Its five tiles are these
 counts for the selected catalog (lint errors with the warning count, sprawling
 concepts, orphans with the broken-link count, the oldest stamp, open
 questions). The switcher below them shows one report at a time as a sortable
@@ -3833,7 +5062,7 @@ the reports.
 
 ### Browse and search
 
-Browse (`#/browse/<catalog>/<path>`) shows a catalog's tree beside one
+Browse (`#/browse/<catalog>/<path>[?s=<section>]`) shows a catalog's tree beside one
 document, with tabs Content, Links, History and Raw. A history row opens
 the revision's diff in a drawer. Choosing another catalog in the switcher
 while browsing opens that catalog's root `index.md`. Search
@@ -3866,14 +5095,14 @@ whole body and scrolls to that heading.
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/catalogs/{catalog}/tree` | read | Every concept, `index.md` and `log.md`, and the root `AGENTS.md`: `path`, `kind`, `title` |
+| `GET /api/v1/catalogs/{catalog}/tree` | read | Every concept, `index.md` and `log.md`, and the root `AGENTS.md`: `path`, `kind`, `title`, `description` (the frontmatter's, when it is a string; else null) |
 | `GET /api/v1/catalogs/{catalog}/concepts/{path}?full=` | read | `get_concept` with `raw`, plus `body_html` and the whole `outline`. Over `concept_outline_chars` without `full=true`: no `body`, `raw` or `body_html` |
 | `GET /api/v1/catalogs/{catalog}/links/{path}` | read | Outbound `links` and `backlinks`, as `get_concept` with `links` |
-| `GET /api/v1/catalogs/{catalog}/history/{path}?limit=` | read | The `history` tool |
+| `GET /api/v1/catalogs/{catalog}/history/{path}?limit=&before=&user=&since=` | read | The `history` tool, with its `user` and `since` filters ([Who made a revision](#who-made-a-revision)). `before` is a revision number: only revisions below it (strict), newest first. The answer's `next` is its last revision when an older matching one exists, else `null`; pass it as `before` for the next page. A `before` at or below the oldest revision gives an empty page with `next: null`; a `before` that is not an integer is a client error (4xx) |
 | `GET /api/v1/catalogs/{catalog}/revisions/{n}/{path}` | read | `text` at revision `n` (null for a deletion or non-text bytes) and a unified `diff` from revision `n-1` |
 | `GET /api/v1/catalogs/{catalog}/documents/{path}` | read | `read_document` (any `index.md` or `log.md`, the root `AGENTS.md`) plus `body_html` |
-| `GET /api/v1/catalogs/{catalog}/recent-changes?limit=&after=` | read | The catalog's published revisions, newest first: `{catalog, catalog_label, changes, next_after}`, each change `{path, revision, op, actor, actor_label, message, at}`, content left out. Revisions sharing a time come by path, then revision, both descending. `limit` 1..=200 (default 50; outside is 409); `after` is the previous page's `next_after` (an unknown or malformed one is 404); `next_after` is `null` on the last page |
-| `GET /api/v1/search?q=&catalogs=&limit=` | read | The `search` tool. `catalogs` is comma-separated and defaults to every catalog the key reaches, if it reaches at most `search_fanout_max` (25); past that, leaving `catalogs` out is a 400 (`InvalidPath`, "name the catalogs to search (at most 25 are searched by default)"). A named catalog it does not reach is a 404 |
+| `GET /api/v1/catalogs/{catalog}/recent-changes?limit=&after=&user=&since=` | read | The catalog's published revisions, newest first: `{catalog, catalog_label, changes, next_after}`, each change `{path, title, description, revision, op, actor, actor_label, user, user_label, message, at}` (`title` and `description` as the catalog has the document now; null for a deletion or a document gone since), content left out. Revisions sharing a time come by path, then revision, both descending. `limit` 1..=200 (default 50; outside is 409); `after` is the previous page's `next_after` (an unknown or malformed one is 404); `user` and `since` filter as for `history` (a `since` that is not RFC 3339 is 409); `next_after` is `null` on the last page. The MCP `recent_changes` tool is the same query without titles |
+| `GET /api/v1/search?q=&catalogs=&limit=` | read | The `search` tool. `catalogs` is comma-separated and defaults to every catalog the key reaches, if it reaches at most `search_fanout_max` (25); past that, leaving `catalogs` out is a 400 (`InvalidPath`, "name the catalogs to search (at most 25 are searched by default)"). Naming more than `search_fanout_max` distinct catalogs is also a 400 (`InvalidPath`, "name at most 25 catalogs to search at once"); a repeated name counts once. A named catalog it does not reach is a 404. Each hit also has `snippet_text`: the text of the snippet's block from its line on, without markdown syntax, cut to 160 characters with an ellipsis (null without a snippet). `unavailable` lists the catalogs left out because their store could not be reached (absent when empty); the others still answer |
 
 A catalog the key does not reach, or that does not exist, is 404 on all
 eight.
@@ -3891,18 +5120,118 @@ curl -s -H "Authorization: Bearer $OKF_MCP_KEY" \
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/catalogs?after=&limit=` | any | One page of the catalogs the key reaches, by name (see [Catalog listings are paginated](#catalog-listings-are-paginated)), as `{catalogs, next}`, each catalog with `name`, `display_name`, `label` (the display name, else the description, else "Untitled catalog"), `description`, `owner_team` (`null` when unassigned), `owner_team_label`, `files`, `concepts`, `generation` (of the loaded snapshot, what `expect_generation` compares against), `last_change` (`null` when empty), `suspended` (`{team, notice}` while its owner team is suspended, otherwise `null`: a suspended catalog is listed, never hidden; see [Suspending a team](#suspending-a-team)) and `maintenance` (`on` or `off`) |
-| `POST /api/v1/catalogs` | admin, every catalog | `{name, display_name, description, owner}` (`display_name` and `description` optional, `display_name` checked as for users; `owner` required, a team's name). 201 with the new catalog's summary; 403 for a key granted named catalogs, since it would not reach the new one; 404 for an unknown owner; 409 for an invalid or taken name; 422 without `owner` or for a refused `display_name` |
+| `GET /api/v1/catalogs?after=&limit=` | any | One page of the catalogs the key reaches, by name (see [Catalog listings are paginated](#catalog-listings-are-paginated)), as `{catalogs, next}`, each catalog with `name`, `display_name`, `label` (the display name, else the description, else "Untitled catalog"), `description`, `owner_team` (`null` when unassigned), `owner_team_label`, `files`, `concepts`, `generation` (of the loaded snapshot, what `expect_generation` compares against), `last_change` (`null` when empty), `suspended` (`{team, notice}` while its owner team is suspended, otherwise `null`: a suspended catalog is listed, never hidden; see [Suspending a team](#suspending-a-team)), `maintenance` (`on` or `off`) and, for an admin credential only, `store` (`{name, location, host, port, database}` as `GET /api/v1/stores` gives them; see [Which store a catalog is on](#which-store-a-catalog-is-on)). When a store cannot be reached, `unavailable` lists the ids of this page's catalogs left out because of it ([When a store cannot be reached](#when-a-store-cannot-be-reached)); it is absent otherwise; an admin also gets `unavailable_stores`, a map from each of those ids to its store's name |
+| `POST /api/v1/catalogs` | admin, every catalog | `{name, display_name, description, owner, store}` (`display_name`, `description` and `store` optional, `display_name` checked as for users; `owner` required, a team's name; `store` names the store to put it on instead of the owner team's pin or the default, see [Placement](#placement)). 201 with the new catalog's summary; 403 for a key granted named catalogs, since it would not reach the new one, and for a provisioner that names a `store`; 404 for an unknown owner or an unknown `store`; 409 for an invalid or taken name; 422 without `owner`, for a malformed `store` or for a refused `display_name` |
 | `PATCH /api/v1/catalogs/{catalog}` | admin on the catalog; an owner of its owner team signed in to the console; a provisioner | `{display_name?, description?}`, at least one (`deny_unknown_fields`). Answers `{name, previous, description, previous_display_name, display_name, label}`. 422 for a refused `display_name`. The CLI is `catalog update` |
 | `GET /api/v1/labels?after=&limit=` | any credential; not a provisioner | `{users, teams, catalogs, next}`, each of the first three a map from id to label. `catalogs` is one page of the catalogs the caller reaches (paginated as `GET /api/v1/catalogs`; labels shared within a page are told apart). Every caller, an admin that reaches every catalog included, gets its own user, its teams and the owner teams of the catalogs on its page. The console reads it to show labels where an answer names something by id (see [Display names and labels](#display-names-and-labels)) |
 | `GET /api/v1/labels/named?users=&teams=` | any credential; not a provisioner | `{users, teams}`, maps from id to label for the comma-separated ids named, at most 100 of each (more, or an unknown parameter, is 400). An admin key or session (which may list every user and team with their labels, `GET /api/v1/users` and `/teams`) gets every one that exists; anyone else only its own user and its own teams. An id that does not exist, or that the caller may not see, is absent. The console reads the labels of the users and teams a view shows with it |
 | `PUT /api/v1/catalogs/{catalog}/owner` | admin, every catalog | `{team}`. Makes the team the owner; answers `{name, previous, owner_team}` (`previous` is `null` for a legacy catalog). 404 for an unknown catalog or team, 422 without `team`. Ownership grants no access |
-| `GET /api/v1/catalogs/{catalog}/member-access` | admin | `{name, member_access}` (`none`, `read` or `write`): what members of the owner team reach through their own keys and grants |
-| `PUT /api/v1/catalogs/{catalog}/member-access` | admin, every catalog | Body `{access: "none"\|"read"\|"write"}`. Sets it, and every member's own keys and grants are capped again at once; answers `{name, previous, member_access}`. 400 for another value, 404 for an unknown catalog, 422 without `access` |
+| `GET /api/v1/catalogs/{catalog}/member-access` | admin; or an owner of the catalog's shared team, signed in to the console | `{name, member_access}` (`none`, `read` or `write`): what members of the owner team reach through their own keys and grants. 403 for an owner's key or grant, a non-owner and a personal team's owner (an unknown catalog too, for a session) |
+| `GET /api/v1/catalogs/{catalog}/entitlements?members_after=&entitlements_after=&limit=&list=` | admin; or an owner, as `member-access` | `{name, members, members_next, entitlements, entitlements_next}`: one page of the owner team's members (`[{user, label, role}]`, the only users an owner may entitle) and of the catalog's entitlements (`[{user, label, access}]`; an owner sees its members' only), each in byte order of the user name. `limit` is the size of each list (default 100, at most 1000). A `*_next` that is not `null` goes back as the matching `*_after` for the next page; `list=members` or `list=entitlements` reads only that list (a continuation), the other coming back empty. 400 for another `list`. The same refusals |
+| `PUT /api/v1/catalogs/{catalog}/member-access` | admin, every catalog; or an owner of the catalog's shared team, signed in to the console | Body `{access: "none"\|"read"\|"write"}`. Sets it, and every member's own keys and grants are capped again at once; answers `{name, previous, member_access}`. 400 for another value, 404 for an unknown catalog asked by an admin, 422 without `access`. 403 as for the reads |
 | `PUT /api/v1/catalogs/{catalog}/maintenance` | admin, every catalog; or an owner of the catalog's team, signed in | Body `{maintenance: "on"\|"off"}`. Lets the maintenance runner in or keeps it out; answers `{name, previous, maintenance}`. 403 for anyone else (a non-owner's session also for an unknown catalog), 404 for an unknown catalog asked by an admin, 422 for another value or without `maintenance` |
-| `DELETE /api/v1/catalogs/{catalog}[?force=true]` | admin | Deletes the catalog with its documents, history, changesets and grants; answers `{name}`. 409 while an open changeset holds unpublished changes, unless `force=true` |
+| `DELETE /api/v1/catalogs/{catalog}[?force=true]` | admin | Deletes the catalog with its documents, history, changesets and grants; answers `{name}` once the deletion has committed. The answer does not wait for the data to go: the request marks the catalog deleted and owes the store cleanup ([Store cleanup](#store-cleanup)), so its time does not grow with the catalog's documents and history. 409 while an open changeset holds unpublished changes, unless `force=true` |
 | `GET /api/v1/catalogs/{catalog}/export` | read | The same handler and 120 s timeout as `/catalogs/{name}/export` |
 | `POST /api/v1/catalogs/{catalog}/import[?replace=true&only_machinery=true&expect_generation=N]` | write | The same handler, body cap and upload deadline as `/catalogs/{name}/import` |
+
+#### Credential listings are paginated
+
+`GET /api/v1/keys`, `GET /api/v1/oauth/codes`, `GET /api/v1/me/keys`,
+`GET /api/v1/me/grants` and the keys and codes of `GET /api/v1/users/{name}`
+page exactly as the catalog
+listings do (`after`, `limit` and `next`; see
+[Catalog listings are paginated](#catalog-listings-are-paginated)): `limit`
+is 100 when absent or 0 and at most 1000, `next` is set while more follow and
+absent on the last page, and a malformed `after` is a 400 naming `after`.
+Each page seeks an index (accounts migrations 0047 to 0050) to the cursor's
+position and reads forward from there, so its cost does not grow with the
+rows before the cursor, even inside a large group of keys or codes with the
+same creation time. It reads the page's `limit` rows, plus one more to learn
+whether another page follows; a scoped admin's page may read further, past
+the rows it may not manage (see "Reach applies on every page").
+
+- **Long names, actors and ids.** The key columns `name`, `actor` and `id`
+  are unbounded text, and an older server stored what it was given: a name
+  or actor of any length, and, before migration 0005, an id that was the
+  key's name (0005 kept those ids). The key pages order by `left(name, 128)`,
+  `left(actor, 128)`, the creation time, `left(id, 128)` and `md5(id)`, and
+  the indexes (0047 and 0048) hold those, so every column of an index entry
+  is bounded and the upgrade does not fail on a long row. The largest entry
+  is under 1 KB: a name and an id prefix of 128 bytes (both ASCII by their
+  checks), an actor prefix of at most 512 bytes, the time, the 32-digit
+  digest and, in 0048, a `users.id`, which has only ever been a UUID that
+  Postgres made. The digest keeps two ids sharing their first 128 characters
+  apart. A cursor carries the same cut values and the digest, so its size is
+  bounded (under 1.5 KB, unpadded base64url) and a `next` this server gives
+  is always accepted. Every name, actor and id of 128 characters or fewer,
+  which is every one in normal use (new ids are UUIDs), sorts as before. The
+  order can differ only for a name, actor or id over 128 characters: two
+  keys sharing the first 128 characters of their name or actor come by
+  creation time and id, two sharing the first 128 characters of their id by
+  its digest, and under a locale collation two such long values may compare
+  by their prefixes differently than by their whole text. The code index (0049)
+  holds a `user_id`, a creation time and a code id, and code ids too have
+  only ever been UUIDs that Postgres made.
+- **Order is unchanged.** Keys come by name, actor, creation time and id;
+  codes newest first, then id. The cursor holds the whole position of the
+  last row shown, so a page continues after it even when that row was
+  revoked, renamed or deleted since. A row that is still there at the
+  position it had is never repeated and never skipped, whatever was added or
+  removed meanwhile, and a row added after the cursor is shown when its page
+  comes. A row added before the cursor, which includes a newly created code
+  (codes come newest first), is not on any later page: restart the listing
+  (a request with no `after`) to see it. A key renamed between pages is
+  shown, or missed, once, by the position it now has.
+- **Reach applies on every page.** A scoped admin sees on each page only the
+  keys and codes it manages, and a page is filled from the next rows until it
+  holds `limit` of them or the table ends, so a page is short only on the
+  last page.
+- **`GET /users/{name}`** has two lists, so it takes two cursors and one
+  `limit`: `keys_after` and `codes_after`, answered by `keys_next` and
+  `codes_next`. `list=keys` or `list=codes` reads one list only (the other
+  comes back empty with no cursor), so a client following one cursor does not
+  read the other; an unknown `list` is a 400 naming `list`. Entitlements are
+  not paged.
+- **`/me/keys` and `/me/grants`** give `ceiling` for the catalogs of the
+  page's live self-issued rows only; a client holding several pages merges
+  them. The console's My keys counts the keys it has loaded and says "At
+  least N" until the rest are loaded.
+- **`GET /oauth/codes`** was one unpaged answer; it now takes `after` and
+  `limit` like the lists above (issue #1249), with `next` beside `codes`
+  while more follow (an old client that sends neither gets the first 100
+  codes and a `next`). A page of every user's codes seeks `sign_in_codes_page`
+  (0050). The console follows `next` to the end, so its table shows every
+  code as before.
+- **A scoped admin's reach cannot be indexed.** A scoped admin's key and code
+  pages (`GET /keys`, `GET /oauth/codes`, the user's lists) narrow by reach
+  in the page's own query, which reads the listing's index in order and
+  skips rows outside the reach, until the page is full. A page is bounded
+  by its `limit` only when the caller manages most rows; a caller that
+  manages few of many reads far past them before its page fills, in
+  `limit`-sized steps, never all rows in one answer.
+- **`GET /unassigned` is not paged.** It lists the keys, grants, codes and
+  catalogs with no user or owner. Every create path names a user or owner,
+  so the unassigned keys and codes are bounded: the keys and codes from
+  before migration 0009, plus one grant for each live legacy unassigned code
+  that is redeemed (a grant inherits its code's user, `NULL` included).
+  That bound is finite and stops growing once those codes expire, are
+  revoked or are redeemed; assigning a row or deleting its user (the user
+  keys are `ON DELETE CASCADE`) removes it. The statements read the partial
+  indexes `api_keys_unassigned` and `sign_in_codes_unassigned` (0051, 0052),
+  which hold only those rows, so a request costs the unassigned rows, not
+  every key and code.
+- **Migrations 0050 to 0052 build their indexes `CONCURRENTLY`**, as 0047 to
+  0049 do (each is its own `no-transaction` file), so replicas still serving
+  keep writing while they build. On a large `sign_in_codes` table 0050 takes
+  a while and waits for transactions already open on it. A build that fails
+  part-way leaves the index INVALID; the next start drops it and builds it
+  again, as for the other concurrent indexes. Check with `SELECT
+  indexrelid::regclass, indisvalid FROM pg_index WHERE
+  indexrelid::regclass::text IN ('sign_in_codes_page', 'api_keys_unassigned',
+  'sign_in_codes_unassigned')`.
+
+The console shows Load more on API keys, My keys and My grants, and in a
+user's drawer for each of its keys and codes.
 
 #### Catalog listings are paginated
 
@@ -3922,6 +5251,22 @@ page at a time, by name:
 
 The console follows `next`: the catalog switcher, the labels and the
 pickers read every page, and the Catalogs page shows Load more.
+
+**`?readable=true`** (`GET /api/v1/catalogs` and `GET /api/v1/whoami`) lists
+only the catalogs the caller may read now: those it reaches, then admitted as
+a content read is admitted, on the server clock. With `require_unlock` on, an
+admin user's every-catalog key therefore leaves out a catalog of another team
+until it has a live unlock, and drops it again once the unlock ends or
+expires; a team member's catalogs stay. With `require_unlock` off the answer is
+the plain one. The check records nothing (no read, no hourly entry). Paging
+stays exact: the server skips catalogs left out, so a page is full while more
+readable catalogs follow, `next` is set only when one does, and a page of
+locked catalogs is never returned empty with a cursor. The plain listings
+(without `readable`) are unchanged, so the console's Catalogs page and Unlock
+form still find a locked catalog to unlock; `whoami`'s `all_catalogs`,
+`access` and `user_admin` do not depend on the flag. The console's switcher
+and the reader's catalog picker use `readable=true`. It is not a boundary: the
+content routes keep refusing a locked catalog.
 
 A catalog the key does not reach, or that does not exist, is 404 on every
 route but the list, the create, the owner change, the member-access
@@ -3943,15 +5288,23 @@ curl -s -H "Authorization: Bearer $OKF_MCP_KEY" https://okf-mcp.example.com/api/
 ```
 
 The Catalogs page lists the catalogs with their owner team and counts. An
+admin also sees a Store column (the store's name, with its location, either
+`account database` or `host:port/database`, as the tooltip), which sorts by
+store, and a Store filter above the table; a catalog's drawer shows the store
+and its location. A key below admin sees neither. When catalogs are left out
+because their store is down, a notice names each such store and its catalogs.
+An
 admin opens a row to change its description or delete it (typing its name to
 confirm, with a force box for unpublished changes); an admin key that reaches
-every catalog also gets New catalog (with a required owner team) and the
+every catalog also gets New catalog (with a required owner team and a Store picker, `Default (STORE)` unless one is chosen) and the
 drawer's Change owner (Assign for an unassigned catalog). The Import & export
 page sits in the main navigation, outside Administer, for anyone signed in.
 Its picker lists the catalogs the credential reaches; it exports the picked
 catalog as a `.tar.gz` download for `read` or more, and, for `write` or more
 on that catalog, uploads one with the import options, a progress bar and the
-import report (or the refusal and its problems). It pre-fills the expected generation from `GET /api/v1/catalogs`,
+import report (or the refusal and its problems). While the catalog's owner team is
+suspended, only an admin can import: anyone else sees the panel disabled, with a note
+saying so, and export still works. It pre-fills the expected generation from `GET /api/v1/catalogs`,
 so an import is refused if the catalog moved since the page loaded; clear the
 field to skip the check.
 
@@ -3987,21 +5340,32 @@ curl -fsS -H "Authorization: Bearer $OKF_MCP_KEY" -H 'Content-Type: application/
 ### Changesets
 
 The Changesets page (`/ui/#/changesets`) lists the selected catalog's open
-changesets: a key sees its own, an admin every key's. It marks the idle ones
+changesets: a key sees its own and those of its user's other credentials, an admin every key's. It marks the idle ones
 (no change within `session_idle_timeout`), and a row opens the changeset's
 pending diff in a drawer, with Publish and Discard. These are the
 `list_changesets`, `pending_changes`, `publish` and `discard` tools over
-HTTP, with the same rules: the diff is for the key that opened the changeset
-or an admin (a read key opens none, so it sees none), publishing and
-discarding are for that key (at write) or an admin, and another key's handle
-answers 404, as an unknown one does, never 403. A suspended or locked
+HTTP, with the same rules: the diff is for the key that opened the changeset,
+another credential of the same user, or an admin, publishing and discarding
+are for those at `write` (a changeset belongs to its user, issue #1350), and any other
+handle answers 404, as an unknown one does, never 403. A suspended or locked
 catalog, and the maintenance runner on a catalog with maintenance off, are
 refused as the tools refuse them.
 
-A console session owns no changeset, so a member's session sees none here;
-an admin user's session sees every key's, and may publish or discard them.
-To publish your own key's changeset from the console as a member, sign in
-to the console with that key.
+A console session opens no changeset, but it counts as its user: a member's
+session sees the open changesets of its user's keys and connections in the
+catalogs where it has `write`, and may inspect and publish them (the
+recovery path when the connection that opened one is gone). It cannot
+discard them: Discard is drawn only for a changeset the credential opened
+itself, and for admins. An admin user's session sees every key's, and may
+publish or discard them. A key no user owns sees only its own, and another
+user's changesets are never visible.
+
+**Admin lint override.** An admin's publish form has an unticked "Publish
+even if lint reports errors" box, with a warning. Ticked, the publish sends
+`override_lint: true`: lint errors no longer refuse it, and the page lists
+them afterwards for later cleanup. Conflicts and the secret and front
+matter checks still refuse. A non-admin who sends `override_lint` over the
+API gets 403 (`Forbidden`) and nothing changes.
 
 **Publishing from the console.** This is the manual way to finish what an
 agent staged, for instance when its own `publish` call keeps failing.
@@ -4026,10 +5390,10 @@ a drawer opened again meanwhile.
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/changesets?catalog=` | read | The key's own open changesets; an admin's: every key's. `catalog` is optional (absent or empty: every catalog the key reaches; an unreached one is 404). As `list_changesets`: `changeset`, `catalog`, `key`, `key_name`, `actor`, `created`, `last_change`, `idle`, `paths` |
-| `GET /api/v1/changesets/{handle}/diff` | owner or admin | As `pending_changes`: `{catalog, changeset, files}`, each file with its unified `diff`. 404 for another key's handle; 409 once published or discarded |
-| `POST /api/v1/changesets/{handle}/publish` | write (owner) or admin | As `publish`, with the body `{"message": "..."}`: `{catalog, catalog_label, changeset, published, revisions, warnings, replayed}`, each revision `{path, revision, op}`. `published: false` means the changeset held no entries and stays open; `published: true` with no revisions means every edit matched the published text, and it is closed. The revisions and the `catalog.published` entry are the caller's (an admin's own, when it publishes another key's changeset). 404 for another key's handle or an unknown one; 403 for a suspended or locked catalog, or the maintenance runner where maintenance is off; 409 for a blank message (`Refused`), a published or discarded handle (`Refused`) or a conflict (`Conflict`, with `files`: `path`, `base_revision`, `current_revision`); 422 for lint errors in the changed files (`LintFailed`, with `errors` and `warnings`) or a body without `message`. A refused publish leaves the changeset open and unchanged |
-| `DELETE /api/v1/changesets/{handle}` | write (owner) or admin | As `discard` without `paths`: drops every entry and closes the handle for good (`{catalog, changeset, removed, closed}`). An admin closing another key's changeset is recorded in the [audit log](#audit-log). 404 for another key's handle; 409 once published or discarded |
+| `GET /api/v1/changesets?catalog=` | read | The key's own open changesets, plus those of its user's other credentials in the catalogs it reaches; an admin's: every key's. `catalog` is optional (absent or empty: every catalog the key reaches; an unreached one is 404). As `list_changesets`: `changeset`, `catalog`, `key`, `key_name`, `actor`, `created`, `last_change`, `idle`, `paths`, `own` (false for a credential of the same user, or an admin's view of another key's), plus `unavailable` (catalog ids on a store that could not be reached, absent when empty) |
+| `GET /api/v1/changesets/{handle}/diff` | owner, same user, or admin | As `pending_changes`: `{catalog, changeset, files}`, each file with its unified `diff`. 404 for any other handle; 409 once published or discarded |
+| `POST /api/v1/changesets/{handle}/publish` | write (owner or same user) or admin | As `publish`, with the body `{"message": "...", "override_lint": false}` (`override_lint` is optional and admin only): `{catalog, catalog_label, changeset, published, revisions, warnings, replayed, lint_overridden}` (`lint_overridden` only when an override waived errors), each revision `{path, revision, op}`. `published: false` means the changeset held no entries and stays open; `published: true` with no revisions means every edit matched the published text, and it is closed. The revisions and the `catalog.published` entry are the caller's (the publisher's own, when it publishes another credential's changeset). 404 for any handle the caller may not use, or an unknown one; 403 for `override_lint` from a non-admin (checked first, so it says nothing about the handle), a suspended or locked catalog, or the maintenance runner where maintenance is off; 409 for a blank message (`Refused`), a published or discarded handle (`Refused`) or a conflict (`Conflict`, with `files`: `path`, `base_revision`, `current_revision`); 422 for lint errors in the changed files (`LintFailed`, with `errors` and `warnings`) or a body without `message`. A refused publish leaves the changeset open and unchanged |
+| `DELETE /api/v1/changesets/{handle}` | write (owner, same user) or admin | As `discard` without `paths`: drops every entry and closes the handle for good (`{catalog, changeset, removed, closed}`). An admin, or another credential of the same user, closing another key's changeset is recorded in the [audit log](#audit-log). 404 for another user's handle; 409 once published or discarded |
 
 ```sh
 curl -s -X POST -H "Authorization: Bearer $OKF_MCP_KEY" \
@@ -4143,11 +5507,13 @@ client's host over HTTPS. The fetch ignores `HTTP_PROXY` and the other proxy
 variables, so a network policy that blocks the pod's direct outbound HTTPS
 breaks such clients. A fetched document is cached (5 minutes to 24 hours, from
 its `Cache-Control`). If a refetch fails in transport (timeout, refused
-connection, no DNS answer, a non-200 status), the cached copy keeps working
-for up to 24 hours after it was fetched. If the refetch delivers an invalid
+connection, no DNS answer, a non-200 status other than 404 and 410), the
+cached copy keeps working for up to 24 hours after it was fetched. If the
+host answers 404 Not Found or 410 Gone, the document has been deleted, and
+that authorization fails at once. If the refetch delivers an invalid
 document (not JSON, too large, a changed `client_id`, invalid
-`redirect_uris`), that authorization fails at once. The cached copy is left
-in place, not replaced or evicted, so a later refetch that fails in transport
+`redirect_uris`), that authorization fails at once too. The cached copy is left
+in place, not replaced or evicted (also after a 404 or 410), so a later refetch that fails in transport
 can still use it within the 24 hours, and the next valid document replaces it. Clients that register
 themselves (dynamic client registration) need no egress.
 
@@ -4210,6 +5576,80 @@ The client renews its access itself: access tokens last
 `oauth.access_token_ttl` and are renewed with a refresh token, which lasts
 `oauth.refresh_token_ttl` from its last use. A connection used at least that
 often stays connected.
+
+#### Concurrent refreshes
+
+Each refresh token can be used once: a refresh issues a new pair, and a used
+token presented again is taken for a copied one, which ends the connection
+(every token of the sign-in is revoked). A client that runs several
+processes on one stored credential, such as Claude Code with parallel
+sessions, sends the same refresh token from each process when the access
+token expires, and only one can win. Within `oauth.refresh_reuse_grace` of
+a token's first use (60 seconds by default), a second use by the same
+client is rotated again instead: each process gets a pair of its own, and
+the connection stays. The window starts at the first use and does not
+slide. It never revives a revoked connection, and another client presenting
+the token is refused as before. Past the window, a reuse ends the
+connection as before.
+
+`/oauth/token` answers a `resource` other than this server's MCP endpoint
+(`<public_url>/mcp`, compared byte for byte) with `400 invalid_target`.
+`/oauth/authorize` answers it with a `303` redirect to the client carrying
+`error=invalid_target`, not a 400. The `okf.oauth.token` span (at
+authorize, the `info` span `okf.oauth.authorize`, which the default trace
+export keeps) then carries `okf.resource`, how
+the sent value differed, never the value: `trailing_slash` (the endpoint with a `/` added),
+`origin` (the bare origin), `other_path` (this host, another path),
+`other_host` (another host, scheme or port), `unparseable` (empty, relative or
+malformed) or `other_form` (the endpoint written another way: letter case in
+the host, an explicit default port, a query or a fragment). It is still
+refused; the value tells you which spelling the client uses.
+
+### Why a credential was refused
+
+A 401 from `/mcp`, an archive route or `/api/v1` is one answer for every
+cause: the same status, body and `WWW-Authenticate` header, with no `error`
+or description, so a caller learns nothing about which credentials exist. The
+request span (exported at the default `info` filter) carries the cause as
+`okf.refusal`, a closed set. It never holds the token, a prefix of it,
+its hash or its key id.
+
+| `okf.refusal` | Meaning |
+|---|---|
+| `missing` | No `Authorization` header, a `Bearer` header with an empty token, or (on `/api/v1`) no session cookie either. A `DELETE /mcp` with this value is a client closing a session without a credential |
+| `scheme` | An `Authorization` header that is not `Bearer <token>` (another scheme, no space, or bytes that are not text) |
+| `unknown` | The token or cookie matches no live credential: never issued, an `okfat_` token with OAuth off, a refresh token's value, an API key that is revoked or expired (an API key's load answers only "not live"), a console session that is dead or whose user is gone |
+| `expired` | An OAuth access token past its expiry (normal for a client that closes its session after the 24 h access-token lifetime) |
+| `revoked` | An OAuth access token that was revoked, or whose grant is no longer live (revoked, or past its own expiry) |
+| `wrong_resource` | An OAuth access token issued for another resource (RFC 8707) |
+
+A suspended user or team never gets a 401 here: suspension refuses at the
+catalog with a 403, so it has no value. A provisioner key used on `/mcp` is a
+403 as before. The value is absent on a request that was admitted.
+
+The verifier tells `unknown`, `revoked` and `expired` apart from the one
+read of `oauth_tokens` by hash that it already made (the row's `revoked_at`
+and `expires_at`, checked after the read instead of in the `WHERE`), so an
+unknown token costs the same query as a revoked one. A token cached while
+live and expired since is `expired` with no query at all, as before.
+
+The `okf.oauth.token` span records each refresh's `okf.refresh`: `rotated`,
+`grace` (rotated again within the window), `reused` (the connection ended)
+or `unknown`, and `okf.error` on failure.
+
+`okf_oauth_refreshes_total{result}` counts the same four values, so a
+reused token can alert before anyone reports being signed out. `grace`
+rising steadily is normal for a client with several processes; `reused` is
+the one to watch:
+
+```
+increase(okf_oauth_refreshes_total{result="reused"}[1h]) > 0
+```
+
+A `reused` result means a connection was ended: a copied token, or a client
+process presenting a refresh token after the window. The counter is on the
+Prometheus listener; a deployment that exports only traces and logs over
+OTLP sees the result on the span only.
 
 #### Idle grants
 
@@ -4394,12 +5834,20 @@ carry `Access-Control-Allow-Origin: *`), and every JSON error is
 `invalid_client` is 401, `slow_down` 429, `server_error` 500 (503 when Redis
 fails: [Redis](#redis)) and the rest 400.
 
+A `server_error` that is a 500 (not the 503) also carries `trace_id`, the
+OpenTelemetry trace id of the request's span, as an extra member (RFC 6749
+section 5.2 allows them), with the same generic `error_description`. The
+authorize and consent pages show it on a 500 page ("Quote this reference when
+you report it"). It is 32 hex digits, left out when the request has no valid
+trace and never sent as zeros. No 4xx answer carries it, and no answer
+carries the detail (issue #1104).
+
 ## 7. Health and time
 
 `GET /healthz` needs no key:
 
 ```json
-{"database": "ok", "cached_catalogs": 2, "clock": {"ok": true, "checked_at": "2026-11-03T12:00:00Z", "offset_ms": 3, "stratum": 2}, "redis": "ok"}
+{"database": "ok", "cached_catalogs": 2, "clock": {"ok": true, "checked_at": "2026-11-03T12:00:00Z", "offset_ms": 3, "stratum": 2}, "redis": "ok", "rate_limits": "shared"}
 ```
 
 - **Status:** 200 when the database answers `SELECT 1` within 2 seconds;
@@ -4414,6 +5862,15 @@ fails: [Redis](#redis)) and the rest 400.
   reads and writes. A failed probe is counted in `okf_redis_errors_total`
   (as `get`). The body never names the Redis host or URL. Alert on `"redis":
   "unavailable"` or on that counter, not on the status.
+- **`rate_limits`:** `"shared"` while the shared rate limiter's Redis calls
+  work, `"degraded"` once the last one failed (each replica is then deciding
+  from its own buckets, so the effective limit is the configured one times the
+  replica count), and `null` without `[redis]`. The usual cause is a Redis user
+  whose ACL lacks a command the limiter's script calls (see "The Redis user's
+  permissions" in [Redis](#redis)). **It never changes the status code.** At
+  start-up the server runs the script once and logs an error naming the
+  problem; alert on `"rate_limits": "degraded"` or on
+  `okf_ratelimit_fallbacks_total`.
 - **`clock`:** the last clock check, or `null` without a `time_server` (or
   before the first check). It is coarse on purpose, since the route is
   public:
@@ -4453,6 +5910,10 @@ take the server out of service. Alert on the `error` log line, not on
    `RollingUpdate` (section 5), the new pod starts beside the old ones and
    each pod is replaced once the new one is ready.
 
+- **The release that adds separate catalog stores is not a rolling
+  upgrade.** It moves tables between schemas; follow [Upgrading to the
+  release with separate stores](#upgrading-to-the-release-with-separate-stores)
+  (snapshot, scale to zero, migrate, start).
 - **Migrations are forward-only.** Once a new version has migrated the
   database, an older binary refuses to start against it. To roll back past a
   migration, restore the database from a backup taken before the upgrade
@@ -4535,11 +5996,8 @@ take the server out of service. Alert on the `error` log line, not on
   `0027_catalogs_member_reach_bytes.sql`, and an older
   binary refuses the migrated database. The migrations run before the new
   binary serves. Old and new replicas can run together
-  during a rolling deploy: a milestone 18 server bridges both ways (it still
-  bumps `admin_generation` and, with `[redis]`, publishes `notified` on the
-  `admin-generation` channel, and it treats a milestone 16 announcement as
-  "mark the caches stale"). The bridge and the deprecated settings go in the
-  release after this one. What changes for operators:
+  during a rolling deploy (a milestone 18 server bridged both ways until
+  0.29.0; see the entry after this one). What changes for operators:
   - **Three indexes are built concurrently.** `0025`, `0026` and `0027` add
     partial indexes on `catalogs` (a console session's catalogs, listed a
     page at a time per owner team; its owner teams' writable catalogs; and
@@ -4561,7 +6019,7 @@ take the server out of service. Alert on the `error` log line, not on
     pod's memory limit above `catalog_cache_bytes` plus
     `overlay_cache_bytes`, and the database's `max_connections` for
     `N x (database_max_connections + 4)` ([Postgres](#4-postgres)).
-  - **Settings deprecated (still parsed; `serve` logs a warning):**
+  - **Settings deprecated** (removed after 0.29.0, see the entry after this one):
     `poll_interval` (nothing polls any more), `overlay_cache_size` (use
     `overlay_cache_bytes`) and `mail.worker` (every replica runs the worker).
   - **Behaviour:** catalogs load on first use, not at start-up; changes
@@ -4572,7 +6030,8 @@ take the server out of service. Alert on the `error` log line, not on
   - **Response shapes:** `GET /api/v1/catalogs`, `/whoami`, `/labels` and
     MCP `list_catalogs` return one page (`next` is present when more follow;
     send it back as `after`), and `GET /api/v1/search` answers 400 when no
-    catalogs are named and the key reaches more than `search_fanout_max`.
+    catalogs are named and the key reaches more than `search_fanout_max`,
+    or when more than that many distinct catalogs are named (MCP `search` too).
     `GET /whoami` lists every reachable name without loading any catalog;
     `GET /catalogs` and `list_catalogs` leave out a catalog whose data does
     not build.
@@ -4618,6 +6077,26 @@ take the server out of service. Alert on the `error` log line, not on
     `okf_cache_*`, `okf_invalidations_*` and `okf_housekeeping_*` families. The Grafana example
     follows.
 
+- **The milestone 16 bridge and three settings are removed (the release
+  after 0.29.0; issue #727).**
+  - **Upgrade from milestone 16 only through 0.23.0 or later.** The
+    `admin-generation` Redis channel is gone: nothing publishes `notified`
+    on it and nothing subscribes to it. A milestone 16 replica (0.22 or
+    older) running beside this release no longer hears of administrative
+    changes through Redis. It sees them only on its own poll. Finish any
+    rolling upgrade from 0.22 or older onto 0.23.0 or later before taking
+    this release. `server_state.admin_generation` stays: the settings check
+    still reads it, and no migration changes it.
+  - **Removed settings:** `poll_interval`, `overlay_cache_size` (use
+    `overlay_cache_bytes`) and `mail.worker`. A configuration that still
+    sets them is **not** refused: neither the top level nor `[mail]` denies
+    unknown keys, so the server starts, ignores the keys, and no longer logs
+    the start-up warning it logged from 0.23.0 to 0.29.0. Delete the keys at
+    your leisure. A typo elsewhere in those two sections is equally silent.
+  - **The command line** no longer announces anything on Redis after a
+    key, user, team or settings command (only catalog imports and
+    `catalog repair-indexes` announce, as before).
+
 ### Preparing and shipping a release
 
 Prerequisites: Bash, Python 3.11+ (standard library only), Git, just, the usual
@@ -4633,7 +6112,7 @@ reachable stable tags and committed history. Do not run releases concurrently.
 git switch main
 git pull --ff-only
 just release-prepare patch   # required: patch, minor, major, or exact 1.2.3
-just release-ship
+just release-ship             # add --no-checks to skip fmt, lint and test
 ```
 
 Preparation requires a clean `main` exactly equal to fetched `origin/main`.
@@ -4651,7 +6130,9 @@ Shipping checks that `HEAD` is that prepared, single-parent commit and its
 annotated tag matches the package version. A published tag is always refused.
 Before opening or reusing `release/v<version>`'s PR, it runs `just fmt`,
 `just lint`, and `just test`, the only checks a release gets (they respect
-`RUST_TEST_THREADS` if set). **There is no PR CI configured:** this is local validation, not a claim
+`RUST_TEST_THREADS` if set). `just release-ship --no-checks` skips them, for a
+`main` whose changes were each tested as they merged; the release PR's body
+then says the checks were skipped. **There is no PR CI configured:** this is local validation, not a claim
 that absent CI passed. The script does not wait for nonexistent checks. A
 conflicting remote release branch, ambiguous/closed PR, API failure, or main
 moving before merge stops shipping without cleanup. Branch creation uses an
@@ -4883,10 +6364,11 @@ curl -sf -H "Authorization: Bearer $OKF_MCP_KEY" -o notes.tar.gz \
 
 | Symptom | Cause and fix |
 |---|---|
-| 401 on `/mcp` or an archive route | No `Authorization: Bearer` header, or the key or OAuth access token is unknown, expired or revoked. The body is plain text, with `WWW-Authenticate: Bearer` (and `resource_metadata="..."` when OAuth is on) |
+| 401 on `/mcp` or an archive route | No `Authorization: Bearer` header, or the key or OAuth access token is unknown, expired or revoked. The body is plain text, with `WWW-Authenticate: Bearer` (and `resource_metadata="..."` when OAuth is on). The request span's `okf.refusal` says which ([Why a credential was refused](#why-a-credential-was-refused)) |
 | 403 on every `/mcp` request through the ingress | The `Host` is not in `allowed_hosts` (rmcp's DNS-rebinding check). Add the public host name and restart the pod |
 | 404 on `/mcp` with "Session not found" | The `Mcp-Session-Id` was opened by another key, idled out past `session_idle_timeout`, or predates a restart. Reconnect with the key that opened it |
-| A tool returns `UnknownChangeset`, or `Refused` naming a closed changeset ("is published", "is discarded", "was published or discarded while this write waited", "is no longer open") | `UnknownChangeset`: the handle is mistyped or belongs to another key (only its key, and an `admin` that reaches its catalog, may use it). `Refused`: its changeset is closed, by `publish`, by `discard`, or by the prune of changesets left empty for 24 hours, possibly while the call waited for it. `list_changesets` lists the open handles the key may use; otherwise call `open_changeset` |
+| `create_concept`, `move_concept` or `split_concept` returns `AlreadyExists` (a REST route that returns it answers 409) | A concept is already at the target path (a valid path that is taken). It is not `InvalidPath`, which stays for malformed, escaping, reserved and machinery paths (a change from before issue #929: a client that matched `InvalidPath` for this case must match `AlreadyExists`). The message names the recovery: `edit_document` or `replace_body` changes the existing concept (`get_concept` reads it), or choose another path, or delete or move the existing concept first. The body's `path` is the taken path |
+| A tool returns `UnknownChangeset`, or `Refused` naming a closed changeset ("is published", "is discarded", "was published or discarded while this write waited", "is no longer open") | `UnknownChangeset`: the handle is mistyped or belongs to another key (a changeset belongs to the user who opened it: any credential of that user, within its own access to the catalog, and an `admin` that reaches its catalog, may use it for every tool; a read key of the user gets `Forbidden` where it needs `write`). A key no user owns keeps the owning-key rule. `Refused`: its changeset is closed, by `publish`, by `discard`, or by the prune of changesets left empty for 24 hours, possibly while the call waited for it. `list_changesets` lists the open handles the key may use; otherwise call `open_changeset` |
 | A tool or `/api/v1` route returns 403 `Suspended` | The catalog's owner team is suspended (the body names the `catalog`, the `team` and the operator's `notice`). Export still works. An admin lifts it with `okf-mcp team unsuspend TEAM` ([Suspending a team](#suspending-a-team)) |
 | A tool or `/api/v1` route returns 403 `UnlockRequired` | `require_unlock` is on and an operator credential opened a customer catalog's contents without a live unlock (the body names the `catalog`). Unlock it with `okf-mcp unlock create`, `POST /api/v1/unlocks` or Unlock in the console; a key with no user cannot be unlocked: give it one (`okf-mcp key assign`) |
 | The maintenance runner gets 403 `Forbidden` with `"maintenance": "off"`, or reports reason `maintenance_off` | The catalog's owners turned maintenance off (the body names the `catalog`). Refused at its claim, the runner skips the catalog and exits 0 with reason `maintenance_off`, keeping the claim to replay; refused after it claimed work, it stops with that reason and exit 4. Either way nothing is lost: an owner of its team (or an every-catalog admin) turns it back on with `okf-mcp catalog set-maintenance C on` or the catalog's Maintenance switch, and the next run carries on ([Report-only runner](#report-only-runner)) |
@@ -4912,6 +6394,6 @@ curl -sf -H "Authorization: Bearer $OKF_MCP_KEY" -o notes.tar.gz \
 | The consent page says the redirect URI is not one the client registered | The client sent a `redirect_uri` that is not, character for character, one of those it declared. Fix the client's registration or metadata document |
 | The consent page refuses a sign-in code | The code is mistyped, expired, already redeemed or revoked (the page does not say which, on purpose). `okf-mcp oauth code list` shows its state; mint a new one |
 | The consent page says "This sign-in request has expired or is not valid." or "Too many wrong sign-in codes." | The sign-in took longer than 10 minutes, the server restarted, or a code was refused five times. Start the connection again in the client |
-| An OAuth client was connected but now gets 401 and asks to sign in | Its grant was revoked (by an operator, or by the housekeeping job once idle: the audit actor is then `system:idle-grant-revocation`), it was unused for longer than `oauth.refresh_token_ttl`, the client revoked its refresh token, or a used refresh token was presented again (a sign of a copied token), which ends the connection's tokens. Mint a new code and reconnect |
+| An OAuth client was connected but now gets 401 and asks to sign in | Its grant was revoked (by an operator, or by the housekeeping job once idle: the audit actor is then `system:idle-grant-revocation`), it was unused for longer than `oauth.refresh_token_ttl`, the client revoked its refresh token, or a used refresh token was presented again past `oauth.refresh_reuse_grace` (a sign of a copied token, or a client process holding a stale one), which ends the connection's tokens: its `okf.oauth.token` span shows `okf.refresh` `reused`. Mint a new code and reconnect |
 | Approve shows "Returning to your client" but the client never connects | The browser did not follow the refresh. Click Continue on the page; if that also fails, the client is not listening on its redirect URI (a native client's loopback port closed) |
 | `/oauth/register` or `/oauth/token` answers 429 `slow_down` | The global rate limit, or 500 registered clients without a grant (each is deleted 24 hours after registration). Wait and retry; look for a client registering in a loop |

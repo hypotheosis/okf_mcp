@@ -6,7 +6,7 @@
 //! family (RFC 6749 section 4.1.2; OAuth 2.1 refresh token rotation).
 
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use axum::extract::rejection::FormRejection;
 use axum::extract::State;
@@ -20,15 +20,16 @@ use sqlx::PgConnection;
 
 use crate::app::App;
 use crate::error::OkfError;
+use crate::http::REQUEST_TIMEOUT;
 use crate::keys;
 use crate::oauth::error::OAuthError;
 use crate::oauth::state::{code_key, AuthorizationCode};
-use crate::oauth::{pkce, OAuth};
+use crate::oauth::{pkce, resource, OAuth};
 use crate::store::oauth::tokens::{
     self as token_rows, LiveAccessToken, NewToken, RefreshUse, RevokedToken, TokenKind,
 };
 use crate::store::sign_in_events::Outcome;
-use crate::telemetry::metrics::{Grant, Limiter};
+use crate::telemetry::metrics::{Grant, Limiter, RefreshResult};
 
 /// The routes: `POST /oauth/token` and `POST /oauth/revoke`.
 ///
@@ -267,16 +268,23 @@ fn remember(oauth: &OAuth, minted: Minted) -> TokenResponse {
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all)]
 async fn revoke_family(app: &App, oauth: &OAuth, family_id: &str) -> Result<(), OkfError> {
-    let revoked = token_rows::revoke_family(app.pool(), family_id, app.clock().now()).await?;
+    let revoked =
+        token_rows::revoke_family(app.accounts().executor(), family_id, app.clock().now()).await?;
     oauth.access.forget(&revoked).await;
     Ok(())
 }
 
-/// `POST /oauth/token`. One `okf.oauth.token` span per request; its grant
-/// is one of the closed set, set once the form is read (an unsupported
-/// type stays empty: a client chose it). The span also carries `method`
-/// (`oauth_token`) and `outcome` (`ok` or `failed`, the spellings of
-/// `okf_auth_attempts_total`), and never a code, token or client id.
+/// `POST /oauth/token`. One `okf.oauth.token` span per request; its
+/// `okf.grant` is one of the closed set, set once the form is read (an
+/// unsupported type stays empty: a client chose it). The span also carries
+/// `method` (`oauth_token`), `outcome` (`ok` or `failed`, the spellings of
+/// `okf_auth_attempts_total`), `okf.error` (the RFC 6749 error code, on
+/// failure) and, for a refresh, `okf.refresh` (what presenting the token
+/// found) and, when `invalid_target` came from a `resource` that was not this
+/// server's, `okf.resource` (how it differed, a closed set from
+/// [`resource::classify`]; never the value), and never a code, token or
+/// client id. No attribute key or value holds `auth` or `token` (or another
+/// substring those scrubbers hide).
 #[tracing::instrument(
     level = "info",
     name = "okf.oauth.token",
@@ -284,7 +292,10 @@ async fn revoke_family(app: &App, oauth: &OAuth, family_id: &str) -> Result<(), 
     fields(
         method = "oauth_token",
         outcome = tracing::field::Empty,
-        okf.oauth.grant = tracing::field::Empty
+        okf.grant = tracing::field::Empty,
+        okf.error = tracing::field::Empty,
+        okf.refresh = tracing::field::Empty,
+        okf.resource = tracing::field::Empty
     )
 )]
 async fn token(
@@ -294,10 +305,12 @@ async fn token(
     // Held so the inner function records the grant on this span, not on its own.
     let span = tracing::Span::current();
     let result = issue_token(&span, app, form).await;
-    let outcome = if result.is_ok() {
-        Outcome::Ok
-    } else {
-        Outcome::Failed
+    let outcome = match &result {
+        Ok(_) => Outcome::Ok,
+        Err(error) => {
+            span.record("okf.error", error.code());
+            Outcome::Failed
+        }
     };
     span.record("outcome", outcome.as_str());
     result
@@ -323,12 +336,12 @@ async fn issue_token(
     })?;
     match required(&form.grant_type, "grant_type")? {
         "authorization_code" => {
-            span.record("okf.oauth.grant", Grant::AuthorizationCode.as_str());
-            exchange_code(&app, oauth, &form).await
+            span.record("okf.grant", Grant::AuthorizationCode.span_value());
+            exchange_code(span, &app, oauth, &form).await
         }
         "refresh_token" => {
-            span.record("okf.oauth.grant", Grant::RefreshToken.as_str());
-            refresh(&app, oauth, &form).await
+            span.record("okf.grant", Grant::RefreshToken.span_value());
+            refresh(span, &app, oauth, &form).await
         }
         other => Err(OAuthError::UnsupportedGrantType(format!(
             "{other:?} is not supported"
@@ -336,9 +349,20 @@ async fn issue_token(
     }
 }
 
+/// How long a code stays in the store at least after an exchange marked it
+/// used. The OAuth routes are cut off at [`REQUEST_TIMEOUT`], so an exchange
+/// cannot reach its replay check later than that after the mark; the floor is
+/// that deadline plus a margin, so the check always finds the spent code even
+/// if the code's own 60 s lifetime ended meanwhile. A code gone then would be
+/// indistinguishable from a replayed one and would revoke a legitimate
+/// exchange's tokens (issue #590). Derived from the deadline so the two
+/// cannot drift apart.
+const USED_CODE_FLOOR: Duration = Duration::from_secs(REQUEST_TIMEOUT.as_secs() + 30);
+
 /// `grant_type=authorization_code`.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn exchange_code(
+    span: &tracing::Span,
     app: &App,
     oauth: &OAuth,
     form: &TokenForm,
@@ -362,9 +386,14 @@ async fn exchange_code(
     // `stored`, so a rerun on a fresh copy answers the same (`lessons.md`).
     // A Redis failure (`?`) answers 503 and never falls back to memory
     // (spec Decision 16): the code is neither spent nor exchanged.
+    //
+    // The same script that marks the code used also keeps it at least
+    // `USED_CODE_FLOOR` longer, so the check after the commit finds it even
+    // when the code's own lifetime ran out meanwhile (a code is only ever
+    // extended once it is spent, never while it could still be exchanged).
     let taken = oauth
         .codes
-        .update(&key, started, |stored| {
+        .update_with_ttl_floor(&key, started, USED_CODE_FLOOR, |stored| {
             if stored.used {
                 stored.replayed = true;
                 Err(stored.family_id.clone())
@@ -396,6 +425,10 @@ async fn exchange_code(
         ));
     }
     if stored.resource != resource {
+        span.record(
+            "okf.resource",
+            resource::classify(resource, &stored.resource).as_str(),
+        );
         return Err(OAuthError::InvalidTarget(
             "resource differs from the authorization request".to_string(),
         ));
@@ -417,7 +450,12 @@ async fn exchange_code(
         family_id: &stored.family_id,
         resource: &stored.resource,
     };
-    let mut tx = app.pool().begin().await.map_err(OkfError::from)?;
+    let mut tx = app
+        .accounts()
+        .executor()
+        .begin()
+        .await
+        .map_err(OkfError::from)?;
     // The grant's share lock, then the family's, as a rotation takes them
     // (`use_refresh`): a grant revoked since the key-cache check above is
     // refused here, and a revocation that starts now waits for this commit.
@@ -438,7 +476,7 @@ async fn exchange_code(
     // commit and caught these tokens. The read is an `update` that changes
     // nothing, so it sees the latest stored copy. Only a stored code with
     // `replayed` unset keeps the tokens. A code gone from the store
-    // (expired, or Redis lost it) cannot vouch for itself, and neither can
+    // (Redis lost it, or it outlived `USED_CODE_FLOOR`) cannot vouch for itself, and neither can
     // a Redis failure: an exchange that cannot prove it was not replayed
     // must not keep its tokens, so both revoke (spec Decision 16). The
     // failure is still answered as what it is, a 503 to retry, not a replay.
@@ -463,14 +501,34 @@ async fn exchange_code(
     Ok(remember(oauth, minted))
 }
 
-/// `grant_type=refresh_token`.
+/// `grant_type=refresh_token`. Records what presenting the token found on
+/// `span` (the request's `okf.oauth.token` span) as `okf.refresh`:
+/// `rotated`, `grace` (a used token rotated again within
+/// `oauth.refresh_reuse_grace`), `reused` (the family is revoked) or
+/// `unknown`.
 #[tracing::instrument(level = "debug", skip_all)]
-async fn refresh(app: &App, oauth: &OAuth, form: &TokenForm) -> Result<TokenResponse, OAuthError> {
+async fn refresh(
+    span: &tracing::Span,
+    app: &App,
+    oauth: &OAuth,
+    form: &TokenForm,
+) -> Result<TokenResponse, OAuthError> {
     let presented = required(&form.refresh_token, "refresh_token")?;
     let client_id = required(&form.client_id, "client_id")?;
     let now = app.clock().now();
-    let mut tx = app.pool().begin().await.map_err(OkfError::from)?;
-    match token_rows::use_refresh(&mut tx, &keys::hash(presented), now).await? {
+    let mut tx = app
+        .accounts()
+        .executor()
+        .begin()
+        .await
+        .map_err(OkfError::from)?;
+    let grace = oauth.settings.refresh_reuse_grace;
+    let found = token_rows::use_refresh(&mut tx, &keys::hash(presented), now, grace).await?;
+    // One value feeds the span and the counter, so they cannot drift.
+    let result = refresh_result(&found);
+    span.record("okf.refresh", result.as_str());
+    app.metrics().oauth_refresh(result);
+    match found {
         RefreshUse::Unknown => Err(OAuthError::InvalidGrant(
             "unknown, expired or revoked refresh token".to_string(),
         )),
@@ -488,6 +546,10 @@ async fn refresh(app: &App, oauth: &OAuth, form: &TokenForm) -> Result<TokenResp
             family_id,
             resource,
             client_id: grant_client,
+            // A rotation within the grace window mints a successor like a
+            // first one: the family then holds one live pair per process
+            // that raced, each rotating on its own from here.
+            again: _,
         } => {
             // Each refusal returns before `commit`, so dropping `tx` rolls
             // back the `used_at` mark and the rightful client can still use
@@ -500,11 +562,11 @@ async fn refresh(app: &App, oauth: &OAuth, form: &TokenForm) -> Result<TokenResp
                     "the refresh token belongs to another client".to_string(),
                 ));
             }
-            if form
-                .resource
-                .as_deref()
-                .is_some_and(|asked| asked != resource)
-            {
+            if let Some(asked) = form.resource.as_deref().filter(|asked| *asked != resource) {
+                span.record(
+                    "okf.resource",
+                    resource::classify(asked, &resource).as_str(),
+                );
                 return Err(OAuthError::InvalidTarget(
                     "resource differs from the original grant".to_string(),
                 ));
@@ -519,6 +581,30 @@ async fn refresh(app: &App, oauth: &OAuth, form: &TokenForm) -> Result<TokenResp
             app.metrics().oauth_token_issued(Grant::RefreshToken);
             Ok(remember(oauth, minted))
         }
+    }
+}
+
+/// What presenting a refresh token found: the `okf.refresh` span value and
+/// the `okf.oauth.refreshes` `result` label.
+///
+/// # Arguments
+/// * `found` - [`token_rows::use_refresh`]'s answer.
+///
+/// # Returns
+/// `rotated`, `grace`, `reused` or `unknown`, as a [`RefreshResult`].
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+fn refresh_result(found: &RefreshUse) -> RefreshResult {
+    match found {
+        RefreshUse::Rotated { again: false, .. } => RefreshResult::Rotated,
+        RefreshUse::Rotated { again: true, .. } => RefreshResult::Grace,
+        RefreshUse::Reused { .. } => RefreshResult::Reused,
+        RefreshUse::Unknown => RefreshResult::Unknown,
     }
 }
 
@@ -541,7 +627,7 @@ async fn revoke(
     })?;
     let token = required(&form.token, "token")?;
     let hash = keys::hash(token);
-    match token_rows::revoke(app.pool(), &hash, app.clock().now()).await? {
+    match token_rows::revoke(app.accounts().executor(), &hash, app.clock().now()).await? {
         // Revoking twice is harmless, so a family already revoked is fine.
         Some(RevokedToken {
             family_id,
@@ -558,7 +644,7 @@ async fn revoke(
 
 #[cfg(test)]
 mod tests {
-    use std::time::Instant;
+    use std::time::{Duration, Instant};
 
     use axum::http::{HeaderMap, StatusCode};
 
@@ -567,13 +653,23 @@ mod tests {
     use crate::oauth::state::code_key;
     use crate::oauth::testing::{
         authorization_code, authorization_code_for, authorize_query_for, form,
-        insert_loopback_client, oauth_app, oauth_app_with_metrics, send, CLIENT_ID,
-        LOOPBACK_CLIENT_ID, LOOPBACK_ON_PORT, LOOPBACK_REDIRECT_URI, REDIRECT_URI, RESOURCE,
-        VERIFIER,
+        insert_loopback_client, oauth_app, oauth_app_with, oauth_app_with_metrics,
+        oauth_app_with_metrics_config, send, CLIENT_ID, LOOPBACK_CLIENT_ID, LOOPBACK_ON_PORT,
+        LOOPBACK_REDIRECT_URI, REDIRECT_URI, RESOURCE, VERIFIER,
     };
+    use crate::telemetry::metrics::{Grant, RefreshResult};
 
     fn exchange(code: &str) -> String {
         exchange_with(code, "", "")
+    }
+
+    /// [`oauth_app`] with `oauth.refresh_reuse_grace` off, so a second use
+    /// of a refresh token revokes its family at once.
+    async fn oauth_app_without_grace() -> TestApp {
+        let mut config =
+            crate::store::oauth::testing::oauth_config(crate::oauth::testing::PUBLIC_URL);
+        config.oauth.refresh_reuse_grace = std::time::Duration::ZERO;
+        oauth_app_with(config).await
     }
 
     /// An exchange request with the field `name` set to `value` instead
@@ -615,7 +711,7 @@ mod tests {
             .verify(&test.app, &oauth.settings.resource, access)
             .await
             .unwrap()
-            .is_some()
+            .is_ok()
     }
 
     fn text(body: &serde_json::Value, field: &str) -> String {
@@ -635,7 +731,7 @@ mod tests {
         assert_eq!(headers.get_all("cache-control").iter().count(), 1);
         assert_eq!(headers["pragma"], "no-cache");
         assert_eq!(body["token_type"], "Bearer");
-        assert_eq!(body["expires_in"], 3600);
+        assert_eq!(body["expires_in"], 24 * 60 * 60);
         let access = text(&body, "access_token");
         assert!(access.starts_with("okfat_"));
         assert!(text(&body, "refresh_token").starts_with("okfrt_"));
@@ -691,7 +787,7 @@ mod tests {
         assert_eq!(body["error"], "invalid_grant");
         let live: i64 =
             sqlx::query_scalar("SELECT count(*) FROM oauth_tokens WHERE revoked_at IS NULL")
-                .fetch_one(test.app.pool())
+                .fetch_one(test.app.accounts().executor())
                 .await
                 .unwrap();
         assert_eq!(live, 0, "the minted pair is revoked");
@@ -762,12 +858,12 @@ mod tests {
         let test = oauth_app().await;
         let code = authorization_code(&test).await;
         let grant: String = sqlx::query_scalar("SELECT id FROM api_keys WHERE kind = 'oauth'")
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .unwrap();
         crate::invalidate::testing::applied(&test.app, async {
             crate::store::keys::revoke_by_id(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 &grant,
                 &crate::store::audit::AuditActor::cli(),
                 test.app.clock().now(),
@@ -781,6 +877,69 @@ mod tests {
 
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(body["error"], "invalid_grant");
+    }
+
+    /// A code exchange racing a revocation of its grant (issue #652): the
+    /// revocation holds the grant's `api_keys` row `FOR UPDATE`, which the
+    /// exchange's `lock_grant` (`FOR SHARE`) waits behind. The credential
+    /// cache check before it still sees the grant live (the revocation is
+    /// uncommitted), so only the lock protocol can refuse the exchange.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_code_exchange_waiting_on_a_revocation_is_refused_and_mints_nothing() {
+        let test = oauth_app().await;
+        let code = authorization_code(&test).await;
+        let pool = test.app.accounts().executor();
+        let grant: String = sqlx::query_scalar("SELECT id FROM api_keys WHERE kind = 'oauth'")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        // The revocation, as `revoke_by_id` takes it: the row `FOR UPDATE`,
+        // then the update, committed later.
+        let mut revocation = pool.begin().await.unwrap();
+        let holder: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+            .fetch_one(&mut *revocation)
+            .await
+            .unwrap();
+        sqlx::query("SELECT 1 FROM api_keys WHERE id = $1 FOR UPDATE")
+            .bind(&grant)
+            .execute(&mut *revocation)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE api_keys SET revoked_at = $2 WHERE id = $1")
+            .bind(&grant)
+            .bind(test.app.clock().now())
+            .execute(&mut *revocation)
+            .await
+            .unwrap();
+
+        // The exchange runs beside the driver, which commits the revocation
+        // only once the exchange is confirmed waiting on the grant's row.
+        let exchanging = token(&test, exchange(&code));
+        let driver = async {
+            let waiter = crate::test_locks::expect_row_lock_waiter(pool, holder, "api_keys").await;
+            assert_ne!(waiter, holder);
+            revocation.commit().await.unwrap();
+        };
+        let ((status, _, body), ()) = tokio::time::timeout(Duration::from_secs(30), async {
+            tokio::join!(exchanging, driver)
+        })
+        .await
+        .expect("the exchange finished within 30 s of the revocation");
+
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert_eq!(body["error"], "invalid_grant");
+        assert_eq!(body["error_description"], "the grant was revoked");
+        let minted = |pool| {
+            sqlx::query_scalar::<_, i64>("SELECT count(*) FROM oauth_tokens WHERE grant_id = $1")
+                .bind(grant.clone())
+                .fetch_one(pool)
+        };
+        assert_eq!(minted(pool).await.unwrap(), 0, "no token row was minted");
+        // The code was spent by the refused attempt: it cannot be tried again.
+        let (status, _, body) = token(&test, exchange(&code)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert_eq!(body["error"], "invalid_grant");
+        assert_eq!(minted(pool).await.unwrap(), 0, "the replay minted nothing");
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -804,7 +963,7 @@ mod tests {
             Some(1.0),
             "{counted}"
         );
-        assert_eq!(series("refresh_token", &counted), None, "{counted}");
+        assert_eq!(series("refresh_token", &counted), Some(0.0), "{counted}");
 
         // The refresh runs under an in-memory span exporter, on this thread.
         let observed = tokio::task::block_in_place(|| {
@@ -826,16 +985,199 @@ mod tests {
             .iter()
             .find(|span| span.name == "okf.oauth.token")
             .expect("an okf.oauth.token span");
-        let grant = span
-            .attributes
-            .iter()
-            .find(|attribute| attribute.key.as_str() == "okf.oauth.grant")
-            .map(|attribute| attribute.value.to_string());
-        assert_eq!(grant.as_deref(), Some("refresh_token"));
+        let attribute = |key: &str| {
+            span.attributes
+                .iter()
+                .find(|attribute| attribute.key.as_str() == key)
+                .map(|attribute| attribute.value.to_string())
+        };
+        assert_eq!(attribute("okf.grant").as_deref(), Some("refresh"));
+        assert_eq!(attribute("okf.refresh").as_deref(), Some("rotated"));
+        assert_eq!(attribute("okf.error"), None, "it succeeded");
         let exported = observed.exported_text();
         for secret in [refresh_token.as_str(), CLIENT_ID] {
             assert!(!exported.contains(secret), "{secret} in {exported}");
         }
+    }
+
+    /// Issue #1011: a refused `resource` is still refused, and its span says
+    /// how it differed (never the value), for a refresh and a code exchange.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_refused_resource_says_how_it_differed_on_the_token_span() {
+        use crate::telemetry::config::LogFormat;
+        use crate::telemetry::subscriber::capture::{attribute, observe};
+
+        let test = oauth_app().await;
+        let marker = "zq-marker-9f3";
+        let code = authorization_code(&test).await;
+        let (_, _, first) = token(&test, exchange(&code)).await;
+        let refresh_token = text(&first, "refresh_token");
+        let refresh_with = |resource: &str| {
+            form(&[
+                ("grant_type", "refresh_token"),
+                ("refresh_token", &refresh_token),
+                ("client_id", CLIENT_ID),
+                ("resource", resource),
+            ])
+        };
+        let slash = format!("{RESOURCE}/");
+        let other_path = format!("{RESOURCE}/{marker}");
+        let other_host = format!("https://{marker}.example.net/mcp");
+        let mut cases = vec![
+            (refresh_with(&slash), "trailing_slash"),
+            (refresh_with(&other_path), "other_path"),
+            (refresh_with(&other_host), "other_host"),
+            (refresh_with(marker), "unparseable"),
+        ];
+        for (sent, expected) in [
+            (slash.as_str(), "trailing_slash"),
+            (other_host.as_str(), "other_host"),
+        ] {
+            let code = authorization_code(&test).await;
+            cases.push((exchange_with(&code, "resource", sent), expected));
+        }
+
+        for (request, expected) in cases {
+            let observed = tokio::task::block_in_place(|| {
+                observe("trace", "trace", "trace", LogFormat::Text, || {
+                    let (status, _, body) =
+                        tokio::runtime::Handle::current().block_on(token(&test, request));
+                    assert_eq!(status, StatusCode::BAD_REQUEST, "{expected}");
+                    assert_eq!(body["error"], "invalid_target", "{expected}");
+                    assert!(!body.to_string().contains(marker), "{body}");
+                })
+            });
+            let spans = observed.spans_named("okf.oauth.token");
+            assert_eq!(spans.len(), 1, "{expected}");
+            let span = spans[0];
+            assert_eq!(
+                attribute(span, "okf.error")
+                    .map(ToString::to_string)
+                    .as_deref(),
+                Some("invalid_target")
+            );
+            assert_eq!(
+                attribute(span, "okf.resource")
+                    .map(ToString::to_string)
+                    .as_deref(),
+                Some(expected)
+            );
+            assert!(!observed.exported_text().contains(marker), "{expected}");
+        }
+        // Refusing did not spend the refresh token.
+        let (status, _, _) = token(&test, refresh(&refresh_token, CLIENT_ID)).await;
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    /// The `okf.grant` values are not hidden by a trace backend's scrubber.
+    #[test]
+    fn the_grant_span_values_hold_nothing_a_scrubber_hides() {
+        for value in [Grant::AuthorizationCode, Grant::RefreshToken]
+            .map(Grant::span_value)
+            .into_iter()
+            .chain(RefreshResult::ALL.map(RefreshResult::as_str))
+        {
+            for hidden in [
+                "auth", "token", "secret", "password", "key", "cookie", "session",
+            ] {
+                assert!(!value.contains(hidden), "{value} holds {hidden}");
+            }
+        }
+    }
+
+    /// The four `okf_oauth_refreshes_total` samples, in
+    /// [`RefreshResult::ALL`] order (`None`: no such series).
+    fn refresh_counts(registry: &prometheus::Registry) -> Vec<Option<f64>> {
+        let rendered = render(registry);
+        RefreshResult::ALL
+            .iter()
+            .map(|result| {
+                sample_of(
+                    &rendered,
+                    &format!(
+                        "okf_oauth_refreshes_total{{result=\"{}\"}}",
+                        result.as_str()
+                    ),
+                )
+            })
+            .collect()
+    }
+
+    /// Issue #887: every `result` series exists before any refresh.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn every_refresh_result_series_exists_before_any_refresh() {
+        let (_test, registry) = oauth_app_with_metrics().await;
+
+        assert_eq!(refresh_counts(&registry), vec![Some(0.0); 4]);
+    }
+
+    /// Issue #887: a first rotation counts as `rotated`.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_first_rotation_counts_as_rotated() {
+        let (test, registry) = oauth_app_with_metrics().await;
+        let code = authorization_code(&test).await;
+        let (_, _, first) = token(&test, exchange(&code)).await;
+
+        let (status, _, _) = token(&test, refresh(&text(&first, "refresh_token"), CLIENT_ID)).await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            refresh_counts(&registry),
+            vec![Some(1.0), Some(0.0), Some(0.0), Some(0.0)]
+        );
+    }
+
+    /// Issue #887: a second use inside the window counts as `grace`.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_racing_rotation_in_the_window_counts_as_grace() {
+        let (test, registry) = oauth_app_with_metrics().await;
+        let code = authorization_code(&test).await;
+        let (_, _, first) = token(&test, exchange(&code)).await;
+        let shared = text(&first, "refresh_token");
+        token(&test, refresh(&shared, CLIENT_ID)).await;
+
+        let (status, _, _) = token(&test, refresh(&shared, CLIENT_ID)).await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            refresh_counts(&registry),
+            vec![Some(1.0), Some(1.0), Some(0.0), Some(0.0)]
+        );
+    }
+
+    /// Issue #887: a second use with the window off counts as `reused`.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reuse_with_the_window_off_counts_as_reused() {
+        let mut config =
+            crate::store::oauth::testing::oauth_config(crate::oauth::testing::PUBLIC_URL);
+        config.oauth.refresh_reuse_grace = Duration::ZERO;
+        let (test, registry) = oauth_app_with_metrics_config(config).await;
+        let code = authorization_code(&test).await;
+        let (_, _, first) = token(&test, exchange(&code)).await;
+        let shared = text(&first, "refresh_token");
+        token(&test, refresh(&shared, CLIENT_ID)).await;
+
+        let (status, _, _) = token(&test, refresh(&shared, CLIENT_ID)).await;
+
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(
+            refresh_counts(&registry),
+            vec![Some(1.0), Some(0.0), Some(1.0), Some(0.0)]
+        );
+    }
+
+    /// Issue #887: a token the server never issued counts as `unknown`.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_unknown_token_counts_as_unknown() {
+        let (test, registry) = oauth_app_with_metrics().await;
+
+        let (status, _, _) = token(&test, refresh("not-a-token", CLIENT_ID)).await;
+
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(
+            refresh_counts(&registry),
+            vec![Some(0.0), Some(0.0), Some(0.0), Some(1.0)]
+        );
     }
 
     /// Design, Auth row: the `okf.oauth.token` span says which method ran
@@ -894,7 +1236,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn refresh_rotates_and_a_reused_refresh_token_revokes_the_family() {
-        let test = oauth_app().await;
+        let test = oauth_app_without_grace().await;
         let code = authorization_code(&test).await;
         let (_, _, first) = token(&test, exchange(&code)).await;
         let old_refresh = text(&first, "refresh_token");
@@ -919,6 +1261,96 @@ mod tests {
         assert_eq!(status, StatusCode::BAD_REQUEST);
     }
 
+    /// Issue #884: processes of one client sharing a credential refresh
+    /// with the same token at once. Within `oauth.refresh_reuse_grace` the
+    /// loser is rotated too, and nobody is signed out: both new pairs work.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_racing_refresh_within_the_grace_window_keeps_the_family() {
+        let test = oauth_app().await;
+        let code = authorization_code(&test).await;
+        let (_, _, first) = token(&test, exchange(&code)).await;
+        let shared = text(&first, "refresh_token");
+
+        let (won, _, winner) = token(&test, refresh(&shared, CLIENT_ID)).await;
+        let (lost, _, loser) = token(&test, refresh(&shared, CLIENT_ID)).await;
+
+        assert_eq!(won, StatusCode::OK, "{winner}");
+        assert_eq!(lost, StatusCode::OK, "{loser}");
+        assert_ne!(
+            text(&winner, "refresh_token"),
+            text(&loser, "refresh_token")
+        );
+        assert!(works(&test, &text(&winner, "access_token")).await);
+        assert!(works(&test, &text(&loser, "access_token")).await);
+        for pair in [&winner, &loser] {
+            let (status, _, next) =
+                token(&test, refresh(&text(pair, "refresh_token"), CLIENT_ID)).await;
+            assert_eq!(status, StatusCode::OK, "each successor rotates: {next}");
+        }
+    }
+
+    /// Within the window, a used token presented by another client is
+    /// refused as an unused one is, and spends nothing.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_grace_window_still_refuses_another_client() {
+        let test = oauth_app().await;
+        let code = authorization_code(&test).await;
+        let (_, _, first) = token(&test, exchange(&code)).await;
+        let shared = text(&first, "refresh_token");
+        let (status, _, winner) = token(&test, refresh(&shared, CLIENT_ID)).await;
+        assert_eq!(status, StatusCode::OK, "{winner}");
+
+        let (status, _, refused) = token(&test, refresh(&shared, "another-client")).await;
+
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(refused["error"], "invalid_grant");
+        assert!(works(&test, &text(&winner, "access_token")).await);
+    }
+
+    /// The span says why a refresh failed: a reuse past the window is
+    /// `okf.refresh = reused` with `okf.error = invalid_grant`.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reused_refresh_says_so_on_its_span() {
+        use crate::telemetry::config::LogFormat;
+        use crate::telemetry::subscriber::capture::observe;
+
+        let test = oauth_app_without_grace().await;
+        let code = authorization_code(&test).await;
+        let (_, _, first) = token(&test, exchange(&code)).await;
+        let shared = text(&first, "refresh_token");
+        let (status, _, _) = token(&test, refresh(&shared, CLIENT_ID)).await;
+        assert_eq!(status, StatusCode::OK);
+
+        let observed = tokio::task::block_in_place(|| {
+            observe("trace", "trace", "trace", LogFormat::Text, || {
+                tokio::runtime::Handle::current()
+                    .block_on(token(&test, refresh(&shared, CLIENT_ID)));
+            })
+        });
+
+        let span = observed
+            .spans
+            .iter()
+            .find(|span| span.name == "okf.oauth.token")
+            .expect("an okf.oauth.token span");
+        let attribute = |key: &str| {
+            span.attributes
+                .iter()
+                .find(|attribute| attribute.key.as_str() == key)
+                .map(|attribute| attribute.value.to_string())
+        };
+        assert_eq!(attribute("okf.refresh").as_deref(), Some("reused"));
+        assert_eq!(attribute("okf.error").as_deref(), Some("invalid_grant"));
+        assert_eq!(attribute("outcome").as_deref(), Some("failed"));
+        for attribute in &span.attributes {
+            let key = attribute.key.as_str();
+            assert!(
+                !key.contains("auth") && !key.contains("token"),
+                "{key} would be scrubbed by a trace backend"
+            );
+        }
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn a_refresh_on_the_other_replica_catches_up_on_its_grant() {
         // The code is exchanged on A; the refresh token lives in Postgres,
@@ -934,7 +1366,13 @@ mod tests {
             ..TokenForm::default()
         };
 
-        let answer = super::refresh(&b, b.oauth().expect("OAuth is on"), &request).await;
+        let answer = super::refresh(
+            &tracing::Span::none(),
+            &b,
+            b.oauth().expect("OAuth is on"),
+            &request,
+        )
+        .await;
 
         assert!(
             answer.is_ok(),
@@ -978,7 +1416,12 @@ mod tests {
 
         let answer = tokio::time::timeout(
             std::time::Duration::from_secs(10),
-            super::refresh(&cold, cold.oauth().expect("OAuth is on"), &request),
+            super::refresh(
+                &tracing::Span::none(),
+                &cold,
+                cold.oauth().expect("OAuth is on"),
+                &request,
+            ),
         )
         .await
         .expect("the refresh never waits for a second connection");
@@ -1119,6 +1562,11 @@ mod tests {
     }
 
     #[test]
+    fn the_used_code_floor_outlasts_the_request_deadline() {
+        assert!(super::USED_CODE_FLOOR > crate::http::REQUEST_TIMEOUT);
+    }
+
+    #[test]
     fn debug_never_prints_codes_verifiers_or_tokens() {
         let secret = "okfac_do-not-print";
         let request = TokenForm {
@@ -1145,7 +1593,7 @@ mod tests {
     /// body runs on standalone Redis and on a one-node cluster.
     mod replicas {
         use std::sync::Arc;
-        use std::time::Duration;
+        use std::time::{Duration, Instant};
 
         use axum::http::StatusCode;
 
@@ -1177,7 +1625,7 @@ mod tests {
                 .verify(app, &oauth.settings.resource, access)
                 .await
                 .expect("verify answers")
-                .is_some()
+                .is_ok()
         }
 
         /// The stored code, read through `app`'s store.
@@ -1270,7 +1718,7 @@ mod tests {
             }
             let live: i64 =
                 sqlx::query_scalar("SELECT count(*) FROM oauth_tokens WHERE revoked_at IS NULL")
-                    .fetch_one(a.app.pool())
+                    .fetch_one(a.app.accounts().executor())
                     .await
                     .expect("count live tokens");
             assert_eq!(live, 0, "no minted token is live");
@@ -1301,16 +1749,116 @@ mod tests {
             }
         }
 
+        /// Issue #590: a code whose own lifetime runs out while its exchange
+        /// is minting is still a legitimate exchange, not a replay.
+        async fn a_code_expiring_mid_exchange_keeps_its_tokens(server: TestRedis) {
+            let (a, _b, server) = oauth_replica_pair_on(server).await;
+            let code = authorization_code(&a).await;
+            let family = stored_on(&a.app, &code)
+                .await
+                .expect("A stored the code")
+                .family_id;
+            let handle = crate::shared::testing::connect(&server).await;
+            let key = handle.key(Keyspace::OauthCode.name(), &hashed(&code_key(&code)));
+            // The code has this long left when the exchange starts.
+            const LEFT: Duration = Duration::from_millis(2_000);
+            let shortened = Instant::now();
+            let expiring: bool = redis::cmd("PEXPIRE")
+                .arg(&key)
+                .arg(LEFT.as_millis() as u64)
+                .query_async(&mut handle.connection())
+                .await
+                .expect("PEXPIRE");
+            assert!(expiring, "the code is stored under that key");
+            // Hold the family's lock, so the exchange stops after it marked
+            // the code used and before its post-commit replay check.
+            let mut holder = a
+                .app
+                .accounts()
+                .executor()
+                .begin()
+                .await
+                .expect("a transaction");
+            crate::store::oauth::tokens::lock_family(&mut holder, &family)
+                .await
+                .expect("hold the family's lock");
+            let exchanging = {
+                let app = Arc::clone(&a.app);
+                let code = code.clone();
+                tokio::spawn(async move { exchange_on(&app, &code).await })
+            };
+            crate::http::api::testing::wait_for_lock_waiters(a.app.accounts().executor(), 1).await;
+            let marked = stored_on(&a.app, &code).await.expect("still stored");
+            assert!(marked.used, "the exchange marked the code used");
+            // The marking write kept the code longer than it had left.
+            let left: i64 = redis::cmd("PTTL")
+                .arg(&key)
+                .query_async(&mut handle.connection())
+                .await
+                .expect("PTTL");
+            assert!(
+                left > i64::try_from(LEFT.as_millis()).expect("fits"),
+                "the used code outlives its old lifetime: {left} ms left"
+            );
+            // And it outlives the longest an exchange may take (the OAuth
+            // routes are cut off at `REQUEST_TIMEOUT`), so a stall of any
+            // allowed length still finds it; a stall that long is not slept.
+            assert!(
+                left > i64::try_from(crate::http::REQUEST_TIMEOUT.as_millis()).expect("fits"),
+                "the used code outlives the request deadline: {left} ms left"
+            );
+            // Let what the code had left pass, as it does for an exchange
+            // that is slow in its last moments.
+            tokio::time::sleep(
+                LEFT.saturating_sub(shortened.elapsed()) + Duration::from_millis(250),
+            )
+            .await;
+            assert!(
+                stored_on(&a.app, &code).await.is_some(),
+                "the used code is still there for the check"
+            );
+
+            holder.rollback().await.expect("release the family's lock");
+            let (status, body) = tokio::time::timeout(BOUND, exchanging)
+                .await
+                .expect("the exchange finished after the lock was released")
+                .expect("the exchange task did not panic");
+
+            assert_eq!(status, StatusCode::OK, "{body}");
+            let access = text(&body, "access_token");
+            assert!(works_on(&a.app, &access).await, "the tokens stay live");
+        }
+
+        /// A genuine replay on the other replica still answers `invalid_grant`
+        /// and revokes the family, as before the floor.
+        async fn a_replay_of_a_used_code_still_revokes_on_redis(server: TestRedis) {
+            let (a, b, _server) = oauth_replica_pair_on(server).await;
+            let code = authorization_code(&a).await;
+            let (first, first_body) = exchange_on(&a.app, &code).await;
+            let access = text(&first_body, "access_token");
+            let (second, second_body) = exchange_on(&b, &code).await;
+
+            assert_eq!(first, StatusCode::OK, "{first_body}");
+            assert_eq!(second, StatusCode::BAD_REQUEST, "{second_body}");
+            assert_eq!(second_body["error"], "invalid_grant");
+            assert_eq!(
+                second_body["error_description"],
+                "the code was already used"
+            );
+            assert!(
+                !works_on(&a.app, &access).await,
+                "the replay revoked the family"
+            );
+        }
+
         async fn a_redis_outage_fails_closed(server: TestRedis) {
-            let (a, b, server) = oauth_replica_pair_on(server).await;
+            // A shared server cannot be stopped for everyone.
+            let (a, b, server) = oauth_replica_pair_on(server.dedicated().await).await;
             let code = authorization_code(&a).await;
             // Pending authorizations live in Redis too (Task 8), so the
             // consent is walked up to Approve before Redis stops.
             let approval = approval_form(&a, &authorize_query()).await;
-            if server.stop().await.is_none() {
-                eprintln!("skipped: a shared Redis (TEST_REDIS_URL) cannot be stopped");
-                return;
-            }
+            server.stop().await;
 
             let (status, body) = exchange_on(&b, &code).await;
             let (approve_status, _, page) =
@@ -1321,14 +1869,15 @@ mod tests {
             assert_eq!(approve_status, StatusCode::SERVICE_UNAVAILABLE, "{page}");
             assert!(page.contains("The server is busy"), "the busy page: {page}");
             let live: i64 = sqlx::query_scalar("SELECT count(*) FROM oauth_tokens")
-                .fetch_one(a.app.pool())
+                .fetch_one(a.app.accounts().executor())
                 .await
                 .expect("count tokens");
             assert_eq!(live, 0, "nothing was minted, from memory or otherwise");
         }
 
         async fn a_redis_failure_after_the_commit_revokes_and_answers_503(server: TestRedis) {
-            let (a, b, server) = oauth_replica_pair_on(server).await;
+            // A shared server cannot be stopped for everyone.
+            let (a, b, server) = oauth_replica_pair_on(server.dedicated().await).await;
             let code = authorization_code(&a).await;
             let family = stored_on(&a.app, &code)
                 .await
@@ -1337,7 +1886,13 @@ mod tests {
             // Hold the family's lock, so B's exchange stops after it marked
             // the code used and before it mints; Redis fails while it waits,
             // so only the check after the commit meets the failure.
-            let mut holder = a.app.pool().begin().await.expect("a transaction");
+            let mut holder = a
+                .app
+                .accounts()
+                .executor()
+                .begin()
+                .await
+                .expect("a transaction");
             crate::store::oauth::tokens::lock_family(&mut holder, &family)
                 .await
                 .expect("hold the family's lock");
@@ -1348,15 +1903,10 @@ mod tests {
                 // `asyncio.create_task`); `async move` gives it owned copies.
                 tokio::spawn(async move { exchange_on(&b, &code).await })
             };
-            crate::http::api::testing::wait_for_lock_waiters(a.app.pool(), 1).await;
+            crate::http::api::testing::wait_for_lock_waiters(a.app.accounts().executor(), 1).await;
             let marked = stored_on(&a.app, &code).await.expect("still stored");
             assert!(marked.used, "B marked the code used before the lock");
-            if server.stop().await.is_none() {
-                drop(holder);
-                let _ = exchanging.await;
-                eprintln!("skipped: a shared Redis (TEST_REDIS_URL) cannot be stopped");
-                return;
-            }
+            server.stop().await;
 
             holder.rollback().await.expect("release the family's lock");
             let (status, body) = tokio::time::timeout(BOUND, exchanging)
@@ -1371,7 +1921,7 @@ mod tests {
                    FROM oauth_tokens WHERE family_id = $1",
             )
             .bind(&family)
-            .fetch_one(a.app.pool())
+            .fetch_one(a.app.accounts().executor())
             .await
             .expect("count the family's tokens");
             assert!(minted > 0, "the exchange committed its tokens");
@@ -1412,6 +1962,8 @@ mod tests {
             a_redis_failure_after_the_commit_revokes_and_answers_503,
             two_replicas_racing_one_code_leave_no_usable_token,
             an_expired_code_is_refused_on_either_replica,
+            a_code_expiring_mid_exchange_keeps_its_tokens,
+            a_replay_of_a_used_code_still_revokes_on_redis,
             a_redis_outage_fails_closed,
         );
     }

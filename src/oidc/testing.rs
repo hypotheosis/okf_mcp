@@ -27,6 +27,9 @@ pub(crate) const CLIENT_ID: &str = "okf-console";
 /// The client secret, also the HS256 key.
 pub(crate) const SECRET: &str = "test-secret-at-least-32-bytes-long!!";
 
+/// A key the client does not hold: what a forged token is signed with.
+const UNKNOWN_KEY: &str = "another-key-at-least-32-bytes-long!!";
+
 /// The claims the next ID token carries.
 #[derive(Debug, Clone)]
 pub(crate) struct NextToken {
@@ -40,6 +43,23 @@ pub(crate) struct NextToken {
     audience: Option<String>,
     /// Issues a token that expired a minute ago.
     expired: bool,
+    /// The `auth_time` claim of the next tokens.
+    auth_time: AuthTime,
+    /// Signs the next tokens with a key the client does not hold (a forged
+    /// token), instead of the client secret.
+    unknown_key: bool,
+}
+
+/// What the mock puts in a token's `auth_time` claim.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AuthTime {
+    /// A provider that honours the request: `auth_time` is the moment the
+    /// authorize page was visited when it carried `max_age`, else absent.
+    Honest,
+    /// A provider that never sends `auth_time`.
+    Absent,
+    /// A person who authenticated this long ago.
+    Ago(chrono::Duration),
 }
 
 /// A running mock provider.
@@ -48,6 +68,10 @@ pub(crate) struct MockIdp {
     /// `http://127.0.0.1:<port>`.
     pub issuer: String,
     next: Arc<Mutex<NextToken>>,
+    /// The query of every authorize request, oldest first.
+    authorizations: Arc<Mutex<Vec<HashMap<String, String>>>>,
+    /// When the authorize page last saw a `max_age`, if it did.
+    honoured_at: Arc<Mutex<Option<chrono::DateTime<chrono::Utc>>>>,
     discoveries: Arc<AtomicUsize>,
     /// Answer discovery with 503 while set.
     pub discovery_down: Arc<AtomicBool>,
@@ -81,9 +105,25 @@ impl MockIdp {
         next.expired = expired;
     }
 
+    /// Makes the next ID tokens forged: signed with a key the client does
+    /// not hold, with every claim otherwise valid.
+    pub(crate) fn will_sign_with_unknown_key(&self, unknown_key: bool) {
+        self.next.lock().expect("mock lock").unknown_key = unknown_key;
+    }
+
     /// Sets the nonce of the next ID tokens.
     pub(crate) fn set_nonce(&self, nonce: &str) {
         self.next.lock().expect("mock lock").nonce = Some(nonce.to_string());
+    }
+
+    /// Sets what the next ID tokens carry as `auth_time`.
+    pub(crate) fn will_authenticate(&self, auth_time: AuthTime) {
+        self.next.lock().expect("mock lock").auth_time = auth_time;
+    }
+
+    /// The query of every authorize request so far, oldest first.
+    pub(crate) fn authorizations(&self) -> Vec<HashMap<String, String>> {
+        self.authorizations.lock().expect("mock lock").clone()
     }
 
     /// How many discovery requests arrived.
@@ -120,7 +160,11 @@ pub(crate) async fn start() -> MockIdp {
             issuer: None,
             audience: None,
             expired: false,
+            auth_time: AuthTime::Honest,
+            unknown_key: false,
         })),
+        authorizations: Arc::default(),
+        honoured_at: Arc::default(),
         discoveries: Arc::default(),
         discovery_down: Arc::default(),
     };
@@ -169,6 +213,13 @@ async fn authorize(
     if let Some(nonce) = query.get("nonce") {
         idp.set_nonce(nonce);
     }
+    // An honest provider re-authenticates for `max_age=0`, and says when.
+    *idp.honoured_at.lock().expect("mock lock") =
+        query.contains_key("max_age").then(chrono::Utc::now);
+    idp.authorizations
+        .lock()
+        .expect("mock lock")
+        .push(query.clone());
     let back = format!(
         "{}?code=c&state={}",
         query
@@ -206,10 +257,20 @@ async fn token(State(idp): State<MockIdp>, body: String) -> Response {
             .set_email_verified(next.email_verified),
         EmptyAdditionalClaims {},
     )
-    .set_nonce(next.nonce.map(Nonce::new));
+    .set_nonce(next.nonce.map(Nonce::new))
+    .set_auth_time(match next.auth_time {
+        AuthTime::Honest => *idp.honoured_at.lock().expect("mock lock"),
+        AuthTime::Absent => None,
+        AuthTime::Ago(ago) => Some(now - ago),
+    });
+    let key = if next.unknown_key {
+        CoreHmacKey::new(UNKNOWN_KEY.as_bytes())
+    } else {
+        CoreHmacKey::new(SECRET.as_bytes())
+    };
     let id_token = CoreIdToken::new(
         claims,
-        &CoreHmacKey::new(SECRET.as_bytes()),
+        &key,
         CoreJwsSigningAlgorithm::HmacSha256,
         None,
         None,

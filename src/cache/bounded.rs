@@ -37,6 +37,7 @@ use std::time::{Duration, Instant};
 use moka::future::Cache;
 use moka::notification::RemovalCause;
 
+use crate::closed_set;
 use crate::error::OkfError;
 use crate::telemetry::metrics::{Metrics, Outcome};
 
@@ -61,6 +62,8 @@ pub enum CacheName {
     /// Labels.
     Labels,
 }
+
+closed_set!(CacheName: Catalog, Overlay, Directory, Credential, Grant, User, Labels);
 
 impl CacheName {
     /// The label value.
@@ -98,6 +101,8 @@ pub enum Lookup {
     Stale,
 }
 
+closed_set!(Lookup: Hit, Miss, Stale);
+
 impl Lookup {
     /// The label value.
     pub const fn as_str(self) -> &'static str {
@@ -119,6 +124,8 @@ pub enum Eviction {
     /// It was dropped on purpose (an invalidation).
     Invalidated,
 }
+
+closed_set!(Eviction: Size, Ttl, Invalidated);
 
 impl Eviction {
     /// The label value.
@@ -156,7 +163,10 @@ struct InFlight {
 /// waited on the one load.
 enum Load<V> {
     /// The loader failed (the leader keeps the error; see `load_once`).
-    Failed,
+    /// `outage` names the store when the failure was
+    /// [`OkfError::StoreUnavailable`], so the callers that shared the load
+    /// are told the store is unavailable too, not a generic `Busy` retry.
+    Failed { outage: Option<String> },
     /// The loader succeeded but its value must not be kept.
     Uncached(V),
     /// The loader found nothing, which is never cached
@@ -169,6 +179,8 @@ enum Load<V> {
 struct Probe<K, V> {
     cache: Cache<K, Entry<V>>,
     by_bytes: bool,
+    /// The cache's weight unit, as a power of two (see [`unit_shift`]).
+    unit_shift: u32,
 }
 
 impl<K, V> CacheSize for Probe<K, V>
@@ -189,7 +201,12 @@ where
         allow(uninstrumented_fn, reason = "a gauge callback reading one counter")
     )]
     fn bytes(&self) -> Option<u64> {
-        self.by_bytes.then(|| self.cache.weighted_size())
+        // Moka counts weight units; the gauge reports bytes.
+        self.by_bytes.then(|| {
+            self.cache
+                .weighted_size()
+                .saturating_mul(1 << self.unit_shift)
+        })
     }
 }
 
@@ -243,7 +260,54 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 /// The weigher type: how many bytes (or units) one value counts.
-type Weigher<K, V> = Arc<dyn Fn(&K, &V) -> u32 + Send + Sync>;
+type Weigher<K, V> = Arc<dyn Fn(&K, &V) -> u64 + Send + Sync>;
+
+/// How many low bits of a byte count moka's weight drops, for a byte
+/// budget: moka weighs an entry in a `u32`, so a budget past `u32::MAX`
+/// bytes is counted in coarser units of `1 << shift` bytes, the smallest
+/// power of two that keeps the whole budget to at most `2^31` units. A budget
+/// that fits in a `u32` keeps exact bytes (shift 0).
+///
+/// # Arguments
+/// * `budget` - the byte budget.
+///
+/// # Returns
+/// The shift.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "arithmetic only")
+)]
+const fn unit_shift(budget: u64) -> u32 {
+    if budget <= u32::MAX as u64 {
+        0
+    } else {
+        (u64::BITS - budget.leading_zeros()).saturating_sub(31)
+    }
+}
+
+/// `bytes` in units of `1 << shift` bytes, rounded up so a count never
+/// understates, and saturating at `u32::MAX` (moka's weight type). An entry
+/// the cache keeps weighs no more than the budget, whose own unit count is
+/// at most `2^31` ([`unit_shift`]), so a kept entry never saturates.
+///
+/// # Arguments
+/// * `bytes` - the byte count.
+/// * `shift` - the unit's power of two.
+///
+/// # Returns
+/// The unit count.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "arithmetic only")
+)]
+const fn units_up(bytes: u64, shift: u32) -> u32 {
+    let units = bytes.div_ceil(1 << shift);
+    if units > u32::MAX as u64 {
+        u32::MAX
+    } else {
+        units as u32
+    }
+}
 
 /// A bounded async cache with single-flight loads, per-key invalidation
 /// epochs and stale marking.
@@ -260,6 +324,45 @@ pub struct Bounded<K, V> {
     stale_before: AtomicU64,
     probe: Option<Arc<Probe<K, V>>>,
     oversize_warned: Mutex<Option<Instant>>,
+    /// Test only: how many callers moka parked on another caller's load.
+    #[cfg(test)]
+    joined_followers: AtomicU64,
+}
+
+/// Test only: drives `single_flight` and counts it in `joins` the first time
+/// it returns `Pending` while `ran_own_load` is still false.
+///
+/// Why that is a join. moka's `try_get_with` awaits, in order: the cache
+/// read (ready: no moka operation on this cache was cancelled earlier, which
+/// nothing in the tests does), the caller's own fresh waiter lock (ready:
+/// nobody else has it), then either runs the init
+/// future or finds a waiter already registered for the key and awaits that
+/// waiter's read lock. The leader holds the waiter's write lock from before
+/// it registers the waiter until it publishes its result, and it parks in
+/// its loader meanwhile. So a caller whose init future has not started and
+/// which returns `Pending` is registered on the leader's lock: it is
+/// committed to the leader's answer. The flag is stored by the init future
+/// as its first statement, in the same task as the poll, so program order
+/// makes the check exact.
+#[cfg(test)]
+fn observe_join<'a, T>(
+    single_flight: impl Future<Output = T> + 'a,
+    ran_own_load: &'a std::sync::atomic::AtomicBool,
+    joins: &'a AtomicU64,
+) -> impl Future<Output = T> + 'a {
+    // Boxed here, eagerly: an `async fn` would keep the whole future inside
+    // its own state and double the stack every caller's frame carries, which
+    // overflows the test threads' stacks in the HTTP tests.
+    let mut single_flight = Box::pin(single_flight);
+    let mut counted = false;
+    std::future::poll_fn(move |cx| {
+        let polled = single_flight.as_mut().poll(cx);
+        if polled.is_pending() && !counted && !ran_own_load.load(Ordering::SeqCst) {
+            counted = true;
+            joins.fetch_add(1, Ordering::SeqCst);
+        }
+        polled
+    })
 }
 
 impl<K, V> fmt::Debug for Bounded<K, V> {
@@ -306,6 +409,8 @@ where
             stale_before: AtomicU64::new(0),
             probe: None,
             oversize_warned: Mutex::new(None),
+            #[cfg(test)]
+            joined_followers: AtomicU64::new(0),
         };
         cache.cache = cache.build_cache();
         cache
@@ -317,14 +422,15 @@ where
     /// before [`Bounded::with_metrics`] and before the cache is used.
     ///
     /// # Arguments
-    /// * `weigher` - the weight of a key and value, saturating at
-    ///   `u32::MAX`.
+    /// * `weigher` - the weight of a key and value, in bytes. Moka is given
+    ///   it rounded up to a coarser unit when the budget exceeds 4 GiB
+    ///   (a power-of-two unit chosen from the budget); the oversize check uses the bytes.
     ///
     /// # Returns
     /// The cache.
     #[tracing::instrument(level = "trace", skip_all)]
     #[must_use]
-    pub fn with_weigher(mut self, weigher: impl Fn(&K, &V) -> u32 + Send + Sync + 'static) -> Self {
+    pub fn with_weigher(mut self, weigher: impl Fn(&K, &V) -> u64 + Send + Sync + 'static) -> Self {
         debug_assert!(
             self.probe.is_none(),
             "with_weigher goes before with_metrics"
@@ -368,6 +474,7 @@ where
         let probe = Arc::new(Probe {
             cache: self.cache.clone(),
             by_bytes: matches!(self.limit, Limit::Bytes(_)),
+            unit_shift: self.unit_shift(),
         });
         let size: Weak<dyn CacheSize> = Arc::downgrade(&probe) as Weak<dyn CacheSize>;
         metrics.observe_cache(self.name, size);
@@ -375,11 +482,25 @@ where
         self
     }
 
+    /// The weight unit's power of two: [`unit_shift`] of a byte budget, 0
+    /// for an entry count.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn unit_shift(&self) -> u32 {
+        match self.limit {
+            Limit::Bytes(budget) => unit_shift(budget),
+            Limit::Entries(_) => 0,
+        }
+    }
+
     /// Builds the moka cache from the settings so far.
     #[tracing::instrument(level = "trace", skip_all)]
     fn build_cache(&self) -> Cache<K, Entry<V>> {
+        let shift = self.unit_shift();
+        // Rounded up like a weight, so a value that fits the budget in
+        // bytes fits the capacity in units.
         let capacity = match self.limit {
-            Limit::Entries(count) | Limit::Bytes(count) => count,
+            Limit::Entries(count) => count,
+            Limit::Bytes(budget) => budget.div_ceil(1 << shift),
         };
         let mut builder = Cache::builder()
             .max_capacity(capacity)
@@ -388,7 +509,9 @@ where
             builder = builder.time_to_idle(idle);
         }
         if let Some(weigher) = self.weigher.clone() {
-            builder = builder.weigher(move |key: &K, entry: &Entry<V>| weigher(key, &entry.value));
+            builder = builder.weigher(move |key: &K, entry: &Entry<V>| {
+                units_up(weigher(key, &entry.value), shift)
+            });
         }
         if let Some(metrics) = self.metrics.clone() {
             let name = self.name;
@@ -425,7 +548,10 @@ where
     /// # Errors
     /// The loader's error for the caller that ran it. A caller that shared
     /// that load gets [`OkfError::Busy`] (the error itself cannot be
-    /// cloned): it should retry. A failed load is never cached.
+    /// cloned): it should retry. The one exception is a loader failure of
+    /// [`OkfError::StoreUnavailable`], which the sharing callers get too
+    /// (an outage is not a reason to retry at once). A failed load is never
+    /// cached.
     #[tracing::instrument(level = "trace", skip_all)]
     pub async fn get_or_load<F, Fut>(&self, key: K, load: F) -> Result<V, OkfError>
     where
@@ -812,10 +938,29 @@ where
         self.cache.entry_count()
     }
 
+    /// The bytes the size gauge would report, as moka counts them.
+    #[cfg(test)]
+    pub fn probe_bytes_for_test(&self) -> u64 {
+        self.cache
+            .weighted_size()
+            .saturating_mul(1 << self.unit_shift())
+    }
+
     /// Keys with a load in flight: the size of the epoch map.
     #[cfg(test)]
     pub fn tracked_epochs(&self) -> usize {
         locked(&self.inflight).len()
+    }
+
+    /// How many callers moka has parked on a load another caller holds
+    /// open. A caller counts once it has returned `Pending` from the
+    /// single-flight call without running its own load, which moka does only
+    /// at `existing_waiter.read().await`: the point where it holds the
+    /// leader's waiter and can receive no other answer. See
+    /// [`observe_join`].
+    #[cfg(test)]
+    pub fn joined_followers_for_test(&self) -> u64 {
+        self.joined_followers.load(Ordering::SeqCst)
     }
 
     /// Runs moka's deferred bookkeeping so counts and listeners settle.
@@ -874,30 +1019,38 @@ where
         // until moka has inserted the value and the check below has run: an
         // invalidation landing in between is seen by that check.
         let parked: Mutex<Option<Flight<'_, K>>> = Mutex::new(None);
+        #[cfg(test)]
+        let ran_own_load = std::sync::atomic::AtomicBool::new(false);
         let own_error: Mutex<Option<OkfError>> = Mutex::new(None);
-        let loaded = self
-            .cache
-            .try_get_with(key.clone(), async {
-                let flight = self.begin(&key);
-                let stamp = self.stale_before.load(Ordering::SeqCst);
-                let started = Instant::now();
-                let result = load().await;
-                self.record_load(started, result.is_ok());
-                let value = match result {
-                    Ok(Some(value)) => value,
-                    Ok(None) => return Err(Load::Absent),
-                    Err(error) => {
-                        *locked(&own_error) = Some(error);
-                        return Err(Load::Failed);
-                    }
-                };
-                if !flight.current() || self.too_heavy(&key, &value) {
-                    return Err(Load::Uncached(value));
+        let single_flight = self.cache.try_get_with(key.clone(), async {
+            #[cfg(test)]
+            ran_own_load.store(true, Ordering::SeqCst);
+            let flight = self.begin(&key);
+            let stamp = self.stale_before.load(Ordering::SeqCst);
+            let started = Instant::now();
+            let result = load().await;
+            self.record_load(started, result.is_ok());
+            let value = match result {
+                Ok(Some(value)) => value,
+                Ok(None) => return Err(Load::Absent),
+                Err(error) => {
+                    let outage = match &error {
+                        OkfError::StoreUnavailable { store } => Some(store.clone()),
+                        _ => None,
+                    };
+                    *locked(&own_error) = Some(error);
+                    return Err(Load::Failed { outage });
                 }
-                *locked(&parked) = Some(flight);
-                Ok(Entry { value, stamp })
-            })
-            .await;
+            };
+            if !flight.current() || self.too_heavy(&key, &value) {
+                return Err(Load::Uncached(value));
+            }
+            *locked(&parked) = Some(flight);
+            Ok(Entry { value, stamp })
+        });
+        #[cfg(test)]
+        let single_flight = observe_join(single_flight, &ran_own_load, &self.joined_followers);
+        let loaded = single_flight.await;
         match loaded {
             Ok(entry) => {
                 let flight = locked(&parked).take();
@@ -909,9 +1062,16 @@ where
             Err(shared) => match &*shared {
                 Load::Uncached(value) => Ok(Some(value.clone())),
                 Load::Absent => Ok(None),
-                Load::Failed => Err(locked(&own_error).take().unwrap_or_else(|| OkfError::Busy {
-                    reason: "a load this request shared failed".to_string(),
-                })),
+                Load::Failed { outage } => {
+                    Err(locked(&own_error).take().unwrap_or_else(|| match outage {
+                        Some(store) => OkfError::StoreUnavailable {
+                            store: store.clone(),
+                        },
+                        None => OkfError::Busy {
+                            reason: "a load this request shared failed".to_string(),
+                        },
+                    }))
+                }
             },
         }
     }
@@ -943,7 +1103,7 @@ where
             return false;
         };
         let weight = weigher(key, value);
-        if u64::from(weight) <= budget {
+        if weight <= budget {
             return false;
         }
         let mut warned = locked(&self.oversize_warned);
@@ -1335,6 +1495,95 @@ mod tests {
         assert_eq!(cache.get_or_load(1, || async { Ok(3) }).await.unwrap(), 2);
     }
 
+    const GIB: u64 = 1 << 30;
+
+    #[test]
+    fn a_budget_past_four_gib_gets_a_unit_that_keeps_it_under_two_to_the_31() {
+        assert_eq!(unit_shift(0), 0);
+        assert_eq!(
+            unit_shift(u64::from(u32::MAX)),
+            0,
+            "exact bytes while they fit"
+        );
+        for budget in [u64::from(u32::MAX) + 1, 6 * GIB, 1 << 50, u64::MAX] {
+            let shift = unit_shift(budget);
+            assert!(shift > 0, "{budget}");
+            assert!(budget.div_ceil(1 << shift) <= 1 << 31, "{budget}");
+        }
+    }
+
+    #[test]
+    fn rounding_a_weight_to_units_never_undercounts() {
+        for shift in [0, 1, 10, 20, 33] {
+            for bytes in [0, 1, 1023, 1024, 1025, 6 * GIB + 1, 8 * GIB] {
+                let units = u64::from(units_up(bytes, shift));
+                if units == u64::from(u32::MAX) {
+                    continue; // saturated: only for weights over the budget
+                }
+                assert!(units << shift >= bytes, "{bytes} bytes at shift {shift}");
+                assert!(
+                    (units << shift) - bytes < 1 << shift,
+                    "rounds up by less than a unit"
+                );
+            }
+        }
+        assert_eq!(units_up(u64::MAX, 0), u32::MAX, "saturates, never wraps");
+    }
+
+    /// A weigher that is faked, so no test allocates gigabytes: the cached
+    /// value is the byte weight it claims.
+    fn faked_weight_cache(budget: u64) -> Bounded<i64, u64> {
+        Bounded::<i64, u64>::new(CacheName::Catalog, Limit::Bytes(budget), TTL)
+            .with_weigher(|_, bytes| *bytes)
+    }
+
+    #[tokio::test]
+    async fn a_value_over_a_budget_past_four_gib_is_refused() {
+        // With a weight saturated at `u32::MAX` (4 GiB) this 8 GiB value
+        // passed the oversize check under a 6 GiB budget and was kept.
+        let cache = faked_weight_cache(6 * GIB);
+        let value = cache
+            .get_or_load(1, || async { Ok(8 * GIB) })
+            .await
+            .unwrap();
+        assert_eq!(value, 8 * GIB, "served");
+        cache.settle().await;
+        assert_eq!(cache.cache.entry_count(), 0, "but not kept");
+        assert!(cache.too_heavy(&1, &(8 * GIB)));
+        assert!(!cache.too_heavy(&1, &(5 * GIB)));
+    }
+
+    #[tokio::test]
+    async fn a_small_value_fits_under_a_budget_past_four_gib() {
+        let cache = faked_weight_cache(6 * GIB);
+        cache.get_or_load(1, || async { Ok(1000) }).await.unwrap();
+        cache
+            .get_or_load(2, || async { Ok(5 * GIB) })
+            .await
+            .unwrap();
+        cache.settle().await;
+        assert_eq!(cache.cache.entry_count(), 2);
+        assert_eq!(
+            cache.probe_bytes_for_test(),
+            5 * GIB + 1000,
+            "the gauge reports bytes, rounded up to the unit"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_budget_past_four_gib_evicts_by_bytes_not_by_saturated_weight() {
+        // Two 4 GiB values weigh 8 GiB: over a 6 GiB budget, one must go.
+        let cache = faked_weight_cache(6 * GIB);
+        for key in 1..=2 {
+            cache
+                .get_or_load(key, || async { Ok(4 * GIB) })
+                .await
+                .unwrap();
+            cache.settle().await;
+        }
+        assert_eq!(cache.cache.entry_count(), 1);
+    }
+
     #[tokio::test]
     async fn an_entry_heavier_than_the_whole_budget_is_served_and_not_kept() {
         let cache = Bounded::<i64, i64>::new(CacheName::Catalog, Limit::Bytes(100), TTL)
@@ -1433,29 +1682,39 @@ mod tests {
     #[tokio::test]
     async fn entries_expire_after_the_ttl() {
         // moka reads the real clock, so this test cannot pause tokio's.
-        let cache = Bounded::<i64, i64>::new(
-            CacheName::Directory,
-            Limit::Entries(10),
-            Duration::from_millis(100),
-        );
+        // Reuse is proved with a long lifetime and expiry with a short one,
+        // so no step has to land inside the short lifetime (issue #921).
         let loads = AtomicUsize::new(0);
         let load = || async {
             loads.fetch_add(1, Ordering::SeqCst);
             Ok::<_, OkfError>(1)
         };
-        cache.get_or_load(1, load).await.unwrap();
-        cache.get_or_load(1, load).await.unwrap();
+        let reused = Bounded::<i64, i64>::new(CacheName::Directory, Limit::Entries(10), TTL);
+        reused.get_or_load(1, load).await.unwrap();
+        reused.get_or_load(1, load).await.unwrap();
         assert_eq!(loads.load(Ordering::SeqCst), 1);
+
+        let expiring = Bounded::<i64, i64>::new(
+            CacheName::Directory,
+            Limit::Entries(10),
+            Duration::from_millis(100),
+        );
+        expiring.get_or_load(1, load).await.unwrap();
         tokio::time::sleep(Duration::from_millis(300)).await;
-        cache.get_or_load(1, load).await.unwrap();
-        assert_eq!(loads.load(Ordering::SeqCst), 2, "an expired entry reloads");
+        expiring.get_or_load(1, load).await.unwrap();
+        assert_eq!(loads.load(Ordering::SeqCst), 3, "an expired entry reloads");
     }
 
     #[tokio::test]
     async fn an_idle_entry_expires_but_a_used_one_stays() {
         // moka reads the real clock, so this test cannot pause tokio's.
+        // The reads span 1.2 s against a 0.8 s idle time, so the read entry
+        // outlives a whole idle lifetime only if reads refresh it. Each read
+        // still has to land within 0.8 s of the last, so a scheduler stall of
+        // that length can fail the test; the margin is wider than the
+        // original 400 ms against 150 ms sleeps, not unlimited (issue #921).
         let cache = Bounded::<i64, i64>::new(CacheName::Overlay, Limit::Entries(10), TTL)
-            .with_idle(Duration::from_millis(400));
+            .with_idle(Duration::from_millis(800));
         cache
             .build(1, || async { Ok(10) }, |_, _| true)
             .await
@@ -1465,12 +1724,13 @@ mod tests {
             .await
             .unwrap();
 
-        for _ in 0..4 {
+        for _ in 0..8 {
             tokio::time::sleep(Duration::from_millis(150)).await;
             assert_eq!(cache.peek(&1).await, Some(10), "a read keeps it alive");
         }
 
         assert_eq!(cache.peek(&2).await, None, "the unread entry went idle");
+        assert_eq!(cache.peek(&1).await, Some(10), "the read entry stayed");
     }
 
     #[tokio::test]
@@ -1605,7 +1865,7 @@ mod tests {
         let weight = Arc::new(AtomicU64::new(10));
         let seen = weight.clone();
         let cache = Bounded::<i64, i64>::new(CacheName::Catalog, Limit::Bytes(1000), TTL)
-            .with_weigher(move |_, _| u32::try_from(seen.load(Ordering::SeqCst)).unwrap());
+            .with_weigher(move |_, _| seen.load(Ordering::SeqCst));
         cache.get_or_load(1, || async { Ok(1) }).await.unwrap();
         cache.settle().await;
         assert_eq!(cache.cache.weighted_size(), 10);
@@ -1661,3 +1921,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "bounded_property_tests.rs"]
+mod property_tests;

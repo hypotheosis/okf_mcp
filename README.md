@@ -41,7 +41,8 @@ paged, and start-up no longer grows with the number of catalogs (measured
 with a million catalogs and a million users in
 `changelog/2026-11-19T14-34-24Z-m18-milestone.md`).
 
-Deployed (every route but `/healthz` needs a bearer key) from the image `ghcr.io/hypotheosis/okf-mcp`, with its database
+Deployed (the MCP and archive routes need a bearer key; the routes that are open by design, such as `/healthz`,
+the sign-in pages and the OAuth endpoints, and the `/api/v1` session cookie are listed under "Routes" below) from the image `ghcr.io/hypotheosis/okf-mcp`, with its database
 backed up continuously and a restore drill done.
 
 The library reads a catalog into an in-memory `Snapshot` and runs the analyses
@@ -50,7 +51,7 @@ ranked `search`. (Their JSON matches `okf.py`'s, compared as parsed values, whic
 the parity tests check.) Catalogs live in Postgres: every file
 is a row holding its exact bytes and execute bit, with an append-only revision
 history, and each catalog's snapshot is built from its rows on first use, kept within
-a memory budget (`catalog_cache_bytes`) and swapped when the catalog changes. The `okf-mcp` command line administers catalogs and API
+a memory budget (`catalog_cache_bytes`) and swapped when the catalog changes. Each catalog lives on a named store: the schema `catalog` of the account database (`main`, the default) or a database of its own, chosen when the catalog is created and never changed (`docs/operations.md`, "Catalog stores"). The `okf-mcp` command line administers catalogs and API
 keys and imports and exports catalogs, and `okf-mcp serve` serves the catalogs
 over MCP streamable HTTP with bearer-key auth: every read tool, the export and
 import routes and `/healthz`, and the write tools: each connection's edits
@@ -76,8 +77,8 @@ the process's memory. With a `[redis]` table that state moves to Redis or
 Valkey, and several replicas can run behind one Service; changes to keys, users, teams, settings
 and catalogs reach every replica through Postgres change messages, and the
 OAuth access-token cache learns of a revocation on every replica at once. Set
-`mode = "cluster"` for a cluster such as ElastiCache Serverless (which needs a
-`rediss://` URL). Without `[redis]` nothing changes. `docs/operations.md`
+`mode = "cluster"` for a cluster such as ElastiCache Serverless (which
+accepts only TLS, so use a `rediss://` URL). Without `[redis]` nothing changes. `docs/operations.md`
 ("Redis") covers the `[redis]` settings, the caveats and what happens when Redis is down.
 
 ## Command line
@@ -92,9 +93,10 @@ OAuth access-token cache learns of a revocation on every replica at once. Set
 Every subcommand reads the database URL from `DATABASE_URL` (or
 `--database-url`) and the optional TOML configuration file from
 `OKF_MCP_CONFIG` (or `--config`); its fields are listed under "Running the
-server" (the subcommands read only `max_import_bytes`, default `64MiB`, the
-largest uncompressed import, but a file that fails validation fails every
-subcommand). Every subcommand applies the embedded migrations first, so
+server" (the subcommands use `max_import_bytes`, default `64MiB`, the largest
+uncompressed import, `database_max_connections`, `telemetry.stderr`, and
+`[redis]` to announce their changes to running servers, so run them with the
+same file as `serve`; a file that fails validation fails every subcommand). Every subcommand applies the embedded migrations first, so
 `migrate` is only needed as a separate deploy step. `okf-mcp --help` and
 `okf-mcp <command> --help` list the rest: `catalog update|list|delete|repair-indexes`,
 `key list|revoke|grant|ungrant|maintenance-report`, `import --replace
@@ -181,7 +183,8 @@ cargo run --bin okf-maintenance -- evaluate --cases tests/fixtures/investigator/
 
 [Operator instructions](docs/operations.md#report-only-runner) describe consent,
 provider API authentication, privacy, recovery and exit status.
-[Examples](examples/maintenance/config.toml) have both consent flags **false**;
+[Examples](examples/maintenance/config.toml) have both consent flags (`allow_model_upload`,
+`acknowledge_inflight_budget_overshoot`) **false**;
 the accompanying service/timer are disabled examples, not installed scheduling.
 Preflight checks version/help and MCP schemas, not paid-envelope compatibility or
 reporting grants. The only inspected real Claude CLI version is
@@ -200,8 +203,11 @@ serves HTTP until SIGINT or SIGTERM:
     okf-mcp serve --config okf-mcp.toml --listen 127.0.0.1:8080
 
 `--listen` (or `OKF_MCP_LISTEN`) overrides the file's `listen`. The
-configuration file is TOML; every field is optional, and unknown keys are
-ignored, so one file serves every version:
+configuration file is TOML; every field is optional, and unknown top-level
+keys are ignored, so one file serves every version. The `[redis]`, `[feedback]`
+and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an inline
+secret is caught; a new key in one of those tables therefore needs a binary
+that knows it, which matters on rollback:
 
 ```toml
 listen = "0.0.0.0:8080"            # the default
@@ -212,6 +218,7 @@ session_idle_timeout = "2h"        # an idle MCP session is closed after this; a
 max_import_bytes = "64MiB"         # uncompressed total of an import
 concept_outline_chars = 20000      # get_concept outlines a longer body
 database_max_connections = 16      # database pool size, per process
+store_max_connections = 8          # pool size per catalog store, per process
 catalog_cache_bytes = "1GiB"         # catalog snapshots kept in memory
 overlay_cache_bytes = "256MiB"       # open changesets' views kept in memory
 maintenance_review_intervals = { pg = "30d" } # per-catalog; default 30d, minimum 1d
@@ -249,8 +256,8 @@ write its stderr log as JSON with trace ids. It is all off until you add a
 `[telemetry]` table. No names, email addresses, document content or secrets are
 exported, but spans carry stable ids an operator can resolve (`enduser.id`
 is the user's id, `okf.key.id` the key's, or `session` for a console
-session) and catalog names appear as span attributes and metric labels, so
-this is not anonymous telemetry. stderr alone keeps caller text and full
+session) and catalog names appear as span attributes (never as metric
+labels), so this is not anonymous telemetry. stderr alone keeps caller text and full
 errors, so keep it inside the cluster. `docs/operations.md` has the "Telemetry" section (the
 settings, what is never exported, and every metric and span), and
 `examples/` has a Kubernetes Service and ServiceMonitor for the metrics port
@@ -312,19 +319,33 @@ same JSON as the text block); errors are results with `isError: true` and
 `{"error": ..., "message": ...}`.
 
 Every tool also has a `title` and the hints `readOnlyHint`,
-`destructiveHint`, `idempotentHint` and `openWorldHint` (false everywhere:
-every tool acts only on this server's catalogs). The 17 read tools are
-read-only and idempotent. 20 non-destructive tools: changeset staging edits
-(undone by `discard`; `revert` among them) plus maintenance lease, report
-and disposition operations (`maintenance_claim`, `maintenance_renew`,
-`maintenance_submit`, `maintenance_dispose`). `publish`, `discard`,
-`delete_concept` and `maintenance_close` are destructive.
+`destructiveHint`, `idempotentHint` and `openWorldHint`. `idempotentHint` is
+true only for the read tools, and `openWorldHint` only for `send_feedback`.
+Following the MCP spec, `destructiveHint: false` means the tool performs only
+additive updates, whether or not its change is staged. The kinds of tool
+(`docs/reference/tools.md` lists each tool's kind):
+
+- read-only: they change nothing.
+- additive (`destructiveHint: false`): `open_changeset`, `create_concept`,
+  `add_source`, `question`, `log` and the maintenance lease, report and
+  disposition steps `maintenance_claim`, `maintenance_renew`,
+  `maintenance_submit` and `maintenance_dispose`.
+- destructive (`destructiveHint: true`): the staged ones that can overwrite
+  or remove existing content (`edit_document`, `replace_body`,
+  `set_frontmatter`, `stamp`, `review`, `index`, `repair_indexes`,
+  `remove_source`, `unquestion`, `revert`, `move_concept`, `split_concept`;
+  nothing changes until `publish`, and `discard` drops them), and also `publish`,
+  `discard`, `delete_concept` and `maintenance_close`.
+- `send_feedback`: open-world and destructive, because what it sends cannot be
+  called back.
 
 Every catalog path in an error body (`path`, `files[].path`,
 `links[].source`, `errors[].file`, `warnings[].file`) has a leading `/`
 (`/infra/x.md`), like the paths in tool results such as `touched`. An
 `InvalidPath` whose path climbs out of the catalog (`../x`) echoes it as
-given. The report results (`lint`, `oldest`, `sprawl`, `links_report`) keep
+given. A path that is valid but taken (`create_concept`, `move_concept` or
+`split_concept` onto an existing concept) is `AlreadyExists` (409 on REST), not
+`InvalidPath`; its message names `edit_document` and `replace_body`. The report results (`lint`, `oldest`, `sprawl`, `links_report`) keep
 the paths without the `/`, so the same lint finding names `/a.md` in
 a `LintFailed` error and `a.md` in `lint`'s result, on purpose.
 
@@ -339,9 +360,9 @@ a `LintFailed` error and `a.md` in `lint`'s result, on purpose.
 | `oldest` | The concepts least recently touched, stalest first, with the dates behind each rank (`open_questions_only` lists only those with queued questions) |
 | `sprawl` | How large each concept is and how it is organized, worst first, or one concept with `path` |
 | `links_report` | Broken and missing links, orphans and unlinked mentions of other concepts (`mentions`, default true) |
-| `lint` | The catalog's findings (errors and warnings) on the published catalog, or with `changeset` on that changeset's drafts applied to it |
+| `lint` | The catalog's findings (errors and warnings) on the published catalog, or with `changeset` on that changeset's drafts applied to it (a changeset another credential of your user opened works too) |
 | `pending_changes` | The changeset `changeset` names: each changed path, its base and current revision, whether it is stale or replayable, and a unified diff (of the replayed text for a stale replayable entry, or the reason its replay would fail) |
-| `list_changesets` | The open changesets the key may use, empty ones included: its own, or with an `admin` key every key's in the catalogs it reaches. Each row has the handle, catalog, key name and immutable id, actor, creation and last-change times, `/`-prefixed paths, and `idle` (no change within `session_idle_timeout`) |
+| `list_changesets` | The open changesets the key may use, empty ones included: its own, those of the same user's other credentials in the catalogs it reaches, or with an `admin` key every key's in the catalogs it reaches. Each row has the handle, catalog, key name and immutable id, actor, creation and last-change times, `/`-prefixed paths, and `idle` (no change within `session_idle_timeout`) |
 
 `get_concept`, `read_document` and `history` without `catalog` answer from
 the first selected catalog that has the path; the reports run on the first
@@ -357,14 +378,16 @@ only).
 
 | Route | Key | Does |
 |---|---|---|
-| `GET /healthz` | none | `{"database": "ok", "catalogs": N, "clock": ..., "redis": ...}`: 200, or 503 when the database does not answer within 2 s; `clock` is the last clock check (`docs/operations.md`, "Health and time"); `redis` is `"ok"`, `"unavailable"` or `null` without `[redis]`, and never changes the status |
+| `GET /healthz` | none | `{"database": "ok", "cached_catalogs": N, "clock": ..., "redis": ..., "rate_limits": ...}`: 200, or 503 when the database does not answer within 2 s; `cached_catalogs` is how many catalogs this replica has cached (not how many exist); `clock` is the last clock check (`docs/operations.md`, "Health and time"); `redis` is `"ok"`, `"unavailable"` or `null` without `[redis]`, and never changes the status; `rate_limits` is `"shared"`, `"degraded"` (the last shared rate-limit call failed, so each replica counts its own buckets) or `null` without `[redis]`, and never changes the status |
 | `POST/GET/DELETE /mcp` | any | MCP streamable HTTP |
 | `GET /catalogs/{name}/export` | `read` on the catalog | The catalog as `application/gzip`, `Content-Disposition: attachment; filename="<stem>-<name>.tar.gz"` (the stem is the sanitised label, see `docs/operations.md`, "Display names and labels"; `<name>.tar.gz` when it is empty) |
 | `POST /catalogs/{name}/import[?replace=true&only_machinery=true&expect_generation=N]` | `write` on the catalog | Imports the uploaded `.tar.gz` and answers with the import report |
 | `GET /` | none | Redirects (303) to the web console, `/ui/` |
 | `GET /ui/*` | none | The web console's static files ("Web console" below) |
+| `GET /read`, `GET /read/*` | none | The mobile reader's pages and static files ("Web console" below, `docs/reference/reader.md`) |
 | `/api/v1/*` | a key, or a console session (each endpoint checks its level) | The console's JSON API (`docs/operations.md`, "Web console") |
-| `GET/POST /signin`, `GET/POST /signin/forgot`, `GET/POST /account/setup`, `GET/POST /account/reset`, `POST /auth/passkey/*`, `GET /auth/oidc/{provider}/*` | none (setup and reset take their link) | Console sign-in; only with `public_url` set (`docs/operations.md`, "Signing in and self-service"). Sign-out is `DELETE /api/v1/session` |
+| `GET /signin` | none | Console sign-in page; always served. Without `public_url` it offers only API-key sign-in (`docs/operations.md`, "Signing in and self-service") |
+| `POST /signin`, `GET/POST /signin/forgot`, `GET/POST /account/setup`, `GET/POST /account/reset`, `POST /auth/passkey/*`, `GET /auth/oidc/{provider}/*` | none (setup and reset take their link) | The rest of console sign-in; only with `public_url` set (`POST /signin` answers 404 without it). Sign-out is `DELETE /api/v1/session` |
 | `GET /.well-known/oauth-protected-resource[/mcp]`, `GET /.well-known/oauth-authorization-server` | none | OAuth discovery; only with `public_url` set (`docs/operations.md`, "OAuth connectors") |
 | `GET/POST /oauth/authorize`, `POST /oauth/register`, `POST /oauth/token`, `POST /oauth/revoke` | none | The OAuth authorization server; only with `public_url` set |
 
@@ -383,7 +406,7 @@ when OAuth is on, and a plain-text body). `/mcp`, the archive routes and
 `/api/v1` take an OAuth access token (`okfat_...`) wherever they take a key. A catalog that does not exist, or that the key does not reach, is 404
 (never 403, so a key cannot probe which catalogs exist); a reachable catalog
 the key's level does not allow (a `read` key importing) is 403. Those and
-the other route errors have the body `{"error": ..., "message": ...}`; the
+the other route errors have the body `{"error": ..., "message": ...}` (an internal error also has `trace_id`, see docs/operations.md); the
 401, the 413, the timeout layer's 503 below and `/healthz`'s own body are the
 exceptions. A catalog whose owner team is suspended answers every non-admin
 credential with 403 `Suspended` (naming the `catalog`, `team` and `notice`),
@@ -392,10 +415,11 @@ except export (`docs/operations.md`, "Suspending a team"). With
 contents without a live unlock gets 403 `UnlockRequired` (naming the
 `catalog`) (`docs/operations.md`, "Unlock before access").
 
-The import checks the key before it reads the upload. It then reads and checks
-the tarball (400 with every problem for an unreadable or rule-breaking
-archive), and only then looks the catalog up, so a key granted every catalog
-that posts a bad archive to an unknown one gets 400, not 404. It answers 409
+The import checks the key, looks the catalog up (404 if the key does not reach
+it), and checks the access level (403), suspension and any unlock, all before
+it reads the upload. Then it reads and checks the tarball (400 with every
+problem for an unreadable or rule-breaking archive), so an upload that one of those
+checks refuses is never read or decompressed. It answers 409
 for a non-empty catalog without `?replace=true` (the message says to add it;
 a new catalog that has had no publish or import yet counts as empty, so its
 starter files are replaced),
@@ -421,13 +445,14 @@ sign out (or only in memory for the page's lifetime, where storage is
 blocked), so sign out on a shared machine; an account session is an
 `HttpOnly` cookie.
 
-The Health page shows lint, sprawl, link, staleness and open-question counts,
-with each report one click away.
+Recent changes opens with the catalog's health: lint, sprawl, link, staleness
+and open-question counts, with each report one click away.
 
 Catalogs can be created, described and deleted from the console's
-Administer group. Import & export, in the main navigation, exports any
+Your account > Catalogs page (admins). Import & export, in the main navigation, exports any
 catalog you can read and imports into any you can write, with no archive
 piped through a shell on the server.
+A suspended catalog's import is open to admins only, and the page says so.
 
 Maintenance findings can be triaged (accepted, dismissed, needs input,
 reopened) and runs inspected from the browser.
@@ -435,7 +460,7 @@ reopened) and runs inspected from the browser.
 The Records group holds the audit log (every entry for an admin, a team's
 own entries for its owners) and the unlocks; a locked catalog offers Unlock
 where it is refused, and a team's owners turn a catalog's maintenance on or
-off from Your teams > Catalogs.
+off from Your account > Catalogs.
 
 Every console action is an `/api/v1` call with the same credential (the
 bearer key, or the session cookie with its `X-OKF-CSRF` header on writes), so
@@ -455,15 +480,20 @@ own keys, grants, sign-in methods and sessions; admins also get Settings
 
 Browse shows a catalog's tree, each concept rendered (raw HTML in a concept
 is shown as text, never run), its links, history and revision diffs, and
-Search searches the catalogs the key reaches (the console names every one of them, so `search_fanout_max` does not cap it; that cap applies to an HTTP API search that names none). Recent changes
+Search searches the catalogs the key reaches (at most `search_fanout_max` at once: a key that reaches more is shown a chooser in the console). Recent changes
 (`/ui/#/recent`) lists the revisions published in the selected catalog,
 every document's, newest first, and opens each one's diff.
 
 Changesets an agent left open can be inspected (their pending diff) and
-discarded at `/ui/#/changesets`.
+published or discarded at `/ui/#/changesets` (a member sees their own
+credentials' changesets, an admin every key's).
 
 The routes, the security headers and the API reference are in
 [`docs/operations.md`](docs/operations.md#web-console).
+
+On a phone, the [mobile reader](docs/reference/reader.md) at `/read/` is an
+installable, read-only app for reading a catalog, offline included. It signs
+in with the same account.
 
 ## Writing
 
@@ -477,15 +507,23 @@ parameter check (`missing field \`changeset\``); a write never opens a
 changeset by itself. A key may have several changesets open at once, and the
 write tools take no `catalog`: the changeset's catalog is the one written.
 
-The handle works on any connection of the key that opened it, so after a
-reconnect or a server restart the same handle carries on. An `admin` key
-that reaches the catalog may use it too. Any other key gets
-`UnknownChangeset`, worded exactly as for a handle that does not exist.
+A changeset belongs to the user who opened it, not to one key. Every
+credential of that user (another key, an OAuth connection, a console session)
+may use the handle for every tool and route that takes one: reads through it
+(`get_concept`, `read_document`, `search`, `cited_by`, `lint` and the other
+reports), edits, `revert`, `discard`, `pending_changes`, `publish` and
+`list_changesets`. Each credential's own access still limits it: it needs
+`read` on the catalog to read a draft, and `write` to edit, discard, revert or
+publish (a read key of the user gets `Forbidden` for those). That is also how
+to finish work a lost connection left behind. An `admin` key that reaches the
+catalog may use any user's handle. Any other key gets `UnknownChangeset`,
+worded exactly as for a handle that does not exist. A key no user owns keeps
+the owning-key-only rule.
 
 Nothing in a changeset is visible to anyone else until `publish`, and a read
 sees its drafts only when it passes the handle. A changeset survives
 disconnects, closed sessions and server restarts until it is published or
-discarded; one that gets no edit within 24 hours is discarded. A handle whose
+discarded; one that is still empty 24 hours after its last change is discarded. A handle whose
 changeset was published or discarded is refused: open a new one. Each MCP
 session also answers only the key that opened it: a request naming its
 `Mcp-Session-Id` with another key gets 404.
@@ -537,7 +575,9 @@ percent-encoding, such as `* [A](a b.md) - x` or
 `* [My docs](my docs/) - x`, whose link never resolves: its destination is
 encoded in place (`* [A](a%20b.md) - x`, label and summary kept), or the
 bullet is removed when a working listing sits beside it, and `notes` quotes
-each one. A bullet whose link resolves to an existing document, or whose
+each one. A listing written with an angle-bracket destination, `* [A](<a b.md>) - x`, already
+resolves and is left alone (the link parser reads `[x](<a b.md>)` and
+`[x](<a b.md> "title")` like any other link, and rewrites keep the brackets). A bullet whose link resolves to an existing document, or whose
 name holds a `%XX` escape, is never touched. A
 path no markdown link can reach (a label that cannot be written, such as a folder named `a]`) is not listed;
 `notes` names it instead. A
@@ -561,11 +601,11 @@ Changesets:
 | Tool | Key | Does |
 |---|---|---|
 | `open_changeset` | `write` | Opens a changeset in a catalog and returns its handle |
-| `pending_changes` | `read` (the owner or an admin) | What the changeset holds, with diffs |
-| `publish` | `write` | Publishes the changeset with a `message` (see below) |
-| `discard` | `write` | Drops the named `paths` from the changeset, or every entry, which closes it for good: its handle is refused from then on, so call `open_changeset` for new work |
+| `pending_changes` | `read` (the opening key, another credential of its user, or an admin) | What the changeset holds, with diffs |
+| `publish` | `write` (the opening key, another credential of its user, or an admin) | Publishes the changeset with a `message` (see below); `override_lint` (admin only) publishes despite lint errors |
+| `discard` | `write` (the opening key, another credential of its user, or an admin) | Drops the named `paths` from the changeset, or every entry, which closes it for good: its handle is refused from then on, so call `open_changeset` for new work |
 | `revert` | `write` | Adds a document's content at an earlier `revision` (from `history`), or its deletion, to the changeset |
-| `list_changesets` | `read`; `admin` to see every key's | The open changesets the key may use, with their handles: how to find a handle again after a reconnect. An admin may then use another key's handle directly |
+| `list_changesets` | `read`; `admin` to see every key's | The open changesets the key may use, with their handles: how to find a handle again after a reconnect. A key lists its own and those of the same user's other credentials in the catalogs it reaches (`own: false`); an admin lists every key's and may use another key's handle directly |
 
 `lint` with `changeset` checks the changeset before publishing.
 
@@ -591,9 +631,17 @@ file's base revision against the one published now:
   changeset deletes (or moves away from), refuses it with `LintFailed`; lint
   errors elsewhere and warnings come back as `warnings`.
 
+`override_lint: true` (default false) waives the `LintFailed` refusal and
+nothing else, and only for an `admin` credential: any other caller is refused
+with `Forbidden` before the handle is looked up, and nothing changes. The
+errors it waived come back as `lint_overridden`, and the `catalog.published`
+audit entry records `lint_override` and `lint_errors_overridden`. The secret
+scan, frontmatter, overlay, conflict and catalog checks still refuse.
+
 A refused publish leaves the changeset open and unchanged. A successful one
-writes a revision per changed file, carrying the message and the key's actor,
-and closes the changeset. A write that was waiting on the changeset while it
+writes a revision per changed file, carrying the message and the actor of the
+credential that publishes (not the one that opened the changeset, when they
+differ), and closes the changeset. A write that was waiting on the changeset while it
 was published or discarded is refused and stores nothing; open a new
 changeset and redo it.
 
@@ -621,7 +669,7 @@ key's actor.
   (the bookkeeping, move, split and its link
   rewriting, with the replay of their `index.md` and `log.md` edits; and
   `delete`) and the write `rules`.
-- `src/db.rs`, `migrations/` - the Postgres pool and the schema, embedded at
+- `src/db.rs`, `migrations/accounts/` - the Postgres pool and the account schema, embedded at
   compile time.
 - `src/store/` - async functions over the pool: `catalogs`, `keys`,
   `documents`, `import`, `export`, `history`, `changesets` and `publish`.
@@ -681,6 +729,8 @@ key's actor.
 - `Dockerfile`, `.github/workflows/image.yml` - the container image, built and
   pushed to GHCR on a `v*` tag.
 - `docs/operations.md` - the operator guide.
+- `docs/reference/` - the [tool reference](docs/reference/tools.md) and the
+  [mobile reader](docs/reference/reader.md).
 - `docs/superpowers/` - the design and the per-milestone plans.
 - `skills/` - Claude Code skills for daily catalog maintenance
   ([`skills/README.md`](skills/README.md)).
@@ -717,19 +767,31 @@ The report structs derive `serde::Serialize`; their JSON has the keys of
 
 ## Testing
 
-    just test                                    # every test, on one shared Postgres
+    just test                                    # every test, on one shared Postgres (needs cargo-nextest)
     cargo test                                   # the same, a Postgres container per test
-    cargo test --test writes                     # just the end-to-end write tests
-    cargo test --test restructure                # just the end-to-end restructuring tests
-    cargo test --test tls                        # just the TLS-to-Postgres tests
+    cargo test --test it writes::                # just the end-to-end write tests
+    cargo test --test it restructure::           # just the end-to-end restructuring tests
+    cargo test --test it tls::                   # just the TLS-to-Postgres tests
     OKF_PARITY_CATALOG=~/repos/pg_knowledge_catalog \
-        cargo test --test parity -- --ignored    # live parity against okf.py
+        cargo test --test it parity:: -- --ignored    # live parity against okf.py
     OKF_PARITY_CATALOG=~/repos/pg_knowledge_catalog \
-        cargo test --test roundtrip -- --ignored # the real catalog round-trips
+        cargo test --test it roundtrip:: -- --ignored # the real catalog round-trips
     OKF_PARITY_CATALOG=~/repos/pg_knowledge_catalog \
-        cargo test --release --test smoke -- --ignored --nocapture   # timings
-    UPDATE_GOLDEN=1 cargo test --test parity -- --ignored regenerate_goldens
+        cargo test --release --test it smoke:: -- --ignored --nocapture   # timings
+    UPDATE_GOLDEN=1 cargo test --test it -- --ignored --exact parity::regenerate_goldens
     just test-ui                                 # the web console's browser journeys
+    just test-worker                             # the mobile reader's worker and page modules (Node)
+
+The integration tests are one test binary, `tests/it.rs` (`--test it`), with
+one module per former test file, so `writes::` selects `tests/writes.rs`. A
+`cargo test` filter matches a substring of the test's path, so `parity::` also
+selects the `admin_parity::` tests and `smoke::` the `ui_e2e::smoke::` ones;
+the `--ignored` commands above are not affected, because those are not
+`#[ignore]`. Four tests that set process-wide state (`telemetry_install`,
+`telemetry_sdk_disabled`, `cimd_no_proxy`, `redis_acl_startup`) are binaries of their own:
+`cargo test --test telemetry_install`. So is `snapshot_weight`, whose counting
+`#[global_allocator]` would otherwise instrument every test in `it`:
+`cargo test --release --test snapshot_weight -- --ignored --nocapture`.
 
 The database tests need Docker. Each test gets a throwaway database of its
 own, dropped when it is done, on the server `TEST_PG_URL` names (a
@@ -745,6 +807,27 @@ or stop nothing):
 
     export TEST_PG_URL=$(scripts/test-pg.sh up okf-mcp-test-pg)
     scripts/test-pg.sh down okf-mcp-test-pg      # when done
+
+The Redis tests (two-replica tests, rate limits, sessions) share servers the
+same way: `just test` runs through `scripts/test-redis.sh run`, which starts
+one `redis:7.4-alpine` and one one-node Valkey cluster for the whole run and
+passes them as `TEST_REDIS_URL` and `TEST_REDIS_CLUSTER_URL`. Each test uses a
+key prefix of its own, so tests never meet. A test that needs a server to
+itself (it stops Redis, changes the `default` user, or kills every pub/sub
+connection) calls `TestRedis::dedicated()` and still starts a container of its
+own. To keep the servers across runs:
+
+    eval "$(scripts/test-redis.sh up okf-mcp-test-redis)"
+    export TEST_REDIS_URL TEST_REDIS_CLUSTER_URL
+    scripts/test-redis.sh down okf-mcp-test-redis      # when done
+
+Without the variables every Redis test starts its own container.
+
+`just test` runs the suite twice, once for each store mode of the test
+harness: `OKF_TEST_STORE=same` (the default; the catalog data lives in the
+account database) and `OKF_TEST_STORE=separate` (the store `main` is a second
+database, copied from its own template and registered as a `host` store).
+`OKF_TEST_STORE=separate cargo test` runs one mode by hand.
 
 Without `TEST_PG_URL` (a plain `cargo test`), every test starts its own
 container (via `testcontainers`) and removes it when done, which is several
@@ -765,6 +848,14 @@ The browser journeys (`tests/ui_e2e`, run by `just test-ui` and by plain
 too, and find Chromium through `RUSTWRIGHT_CHROMIUM`, `CHROME`, `CHROMIUM`,
 the Playwright cache or `PATH`; without one, each journey prints a skip line
 and passes.
+
+The reader's Node tests (`tests/read_worker`, run by `just test-worker` and
+first in `just test`) load `src/http/read/sw.js` into a `node:vm` context
+with an in-memory Cache Storage and a fetch the test answers, and test the
+page modules in `src/http/read/js/` that need no DOM against the same fakes.
+They run under Node's built-in test runner (Node 18.19+ or 20.6+, no npm
+packages). Without `node` on `PATH`, or with an older one, the recipe prints
+a skip line and passes.
 
 Before a push, also run `cargo fmt --check`,
 `cargo clippy --all-targets -- -D warnings` and

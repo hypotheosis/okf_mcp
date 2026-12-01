@@ -19,14 +19,13 @@ use std::sync::Arc;
 use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::Serialize;
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgConnection;
 use tracing::Instrument;
 
 use crate::app::App;
 use crate::catalog::{CatalogState, Loaded};
 use crate::error::{ConflictFile, OkfError};
 use crate::invalidate::{invalidate, Invalidation};
-use crate::keyed_lock::KeyedLocks;
 use crate::mcp::blocking;
 use crate::okf::analysis::lint::LintReport;
 use crate::okf::analysis::Finding;
@@ -34,10 +33,11 @@ use crate::okf::ops::replay::{replay, ReplayOp};
 use crate::okf::rules;
 use crate::okf::snapshot::Snapshot;
 use crate::overlay::{build_overlay, Overlay};
-use crate::store::audit::{self, Action, AuditActor, Entry, People, Target};
+use crate::store::audit::{self, Action, AuditActor, CatalogEntry, People};
 use crate::store::catalogs::{self, is_unique_violation, CatalogGeneration};
 use crate::store::changesets::{self, ChangesetRow, ChangesetState, EntryRow};
 use crate::store::documents::{self, Derived, DocumentWrite, RevisionOp, RevisionRecord};
+use crate::stores::CatalogDb;
 use crate::telemetry::metrics::Outcome;
 use crate::telemetry::subscriber::split_event;
 
@@ -48,10 +48,14 @@ pub struct PublishReport {
     pub published: bool,
     /// The revisions written, in path order. A file whose content ended up as published gets none.
     pub revisions: Vec<PublishedRevision>,
-    /// Lint advice: errors in files this publish does not change, and warnings in those it does.
+    /// Lint advice: errors in files this publish does not change, errors in files it does change
+    /// that the published file already had, and warnings in those it changes.
     pub warnings: Vec<Finding>,
     /// `/`-prefixed paths whose bookkeeping (log, index listings) was replayed onto newer text.
     pub replayed: Vec<String>,
+    /// Lint errors an admin's explicit `override_lint` let through: the findings that would have refused this publish with LintFailed. Absent unless the override was requested and there were errors. Fix them in a later changeset.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lint_overridden: Vec<Finding>,
 }
 
 /// One revision a publish wrote.
@@ -93,6 +97,13 @@ pub struct PublishInput<'a> {
     pub actor: &'a str,
     /// Recorded on every revision.
     pub message: &'a str,
+    /// Publish despite lint errors in changed files and links into deleted
+    /// paths: they come back as [`PublishReport::lint_overridden`] instead of
+    /// refusing with [`OkfError::LintFailed`]. The caller must already have
+    /// authorized it as an admin; nothing here checks. The content rules
+    /// (secrets, front matter), the overlay, conflicts and every lock are
+    /// unchanged.
+    pub lint_override: bool,
 }
 
 /// The publish's identity: what every row it writes records.
@@ -101,6 +112,9 @@ struct Publication<'a> {
     changeset: &'a ChangesetRow,
     actor: &'a str,
     message: &'a str,
+    /// The publishing credential's user (`users.id`), recorded on every
+    /// revision beside the actor.
+    user_id: Option<&'a str>,
     now: DateTime<Utc>,
 }
 
@@ -156,7 +170,7 @@ pub async fn publish(
 ) -> Result<PublishReport, OkfError> {
     let started = std::time::Instant::now();
     let before = state.current().generation();
-    let result = publish_locked(app, state, input, audit).await;
+    let result = Box::pin(publish_locked(app, state, input, audit)).await;
     // Whatever the outcome: the publish may have refreshed the state in
     // place, before it committed (`current_base`, even when the merge or
     // lint then refuses) or after (step 6). The catalog cache weighs the
@@ -168,11 +182,10 @@ pub async fn publish(
     } else {
         Outcome::Error
     };
-    app.metrics()
-        .publish(state.name(), outcome, started.elapsed());
+    app.metrics().publish(outcome, started.elapsed());
     if let Err(OkfError::LintFailed { errors, .. }) = &result {
         for finding in errors {
-            app.metrics().lint_rejection(state.name(), &finding.rule);
+            app.metrics().lint_rejection(&finding.rule);
         }
     }
     result
@@ -194,9 +207,12 @@ async fn publish_locked(
         changeset,
         actor,
         message,
+        lint_override,
     } = *input;
+    // The catalog's store: every read and write of the publish goes to it.
+    let db = app.store_db(state.store()).await?;
     // Step 1, before any lock: an empty changeset never waits for one.
-    if changesets::entries(app.pool(), changeset.id)
+    if changesets::entries(db.executor(), changeset.id)
         .await?
         .is_empty()
     {
@@ -209,12 +225,19 @@ async fn publish_locked(
     let lock_started = std::time::Instant::now();
     let locks = async {
         let publishing = app.publish_lock(state.id()).await;
-        let mut tx = app.pool().begin().await?;
+        // The account transaction (the audit entry's rows, the invalidation
+        // notice) wraps the store transaction; the store commits first, then
+        // this. The entry itself is written in the store transaction, from
+        // ids resolved here (plan Task 12).
+        let mut account_tx = app.accounts().begin().await?;
         // The users the entry resolves (the actor, its key's owner and the
         // person of a personal owner team), before the changeset: the
         // order `users::delete` takes them in (issue #418). After the
         // mutex, so no waiter on it holds a row lock.
-        lock_people(&mut tx, audit, state.name()).await?;
+        lock_people(&mut account_tx, audit, state.name()).await?;
+        // Still before the store connection: the entry's account ids.
+        let resolved = audit::resolve_actor(&mut account_tx, audit, state.id()).await?;
+        let mut tx = db.begin().await?;
         catalogs::lock(&mut tx, state.id()).await?;
         changesets::lock_catalog(&mut tx, state.id()).await?;
         let locked = changesets::lock(&mut tx, changeset.id)
@@ -223,17 +246,16 @@ async fn publish_locked(
             .ok_or_else(|| OkfError::Refused {
                 reason: format!("changeset {} is no longer open", changeset.handle),
             })?;
-        Ok::<_, OkfError>((publishing, tx, locked))
+        Ok::<_, OkfError>((publishing, account_tx, tx, locked, resolved))
     }
     .instrument(tracing::info_span!("okf.publish.lock"))
     .await;
     // A refusal waited too, so the wait is recorded before `?` returns it.
-    app.metrics()
-        .publish_lock_wait(state.name(), lock_started.elapsed());
-    let (_publishing, mut tx, locked) = locks?;
+    app.metrics().publish_lock_wait(lock_started.elapsed());
+    let (_publishing, account_tx, mut tx, locked, resolved) = locks?;
     let now = app.clock().now();
     // Again under the lock: a discard may have emptied it meanwhile.
-    let entries = changesets::entries(&mut *tx, locked.id).await?;
+    let entries = changesets::entries(&mut tx, locked.id).await?;
     if entries.is_empty() {
         return Ok(PublishReport::default());
     }
@@ -242,7 +264,7 @@ async fn publish_locked(
         "okf.changeset.entries",
         i64::try_from(entries.len()).unwrap_or(i64::MAX),
     );
-    let base = current_base(state, app.rebuild_locks(), &mut tx).await?;
+    let base = current_base(state, &mut tx).await?;
 
     // Step 3: base revisions against the documents as stored now.
     let paths: Vec<String> = entries.iter().map(|entry| entry.path.clone()).collect();
@@ -250,7 +272,7 @@ async fn publish_locked(
     let merged = merge(entries, &current)?;
 
     // Step 4: the rules, lint and links on the result.
-    let (overlay, warnings) = check(base, &locked, merged.entries, now)
+    let (overlay, warnings, overridden) = check(base, &locked, merged.entries, now, lint_override)
         .instrument(tracing::info_span!("okf.publish.lint"))
         .await?;
 
@@ -259,6 +281,7 @@ async fn publish_locked(
         changeset: &locked,
         actor,
         message,
+        user_id: audit.user_id.as_deref(),
         now,
     };
     // `tx` moves into the block (it is consumed by `commit`); the rest is borrowed.
@@ -269,7 +292,8 @@ async fn publish_locked(
             // sees only what is committed, and report the revision there now.
             Err(OkfError::Conflict { files }) => {
                 tx.rollback().await?;
-                let files = with_current_revisions(app.pool(), state.id(), files).await?;
+                account_tx.rollback().await?;
+                let files = with_current_revisions(&db, state.id(), files).await?;
                 return Err(OkfError::Conflict { files });
             }
             Err(error) => return Err(error),
@@ -279,28 +303,30 @@ async fn publish_locked(
         // nothing.
         let mut changed = None;
         if !revisions.is_empty() {
-            let generation: i64 = sqlx::query_scalar(
-            "UPDATE catalogs SET generation = generation + 1 WHERE id = $1 RETURNING generation",
-        )
-        .bind(state.id())
-        .fetch_one(&mut *tx)
-        .await?;
-            let teams = audit::catalog_teams(&mut tx, state.id()).await?;
-            let entry = Entry {
-                action: Action::CatalogPublished,
-                target: Target::Catalog(state.name()),
-                person: None,
-                teams: &teams,
+            let generation = catalogs::bump_generation(&mut tx, state.id()).await?;
+            let mut details = serde_json::json!({
                 // The diff stays in the catalog's history, found by the handle.
-                details: serde_json::json!({
-                    "changeset": locked.handle,
-                    "files": revisions.len(),
-                    "generation_from": generation - 1,
-                    "generation_to": generation,
-                }),
+                "changeset": locked.handle,
+                "files": revisions.len(),
+                "generation_from": generation - 1,
+                "generation_to": generation,
+            });
+            // An admin's lint override is part of the record, with how many
+            // errors it let through; a normal publish adds nothing.
+            if lint_override {
+                details["lint_override"] = serde_json::json!(true);
+                details["lint_errors_overridden"] = serde_json::json!(overridden.len());
+            }
+            let entry = CatalogEntry {
+                action: Action::CatalogPublished,
+                catalog_id: state.id(),
+                catalog: state.name(),
+                details,
             };
-            audit::record(&mut tx, audit, &entry, now).await?;
-            // Every replica's listener refreshes the catalog once this commits.
+            // In the store transaction: it commits with the revisions it records.
+            audit::record_catalog(&mut tx, &resolved, &entry, now).await?;
+            // In the store transaction too: the message is sent when the generation
+            // commits, on the store's own change feed (Task 17), and only then.
             invalidate(
                 &mut tx,
                 &[Invalidation::Catalog {
@@ -316,6 +342,7 @@ async fn publish_locked(
         }
         changesets::set_state(&mut tx, locked.id, ChangesetState::Published, now).await?;
         tx.commit().await?;
+        account_tx.commit().await?;
         Ok::<_, OkfError>((revisions, changed))
     }
     .instrument(tracing::info_span!("okf.publish.write"))
@@ -333,7 +360,7 @@ async fn publish_locked(
     // the next use retries it (it checks the snapshot against the catalog's
     // row), and the next publish refreshes first. `publish` then has the
     // catalog cache weigh the new snapshot.
-    if let Err(error) = state.refresh(app.pool(), app.rebuild_locks()).await {
+    if let Err(error) = state.refresh(&db, app.rebuild_locks()).await {
         split_event!(
             error,
             { catalog = %state.name(), kind = error.kind(), },
@@ -341,12 +368,13 @@ async fn publish_locked(
             "refresh after publish failed; the next use retries"
         );
     }
-    app.overlays().forget(locked.id).await;
+    app.overlays().forget(locked.key()).await;
     Ok(PublishReport {
         published: true,
         revisions,
         warnings,
         replayed: merged.replayed,
+        lint_overridden: overridden,
     })
 }
 
@@ -386,12 +414,12 @@ pub(crate) async fn lock_people(
 /// As [`CatalogState::refresh`]; [`OkfError::Busy`] if the snapshot still
 /// does not match (only a refresh failing silently could cause it).
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "publish.current_base"))]
-async fn current_base(
-    state: &CatalogState,
-    rebuilds: &KeyedLocks,
-    conn: &mut PgConnection,
-) -> Result<Arc<Loaded>, OkfError> {
-    let generation: i64 = sqlx::query_scalar("SELECT generation FROM catalogs WHERE id = $1")
+async fn current_base<C>(state: &CatalogState, conn: &mut C) -> Result<Arc<Loaded>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    let generation: i64 = sqlx::query_scalar("SELECT generation FROM catalog_state WHERE id = $1")
         .bind(state.id())
         .fetch_one(&mut *conn)
         .await?;
@@ -399,7 +427,7 @@ async fn current_base(
     // refresh builds exactly this generation, and it reads on this
     // transaction's connection: a publish never holds a second one.
     if state.current().generation() < generation {
-        state.refresh_locked(conn, rebuilds).await?;
+        state.refresh_locked(conn).await?;
     }
     let base = state.current();
     if base.generation() == generation {
@@ -419,11 +447,15 @@ async fn current_base(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "publish.current_rows", catalog_id = catalog_id))]
-async fn current_rows(
-    conn: &mut PgConnection,
+async fn current_rows<C>(
+    conn: &mut C,
     catalog_id: i64,
     paths: &[String],
-) -> Result<HashMap<String, CurrentRow>, OkfError> {
+) -> Result<HashMap<String, CurrentRow>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // `= ANY($2)` matches any element of the bound array: one query for all
     // changed paths, served by the primary key.
     let rows: Vec<(String, Vec<u8>, bool, i32, bool)> = sqlx::query_as(
@@ -541,19 +573,20 @@ pub(crate) fn replayed_text(
 /// The checks on the post-replay result (design "Publish", step 4).
 ///
 /// # Returns
-/// The overlay to write from (the current snapshot plus the entries) and
-/// the lint advice.
+/// The overlay to write from (the current snapshot plus the entries), the
+/// lint advice and, only with `lint_override`, the lint errors it let through.
 ///
 /// # Errors
 /// A content rule's error; an overlay that does not apply;
-/// [`OkfError::LintFailed`].
+/// [`OkfError::LintFailed`] unless `lint_override`.
 #[tracing::instrument(level = "trace", skip_all)]
 async fn check(
     base: Arc<Loaded>,
     changeset: &ChangesetRow,
     entries: Vec<EntryRow>,
     now: DateTime<Utc>,
-) -> Result<(Overlay, Vec<Finding>), OkfError> {
+    lint_override: bool,
+) -> Result<(Overlay, Vec<Finding>, Vec<Finding>), OkfError> {
     let changed: BTreeSet<String> = entries.iter().map(|entry| entry.path.clone()).collect();
     let deleted: BTreeSet<String> = entries
         .iter()
@@ -562,14 +595,18 @@ async fn check(
         .collect();
     // The secret scan is CPU work; the entries go to the blocking thread and back.
     let entries = blocking(move || check_contents(entries)).await?;
-    let overlay = build_overlay(base, changeset, entries).await?;
+    let overlay = build_overlay(Arc::clone(&base), changeset, entries).await?;
     let (overlay, findings) = blocking(move || {
-        let findings = split_lint(&overlay, &changed, &deleted, now);
+        let findings = split_lint(&base, &overlay, &changed, &deleted, now);
         (overlay, findings)
     })
     .await;
     if findings.errors.is_empty() {
-        Ok((overlay, findings.warnings))
+        Ok((overlay, findings.warnings, Vec::new()))
+    } else if lint_override {
+        // The content rules and the overlay build ran above and still refuse;
+        // only the lint verdict is waived, and its errors are returned.
+        Ok((overlay, findings.warnings, findings.errors))
     } else {
         Err(OkfError::LintFailed {
             errors: findings.errors,
@@ -601,12 +638,16 @@ fn check_contents(entries: Vec<EntryRow>) -> Result<Vec<EntryRow>, OkfError> {
     Ok(entries)
 }
 
-/// Lint of the overlay, split for publish. Errors in changed files refuse,
-/// as do links from unchanged documents into deleted paths. Errors
-/// elsewhere become advice, beside the warnings in changed files. Warnings
-/// elsewhere are left out: they predate this publish.
+/// Lint of the overlay, split for publish. New errors in changed files
+/// refuse, as do links from unchanged documents into deleted paths. An
+/// error in a changed file that the published file already has is advice
+/// instead (see [`demote_preexisting`]), so a parser or lint change cannot
+/// strand content that predates it. Errors elsewhere become advice, beside
+/// the warnings in changed files. Warnings elsewhere are left out: they
+/// predate this publish.
 #[tracing::instrument(level = "trace", skip_all)]
 fn split_lint(
+    base: &Loaded,
     overlay: &Overlay,
     changed: &BTreeSet<String>,
     deleted: &BTreeSet<String>,
@@ -618,9 +659,65 @@ fn split_lint(
     // `partition` splits one list in two by the predicate, in one pass.
     let (mut errors, mut warnings): (Vec<Finding>, Vec<Finding>) =
         report.errors.into_iter().partition(in_changed);
+    // The published catalog is linted only when something would refuse.
+    if !errors.is_empty() {
+        let (new_errors, preexisting) = demote_preexisting(errors, || base.lint(now).errors);
+        errors = new_errors;
+        warnings.extend(preexisting);
+    }
     errors.extend(links_into_deleted(overlay.snapshot(), changed, deleted));
     warnings.extend(report.warnings.into_iter().filter(in_changed));
     LintReport { errors, warnings }
+}
+
+/// Splits errors in changed files into those the changeset introduced and
+/// those the published files already had.
+///
+/// Findings match on file, rule and message, never on line number: adding
+/// lines moves every finding below them. Matching is by count, so one
+/// published broken link plus one new identical one is one new error: each
+/// published finding excuses at most one finding of the result.
+///
+/// # Arguments
+/// * `errors` - the error findings in changed files, from the result.
+/// * `published_errors` - the published catalog's errors, computed only
+///   when `errors` is not empty.
+///
+/// # Returns
+/// `(new, preexisting)`. A pre-existing finding keeps its place but its
+/// message says it was already there.
+#[tracing::instrument(level = "trace", skip_all)]
+fn demote_preexisting(
+    errors: Vec<Finding>,
+    published_errors: impl FnOnce() -> Vec<Finding>,
+) -> (Vec<Finding>, Vec<Finding>) {
+    let mut excused: HashMap<(String, String, String), usize> = HashMap::new();
+    let changed_files: BTreeSet<&str> = errors.iter().map(|error| error.file.as_str()).collect();
+    for finding in published_errors() {
+        if changed_files.contains(finding.file.as_str()) {
+            *excused
+                .entry((finding.file, finding.rule, finding.message))
+                .or_default() += 1;
+        }
+    }
+    let mut new = Vec::with_capacity(errors.len());
+    let mut preexisting = Vec::new();
+    for mut finding in errors {
+        let key = (
+            finding.file.clone(),
+            finding.rule.clone(),
+            finding.message.clone(),
+        );
+        match excused.get_mut(&key) {
+            Some(left) if *left > 0 => {
+                *left -= 1;
+                finding.message.push_str(" (already in the published file)");
+                preexisting.push(finding);
+            }
+            _ => new.push(finding),
+        }
+    }
+    (new, preexisting)
 }
 
 /// Links from documents this publish does not change into paths it deletes
@@ -665,13 +762,17 @@ fn links_into_deleted(
 /// [`OkfError::Database`]; a unique violation (two writers of one revision,
 /// which the lock rules out) as [`OkfError::Conflict`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "publish.write_all"))]
-async fn write_all(
-    conn: &mut PgConnection,
+async fn write_all<C>(
+    conn: &mut C,
     publication: &Publication<'_>,
     overlay: &Overlay,
     current: &HashMap<String, CurrentRow>,
     paths: &[String],
-) -> Result<Vec<PublishedRevision>, OkfError> {
+) -> Result<Vec<PublishedRevision>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let changeset = publication.changeset;
     let mut revisions = Vec::with_capacity(paths.len());
     for path in paths {
@@ -704,6 +805,7 @@ async fn write_all(
             file: file.as_ref(),
             changeset_id: Some(changeset.id),
             message: publication.message,
+            user_id: publication.user_id,
         };
         let backstop = |error| as_conflict(error, path, live.map(|row| row.revision));
         match &file {
@@ -749,13 +851,18 @@ fn as_conflict(error: OkfError, path: &str, expected: Option<i32>) -> OkfError {
 }
 
 /// Fills in each conflicting file's live revision as committed now, for the
-/// backstop's conflict (read on the pool, after the publish rolled back).
+/// backstop's conflict (read on the store's pool, after the publish rolled back).
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `files` - the conflicting files.
 ///
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "publish.with_current_revisions", catalog_id = catalog_id))]
 async fn with_current_revisions(
-    pool: &PgPool,
+    db: &CatalogDb,
     catalog_id: i64,
     mut files: Vec<ConflictFile>,
 ) -> Result<Vec<ConflictFile>, OkfError> {
@@ -767,7 +874,7 @@ async fn with_current_revisions(
         )
         .bind(catalog_id)
         .bind(file.path.trim_start_matches('/'))
-        .fetch_optional(pool)
+        .fetch_optional(db.executor())
         .await?;
     }
     Ok(files)
@@ -794,6 +901,48 @@ mod tests {
             revision,
             live,
         }
+    }
+
+    fn finding(file: &str, line: usize, message: &str) -> Finding {
+        Finding {
+            file: file.to_string(),
+            line,
+            rule: "broken-link".to_string(),
+            message: message.to_string(),
+        }
+    }
+
+    #[test]
+    fn a_published_error_excuses_the_same_error_on_a_moved_line() {
+        let published = vec![finding("log.md", 3, "link target does not exist: a b.md")];
+        let result = vec![finding("log.md", 9, "link target does not exist: a b.md")];
+
+        let (new, old) = demote_preexisting(result, || published);
+
+        assert!(new.is_empty());
+        assert_eq!(old.len(), 1);
+        assert!(old[0].message.ends_with("(already in the published file)"));
+    }
+
+    #[test]
+    fn one_published_error_excuses_only_one_of_two_identical_errors() {
+        let published = vec![finding("log.md", 3, "m")];
+        let result = vec![finding("log.md", 3, "m"), finding("log.md", 8, "m")];
+
+        let (new, old) = demote_preexisting(result, || published);
+
+        assert_eq!((new.len(), old.len()), (1, 1));
+        assert_eq!(new[0].line, 8);
+    }
+
+    #[test]
+    fn a_published_error_does_not_excuse_another_message_or_file() {
+        let published = vec![finding("a.md", 1, "m")];
+        let result = vec![finding("a.md", 1, "other"), finding("b.md", 1, "m")];
+
+        let (new, old) = demote_preexisting(result, || published);
+
+        assert_eq!((new.len(), old.len()), (2, 0));
     }
 
     #[test]
@@ -887,7 +1036,7 @@ mod tests {
         let first = test.app.catalog("pg").await.unwrap().expect("pg is loaded");
         let second = Arc::new(
             CatalogState::load(
-                test.app.pool(),
+                &test.app.main_db().await,
                 &test.app.catalog_row("pg").await.unwrap().expect("pg"),
             )
             .await
@@ -909,6 +1058,7 @@ mod tests {
         let app = Arc::clone(&test.app);
         let publishing = tokio::spawn(async move {
             let input = PublishInput {
+                lint_override: false,
                 changeset: &changeset,
                 actor: "writer",
                 message: "through the second state",

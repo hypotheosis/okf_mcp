@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use tokio_util::sync::CancellationToken;
 
-use super::listen_catalogs;
+use super::{listen_catalogs, run, Events, Snapshots, Source};
 use crate::app::App;
 use crate::config::Config;
 use crate::db::redis_support::TestRedis;
@@ -21,6 +21,7 @@ use crate::mcp::context::ToolContext;
 use crate::mcp::documents::{read_document, ReadDocumentParams};
 use crate::mcp::testing::{app_with, open, principal_as, replica_pair, writer, TestApp};
 use crate::mcp::writes::{edit_document, EditDocumentParams};
+use crate::shared::SubscriptionEvent;
 use crate::store::audit::AuditActor;
 use crate::store::catalogs::{self, CatalogGeneration};
 use crate::store::keys::Access;
@@ -35,6 +36,20 @@ const X: &str = "---\ntype: Note\ntitle: X\ndescription: X.\n---\n# X\n";
 
 /// Two replicas sharing one catalog `pg`.
 async fn pair() -> (TestApp, Arc<App>, TestRedis) {
+    pair_with(Config::default()).await
+}
+
+/// A config whose cached catalog rows do not expire during a test, so the TTL
+/// backstop cannot show a publish and hide a missing announcement or catch-up.
+fn never_expiring() -> Config {
+    Config {
+        catalog_ttl: Duration::from_secs(3600),
+        ..Config::default()
+    }
+}
+
+/// Two replicas sharing one catalog `pg`, started with `config`.
+async fn pair_with(config: Config) -> (TestApp, Arc<App>, TestRedis) {
     let files: &[(&str, &str)] = &[
         ("index.md", INDEX),
         ("infra/index.md", INFRA),
@@ -42,7 +57,7 @@ async fn pair() -> (TestApp, Arc<App>, TestRedis) {
     ];
     tokio::time::timeout(
         Duration::from_secs(120),
-        replica_pair(&[("pg", files)], Config::default()),
+        replica_pair(&[("pg", files)], config),
     )
     .await
     .expect("starting two replicas within 120 s")
@@ -95,6 +110,7 @@ async fn edit(ctx: &ToolContext, handle: &str, path: &str, old: &str, new: &str)
 /// Publishes the changeset `handle`.
 async fn publish_now(ctx: &ToolContext, handle: &str) {
     let params = PublishParams {
+        override_lint: false,
         message: "test".to_string(),
         changeset: handle.to_string(),
     };
@@ -139,15 +155,17 @@ async fn until_read(ctx: &ToolContext, path: &str, text: &str) -> bool {
 
 /// The catalog's generation in the database.
 async fn stored_generation(app: &App, name: &str) -> CatalogGeneration {
-    let row = catalogs::find(app.pool(), name).await.expect("the catalog");
+    let row = catalogs::find(app.accounts().executor(), name)
+        .await
+        .expect("the catalog");
     CatalogGeneration {
         catalog_id: row.id,
-        generation: row.generation,
+        generation: catalogs::test_generation(app.accounts().executor(), name).await,
     }
 }
 
 /// The acceptance criterion: a publish on A propagates to B well within
-/// `poll_interval`, with no poll (a bounded wait, not a first-read
+/// `catalog_ttl`, with no poll (a bounded wait, not a first-read
 /// guarantee). The first publish lets B's subscriber finish its catch-up on
 /// subscribing, so the second can reach B only through its announcement.
 #[tokio::test(flavor = "multi_thread")]
@@ -177,23 +195,16 @@ async fn a_publish_on_one_replica_propagates_to_the_other_promptly_without_a_pol
 /// feed in a unit test) is caught up once B's directory row expires
 /// (`catalog_ttl`, the backstop of M18 Decision 13): the next use reads the
 /// row again and refreshes the snapshot to it.
+///
+/// Neither state depends on the wall clock (issue #1311). The row cannot
+/// expire by itself (`never_expiring`), so `before` is always read from the
+/// cached row, however long the publish and the read take under load. The
+/// expiry is then made to happen: `mark_all_stale` marks every cached row as
+/// loaded before the mark, which is what an aged row is to the next use (it
+/// is read again), so `after` reads the row again.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_lost_announcement_is_caught_up_when_the_row_expires() {
-    let files: &[(&str, &str)] = &[
-        ("index.md", INDEX),
-        ("infra/index.md", INFRA),
-        ("infra/x.md", X),
-    ];
-    let config = Config {
-        catalog_ttl: Duration::from_millis(500),
-        ..Config::default()
-    };
-    let (a, b, _redis) = tokio::time::timeout(
-        Duration::from_secs(120),
-        replica_pair(&[("pg", files)], config),
-    )
-    .await
-    .expect("starting two replicas within 120 s");
+    let (a, b, _redis) = pair_with(never_expiring()).await;
     let on_a = writer(&a, "alice", "pg").await;
     let on_b = alice_on(&b);
     // B holds pg (its row and snapshot) before A publishes.
@@ -201,6 +212,7 @@ async fn a_lost_announcement_is_caught_up_when_the_row_expires() {
 
     published_edit(&on_a, "/index.md", "- systems", "- the systems").await;
     let before = read(&on_b, "/index.md", None).await;
+    b.directory().mark_all_stale().await;
     let after = until_read(&on_b, "/index.md", "the systems").await;
 
     assert!(!before.contains("the systems"), "no announcement reached B");
@@ -211,7 +223,9 @@ async fn a_lost_announcement_is_caught_up_when_the_row_expires() {
 /// Redis does not replay the announcement it missed.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_subscriber_catches_up_on_a_missed_publish_when_it_subscribes() {
-    let (a, b, _redis) = pair().await;
+    // An hour: B's cached row must not expire, or the TTL backstop would
+    // show the publish and hide a missing catch-up.
+    let (a, b, _redis) = pair_with(never_expiring()).await;
     let on_a = writer(&a, "alice", "pg").await;
     let on_b = alice_on(&b);
     // B holds pg before A publishes.
@@ -224,6 +238,104 @@ async fn a_subscriber_catches_up_on_a_missed_publish_when_it_subscribes() {
     listener.stop().await;
 
     assert!(caught_up, "B caught up on subscribing");
+}
+
+/// A subscription that yields its one event, then waits forever.
+struct OneEvent(Option<SubscriptionEvent>);
+
+#[async_trait::async_trait]
+impl Events for OneEvent {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "test double")
+    )]
+    async fn next(&mut self) -> Option<SubscriptionEvent> {
+        match self.0.take() {
+            Some(event) => Some(event),
+            None => std::future::pending().await,
+        }
+    }
+}
+
+/// Redis restart (issue #591): the first subscription is `Disconnected` and
+/// never recovers; the second subscribe succeeds only after the test has
+/// released it, which it does after the publish, so the announcement falls in
+/// the window in which no subscription is live.
+struct RestartWindow {
+    attempts: std::sync::atomic::AtomicUsize,
+    back: tokio::sync::Notify,
+}
+
+#[async_trait::async_trait]
+impl Source for RestartWindow {
+    type Stream = OneEvent;
+
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "test double")
+    )]
+    async fn subscribe(&self) -> redis::RedisResult<OneEvent> {
+        let attempt = self
+            .attempts
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if attempt == 0 {
+            return Ok(OneEvent(Some(SubscriptionEvent::Disconnected)));
+        }
+        self.back.notified().await;
+        Ok(OneEvent(Some(SubscriptionEvent::Subscribed)))
+    }
+}
+
+/// A publish announced while the subscriber is down, and a subscriber that
+/// returns through its own fresh subscribe (the library never recovered, the
+/// grace replaced the subscription) rather than the library's resubscribe,
+/// is caught up by that subscribe's `Subscribed`: B reads the publish with
+/// no further announcement and no wait for a cache TTL. This refutes the
+/// issue's hypothesis for the current code: both the library's and the
+/// code's own subscribe end in the same catch-up.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_publish_during_a_resubscribe_window_is_seen_once_the_subscriber_returns() {
+    let (a, b, _redis) = pair_with(never_expiring()).await;
+    let on_a = writer(&a, "alice", "pg").await;
+    let on_b = alice_on(&b);
+    read(&on_b, "/index.md", None).await;
+
+    let source = RestartWindow {
+        attempts: std::sync::atomic::AtomicUsize::new(0),
+        back: tokio::sync::Notify::new(),
+    };
+    let shutdown = CancellationToken::new();
+    let redis = b.redis().expect("B's redis").clone();
+    let handler = Snapshots(&b);
+    let looped = run(
+        &handler,
+        &redis,
+        &source,
+        Duration::from_millis(100),
+        &shutdown,
+    );
+    let driver = async {
+        // Wait until the grace replaced the subscription: the second
+        // subscribe is then parked on `back`.
+        while source.attempts.load(std::sync::atomic::Ordering::SeqCst) < 2 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        published_edit(&on_a, "/index.md", "- systems", "- the systems").await;
+        assert!(
+            !read(&on_b, "/index.md", None).await.contains("the systems"),
+            "B was not told while it had no subscription"
+        );
+        source.back.notify_one();
+        let caught_up = until_read(&on_b, "/index.md", "the systems").await;
+        shutdown.cancel();
+        caught_up
+    };
+    let (caught_up, ()) = tokio::time::timeout(Duration::from_secs(30), async {
+        tokio::join!(driver, looped)
+    })
+    .await
+    .expect("the window test finishes within 30 s");
+    assert!(caught_up, "B caught up when its subscriber returned");
 }
 
 /// The issue's four steps: a publish of `/index.md` (B not told), B still
@@ -365,8 +477,8 @@ async fn pending_changes_refuses_a_snapshot_behind_a_base_it_cannot_catch_up_to(
     let on_a = writer(&a, "alice", "pg").await;
     let handle = open(&on_a).await;
     edit(&on_a, &handle, "/index.md", "- systems", "- the systems").await;
-    sqlx::query("UPDATE changeset_entries SET base_revision = base_revision + 5")
-        .execute(a.app.pool())
+    sqlx::query("UPDATE catalog.changeset_entries SET base_revision = base_revision + 5")
+        .execute(&crate::db::store_pool(a.app.accounts().executor()))
         .await
         .expect("move the base ahead");
 
@@ -376,6 +488,68 @@ async fn pending_changes_refuses_a_snapshot_behind_a_base_it_cannot_catch_up_to(
     assert!(
         matches!(refused, Err(OkfError::Busy { ref reason }) if reason.contains("older than")),
         "{refused:?}"
+    );
+}
+
+/// An edit made on a lagging replica records the base revision of the
+/// current published text, not of the older snapshot (issue #672), so a
+/// publish of it neither conflicts nor replays. B holds an older snapshot of
+/// `/index.md` because A's publish was never announced to it.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_edit_on_a_lagging_replica_records_the_fresh_base_and_publishes_cleanly() {
+    let (a, b, _redis) = pair().await;
+    let on_a = writer(&a, "alice", "pg").await;
+    let on_b = alice_on(&b);
+    // B holds pg before A publishes, and is not told.
+    read(&on_b, "/index.md", None).await;
+    published_edit(&on_a, "/index.md", "- systems", "- the systems").await;
+    let fresh = a
+        .app
+        .catalog("pg")
+        .await
+        .unwrap()
+        .expect("A holds pg")
+        .current()
+        .revision("index.md")
+        .expect("index.md is published");
+    let stale = b
+        .catalog("pg")
+        .await
+        .unwrap()
+        .expect("B holds pg")
+        .current()
+        .revision("index.md")
+        .expect("index.md is published");
+    assert!(stale < fresh, "B is behind: {stale} < {fresh}");
+
+    // An edit of another line of the same file, made on B.
+    let handle = open(&on_b).await;
+    edit(&on_b, &handle, "/index.md", "# PG", "# Postgres").await;
+
+    let base: Option<i32> = sqlx::query_scalar(
+        "SELECT e.base_revision FROM catalog.changeset_entries e \
+         JOIN catalog.changesets c ON c.id = e.changeset_id WHERE c.handle = $1",
+    )
+    .bind(&handle)
+    .fetch_one(&crate::db::store_pool(a.app.accounts().executor()))
+    .await
+    .expect("the entry");
+    assert_eq!(
+        base,
+        Some(fresh),
+        "the entry's base is the current revision"
+    );
+    let params = PublishParams {
+        override_lint: false,
+        message: "test".to_string(),
+        changeset: handle.clone(),
+    };
+    let published = publish(&on_b, params).await.expect("no conflict");
+    assert!(published.report.published);
+    let text = read(&on_b, "/index.md", None).await;
+    assert!(
+        text.contains("# Postgres") && text.contains("the systems"),
+        "{text}"
     );
 }
 
@@ -393,12 +567,13 @@ async fn racing_announcements_and_refreshes_rebuild_once_and_never_go_back() {
     let change = stored_generation(&a.app, "pg").await;
 
     let raced = tokio::time::timeout(WAIT, async {
+        let db = b.main_db().await;
         tokio::join!(
             b.apply_catalog_announcement(change),
             b.apply_catalog_announcement(change),
             b.apply_catalog_announcement(change),
-            state.refresh(b.pool(), b.rebuild_locks()),
-            state.refresh(b.pool(), b.rebuild_locks()),
+            state.refresh(&db, b.rebuild_locks()),
+            state.refresh(&db, b.rebuild_locks()),
         )
     })
     .await
@@ -483,7 +658,7 @@ async fn an_announcement_of_a_catalog_not_loaded_or_deleted_loads_nothing() {
     let (a, b, _redis) = pair().await;
     let pg = stored_generation(&a.app, "pg").await;
     let created = catalogs::create(
-        a.app.pool(),
+        a.app.accounts().executor(),
         &catalogs::NewCatalog {
             name: "work",
             display_name: &crate::labels::DisplayName::default(),
@@ -504,8 +679,8 @@ async fn an_announcement_of_a_catalog_not_loaded_or_deleted_loads_nothing() {
 
     let none = b.apply_catalog_announcement(unknown).await;
     let new = b.apply_catalog_announcement(work).await;
-    catalogs::delete(
-        a.app.pool(),
+    catalogs::delete_settled(
+        a.app.accounts().executor(),
         "pg",
         true,
         &AuditActor::cli(),

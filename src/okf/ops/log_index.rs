@@ -132,7 +132,8 @@ pub(crate) struct Listing<'a> {
 ///
 /// # Returns
 /// `okf.py`'s message: `<folder>/index.md: <bullet>`, or
-/// `<folder>/index.md: already lists <concept>`.
+/// `<folder>/index.md: already lists <concept>`, or, when `index` changed
+/// the summary of an existing listing, `<folder>/index.md: <bullet>`.
 ///
 /// # Errors
 /// [`OkfError::Refused`] without a folder `index.md`, or when `section`
@@ -157,6 +158,13 @@ pub(crate) fn list_concept(
         lists_target(workspace, &text, &index_path, listing.concept)
     };
     if listed {
+        if listing.accept_raw {
+            if let Some(outcome_message) =
+                redescribe_listing(workspace, &text, &index_path, listing, outcome)?
+            {
+                return Ok(outcome_message);
+            }
+        }
         if !lists_target(workspace, &text, &index_path, listing.concept) {
             // Only an older raw bullet lists it: no link resolves, so say so
             // rather than append a second bullet beside it.
@@ -185,6 +193,52 @@ pub(crate) fn list_concept(
         },
     );
     Ok(message)
+}
+
+/// `index` on an already-listed concept (issue #790): when the listing's
+/// bullet has a working leading link and `listing.summary` differs from its
+/// summary, sets it and records a [`ReplayOp::SetListingSummary`], so publish
+/// redoes it on newer text instead of conflicting (as for a folder). The
+/// label and link stay as they are.
+///
+/// # Returns
+/// `Some(message)` when the summary was changed; `None` when nothing is to
+/// change (summary empty or unchanged, or no bullet with a working leading
+/// link: a raw one is left to `list_concept`'s note, which points at
+/// `repair_indexes`).
+///
+/// # Errors
+/// The workspace's write error.
+#[tracing::instrument(level = "debug", skip_all)]
+fn redescribe_listing(
+    workspace: &dyn Workspace,
+    text: &str,
+    index_path: &str,
+    listing: &Listing<'_>,
+    outcome: &mut OpOutcome,
+) -> Result<Option<String>, OkfError> {
+    let summary = collapse_whitespace(listing.summary);
+    if summary.is_empty() {
+        return Ok(None);
+    }
+    let Some(updated) =
+        set_listing_summary_text(workspace, text, index_path, listing.concept, &summary)
+    else {
+        return Ok(None);
+    };
+    if updated == text {
+        return Ok(None);
+    }
+    workspace.write_atomic(index_path, &updated)?;
+    let message = format!("{index_path}: {}", set_line(&updated, text));
+    outcome.record(
+        index_path,
+        ReplayOp::SetListingSummary {
+            target: listing.concept.to_string(),
+            summary,
+        },
+    );
+    Ok(Some(message))
 }
 
 /// The #432 round trip: refuses a listing whose bullet no later run would
@@ -531,7 +585,9 @@ fn folder_bullet(folder: &str, summary: Option<&str>, parent_text: &str) -> Stri
 /// `index` on a folder (issue #668): sets the summary of `folder`'s listing
 /// in its parent's `index.md` (the text after ` - `), recording a
 /// [`ReplayOp::SetListingSummary`] so publish redoes it on newer text
-/// instead of conflicting. The label and link stay as they are.
+/// instead of conflicting. The label and link stay as they are. When the
+/// parent lists the folder nowhere, the listing is added with the summary, as
+/// a [`ReplayOp::ListBullet`] (issue #1161).
 ///
 /// # Arguments
 /// * `workspace` - the catalog.
@@ -543,9 +599,9 @@ fn folder_bullet(folder: &str, summary: Option<&str>, parent_text: &str) -> Stri
 /// listing already has that summary.
 ///
 /// # Errors
-/// [`OkfError::Refused`] for the root, or when the parent's index does not
-/// list the folder with a working leading link (a raw, unencoded one points
-/// at `repair_indexes`, which rewrites it); [`OkfError::NotFound`] without
+/// [`OkfError::Refused`] for the root, or when the parent's index lists the
+/// folder with a link that does not resolve (a raw, unencoded one points at
+/// `repair_indexes`, which rewrites it); [`OkfError::NotFound`] without
 /// the folder's or its parent's `index.md`; the workspace's write error.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) fn describe_folder(
@@ -571,14 +627,20 @@ pub(crate) fn describe_folder(
     let Some(updated) =
         set_listing_summary_text(workspace, &text, &parent_index, &target, &summary)
     else {
-        let how = if first_raw_listing(workspace, &text, &parent_index, &target).is_some() {
-            "its listing's link does not resolve; run repair_indexes first"
-        } else {
-            "no bullet there starts with a link to it; repair_indexes lists it"
-        };
-        return Err(refused(format!(
-            "/{parent_index} does not list /{folder}/: {how}"
-        )));
+        if first_raw_listing(workspace, &text, &parent_index, &target).is_some() {
+            return Err(refused(format!(
+                "/{parent_index} does not list /{folder}/: its listing's link does not \
+                 resolve; run repair_indexes first"
+            )));
+        }
+        // No listing at all (a discard of the parent index dropped the one
+        // `create_concept` wrote): add it, as `ensure_index` does, so it
+        // replays onto newer text instead of sending the agent to a free edit.
+        let mut outcome = OpOutcome::default();
+        insert_folder_listing(workspace, folder, Some(&summary), &text, &mut outcome)?;
+        let added = workspace.read_text(&parent_index)?;
+        outcome.message = format!("{parent_index}: {}", set_line_added(&added, &text));
+        return Ok(outcome);
     };
     if updated == text {
         return Ok(OpOutcome::unchanged(format!(
@@ -596,6 +658,17 @@ pub(crate) fn describe_folder(
         ReplayOp::SetListingSummary { target, summary },
     );
     Ok(outcome)
+}
+
+/// The first line of `updated` that `before` lacks: the bullet
+/// [`insert_folder_listing`] added (a created `# Sections` heading comes
+/// before it, so the heading is skipped).
+#[tracing::instrument(level = "trace", skip_all)]
+fn set_line_added<'a>(updated: &'a str, before: &str) -> &'a str {
+    updated
+        .split('\n')
+        .find(|line| line.starts_with("* [") && !before.split('\n').any(|old| old == *line))
+        .unwrap_or("")
 }
 
 /// The line of `updated` that differs from `before` (the two have the same
@@ -940,7 +1013,8 @@ fn repair_counted(workspace: &dyn Workspace) -> Result<(OpOutcome, RepairCounts)
         }
         if about.description.is_none() {
             outcome.notes.push(format!(
-                "listed /{concept} with a TODO summary: it has no description"
+                "listed /{concept} with a TODO summary: it has no description; describe it with \
+                 index on /{concept}"
             ));
             counts.placeholders += 1;
         }
@@ -1182,14 +1256,46 @@ mod tests {
     }
 
     #[test]
-    fn index_of_a_listed_concept_changes_nothing() {
+    fn index_of_a_listed_concept_with_the_same_summary_changes_nothing() {
         let ws = infra();
         index(&ws, &ctx(), "infra/ntp", "pool", None, None).unwrap();
 
-        let again = index(&ws, &ctx(), "infra/ntp.md", "other", None, Some("T")).unwrap();
+        let again = index(&ws, &ctx(), "infra/ntp.md", " pool ", None, Some("T")).unwrap();
+        let empty = index(&ws, &ctx(), "infra/ntp.md", "", None, None).unwrap();
 
-        assert!(again.touched.is_empty());
+        assert!(again.touched.is_empty() && empty.touched.is_empty());
         assert_eq!(again.message, "infra/index.md: already lists infra/ntp.md");
+        assert_eq!(empty.message, again.message);
+    }
+
+    #[test]
+    fn index_of_a_listed_concept_sets_its_summary_and_records_the_op() {
+        let ws = infra();
+        index(
+            &ws,
+            &ctx(),
+            "infra/ntp",
+            "TODO: describe this concept",
+            None,
+            None,
+        )
+        .unwrap();
+
+        let again = index(&ws, &ctx(), "infra/ntp.md", "  the  pool ", None, Some("T")).unwrap();
+
+        let bullet = "* [NTP \\[pool\\]](ntp.md) - the pool";
+        assert_eq!(
+            ws.read_to_string("infra/index.md").unwrap(),
+            format!("{INFRA_INDEX}{bullet}\n")
+        );
+        assert_eq!(again.message, format!("infra/index.md: {bullet}"));
+        assert_eq!(
+            again.replay["infra/index.md"],
+            [ReplayOp::SetListingSummary {
+                target: "infra/ntp.md".to_string(),
+                summary: "the pool".to_string(),
+            }]
+        );
     }
 
     /// File names the issue (#453) names, one per character class.
@@ -1259,7 +1365,9 @@ mod tests {
             let ws = awkward_ws(name, &raw);
             let concept = format!("d/{name}");
 
-            let outcome = index(&ws, &ctx(), &concept, "odd", None, None).unwrap();
+            // The summary it already has: an ordinary listing (`100%.md`)
+            // would otherwise be re-described (issue #790).
+            let outcome = index(&ws, &ctx(), &concept, "An odd one.", None, None).unwrap();
 
             assert_eq!(ws.read_to_string("d/index.md").unwrap(), raw, "{name}");
             assert!(outcome.touched.is_empty(), "{name}");
@@ -1267,6 +1375,14 @@ mod tests {
             // so it is an ordinary listing; the rest are unresolvable.
             let want = usize::from(name != "100%.md");
             assert_eq!(outcome.notes.len(), want, "{name}: {:?}", outcome.notes);
+            // A different summary changes nothing either: a raw bullet is
+            // not re-described, `repair_indexes` rewrites it first.
+            if name != "100%.md" {
+                let other = index(&ws, &ctx(), &concept, "something else", None, None).unwrap();
+                assert!(other.touched.is_empty(), "{name}");
+                assert_eq!(ws.read_to_string("d/index.md").unwrap(), raw, "{name}");
+                assert!(other.notes[0].contains("repair_indexes"), "{name}");
+            }
             // Repair never appends a second bullet: it encodes the raw
             // one's destination (`100%.md` is an ordinary listing, kept).
             repair_indexes(&ws).unwrap();
@@ -2281,10 +2397,10 @@ mod tests {
                 "created /infra/hosts/index.md; replace its TODO line",
                 "created /log.md",
                 "listed /a-note.md under its file name: it has no title",
-                "listed /a-note.md with a TODO summary: it has no description",
+                "listed /a-note.md with a TODO summary: it has no description; describe it with index on /a-note.md",
                 "listed /infra/ in /index.md with a TODO summary; describe it with index on /infra/",
                 "listed /infra/hosts/ in /infra/index.md with a TODO summary; describe it with index on /infra/hosts/",
-                "listed /infra/hosts/web.md with a TODO summary: it has no description",
+                "listed /infra/hosts/web.md with a TODO summary: it has no description; describe it with index on /infra/hosts/web.md",
             ]
         );
         // Every edit of an index is a replay op, so publish never overwrites
@@ -2545,7 +2661,7 @@ mod tests {
         );
         assert_eq!(
             outcome.notes,
-            ["listed /broken.md with a TODO summary: it has no description"]
+            ["listed /broken.md with a TODO summary: it has no description; describe it with index on /broken.md"]
         );
     }
 
@@ -2705,7 +2821,6 @@ mod tests {
         let section = index(&ws, &ctx(), "/learning/", "x", Some("Sections"), None);
         let title = index(&ws, &ctx(), "/learning/", "x", None, Some("L"));
         let root = index(&ws, &ctx(), "/", "x", None, None);
-        let unlisted = index(&ws, &ctx(), "/learning/", "x", None, None);
         let raw = index(&ws, &ctx(), "/my docs/", "x", None, None);
         let missing = index(&ws, &ctx(), "/nowhere/", "x", None, None);
         let outside = index(&ws, &ctx(), "/../x/", "x", None, None);
@@ -2713,11 +2828,6 @@ mod tests {
         assert!(refusal(section.unwrap_err()).contains("leave out section and title"));
         assert!(refusal(title.unwrap_err()).contains("leave out section and title"));
         assert!(refusal(root.unwrap_err()).starts_with("the root is listed in no index.md"));
-        assert_eq!(
-            refusal(unlisted.unwrap_err()),
-            "/index.md does not list /learning/: no bullet there starts with a link to it; \
-             repair_indexes lists it"
-        );
         assert_eq!(
             refusal(raw.unwrap_err()),
             "/index.md does not list /my docs/: its listing's link does not resolve; run \
@@ -2735,6 +2845,75 @@ mod tests {
             ws.read_to_string("index.md").unwrap(),
             "# Root\n\n# Sections\n\n* [My docs](my docs/) - Mine.\n"
         );
+    }
+
+    #[test]
+    fn index_on_an_unlisted_folder_adds_its_listing_as_a_replayable_bullet() {
+        // Issue #1161: a discard of the parent index dropped the listing.
+        let ws = learning("# Root\n\n# Sections\n\n* [Other](other/) - Other.\n");
+
+        let outcome = index(&ws, &ctx(), "/learning/", "What  we\nlearn.", None, None).unwrap();
+
+        let bullet = "* [Learning](learning/) - What we learn.";
+        assert_eq!(
+            ws.read_to_string("index.md").unwrap(),
+            format!("# Root\n\n# Sections\n\n* [Other](other/) - Other.\n{bullet}\n")
+        );
+        assert_eq!(outcome.message, format!("index.md: {bullet}"));
+        assert_eq!(outcome.touched, ["index.md".to_string()]);
+        assert_eq!(
+            outcome.replay["index.md"],
+            [ReplayOp::ListBullet {
+                target: "learning/index.md".to_string(),
+                bullet: bullet.to_string(),
+                section: Some(SECTIONS.to_string()),
+                create_section: true,
+            }]
+        );
+    }
+
+    #[test]
+    fn index_on_an_unlisted_folder_creates_the_sections_heading_and_follows_absolute_bullets() {
+        let ws = learning("# Root\n\n* [Other](/other/) - Other.\n");
+
+        let outcome = index(&ws, &ctx(), "/learning/", "Ours.", None, None).unwrap();
+
+        let got = ws.read_to_string("index.md").unwrap();
+        assert!(got.contains("# Sections\n"), "{got}");
+        assert!(got.ends_with("* [Learning](/learning/) - Ours.\n"), "{got}");
+        assert_eq!(
+            outcome.message,
+            "index.md: * [Learning](/learning/) - Ours."
+        );
+    }
+
+    #[test]
+    fn index_on_an_unlisted_folder_replays_onto_a_parent_that_changed_meanwhile() {
+        let ws = learning("# Root\n\n# Sections\n");
+        let outcome = index(&ws, &ctx(), "/learning/", "Ours.", None, None).unwrap();
+        // Another session published a new folder's listing into the same index.
+        let newer = "# Root\n\n# Sections\n\n* [Theirs](theirs/) - Theirs.\n";
+
+        let got =
+            crate::okf::ops::replay("index.md", Some(newer), &outcome.replay["index.md"]).unwrap();
+
+        assert_eq!(
+            got,
+            format!("{newer}* [Learning](learning/) - Ours.\n"),
+            "both listings survive, no conflict"
+        );
+    }
+
+    #[test]
+    fn index_on_an_unlisted_folder_still_needs_the_folder_to_exist() {
+        let ws = learning("# Root\n");
+
+        let missing = index(&ws, &ctx(), "/nowhere/", "x", None, None);
+
+        assert!(
+            matches!(missing, Err(OkfError::NotFound { ref path }) if path == "/nowhere/index.md")
+        );
+        assert_eq!(ws.read_to_string("index.md").unwrap(), "# Root\n");
     }
 
     #[test]

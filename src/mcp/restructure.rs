@@ -14,7 +14,7 @@ use serde::Deserialize;
 
 use crate::error::OkfError;
 use crate::mcp::context::ToolContext;
-use crate::mcp::{reply, OkfServer};
+use crate::mcp::{reply_write, OkfServer};
 use crate::okf::ops::{self, Split, DEFAULT_SPLIT_TYPE};
 use crate::write::{apply, WriteReport};
 
@@ -183,7 +183,7 @@ impl OkfServer {
     /// The `move_concept` tool.
     #[tool(
         title = "Move Concept",
-        description = "Move or rename a concept in the changeset \
+        description = "Move or rename a saved note. Move or rename a concept in the changeset \
                        `changeset` names (open one with open_changeset): its folder listing moves \
                        with it \
                        (creating folder indexes as needed) and every link to it is rewritten, \
@@ -194,7 +194,7 @@ impl OkfServer {
         annotations(
             title = "Move Concept",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -205,13 +205,13 @@ impl OkfServer {
         Parameters(params): Parameters<MoveConceptParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(move_concept(&ctx, params).await)
+        reply_write(move_concept(&ctx, params).await)
     }
 
     /// The `split_concept` tool.
     #[tool(
         title = "Split Concept",
-        description = "Carve a section (and its subsections) out of a concept into a new concept, \
+        description = "Split a long note in two. Carve a section (and its subsections) out of a concept into a new concept, \
                        in the changeset `changeset` names (open one with open_changeset); the \
                        new concept gets type, title, description, the \
                        parent's status, generated, and the sources the section's footnotes cite \
@@ -221,7 +221,7 @@ impl OkfServer {
         annotations(
             title = "Split Concept",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -232,19 +232,22 @@ impl OkfServer {
         Parameters(params): Parameters<SplitConceptParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(split_concept(&ctx, params).await)
+        reply_write(split_concept(&ctx, params).await)
     }
 
     /// The `delete_concept` tool.
     #[tool(
         title = "Delete Concept",
-        description = "Delete a concept and its listing in its folder's index.md, in the \
+        description = "Remove a note from memory. Delete a concept and its listing in its folder's index.md, in the \
                        changeset `changeset` names (open one with open_changeset). Links to it \
                        in log.md become plain text (the link text stays, the target goes), \
                        replayed at publish so concurrent log entries never conflict. Refused \
                        with StillLinked, listing each link (source, line), while any other \
                        document links to it, other index.md files included; move_concept or \
-                       edit_document fixes them first. index.md files are never deleted. Write \
+                       edit_document fixes them first. index.md files are never deleted. Rarely, \
+                       a log entry linking the concept, published by another changeset after \
+                       this delete began, makes publish refuse with a link into a deleted path; \
+                       then run delete_concept again in a fresh changeset, which succeeds. Write \
                        access.",
         annotations(
             title = "Delete Concept",
@@ -260,7 +263,7 @@ impl OkfServer {
         Parameters(params): Parameters<DeleteConceptParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(delete_concept(&ctx, params).await)
+        reply_write(delete_concept(&ctx, params).await)
     }
 }
 
@@ -316,7 +319,9 @@ mod tests {
     /// The entries of the changeset `handle` names.
     async fn entries(test: &TestApp, handle: &str) -> Vec<EntryRow> {
         let row = changeset_row(test, handle).await;
-        changesets::entries(test.app.pool(), row.id).await.unwrap()
+        changesets::entries(test.app.main_db().await.executor(), row.id)
+            .await
+            .unwrap()
     }
 
     /// The changeset's entry for `path`.
@@ -521,6 +526,7 @@ mod tests {
             RevertParams {
                 path: "/infra/time.md".to_string(),
                 revision: 1,
+                expected_revision: None,
                 changeset: handle.clone(),
             },
         )

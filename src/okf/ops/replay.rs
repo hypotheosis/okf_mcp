@@ -29,6 +29,13 @@
 //! describing a folder needs no free edit of that (often shared) index.
 //! Its edit, `set_listing_summary_text`, works on universal-newline text.
 //!
+//! Issue #830 adds the frontmatter bookkeeping ops of a concept,
+//! [`ReplayOp::AddSource`], [`ReplayOp::RemoveSource`], [`ReplayOp::Stamp`],
+//! [`ReplayOp::SetReviewed`], [`ReplayOp::AddQuestion`] and
+//! [`ReplayOp::RemoveQuestion`]. Each is redone by the same edit the tool
+//! ran (`frontmatter::replay_edit`), on the file's own line endings, and
+//! refuses with the tool's own reason when it no longer applies.
+//!
 //! [`log_text`] is `okf.py`'s `cmd_log` body (`:752`) and
 //! [`insert_index_bullet_text`] its `insert_index_bullet` (`:1410`), line
 //! for line. `okf.py` reads and writes these files in text mode, so both
@@ -40,8 +47,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::OkfError;
 use crate::okf::analysis::links::INDEX_HEADING;
-use crate::okf::markdown::{encode_link_path, find_links, resolve_link};
+use crate::okf::markdown::{
+    doc_lines, encode_link_path, find_links, link_lines, resolve_link, DocLine, LinkMatch,
+};
+use crate::okf::ops::frontmatter::replay_edit;
 use crate::okf::ops::relink::{rewrite_text, unlink_text, Redirect};
+use crate::okf::ops::StampField;
 use crate::okf::paths::{basename, is_concept};
 use crate::okf::pystr::{py_repr_str, py_strip, py_unquote, universal_newlines};
 use crate::okf::workspace::{MemWorkspace, Workspace};
@@ -130,16 +141,77 @@ pub enum ReplayOp {
         /// Its rewrite.
         fixed: String,
     },
-    /// `index` on a folder: replace the summary (the text after ` - `) of
-    /// the first bullet whose leading link resolves to `target` (issue
-    /// #668). The label and link are kept as they read now, so someone
+    /// `index` on a folder or on an already-listed concept: replace the summary (the text after ` - `) of
+    /// the first bullet whose leading link resolves to `target` (issues #668
+    /// and #790). The label and link are kept as they read now, so someone
     /// else's edit of them survives; a bullet no longer there is refused,
     /// never silently dropped or applied to another line.
     SetListingSummary {
-        /// Catalog-relative path the bullet lists (a folder's `index.md`).
+        /// Catalog-relative path the bullet lists (a folder's `index.md`, or a concept).
         target: String,
         /// The new summary, its whitespace already collapsed.
         summary: String,
+    },
+    /// `source`: append the entry to the concept's `sources`; refused when
+    /// the text now has a source with this `id` (issue #830).
+    AddSource {
+        /// The entry's id.
+        id: String,
+        /// What was consulted.
+        resource: String,
+        /// Optional title.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        title: Option<String>,
+        /// Optional author.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        author: Option<String>,
+    },
+    /// `remove_source`: remove the `sources` entry with this `id`; refused
+    /// when it is gone, or a footnote now cites it (issue #830).
+    RemoveSource {
+        /// The entry's id.
+        id: String,
+    },
+    /// `stamp`: set `generated` or append to `verified` with the actor and
+    /// time the original edit recorded (issue #830), not the replay's.
+    Stamp {
+        /// Which stamp.
+        field: StampField,
+        /// The actor.
+        by: String,
+        /// The timestamp, `2026-11-03T12:00:00Z`.
+        at: String,
+    },
+    /// `review`: replace `reviewed` with what the original edit recorded
+    /// (issue #830). The questions it queued are separate
+    /// [`ReplayOp::AddQuestion`]s.
+    SetReviewed {
+        /// The actor.
+        by: String,
+        /// The timestamp, `2026-11-03T12:00:00Z`.
+        at: String,
+        /// One of the review outcomes.
+        outcome: String,
+        /// What was and was not checked.
+        note: String,
+    },
+    /// `question` and the questions of `review`: queue `text` unless an
+    /// identical question is already queued (issue #830).
+    AddQuestion {
+        /// The question.
+        text: String,
+        /// `review`'s rule for a mapping-valued `open_questions`: treat it
+        /// as empty and convert it to a list. `question` leaves this off
+        /// and refuses such a value.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        convert_mapping: bool,
+    },
+    /// `unquestion`: remove the open question whose text is exactly `text`
+    /// (never read as an index); refused when none is (issue #830). Not
+    /// recorded for a question that is not a string.
+    RemoveQuestion {
+        /// The removed question's text.
+        text: String,
     },
 }
 
@@ -151,7 +223,7 @@ pub enum ReplayOp {
 /// no link left into its source, an `Unlink` with no link left into its
 /// target, a `RewriteRawListing` whose raw line is gone, and a
 /// `SetListingSummary` whose bullet already reads so all leave the text
-/// alone. Text that no operation
+/// alone, as does an `AddQuestion` of a question already queued. Text that no operation
 /// changes is returned byte for byte; text a bookkeeping edit changed has
 /// `\n` endings, as `okf.py` writes it, while a `Relink` or an `Unlink`
 /// keeps the file's own line endings.
@@ -176,7 +248,12 @@ pub enum ReplayOp {
 /// the move, when a `SetListingSummary` finds no bullet listing its target
 /// (another changeset removed or rewrote it), or when a `Relink` redirects
 /// (or an `Unlink` names) a non-concept (`index.md`, `log.md`), which only a
-/// corrupt stored op can hold.
+/// corrupt stored op can hold. For the concept ops ([`ReplayOp::AddSource`]
+/// and the other five of issue #830), [`OkfError::Refused`] with the tool's
+/// own reason when the text now has the source id, lacks the source or
+/// question, or a footnote cites the source; [`OkfError::Shape`] when
+/// `sources` or `open_questions` is no longer a list;
+/// [`OkfError::FrontmatterParse`] when the frontmatter no longer parses.
 ///
 /// # Examples
 /// ```
@@ -263,6 +340,13 @@ pub fn replay(path: &str, current: Option<&str>, ops: &[ReplayOp]) -> Result<Str
                     Some(updated) => Some(updated),
                 }
             }
+            // Edits of one concept's frontmatter, redone on its current text.
+            ReplayOp::AddSource { .. }
+            | ReplayOp::RemoveSource { .. }
+            | ReplayOp::Stamp { .. }
+            | ReplayOp::SetReviewed { .. }
+            | ReplayOp::AddQuestion { .. }
+            | ReplayOp::RemoveQuestion { .. } => replay_edit(path, present(path, &text)?, op)?,
             ReplayOp::Relink { redirect } => {
                 // `no_dirs` cannot tell a directory link (`[x](../a)`) from a file
                 // link, which only matters when `from` is an `index.md`. Moves and
@@ -512,17 +596,19 @@ pub(crate) fn first_raw_listing(
 ) -> Option<RawListing> {
     let raws = unencoded_raw_names(index, target);
     // Lines in order, so the first raw bullet is the one found (a replay
-    // of the rewrite takes the first line equal to it, the same line).
-    text.split('\n')
-        .filter(|line| is_bullet(line))
-        .find_map(|line| {
+    // of the rewrite takes the first line equal to it, the same line). A
+    // bullet inside a code block is an example, not a listing (issue #1196).
+    doc_lines(text)
+        .filter(|doc| is_bullet(doc.text) && !doc.in_code_block)
+        .find_map(|doc| {
+            let (line, links) = (doc.text, doc.links);
             let start = legacy_destination_start(line)?;
             raws.iter().find_map(|raw| {
                 let rest = line[start..].strip_prefix(raw.as_str())?;
                 // Rule 1: the destination ends here, as written.
                 let ends = rest.starts_with(')') || rest.starts_with('#');
                 // Rule 3: the parsed link at this spot, if any, is broken.
-                let broken = find_links(line)
+                let broken = links
                     .iter()
                     .find(|link| link.target_range.start == start)
                     .is_none_or(|link| {
@@ -589,7 +675,9 @@ pub(crate) fn rewrite_raw_listing_text(
     fixed: &str,
 ) -> Option<(String, bool)> {
     let mut lines: Vec<&str> = text.split('\n').collect();
-    let at = lines.iter().position(|l| *l == line)?;
+    // The first line equal to `line` outside a code block: the one
+    // `first_raw_listing` found (issue #1196).
+    let at = doc_lines(text).position(|doc| doc.text == line && !doc.in_code_block)?;
     lines.remove(at);
     let rest = lines.join("\n");
     if listing_line(workspace, &rest, index, target).is_some() {
@@ -674,9 +762,9 @@ pub(crate) fn listing_line(
     index: &str,
     target: &str,
 ) -> Option<usize> {
-    text.split('\n').position(|line| {
+    link_lines(text).position(|(line, links)| {
         is_bullet(line)
-            && find_links(line).iter().any(|link| {
+            && links.iter().any(|link| {
                 resolve_link(workspace, &link.target, index)
                     .is_some_and(|resolved| resolved.path == target)
             })
@@ -699,11 +787,47 @@ pub(crate) fn unlist_text(
     index: &str,
     target: &str,
 ) -> Option<(String, String)> {
+    unlist_listing(workspace, text, index, target).map(|unlisted| (unlisted.rest, unlisted.bullet))
+}
+
+/// What [`unlist_listing`] took out of an index.
+pub(crate) struct Unlisted {
+    /// The text without the bullet.
+    pub(crate) rest: String,
+    /// The bullet, as written.
+    pub(crate) bullet: String,
+    /// The bullet's links, found with the code ranges of the whole index
+    /// (ranges relative to the bullet).
+    pub(crate) links: Vec<LinkMatch>,
+}
+
+/// [`unlist_text`], and the bullet's links as the whole index reads them,
+/// for a caller that edits the bullet (`move_concept`): the bullet alone
+/// cannot tell that a backtick on it opens a code span closing on a later
+/// line.
+///
+/// # Arguments
+/// As [`listing_line`].
+///
+/// # Returns
+/// The [`Unlisted`] bullet, or `None` when no bullet links `target`.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) fn unlist_listing(
+    workspace: &dyn Workspace,
+    text: &str,
+    index: &str,
+    target: &str,
+) -> Option<Unlisted> {
     let at = listing_line(workspace, text, index, target)?;
+    let links = link_lines(text).nth(at)?.1;
     let mut lines: Vec<&str> = text.split('\n').collect();
     // `Vec::remove(at)` takes the line out, like Python's `lines.pop(at)`.
     let bullet = lines.remove(at).to_string();
-    Some((lines.join("\n"), bullet))
+    Some(Unlisted {
+        rest: lines.join("\n"),
+        bullet,
+        links,
+    })
 }
 
 /// Does the link at the start of `line` (its first link, opening right
@@ -715,14 +839,16 @@ pub(crate) fn unlist_text(
 #[tracing::instrument(level = "trace", skip_all)]
 fn leading_link_to(
     workspace: &dyn Workspace,
-    line: &str,
+    doc: DocLine<'_>,
     index: &str,
     target: &str,
-) -> Option<crate::okf::markdown::LinkMatch> {
-    if !is_bullet(line) {
+) -> Option<LinkMatch> {
+    // Links of a line inside a code block are already masked away, and an
+    // example bullet there is not a listing (issue #1196).
+    if !is_bullet(doc.text) {
         return None;
     }
-    let link = find_links(line).into_iter().next()?;
+    let link = doc.links.into_iter().next()?;
     // `* [`: the link must open the bullet, so a link in another bullet's
     // summary (`* [A](a.md) - see [infra](infra/)`) is never taken for the
     // listing of `infra/`.
@@ -759,8 +885,8 @@ pub(crate) fn set_listing_summary_text(
     summary: &str,
 ) -> Option<String> {
     let mut lines: Vec<Cow<'_, str>> = text.split('\n').map(Cow::Borrowed).collect();
-    let (at, end) = lines.iter().enumerate().find_map(|(i, line)| {
-        leading_link_to(workspace, line, index, target).map(|link| (i, link.range.end))
+    let (at, end) = doc_lines(text).enumerate().find_map(|(i, doc)| {
+        leading_link_to(workspace, doc, index, target).map(|link| (i, link.range.end))
     })?;
     let line = &lines[at];
     let keep = match line[end..].find(" - ") {
@@ -775,7 +901,14 @@ pub(crate) fn set_listing_summary_text(
 /// The refusal of a `SetListingSummary` whose bullet is gone at publish.
 #[tracing::instrument(level = "trace", skip_all)]
 fn lost_listing(index: &str, target: &str) -> OkfError {
-    let listed = target.strip_suffix("index.md").unwrap_or(target);
+    // A folder's `index.md` is shown as the folder; a concept as itself.
+    let listed = if target == "index.md" {
+        ""
+    } else {
+        target
+            .strip_suffix("/index.md")
+            .map_or(target, |folder| &target[..=folder.len()])
+    };
     OkfError::Refused {
         reason: format!(
             "{index} no longer lists /{listed} (another changeset removed or rewrote its \
@@ -1499,6 +1632,16 @@ mod tests {
     }
 
     #[test]
+    fn listing_line_ignores_a_bullet_inside_a_fenced_block() {
+        let workspace = MemWorkspace::default();
+        let text = "# Infra\n\n```\n* [NTP](ntp.md) - sync\n```\n* [NTP](ntp.md) - real\n";
+
+        let line = listing_line(&workspace, text, "infra/index.md", "infra/ntp.md");
+
+        assert_eq!(line, Some(5));
+    }
+
+    #[test]
     fn unlist_text_takes_the_first_bullet_linking_the_target() {
         let workspace = MemWorkspace::default();
         let text = concat!(
@@ -2130,5 +2273,67 @@ mod tests {
 
         assert_eq!(aside.unwrap(), "* [L](/learning/) (archived) - New.\n");
         assert_eq!(appended.unwrap(), "- [L](learning) - New.\n");
+    }
+
+    #[test]
+    fn set_listing_summary_text_skips_a_fenced_example_bullet() {
+        let ws = MemWorkspace::default();
+        let real = "* [L](learning/) - real\n";
+        // A backtick fence, a tilde fence and a fence that never closes.
+        for (before, after) in [
+            ("```\n* [L](learning/) - example\n```\n", ""),
+            ("~~~\n- [L](learning/) - example\n~~~\n", ""),
+            ("", "```\n* [L](learning/) - example\n"),
+        ] {
+            let text = format!("# Idx\n\n{before}{real}{after}");
+
+            let updated =
+                set_listing_summary_text(&ws, &text, "index.md", "learning/index.md", "New.");
+
+            assert_eq!(
+                updated,
+                Some(text.replace("- real", "- New.")),
+                "{before:?} {after:?}"
+            );
+        }
+        let only_fenced = "# Idx\n\n```\n* [L](learning/) - example\n```\n";
+        assert_eq!(
+            set_listing_summary_text(&ws, only_fenced, "index.md", "learning/index.md", "New."),
+            None
+        );
+    }
+
+    #[test]
+    fn a_fenced_raw_bullet_is_no_raw_listing_and_the_real_one_still_is() {
+        let ws = MemWorkspace::default();
+        let bullet = "* [A](a b.md) - x";
+        let fixed = "* [A](a%20b.md) - x";
+        for (name, text) in [
+            ("backtick", format!("```\n{bullet}\n```\n{bullet}\n")),
+            ("tilde", format!("~~~\n{bullet}\n~~~\n{bullet}\n")),
+            ("unclosed", format!("{bullet}\n```\n{bullet}\n")),
+        ] {
+            let found = first_raw_listing(&ws, &text, "d/index.md", "d/a b.md");
+
+            assert_eq!(
+                found.map(|raw| raw.fixed),
+                Some(fixed.to_string()),
+                "{name}"
+            );
+            // The rewrite takes the real line, not the identical fenced one.
+            let (rewritten, removed) =
+                rewrite_raw_listing_text(&ws, &text, "d/index.md", "d/a b.md", bullet, fixed)
+                    .unwrap();
+            assert!(!removed, "{name}");
+            assert_eq!(rewritten.matches(bullet).count(), 1, "{name}: {rewritten}");
+        }
+        for text in [format!("```\n{bullet}\n```\n"), format!("~~~\n{bullet}\n")] {
+            assert!(first_raw_listing(&ws, &text, "d/index.md", "d/a b.md").is_none());
+            assert!(!lists_raw_target(&ws, &text, "d/index.md", "d/a b.md"));
+            assert!(
+                rewrite_raw_listing_text(&ws, &text, "d/index.md", "d/a b.md", bullet, fixed)
+                    .is_none()
+            );
+        }
     }
 }

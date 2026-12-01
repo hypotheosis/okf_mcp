@@ -7,18 +7,19 @@
 //! A payload carries ids and generations only: never a key hash, a person's
 //! name, an email, a label or catalog content.
 
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::Duration;
 
 use chrono::Utc;
 use sqlx::postgres::{PgListener, PgPoolOptions};
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgPool;
 use tokio_util::sync::CancellationToken;
 use tracing::Instrument;
 
 use crate::app::App;
 use crate::backoff::Backoff;
 use crate::error::OkfError;
+use crate::stores::StoreName;
 use crate::telemetry::metrics::Metrics;
 use crate::telemetry::subscriber::split_event;
 
@@ -70,6 +71,10 @@ const VERSION: u8 = 1;
 const BACKOFF_FIRST: Duration = Duration::from_secs(1);
 const BACKOFF_MAX: Duration = Duration::from_secs(30);
 
+/// Longest the account listener waits to connect (a store's listener uses
+/// `store_connect_timeout`).
+const ACCOUNT_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// What changed. Ids only: never a key hash, a person's name or content.
 // `serde(tag = "kind")` writes the variant as a `"kind"` field next to its
 // own fields, e.g. `{"kind":"catalog","id":1,"generation":2}`.
@@ -110,8 +115,28 @@ pub enum Invalidation {
         /// `teams.id`.
         id: String,
     },
+    /// Every catalog a team owns changed in a way the directory caches (a
+    /// suspension or its lifting). One message stands for all of them, so a
+    /// team owning a million catalogs costs one `NOTIFY`, not a million
+    /// `CatalogMeta`s (issue #757). A replica drops each cached directory
+    /// row owned by the team; it names no catalog, so nothing grows with
+    /// the team's size. A build that predates this kind cannot read it, and
+    /// treats it as a lost message: every cache is marked stale, which also
+    /// ends a suspended team's catalogs being served as live.
+    TeamCatalogs {
+        /// `teams.id`.
+        team_id: String,
+    },
     /// A server setting changed.
     Settings,
+    /// A `stores` row changed (its location or credential reference): each
+    /// replica drops that store's pool and opens a new one with the new row
+    /// on next use ([`crate::stores::Stores::forget`]). A store's name is
+    /// operator detail, not content: it may appear in a payload.
+    Store {
+        /// `stores.name`.
+        name: crate::stores::StoreName,
+    },
 }
 
 /// One received message: what changed, and when it was sent.
@@ -208,6 +233,57 @@ impl Invalidation {
         Self::Team { id: id.to_owned() }
     }
 
+    /// The invalidation of every catalog one team owns.
+    ///
+    /// # Arguments
+    /// * `team_id` - its `teams.id`.
+    ///
+    /// # Returns
+    /// [`Invalidation::TeamCatalogs`] for it.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub fn team_catalogs(team_id: &str) -> Self {
+        Self::TeamCatalogs {
+            team_id: team_id.to_owned(),
+        }
+    }
+
+    /// The invalidation of one store's row.
+    ///
+    /// # Arguments
+    /// * `name` - its `stores.name`.
+    ///
+    /// # Returns
+    /// [`Invalidation::Store`] for it.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub fn store(name: &crate::stores::StoreName) -> Self {
+        Self::Store { name: name.clone() }
+    }
+
+    /// Every [`Invalidation::kind`], to pre-register a series each. A test
+    /// builds one of each variant, so a kind missing here fails it.
+    pub const KINDS: [&'static str; 8] = [
+        "catalog",
+        "catalog_meta",
+        "credential",
+        "user",
+        "team",
+        "team_catalogs",
+        "settings",
+        "store",
+    ];
+
     /// The serde tag (`"catalog"`, ...), for metric labels and span fields.
     ///
     /// # Returns
@@ -226,7 +302,9 @@ impl Invalidation {
             Self::Credential { .. } => "credential",
             Self::User { .. } => "user",
             Self::Team { .. } => "team",
+            Self::TeamCatalogs { .. } => "team_catalogs",
             Self::Settings => "settings",
+            Self::Store { .. } => "store",
         }
     }
 }
@@ -296,10 +374,11 @@ impl Message {
 /// [`OkfError::Database`]; the caller's transaction then fails as it would
 /// for any other statement.
 #[tracing::instrument(level = "debug", skip_all)]
-pub async fn invalidate(
-    conn: &mut PgConnection,
-    invalidations: &[Invalidation],
-) -> Result<(), OkfError> {
+pub async fn invalidate<C>(conn: &mut C, invalidations: &[Invalidation]) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // `matches!` is a pattern test that answers a bool.
     if invalidations
         .iter()
@@ -335,40 +414,269 @@ pub async fn invalidate(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "invalidate.bump_admin_generation"))]
-async fn bump_admin_generation(conn: &mut PgConnection) -> Result<(), OkfError> {
+async fn bump_admin_generation<C>(conn: &mut C) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     sqlx::query("UPDATE server_state SET admin_generation = admin_generation + 1")
         .execute(&mut *conn)
         .await?;
     Ok(())
 }
 
-/// Connects a listener on its own one-connection pool, subscribed to
-/// [`CHANNEL`]. sqlx's `connect_with` keeps one connection from the pool it
-/// is given for good, so the main pool would lose a request slot; the small
-/// pool also gives the listener its reconnects.
-///
-/// # Arguments
-/// * `pool` - the main pool, whose connect options the listener copies.
-///
-/// # Errors
-/// [`OkfError::Database`] if the database cannot be reached.
-#[tracing::instrument(level = "debug", skip_all)]
-async fn connect(pool: &PgPool) -> Result<PgListener, OkfError> {
-    let own = PgPoolOptions::new()
-        .max_connections(1)
-        .connect_with((*pool.connect_options()).clone())
-        .await?;
-    let mut listener = PgListener::connect_with(&own).await?;
-    listener.listen(CHANNEL).await?;
-    Ok(listener)
+/// Whose change feed a listener follows.
+#[derive(Clone)]
+enum Scope {
+    /// The account database: every message applies to this replica's caches.
+    Account,
+    /// One store's database. A lost connection or an unreadable payload
+    /// drops only that store's catalogs from the caches.
+    Store {
+        name: StoreName,
+        /// The store's pool, read for its connect options at every connect
+        /// (a rotated credential is picked up); never used to run a query.
+        pool: PgPool,
+        /// Longest a connect may take (`store_connect_timeout`).
+        connect_timeout: Duration,
+    },
 }
 
-/// Listens on [`CHANNEL`] until `shutdown`, applying each message to
-/// `app`. A lost connection (`try_recv` returns `Ok(None)`, already
-/// reconnected) marks every cache stale, since messages sent meanwhile are
-/// lost (spec Decision 12). A connect failure backs off from 1 s to 30 s.
-/// Applying a message or catching up races `shutdown` as well, so a
-/// blocked database cannot hold the shutdown.
+/// One listener: a dedicated connection, subscribed to [`CHANNEL`], and what
+/// to do with what it hears. [`Feed::run`] is the loop both the account
+/// listener and each store's listener run.
+struct Feed {
+    // `Weak`: a store's listener must not keep the replica alive, and ends
+    // when the replica is gone.
+    app: Weak<App>,
+    scope: Scope,
+    // Told after each full catch-up (tests wait on it).
+    caught_up: Option<Arc<dyn Fn() + Send + Sync>>,
+}
+
+impl Feed {
+    /// Connects a listener on its own one-connection pool, subscribed to
+    /// [`CHANNEL`]. sqlx's `connect_with` keeps one connection from the pool
+    /// it is given for good, so the pool whose options are copied would lose
+    /// a request slot; the small pool also gives the listener its reconnects.
+    /// The connection is outside the store's pool: it does not count against
+    /// `store_max_connections`.
+    ///
+    /// # Arguments
+    /// * `pool` - the pool whose connect options the listener copies.
+    /// * `connect_timeout` - the longest the connect may take.
+    ///
+    /// # Errors
+    /// [`OkfError::Database`] if the database cannot be reached in time.
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn connect(pool: &PgPool, connect_timeout: Duration) -> Result<PgListener, OkfError> {
+        let own = PgPoolOptions::new()
+            .max_connections(1)
+            .acquire_timeout(connect_timeout)
+            .connect_with((*pool.connect_options()).clone())
+            .await?;
+        let mut listener = PgListener::connect_with(&own).await?;
+        listener.listen(CHANNEL).await?;
+        Ok(listener)
+    }
+
+    /// Connects this feed's listener.
+    ///
+    /// # Returns
+    /// The listener, or `None` once the replica is gone.
+    ///
+    /// # Errors
+    /// [`OkfError::Database`] if the database cannot be reached.
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn open(&self) -> Result<Option<PgListener>, OkfError> {
+        match &self.scope {
+            Scope::Account => {
+                let Some(app) = self.app.upgrade() else {
+                    return Ok(None);
+                };
+                Self::connect(app.accounts().executor(), ACCOUNT_CONNECT_TIMEOUT)
+                    .await
+                    .map(Some)
+            }
+            Scope::Store {
+                pool,
+                connect_timeout,
+                ..
+            } => Self::connect(pool, *connect_timeout).await.map(Some),
+        }
+    }
+
+    /// What a fresh or repaired connection does: anything sent while there
+    /// was none is lost, so the caches this feed covers are made to reread.
+    ///
+    /// # Returns
+    /// `false` once the replica is gone.
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn catch_up(&self) -> bool {
+        let Some(app) = self.app.upgrade() else {
+            return false;
+        };
+        match &self.scope {
+            Scope::Account => app.apply_reconnect().await,
+            Scope::Store { name, .. } => app.apply_store_reconnect(name).await,
+        }
+        true
+    }
+
+    /// Tells the test hook, if there is one, that a catch-up finished.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "calls a hook")
+    )]
+    fn signal(&self) {
+        if let Some(caught_up) = &self.caught_up {
+            caught_up();
+        }
+    }
+
+    /// Applies one notification: a payload that cannot be read is treated
+    /// as a reconnect, for safety (spec "Error handling"). The received
+    /// count and the lag are recorded after the message is applied, so the
+    /// lag is the time from send until this replica's caches had the change.
+    ///
+    /// # Returns
+    /// The lag recorded, or `None` for an unreadable payload (already caught
+    /// up) or once the replica is gone.
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn apply_payload(&self, payload: &str) -> Option<Duration> {
+        let metrics = Metrics::global();
+        let app = self.app.upgrade()?;
+        let Some(message) = Message::parse(payload) else {
+            metrics.invalidation_unreadable();
+            self.catch_up().await;
+            return None;
+        };
+        let kind = message.invalidation.kind();
+        // `parent: None`: a background root, like each housekeeping job.
+        let span =
+            tracing::info_span!(parent: None, "okf.invalidate.apply", okf.invalidation.kind = kind);
+        // Boxed: this future's state would otherwise be laid out inside every
+        // future above it, and with the whole of `App::apply` under `listen`
+        // the layout query overflows rustc's depth limit in a release build
+        // (issue #1227). The box makes it one pointer there, at one
+        // allocation per notification.
+        Box::pin(app.apply(&message).instrument(span)).await;
+        let lag = message.lag(Utc::now().timestamp_millis());
+        metrics.invalidation_received(kind, lag);
+        Some(lag)
+    }
+
+    /// Words for the log: which feed this is.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "names a scope")
+    )]
+    fn label(&self) -> &'static str {
+        match self.scope {
+            Scope::Account => "the change feed",
+            Scope::Store { .. } => "a store's change feed",
+        }
+    }
+
+    /// Listens until `shutdown`, applying each message to the replica. A
+    /// lost connection (`try_recv` returns `Ok(None)`, already reconnected)
+    /// makes the covered caches reread, since messages sent meanwhile are
+    /// lost (spec Decision 12). A connect failure backs off from 1 s to
+    /// 30 s, and never blocks another feed. Applying a message or catching
+    /// up races `shutdown` as well, so a blocked database cannot hold the
+    /// shutdown.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "long-lived loop; each message gets its own root span"
+        )
+    )]
+    async fn run(self, shutdown: CancellationToken) {
+        let mut backoff = Backoff::new(BACKOFF_FIRST, BACKOFF_MAX);
+        loop {
+            let connected = tokio::select! {
+                () = shutdown.cancelled() => return,
+                connected = self.open() => connected,
+            };
+            let mut listener = match connected {
+                Ok(Some(listener)) => listener,
+                Ok(None) => return,
+                Err(error) => {
+                    // A store's name is operator detail: for the local log only.
+                    match &self.scope {
+                        Scope::Account => split_event!(
+                            warn,
+                            { kind = error.kind(), },
+                            { %error, },
+                            "the change feed could not connect; trying again"
+                        ),
+                        Scope::Store { name, .. } => split_event!(
+                            warn,
+                            { kind = error.kind(), },
+                            { store = %name, %error, },
+                            "a store's change feed could not connect; trying again"
+                        ),
+                    }
+                    tokio::select! {
+                        () = shutdown.cancelled() => return,
+                        () = tokio::time::sleep(backoff.next_delay()) => continue,
+                    }
+                }
+            };
+            // A fresh connection: anything sent while we had none is lost.
+            // Applying can wait on locks and reads, so it races shutdown too:
+            // a blocked apply must not keep the process from stopping.
+            match shutdown.run_until_cancelled(self.catch_up()).await {
+                None | Some(false) => return,
+                Some(true) => {}
+            }
+            self.signal();
+            backoff.reset();
+            loop {
+                tokio::select! {
+                    () = shutdown.cancelled() => return,
+                    received = listener.try_recv() => match received {
+                        Ok(Some(notification)) => {
+                            match shutdown
+                                .run_until_cancelled(self.apply_payload(notification.payload()))
+                                .await
+                            {
+                                None => return,
+                                // `Some(None)`: unreadable, so it caught up (or the
+                                // replica is gone, and the next catch-up ends us).
+                                Some(None) => self.signal(),
+                                Some(Some(_lag)) => {}
+                            }
+                        }
+                        // The connection was lost. Connect again through the outer
+                        // loop, which finishes `LISTEN` before the catch-up, so a
+                        // commit after the catch-up's reads is delivered, not missed.
+                        Ok(None) => {
+                            tracing::warn!("{} was lost; connecting again", self.label());
+                            break;
+                        }
+                        // A failure sqlx could not repair: connect again.
+                        Err(error) => {
+                            let error = OkfError::from(error);
+                            split_event!(
+                                warn,
+                                { kind = error.kind(), },
+                                { %error, },
+                                "a change feed connection failed; connecting again"
+                            );
+                            break;
+                        }
+                    },
+                }
+            }
+        }
+    }
+}
+
+/// Listens on [`CHANNEL`] of the account database until `shutdown`, applying
+/// each message to `app`: a lost connection makes every cache reread, and a
+/// connect failure backs off from 1 s to 30 s.
 ///
 /// # Arguments
 /// * `app` - the replica's shared state.
@@ -406,111 +714,117 @@ async fn listen_signalling(
     shutdown: CancellationToken,
     caught_up: Option<Arc<tokio::sync::Notify>>,
 ) {
-    let signal = || {
-        if let Some(caught_up) = &caught_up {
-            caught_up.notify_one();
-        }
+    let feed = Feed {
+        app: Arc::downgrade(&app),
+        scope: Scope::Account,
+        caught_up: caught_up
+            .map(|notify| Arc::new(move || notify.notify_one()) as Arc<dyn Fn() + Send + Sync>),
     };
-    let mut backoff = Backoff::new(BACKOFF_FIRST, BACKOFF_MAX);
-    loop {
-        let connected = tokio::select! {
-            () = shutdown.cancelled() => return,
-            connected = connect(app.pool()) => connected,
-        };
-        let mut listener = match connected {
-            Ok(listener) => listener,
-            Err(error) => {
-                split_event!(
-                    warn,
-                    { kind = error.kind(), },
-                    { %error, },
-                    "the change feed could not connect; trying again"
-                );
-                tokio::select! {
-                    () = shutdown.cancelled() => return,
-                    () = tokio::time::sleep(backoff.next_delay()) => continue,
-                }
-            }
-        };
-        // A fresh connection: anything sent while we had none is lost.
-        // Applying can wait on locks and reads, so it races shutdown too:
-        // a blocked apply must not keep the process from stopping.
-        if shutdown
-            .run_until_cancelled(app.apply_reconnect())
-            .await
-            .is_none()
-        {
-            return;
-        }
-        signal();
-        backoff.reset();
-        loop {
-            tokio::select! {
-                () = shutdown.cancelled() => return,
-                received = listener.try_recv() => match received {
-                    Ok(Some(notification)) => {
-                        match shutdown
-                            .run_until_cancelled(apply_payload(&app, notification.payload()))
-                            .await
-                        {
-                            None => return,
-                            // `Some(None)`: unreadable, so `apply_payload` caught up.
-                            Some(None) => signal(),
-                            Some(Some(_lag)) => {}
-                        }
-                    }
-                    // The connection was lost. Connect again through the outer
-                    // loop, which finishes `LISTEN` before the catch-up, so a
-                    // commit after the catch-up's reads is delivered, not missed.
-                    Ok(None) => {
-                        tracing::warn!("the change feed connection was lost; connecting again");
-                        break;
-                    }
-                    // A failure sqlx could not repair: connect again.
-                    Err(error) => {
-                        let error = OkfError::from(error);
-                        split_event!(
-                            warn,
-                            { kind = error.kind(), },
-                            { %error, },
-                            "the change feed connection failed; connecting again"
-                        );
-                        break;
-                    }
-                },
-            }
-        }
+    // `app` stays held here, so the weak handle upgrades for as long as the
+    // account listener runs.
+    feed.run(shutdown).await;
+    drop(app);
+}
+
+/// A running listener on one store's database (Task 17): dropping it
+/// cancels the task, which closes the listener's connection and does not
+/// reconnect. The registry holds one per opened store, so forgetting a store
+/// ends it.
+#[derive(Debug)]
+pub(crate) struct StoreFeed {
+    stop: CancellationToken,
+    // Not awaited: the task ends by itself once `stop` is cancelled.
+    #[cfg(test)]
+    task: Option<tokio::task::JoinHandle<()>>,
+}
+
+impl Drop for StoreFeed {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "a Drop impl")
+    )]
+    fn drop(&mut self) {
+        self.stop.cancel();
     }
 }
 
-/// Parses one payload and applies it; one that cannot be read is treated as
-/// a reconnect, for safety (spec "Error handling"). The received count and
-/// the lag are recorded after the message is applied, so the lag is the
-/// time from send until this replica's caches had the change.
+impl StoreFeed {
+    /// Tests: whether the listener's task has ended.
+    #[cfg(test)]
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "a test hook")
+    )]
+    pub(crate) fn is_finished(&self) -> bool {
+        self.task
+            .as_ref()
+            .is_some_and(tokio::task::JoinHandle::is_finished)
+    }
+
+    /// Tests: cancels the listener (by dropping it) and returns its task,
+    /// to await its end.
+    #[cfg(test)]
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "a test hook")
+    )]
+    pub(crate) fn into_task(mut self) -> tokio::task::JoinHandle<()> {
+        self.task.take().expect("the task is taken once")
+    }
+}
+
+/// What starting a store's listener needs.
+pub(crate) struct StoreFeedStart {
+    /// The replica the messages are applied to.
+    pub(crate) app: Weak<App>,
+    /// The store's name.
+    pub(crate) name: StoreName,
+    /// The store's pool, whose connect options the listener copies.
+    pub(crate) pool: PgPool,
+    /// Longest one connect may take (`store_connect_timeout`).
+    pub(crate) connect_timeout: Duration,
+    /// Cancelled when the server shuts down.
+    pub(crate) shutdown: CancellationToken,
+    /// Tests: told after each catch-up.
+    pub(crate) caught_up: Option<Arc<dyn Fn() + Send + Sync>>,
+}
+
+/// Starts the listener on one store's database. It follows the store's own
+/// `NOTIFY`s (a publish, import or repair on it sends [`Invalidation::Catalog`]
+/// from the store's transaction), and stops when the returned [`StoreFeed`]
+/// is dropped or `shutdown` is cancelled. A store that cannot be reached
+/// retries on its own task, with backoff, and delays nothing else.
 ///
 /// # Arguments
-/// * `app` - the replica's shared state.
-/// * `payload` - the `NOTIFY` payload.
+/// * `start` - the replica, store and pool.
 ///
 /// # Returns
-/// The lag recorded, or `None` for an unreadable payload.
+/// The handle that owns the listener.
 #[tracing::instrument(level = "debug", skip_all)]
-async fn apply_payload(app: &App, payload: &str) -> Option<Duration> {
-    let metrics = Metrics::global();
-    let Some(message) = Message::parse(payload) else {
-        metrics.invalidation_unreadable();
-        app.apply_reconnect().await;
-        return None;
+pub(crate) fn spawn_store_feed(start: StoreFeedStart) -> StoreFeed {
+    let stop = start.shutdown.child_token();
+    let feed = Feed {
+        app: start.app,
+        scope: Scope::Store {
+            name: start.name,
+            pool: start.pool,
+            connect_timeout: start.connect_timeout,
+        },
+        caught_up: start.caught_up,
     };
-    let kind = message.invalidation.kind();
-    // `parent: None`: a background root, like each housekeeping job.
-    let span =
-        tracing::info_span!(parent: None, "okf.invalidate.apply", okf.invalidation.kind = kind);
-    app.apply(&message).instrument(span).await;
-    let lag = message.lag(Utc::now().timestamp_millis());
-    metrics.invalidation_received(kind, lag);
-    Some(lag)
+    let task = tokio::spawn(feed.run(stop.clone()));
+    // Without tests the task is detached: `stop` is all that reaches it.
+    #[cfg(not(test))]
+    drop(task);
+    StoreFeed {
+        stop,
+        #[cfg(test)]
+        task: Some(task),
+    }
 }
+
+#[cfg(test)]
+pub(crate) mod store_feed_tests;
 
 /// Test helpers: what a write sends on the change feed.
 #[cfg(test)]
@@ -575,27 +889,68 @@ pub(crate) mod testing {
         pool: &PgPool,
         write: impl Future<Output = T>,
     ) -> (T, Vec<Invalidation>) {
-        let mut listener = PgListener::connect_with(pool).await.expect("listener");
-        listener.listen(CHANNEL).await.expect("LISTEN");
-        let output = write.await;
-        sqlx::query("SELECT pg_notify($1, $2)")
-            .bind(CHANNEL)
-            .bind(END)
-            .execute(pool)
-            .await
-            .expect("send the end marker");
-        let mut got = Vec::new();
-        loop {
-            let notification = tokio::time::timeout(WAIT, listener.recv())
-                .await
-                .expect("the end marker within the wait")
-                .expect("receive a notification");
-            if notification.payload() == END {
-                return (output, got);
-            }
-            let message = Message::parse(notification.payload()).expect("a readable payload");
-            got.push(message.invalidation);
+        // The account database, and the store `main` when it is another
+        // database (`OKF_TEST_STORE=separate`): a publish, import or repair
+        // sends its catalog message from the store's transaction.
+        let store = crate::db::store_pool(pool);
+        let mut pools = vec![pool];
+        if !crate::stores::same_database(pool, &store) {
+            pools.push(&store);
         }
+        let (output, by_database) = messages_by_database(&pools, write).await;
+        (output, by_database.into_iter().flatten().collect())
+    }
+
+    /// [`messages_of`] with one listener per database in `pools`, keeping
+    /// each database's messages apart: what a test needs to say which
+    /// database a writer's `NOTIFY` went out on, and that none went out on
+    /// another. An end marker is sent on every database after `write`, so a
+    /// database that received nothing is also answered within a bound.
+    ///
+    /// # Arguments
+    /// * `pools` - the databases to listen on (distinct databases).
+    /// * `write` - the write.
+    ///
+    /// # Returns
+    /// `write`'s output, and for each pool, in order, the invalidations
+    /// delivered on its database in commit order.
+    ///
+    /// # Panics
+    /// As [`invalidations_of`].
+    pub(crate) async fn messages_by_database<T>(
+        pools: &[&PgPool],
+        write: impl Future<Output = T>,
+    ) -> (T, Vec<Vec<Invalidation>>) {
+        let mut listeners = Vec::with_capacity(pools.len());
+        for pool in pools {
+            let mut listener = PgListener::connect_with(pool).await.expect("listener");
+            listener.listen(CHANNEL).await.expect("LISTEN");
+            listeners.push(listener);
+        }
+        let output = write.await;
+        let mut by_database = Vec::with_capacity(pools.len());
+        for (pool, listener) in pools.iter().zip(&mut listeners) {
+            sqlx::query("SELECT pg_notify($1, $2)")
+                .bind(CHANNEL)
+                .bind(END)
+                .execute(*pool)
+                .await
+                .expect("send the end marker");
+            let mut got = Vec::new();
+            loop {
+                let notification = tokio::time::timeout(WAIT, listener.recv())
+                    .await
+                    .expect("the end marker within the wait")
+                    .expect("receive a notification");
+                if notification.payload() == END {
+                    break;
+                }
+                let message = Message::parse(notification.payload()).expect("a readable payload");
+                got.push(message.invalidation);
+            }
+            by_database.push(got);
+        }
+        (output, by_database)
     }
 
     /// Runs `write` and applies every change-feed message it committed to
@@ -614,7 +969,7 @@ pub(crate) mod testing {
     /// # Panics
     /// As [`invalidations_of`].
     pub(crate) async fn applied<T>(app: &App, write: impl Future<Output = T>) -> T {
-        let (output, sent) = messages_of(app.pool(), write).await;
+        let (output, sent) = messages_of(app.accounts().executor(), write).await;
         let sent_at_ms = chrono::Utc::now().timestamp_millis();
         for invalidation in sent {
             app.apply(&Message {
@@ -657,13 +1012,55 @@ mod tests {
             Invalidation::Team {
                 id: "t_1".to_owned(),
             },
+            Invalidation::team_catalogs("t_1"),
             Invalidation::Settings,
+            Invalidation::store(&crate::stores::StoreName::parse("shared-1").unwrap()),
         ];
         for invalidation in all {
             let payload = invalidation.to_payload(1_700_000_000_000);
             let message = Message::parse(&payload).expect("parses");
             assert_eq!(message.invalidation, invalidation);
             assert_eq!(message.sent_at_ms, 1_700_000_000_000);
+        }
+    }
+
+    /// Issue #1153: `KINDS` (which pre-registers a metric series per kind)
+    /// lists the kind of every variant, in the order `slot` gives.
+    #[test]
+    fn kinds_lists_the_kind_of_every_variant() {
+        // No `_` arm: a new variant does not compile until it gets a slot
+        // here, which sends its author to `KINDS` and to the list below.
+        let slot = |variant: &Invalidation| match variant {
+            Invalidation::Catalog { .. } => 0,
+            Invalidation::CatalogMeta { .. } => 1,
+            Invalidation::Credential { .. } => 2,
+            Invalidation::User { .. } => 3,
+            Invalidation::Team { .. } => 4,
+            Invalidation::TeamCatalogs { .. } => 5,
+            Invalidation::Settings => 6,
+            Invalidation::Store { .. } => 7,
+        };
+        let one_of_each = [
+            Invalidation::Catalog {
+                id: 1,
+                generation: 1,
+            },
+            Invalidation::CatalogMeta {
+                id: 1,
+                name: "n".into(),
+            },
+            Invalidation::Credential {
+                key_id: "k".to_owned(),
+            },
+            Invalidation::user("u"),
+            Invalidation::team("t"),
+            Invalidation::team_catalogs("t"),
+            Invalidation::Settings,
+            Invalidation::store(&crate::stores::StoreName::main()),
+        ];
+        assert_eq!(one_of_each.len(), Invalidation::KINDS.len());
+        for variant in &one_of_each {
+            assert_eq!(Invalidation::KINDS[slot(variant)], variant.kind());
         }
     }
 
@@ -674,6 +1071,13 @@ mod tests {
         );
         assert!(Message::parse(r#"{"v":1,"at":1,"kind":"nope"}"#).is_none());
         assert!(Message::parse("42").is_none());
+    }
+
+    #[test]
+    fn a_store_payload_with_an_invalid_name_does_not_parse() {
+        let good = Invalidation::store(&crate::stores::StoreName::main()).to_payload(1);
+        assert_eq!(good, r#"{"v":1,"at":1,"kind":"store","name":"main"}"#);
+        assert!(Message::parse(r#"{"v":1,"at":1,"kind":"store","name":"Main/x"}"#).is_none());
     }
 
     #[test]
@@ -702,13 +1106,13 @@ mod tests {
         listener.listen(CHANNEL).await.unwrap();
 
         let mut tx = db.pool.begin().await.unwrap();
-        invalidate(&mut tx, &[Invalidation::Settings])
+        invalidate(&mut *tx, &[Invalidation::Settings])
             .await
             .unwrap();
         tx.rollback().await.unwrap();
         let mut tx = db.pool.begin().await.unwrap();
         invalidate(
-            &mut tx,
+            &mut *tx,
             &[Invalidation::CatalogMeta {
                 id: 3,
                 name: "c".into(),
@@ -740,7 +1144,7 @@ mod tests {
         let before = catalogs::admin_generation(&db.pool).await.unwrap();
         let mut tx = db.pool.begin().await.unwrap();
         invalidate(
-            &mut tx,
+            &mut *tx,
             &[
                 Invalidation::Settings,
                 Invalidation::User { id: "u".into() },
@@ -756,7 +1160,7 @@ mod tests {
 
         // Nothing to invalidate: no bump.
         let mut tx = db.pool.begin().await.unwrap();
-        invalidate(&mut tx, &[]).await.unwrap();
+        invalidate(&mut *tx, &[]).await.unwrap();
         tx.commit().await.unwrap();
         assert_eq!(
             catalogs::admin_generation(&db.pool).await.unwrap(),
@@ -771,7 +1175,7 @@ mod tests {
         // Another transaction holds the generation row: a bump would wait
         // on it, so the publish below finishing proves it took no lock.
         let mut holder = db.pool.begin().await.unwrap();
-        invalidate(&mut holder, &[Invalidation::Settings])
+        invalidate(&mut *holder, &[Invalidation::Settings])
             .await
             .unwrap();
         let catalog = Invalidation::Catalog {
@@ -780,7 +1184,7 @@ mod tests {
         };
         let got = testing::invalidations_of(&db.pool, async {
             let mut tx = db.pool.begin().await.unwrap();
-            timeout(WAIT, invalidate(&mut tx, std::slice::from_ref(&catalog)))
+            timeout(WAIT, invalidate(&mut *tx, std::slice::from_ref(&catalog)))
                 .await
                 .expect("a catalog invalidation does not wait on the generation row")
                 .unwrap();
@@ -862,7 +1266,7 @@ mod tests {
                 .execute(&mut *tx)
                 .await
                 .unwrap();
-            bump_admin_generation(&mut tx).await.unwrap();
+            bump_admin_generation(&mut *tx).await.unwrap();
             tx.commit().await.unwrap();
             assert!(self.app.find_key(&self.key).await.unwrap().is_some());
         }
@@ -888,7 +1292,7 @@ mod tests {
             .await
             .unwrap();
         invalidate(
-            &mut tx,
+            &mut *tx,
             &[Invalidation::Credential {
                 key_id: "reader".to_owned(),
             }],
@@ -905,6 +1309,68 @@ mod tests {
         .await
         .expect("the notification removed the revoked key within the wait");
         running.stop().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn changing_a_store_row_reopens_its_pool_on_every_replica() {
+        use crate::clock::SystemClock;
+        use crate::config::Config;
+        use crate::stores::StoreName;
+
+        let db = crate::db::test_db().await;
+        let main = StoreName::main();
+        // Two replicas of one database, each with its own listener.
+        let mut replicas = Vec::new();
+        for _ in 0..2 {
+            let app = App::load(db.pool.clone(), Config::default(), Arc::new(SystemClock))
+                .await
+                .unwrap();
+            let caught_up = Arc::new(tokio::sync::Notify::new());
+            let shutdown = CancellationToken::new();
+            let task = tokio::spawn(listen_signalling(
+                Arc::clone(&app),
+                shutdown.clone(),
+                Some(Arc::clone(&caught_up)),
+            ));
+            timeout(WAIT, caught_up.notified())
+                .await
+                .expect("the listener subscribed within the wait");
+            app.stores().get(&main).await.unwrap();
+            assert_eq!(app.stores().pools_opened(), 1);
+            replicas.push((app, shutdown, task));
+        }
+
+        // One writer changes the row and says so, in one commit. Neither
+        // replica wrote it: only the change feed can reach them.
+        let mut tx = db.pool.begin().await.unwrap();
+        sqlx::query("UPDATE stores SET created_at = now() WHERE name = 'main'")
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        invalidate(&mut *tx, &[Invalidation::store(&main)])
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+
+        for (app, _, _) in &replicas {
+            // A pool that is not dropped yet is a hit; the first `get` after
+            // the message opens the second.
+            timeout(WAIT, async {
+                while app.stores().pools_opened() < 2 {
+                    app.stores().get(&main).await.unwrap();
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+            })
+            .await
+            .expect("the replica reopened the store's pool within the wait");
+            // And it keeps the new pool: nothing else asked for another.
+            app.stores().get(&main).await.unwrap();
+            assert_eq!(app.stores().pools_opened(), 2);
+        }
+        for (_, shutdown, task) in replicas {
+            shutdown.cancel();
+            timeout(WAIT, task).await.unwrap().unwrap();
+        }
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -982,8 +1448,12 @@ mod tests {
             .await
             .unwrap();
         let applying = tokio::spawn({
-            let app = Arc::clone(&app);
-            async move { apply_payload(&app, &payload).await }
+            let feed = Feed {
+                app: Arc::downgrade(&app),
+                scope: Scope::Account,
+                caught_up: None,
+            };
+            async move { feed.apply_payload(&payload).await }
         });
         tokio::time::sleep(Duration::from_millis(400)).await;
         assert!(!applying.is_finished(), "the apply must be blocked");

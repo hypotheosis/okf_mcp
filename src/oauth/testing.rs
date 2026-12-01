@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 use tower::ServiceExt;
 
 use crate::app::App;
+use crate::config::Config;
 use crate::db::redis_support::TestRedis;
 use crate::http::api::testing::{Browser, MAIN};
 use crate::http::console_session::COOKIE;
@@ -50,14 +51,35 @@ pub(crate) const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 /// # Panics
 /// If the database or the insert fails: a broken test setup.
 pub(crate) async fn oauth_app() -> TestApp {
+    oauth_app_with(oauth_config(PUBLIC_URL)).await
+}
+
+/// [`oauth_app`] on `config` instead of [`oauth_config`]'s defaults, for a
+/// test that needs another OAuth setting (no refresh reuse grace window).
+///
+/// # Arguments
+/// * `config` - the settings; start from `oauth_config(PUBLIC_URL)`.
+///
+/// # Returns
+/// The app and its database.
+///
+/// # Panics
+/// As [`oauth_app`].
+pub(crate) async fn oauth_app_with(config: Config) -> TestApp {
     let test = app_with(
         &[("main", MAIN), ("other", &[("index.md", "# Other\n")])],
-        oauth_config(PUBLIC_URL),
+        config,
     )
     .await;
     // Corrected (issue #247): `insert_dcr` lets Postgres pick a UUID, so the
     // fixed test id goes in through the store's plain-SQL helper.
-    insert_test_client(test.app.pool(), CLIENT_ID, ClientKind::Dcr, REDIRECT_URI).await;
+    insert_test_client(
+        test.app.accounts().executor(),
+        CLIENT_ID,
+        ClientKind::Dcr,
+        REDIRECT_URI,
+    )
+    .await;
     test
 }
 
@@ -67,12 +89,31 @@ pub(crate) async fn oauth_app() -> TestApp {
 /// # Panics
 /// As [`oauth_app`].
 pub(crate) async fn oauth_app_with_metrics() -> (TestApp, prometheus::Registry) {
+    oauth_app_with_metrics_config(oauth_config(PUBLIC_URL)).await
+}
+
+/// [`oauth_app_with_metrics`] on `config`.
+///
+/// # Arguments
+/// * `config` - the configuration (OAuth on).
+///
+/// # Panics
+/// If the app or the client cannot be set up: a broken test setup.
+pub(crate) async fn oauth_app_with_metrics_config(
+    config: crate::config::Config,
+) -> (TestApp, prometheus::Registry) {
     let (test, registry) = app_with_metrics(
         &[("main", MAIN), ("other", &[("index.md", "# Other\n")])],
-        oauth_config(PUBLIC_URL),
+        config,
     )
     .await;
-    insert_test_client(test.app.pool(), CLIENT_ID, ClientKind::Dcr, REDIRECT_URI).await;
+    insert_test_client(
+        test.app.accounts().executor(),
+        CLIENT_ID,
+        ClientKind::Dcr,
+        REDIRECT_URI,
+    )
+    .await;
     (test, registry)
 }
 
@@ -86,7 +127,7 @@ pub(crate) async fn oauth_app_with_metrics() -> (TestApp, prometheus::Registry) 
 /// If the insert fails: a broken test setup.
 pub(crate) async fn insert_loopback_client(test: &TestApp) {
     insert_test_client(
-        test.app.pool(),
+        test.app.accounts().executor(),
         LOOPBACK_CLIENT_ID,
         ClientKind::Dcr,
         LOOPBACK_REDIRECT_URI,
@@ -117,7 +158,7 @@ pub(crate) async fn sign_in_code(test: &TestApp, access: Access) -> String {
         user: crate::db::TEST_USER,
     };
     code_rows::create(
-        test.app.pool(),
+        test.app.accounts().executor(),
         &new,
         &crate::store::audit::AuditActor::cli(),
         Utc::now(),
@@ -247,7 +288,13 @@ pub(crate) async fn oauth_replica_pair_on(redis: TestRedis) -> (TestApp, Arc<App
         redis,
     )
     .await;
-    insert_test_client(first.app.pool(), CLIENT_ID, ClientKind::Dcr, REDIRECT_URI).await;
+    insert_test_client(
+        first.app.accounts().executor(),
+        CLIENT_ID,
+        ClientKind::Dcr,
+        REDIRECT_URI,
+    )
+    .await;
     (first, second, redis)
 }
 

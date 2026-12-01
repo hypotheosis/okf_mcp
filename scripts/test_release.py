@@ -17,8 +17,12 @@ JUST = shutil.which("just")
 
 FAKE_CARGO = '''#!/usr/bin/env python3
 import os, subprocess, sys
-if sys.argv[1] in ('fmt', 'clippy', 'doc', 'test'):
-    sys.exit(1 if os.environ.get('FAIL_CHECK') == sys.argv[1] else 0)
+# `just test` runs `cargo nextest --version`, `cargo nextest run` and `cargo test --doc`; nextest
+# counts as the test check, so FAIL_CHECK=test fails both the nextest and the doctest step.
+check = 'test' if sys.argv[1] == 'nextest' else sys.argv[1]
+if check in ('fmt', 'clippy', 'doc', 'test'):
+    version_probe = sys.argv[1:3] == ['nextest', '--version']
+    sys.exit(1 if os.environ.get('FAIL_CHECK') == check and not version_probe else 0)
 sys.exit(subprocess.call([os.environ['REAL_CARGO'], *sys.argv[1:]]))
 '''
 
@@ -42,11 +46,15 @@ elif command == 'create':
     head = git('rev-parse', 'refs/heads/' + option('--head'))
     pr = dict(number=1, state='OPEN', headRefOid=head, headRefName=option('--head'),
               baseRefName='main', mergeCommit=None, url='https://github.com/test/repo/pull/1',
+              body=option('--body'),
               tagsAtCreate=git('for-each-ref', '--format=%(refname)', 'refs/tags/').splitlines())
     p.write_text(json.dumps(pr))
     if os.environ.get('CREATE_FAIL_AFTER'):
         sys.exit(1)
     print(pr['url'])
+elif command == 'edit':
+    pr['body'] = option('--body')
+    p.write_text(json.dumps(pr))
 elif command == 'merge':
     if os.environ.get('MERGE_FAIL_BEFORE'):
         sys.exit(1)
@@ -99,11 +107,17 @@ class Releases(unittest.TestCase):
         current = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
         guide = self.repo / "docs/operations.md"
         guide.write_text(re.sub(rf"(?<=[:v]){re.escape(current)}\b", "0.9.0", guide.read_text()))
-        # `just test` runs through scripts/test-pg.sh, which starts a real Postgres; the stub
-        # runs its command directly so the fake cargo answers.
-        stub = self.repo / "scripts/test-pg.sh"
-        stub.write_text('#!/bin/sh\n[ "$1" = run ] && shift\nexec "$@"\n')
-        stub.chmod(0o755)
+        # `just test` runs through scripts/test-pg.sh and scripts/test-redis.sh, which start real
+        # servers; the stubs run their command directly so the fake cargo answers.
+        for name in ("test-pg.sh", "test-redis.sh"):
+            stub = self.repo / "scripts" / name
+            stub.write_text('#!/bin/sh\n[ "$1" = run ] && shift\nexec "$@"\n')
+            stub.chmod(0o755)
+        # `just lint` parses the console's JavaScript (scripts/check-js.sh, #1057); the fixture
+        # has none, so a stub stands in for it.
+        check_js = self.repo / "scripts/check-js.sh"
+        check_js.write_text("#!/bin/sh\nexit 0\n")
+        check_js.chmod(0o755)
         (self.repo / "src").mkdir()
         (self.repo / "src/lib.rs").write_text("pub fn example() {}\n")
         (self.repo / "changelog").mkdir()
@@ -136,8 +150,8 @@ class Releases(unittest.TestCase):
     def prepare(self, level="patch", **env):
         return self.command(JUST, "release-prepare", level, **env)
 
-    def ship(self, **env):
-        return self.command(JUST, "release-ship", **env)
+    def ship(self, *flags, **env):
+        return self.command(JUST, "release-ship", *flags, **env)
 
     def prepared(self):
         self.prepare()
@@ -179,6 +193,9 @@ class Releases(unittest.TestCase):
                 self.assertEqual(self.git("status", "--porcelain"), "")
         self.command(JUST, "release-prepare", ok=False)
         self.command(JUST, "release-ship", "extra", ok=False)
+        self.command(JUST, "release-ship", "--no-checks", "extra", ok=False)
+        self.command(JUST, "release-ship", "--no-checks; touch INJECTED", ok=False)
+        self.assertFalse((self.repo / "INJECTED").exists())
 
     def test_dirty_and_wrong_branch(self):
         (self.repo / "dirty").touch()
@@ -207,6 +224,34 @@ class Releases(unittest.TestCase):
         self.assertEqual(self.git("cat-file", "-t", "v0.9.1"), "tag")
         self.ship(FAIL_CHECK="test", ok=False)
         self.assertFalse(Path(self.env["PR_STATE"]).exists())
+
+    def test_ship_checks_by_default_and_says_so(self):
+        self.prepared()
+        self.ship()
+        body = json.loads(Path(self.env["PR_STATE"]).read_text())["body"]
+        self.assertIn("fmt, lint and test run locally", body)
+
+    def test_no_checks_skips_them_and_says_so(self):
+        # A failing check would stop the ship if it ran; --no-checks runs none.
+        self.prepared()
+        out = self.ship("--no-checks", FAIL_CHECK="test")
+        self.assertIn("Skipping fmt, lint and test", out)
+        state = json.loads(Path(self.env["PR_STATE"]).read_text())
+        self.assertEqual(state["state"], "MERGED")
+        self.assertIn("skipped (--no-checks)", state["body"])
+        self.assertEqual(self.git("rev-parse", "v0.9.1^{commit}"), state["mergeCommit"]["oid"])
+
+    def test_resumed_ship_records_its_own_checks(self):
+        # A --no-checks run stops before merging; the checked rerun must say checks ran.
+        self.prepared()
+        self.ship("--no-checks", MERGE_FAIL_BEFORE="1", ok=False)
+        state = json.loads(Path(self.env["PR_STATE"]).read_text())
+        self.assertEqual(state["state"], "OPEN")
+        self.assertIn("skipped (--no-checks)", state["body"])
+        self.ship()
+        state = json.loads(Path(self.env["PR_STATE"]).read_text())
+        self.assertEqual(state["state"], "MERGED")
+        self.assertIn("fmt, lint and test run locally", state["body"])
 
     def test_failed_ship_checks_no_pr(self):
         self.prepared()

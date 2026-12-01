@@ -543,10 +543,15 @@ impl CimdError {
     /// request was sent and no document arrived, so it counts with the
     /// failures that leave the cache in use (as before the decision).
     ///
+    /// A 404 Not Found or 410 Gone is the client's own host saying the
+    /// document no longer exists, so it fails closed too (issue #656): a
+    /// deleted document stops authorizing at once. Every other status (the
+    /// other 4xx and all 5xx) still counts as a failure the cache covers.
+    ///
     /// # Returns
     /// `true` for an unresolvable name, a refused address, a timeout, any
-    /// other transport failure or a non-200 answer; `false` for a document
-    /// that arrived unusable.
+    /// other transport failure or a non-200 answer other than 404 and 410;
+    /// `false` for a document that arrived unusable and for a 404 or 410.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -556,11 +561,8 @@ impl CimdError {
     )]
     fn allows_stale_fallback(&self) -> bool {
         match self {
-            Self::Unresolvable
-            | Self::PrivateAddress
-            | Self::Timeout
-            | Self::Transport
-            | Self::Status(_) => true,
+            Self::Unresolvable | Self::PrivateAddress | Self::Timeout | Self::Transport => true,
+            Self::Status(status) => !matches!(*status, 404 | 410),
             Self::TooLarge | Self::NotJson => false,
         }
     }
@@ -885,7 +887,7 @@ pub async fn resolve(
     if looks_like_url {
         return resolve_cimd(app, oauth, client_id).await;
     }
-    match client_rows::find(app.pool(), client_id).await? {
+    match client_rows::find(app.accounts().executor(), client_id).await? {
         Some(client) if client.kind == ClientKind::Dcr => Ok(client),
         Some(_) | None => Err(OAuthError::InvalidClient(format!(
             "unknown client_id {client_id:?}"
@@ -929,7 +931,7 @@ async fn resolve_cimd(
     client_id: &str,
 ) -> Result<ClientRecord, OAuthError> {
     let url = cimd_url(client_id, oauth.cimd.allows_http())?;
-    let cached = client_rows::find(app.pool(), client_id).await?;
+    let cached = client_rows::find(app.accounts().executor(), client_id).await?;
     if let Some(client) = &cached {
         if is_fresh(client, app.clock().now()) {
             return Ok(client.clone());
@@ -938,7 +940,7 @@ async fn resolve_cimd(
     // Held until this function returns: other resolves of the same URL wait.
     let _flight = oauth.cimd.in_flight.lock(flight_key(client_id)).await;
     // Another resolve may have refreshed it while this one waited.
-    let cached = match client_rows::find(app.pool(), client_id).await? {
+    let cached = match client_rows::find(app.accounts().executor(), client_id).await? {
         Some(client) if is_fresh(&client, app.clock().now()) => return Ok(client),
         other => other.or(cached),
     };
@@ -975,7 +977,7 @@ async fn resolve_cimd(
         // `Option::map_or`: the cached row's first sighting, or now.
         created_at: cached.map_or(now, |client| client.created_at),
     };
-    client_rows::upsert_cimd(app.pool(), &client).await?;
+    client_rows::upsert_cimd(app.accounts().executor(), &client).await?;
     Ok(client)
 }
 
@@ -1033,7 +1035,7 @@ async fn register(State(app): State<Arc<App>>, body: Bytes) -> Result<Response, 
     // `None`: the cap of unbound clients is reached (checked atomically with
     // the insert, so concurrent registrations cannot pass it).
     let Some(client) = client_rows::insert_dcr(
-        app.pool(),
+        app.accounts().executor(),
         &NewDcrClient {
             client_name: metadata.client_name.as_deref(),
             redirect_uris: &metadata.redirect_uris,
@@ -1704,6 +1706,9 @@ mod tests {
                     }))
                 }),
             )
+            .route("/not-found.json", get(|| async { StatusCode::NOT_FOUND }))
+            .route("/gone.json", get(|| async { StatusCode::GONE }))
+            .route("/forbidden.json", get(|| async { StatusCode::FORBIDDEN }))
             .route("/big.json", get(|| async { padded_json(CIMD_MAX_BYTES) }))
             .route("/text", get(|| async { "not json" }))
             .route(
@@ -1986,7 +1991,7 @@ mod tests {
             .expect("first");
         let expire = || {
             sqlx::query("UPDATE oauth_clients SET cache_expires_at = now() - interval '1 second'")
-                .execute(test.app.pool())
+                .execute(test.app.accounts().executor())
         };
 
         expire().await.expect("expire");
@@ -2002,7 +2007,7 @@ mod tests {
         assert_eq!(host.hits.load(Ordering::SeqCst), 3);
 
         sqlx::query("UPDATE oauth_clients SET fetched_at = now() - interval '25 hours'")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("age");
         let too_old = resolve(&test.app, oauth(&test), &client_id).await;
@@ -2019,12 +2024,12 @@ mod tests {
             .await
             .expect("first");
         sqlx::query("UPDATE oauth_clients SET cache_expires_at = now() - interval '1 second'")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("expire");
         assert_eq!(host.hits.load(Ordering::SeqCst), 1);
         // The row as stored now, expired, which is what a failed refetch sees.
-        client_rows::find(test.app.pool(), client_id)
+        client_rows::find(test.app.accounts().executor(), client_id)
             .await
             .expect("find")
             .expect("cached")
@@ -2062,7 +2067,7 @@ mod tests {
                 "case {index}: {result:?}"
             );
             assert_eq!(host.hits.load(Ordering::SeqCst), 2 + index, "refetched");
-            let row = client_rows::find(test.app.pool(), &client_id)
+            let row = client_rows::find(test.app.accounts().executor(), &client_id)
                 .await
                 .expect("find")
                 .expect("the cached row is kept");
@@ -2103,18 +2108,14 @@ mod tests {
         assert_eq!(served, cached);
 
         // A refused connection: a row for a URL whose port nobody listens on.
-        let closed = {
-            let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-                .await
-                .expect("bind");
-            listener.local_addr().expect("address").port()
-        };
+        let refusing = crate::test_net::Refused::new();
+        let closed = refusing.port();
         let dead_id = format!("http://127.0.0.1:{closed}/client.json");
         let dead = ClientRecord {
             client_id: dead_id.clone(),
             ..cached.clone()
         };
-        client_rows::upsert_cimd(test.app.pool(), &dead)
+        client_rows::upsert_cimd(test.app.accounts().executor(), &dead)
             .await
             .expect("seed");
         sqlx::query(
@@ -2122,24 +2123,77 @@ mod tests {
              WHERE client_id = $1",
         )
         .bind(&dead_id)
-        .execute(test.app.pool())
+        .execute(test.app.accounts().executor())
         .await
         .expect("expire");
-        let served = resolve(&test.app, oauth(&test), &dead_id)
-            .await
-            .expect("stale on a refused connection");
+        let served = crate::test_net::bounded(
+            "a fetch from a refusing address",
+            resolve(&test.app, oauth(&test), &dead_id),
+        )
+        .await
+        .expect("stale on a refused connection");
         assert_eq!(served.client_id, dead_id);
 
         sqlx::query("UPDATE oauth_clients SET fetched_at = now() - interval '25 hours'")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("age");
         for id in [&client_id, &dead_id] {
-            let too_old = resolve(&test.app, oauth(&test), id).await;
+            let too_old = crate::test_net::bounded(
+                "a refetch of an expired client",
+                resolve(&test.app, oauth(&test), id),
+            )
+            .await;
             assert!(
                 matches!(too_old, Err(OAuthError::InvalidClient(_))),
                 "{id}: {too_old:?}"
             );
+        }
+    }
+
+    /// Issue #656: a 404 or 410 from the client's host fails the
+    /// authorization closed even with a usable cached copy, and leaves the
+    /// row as it was (as an invalid document does); any other 4xx still
+    /// serves the copy.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_missing_document_fails_closed_and_keeps_the_cached_row() {
+        let host = cimd_host().await;
+        let test = rig(true).await;
+        let client_id = format!("{}/client.json", host.base);
+        let cached = cached_but_expired(&host, &test, &client_id).await;
+
+        for (path, serves_stale) in [
+            ("not-found.json", false),
+            ("gone.json", false),
+            ("forbidden.json", true),
+        ] {
+            // Arrange: the same cached, expired row under a URL that answers
+            // with the status under test.
+            let id = format!("{}/{path}", host.base);
+            let seeded = ClientRecord {
+                client_id: id.clone(),
+                ..cached.clone()
+            };
+            client_rows::upsert_cimd(test.app.accounts().executor(), &seeded)
+                .await
+                .expect("seed");
+
+            // Act
+            let result = resolve(&test.app, oauth(&test), &id).await;
+
+            // Assert
+            if serves_stale {
+                assert_eq!(result.expect("stale on a 403"), seeded, "{path}");
+            } else {
+                assert!(
+                    matches!(result, Err(OAuthError::InvalidClient(_))),
+                    "{path}: {result:?}"
+                );
+            }
+            let kept = client_rows::find(test.app.accounts().executor(), &id)
+                .await
+                .expect("find");
+            assert_eq!(kept, Some(seeded), "{path}: the row is left in place");
         }
     }
 
@@ -2151,11 +2205,18 @@ mod tests {
             CimdError::Timeout,
             CimdError::Transport,
             CimdError::Status(500),
-            CimdError::Status(404),
+            CimdError::Status(503),
+            CimdError::Status(403),
+            CimdError::Status(429),
         ] {
             assert!(transport.allows_stale_fallback(), "{transport:?}");
         }
-        for tendered in [CimdError::TooLarge, CimdError::NotJson] {
+        for tendered in [
+            CimdError::TooLarge,
+            CimdError::NotJson,
+            CimdError::Status(404),
+            CimdError::Status(410),
+        ] {
             assert!(!tendered.allows_stale_fallback(), "{tendered:?}");
         }
     }
@@ -2178,7 +2239,7 @@ mod tests {
             "{unknown:?}"
         );
         assert!(
-            client_rows::find(test.app.pool(), &mismatch_url)
+            client_rows::find(test.app.accounts().executor(), &mismatch_url)
                 .await
                 .expect("find")
                 .is_none(),
@@ -2267,7 +2328,7 @@ mod tests {
             assert_eq!(headers[header::CACHE_CONTROL], "no-store", "{body}");
         }
         assert_eq!(
-            client_rows::count_unbound_dcr(test.app.pool())
+            client_rows::count_unbound_dcr(test.app.accounts().executor())
                 .await
                 .expect("count"),
             0
@@ -2282,7 +2343,7 @@ mod tests {
              SELECT gen_random_uuid()::text, 'dcr', ARRAY['https://client.example.com/cb'], \
                     '{}'::jsonb, now() FROM generate_series(1, 499)",
         )
-        .execute(test.app.pool())
+        .execute(test.app.accounts().executor())
         .await
         .expect("fill");
         let body = r#"{"redirect_uris": ["https://client.example.com/cb"]}"#;
@@ -2303,7 +2364,7 @@ mod tests {
              SELECT gen_random_uuid()::text, 'dcr', ARRAY['https://client.example.com/cb'], \
                     '{}'::jsonb, now() FROM generate_series(1, 499)",
         )
-        .execute(test.app.pool())
+        .execute(test.app.accounts().executor())
         .await
         .expect("fill");
         let body = r#"{"redirect_uris": ["https://client.example.com/cb"]}"#;
@@ -2336,7 +2397,7 @@ mod tests {
             "{statuses:?}"
         );
         assert_eq!(
-            client_rows::count_unbound_dcr(test.app.pool())
+            client_rows::count_unbound_dcr(test.app.accounts().executor())
                 .await
                 .expect("count"),
             MAX_UNBOUND_DCR
@@ -2367,7 +2428,7 @@ mod tests {
         assert_eq!(status, StatusCode::BAD_REQUEST, "{json}");
         assert_eq!(json["error"], "invalid_client_metadata");
         assert_eq!(
-            client_rows::count_unbound_dcr(test.app.pool())
+            client_rows::count_unbound_dcr(test.app.accounts().executor())
                 .await
                 .expect("count"),
             0
@@ -2386,7 +2447,7 @@ mod tests {
 
         assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
         assert_eq!(
-            client_rows::count_unbound_dcr(test.app.pool())
+            client_rows::count_unbound_dcr(test.app.accounts().executor())
                 .await
                 .expect("count"),
             0

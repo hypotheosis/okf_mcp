@@ -12,12 +12,12 @@
 //! however many reads ask at once.
 
 use std::cmp::Ordering;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgExecutor, PgPool};
+use sqlx::PgExecutor;
 
 use crate::cache::catalogs::weight;
 use crate::cache::{Bounded, CacheName, Limit};
@@ -25,10 +25,13 @@ use crate::catalog::{CatalogState, Loaded};
 use crate::error::OkfError;
 use crate::keyed_lock::KeyedLocks;
 use crate::mcp::blocking;
+use crate::mcp::changesets::cannot_replay;
 use crate::okf::analysis::lint::{lint, CommitTimes, LintReport};
 use crate::okf::snapshot::Snapshot;
 use crate::okf::workspace::{MemWorkspace, StoredFile};
-use crate::store::changesets::{self, ChangesetRow, EntryRow};
+use crate::store::changesets::{self, ChangesetKey, ChangesetRow, EntryRow};
+use crate::store::publish::replayed_text;
+use crate::stores::CatalogDb;
 use crate::telemetry::metrics::Metrics;
 
 /// A catalog's published state with one changeset's entries applied.
@@ -36,7 +39,7 @@ use crate::telemetry::metrics::Metrics;
 #[derive(Debug)]
 pub struct Overlay {
     base: Arc<Loaded>,
-    changeset_id: i64,
+    key: ChangesetKey,
     version: i64,
     workspace: MemWorkspace,
     snapshot: Snapshot,
@@ -48,8 +51,26 @@ pub struct Overlay {
     // `get_in` may cache such an overlay, since it cannot refresh on its
     // connection; a read never reuses it (`Overlays::get`).
     behind_entries: bool,
+    // What a read shows when some entry is stale and replayable (issue
+    // #792): `None` when no entry is, and then reads use `snapshot`.
+    replayed: Option<Snapshot>,
+    // Per path, what the read view did with a stale, replayable entry.
+    replays: BTreeMap<String, ReplayState>,
     // What it costs in the cache, computed once at build.
-    weight: u32,
+    weight: u64,
+}
+
+/// What a read through a changeset shows for one stale, replayable entry
+/// (issue #792): the vocabulary of `pending_changes`' `replayed` and
+/// `replay_error`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReplayState {
+    /// The entry's operations redone on the published text, which is what
+    /// publish would write.
+    Replayed,
+    /// Publish cannot replay it; the read shows the entry's stored text
+    /// and this reason.
+    Failed(String),
 }
 
 impl Overlay {
@@ -63,6 +84,34 @@ impl Overlay {
     )]
     pub fn snapshot(&self) -> &Snapshot {
         &self.snapshot
+    }
+
+    /// The snapshot a read shows: as [`Overlay::snapshot`], but a stale,
+    /// replayable entry (a `log.md` or index listing made on an older base)
+    /// is shown as publish would write it, not as stored (issue #792).
+    /// Writes and publish's lint keep [`Overlay::snapshot`].
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial field accessor: returns a field or a borrow of one"
+        )
+    )]
+    pub fn read_snapshot(&self) -> &Snapshot {
+        self.replayed.as_ref().unwrap_or(&self.snapshot)
+    }
+
+    /// What the read view did with the entry at `path` (catalog-relative),
+    /// if it is stale and replayable.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial field accessor: returns a field or a borrow of one"
+        )
+    )]
+    pub fn replay_state(&self, path: &str) -> Option<&ReplayState> {
+        self.replays.get(path)
     }
 
     /// The overlaid files (what a write op reads, through a copy).
@@ -110,7 +159,7 @@ impl Overlay {
         )
     )]
     pub fn changeset_id(&self) -> i64 {
-        self.changeset_id
+        self.key.id
     }
 
     /// The changeset `version` it was built at.
@@ -143,6 +192,25 @@ impl Overlay {
     pub fn lint(&self, now: DateTime<Utc>) -> LintReport {
         lint(&self.snapshot, now, Some(&self.commit_times))
     }
+
+    /// As [`Overlay::lint`], of the snapshot a read shows
+    /// ([`Overlay::read_snapshot`]).
+    ///
+    /// # Arguments
+    /// * `now` - the current time (server clock).
+    ///
+    /// # Returns
+    /// The findings, as [`lint`] returns them.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "one-line delegation to an instrumented function"
+        )
+    )]
+    pub fn read_lint(&self, now: DateTime<Utc>) -> LintReport {
+        lint(self.read_snapshot(), now, Some(&self.commit_times))
+    }
 }
 
 /// Builds an overlay on a blocking thread.
@@ -167,7 +235,7 @@ pub async fn build_overlay(
     changeset: &ChangesetRow,
     entries: Vec<EntryRow>,
 ) -> Result<Overlay, OkfError> {
-    let changeset_id = changeset.id;
+    let key = changeset.key();
     let version = changeset.version;
     // Owned, so the blocking closure can take it: errors name the handle,
     // which is what a client knows the changeset by (M8 Decision 1).
@@ -184,6 +252,9 @@ pub async fn build_overlay(
     // own what it reads.
     blocking(move || {
         let dirty: BTreeSet<String> = entries.iter().map(|entry| entry.path.clone()).collect();
+        // Before `entries` is consumed: what each stale, replayable entry
+        // would be at publish.
+        let (mut replays, replaced) = replay_stale(&base, &entries);
         let changes = entries.into_iter().map(|entry| {
             let executable = entry.executable;
             let file = entry.content.map(|content| StoredFile {
@@ -201,20 +272,97 @@ pub async fn build_overlay(
         // UTF-8): named as theirs, like a clash.
         let snapshot = Snapshot::build(&workspace).map_err(|error| in_changeset(error, &handle))?;
         let commit_times = base.commit_times().with_dirty(dirty.iter().cloned());
-        let weight = weight_of_workspace(&workspace);
+        let mut weight = weight_of_workspace(&workspace);
+        // A second snapshot only when some entry replays, which is rare.
+        let replayed = if replaced.is_empty() {
+            None
+        } else {
+            let result = workspace
+                .with_changes(replaced.into_iter().map(|(path, file)| (path, Some(file))))
+                .and_then(|replayed| {
+                    let snapshot = Snapshot::build(&replayed)?;
+                    Ok((snapshot, weight_of_workspace(&replayed)))
+                });
+            match result {
+                Ok((snapshot, extra)) => {
+                    weight += extra;
+                    Some(snapshot)
+                }
+                // The replayed text cannot be read: show the stored one.
+                Err(error) => {
+                    for state in replays.values_mut() {
+                        if *state == ReplayState::Replayed {
+                            *state = ReplayState::Failed(error.to_string());
+                        }
+                    }
+                    None
+                }
+            }
+        };
         Ok(Overlay {
             base,
-            changeset_id,
+            key,
             version,
             workspace,
             snapshot,
             dirty,
             commit_times,
             behind_entries,
+            replayed,
+            replays,
             weight,
         })
     })
     .await
+}
+
+/// Redoes each stale, replayable entry on the published text, by the
+/// function publish calls ([`replayed_text`]), once per build.
+///
+/// # Arguments
+/// * `base` - the published state the overlay is built on.
+/// * `entries` - the changeset's entries.
+///
+/// # Returns
+/// The state per such path, and the replayed files to show in place of the
+/// stored ones (only the paths whose replay worked).
+#[tracing::instrument(level = "trace", skip_all)]
+fn replay_stale(
+    base: &Loaded,
+    entries: &[EntryRow],
+) -> (BTreeMap<String, ReplayState>, Vec<(String, StoredFile)>) {
+    let mut states = BTreeMap::new();
+    let mut replaced = Vec::new();
+    for entry in entries.iter().filter(|entry| entry.replay.is_some()) {
+        let current = base.revision(&entry.path);
+        // Fresh, or a snapshot behind the entry (never reused by a read).
+        if entry.base_revision == current
+            || entry
+                .base_revision
+                .zip(current)
+                .is_some_and(|(wanted, have)| have < wanted)
+        {
+            continue;
+        }
+        let published = base.workspace().stored(&entry.path);
+        let old = published.as_ref().map(|file| file.content.as_slice());
+        let state = match replayed_text(entry, old) {
+            Ok(Some(text)) => {
+                replaced.push((
+                    entry.path.clone(),
+                    StoredFile {
+                        content: text.into_bytes(),
+                        executable: entry.executable,
+                    },
+                ));
+                ReplayState::Replayed
+            }
+            Ok(None) => ReplayState::Failed(cannot_replay(&entry.path, current)),
+            Err(error) => ReplayState::Failed(error.to_string()),
+        };
+        states.insert(entry.path.clone(), state);
+    }
+    (states, replaced)
 }
 
 /// Turns an error that applying a changeset's entries caused into an
@@ -286,7 +434,7 @@ fn supersedes(cached: &Arc<Overlay>, built: &Arc<Overlay>) -> bool {
 /// # Returns
 /// The estimated resident bytes.
 #[tracing::instrument(level = "trace", skip_all)]
-fn weight_of_workspace(workspace: &MemWorkspace) -> u32 {
+fn weight_of_workspace(workspace: &MemWorkspace) -> u64 {
     let (files, stored_bytes) = workspace.totals();
     weight(stored_bytes, files)
 }
@@ -296,14 +444,14 @@ fn weight_of_workspace(workspace: &MemWorkspace) -> u32 {
 /// often enough never to go idle.
 const OVERLAY_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// Every connection's overlay, by changeset id, bounded in estimated bytes
-/// (spec Decision 5).
+/// Every connection's overlay, by changeset ([`ChangesetKey`]: the catalog
+/// and the id in its store), bounded in estimated bytes (spec Decision 5).
 #[derive(Debug)]
 pub struct Overlays {
-    cached: Bounded<i64, Arc<Overlay>>,
+    cached: Bounded<ChangesetKey, Arc<Overlay>>,
     // One build at a time per changeset: a read that misses waits for a
     // build already running, then finds its result cached.
-    builds: KeyedLocks,
+    builds: KeyedLocks<ChangesetKey>,
 }
 
 impl Overlays {
@@ -331,12 +479,12 @@ impl Overlays {
 
     /// The overlay of `changeset` on `state`'s current published state,
     /// for a read: the cached one if it was built at this `version` and
-    /// `generation`, else a new one (its entries read now from `pool`).
+    /// `generation`, else a new one (its entries read now from `db`).
     /// Concurrent misses on one changeset build it once: the others wait,
     /// then find it cached.
     ///
     /// # Arguments
-    /// * `pool` - where to read the entries.
+    /// * `db` - the catalog's store, where to read the entries.
     /// * `rebuilds` - the rebuild locks (`App::rebuild_locks`), for the
     ///   refresh of a snapshot behind the entries.
     /// * `state` - the changeset's catalog.
@@ -350,7 +498,7 @@ impl Overlays {
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn get(
         &self,
-        pool: &PgPool,
+        db: &CatalogDb,
         rebuilds: &KeyedLocks,
         state: &CatalogState,
         changeset: &ChangesetRow,
@@ -361,7 +509,7 @@ impl Overlays {
         let wanted = (state.current().generation(), changeset.version);
         let current =
             |overlay: &Arc<Overlay>| !overlay.behind_entries && built_at(overlay) == wanted;
-        if let Some(overlay) = self.cached.get_if(&changeset.id, current).await {
+        if let Some(overlay) = self.cached.get_if(&changeset.key(), current).await {
             return Ok(overlay);
         }
         // `_building` is held (and other reads of this changeset wait) until
@@ -370,7 +518,7 @@ impl Overlays {
         // `get_in`, whose caller already holds a connection, never waits on
         // it (it would close a cycle with a builder waiting for that
         // connection).
-        let _building = self.builds.lock(changeset.id).await;
+        let _building = self.builds.lock(changeset.key()).await;
         // Read the state again, without counting a second request: a build
         // that finished while this one waited may be the overlay wanted, and
         // the published state may have moved.
@@ -385,9 +533,9 @@ impl Overlays {
         // it runs (a write or discard) keeps its result out of the cache.
         self.cached
             .build(
-                changeset.id,
+                changeset.key(),
                 || async {
-                    let entries = changesets::entries(pool, changeset.id).await?;
+                    let entries = changesets::entries(db.executor(), changeset.id).await?;
                     // Unlike `get_in`, a read may take a second connection:
                     // so before building, bring a snapshot that is behind
                     // the entries' bases up to date (an entry made on
@@ -397,7 +545,7 @@ impl Overlays {
                     let bases = entries
                         .iter()
                         .map(|entry| (entry.path.as_str(), entry.base_revision));
-                    let base = state.current_covering(pool, rebuilds, bases).await?;
+                    let base = state.current_covering(db, rebuilds, bases).await?;
                     Ok(Arc::new(build_overlay(base, changeset, entries).await?))
                 },
                 supersedes,
@@ -423,12 +571,16 @@ impl Overlays {
     /// # Errors
     /// [`OkfError::Database`] reading the entries; as [`build_overlay`].
     #[tracing::instrument(level = "debug", skip_all)]
-    pub async fn get_in(
+    pub async fn get_in<C>(
         &self,
-        conn: &mut PgConnection,
+        conn: &mut C,
         state: &CatalogState,
         changeset: &ChangesetRow,
-    ) -> Result<Arc<Overlay>, OkfError> {
+    ) -> Result<Arc<Overlay>, OkfError>
+    where
+        C: Send,
+        for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+    {
         self.lookup_or_build(conn, state, changeset).await
     }
 
@@ -447,7 +599,7 @@ impl Overlays {
         let base = state.current();
         let wanted = (base.generation(), changeset.version);
         let current = |overlay: &Arc<Overlay>| built_at(overlay) == wanted;
-        if let Some(overlay) = self.cached.get_if(&changeset.id, current).await {
+        if let Some(overlay) = self.cached.get_if(&changeset.key(), current).await {
             return Ok(overlay);
         }
         // Read after the caller read the row (a read resolves it unlocked in
@@ -456,7 +608,7 @@ impl Overlays {
         // older version, and the next read at the newer one rebuilds it.
         self.cached
             .build(
-                changeset.id,
+                changeset.key(),
                 || async {
                     let entries = changesets::entries(executor, changeset.id).await?;
                     Ok(Arc::new(build_overlay(base, changeset, entries).await?))
@@ -469,10 +621,10 @@ impl Overlays {
     /// Drops a changeset's overlay (after a write, publish or discard).
     ///
     /// # Arguments
-    /// * `changeset_id` - the changeset.
+    /// * `changeset` - the changeset, by [`ChangesetRow::key`].
     #[tracing::instrument(level = "debug", skip_all)]
-    pub async fn forget(&self, changeset_id: i64) {
-        self.cached.invalidate(&changeset_id).await;
+    pub async fn forget(&self, changeset: ChangesetKey) {
+        self.cached.invalidate(&changeset).await;
     }
 
     /// The cached overlay, if it is current; a read of it counts as a use
@@ -484,13 +636,13 @@ impl Overlays {
     /// the newer row.
     #[tracing::instrument(level = "trace", skip_all)]
     async fn lookup(&self, changeset: &ChangesetRow, generation: i64) -> Option<Arc<Overlay>> {
-        let overlay = self.cached.peek(&changeset.id).await?;
+        let overlay = self.cached.peek(&changeset.key()).await?;
         let wanted = (generation, changeset.version);
         // `cmp` on tuples compares field by field, like Python's.
         match built_at(&overlay).cmp(&wanted) {
             Ordering::Equal => Some(overlay),
             Ordering::Less => {
-                self.cached.invalidate(&changeset.id).await;
+                self.cached.invalidate(&changeset.key()).await;
                 None
             }
             Ordering::Greater => None,
@@ -526,7 +678,44 @@ impl View {
     pub fn snapshot(&self) -> &Snapshot {
         match self {
             View::Published(loaded) => loaded.snapshot(),
-            View::Pending(overlay) => overlay.snapshot(),
+            View::Pending(overlay) => overlay.read_snapshot(),
+        }
+    }
+
+    /// What this view did with the pending entry at `path`, if it is stale
+    /// and replayable (issue #792); `None` for a published view.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial field accessor: returns a field or a borrow of one"
+        )
+    )]
+    pub fn replay_state(&self, path: &str) -> Option<&ReplayState> {
+        match self {
+            View::Published(_) => None,
+            View::Pending(overlay) => overlay.replay_state(path),
+        }
+    }
+
+    /// The `replayed` and `replay_error` marks a read tool puts beside the
+    /// file at `path` (issue #1124; `read_document` since #792): the one
+    /// definition every read shares.
+    ///
+    /// # Arguments
+    /// * `path` - the catalog-relative path of the file read.
+    ///
+    /// # Returns
+    /// `(true, None)` when the view shows the entry redone on the published
+    /// text; `(false, Some(reason))` when publish cannot replay it and the
+    /// view shows its stored text; `(false, None)` otherwise, including for
+    /// a published view.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn replay_marks(&self, path: &str) -> (bool, Option<String>) {
+        match self.replay_state(path) {
+            Some(ReplayState::Replayed) => (true, None),
+            Some(ReplayState::Failed(reason)) => (false, Some(reason.clone())),
+            None => (false, None),
         }
     }
 
@@ -541,7 +730,7 @@ impl View {
     pub fn lint(&self, now: DateTime<Utc>) -> LintReport {
         match self {
             View::Published(loaded) => loaded.lint(now),
-            View::Pending(overlay) => overlay.lint(now),
+            View::Pending(overlay) => overlay.read_lint(now),
         }
     }
 
@@ -580,6 +769,11 @@ mod tests {
             executable: false,
             replay: None,
         }
+    }
+
+    /// The key of the changeset [`changeset`] builds for `id`.
+    fn key(id: i64) -> ChangesetKey {
+        changeset(id, 1).key()
     }
 
     /// An open changeset row, never stored: for overlays built directly.
@@ -639,7 +833,7 @@ mod tests {
             None,
         );
         let state = test.app.catalog("pg").await.unwrap().unwrap();
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         let overlays = test.app.overlays();
         let rebuilds = test.app.rebuild_locks();
         let edit = |text: &'static str| PendingEdit {
@@ -651,16 +845,31 @@ mod tests {
         let first_row = pending_entry(&test, &handle, &edit("# One\n")).await;
 
         let first = overlays
-            .get(pool, rebuilds, &state, &first_row)
+            .get(
+                &crate::stores::CatalogDb::main_of(pool),
+                rebuilds,
+                &state,
+                &first_row,
+            )
             .await
             .unwrap();
         let again = overlays
-            .get(pool, rebuilds, &state, &first_row)
+            .get(
+                &crate::stores::CatalogDb::main_of(pool),
+                rebuilds,
+                &state,
+                &first_row,
+            )
             .await
             .unwrap();
         let second_row = pending_entry(&test, &handle, &edit("# Two\n")).await;
         let after_edit = overlays
-            .get(pool, rebuilds, &state, &second_row)
+            .get(
+                &crate::stores::CatalogDb::main_of(pool),
+                rebuilds,
+                &state,
+                &second_row,
+            )
             .await
             .unwrap();
         let options = ImportOptions {
@@ -673,15 +882,35 @@ mod tests {
             now: Utc::now(),
         };
         let republished = files(&[("a.md", "# A\n"), ("b.md", "# B\n")]);
-        import(pool, "pg", republished, &options).await.unwrap();
-        state.refresh(pool, rebuilds).await.unwrap();
-        let after_import = overlays
-            .get(pool, rebuilds, &state, &second_row)
+        import(
+            &crate::stores::CatalogDb::main_in(pool),
+            "pg",
+            republished,
+            &options,
+        )
+        .await
+        .unwrap();
+        state
+            .refresh(&crate::stores::CatalogDb::main_of(pool), rebuilds)
             .await
             .unwrap();
-        overlays.forget(second_row.id).await;
+        let after_import = overlays
+            .get(
+                &crate::stores::CatalogDb::main_of(pool),
+                rebuilds,
+                &state,
+                &second_row,
+            )
+            .await
+            .unwrap();
+        overlays.forget(second_row.key()).await;
         let after_forget = overlays
-            .get(pool, rebuilds, &state, &second_row)
+            .get(
+                &crate::stores::CatalogDb::main_of(pool),
+                rebuilds,
+                &state,
+                &second_row,
+            )
             .await
             .unwrap();
 
@@ -742,10 +971,10 @@ mod tests {
 
     /// Caches `overlay` as a finished build would.
     async fn store(overlays: &Overlays, overlay: Arc<Overlay>) {
-        let id = overlay.changeset_id;
+        let key = overlay.key;
         overlays
             .cached
-            .build(id, || async { Ok(overlay) }, supersedes)
+            .build(key, || async { Ok(overlay) }, supersedes)
             .await
             .unwrap();
     }
@@ -788,7 +1017,7 @@ mod tests {
         let kept = overlays.lookup(&changeset(1, 2), generation).await;
         store(&overlays, Arc::clone(&other)).await;
         let stale = overlays.lookup(&changeset(2, 5), generation).await;
-        let stale_dropped = overlays.cached.peek(&2).await.is_none();
+        let stale_dropped = overlays.cached.peek(&key(2)).await.is_none();
 
         assert!(
             kept.is_some_and(|kept| Arc::ptr_eq(&kept, &newer)),
@@ -813,7 +1042,7 @@ mod tests {
         for id in 1..=3 {
             overlays_built.push(built(&base, id, 1, 1, 10 * 1024).await);
         }
-        let each = u64::from(overlays_built[0].weight);
+        let each = overlays_built[0].weight;
         let (overlays, registry, _provider) = overlays_with(each * 5 / 2);
 
         // Act: a third overlay does not fit. Which one moka drops is its
@@ -828,7 +1057,7 @@ mod tests {
         assert!(first_used.is_some());
         let mut kept = Vec::new();
         for id in 1..=3 {
-            if overlays.cached.peek(&id).await.is_some() {
+            if overlays.cached.peek(&key(id)).await.is_some() {
                 kept.push(id);
             }
         }
@@ -864,11 +1093,37 @@ mod tests {
         let test = app_with(&[("pg", &[("a.md", "# A\n")])], Config::default()).await;
         let base = test.app.catalog("pg").await.unwrap().unwrap().current();
         let big = built(&base, 1, 1, 1, 50_000).await;
-        let (overlays, _registry, _provider) = overlays_with(u64::from(big.weight) - 1);
+        let (overlays, _registry, _provider) = overlays_with(big.weight - 1);
 
         store(&overlays, Arc::clone(&big)).await;
 
-        assert!(overlays.cached.peek(&1).await.is_none());
+        assert!(overlays.cached.peek(&key(1)).await.is_none());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn changesets_with_one_id_in_two_catalogs_are_cached_and_forgotten_apart() {
+        // Arrange: changeset 1 of catalog 1 and changeset 1 of catalog 2.
+        let test = app_with(&[("pg", &[("a.md", "# A\n")])], Config::default()).await;
+        let base = test.app.catalog("pg").await.unwrap().unwrap().current();
+        let (overlays, _registry, _provider) = overlays_with(1 << 20);
+        let first = built(&base, 1, 1, 1, 10).await;
+        let mut other_row = changeset(1, 1);
+        other_row.catalog_id = 2;
+        let second = Arc::new(
+            build_overlay(Arc::clone(&base), &other_row, Vec::new())
+                .await
+                .unwrap(),
+        );
+        store(&overlays, Arc::clone(&first)).await;
+        store(&overlays, Arc::clone(&second)).await;
+
+        // Act: forget the first.
+        overlays.forget(key(1)).await;
+
+        // Assert: the second is still cached, and is its own entry.
+        let kept = overlays.cached.peek(&other_row.key()).await.unwrap();
+        assert!(Arc::ptr_eq(&kept, &second));
+        assert!(overlays.cached.peek(&key(1)).await.is_none());
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -878,7 +1133,7 @@ mod tests {
         let (overlays, _registry, _provider) = overlays_with(1 << 20);
         store(&overlays, built(&base, 1, 1, 0, 0).await).await;
 
-        overlays.forget(1).await;
+        overlays.forget(key(1)).await;
 
         assert!(overlays
             .lookup(&changeset(1, 1), base.generation())
@@ -911,7 +1166,7 @@ mod tests {
                 tokio::spawn(async move {
                     let state = app.catalog("pg").await.unwrap().unwrap();
                     app.overlays()
-                        .get(app.pool(), app.rebuild_locks(), &state, &row)
+                        .get(&app.main_db().await, app.rebuild_locks(), &state, &row)
                         .await
                         .unwrap()
                 })
@@ -956,7 +1211,9 @@ mod tests {
         let row = Arc::new(pending_entry(&test, &handle, &edit).await);
         // Loaded before the pool is full: a catalog loads on demand.
         let state = test.app.catalog("pg").await.unwrap().unwrap();
-        let pool = test.app.pool();
+        // The build reads through the store's own pool, so that is the one filled.
+        let db = test.app.main_db().await;
+        let pool = db.pool();
         let mut tx = pool.begin().await.unwrap();
         let size = pool.options().get_max_connections();
         let mut held = Vec::with_capacity(size as usize);
@@ -964,10 +1221,15 @@ mod tests {
             held.push(pool.acquire().await.unwrap());
         }
         let read = {
-            let (app, row, state) = (Arc::clone(&test.app), Arc::clone(&row), Arc::clone(&state));
+            let (app, row, state, db) = (
+                Arc::clone(&test.app),
+                Arc::clone(&row),
+                Arc::clone(&state),
+                db.clone(),
+            );
             tokio::spawn(async move {
                 app.overlays()
-                    .get(app.pool(), app.rebuild_locks(), &state, &row)
+                    .get(&db, app.rebuild_locks(), &state, &row)
                     .await
             })
         };
@@ -981,7 +1243,7 @@ mod tests {
         // waiting on the read's build lock would run the read into.
         let written = tokio::time::timeout(
             Duration::from_secs(10),
-            test.app.overlays().get_in(&mut tx, &state, &row),
+            test.app.overlays().get_in(&mut *tx, &state, &row),
         )
         .await;
         drop(tx);
@@ -1015,17 +1277,24 @@ mod tests {
         };
         let row = Arc::new(pending_entry(&test, &handle, &edit).await);
         let state = test.app.catalog("pg").await.unwrap().unwrap();
-        let pool = test.app.pool();
+        // The build reads through the store's own pool, so that is the one filled.
+        let db = test.app.main_db().await;
+        let pool = db.pool();
         let size = pool.options().get_max_connections();
         let mut held = Vec::with_capacity(size as usize);
         for _ in 0..size {
             held.push(pool.acquire().await.unwrap());
         }
         let read = {
-            let (app, row, state) = (Arc::clone(&test.app), Arc::clone(&row), Arc::clone(&state));
+            let (app, row, state, db) = (
+                Arc::clone(&test.app),
+                Arc::clone(&row),
+                Arc::clone(&state),
+                db.clone(),
+            );
             tokio::spawn(async move {
                 app.overlays()
-                    .get(app.pool(), app.rebuild_locks(), &state, &row)
+                    .get(&db, app.rebuild_locks(), &state, &row)
                     .await
             })
         };
@@ -1035,7 +1304,7 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(100)).await;
 
         // Act: a write or discard forgets the overlay mid-build.
-        test.app.overlays().forget(row.id).await;
+        test.app.overlays().forget(row.key()).await;
         drop(held);
         let served = tokio::time::timeout(Duration::from_secs(30), read)
             .await
@@ -1046,7 +1315,7 @@ mod tests {
         // Assert: the caller got its overlay, but it was not kept.
         assert_eq!(served.snapshot().get("a.md").unwrap().text(), "# One\n");
         assert!(
-            test.app.overlays().cached.peek(&row.id).await.is_none(),
+            test.app.overlays().cached.peek(&row.key()).await.is_none(),
             "an overlay overtaken by a forget stays out of the cache"
         );
     }
@@ -1070,15 +1339,38 @@ mod tests {
         };
         let row = pending_entry(&test, &handle, &edit("b.md")).await;
         let state = test.app.catalog("pg").await.unwrap().unwrap();
-        let (pool, rebuilds) = (test.app.pool(), test.app.rebuild_locks());
+        let (pool, rebuilds) = (test.app.accounts().executor(), test.app.rebuild_locks());
         let overlays = test.app.overlays();
 
         // Act: a miss that builds, then a hit, then a build that fails (the
         // new entry's path is below a published file).
-        overlays.get(pool, rebuilds, &state, &row).await.unwrap();
-        overlays.get(pool, rebuilds, &state, &row).await.unwrap();
+        overlays
+            .get(
+                &crate::stores::CatalogDb::main_of(pool),
+                rebuilds,
+                &state,
+                &row,
+            )
+            .await
+            .unwrap();
+        overlays
+            .get(
+                &crate::stores::CatalogDb::main_of(pool),
+                rebuilds,
+                &state,
+                &row,
+            )
+            .await
+            .unwrap();
         let clash = pending_entry(&test, &handle, &edit("a.md/c.md")).await;
-        let failed = overlays.get(pool, rebuilds, &state, &clash).await;
+        let failed = overlays
+            .get(
+                &crate::stores::CatalogDb::main_of(pool),
+                rebuilds,
+                &state,
+                &clash,
+            )
+            .await;
 
         // Assert: one request per call (the second lookup under the build
         // lock is not counted).

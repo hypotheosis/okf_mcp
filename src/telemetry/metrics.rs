@@ -15,9 +15,11 @@ use opentelemetry::KeyValue;
 use super::otlp::{ExportFailures, FailureReason, Signal};
 use crate::app::App;
 use crate::cache::bounded::{CacheName, CacheSize, Eviction, Lookup};
+use crate::closed_set;
 use crate::config::MailProvider;
 use crate::housekeeping::Task;
-use crate::mcp::annotations::{DESTRUCTIVE, EXTERNAL, READS, STAGED};
+use crate::invalidate::Invalidation;
+use crate::mcp::annotations::{ADDITIVE, DESTRUCTIVE, EXTERNAL, READS, STAGED_DESTRUCTIVE};
 use crate::store::sign_in_events::{Method, Outcome as SignInOutcome};
 
 /// Seconds-histogram boundaries: 1 ms to 60 s. The SDK's defaults are
@@ -34,6 +36,8 @@ pub enum Outcome {
     /// The operation failed.
     Error,
 }
+
+closed_set!(Outcome: Ok, Error);
 
 impl Outcome {
     /// The label value.
@@ -80,6 +84,8 @@ pub enum RedisOp {
     Decode,
 }
 
+closed_set!(RedisOp: Connect, Get, Set, Take, Update, Remove, Index, Admit, Bind, Publish, Subscribe, Counter, Limit, Decode);
+
 impl RedisOp {
     /// The label value.
     pub const fn as_str(self) -> &'static str {
@@ -119,6 +125,8 @@ pub enum AnnouncementResult {
     /// The refresh failed; the old snapshot stays and its next use retries.
     Failed,
 }
+
+closed_set!(AnnouncementResult: Applied, Current, Unknown, Failed);
 
 impl AnnouncementResult {
     /// The label value (also the `okf.announcement.result` span attribute).
@@ -220,7 +228,9 @@ struct Instruments {
     // Auth, rate limits and mail (Task 5).
     auth_attempts: Counter<u64>,
     oauth_tokens_issued: Counter<u64>,
+    oauth_refreshes: Counter<u64>,
     ratelimit_rejections: Counter<u64>,
+    ratelimit_fallbacks: Counter<u64>,
     mail_jobs: Counter<u64>,
     mail_queue_depth: Arc<MailQueueDepth>,
     // The cluster-wide open changeset count `okf.changesets.open` reports,
@@ -242,7 +252,10 @@ struct Instruments {
 
 impl Metrics {
     /// The Prometheus family names that exist before any traffic: the
-    /// observable ones, which report from the first scrape. [`Metrics::new`]
+    /// observable ones, which report from the first scrape. (The counters
+    /// with closed labels have their series at 0 from the first scrape too,
+    /// since [`Metrics::new`] pre-registers them; they are not listed here
+    /// because this list predates that.) [`Metrics::new`]
     /// and [`observe_export_failures`] together make them present. Tasks 4-6
     /// add the catalog, changeset, mail-queue, pool and clock gauges.
     pub const FAMILIES: &'static [&'static str] = &[
@@ -256,8 +269,9 @@ impl Metrics {
 
     /// Every Prometheus family the server can export, as `/metrics` names
     /// it: the four in [`Metrics::FAMILIES`], plus each one that appears
-    /// only once its event has happened (a counter or histogram has no
-    /// series until the first record) or once an `App` or a cache exists
+    /// only once its event has happened (a histogram, or a counter with an
+    /// open label, has no series until the first record; a counter with
+    /// closed labels has its series at 0 from the start) or once an `App` or a cache exists
     /// (the observable gauges [`Metrics::observe_pool`] and
     /// [`Metrics::observe_cache`] register). The Grafana example's test
     /// (`tests/grafana_dashboard.rs`) checks the dashboard against this
@@ -284,7 +298,9 @@ impl Metrics {
         "okf_redis_errors_total",
         "okf_auth_attempts_total",
         "okf_oauth_tokens_issued_total",
+        "okf_oauth_refreshes_total",
         "okf_ratelimit_rejections_total",
+        "okf_ratelimit_fallbacks_total",
         "okf_mail_jobs_total",
         "okf_clock_checks_total",
         "okf_clock_offset_seconds",
@@ -311,6 +327,114 @@ impl Metrics {
     /// * `meter` - the meter to build on.
     #[tracing::instrument(level = "trace", skip_all)]
     pub fn new(meter: &Meter) -> Self {
+        let metrics = Self::build(meter);
+        metrics.preregister_counters();
+        metrics
+    }
+
+    /// Adds 0 to every series of every counter whose labels are all closed
+    /// sets. A counter has no series until its first record, so
+    /// `increase(...)` over a window that holds only the first sample reads
+    /// 0, and an alert on the first event of a kind cannot fire. With the
+    /// series at 0 from the first scrape, that first event is an increase.
+    ///
+    /// A counter with an open label (a catalog, a route, a user) is not
+    /// listed: it has no closed set to walk. None is such today, and
+    /// `every_counter_has_its_series_before_any_record` fails for a new
+    /// counter that is neither listed here nor named there as open.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn preregister_counters(&self) {
+        let counters = &self.inner;
+        let ok_or_error = [Axis::of("outcome", &Outcome::ALL, Outcome::as_str)];
+        let limiter = [Axis::of("limiter", &Limiter::ALL, Limiter::as_str)];
+        let cache = Axis::of("cache", &CacheName::ALL, CacheName::as_str);
+        let lint_rules = LINT_RULES.iter().copied().chain(["secret", "other"]);
+        let kinds = [Axis::new("kind", Invalidation::KINDS)];
+        let series = [
+            (
+                &counters.lint_rejections,
+                vec![Axis::new("rule", lint_rules)],
+            ),
+            (
+                &counters.catalog_announcements,
+                vec![Axis::of(
+                    "result",
+                    &AnnouncementResult::ALL,
+                    AnnouncementResult::as_str,
+                )],
+            ),
+            (&counters.invalidations_queued, kinds.to_vec()),
+            (&counters.invalidations_received, kinds.to_vec()),
+            // No labels: one series.
+            (&counters.invalidations_unreadable, Vec::new()),
+            (&counters.keycache_reloads, ok_or_error.to_vec()),
+            (
+                &counters.redis_errors,
+                vec![Axis::of("operation", &RedisOp::ALL, RedisOp::as_str)],
+            ),
+            (
+                &counters.auth_attempts,
+                vec![
+                    Axis::of("method", &Method::ALL, Method::as_str),
+                    Axis::of("outcome", &SignInOutcome::ALL, SignInOutcome::as_str),
+                ],
+            ),
+            (
+                &counters.oauth_tokens_issued,
+                vec![Axis::of("grant", &Grant::ALL, Grant::as_str)],
+            ),
+            (
+                &counters.oauth_refreshes,
+                vec![Axis::of(
+                    "result",
+                    &RefreshResult::ALL,
+                    RefreshResult::as_str,
+                )],
+            ),
+            (&counters.ratelimit_rejections, limiter.to_vec()),
+            (&counters.ratelimit_fallbacks, limiter.to_vec()),
+            (
+                &counters.mail_jobs,
+                vec![
+                    Axis::of("provider", &MailProvider::ALL, MailProvider::as_str),
+                    Axis::of("outcome", &MailOutcome::ALL, MailOutcome::as_str),
+                ],
+            ),
+            (
+                &counters.housekeeping_runs,
+                vec![
+                    Axis::of("task", &Task::ALL, Task::as_str),
+                    Axis::of("outcome", &Outcome::ALL, Outcome::as_str),
+                ],
+            ),
+            (&counters.clock_checks, ok_or_error.to_vec()),
+            (
+                &counters.archive_size,
+                vec![Axis::of("direction", &Direction::ALL, Direction::as_str)],
+            ),
+            (
+                &counters.cache_requests,
+                vec![
+                    cache.clone(),
+                    Axis::of("result", &Lookup::ALL, Lookup::as_str),
+                ],
+            ),
+            (
+                &counters.cache_evictions,
+                vec![cache, Axis::of("cause", &Eviction::ALL, Eviction::as_str)],
+            ),
+        ];
+        for (counter, axes) in &series {
+            preregister(counter, axes);
+        }
+    }
+
+    /// Builds every instrument; [`Metrics::new`] then pre-registers series.
+    ///
+    /// # Arguments
+    /// * `meter` - the meter to build on.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn build(meter: &Meter) -> Self {
         meter
             .u64_gauge("okf.build.info")
             .with_description("The running build; always 1.")
@@ -375,7 +499,7 @@ impl Metrics {
                 tool_duration: seconds_histogram(
                     meter,
                     "okf.mcp.tool.duration",
-                    "MCP tool call duration, by tool, catalog and outcome.",
+                    "MCP tool call duration, by tool and outcome.",
                 ),
                 mcp_sessions: meter
                     .i64_up_down_counter("okf.mcp.sessions.active")
@@ -387,10 +511,20 @@ impl Metrics {
                     "okf.oauth.tokens.issued",
                     "OAuth token pairs issued, by grant.",
                 ),
+                oauth_refreshes: counter(
+                    meter,
+                    "okf.oauth.refreshes",
+                    "Refresh-token presentations, by what the token turned out to be.",
+                ),
                 ratelimit_rejections: counter(
                     meter,
                     "okf.ratelimit.rejections",
                     "Requests a rate limiter refused.",
+                ),
+                ratelimit_fallbacks: counter(
+                    meter,
+                    "okf.ratelimit.fallbacks",
+                    "Rate-limit decisions a replica's own bucket made because the shared one failed.",
                 ),
                 mail_jobs: counter(
                     meter,
@@ -418,7 +552,7 @@ impl Metrics {
                 archive_size: meter
                     .u64_counter("okf.archive.size")
                     .with_unit("By")
-                    .with_description("Archive bytes moved, by direction and catalog.")
+                    .with_description("Archive bytes moved, by direction.")
                     .build(),
                 archive_duration: seconds_histogram(
                     meter,
@@ -448,47 +582,36 @@ impl Metrics {
     /// Records a finished publish.
     ///
     /// # Arguments
-    /// * `catalog` - the catalog's name (a validated catalog name).
     /// * `outcome` - whether it committed (or had nothing to write).
     /// * `elapsed` - the whole publish.
     #[tracing::instrument(level = "trace", skip_all)]
-    pub fn publish(&self, catalog: &str, outcome: Outcome, elapsed: Duration) {
+    pub fn publish(&self, outcome: Outcome, elapsed: Duration) {
         self.inner.publish_duration.record(
             elapsed.as_secs_f64(),
-            &[
-                KeyValue::new("catalog", catalog.to_owned()),
-                KeyValue::new("outcome", outcome.as_str()),
-            ],
+            &[KeyValue::new("outcome", outcome.as_str())],
         );
     }
 
     /// Records how long a publish waited for the catalog's locks.
     ///
     /// # Arguments
-    /// * `catalog` - the catalog's name.
     /// * `waited` - the time from asking to holding every lock.
     #[tracing::instrument(level = "trace", skip_all)]
-    pub fn publish_lock_wait(&self, catalog: &str, waited: Duration) {
-        self.inner.publish_lock_wait.record(
-            waited.as_secs_f64(),
-            &[KeyValue::new("catalog", catalog.to_owned())],
-        );
+    pub fn publish_lock_wait(&self, waited: Duration) {
+        self.inner
+            .publish_lock_wait
+            .record(waited.as_secs_f64(), &[]);
     }
 
     /// Counts one lint error that refused a publish.
     ///
     /// # Arguments
-    /// * `catalog` - the catalog's name.
     /// * `rule` - the finding's rule id; folded by [`lint_rule_label`].
     #[tracing::instrument(level = "trace", skip_all)]
-    pub fn lint_rejection(&self, catalog: &str, rule: &str) {
-        self.inner.lint_rejections.add(
-            1,
-            &[
-                KeyValue::new("catalog", catalog.to_owned()),
-                KeyValue::new("rule", lint_rule_label(rule)),
-            ],
-        );
+    pub fn lint_rejection(&self, rule: &str) {
+        self.inner
+            .lint_rejections
+            .add(1, &[KeyValue::new("rule", lint_rule_label(rule))]);
     }
 
     /// Counts one catalog announcement received (issue #659).
@@ -610,22 +733,14 @@ impl Metrics {
     ///
     /// # Arguments
     /// * `tool` - a [`tool_label`] value.
-    /// * `catalog` - a loaded catalog's name, or `none`.
     /// * `outcome` - how the call ended.
     /// * `elapsed` - how long it took.
     #[tracing::instrument(level = "trace", skip_all)]
-    pub fn tool_call(
-        &self,
-        tool: &'static str,
-        catalog: &str,
-        outcome: Outcome,
-        elapsed: Duration,
-    ) {
+    pub fn tool_call(&self, tool: &'static str, outcome: Outcome, elapsed: Duration) {
         self.inner.tool_duration.record(
             elapsed.as_secs_f64(),
             &[
                 KeyValue::new("tool", tool),
-                KeyValue::new("catalog", catalog.to_string()),
                 KeyValue::new("outcome", outcome.as_str()),
             ],
         );
@@ -773,6 +888,56 @@ impl Metrics {
     }
 }
 
+/// One label key and every value it takes: a closed set.
+#[derive(Debug, Clone)]
+struct Axis {
+    key: &'static str,
+    values: Vec<&'static str>,
+}
+
+impl Axis {
+    /// An axis over `values`.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn new(key: &'static str, values: impl IntoIterator<Item = &'static str>) -> Self {
+        Self {
+            key,
+            values: values.into_iter().collect(),
+        }
+    }
+
+    /// An axis over a closed enum's [`closed_set!`] list.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn of<T: Copy>(key: &'static str, all: &[T], label: fn(T) -> &'static str) -> Self {
+        Self::new(key, all.iter().copied().map(label))
+    }
+}
+
+/// Adds 0 to `counter` for every combination of the axes' values (the
+/// product of the closed sets), or once with no labels for no axes.
+///
+/// # Arguments
+/// * `counter` - the counter to make present.
+/// * `axes` - its labels, each with every value it takes.
+#[tracing::instrument(level = "trace", skip_all)]
+fn preregister(counter: &Counter<u64>, axes: &[Axis]) {
+    let mut combinations: Vec<Vec<KeyValue>> = vec![Vec::new()];
+    for axis in axes {
+        combinations = combinations
+            .iter()
+            .flat_map(|prefix| {
+                axis.values.iter().map(move |value| {
+                    let mut labels = prefix.clone();
+                    labels.push(KeyValue::new(axis.key, *value));
+                    labels
+                })
+            })
+            .collect();
+    }
+    for labels in &combinations {
+        counter.add(0, labels);
+    }
+}
+
 /// A counter of events (`okf.auth.attempts` renders as
 /// `okf_auth_attempts_total`).
 #[tracing::instrument(level = "trace", skip_all)]
@@ -803,6 +968,8 @@ pub enum Limiter {
     OauthConsent,
 }
 
+closed_set!(Limiter: SignInPerIp, ForgotPerEmail, ForgotPerIp, LinkStarts, OauthRegister, OauthToken, OauthConsent);
+
 impl Limiter {
     /// The label value.
     pub const fn as_str(self) -> &'static str {
@@ -816,6 +983,17 @@ impl Limiter {
             Self::OauthConsent => "oauth_consent",
         }
     }
+
+    /// The name an exported event carries instead of [`Limiter::as_str`].
+    /// Sentry's data scrubbing replaces a value that contains "token" with
+    /// `[Filtered]`, so `oauth_token` becomes `oauth-tok` here: the event
+    /// still says which limiter failed. Every other name is its label.
+    pub const fn event_name(self) -> &'static str {
+        match self {
+            Self::OauthToken => "oauth-tok",
+            other => other.as_str(),
+        }
+    }
 }
 
 /// The OAuth grants the token endpoint serves: the `grant` label.
@@ -827,12 +1005,52 @@ pub enum Grant {
     RefreshToken,
 }
 
+closed_set!(Grant: AuthorizationCode, RefreshToken);
+
 impl Grant {
     /// The label value, the grant type's own spelling.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::AuthorizationCode => "authorization_code",
             Self::RefreshToken => "refresh_token",
+        }
+    }
+
+    /// The `okf.grant` span value. Not the grant type's spelling: `auth` and
+    /// `token` are substrings trace backends' default scrubbers hide, and a
+    /// value that holds one arrives as `[Filtered]` (issue #1011).
+    pub const fn span_value(self) -> &'static str {
+        match self {
+            Self::AuthorizationCode => "code",
+            Self::RefreshToken => "refresh",
+        }
+    }
+}
+
+/// What presenting a refresh token found: the `result` label of
+/// `okf.oauth.refreshes`, and the span's `okf.refresh` value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefreshResult {
+    /// A first use: rotated.
+    Rotated,
+    /// A used token rotated again within `oauth.refresh_reuse_grace`.
+    Grace,
+    /// A used token presented past the window: the family is revoked.
+    Reused,
+    /// Unknown, expired or revoked.
+    Unknown,
+}
+
+closed_set!(RefreshResult: Rotated, Grace, Reused, Unknown);
+
+impl RefreshResult {
+    /// The label value.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Rotated => "rotated",
+            Self::Grace => "grace",
+            Self::Reused => "reused",
+            Self::Unknown => "unknown",
         }
     }
 }
@@ -847,6 +1065,8 @@ pub enum MailOutcome {
     /// A permanent failure, or the retry window ran out.
     Failed,
 }
+
+closed_set!(MailOutcome: Sent, Retry, Failed);
 
 impl MailOutcome {
     /// The label value.
@@ -868,6 +1088,8 @@ pub enum Direction {
     /// A tarball imported into a catalog.
     Import,
 }
+
+closed_set!(Direction: Export, Import);
 
 impl Direction {
     /// The label value.
@@ -893,10 +1115,9 @@ pub enum MailStatus {
     Failed,
 }
 
-impl MailStatus {
-    /// Every status, in the order the gauge keeps them.
-    pub const ALL: [Self; 4] = [Self::Pending, Self::Sending, Self::Retrying, Self::Failed];
+closed_set!(MailStatus: Pending, Sending, Retrying, Failed);
 
+impl MailStatus {
     /// The label value, the spelling `mail::queue::list` gives.
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -912,23 +1133,13 @@ impl MailStatus {
     pub fn parse(text: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|status| status.as_str() == text)
     }
-
-    /// The slot this status keeps its count in.
-    const fn slot(self) -> usize {
-        match self {
-            Self::Pending => 0,
-            Self::Sending => 1,
-            Self::Retrying => 2,
-            Self::Failed => 3,
-        }
-    }
 }
 
 /// The mail queue's depth by status, as the last `cluster_stats` row read
 /// held it. A scrape reads these numbers; it never queries Postgres.
 #[derive(Debug, Default)]
 struct MailQueueDepth {
-    counts: [AtomicI64; MailStatus::ALL.len()],
+    counts: [AtomicI64; MailStatus::COUNT],
 }
 
 impl MailQueueDepth {
@@ -948,7 +1159,7 @@ impl MailQueueDepth {
             .with_callback(move |observer| {
                 for status in MailStatus::ALL {
                     observer.observe(
-                        read.counts[status.slot()].load(Ordering::Relaxed),
+                        read.counts[status.index()].load(Ordering::Relaxed),
                         &[KeyValue::new("status", status.as_str())],
                     );
                 }
@@ -1006,6 +1217,17 @@ impl Metrics {
             .add(1, &[KeyValue::new("grant", grant.as_str())]);
     }
 
+    /// Counts one refresh-token presentation.
+    ///
+    /// # Arguments
+    /// * `result` - what the token turned out to be.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn oauth_refresh(&self, result: RefreshResult) {
+        self.inner
+            .oauth_refreshes
+            .add(1, &[KeyValue::new("result", result.as_str())]);
+    }
+
     /// Counts one request a rate limiter refused.
     ///
     /// # Arguments
@@ -1014,6 +1236,18 @@ impl Metrics {
     pub fn rate_limited(&self, limiter: Limiter) {
         self.inner
             .ratelimit_rejections
+            .add(1, &[KeyValue::new("limiter", limiter.as_str())]);
+    }
+
+    /// Counts one rate-limit decision this replica's own bucket made
+    /// because the shared (Redis) bucket failed.
+    ///
+    /// # Arguments
+    /// * `limiter` - which limiter fell back.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn rate_limit_fallback(&self, limiter: Limiter) {
+        self.inner
+            .ratelimit_fallbacks
             .add(1, &[KeyValue::new("limiter", limiter.as_str())]);
     }
 
@@ -1047,7 +1281,7 @@ impl Metrics {
                 .filter(|(counted, _)| *counted == status)
                 .map(|(_, jobs)| *jobs)
                 .sum();
-            self.inner.mail_queue_depth.counts[status.slot()].store(jobs, Ordering::Relaxed);
+            self.inner.mail_queue_depth.counts[status.index()].store(jobs, Ordering::Relaxed);
         }
     }
 
@@ -1103,7 +1337,7 @@ impl Metrics {
                 let Some(app) = app.upgrade() else {
                     return;
                 };
-                let pool = app.pool();
+                let pool = app.accounts().executor();
                 let size = i64::from(pool.size());
                 // `size` and `num_idle` are read a moment apart, so idle can
                 // briefly exceed size; clamp, so used is never negative and
@@ -1139,7 +1373,6 @@ impl Metrics {
     ///
     /// # Arguments
     /// * `direction` - export or import.
-    /// * `catalog` - a loaded catalog's name (never a raw path segment).
     /// * `outcome` - how it ended.
     /// * `elapsed` - how long it took.
     /// * `bytes` - the archive's size when it succeeded; `None` adds no bytes.
@@ -1147,7 +1380,6 @@ impl Metrics {
     pub fn archive(
         &self,
         direction: Direction,
-        catalog: &str,
         outcome: Outcome,
         elapsed: Duration,
         bytes: Option<u64>,
@@ -1160,13 +1392,9 @@ impl Metrics {
             ],
         );
         if let Some(bytes) = bytes {
-            self.inner.archive_size.add(
-                bytes,
-                &[
-                    KeyValue::new("direction", direction.as_str()),
-                    KeyValue::new("catalog", catalog.to_owned()),
-                ],
-            );
+            self.inner
+                .archive_size
+                .add(bytes, &[KeyValue::new("direction", direction.as_str())]);
         }
     }
 }
@@ -1236,7 +1464,8 @@ pub fn seconds_histogram(
 pub fn tool_label(name: &str) -> &'static str {
     READS
         .iter()
-        .chain(STAGED)
+        .chain(ADDITIVE)
+        .chain(STAGED_DESTRUCTIVE)
         .chain(DESTRUCTIVE)
         .chain(EXTERNAL)
         .find(|known| **known == name)
@@ -1296,9 +1525,9 @@ mod tests {
         let (_provider, metrics, registry) = local_metrics();
         let elapsed = Duration::from_millis(5);
 
-        metrics.publish("notes", Outcome::Ok, elapsed);
-        metrics.publish_lock_wait("notes", elapsed);
-        metrics.lint_rejection("notes", "orphan");
+        metrics.publish(Outcome::Ok, elapsed);
+        metrics.publish_lock_wait(elapsed);
+        metrics.lint_rejection("orphan");
         metrics.catalog_announcement(AnnouncementResult::Applied);
         metrics.invalidation_queued("settings");
         metrics.invalidation_received("settings", Duration::from_millis(5));
@@ -1307,14 +1536,16 @@ mod tests {
         metrics.redis_error(RedisOp::Get);
         metrics.http_request("GET", "/health", 200, elapsed);
         let _in_flight = metrics.http_in_flight("GET", "/health");
-        metrics.tool_call("get_concept", "notes", Outcome::Ok, elapsed);
+        metrics.tool_call("get_concept", Outcome::Ok, elapsed);
         let _session = metrics.mcp_session();
         metrics.auth_attempt(Method::Password, SignInOutcome::Ok);
         metrics.oauth_token_issued(Grant::RefreshToken);
+        metrics.oauth_refresh(RefreshResult::Rotated);
         metrics.rate_limited(Limiter::OauthToken);
+        metrics.rate_limit_fallback(Limiter::OauthToken);
         metrics.mail_job(MailProvider::Log, MailOutcome::Sent);
         metrics.clock_check(Outcome::Ok, Some(10));
-        metrics.archive(Direction::Export, "notes", Outcome::Ok, elapsed, Some(10));
+        metrics.archive(Direction::Export, Outcome::Ok, elapsed, Some(10));
         metrics.housekeeping_run(Task::PruneOauth, Outcome::Ok, elapsed);
         metrics.cache_request(CacheName::Directory, Lookup::Hit);
         metrics.cache_eviction(CacheName::Directory, Eviction::Size);
@@ -1343,6 +1574,199 @@ mod tests {
         }
         for name in Metrics::FAMILIES {
             assert!(Metrics::ALL_FAMILIES.contains(name), "{name}");
+        }
+    }
+
+    /// Parses the samples of `family` in rendered Prometheus text into
+    /// `(labels, value)`.
+    fn samples_of(
+        text: &str,
+        family: &str,
+    ) -> Vec<(std::collections::BTreeMap<String, String>, f64)> {
+        let pair = regex::Regex::new(r#"(\w+)="([^"]*)""#).expect("the pattern");
+        text.lines()
+            .filter_map(|line| {
+                let rest = line.strip_prefix(family)?;
+                let (labels, value) = match rest.strip_prefix('{') {
+                    Some(rest) => rest.split_once("} ")?,
+                    None => ("", rest.strip_prefix(' ')?),
+                };
+                let labels = pair
+                    .captures_iter(labels)
+                    .map(|found| (found[1].to_string(), found[2].to_string()))
+                    .collect();
+                Some((labels, value.parse().ok()?))
+            })
+            .collect()
+    }
+
+    /// Every combination of `axes`' values, as label maps (written as a
+    /// recursion so it shares nothing with `preregister`).
+    fn product(
+        axes: &[(&str, Vec<&str>)],
+    ) -> std::collections::BTreeSet<std::collections::BTreeMap<String, String>> {
+        let Some(((key, values), rest)) = axes.split_first() else {
+            return std::iter::once(std::collections::BTreeMap::new()).collect();
+        };
+        let tails = product(rest);
+        values
+            .iter()
+            .flat_map(|value| {
+                tails.iter().map(move |tail| {
+                    let mut labels = tail.clone();
+                    labels.insert((*key).to_string(), (*value).to_string());
+                    labels
+                })
+            })
+            .collect()
+    }
+
+    fn labels_of<T: Copy>(all: &[T], label: fn(T) -> &'static str) -> Vec<&'static str> {
+        all.iter().copied().map(label).collect()
+    }
+
+    /// Issue #1153: a counter with closed labels has every series at 0 from
+    /// the first scrape, so `increase()` sees its first event.
+    #[test]
+    fn every_closed_set_counter_series_exists_at_zero_before_any_record() {
+        use crate::mcp::testing::{local_metrics, render};
+        let (_provider, _metrics, registry) = local_metrics();
+        let text = render(&registry);
+        let outcome = || labels_of(&Outcome::ALL, Outcome::as_str);
+        let limiter = || labels_of(&Limiter::ALL, Limiter::as_str);
+        let cache = || labels_of(&CacheName::ALL, CacheName::as_str);
+        let lint_rules: Vec<&str> = LINT_RULES
+            .iter()
+            .copied()
+            .chain(["secret", "other"])
+            .collect();
+        type Axes<'a> = Vec<(&'a str, Vec<&'a str>)>;
+        let expected: Vec<(&str, Axes)> = vec![
+            ("okf_lint_rejections_total", vec![("rule", lint_rules)]),
+            (
+                "okf_catalog_announcements_total",
+                vec![(
+                    "result",
+                    labels_of(&AnnouncementResult::ALL, AnnouncementResult::as_str),
+                )],
+            ),
+            (
+                "okf_invalidations_queued_total",
+                vec![("kind", Invalidation::KINDS.to_vec())],
+            ),
+            (
+                "okf_invalidations_received_total",
+                vec![("kind", Invalidation::KINDS.to_vec())],
+            ),
+            ("okf_invalidations_unreadable_total", vec![]),
+            ("okf_keycache_reloads_total", vec![("outcome", outcome())]),
+            (
+                "okf_redis_errors_total",
+                vec![("operation", labels_of(&RedisOp::ALL, RedisOp::as_str))],
+            ),
+            (
+                "okf_auth_attempts_total",
+                vec![
+                    ("method", labels_of(&Method::ALL, Method::as_str)),
+                    (
+                        "outcome",
+                        labels_of(&SignInOutcome::ALL, SignInOutcome::as_str),
+                    ),
+                ],
+            ),
+            (
+                "okf_oauth_tokens_issued_total",
+                vec![("grant", labels_of(&Grant::ALL, Grant::as_str))],
+            ),
+            (
+                "okf_oauth_refreshes_total",
+                vec![(
+                    "result",
+                    labels_of(&RefreshResult::ALL, RefreshResult::as_str),
+                )],
+            ),
+            (
+                "okf_ratelimit_rejections_total",
+                vec![("limiter", limiter())],
+            ),
+            (
+                "okf_ratelimit_fallbacks_total",
+                vec![("limiter", limiter())],
+            ),
+            (
+                "okf_mail_jobs_total",
+                vec![
+                    (
+                        "provider",
+                        labels_of(&MailProvider::ALL, MailProvider::as_str),
+                    ),
+                    ("outcome", labels_of(&MailOutcome::ALL, MailOutcome::as_str)),
+                ],
+            ),
+            (
+                "okf_housekeeping_runs_total",
+                vec![
+                    ("task", labels_of(&Task::ALL, Task::as_str)),
+                    ("outcome", outcome()),
+                ],
+            ),
+            ("okf_clock_checks_total", vec![("outcome", outcome())]),
+            (
+                "okf_archive_size_bytes_total",
+                vec![("direction", labels_of(&Direction::ALL, Direction::as_str))],
+            ),
+            (
+                "okf_cache_requests_total",
+                vec![
+                    ("cache", cache()),
+                    ("result", labels_of(&Lookup::ALL, Lookup::as_str)),
+                ],
+            ),
+            (
+                "okf_cache_evictions_total",
+                vec![
+                    ("cache", cache()),
+                    ("cause", labels_of(&Eviction::ALL, Eviction::as_str)),
+                ],
+            ),
+        ];
+
+        let mut total = 0;
+        for (family, axes) in &expected {
+            let found = samples_of(&text, family);
+            assert!(
+                found.iter().all(|(_, value)| *value == 0.0),
+                "{family}: {found:?}"
+            );
+            let found: std::collections::BTreeSet<_> =
+                found.into_iter().map(|(labels, _)| labels).collect();
+            let wanted = product(axes);
+            assert_eq!(found, wanted, "{family}\n{text}");
+            total += wanted.len();
+        }
+        // 167 series from issue #1153, and `okf_oauth_refreshes_total`'s 4.
+        assert_eq!(total, 171);
+    }
+
+    /// A counter built without a pre-registered series fails here: a new one
+    /// is listed in `preregister_counters` or named in `OPEN_LABELLED`.
+    #[test]
+    fn every_counter_has_its_series_before_any_record() {
+        use crate::mcp::testing::{local_metrics, render};
+        // Counters with an open label, which cannot be listed: none today.
+        const OPEN_LABELLED: [&str; 0] = [];
+        // Observable counters report from the first scrape on their own.
+        let (_provider, _metrics, registry) = local_metrics();
+        let text = render(&registry);
+        for family in Metrics::ALL_FAMILIES
+            .iter()
+            .filter(|name| name.ends_with("_total"))
+            .filter(|name| !OPEN_LABELLED.contains(name))
+        {
+            assert!(
+                !samples_of(&text, family).is_empty(),
+                "{family} has no series before its first record\n{text}"
+            );
         }
     }
 
@@ -1376,6 +1800,8 @@ mod tests {
         }
         assert_eq!(Grant::AuthorizationCode.as_str(), "authorization_code");
         assert_eq!(Grant::RefreshToken.as_str(), "refresh_token");
+        assert_eq!(Grant::AuthorizationCode.span_value(), "code");
+        assert_eq!(Grant::RefreshToken.span_value(), "refresh");
         assert_eq!(MailOutcome::Sent.as_str(), "sent");
         assert_eq!(MailOutcome::Retry.as_str(), "retry");
         assert_eq!(MailOutcome::Failed.as_str(), "failed");

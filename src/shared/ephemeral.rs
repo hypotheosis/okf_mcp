@@ -26,7 +26,10 @@ use crate::oauth::expiring::ExpiringMap;
 use crate::telemetry::metrics::RedisOp;
 
 /// Writes `ARGV[2]` over `KEYS[1]` only if it still holds `ARGV[1]`, keeping
-/// its remaining TTL. 1 written, 0 changed meanwhile, -1 gone (it ran: see
+/// its remaining TTL, or `ARGV[3]` milliseconds when that is longer (0 keeps
+/// the TTL as is; see [`Ephemeral::update_with_ttl_floor`]). The floor is
+/// applied in the same script as the write, so it never reaches an entry the
+/// write did not land on. 1 written, 0 changed meanwhile, -1 gone (it ran: see
 /// the plan's verified facts). Its one key is named in `KEYS`, so a cluster
 /// routes it to that key's slot.
 const COMPARE_AND_SET: &str = "local cur = redis.call('GET', KEYS[1])\n\
@@ -34,6 +37,8 @@ const COMPARE_AND_SET: &str = "local cur = redis.call('GET', KEYS[1])\n\
     if cur ~= ARGV[1] then return 0 end\n\
     local ttl = redis.call('PTTL', KEYS[1])\n\
     if ttl <= 0 then return -1 end\n\
+    local floor = tonumber(ARGV[3])\n\
+    if floor > ttl then ttl = floor end\n\
     redis.call('SET', KEYS[1], ARGV[2], 'PX', ttl)\n\
     return 1";
 
@@ -56,6 +61,8 @@ pub enum Keyspace {
     OauthCode,
     /// OIDC sign-in and link flows.
     OidcFlow,
+    /// Finished OIDC re-authentications waiting for an account deletion.
+    OidcReauth,
     /// Passkey registration and sign-in ceremonies.
     PasskeyCeremony,
 }
@@ -64,7 +71,8 @@ impl Keyspace {
     /// The key-name part.
     ///
     /// # Returns
-    /// `oauth:pending`, `oauth:code`, `oidc:flow` or `passkey:ceremony`.
+    /// `oauth:pending`, `oauth:code`, `oidc:flow`, `oidc:reauth` or
+    /// `passkey:ceremony`.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -77,6 +85,7 @@ impl Keyspace {
             Self::OauthPending => "oauth:pending",
             Self::OauthCode => "oauth:code",
             Self::OidcFlow => "oidc:flow",
+            Self::OidcReauth => "oidc:reauth",
             Self::PasskeyCeremony => "passkey:ceremony",
         }
     }
@@ -96,7 +105,11 @@ impl Keyspace {
     pub fn version(self) -> u32 {
         // No `_` arm: a new key space fails to compile until it has a version.
         match self {
-            Self::OauthPending | Self::OauthCode | Self::OidcFlow | Self::PasskeyCeremony => 1,
+            Self::OauthPending
+            | Self::OauthCode
+            | Self::OidcFlow
+            | Self::OidcReauth
+            | Self::PasskeyCeremony => 1,
         }
     }
 }
@@ -315,6 +328,41 @@ where
         }
     }
 
+    /// Reads a live entry without removing it or changing its lifetime: a
+    /// plain `GET` in Redis, a lookup in memory. Nothing is written.
+    ///
+    /// # Arguments
+    /// * `key` - its key.
+    /// * `now` - the current instant (memory only).
+    /// * `read` - what to read from the value; its result is returned.
+    ///
+    /// # Returns
+    /// `read`'s result, or `None` if absent, expired, or stored in a shape
+    /// this version cannot read (counted as `decode`).
+    ///
+    /// # Errors
+    /// [`OkfError::Busy`] when Redis fails (counted as `get`).
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "dispatch to the arm: each arm's own call is the span"
+        )
+    )]
+    pub async fn peek<R>(
+        &self,
+        key: &str,
+        now: Instant,
+        read: impl FnOnce(&V) -> R,
+    ) -> Result<Option<R>, OkfError> {
+        match self {
+            Self::Memory(map) => Ok(map.peek(key, now, read)),
+            Self::Redis { redis, space, .. } => Ok(redis_peek::<V>(redis, *space, key)
+                .await?
+                .map(|value| read(&value))),
+        }
+    }
+
     /// Changes a live entry, keeping its lifetime.
     ///
     /// In memory, `change` runs once under the map's lock. In Redis it runs
@@ -353,10 +401,52 @@ where
         now: Instant,
         change: impl FnMut(&mut V) -> R,
     ) -> Result<Option<R>, OkfError> {
+        self.update_with_ttl_floor(key, now, Duration::ZERO, change)
+            .await
+    }
+
+    /// [`Self::update`], and in Redis the entry then lives at least `floor`
+    /// longer from the write, in the same atomic script as the write.
+    ///
+    /// For a change that leaves the entry in a terminal state a later reader
+    /// must still find (a used authorization code, which is how a replay is
+    /// told from an expired code). It never shortens an entry, and applies
+    /// only when this write lands, so never call it for a change that keeps
+    /// an entry usable. The memory arm judges liveness by `now`, so a floor
+    /// changes nothing there.
+    ///
+    /// # Arguments
+    /// * `key` - its key.
+    /// * `now` - the current instant (memory only).
+    /// * `floor` - the least remaining lifetime after the write
+    ///   ([`Duration::ZERO`] keeps the remaining lifetime).
+    /// * `change` - as for [`Self::update`].
+    ///
+    /// # Returns
+    /// As [`Self::update`].
+    ///
+    /// # Errors
+    /// As [`Self::update`].
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "dispatch to the arm: each arm's own call is the span"
+        )
+    )]
+    pub async fn update_with_ttl_floor<R>(
+        &self,
+        key: &str,
+        now: Instant,
+        floor: Duration,
+        change: impl FnMut(&mut V) -> R,
+    ) -> Result<Option<R>, OkfError> {
         match self {
             // An `FnMut` closure is also an `FnOnce`, which the map takes.
             Self::Memory(map) => Ok(map.update(key, now, change)),
-            Self::Redis { redis, space, .. } => redis_update(redis, *space, key, change).await,
+            Self::Redis { redis, space, .. } => {
+                redis_update(redis, *space, key, floor, change).await
+            }
         }
     }
 
@@ -494,6 +584,21 @@ async fn redis_take<V: DeserializeOwned>(
     Ok(bytes.and_then(|bytes| decode(redis, space, &bytes)))
 }
 
+/// `GET`, decoded; nothing is written.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "redis", db.operation.name = "get"))]
+async fn redis_peek<V: DeserializeOwned>(
+    redis: &Redis,
+    space: Keyspace,
+    key: &str,
+) -> Result<Option<V>, OkfError> {
+    let bytes: Option<Vec<u8>> = redis::cmd("GET")
+        .arg(redis.key(space.name(), &hashed(key)))
+        .query_async(&mut redis.connection())
+        .await
+        .map_err(|error| redis.failed(RedisOp::Get, &error))?;
+    Ok(bytes.and_then(|bytes| decode(redis, space, &bytes)))
+}
+
 /// `GET`, change a decoded copy, then [`COMPARE_AND_SET`] the old bytes for
 /// the new; up to [`UPDATE_ATTEMPTS`] times.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "redis", db.operation.name = "update"))]
@@ -501,11 +606,13 @@ async fn redis_update<V, R>(
     redis: &Redis,
     space: Keyspace,
     key: &str,
+    floor: Duration,
     mut change: impl FnMut(&mut V) -> R,
 ) -> Result<Option<R>, OkfError>
 where
     V: Serialize + DeserializeOwned,
 {
+    let floor_millis = if floor.is_zero() { 0 } else { millis(floor) };
     let key = redis.key(space.name(), &hashed(key));
     let mut connection = redis.connection();
     for _ in 0..UPDATE_ATTEMPTS {
@@ -526,6 +633,7 @@ where
             .key(&key)
             .arg(old)
             .arg(new)
+            .arg(floor_millis)
             .invoke_async(&mut connection)
             .await
             .map_err(|error| redis.failed(RedisOp::Update, &error))?;
@@ -705,6 +813,49 @@ mod tests {
         }
     }
 
+    async fn peek_reads_without_consuming_or_renewing(server: TestRedis) {
+        let redis = testing::connect(&server).await;
+        for store in stores(&redis, TTL) {
+            let now = Instant::now();
+            assert!(store.insert("a", ONE, now).await.unwrap());
+            let later = now + Duration::from_secs(30);
+            // Two reads see the value; neither consumes it.
+            assert_eq!(store.peek("a", later, |s| s.n).await.unwrap(), Some(1));
+            assert_eq!(store.peek("a", later, |s| s.n).await.unwrap(), Some(1));
+            assert_eq!(store.peek("absent", later, |s| s.n).await.unwrap(), None);
+            // The lifetime was not renewed: the memory arm's entry still
+            // expires at `now + TTL`; the Redis arm is checked below.
+            if let Ephemeral::Memory(_) = store {
+                assert_eq!(store.peek("a", now + TTL, |s| s.n).await.unwrap(), None);
+            }
+            assert_eq!(store.take("a", later).await.unwrap(), Some(ONE));
+            assert_eq!(store.peek("a", later, |s| s.n).await.unwrap(), None);
+        }
+        // Redis: a peek leaves the remaining lifetime alone. Some lifetime
+        // must pass first, or a renewing peek would read the same as none.
+        let full = Duration::from_secs(20);
+        let store = Ephemeral::<Sample>::new(Some(&redis), Keyspace::OauthCode, full, 10);
+        let now = Instant::now();
+        assert!(store.insert("b", ONE, now).await.unwrap());
+        let key = redis.key(Keyspace::OauthCode.name(), &hashed("b"));
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        let before: i64 = raw(&redis, redis::cmd("PTTL").arg(&key)).await;
+        assert_eq!(store.peek("b", now, |s| s.n).await.unwrap(), Some(1));
+        let after: i64 = raw(&redis, redis::cmd("PTTL").arg(&key)).await;
+        // `before` is at most the full lifetime less the wait (about 18.5 s
+        // of 20 s; the margin is 1 s even if PTTL rounds up), so a renewal
+        // back to 20 s lands above it.
+        let full_ms = i64::try_from(full.as_millis()).expect("a small TTL");
+        assert!(
+            before < full_ms && after < full_ms,
+            "lifetime must have passed: {before}, {after}, full {full_ms}"
+        );
+        assert!(
+            after <= before && after > 0,
+            "peek must not renew: {before} then {after}"
+        );
+    }
+
     async fn two_takes_racing_get_one_value(server: TestRedis) {
         // Two connections: two "replicas" race one GETDEL per key.
         let (one, two) = (
@@ -803,6 +954,49 @@ mod tests {
         assert!(left > 0 && left <= 1000, "remaining {left} ms");
         tokio::time::sleep(Duration::from_millis(1200)).await;
         assert_eq!(store.take("k", Instant::now()).await.unwrap(), None);
+    }
+
+    /// A floor lengthens a written entry's life and never shortens it; no
+    /// floor leaves the remaining life; a lost entry stays lost.
+    async fn a_ttl_floor_only_lengthens_the_entry_it_writes(server: TestRedis) {
+        let redis = testing::connect(&server).await;
+        let store = Ephemeral::<Sample>::new(Some(&redis), Keyspace::OauthCode, TTL, 10);
+        let now = Instant::now();
+        let key = redis.key(Keyspace::OauthCode.name(), &hashed("k"));
+        store
+            .insert("k", Sample { n: 0, used: false }, now)
+            .await
+            .unwrap();
+        let _: bool = raw(&redis, redis::cmd("PEXPIRE").arg(&key).arg(5_000)).await;
+
+        store.update("k", now, |s| s.n += 1).await.unwrap();
+        let unchanged: i64 = raw(&redis, redis::cmd("PTTL").arg(&key)).await;
+        store
+            .update_with_ttl_floor("k", now, Duration::from_secs(1), |s| s.n += 1)
+            .await
+            .unwrap();
+        let not_shortened: i64 = raw(&redis, redis::cmd("PTTL").arg(&key)).await;
+        store
+            .update_with_ttl_floor("k", now, Duration::from_secs(30), |s| s.n += 1)
+            .await
+            .unwrap();
+        let lengthened: i64 = raw(&redis, redis::cmd("PTTL").arg(&key)).await;
+        let _: bool = raw(&redis, redis::cmd("PEXPIRE").arg(&key).arg(1)).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        let gone = store
+            .update_with_ttl_floor("k", now, Duration::from_secs(30), |s| s.n)
+            .await
+            .unwrap();
+
+        assert!(unchanged <= 5_000, "no floor: {unchanged}");
+        assert!(
+            not_shortened > 1_000 && not_shortened <= 5_000,
+            "{not_shortened}"
+        );
+        assert!(lengthened > 25_000 && lengthened <= 30_000, "{lengthened}");
+        assert_eq!(gone, None, "an expired entry is not revived");
+        let exists: i64 = raw(&redis, redis::cmd("EXISTS").arg(&key)).await;
+        assert_eq!(exists, 0);
     }
 
     async fn a_value_of_another_version_or_shape_is_absent_and_counted(server: TestRedis) {
@@ -909,15 +1103,14 @@ mod tests {
     }
 
     async fn a_redis_outage_is_busy_and_counted(server: TestRedis) {
+        // A shared server cannot be stopped for everyone.
+        let server = server.dedicated().await;
         let (_provider, metrics, registry) = crate::mcp::testing::local_metrics();
         let redis = Redis::connect(&testing::config(&server), &server.env(), &metrics)
             .await
             .expect("connect to the test redis");
         let store = Ephemeral::<Sample>::new(Some(&redis), Keyspace::OauthCode, TTL, 10);
-        if server.stop().await.is_none() {
-            // A shared server cannot be stopped for everyone.
-            return;
-        }
+        server.stop().await;
         let error = store.insert("k", ONE, Instant::now()).await.unwrap_err();
         assert!(matches!(error, OkfError::Busy { .. }), "{error:?}");
         let rendered = crate::mcp::testing::render(&registry);
@@ -1074,6 +1267,7 @@ mod tests {
             Keyspace::OauthPending,
             Keyspace::OauthCode,
             Keyspace::OidcFlow,
+            Keyspace::OidcReauth,
             Keyspace::PasskeyCeremony,
         ];
         let names: std::collections::HashSet<_> = spaces.iter().map(|s| s.name()).collect();
@@ -1117,9 +1311,11 @@ mod tests {
 
     in_both_modes!(
         insert_then_take_is_single_use,
+        peek_reads_without_consuming_or_renewing,
         two_takes_racing_get_one_value,
         concurrent_updates_all_apply_once,
         update_keeps_the_fixed_lifetime_and_an_expired_entry_is_gone,
+        a_ttl_floor_only_lengthens_the_entry_it_writes,
         a_value_of_another_version_or_shape_is_absent_and_counted,
         redis_keys_never_hold_the_presented_id,
         an_index_swaps_atomically_and_returns_the_entry_it_replaced,

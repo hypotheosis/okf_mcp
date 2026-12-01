@@ -30,6 +30,9 @@ struct FakeState {
     redirect: Mutex<Option<String>>,
     pagination: Mutex<&'static str>,
     page_delay: Mutex<bool>,
+    /// Holds every page list after the first while `page_delay` is set, until
+    /// a test adds a permit (issue #500: a timed hold raced the test's deadline).
+    page_gate: tokio::sync::Semaphore,
     lists: AtomicUsize,
     credentials: AtomicUsize,
     delay: Mutex<bool>,
@@ -51,6 +54,7 @@ impl Fake {
             redirect: Mutex::new(None),
             pagination: Mutex::new("none"),
             page_delay: Mutex::new(false),
+            page_gate: tokio::sync::Semaphore::new(0),
             lists: AtomicUsize::new(0),
             credentials: AtomicUsize::new(0),
             delay: Mutex::new(false),
@@ -108,7 +112,18 @@ async fn handle(
         "tools/list" => {
             let index = state.lists.fetch_add(1, Ordering::SeqCst);
             let delay = *state.page_delay.lock().unwrap();
-            if delay && index > 0 { tokio::time::sleep(std::time::Duration::from_secs(4)).await; }
+            if delay && index > 0 {
+                // Held until the test releases it; the outer bound only ends a
+                // stuck test.
+                if let Ok(Ok(permit)) = tokio::time::timeout(
+                    std::time::Duration::from_secs(60),
+                    state.page_gate.acquire(),
+                )
+                .await
+                {
+                    permit.forget();
+                }
+            }
             let tools = OkfServer::tools().list_all();
             match *state.pagination.lock().unwrap() {
                 "pages" if index == 0 => json!({"tools":&tools[..20],"nextCursor":"next"}),
@@ -146,21 +161,38 @@ async fn investigator_client_paginated_setup_can_be_dropped_at_deadline_or_cance
         *fake.state.page_delay.lock().unwrap() = true;
         let cancel = tokio_util::sync::CancellationToken::new();
         let signal = cancel.clone();
+        // Set once the second page list is in flight: the deadline below
+        // counts from here, not from the start, so a loaded machine that is
+        // slow to reach it neither fires the deadline before the cancel nor
+        // before the second list (issue #500).
+        let reached = tokio_util::sync::CancellationToken::new();
+        let reached_signal = reached.clone();
         let state = fake.state.clone();
         let trigger = tokio::spawn(async move {
             while state.lists.load(Ordering::SeqCst) < 2 {
                 tokio::task::yield_now().await;
             }
+            reached_signal.cancel();
             if cancelled {
                 signal.cancel();
             }
         });
-        let start = tokio::time::Instant::now();
+        let deadline = async {
+            reached.cancelled().await;
+            if cancelled {
+                // The cancel decides this round; the deadline never fires.
+                std::future::pending::<()>().await;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        };
         let result = tokio::select! {
             _ = cancel.cancelled() => Err(RunnerError::Cancelled),
-            _ = tokio::time::sleep(std::time::Duration::from_millis(300)) => Err(RunnerError::Budget),
+            () = deadline => Err(RunnerError::Budget),
             result = fake.client() => result.map(|_| ()),
         };
+        // The setup future is dropped; only now may the held page answer, so
+        // it can never win against the deadline or the cancel.
+        fake.state.page_gate.add_permits(1);
         assert_eq!(
             result,
             Err(if cancelled {
@@ -169,7 +201,6 @@ async fn investigator_client_paginated_setup_can_be_dropped_at_deadline_or_cance
                 RunnerError::Budget
             })
         );
-        assert!(start.elapsed() < std::time::Duration::from_secs(1));
         assert_eq!(fake.state.lists.load(Ordering::SeqCst), 2);
         assert!(fake.state.calls.lock().unwrap().is_empty());
         tokio::time::timeout(std::time::Duration::from_secs(1), trigger)
@@ -285,13 +316,19 @@ async fn investigator_client_auth_revocation_and_no_mutation_retry() {
 
 #[tokio::test]
 async fn investigator_client_init_refusal_is_transport() {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let endpoint = format!("http://{}/mcp", listener.local_addr().unwrap());
-    drop(listener);
-    assert!(matches!(
-        McpClient::loopback(&endpoint, "pg", "synthetic").await,
-        Err(RunnerError::Transport)
-    ));
+    // A port held but never listened on: every connect is refused.
+    let refused = crate::test_net::Refused::new();
+    let endpoint = format!("http://{}/mcp", refused.address());
+    let opened = crate::test_net::bounded(
+        "the client's connect to a refusing address",
+        McpClient::loopback(&endpoint, "pg", "synthetic"),
+    )
+    .await;
+    assert!(
+        matches!(opened, Err(RunnerError::Transport)),
+        "{:?}",
+        opened.err()
+    );
 }
 
 #[tokio::test]
@@ -448,18 +485,22 @@ async fn investigator_client_sse_cap_is_fatal_without_retry_or_timeout() {
 
 #[test]
 fn investigator_client_proxy_environment_is_not_inherited() {
+    // A held, unlistened port: a proxy that would be dialled is refused, and
+    // nothing else can answer there. Held until the child exits.
+    let refusing = crate::test_net::Refused::new();
+    let proxy = format!("http://{}", refusing.address());
     let result = std::process::Command::new(std::env::current_exe().unwrap())
         .args([
             "--ignored",
             "--exact",
             "investigator::client::tests::investigator_client_proxy_child",
         ])
-        .env("HTTP_PROXY", "http://127.0.0.1:1")
-        .env("http_proxy", "http://127.0.0.1:1")
-        .env("HTTPS_PROXY", "http://127.0.0.1:1")
-        .env("https_proxy", "http://127.0.0.1:1")
-        .env("ALL_PROXY", "http://127.0.0.1:1")
-        .env("all_proxy", "http://127.0.0.1:1")
+        .env("HTTP_PROXY", &proxy)
+        .env("http_proxy", &proxy)
+        .env("HTTPS_PROXY", &proxy)
+        .env("https_proxy", &proxy)
+        .env("ALL_PROXY", &proxy)
+        .env("all_proxy", &proxy)
         .env("NO_PROXY", "")
         .env("no_proxy", "")
         .env("OKF_MAINTENANCE_TOKEN", "synthetic-test-token")
@@ -546,53 +587,63 @@ async fn investigator_client_https_verifies_certificate_without_provider_panic()
         cert.signing_key.serialize_pem(),
     )
     .unwrap();
-    let reservation = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = reservation.local_addr().unwrap();
-    drop(reservation);
+    // s_server picks its own port (`:0`) and announces it on stdout as
+    // `ACCEPT <address>` once it listens, so no port is reserved and dropped
+    // first. (`-quiet` would hide that line.)
     let mut server = tokio::process::Command::new("openssl")
         .args([
             "s_server",
             "-accept",
-            &address.to_string(),
+            "127.0.0.1:0",
             "-cert",
             "cert.pem",
             "-key",
             "key.pem",
             "-www",
-            "-quiet",
         ])
         .current_dir(directory.path())
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .spawn()
         .expect("openssl TLS test prerequisite");
-    tokio::time::timeout(std::time::Duration::from_secs(5), async {
-        loop {
-            assert!(server.try_wait().unwrap().is_none(), "TLS server exited");
-            if tokio::net::TcpStream::connect(address).await.is_ok() {
-                break;
+    // Kept alive to the end of the test: dropping it would close the pipe and
+    // s_server would die writing to it.
+    let mut announcements = tokio::io::BufReader::new(server.stdout.take().expect("piped stdout"));
+    let address: std::net::SocketAddr =
+        crate::test_net::bounded("s_server to announce its port", async {
+            use tokio::io::AsyncBufReadExt;
+            let mut line = String::new();
+            loop {
+                line.clear();
+                let read = announcements.read_line(&mut line).await.unwrap();
+                assert!(read > 0, "TLS server exited before it listened");
+                if let Some(address) = line.trim().strip_prefix("ACCEPT ") {
+                    break address.parse().expect("s_server's announced address");
+                }
             }
-            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-        }
-    })
-    .await
-    .unwrap();
+        })
+        .await;
     let endpoint = format!("https://localhost:{}/mcp", address.port());
-    let error = http_client()
-        .unwrap()
-        .get(&endpoint)
-        .send()
-        .await
-        .unwrap_err();
+    let error = crate::test_net::bounded(
+        "the TLS server's answer to a GET",
+        http_client().unwrap().get(&endpoint).send(),
+    )
+    .await
+    .unwrap_err();
     assert!(error.is_connect());
     let details = format!("{error:?}");
     assert!(
         details.contains("UnknownIssuer") || details.contains("unknown issuer"),
         "{details}"
     );
-    assert!(McpClient::open(&endpoint, "pg", "synthetic").await.is_err());
+    let opened = crate::test_net::bounded(
+        "the client's open against the TLS server",
+        McpClient::open(&endpoint, "pg", "synthetic"),
+    )
+    .await;
+    assert!(opened.is_err());
     server.kill().await.unwrap();
     server.wait().await.unwrap();
 }
@@ -627,7 +678,7 @@ async fn investigator_client_real_slice1_http_nine_tools() {
     )
     .await;
     let key = keys::create(
-        app.app.pool(),
+        app.app.accounts().executor(),
         &NewKey {
             name: "reporter",
             access: Access::Read,
@@ -656,7 +707,7 @@ async fn investigator_client_real_slice1_http_nine_tools() {
     ));
     let mut client = McpClient::loopback(&endpoint, "pg", &key).await.unwrap();
     let tools = client.list_tools().await.unwrap();
-    assert_eq!(tools.len(), 43);
+    assert_eq!(tools.len(), 46);
     assert!(client.call(search()).await.is_ok());
     assert!(client
         .call(request(
@@ -707,7 +758,7 @@ async fn investigator_client_real_slice1_http_nine_tools() {
     assert_eq!(report["work"][0]["assessment"], "unverifiable");
     crate::invalidate::testing::applied(&app.app, async {
         keys::revoke(
-            app.app.pool(),
+            app.app.accounts().executor(),
             "reporter",
             &crate::store::audit::AuditActor::cli(),
             chrono::Utc::now(),

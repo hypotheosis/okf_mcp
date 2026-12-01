@@ -4,6 +4,7 @@
 //! mounted again under `/api/v1` with the same handlers, body cap and
 //! deadline as `/catalogs/{name}/export|import`.
 
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
@@ -12,12 +13,16 @@ use axum::routing::{get, patch, put};
 use axum::{Extension, Json, Router};
 use serde::{Deserialize, Serialize};
 
-use super::{reachable_page, require_every_catalog, PageQuery};
+use super::{navigable_page, owner_session, require_every_catalog, PageQuery};
 use crate::app::App;
 use crate::auth::{CredentialKind, Principal};
+use crate::cache::directory::page_size;
 use crate::catalog::CatalogState;
 use crate::clock::format_timestamp;
 use crate::error::OkfError;
+use crate::http::api::context;
+use crate::http::api::stores::{may_see_stores, places, StorePlace};
+use crate::http::requester::Requester;
 use crate::http::{archives, AppError};
 use crate::labels::directory::{Labels, Wanted};
 use crate::labels::{catalog_label, DisplayName};
@@ -27,6 +32,8 @@ use crate::store::audit::AuditActor;
 use crate::store::catalogs::{self as catalog_rows, CatalogRow, MaintenanceChange, Switch};
 use crate::store::ceiling::{self, MemberAccess};
 use crate::store::keys::Access;
+use crate::store::teams;
+use crate::stores::StoreName;
 use crate::telemetry::subscriber::split_event;
 
 /// This area's routes.
@@ -58,6 +65,7 @@ pub(crate) fn routes(app: &App) -> Router<Arc<App>> {
             "/catalogs/{catalog}/member-access",
             get(member_access).put(set_member_access),
         )
+        .route("/catalogs/{catalog}/entitlements", get(team_entitlements))
         .route("/catalogs/{catalog}/export", archives::export_route())
         .route("/catalogs/{catalog}/import", archives::import_route(app))
 }
@@ -94,9 +102,59 @@ pub(crate) struct CatalogSummary {
     /// Whether the maintenance runner may check it (`on`, the default) or
     /// is kept out (`off`), as the key cache holds it.
     pub maintenance: Switch,
+    /// The store holding its data and where that store is: the name, and
+    /// `account-database` or the host, port and database, as `GET /stores`
+    /// shows them. Left out (the key is absent) unless the caller may read
+    /// `GET /stores` ([`may_see_stores`]); never a credential detail.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub store: Option<StorePlace>,
+    /// Set (`true`) only for a catalog the caller owns through a shared team
+    /// but may not read (`?restricted=true`, issue #1345): its counts are
+    /// zero and its generation is 0, because they are contents, and the
+    /// controls for its sharing are the only thing to open. Absent otherwise.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub restricted: bool,
 }
 
 impl CatalogSummary {
+    /// The summary of a restricted catalog the caller owns but may not read:
+    /// the same fields as [`CatalogSummary::of`] from the directory row, with
+    /// no content-derived value.
+    ///
+    /// # Arguments
+    /// * `row` - its directory row.
+    /// * `principal` - the caller (its suspension is shown to team members).
+    /// * `labels` - the label directory, for the owner team's label.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    fn restricted(row: &CatalogRow, principal: &Principal, labels: &Labels) -> Self {
+        Self {
+            name: row.name.clone(),
+            label: catalog_label(&row.display_name, &row.description),
+            display_name: row.display_name.clone(),
+            description: row.description.clone(),
+            owner_team_label: row
+                .owner_team
+                .as_deref()
+                .and_then(|team| labels.team(team))
+                .map(str::to_string),
+            owner_team: row.owner_team.clone(),
+            files: 0,
+            concepts: 0,
+            generation: 0,
+            last_change: None,
+            suspended: principal.suspension(row).map(SuspensionInfo::from),
+            maintenance: Switch::from(!row.maintenance_off),
+            store: None,
+            restricted: true,
+        }
+    }
+
     /// The summary of one listed catalog, as `principal` sees it.
     ///
     /// # Arguments
@@ -106,6 +164,8 @@ impl CatalogSummary {
     /// * `principal` - the caller, which must reach the catalog (its
     ///   suspension is shown only to those who do).
     /// * `labels` - the label directory, for the owner team's label.
+    /// * `places` - every store's place, for a caller who may see stores;
+    ///   `None` for any other caller.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -113,7 +173,13 @@ impl CatalogSummary {
             reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
         )
     )]
-    fn of(row: &CatalogRow, state: &CatalogState, principal: &Principal, labels: &Labels) -> Self {
+    fn of(
+        row: &CatalogRow,
+        state: &CatalogState,
+        principal: &Principal,
+        labels: &Labels,
+        places: Option<&Places>,
+    ) -> Self {
         // `current()` is an `Arc` of the loaded snapshot: one consistent
         // generation, file count and concept count.
         let loaded = state.current();
@@ -136,7 +202,30 @@ impl CatalogSummary {
             // every admission decision does.
             suspended: principal.suspension(row).map(SuspensionInfo::from),
             maintenance: Switch::from(!row.maintenance_off),
+            store: places.and_then(|places| places.get(row.store.as_str()).cloned()),
+            restricted: false,
         }
+    }
+}
+
+/// Every store's place by name, read only for a caller who may see stores.
+type Places = HashMap<String, StorePlace>;
+
+/// The places of the stores `names`, when `principal` may see stores, else
+/// `None`.
+///
+/// # Errors
+/// [`OkfError::Database`] for a failed read.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn places_for<'a>(
+    app: &App,
+    principal: &Principal,
+    names: impl IntoIterator<Item = &'a str>,
+) -> Result<Option<Places>, OkfError> {
+    if may_see_stores(principal) {
+        Ok(Some(places(app, names).await?))
+    } else {
+        Ok(None)
     }
 }
 
@@ -148,6 +237,16 @@ pub(crate) struct CatalogListing {
     /// The `after` of the next page; absent on the last page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next: Option<String>,
+    /// The ids of catalogs on this page left out because the store holding
+    /// them could not be reached (sorted); absent when every store answered.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unavailable: Vec<String>,
+    /// For a caller who may see stores ([`may_see_stores`]): the store of
+    /// each catalog in `unavailable`, by catalog name, so the operator sees
+    /// which store is down. Absent for any other caller and when every store
+    /// answered.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub unavailable_stores: BTreeMap<String, String>,
 }
 
 /// `POST /catalogs`' body.
@@ -165,6 +264,16 @@ struct NewCatalog {
     description: String,
     /// The team that owns it. Required: a body without it is a 422.
     owner: String,
+    /// The store to put it on, instead of the owner team's pin or the
+    /// default store. Only an admin that reaches every catalog may name one.
+    #[serde(default)]
+    store: Option<StoreName>,
+    /// What its team's members get through the team: `none`, `read` or
+    /// `write` (the default when left out), as `PUT .../member-access`
+    /// takes it (issue #1345). `none` makes a restricted catalog: members
+    /// reach it only through an entitlement.
+    #[serde(default)]
+    member_access: Option<String>,
 }
 
 /// `PATCH /catalogs/{catalog}`'s body: the fields to change, at least one.
@@ -235,6 +344,9 @@ pub(crate) struct CatalogDeleted {
 /// `GET /catalogs?after=&limit=`: one page of the catalogs the key reaches,
 /// any access level (M18 spec Decision 7).
 ///
+/// With `readable=true` (issue #955) only the catalogs the key may also read
+/// now (`require_unlock`: unlocked ones, and the team's own) are listed.
+///
 /// # Returns
 /// The page, by name, with `next` while more follow. Each listed catalog's
 /// snapshot fields (files, concepts, last change) come from the catalog
@@ -244,13 +356,33 @@ pub(crate) struct CatalogDeleted {
 ///
 /// # Errors
 /// 400 for a malformed `after`; 500 if the directory read or a load fails.
+/// A catalog whose store cannot be reached is left out and named in
+/// `unavailable`.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_catalogs(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
+    requester: Requester,
     Query(query): Query<PageQuery>,
 ) -> Result<Json<CatalogListing>, AppError> {
-    let page = reachable_page(&app, &principal, &query).await?;
+    // The call's context remembers which stores are down, so a store that
+    // fails once costs this request one bound, not one per catalog on it.
+    let ctx = context(&app, Arc::clone(&principal), requester);
+    // `?restricted=true` (issue #1345, the Catalogs page): also the
+    // restricted catalogs of the shared teams a session's user owns, which
+    // it may manage the sharing of but not read. Never with `readable`.
+    let (page, restricted) = if query.restricted && !query.readable {
+        let managed = app
+            .directory()
+            .managed_page(&principal, query.after.as_deref(), page_size(query.limit))
+            .await?;
+        (managed.page, managed.restricted)
+    } else {
+        (
+            navigable_page(&app, &principal, &query).await?,
+            HashSet::new(),
+        )
+    };
     let mut wanted = Wanted::default();
     for row in &page.items {
         if let Some(team) = row.owner_team.as_deref() {
@@ -258,15 +390,68 @@ async fn list_catalogs(
         }
     }
     let labels = app.labels().labels_for(&wanted).await?;
+    let places = places_for(
+        &app,
+        &principal,
+        page.items.iter().map(|row| row.store.as_str()),
+    )
+    .await?;
     let mut catalogs = Vec::with_capacity(page.items.len());
+    let mut unavailable = page.unavailable;
+    // Rows on a store the page found down stay unloaded; the rest load
+    // concurrently, and the results come back in page order.
+    let mut loadable = Vec::with_capacity(page.items.len());
     for row in &page.items {
-        if let Some(state) = app.listed_state(row).await? {
-            catalogs.push(CatalogSummary::of(row, &state, &principal, &labels));
+        // A restricted catalog is never loaded: its counts and generation
+        // are contents, and the caller may not read them.
+        if restricted.contains(&row.name) {
+            catalogs.push(CatalogSummary::restricted(row, &principal, &labels));
+            continue;
+        }
+        if unavailable.contains(&row.name) {
+            ctx.mark_down(row);
+            continue;
+        }
+        loadable.push(row);
+    }
+    let states = ctx.listed_states(&loadable).await;
+    for (row, state) in loadable.into_iter().zip(states) {
+        match state {
+            Ok(Some(state)) => catalogs.push(CatalogSummary::of(
+                row,
+                &state,
+                &principal,
+                &labels,
+                places.as_ref(),
+            )),
+            Ok(None) => {}
+            // The store went away since the page was read.
+            Err(OkfError::StoreUnavailable { .. }) => {
+                ctx.mark_down(row);
+                unavailable.push(row.name.clone());
+            }
+            Err(error) => return Err(error.into()),
         }
     }
+    // Restricted ones were pushed first, as the loop met them.
+    catalogs.sort_by(|left, right| left.name.cmp(&right.name));
+    unavailable.sort();
+    // The store of each catalog left out, for a caller who may see stores.
+    // Every id in `unavailable` is a row of this page.
+    let unavailable_stores = if places.is_some() {
+        page.items
+            .iter()
+            .filter(|row| unavailable.contains(&row.name))
+            .map(|row| (row.name.clone(), row.store.to_string()))
+            .collect()
+    } else {
+        BTreeMap::new()
+    };
     Ok(Json(CatalogListing {
         catalogs,
         next: page.next,
+        unavailable,
+        unavailable_stores,
     }))
 }
 
@@ -278,10 +463,19 @@ async fn list_catalogs(
 /// # Returns
 /// 201 with the new catalog's summary.
 ///
+/// The catalog goes on the owner team's pinned store, else the default
+/// store, unless the body names a `store`: an explicit store wins over the
+/// pin, and the `catalog.created` audit entry records the store, that it
+/// was chosen, and whether it overrode a pin (issue #1032).
+///
 /// # Errors
-/// 403 for any other key; 404 ([`OkfError::UnknownName`]) for an unknown
-/// owner; 409 ([`OkfError::Refused`]) for an invalid or taken name; 422 for a
+/// 403 for any other key, for a caller that may not set member access and
+/// names a `member_access`, and for a provisioner key that names a `store`
+/// (placement stays an operator decision; nothing is written); 404
+/// ([`OkfError::UnknownName`]) for an unknown owner or an unknown `store`
+/// (as `PUT /settings/default_store` answers; nothing is written); 409 ([`OkfError::Refused`]) for an invalid or taken name; 422 for a
 /// body without `owner`, or a refused `display_name` ([`OkfError::LimitExceeded`]);
+/// 400 for a `member_access` that is not `none`, `read` or `write`;
 /// 500 for a database failure.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn create_catalog(
@@ -292,17 +486,42 @@ async fn create_catalog(
     Json(new): Json<NewCatalog>,
 ) -> Result<(StatusCode, Json<CatalogSummary>), AppError> {
     crate::http::api::require_manager(&principal)?;
+    if new.store.is_some() && principal.provisioner {
+        return Err(OkfError::Forbidden {
+            reason: "a provisioner key cannot choose a catalog's store".to_string(),
+        }
+        .into());
+    }
     // Validated before the store sees it: a refused name is a 422 that
-    // writes nothing.
+    // writes nothing. So is a member access that is not a level, as
+    // `PUT .../member-access` refuses it, and one chosen by a caller who may
+    // not set member access.
     let display_name = DisplayName::parse(&new.display_name)?;
-    let row = catalog_rows::create(
-        app.pool(),
+    let member_access = match new.member_access.as_deref() {
+        None => MemberAccess::Write,
+        Some(given) => {
+            if !ceiling::may_set_member_access(&principal, &new.name) {
+                return Err(OkfError::Forbidden {
+                    reason: ADMIN_ONLY.to_string(),
+                }
+                .into());
+            }
+            MemberAccess::parse(given).ok_or_else(|| OkfError::InvalidPath {
+                path: "member_access".to_string(),
+                reason: format!("must be none, read or write, not {given:?}"),
+            })?
+        }
+    };
+    let row = catalog_rows::create_in_with(
+        app.stores(),
         &catalog_rows::NewCatalog {
             name: &new.name,
             display_name: &display_name,
             description: &new.description,
             owner_team: &new.owner,
         },
+        new.store.as_ref(),
+        member_access,
         &actor,
         app.clock().now(),
     )
@@ -314,15 +533,21 @@ async fn create_catalog(
         { key = %principal.key_id, actor = %principal.actor, },
         "catalog created"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     // The owner may be a suspended team: read the new row's access facts
     // from the database (one query), not from the directory, which may
     // still remember the name as absent until the create's message lands.
-    let suspended = catalog_rows::row_by_name(app.pool(), &row.name)
-        .await?
-        .and_then(|created| principal.suspension(&created))
+    let created = catalog_rows::row_by_name(app.accounts().executor(), &row.name).await?;
+    let suspended = created
+        .as_ref()
+        .and_then(|created| principal.suspension(created))
         .map(SuspensionInfo::from);
+    // Where it was placed, for a caller who may see stores.
+    let store = match &created {
+        Some(created) => places_for(&app, &principal, [created.store.as_str()])
+            .await?
+            .and_then(|mut places| places.remove(created.store.as_str())),
+        None => None,
+    };
     // Built from the row, not the loaded state: a new catalog holds only its
     // starter files (a root index.md and a log.md, no concepts), written
     // when it was created, and the answer must not depend on the catalog
@@ -349,6 +574,8 @@ async fn create_catalog(
         suspended,
         // `catalogs.maintenance` defaults to true and `create` never sets it.
         maintenance: Switch::On,
+        store,
+        restricted: false,
     };
     Ok((StatusCode::CREATED, Json(summary)))
 }
@@ -358,8 +585,9 @@ async fn create_catalog(
 /// store does not check suspension).
 ///
 /// The suspension is told only to a session that reaches the catalog or
-/// belongs to its team, so a session cannot probe which other catalogs are
-/// suspended. Anyone else goes on to the store, which refuses a non-owner.
+/// owns its team, so every other session gets the refusal a catalog it may
+/// not edit always gets. Anyone else goes on to the store, which refuses a
+/// non-owner.
 ///
 /// # Arguments
 /// * `app` - the application, for the catalog's row and the team labels.
@@ -381,11 +609,16 @@ async fn refuse_suspended_owner(
     let Some(suspended) = principal.suspension(&row) else {
         return Ok(());
     };
-    let in_team = match principal.user.as_deref() {
-        Some(user) => app.labels().teams_of(user).await?.contains(&suspended.team),
+    // An owner of the team is told even when the catalog is restricted from
+    // them: the store would let them edit it, were it not suspended.
+    let owns_team = match principal.user_id.as_deref() {
+        Some(user_id) => teams::owned(app.accounts().executor(), user_id)
+            .await?
+            .iter()
+            .any(|owned| owned.name == suspended.team),
         None => false,
     };
-    if in_team || principal.reaches_row(&row) {
+    if owns_team || principal.reaches_row(&row) {
         principal.check_not_suspended(&row)
     } else {
         Ok(())
@@ -454,16 +687,19 @@ async fn update_catalog(
         description: change.description.as_deref(),
         owner,
     };
-    let previous =
-        catalog_rows::update_details(app.pool(), &details, &actor, app.clock().now()).await?;
+    let previous = catalog_rows::update_details(
+        app.accounts().executor(),
+        &details,
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
     split_event!(
         info,
         { %catalog, },
         { key = %principal.key_id, actor = %principal.actor, },
         "catalog details changed"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     let description = change
         .description
         .unwrap_or_else(|| previous.description.clone());
@@ -499,7 +735,7 @@ async fn set_owner(
 ) -> Result<Json<OwnerChanged>, AppError> {
     require_every_catalog(&principal)?;
     let previous = catalog_rows::set_owner(
-        app.pool(),
+        app.accounts().executor(),
         &catalog,
         &change.team,
         &actor,
@@ -512,8 +748,6 @@ async fn set_owner(
         { key = %principal.key_id, actor = %principal.actor, },
         "catalog owner changed"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     Ok(Json(OwnerChanged {
         name: catalog,
         previous,
@@ -575,16 +809,19 @@ async fn set_maintenance(
         to: body.maintenance,
         owner,
     };
-    let previous =
-        catalog_rows::set_maintenance(app.pool(), &change, &actor, app.clock().now()).await?;
+    let previous = catalog_rows::set_maintenance(
+        app.accounts().executor(),
+        &change,
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
     split_event!(
         info,
         { %catalog, previous = previous.as_str(), maintenance = body.maintenance.as_str(), },
         { key = %principal.key_id, actor = %principal.actor, },
         "catalog maintenance set"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     Ok(Json(MaintenanceChanged {
         name: catalog,
         previous,
@@ -620,22 +857,75 @@ pub(crate) struct MemberAccessChanged {
     pub member_access: &'static str,
 }
 
+/// The refusal of a member-access or entitlement control for a key or an
+/// OAuth grant, as it has always been.
+const ADMIN_ONLY: &str = "this needs an admin key that reaches every catalog";
+
+/// Whether an admin check refused because the caller does not reach the
+/// catalog (the 404 these reads have always answered), as opposed to
+/// reaching it below `admin` (403).
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: checks a value, no I/O"
+    )
+)]
+fn is_unreached(admin: &Result<(), OkfError>) -> bool {
+    matches!(admin, Err(OkfError::CatalogNotSelected { .. }))
+}
+
+/// An owner check's refusal for a session that does not reach the catalog
+/// stays the 404 the admin check gave, so a session cannot tell an unknown
+/// catalog from one it merely does not reach; any other error is kept.
+///
+/// # Arguments
+/// * `error` - what the store answered.
+/// * `unreached` - [`is_unreached`] of the admin check.
+/// * `catalog` - the catalog asked about.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: maps a value, no I/O"
+    )
+)]
+fn keep_not_found(error: OkfError, unreached: bool, catalog: &str) -> OkfError {
+    match error {
+        OkfError::Forbidden { .. } if unreached => OkfError::CatalogNotSelected {
+            catalog: catalog.to_string(),
+        },
+        other => other,
+    }
+}
+
 /// `GET /catalogs/{catalog}/member-access`: what the owning team's members
-/// may reach through their self-issued credentials.
+/// may reach through their self-issued credentials. For `admin` on the
+/// catalog, or an owner of its shared team signed in to the console (issue
+/// #352); the store checks the owner under its locks.
 ///
 /// # Errors
 /// 404 for a catalog the caller does not reach or that does not exist; 403
-/// below `admin` on it.
+/// below `admin` on it, for a key or grant that is not an admin, and for a
+/// session that reaches the catalog but does not own its shared team (a
+/// personal team's catalog included).
 #[tracing::instrument(level = "debug", skip_all)]
 async fn member_access(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
     Path(catalog): Path<String>,
 ) -> Result<Json<MemberAccessView>, AppError> {
-    principal
+    let admin = principal
         .require_in(app.directory(), Access::Admin, &catalog)
-        .await?;
-    let access = ceiling::member_access(app.pool(), &catalog).await?;
+        .await;
+    let unreached = is_unreached(&admin);
+    let access = match owner_session(&principal, admin)? {
+        None => ceiling::member_access(app.accounts().executor(), &catalog).await?,
+        // The scalar only: no member or entitlement list is read for it.
+        Some(owner) => ceiling::member_access_as_owner(app.accounts().executor(), &catalog, owner)
+            .await
+            .map_err(|refusal| keep_not_found(refusal, unreached, &catalog))?,
+    };
     Ok(Json(MemberAccessView {
         name: catalog,
         member_access: access.as_str(),
@@ -643,13 +933,17 @@ async fn member_access(
 }
 
 /// `PUT /catalogs/{catalog}/member-access`: sets it; every member's
-/// self-issued credentials are re-capped at once. The permission
-/// is `ceiling::may_set_member_access`, the one hook team owners will
-/// later share (spec "Admin surface").
+/// self-issued credentials are re-capped at once. The permission is
+/// `ceiling::may_set_member_access` (a provisioner or an every-catalog
+/// admin), or an owner of the catalog's shared team signed in to the
+/// console (issue #352), which the store checks under its locks. Keys and
+/// OAuth grants, an owner's included, get the admin refusal.
 ///
 /// # Errors
-/// 403 for a caller `may_set_member_access` refuses; 400 for an unknown
-/// level; 404 for an unknown catalog; 422 without `access`.
+/// 403 for a caller `may_set_member_access` refuses that is not such an
+/// owner (a non-owner's session, an unknown catalog and a personal team's
+/// catalog included); 400 for an unknown level; 404 for an unknown catalog
+/// asked by an admin; 422 without `access`.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn set_member_access(
     State(app): State<Arc<App>>,
@@ -658,30 +952,171 @@ async fn set_member_access(
     Path(catalog): Path<String>,
     Json(body): Json<MemberAccessBody>,
 ) -> Result<Json<MemberAccessChanged>, AppError> {
-    if !ceiling::may_set_member_access(&principal, &catalog) {
-        return Err(OkfError::Forbidden {
-            reason: "this needs an admin key that reaches every catalog".to_string(),
-        }
-        .into());
-    }
+    let admin = if ceiling::may_set_member_access(&principal, &catalog) {
+        Ok(())
+    } else {
+        Err(OkfError::Forbidden {
+            reason: ADMIN_ONLY.to_string(),
+        })
+    };
+    let owner = owner_session(&principal, admin)?;
     let access = MemberAccess::parse(&body.access).ok_or_else(|| OkfError::InvalidPath {
         path: "access".to_string(),
         reason: format!("must be none, read or write, not {:?}", body.access),
     })?;
-    let previous =
-        ceiling::set_member_access(app.pool(), &catalog, access, &actor, app.clock().now()).await?;
+    let change = ceiling::MemberAccessChange {
+        catalog: &catalog,
+        access,
+        owner,
+    };
+    let previous = ceiling::change_member_access(
+        app.accounts().executor(),
+        &change,
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
     split_event!(
         info,
         { %catalog, previous = previous.as_str(), access = access.as_str(), },
         { key = %principal.key_id, actor = %principal.actor, },
         "member access set"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     Ok(Json(MemberAccessChanged {
         name: catalog,
         previous: previous.as_str(),
         member_access: access.as_str(),
+    }))
+}
+
+/// One member of a catalog's owning team, as the drawer picks entitlement
+/// targets from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct TeamMemberView {
+    /// The user's name.
+    pub user: String,
+    /// The user's label, as `GET /labels` gives it.
+    pub label: String,
+    /// `owner` or `member`.
+    pub role: String,
+}
+
+/// One entitlement to the catalog.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct CatalogEntitlementView {
+    /// The user's name.
+    pub user: String,
+    /// The user's label.
+    pub label: String,
+    /// `read` or `write`.
+    pub access: &'static str,
+}
+
+/// `GET /catalogs/{catalog}/entitlements`' answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct TeamEntitlementsView {
+    /// The catalog.
+    pub name: String,
+    /// The owning team's members, the only users an owner may entitle.
+    pub members: Vec<TeamMemberView>,
+    /// The last member of this page when more follow: send it back as
+    /// `members_after`; `null` on the last page.
+    pub members_next: Option<String>,
+    /// The entitlements to the catalog (an owner sees its members' only).
+    pub entitlements: Vec<CatalogEntitlementView>,
+    /// As `members_next`, for `entitlements_after`.
+    pub entitlements_next: Option<String>,
+}
+
+/// `GET /catalogs/{catalog}/entitlements`' query: the cursors of the two
+/// lists, the page size and which list to read.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TeamEntitlementsQuery {
+    /// The `members_next` of the previous page; absent for the first.
+    members_after: Option<String>,
+    /// The `entitlements_next` of the previous page; absent for the first.
+    entitlements_after: Option<String>,
+    /// The page size of each list: default 100, at most 1000 (a larger one
+    /// is cut).
+    limit: Option<u32>,
+    /// `members` or `entitlements` to read only that list (a continuation);
+    /// absent for both.
+    list: Option<String>,
+}
+
+/// `GET /catalogs/{catalog}/entitlements`: the owning team's members and the
+/// catalog's entitlements, for the catalog drawer's entitlement section
+/// (issue #352). The same callers and refusals as
+/// `GET /catalogs/{catalog}/member-access`.
+///
+/// # Errors
+/// As `GET /catalogs/{catalog}/member-access`.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn team_entitlements(
+    State(app): State<Arc<App>>,
+    Extension(principal): Extension<Arc<Principal>>,
+    Path(catalog): Path<String>,
+    Query(query): Query<TeamEntitlementsQuery>,
+) -> Result<Json<TeamEntitlementsView>, AppError> {
+    let lists = match query.list.as_deref() {
+        None => ceiling::TeamLists::Both,
+        Some("members") => ceiling::TeamLists::Members,
+        Some("entitlements") => ceiling::TeamLists::Entitlements,
+        Some(other) => {
+            return Err(OkfError::InvalidPath {
+                path: "list".to_string(),
+                reason: format!("must be members or entitlements, not {other:?}"),
+            }
+            .into())
+        }
+    };
+    let page = ceiling::TeamPage {
+        members_after: query.members_after.as_deref().unwrap_or(""),
+        entitlements_after: query.entitlements_after.as_deref().unwrap_or(""),
+        limit: i64::from(query.limit.filter(|limit| *limit > 0).unwrap_or(100)),
+        lists,
+    };
+    let admin = principal
+        .require_in(app.directory(), Access::Admin, &catalog)
+        .await;
+    let unreached = is_unreached(&admin);
+    let owner = owner_session(&principal, admin)?;
+    let access = ceiling::team_access(app.accounts().executor(), &catalog, owner, &page)
+        .await
+        .map_err(|refusal| keep_not_found(refusal, unreached, &catalog))?;
+    let mut wanted = Wanted::default();
+    for member in &access.members {
+        wanted.user(&member.user);
+    }
+    for entitlement in &access.entitlements {
+        wanted.user(&entitlement.user);
+    }
+    let labels = app.labels().labels_for(&wanted).await?;
+    // A user created since the last load has no label yet: show the slug.
+    let label_of = |user: &str| labels.user(user).unwrap_or(user).to_string();
+    Ok(Json(TeamEntitlementsView {
+        name: catalog,
+        members: access
+            .members
+            .into_iter()
+            .map(|member| TeamMemberView {
+                label: label_of(&member.user),
+                user: member.user,
+                role: member.role,
+            })
+            .collect(),
+        entitlements: access
+            .entitlements
+            .into_iter()
+            .map(|entitlement| CatalogEntitlementView {
+                label: label_of(&entitlement.user),
+                user: entitlement.user,
+                access: entitlement.access.as_str(),
+            })
+            .collect(),
+        members_next: access.members_next,
+        entitlements_next: access.entitlements_next,
     }))
 }
 
@@ -706,23 +1141,27 @@ async fn delete_catalog(
             .require_in(app.directory(), Access::Admin, &catalog)
             .await?;
     }
-    catalog_rows::delete(app.pool(), &catalog, query.force, &actor, app.clock().now())
-        .await
-        // The store's hint names the CLI flag; say what HTTP needs.
-        .map_err(|error| match error {
-            OkfError::Refused { reason } => OkfError::Refused {
-                reason: reason.replace("pass --force", "add ?force=true"),
-            },
-            other => other,
-        })?;
+    catalog_rows::delete_in(
+        app.stores(),
+        &catalog,
+        query.force,
+        &actor,
+        app.clock().now(),
+    )
+    .await
+    // The store's hint names the CLI flag; say what HTTP needs.
+    .map_err(|error| match error {
+        OkfError::Refused { reason } => OkfError::Refused {
+            reason: reason.replace("pass --force", "add ?force=true"),
+        },
+        other => other,
+    })?;
     split_event!(
         info,
         { %catalog, force = query.force, },
         { key = %principal.key_id, actor = %principal.actor, },
         "catalog deleted"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     Ok(Json(CatalogDeleted { name: catalog }))
 }
 
@@ -736,13 +1175,14 @@ mod tests {
     use tokio_util::sync::CancellationToken;
     use tower::ServiceExt;
 
+    use crate::config::Config;
     use crate::db::TEST_TEAM;
     use crate::http::api::testing::{
         app, assert_matrix, assert_matrix_with, every_catalog_admin, keys, send, Browser, Payload,
         Row,
     };
     use crate::http::archives::tarball_of;
-    use crate::mcp::testing::{open, pending_entry, writer, PendingEdit, TestApp};
+    use crate::mcp::testing::{app_with, open, pending_entry, writer, PendingEdit, TestApp};
     use crate::store::audit::AuditActor;
     use crate::store::users::AdminChange;
 
@@ -898,7 +1338,7 @@ mod tests {
             .parts();
         crate::invalidate::testing::applied(&test.app, async {
             crate::store::users::set_admin(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 "alice",
                 AdminChange {
                     on: true,
@@ -1015,10 +1455,8 @@ mod tests {
     async fn the_list_shows_reachable_catalogs_with_counts_and_generation() {
         let test = app().await;
         let keys = keys(&test).await;
-        let generation = catalog_rows::find(test.app.pool(), "main")
-            .await
-            .expect("main")
-            .generation;
+        let generation =
+            catalog_rows::test_generation(test.app.accounts().executor(), "main").await;
 
         let (status, body) = send(&test, "GET", "/api/v1/catalogs", Some(&keys.read), None).await;
 
@@ -1101,6 +1539,310 @@ mod tests {
         assert_eq!(in_active.get("suspended"), Some(&serde_json::Value::Null));
     }
 
+    /// The catalog in `body`'s list called `name`.
+    fn listed_catalog(body: &serde_json::Value, name: &str) -> serde_json::Value {
+        body["catalogs"]
+            .as_array()
+            .expect("a list")
+            .iter()
+            .find(|catalog| catalog["name"] == name)
+            .cloned()
+            .unwrap_or_else(|| panic!("{name} in {body}"))
+    }
+
+    /// The keys of a JSON object, sorted.
+    fn keys_of(value: &serde_json::Value) -> Vec<String> {
+        let mut keys: Vec<String> = value
+            .as_object()
+            .expect("an object")
+            .keys()
+            .cloned()
+            .collect();
+        keys.sort();
+        keys
+    }
+
+    /// Issue #1030: an admin's listing and a new catalog's answer name the
+    /// store each catalog is on, in the shape `GET /stores` gives; a key
+    /// below admin, and a provisioner, get no `store` key at all.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_admin_sees_each_catalogs_store_and_no_one_else_does() {
+        // Arrange
+        let test = app().await;
+        test.catalog_on_new_store("store-b", "remote", &[("note.md", "# Remote\n")])
+            .await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        let provisioner = crate::store::keys::create_provisioner(
+            test.app.accounts().executor(),
+            &crate::store::keys::NewProvisioner {
+                name: "signup",
+                actor: "signup",
+                user: crate::db::TEST_USER,
+            },
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("a provisioner key")
+        .key;
+
+        // Act
+        let (_, as_root) = send(&test, "GET", "/api/v1/catalogs", Some(&root), None).await;
+        let (_, as_scoped_admin) =
+            send(&test, "GET", "/api/v1/catalogs", Some(&keys.admin), None).await;
+        let (_, as_reader) = send(&test, "GET", "/api/v1/catalogs", Some(&keys.read), None).await;
+        let (_, as_writer) = send(&test, "GET", "/api/v1/catalogs", Some(&keys.write), None).await;
+        let (_, stores) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+        let (created, by_root) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "fresh", "owner": TEST_TEAM })),
+        )
+        .await;
+        let (created_by_provisioner, by_provisioner) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&provisioner),
+            Some(json!({ "name": "fresh-too", "owner": TEST_TEAM })),
+        )
+        .await;
+
+        // Assert: each catalog reports its own store, in `GET /stores`' shape
+        // and with nothing beyond it (no credential kind or reference).
+        let place = ["database", "host", "location", "name", "port"];
+        // `main` is inside the account database, or a database of its own
+        // when the tests run with separate stores, so only the other
+        // store's location is fixed; each is compared with `GET /stores`.
+        for (catalog, store_name) in [("main", "main"), ("other", "main"), ("remote", "store-b")] {
+            let store = &listed_catalog(&as_root, catalog)["store"];
+            assert_eq!(store["name"], store_name, "{catalog}: {store}");
+            assert_eq!(keys_of(store), place, "{catalog}: {store}");
+            let entry = stores["stores"]
+                .as_array()
+                .expect("the stores")
+                .iter()
+                .find(|entry| entry["name"] == store_name)
+                .unwrap_or_else(|| panic!("{store_name} in {stores}"));
+            for field in place {
+                assert_eq!(store[field], entry[field], "{catalog}.{field}");
+            }
+        }
+        assert_eq!(
+            listed_catalog(&as_root, "remote")["store"]["location"],
+            "host"
+        );
+        assert!(listed_catalog(&as_root, "remote")["store"]["host"].is_string());
+        assert!(listed_catalog(&as_root, "remote")["store"]["port"].is_u64());
+        assert_eq!(
+            listed_catalog(&as_scoped_admin, "main")["store"]["name"],
+            "main",
+            "any admin may read GET /stores, so any admin sees it"
+        );
+        // Not even a null: the answer is the one non-admins got before.
+        for (who, body) in [("read", &as_reader), ("write", &as_writer)] {
+            let main = listed_catalog(body, "main");
+            assert!(main.get("store").is_none(), "{who}: {main}");
+            assert!(!keys_of(&main).contains(&"store".to_string()), "{who}");
+        }
+        assert_eq!(created, StatusCode::CREATED, "{by_root}");
+        assert_eq!(by_root["store"]["name"], "main");
+        assert_eq!(
+            created_by_provisioner,
+            StatusCode::CREATED,
+            "{by_provisioner}"
+        );
+        assert!(by_provisioner.get("store").is_none(), "{by_provisioner}");
+    }
+
+    /// Issue #1030: a catalog left out of a listing because its store is
+    /// down is named by store for an admin, in a field a client that reads
+    /// only `unavailable` never sees; a non-admin sees `unavailable` alone.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_unavailable_catalog_is_named_by_store_for_an_admin_only() {
+        // Arrange
+        let test = app().await;
+        let store = test
+            .catalog_on_new_store("store-b", "remote", &[("note.md", "# Remote\n")])
+            .await;
+        test.make_unreachable(&store).await;
+        let root = every_catalog_admin(&test).await;
+        let grants = ["main".to_string(), "remote".to_string()];
+        let reader = key_rows_for(&test, "remote-reader", &grants).await;
+
+        // Act
+        let (_, as_root) = send(&test, "GET", "/api/v1/catalogs", Some(&root), None).await;
+        let (_, as_reader) = send(&test, "GET", "/api/v1/catalogs", Some(&reader), None).await;
+
+        // Assert
+        assert_eq!(as_root["unavailable"], json!(["remote"]), "{as_root}");
+        assert_eq!(
+            as_root["unavailable_stores"],
+            json!({ "remote": "store-b" }),
+            "{as_root}"
+        );
+        assert_eq!(as_reader["unavailable"], json!(["remote"]), "{as_reader}");
+        assert!(as_reader.get("unavailable_stores").is_none(), "{as_reader}");
+        assert_eq!(
+            listed_catalog(&as_root, "main")["store"]["name"],
+            "main",
+            "the reachable catalogs still list"
+        );
+    }
+
+    /// Issue #1072: a listing page that mixes healthy catalogs, one that does
+    /// not build and two whose loads fail with errors that are not a lost
+    /// store. The one that does not build is left out, the others list in
+    /// order, and the request fails with the first error in page order
+    /// (`busy`, a 503), not the last (`torn`, a 500).
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_listing_with_an_unbuildable_catalog_and_failing_loads_fails_with_the_first_error() {
+        // Arrange: the page is `broken`, `busy`, `main`, `tail`, `torn` by name.
+        let test = crate::mcp::testing::mixed_page().await;
+        let root = every_catalog_admin(&test).await;
+
+        // Act
+        let (status, body) = send(&test, "GET", "/api/v1/catalogs", Some(&root), None).await;
+
+        // Assert
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{body}");
+        assert_eq!(body["error"], "Busy", "{body}");
+    }
+
+    /// Issue #1072: a page with a catalog that does not build lists the
+    /// others in page order and leaves that one out.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_listing_leaves_out_an_unbuildable_catalog_and_keeps_page_order() {
+        // Arrange
+        let test = app_with(
+            &[
+                ("main", &[("note.md", "# A\n")]),
+                ("broken", &[("note.md", "# B\n")]),
+                ("omega", &[("note.md", "# O\n")]),
+            ],
+            Config::default(),
+        )
+        .await;
+        test.make_unbuildable("broken").await;
+        test.app.apply_reconnect().await;
+        let root = every_catalog_admin(&test).await;
+
+        // Act
+        let (status, body) = send(&test, "GET", "/api/v1/catalogs", Some(&root), None).await;
+
+        // Assert
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let names: Vec<_> = body["catalogs"]
+            .as_array()
+            .expect("a list")
+            .iter()
+            .map(|catalog| catalog["name"].as_str().expect("a name"))
+            .collect();
+        assert_eq!(names, ["main", "omega"], "{body}");
+    }
+
+    /// Issue #1030: `GET /stores` counts the catalogs each store holds.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_stores_list_counts_each_stores_catalogs() {
+        let test = app().await;
+        test.catalog_on_new_store("store-b", "remote", &[("note.md", "# Remote\n")])
+            .await;
+        let root = every_catalog_admin(&test).await;
+        // Rows the count must leave out: a half-created registry row and a
+        // soft-deleted catalog, both on counted stores, and a store with no
+        // catalogs at all.
+        let pool = test.app.accounts().executor();
+        for (name, store, provisioned, deleted) in [
+            ("half-made", "main", "NULL", "NULL"),
+            ("gone", "main", "now()", "now()"),
+            ("gone-remote", "store-b", "now()", "now()"),
+        ] {
+            sqlx::query(sqlx::AssertSqlSafe(format!(
+                "INSERT INTO catalogs (name, created_at, store, provisioned_at, deleted_at) \
+                 VALUES ($1, now(), $2, {provisioned}, {deleted})"
+            )))
+            .bind(name)
+            .bind(store)
+            .execute(pool)
+            .await
+            .expect("a registry row");
+        }
+        sqlx::query(
+            "INSERT INTO stores (name, location_kind, host, port, database, credential_kind, \
+             credential_ref, created_at) VALUES ('store-empty', 'host', 'example.internal', 5432, \
+             'empty', 'env', $1, now())",
+        )
+        .bind(crate::db::pg::STORE_PASSWORD_VAR)
+        .execute(pool)
+        .await
+        .expect("an empty store");
+
+        let (status, body) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let count = |name: &str| {
+            body["stores"]
+                .as_array()
+                .expect("the stores")
+                .iter()
+                .find(|store| store["name"] == name)
+                .map(|store| store["catalogs"].clone())
+        };
+        assert_eq!(count("main"), Some(json!(2)), "main and other: {body}");
+        assert_eq!(count("store-b"), Some(json!(1)), "remote: {body}");
+        assert_eq!(count("store-empty"), Some(json!(0)), "empty: {body}");
+    }
+
+    /// A page's places are read for the stores it references only: asking for
+    /// `main` never returns, or reads the counts of, another store.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn places_are_read_for_the_named_stores_only() {
+        let test = app().await;
+        test.catalog_on_new_store("store-b", "remote", &[("note.md", "# Remote\n")])
+            .await;
+
+        let main_only = places(&test.app, ["main", "main"]).await.expect("places");
+        let both = places(&test.app, ["store-b", "main", "no-such-store"])
+            .await
+            .expect("places");
+        let none = places(&test.app, []).await.expect("places");
+
+        assert_eq!(main_only.keys().collect::<Vec<_>>(), ["main"]);
+        let mut names: Vec<_> = both.keys().cloned().collect();
+        names.sort();
+        assert_eq!(names, ["main", "store-b"]);
+        assert!(none.is_empty());
+    }
+
+    /// A read key named `name` that reaches `catalogs`.
+    async fn key_rows_for(test: &TestApp, name: &'static str, catalogs: &[String]) -> String {
+        use crate::store::keys::{create_with_id, Grants, NewKey};
+        let new = NewKey {
+            name,
+            access: Access::Read,
+            maintenance_report: false,
+            grants: Grants::Catalogs(catalogs),
+            default_catalog: Some("main"),
+            actor: name,
+            user: crate::db::TEST_USER,
+            self_issued: false,
+            expires_at: None,
+            levels: &[],
+        };
+        create_with_id(
+            test.app.accounts().executor(),
+            &new,
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("create a key")
+        .key
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn create_stores_a_parsed_display_name_and_refuses_a_bad_one() {
         // Arrange
@@ -1127,11 +1869,13 @@ mod tests {
 
         // Assert: stored trimmed; the refusal is a 422 that wrote nothing.
         assert_eq!(created, StatusCode::CREATED, "{body}");
-        let row = catalog_rows::find(test.app.pool(), "work").await.unwrap();
+        let row = catalog_rows::find(test.app.accounts().executor(), "work")
+            .await
+            .unwrap();
         assert_eq!(row.display_name, "Work notes");
         assert_eq!(refused, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
         assert!(matches!(
-            catalog_rows::find(test.app.pool(), "bad").await,
+            catalog_rows::find(test.app.accounts().executor(), "bad").await,
             Err(OkfError::CatalogNotSelected { .. })
         ));
     }
@@ -1201,7 +1945,7 @@ mod tests {
             .expect("loaded at once");
         assert_eq!(served.current().files(), 2);
         assert!(served.current().snapshot().get("index.md").is_some());
-        // Polled at once: loaded, and listed for a key that reaches it.
+        // At once: loaded, and listed for a key that reaches it.
         assert!(test.app.catalog("scratch").await.unwrap().is_some());
         assert_eq!(names(&test, &root).await, ["main", "other", "scratch"]);
         assert_eq!(names(&test, &keys.read).await, ["main"]);
@@ -1223,6 +1967,198 @@ mod tests {
                 .contains("every catalog"),
             "{refused}"
         );
+    }
+
+    /// Registers `store-b` and `store-c` (each on a database of its own) and
+    /// returns the key of an admin that reaches every catalog.
+    async fn two_stores(test: &TestApp) -> String {
+        test.catalog_on_new_store("store-b", "remote-b", &[("note.md", "# B\n")])
+            .await;
+        test.catalog_on_new_store("store-c", "remote-c", &[("note.md", "# C\n")])
+            .await;
+        every_catalog_admin(test).await
+    }
+
+    /// The `catalog.created` entries as (catalog, details), by catalog.
+    async fn created_entries(
+        test: &TestApp,
+    ) -> std::collections::BTreeMap<String, serde_json::Value> {
+        crate::store::audit::testing::entries(test.app.accounts().executor(), "catalog.created")
+            .await
+            .into_iter()
+            .map(|entry| (entry.target.expect("a target"), entry.details))
+            .collect()
+    }
+
+    async fn stored_on(test: &TestApp, name: &str) -> Option<String> {
+        sqlx::query_scalar("SELECT store FROM catalogs WHERE name = $1")
+            .bind(name)
+            .fetch_optional(test.app.accounts().executor())
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn creating_without_a_store_follows_the_pin_then_the_default() {
+        // Arrange: two stores; the team pinned to `store-b`, the default `store-c`.
+        let test = app().await;
+        let root = two_stores(&test).await;
+        let actor = AuditActor::cli();
+        let pool = test.app.accounts().executor();
+        let (b, c) = (
+            crate::stores::StoreName::parse("store-b").unwrap(),
+            crate::stores::StoreName::parse("store-c").unwrap(),
+        );
+        crate::store::stores::set_default(pool, &c, &actor, Utc::now())
+            .await
+            .unwrap();
+        crate::store::teams::set_store(pool, TEST_TEAM, Some(&b), &actor, Utc::now())
+            .await
+            .unwrap();
+        let create = |name: &'static str| {
+            send(
+                &test,
+                "POST",
+                "/api/v1/catalogs",
+                Some(&root),
+                Some(json!({ "name": name, "owner": TEST_TEAM })),
+            )
+        };
+
+        // Act: pinned, then unpinned.
+        let (pinned, pinned_body) = create("by-pin").await;
+        crate::store::teams::set_store(pool, TEST_TEAM, None, &actor, Utc::now())
+            .await
+            .unwrap();
+        let (default, default_body) = create("by-default").await;
+
+        // Assert: placement as before, recorded as not explicit.
+        assert_eq!(pinned, StatusCode::CREATED, "{pinned_body}");
+        assert_eq!(default, StatusCode::CREATED, "{default_body}");
+        assert_eq!(stored_on(&test, "by-pin").await.as_deref(), Some("store-b"));
+        assert_eq!(
+            stored_on(&test, "by-default").await.as_deref(),
+            Some("store-c")
+        );
+        let entries = created_entries(&test).await;
+        assert_eq!(
+            entries["by-pin"],
+            json!({"store": "store-b", "explicit": false})
+        );
+        assert_eq!(
+            entries["by-default"],
+            json!({"store": "store-c", "explicit": false})
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_explicit_store_wins_over_the_pin_and_the_audit_entry_says_so() {
+        // Arrange: the team is pinned to `store-b`.
+        let test = app().await;
+        let root = two_stores(&test).await;
+        let pool = test.app.accounts().executor();
+        let b = crate::stores::StoreName::parse("store-b").unwrap();
+        crate::store::teams::set_store(pool, TEST_TEAM, Some(&b), &AuditActor::cli(), Utc::now())
+            .await
+            .unwrap();
+
+        // Act: one on the other store, one on the pinned store named outright.
+        let (over, over_body) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "over", "owner": TEST_TEAM, "store": "store-c" })),
+        )
+        .await;
+        let (same, same_body) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "same", "owner": TEST_TEAM, "store": "store-b" })),
+        )
+        .await;
+
+        // Assert: honoured, shown to the admin, and recorded.
+        assert_eq!(over, StatusCode::CREATED, "{over_body}");
+        assert_eq!(over_body["store"]["name"], "store-c");
+        assert_eq!(same, StatusCode::CREATED, "{same_body}");
+        assert_eq!(stored_on(&test, "over").await.as_deref(), Some("store-c"));
+        assert_eq!(stored_on(&test, "same").await.as_deref(), Some("store-b"));
+        let entries = created_entries(&test).await;
+        assert_eq!(
+            entries["over"],
+            json!({"store": "store-c", "explicit": true, "overrode_pin": true})
+        );
+        assert_eq!(
+            entries["same"],
+            json!({"store": "store-b", "explicit": true, "overrode_pin": false})
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_store_that_does_not_exist_or_is_malformed_writes_nothing() {
+        let test = app().await;
+        let root = two_stores(&test).await;
+        let before = created_entries(&test).await.len();
+
+        let (unknown, unknown_body) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "lost", "owner": TEST_TEAM, "store": "nowhere" })),
+        )
+        .await;
+        let (malformed, _) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "lost", "owner": TEST_TEAM, "store": "Not Valid" })),
+        )
+        .await;
+
+        // An unknown store is a 404, as `PUT /settings/default_store` answers.
+        assert_eq!(unknown, StatusCode::NOT_FOUND, "{unknown_body}");
+        assert_eq!(malformed, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(stored_on(&test, "lost").await, None);
+        assert_eq!(created_entries(&test).await.len(), before);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_lesser_admin_cannot_choose_a_store_and_nothing_is_written() {
+        let test = app().await;
+        let root = two_stores(&test).await;
+        let keys = keys(&test).await;
+        let before = created_entries(&test).await.len();
+
+        // An admin key that reaches one catalog, and keys below admin.
+        for key in [&keys.admin, &keys.write, &keys.read] {
+            let (status, body) = send(
+                &test,
+                "POST",
+                "/api/v1/catalogs",
+                Some(key),
+                Some(json!({ "name": "mine", "owner": TEST_TEAM, "store": "store-b" })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+        }
+
+        assert_eq!(stored_on(&test, "mine").await, None);
+        assert_eq!(created_entries(&test).await.len(), before);
+        // The every-catalog admin still can.
+        let (status, _) = send(
+            &test,
+            "POST",
+            "/api/v1/catalogs",
+            Some(&root),
+            Some(json!({ "name": "mine", "owner": TEST_TEAM, "store": "store-b" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1249,6 +2185,101 @@ mod tests {
                                     "label": "The main catalog" })
         );
         assert_eq!(listed["catalogs"][0]["description"], "The main catalog");
+    }
+
+    /// Issue #752: the DELETE does not carry the catalog's bulk data with it.
+    /// It marks the catalog deleted and owes the cleanup (a durable row the
+    /// housekeeping task drains), so its cost does not grow with the
+    /// documents and revisions, and the answer arrives while the data is
+    /// still on the store. An unrelated catalog stays readable throughout;
+    /// a second DELETE of the same catalog is a 404; and the name is
+    /// reserved until the cleanup has run.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn delete_returns_before_the_bulk_data_is_cleaned_up() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let id: i64 = sqlx::query_scalar("SELECT id FROM catalogs WHERE name = 'main'")
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .unwrap();
+        let store = crate::db::store_pool(test.app.accounts().executor());
+        sqlx::query(
+            "INSERT INTO catalog.documents (catalog_id, path, content, executable, revision, \
+             updated_at, updated_by) \
+             SELECT $1, 'bulk/d' || g || '.md', convert_to('# Bulk ' || g, 'UTF8'), false, 3, \
+             now(), 'seed' FROM generate_series(1, 500) g",
+        )
+        .bind(id)
+        .execute(&store)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO catalog.revisions (catalog_id, path, revision, op, content, executable, \
+             actor, message, created_at) \
+             SELECT $1, 'bulk/d' || g || '.md', r, 'update', convert_to('# Bulk ' || g, 'UTF8'), \
+             false, 'seed', 'm', now() FROM generate_series(1, 500) g, generate_series(1, 3) r",
+        )
+        .bind(id)
+        .execute(&store)
+        .await
+        .unwrap();
+        // (revisions, documents) the store holds for the catalog.
+        let rows = || {
+            let store = store.clone();
+            async move {
+                sqlx::query_as::<_, (i64, i64)>(
+                    "SELECT (SELECT count(*) FROM catalog.revisions WHERE catalog_id = $1), \
+                            (SELECT count(*) FROM catalog.documents WHERE catalog_id = $1)",
+                )
+                .bind(id)
+                .fetch_one(&store)
+                .await
+                .unwrap()
+            }
+        };
+
+        let before = rows().await;
+        assert!(before.0 >= 1500 && before.1 >= 500);
+
+        let (status, deleted) = send(
+            &test,
+            "DELETE",
+            "/api/v1/catalogs/main?force=true",
+            Some(&keys.admin),
+            None,
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(deleted, json!({ "name": "main" }));
+        // Gone from every lookup, with its data still to be removed.
+        assert!(test.app.catalog("main").await.unwrap().is_none());
+        assert_eq!(rows().await, before, "the data waits for the cleanup");
+        let owed: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM store_cleanups WHERE kind = 'catalog' AND subject = $1",
+        )
+        .bind(id.to_string())
+        .fetch_one(test.app.accounts().executor())
+        .await
+        .unwrap();
+        assert_eq!(owed, 1, "the cleanup is owed");
+        // Unrelated catalogs stay usable, and a repeat is a 404.
+        let (unrelated, _) =
+            send(&test, "GET", "/api/v1/catalogs", Some(&keys.stranger), None).await;
+        let (again, _) = send(
+            &test,
+            "DELETE",
+            "/api/v1/catalogs/main?force=true",
+            Some(&keys.admin),
+            None,
+        )
+        .await;
+        assert_eq!(unrelated, StatusCode::OK);
+        assert_eq!(again, StatusCode::NOT_FOUND);
+
+        test.settle_cleanups().await;
+
+        assert_eq!(rows().await, (0, 0));
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1383,10 +2414,8 @@ mod tests {
         assert_eq!(report["updated"], json!(["AGENTS.md"]));
         assert_eq!(report["deleted"], json!([]));
 
-        let generation = catalog_rows::find(test.app.pool(), "main")
-            .await
-            .expect("main")
-            .generation;
+        let generation =
+            catalog_rows::test_generation(test.app.accounts().executor(), "main").await;
         let archive = || tarball_of(&[("index.md", "# Main\n\nImported.\n")]);
         let stale = format!(
             "/api/v1/catalogs/main/import?replace=true&expect_generation={}",
@@ -1510,9 +2539,11 @@ mod tests {
         .await;
 
         assert_eq!(status, StatusCode::OK);
-        let changed =
-            crate::store::audit::testing::entries(test.app.pool(), "catalog.description_changed")
-                .await;
+        let changed = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "catalog.description_changed",
+        )
+        .await;
         assert_eq!(changed.len(), 1, "{changed:?}");
         assert_eq!(changed[0].source, "api");
         assert_eq!(changed[0].actor_label, "api key");
@@ -1591,7 +2622,7 @@ mod tests {
         assert_eq!(listed_off, StatusCode::OK);
         assert_eq!(
             listing_off["catalogs"][0]["maintenance"], "off",
-            "polled at once"
+            "visible at once"
         );
         assert_eq!(refused.status, StatusCode::FORBIDDEN);
         assert_eq!(refused.json()["error"], "Forbidden");
@@ -1602,9 +2633,11 @@ mod tests {
         assert_eq!(answer["previous"], "off");
         assert_eq!(listing["catalogs"][0]["name"], "main");
         assert_eq!(listing["catalogs"][0]["maintenance"], "on");
-        let changes =
-            crate::store::audit::testing::entries(test.app.pool(), "catalog.maintenance_changed")
-                .await;
+        let changes = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "catalog.maintenance_changed",
+        )
+        .await;
         assert_eq!(changes.len(), 2, "{changes:?}");
         assert_eq!(changes[0].source, "console");
         assert_eq!(

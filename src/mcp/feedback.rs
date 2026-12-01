@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::auth::CredentialKind;
 use crate::error::OkfError;
-use crate::mail::feedback::{self, Draft, FeedbackOrigin, Sender, MAX_CLIENT_CHARS};
+use crate::mail::feedback::{self, Caller, Draft, FeedbackOrigin, Sender, MAX_CLIENT_CHARS};
 use crate::mcp::context::ToolContext;
 use crate::mcp::{reply, OkfServer};
 
@@ -37,8 +37,8 @@ const PRODUCT: &str = "this server";
 /// product instead ([`description`]). A test checks the third-party
 /// disclosure and the "ask the user first" guidance are in it.
 pub(crate) const DESCRIPTION: &str = concat!(
-    "Send feedback about using this server (something confusing, broken, missing or good) to \
-     this server's team. ",
+    "Send feedback to the team. Report something confusing, broken, missing or good about using \
+     this server to this server's team. ",
     // The same disclosure the console's feedback form shows.
     feedback::third_party_disclosure!(),
     " Ask the user before including catalog \
@@ -157,8 +157,10 @@ pub(crate) async fn send(
     let sender = Sender {
         credential: &principal.key_id,
         user_slug: principal.user.as_deref().unwrap_or(UNASSIGNED_USER),
+        registered: principal.user.is_some(),
         client: &client,
         credential_kind,
+        caller: Caller::Credential,
     };
     let draft = Draft {
         message: &params.message,
@@ -184,7 +186,7 @@ impl OkfServer {
         annotations(
             title = "Send Feedback",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = true
         )
@@ -253,13 +255,29 @@ mod tests {
         Arc::new(made)
     }
 
+    /// Creates the user `alice` that [`reader`] names: a submission from a
+    /// user takes that user's row lock and is refused when it is gone.
+    async fn seed_alice(test: &TestApp) {
+        crate::store::users::create(
+            test.app.accounts().executor(),
+            &crate::store::users::NewUser {
+                name: "alice",
+                display_name: &crate::labels::DisplayName::default(),
+            },
+            &crate::store::audit::AuditActor::cli(),
+            chrono::Utc::now(),
+        )
+        .await
+        .unwrap();
+    }
+
     /// Every stored row's forwarded fields, oldest first.
     async fn rows(test: &TestApp) -> Vec<(String, String, String, String, String)> {
         sqlx::query_as(
             "SELECT credential, user_slug, kind, origin, credential_kind FROM feedback \
              ORDER BY created_at, id",
         )
-        .fetch_all(test.app.pool())
+        .fetch_all(test.app.accounts().executor())
         .await
         .unwrap()
     }
@@ -293,7 +311,7 @@ mod tests {
                 hints.idempotent_hint,
                 hints.open_world_hint
             ),
-            (Some(false), Some(false), Some(false), Some(true))
+            (Some(false), Some(true), Some(false), Some(true))
         );
     }
 
@@ -375,6 +393,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_read_key_and_an_oauth_grant_can_both_send_without_a_catalog() {
         let test = app_with(&[], configured()).await;
+        seed_alice(&test).await;
         let mut full = params("  the search results were confusing  ");
         full.kind = Some("confusing".to_string());
         full.from = Some("user".to_string());
@@ -402,7 +421,7 @@ mod tests {
         let stored: (String, Option<String>, Option<i16>, String) =
             sqlx::query_as("SELECT message, tool, rating, client FROM feedback WHERE id = $1")
                 .bind(&by_key.id)
-                .fetch_one(test.app.pool())
+                .fetch_one(test.app.accounts().executor())
                 .await
                 .unwrap();
         assert_eq!(
@@ -435,6 +454,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn bad_arguments_and_long_messages_are_refused_with_clear_errors() {
         let test = app_with(&[], configured()).await;
+        seed_alice(&test).await;
         let ctx = context(&test, reader(false), None);
         let with = |change: fn(&mut SendFeedbackParams)| {
             let mut made = params("fine");
@@ -489,6 +509,7 @@ mod tests {
         let mut config = configured();
         config.feedback.as_mut().unwrap().max_per_hour = 2;
         let test = app_with(&[], config).await;
+        seed_alice(&test).await;
         let ctx = context(&test, reader(false), None);
 
         for _ in 0..2 {
@@ -500,6 +521,12 @@ mod tests {
         assert_eq!(error.kind(), "LimitExceeded");
         assert_eq!(error.to_json()["limit"], "feedback_rate");
         assert!(error.to_string().contains("try again later"), "{error}");
+        assert!(
+            error
+                .to_string()
+                .contains("this credential has sent 2 feedback"),
+            "{error}"
+        );
     }
 
     /// Serves `test`'s app on loopback with a `read` key of the fixture
@@ -514,7 +541,7 @@ mod tests {
     ) {
         let audit = crate::store::audit::AuditActor::cli();
         crate::store::users::set_email(
-            test.app.pool(),
+            test.app.accounts().executor(),
             crate::db::TEST_USER,
             Some(EMAIL),
             &audit,
@@ -523,7 +550,7 @@ mod tests {
         .await
         .expect("set the user's email");
         let key = keys::create(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewKey {
                 name: KEY_NAME,
                 access: Access::Read,
@@ -636,7 +663,7 @@ mod tests {
         for _ in 0..100 {
             state = sqlx::query_as("SELECT status, submission_id FROM feedback WHERE id = $1")
                 .bind(&id)
-                .fetch_one(test.app.pool())
+                .fetch_one(test.app.accounts().executor())
                 .await
                 .unwrap();
             if state.0 == "sent" {

@@ -569,7 +569,7 @@ pub(crate) mod capture {
             let seen = Arc::new(Mutex::new(Vec::new()));
             let subscriber = tracing_subscriber::registry().with(Collect(Arc::clone(&seen)));
             Self {
-                dispatch: tracing::Dispatch::new(subscriber),
+                dispatch: crate::test_tracing::keep_alive(subscriber),
                 seen,
             }
         }
@@ -607,7 +607,6 @@ pub(crate) mod capture {
         }
 
         /// The spans created so far, in creation order.
-        /// The spans created so far, in creation order.
         pub(crate) fn finished(&self) -> Vec<SeenSpan> {
             self.seen.lock().expect("recorder lock").clone()
         }
@@ -637,6 +636,35 @@ pub(crate) mod capture {
         /// The exported spans called `name` (their `otel.name`).
         pub(crate) fn spans_named(&self, name: &str) -> Vec<&opentelemetry_sdk::trace::SpanData> {
             self.spans.iter().filter(|span| span.name == name).collect()
+        }
+
+        /// The exported spans in every trace whose root request span links to
+        /// the trace id `caller_trace` (32 hex digits): the spans a test's own
+        /// requests made, whatever other tests exported at the same time
+        /// (issue #848).
+        ///
+        /// A request span is a root that links, never adopts, the trace of a
+        /// caller's `traceparent`, so a test sends a `traceparent` of its own
+        /// choosing with each request and reads back only what that id marks.
+        pub(crate) fn spans_of_requests_from(
+            &self,
+            caller_trace: &str,
+        ) -> Vec<&opentelemetry_sdk::trace::SpanData> {
+            let own_traces: Vec<_> = self
+                .spans
+                .iter()
+                .filter(|span| {
+                    span.links
+                        .links
+                        .iter()
+                        .any(|link| link.span_context.trace_id().to_string() == caller_trace)
+                })
+                .map(|span| span.span_context.trace_id())
+                .collect();
+            self.spans
+                .iter()
+                .filter(|span| own_traces.contains(&span.span_context.trace_id()))
+                .collect()
         }
 
         /// Everything exported, as one text: each log record (target, body
@@ -690,11 +718,9 @@ pub(crate) mod capture {
             };
             let subscriber =
                 super::build_with_writer(settings, Some(&tracer), Some(&logger), capture.clone());
-            let guard = tracing::subscriber::set_default(subscriber);
-            // Tests on other threads, with no subscriber, can have cached
-            // "disabled" for a callsite this test uses; recompute every
-            // cached answer against this subscriber.
-            tracing::callsite::rebuild_interest_cache();
+            // The helper keeps a first registration on another thread from
+            // caching "disabled" for a callsite this test uses (issue #481).
+            let guard = crate::test_tracing::set_default(subscriber);
             Self {
                 span_exporter,
                 log_exporter,
@@ -1133,6 +1159,49 @@ mod tests {
             !logger_dropped.load(Ordering::SeqCst),
             "dropping the subscriber dropped its logger provider"
         );
+    }
+
+    /// A callsite another thread reached first still records for an
+    /// `Observer`, whether that thread registered it before the Observer
+    /// started or after (issues #481, #836): `test_tracing`'s anchor keeps the
+    /// answer computed from every live subscriber. A callsite is one macro
+    /// site, so each case has its own function, and nothing reaches `during`
+    /// before the Observer starts.
+    #[test]
+    fn a_callsite_another_thread_reached_first_still_records() {
+        use super::capture::Observer;
+
+        fn before(label: &'static str) {
+            let _ =
+                tracing::info_span!(target: "okf_mcp::first_elsewhere", "before", label).entered();
+        }
+        fn during(label: &'static str) {
+            let _ =
+                tracing::info_span!(target: "okf_mcp::first_elsewhere", "during", label).entered();
+        }
+        // Registered by another thread with no default subscriber, before
+        // the Observer exists.
+        std::thread::spawn(|| before("elsewhere"))
+            .join()
+            .expect("thread");
+
+        let observer = Observer::start("off", "trace", "off", LogFormat::Text);
+        // First registered by another thread while the Observer is live.
+        std::thread::spawn(|| during("elsewhere"))
+            .join()
+            .expect("thread");
+        // The observing thread reaches both; the other threads' own spans
+        // go to their (absent) defaults, not to the Observer.
+        before("here");
+        during("here");
+        let observed = observer.finish();
+
+        let seen: Vec<_> = observed
+            .spans
+            .iter()
+            .map(|span| span.name.as_ref())
+            .collect();
+        assert_eq!(seen, ["before", "during"], "captured {seen:?}");
     }
 
     /// Issue #738: captures made and dropped on many threads at once, some

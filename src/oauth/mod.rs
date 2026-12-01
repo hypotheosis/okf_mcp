@@ -11,6 +11,7 @@ pub mod expiring;
 pub mod metadata;
 pub mod pkce;
 pub mod ratelimit;
+pub mod resource;
 pub mod state;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -23,6 +24,7 @@ use axum::http::{header, HeaderValue};
 use axum::middleware;
 use axum::response::Response;
 use axum::Router;
+use chrono::TimeDelta;
 
 use crate::app::App;
 use crate::config::Config;
@@ -63,6 +65,9 @@ pub struct OAuthSettings {
     pub access_token_ttl: Duration,
     /// `oauth.refresh_token_ttl`.
     pub refresh_token_ttl: Duration,
+    /// `oauth.refresh_reuse_grace`, as the `TimeDelta` the store compares
+    /// with the token's first use (zero turns the window off).
+    pub refresh_reuse_grace: TimeDelta,
     /// `oauth.code_max_expiry`.
     pub code_max_expiry: Duration,
     /// `oauth.dcr_enabled`.
@@ -96,6 +101,20 @@ pub struct OAuth {
     pub token_limit: GlobalLimit,
     /// `POST /oauth/authorize`'s limit, likewise.
     pub consent_limit: GlobalLimit,
+    // Test hook: the next authorization-code generation fails the way a
+    // failed OS random source would (see `ForcedGenerationFailure`).
+    #[cfg(test)]
+    forced_generation_failure: std::sync::atomic::AtomicU8,
+}
+
+/// Which id [`OAuth::force_generation_failure`] makes fail (tests only).
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ForcedGenerationFailure {
+    /// The authorization code itself.
+    Code = 1,
+    /// The refresh-token family id minted with it.
+    FamilyId = 2,
 }
 
 impl OAuth {
@@ -112,9 +131,10 @@ impl OAuth {
     /// `None` without `public_url` (OAuth off), else the state.
     ///
     /// # Errors
-    /// [`OkfError::Config`] if `public_url` cannot appear in a header
-    /// (`Config::validate` refuses such a URL first, so only a caller that
-    /// skipped validation sees this).
+    /// [`OkfError::Config`] if `public_url` cannot appear in a header, and
+    /// [`OkfError::LimitExceeded`] if `oauth.refresh_reuse_grace` is past
+    /// chrono's range (`Config::validate` refuses both first, so only a
+    /// caller that skipped validation sees these).
     #[tracing::instrument(level = "debug", skip_all)]
     pub fn new(config: &Config, redis: Option<&Redis>) -> Result<Option<Self>, OkfError> {
         let Some(public_url) = config.public_url.as_deref() else {
@@ -131,6 +151,14 @@ impl OAuth {
             issuer,
             access_token_ttl: config.oauth.access_token_ttl,
             refresh_token_ttl: config.oauth.refresh_token_ttl,
+            // `Config::validate` caps the window at ten minutes, well inside
+            // chrono's range; only a caller that skipped validation fails.
+            refresh_reuse_grace: TimeDelta::from_std(config.oauth.refresh_reuse_grace).map_err(
+                |_| OkfError::LimitExceeded {
+                    limit: "duration",
+                    reason: "oauth.refresh_reuse_grace is too long".to_string(),
+                },
+            )?,
             code_max_expiry: config.oauth.code_max_expiry,
             dcr_enabled: config.oauth.dcr_enabled,
             cimd_allow_private: config.oauth.cimd_allow_private,
@@ -180,7 +208,31 @@ impl OAuth {
                 CONSENT_PER_SEC,
                 redis,
             ),
+            #[cfg(test)]
+            forced_generation_failure: std::sync::atomic::AtomicU8::new(0),
         }))
+    }
+
+    /// Makes the next authorization-code generation fail on `which` (tests
+    /// only: the OS random source cannot be made to fail).
+    #[cfg(test)]
+    pub(crate) fn force_generation_failure(&self, which: ForcedGenerationFailure) {
+        self.forced_generation_failure
+            .store(which as u8, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// The failure [`OAuth::force_generation_failure`] armed, cleared as it
+    /// is read, if any.
+    #[cfg(test)]
+    pub(crate) fn take_forced_generation_failure(&self) -> Option<ForcedGenerationFailure> {
+        match self
+            .forced_generation_failure
+            .swap(0, std::sync::atomic::Ordering::SeqCst)
+        {
+            1 => Some(ForcedGenerationFailure::Code),
+            2 => Some(ForcedGenerationFailure::FamilyId),
+            _ => None,
+        }
     }
 }
 

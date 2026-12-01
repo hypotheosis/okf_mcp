@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, Duration, Utc};
-use sqlx::{PgConnection, Row};
+use sqlx::Row;
 
 use crate::error::OkfError;
 use crate::maintenance::select::{Candidate, Cursors};
@@ -60,11 +60,15 @@ fn metadata(
 /// # Errors
 /// Database errors are propagated; malformed frontmatter is ignored per row.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "candidates.load", catalog_id = catalog_id))]
-pub async fn load(
-    conn: &mut PgConnection,
+pub async fn load<C>(
+    conn: &mut C,
     catalog_id: i64,
     now: DateTime<Utc>,
-) -> Result<Vec<Candidate>, OkfError> {
+) -> Result<Vec<Candidate>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let rows = sqlx::query("SELECT path, revision, content, updated_at FROM documents WHERE catalog_id=$1 AND deleted_at IS NULL AND kind='concept' ORDER BY path")
         .bind(catalog_id).fetch_all(&mut *conn).await?;
     // Transfer only historical scheduling hints and current-revision work details.
@@ -184,7 +188,11 @@ pub async fn load(
 /// # Errors
 /// Database errors are propagated.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "candidates.cursors", catalog_id = catalog_id))]
-pub async fn cursors(conn: &mut PgConnection, catalog_id: i64) -> Result<Cursors, OkfError> {
+pub async fn cursors<C>(conn: &mut C, catalog_id: i64) -> Result<Cursors, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     let row = sqlx::query("SELECT changed_cursor, expiry_cursor, verification_cursor, next_aging_group FROM maintenance_state WHERE catalog_id=$1")
         .bind(catalog_id).fetch_optional(conn).await?;
     Ok(if let Some(row) = row {

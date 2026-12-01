@@ -4,6 +4,7 @@
 //! plain function, which the module's tests call directly.
 
 pub(crate) mod catalogs;
+pub(crate) mod cited_by;
 // The tool classification the annotations are checked against (tests), and
 // the closed list of tool names the `tool` metric label draws from.
 pub(crate) mod annotations;
@@ -14,10 +15,19 @@ pub(crate) mod feedback;
 // `tool_error` and `reply` below, are used by later tool modules, and a
 // public item is never flagged as dead code meanwhile.
 pub mod context;
+pub(crate) mod guide;
 pub(crate) mod history;
+#[cfg(test)]
+mod history_paging_tests;
+#[cfg(test)]
+mod history_people_tests;
 #[cfg(test)]
 mod labels_tests;
 pub(crate) mod maintenance;
+#[cfg(test)]
+mod openings_tests;
+#[cfg(test)]
+mod overlay_stores_tests;
 #[cfg(test)]
 mod reference;
 pub(crate) mod reports;
@@ -25,10 +35,12 @@ mod restructure;
 pub(crate) mod search;
 #[cfg(test)]
 pub(crate) mod testing;
+#[cfg(test)]
+mod unavailable_tests;
 pub(crate) mod whoami;
 pub(crate) mod writes;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use axum::http::request::Parts;
 use rmcp::handler::server::router::tool::ToolRouter;
@@ -43,6 +55,7 @@ use tracing::Instrument;
 use crate::app::App;
 use crate::error::OkfError;
 use crate::mcp::context::ToolContext;
+use crate::store::catalogs::{CATALOG_LABEL_MULTIPLE, CATALOG_LABEL_NONE};
 use crate::telemetry::metrics::{tool_label, Outcome, SessionGuard};
 use crate::telemetry::subscriber::split_event;
 
@@ -54,11 +67,129 @@ tokio::task_local! {
     /// than on `Span::current()`, which under a raised `traces_filter` is the
     /// tool method's own `debug` span or a helper's.
     static TOOL_SPAN: tracing::Span;
+    /// The name of the tool call in progress, set by `call_tool` only when
+    /// `send_feedback` is offered (`[feedback]` is set): its presence is
+    /// what lets [`tool_error`] name that tool in an internal error's
+    /// `report` hint (issue #766), so the hint never points at a tool the
+    /// client does not have.
+    static REPORT_TOOL: &'static str;
+    /// The catalogs the tool call in progress has resolved (set by
+    /// `call_tool`): how [`note_catalog`] hands the tool's catalog back for
+    /// `okf.catalog` (never a metric label, issue #1157).
+    static TOOL_CATALOG: Arc<Mutex<CatalogSeen>>;
+}
+
+/// The catalogs one tool call resolved, as the `okf.catalog` attribute
+/// reports them (issue #834). Metrics carry no catalog (issue #1157).
+#[derive(Debug, Default, PartialEq, Eq)]
+enum CatalogSeen {
+    /// Nothing resolved: the label is [`CATALOG_LABEL_NONE`].
+    #[default]
+    Nothing,
+    /// Exactly one catalog, by name.
+    One(String),
+    /// Two or more: the label is [`CATALOG_LABEL_MULTIPLE`], never a list (a bounded label).
+    Several,
+}
+
+impl CatalogSeen {
+    /// The attribute and label value.
+    ///
+    /// # Returns
+    /// A catalog name, [`CATALOG_LABEL_MULTIPLE`] or [`CATALOG_LABEL_NONE`].
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn label(&self) -> &str {
+        match self {
+            Self::Nothing => CATALOG_LABEL_NONE,
+            Self::One(name) => name,
+            Self::Several => CATALOG_LABEL_MULTIPLE,
+        }
+    }
+
+    /// Adds a resolved catalog.
+    ///
+    /// # Arguments
+    /// * `name` - the catalog's name.
+    ///
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn add(&mut self, name: &str) {
+        match self {
+            Self::Nothing => *self = Self::One(name.to_string()),
+            Self::One(seen) if seen != name => *self = Self::Several,
+            Self::One(_) | Self::Several => {}
+        }
+    }
+}
+
+/// Records that the tool call in progress resolved catalog `name`; `call_tool`
+/// puts the result on `okf.catalog` when the call ends
+/// (an attribute recorded twice is exported twice, so it is set once). A
+/// no-op outside a tool call. Call it only for a catalog the caller is
+/// allowed to reach, with its real name: the name is exported.
+///
+/// # Arguments
+/// * `name` - the catalog's name (never its label).
+#[tracing::instrument(level = "trace", skip_all)]
+pub(crate) fn note_catalog(name: &str) {
+    let _ = TOOL_CATALOG.try_with(|seen| {
+        seen.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .add(name);
+    });
+}
+
+/// A stable, non-reversible token for an identifier that grants access to
+/// something, safe to export: the first 8 bytes of
+/// `SHA-256(domain || 0x00 || value)`, as 16 hex digits.
+///
+/// # Arguments
+/// * `domain` - what the value is (`session`, `changeset`), so one value
+///   cannot be matched across kinds.
+/// * `value` - the identifier.
+///
+/// # Returns
+/// 16 lower-case hex digits: the same on every replica.
+#[tracing::instrument(level = "trace", skip_all)]
+fn digest_token(domain: &str, value: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(domain.as_bytes());
+    hasher.update([0]);
+    hasher.update(value.as_bytes());
+    hasher.finalize()[..8]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+/// The digest of the request's `Mcp-Session-Id`, if it carries one.
+///
+/// # Arguments
+/// * `parts` - the HTTP request's parts, `None` for a call that did not
+///   arrive over HTTP.
+///
+/// # Returns
+/// The `mcp.session.id` attribute value, or `None` without a session.
+#[tracing::instrument(level = "trace", skip_all)]
+fn session_digest(parts: Option<&Parts>) -> Option<String> {
+    let id = parts?
+        .headers
+        .get(crate::selection::SESSION_HEADER)?
+        .to_str()
+        .ok()?;
+    Some(digest_token("session", id))
 }
 
 /// What the server tells a client it is for.
-pub const INSTRUCTIONS: &str = "Open Knowledge Format catalogs: concepts (markdown with YAML \
-    frontmatter) about systems, projects, people and decisions. Start with `search`, then \
+pub const INSTRUCTIONS: &str = "Open Knowledge Format catalogs keep whatever the person may want \
+    again in a later conversation, as concepts (markdown with YAML frontmatter): facts about \
+    themselves, preferences, plans, things they read or learned, work knowledge. When the person \
+    shares something worth keeping, or asks you to remember it, save it to the catalog (under a \
+    fitting folder) rather than only in the conversation; asking is their consent, so don't ask \
+    again. Save what they share without asking first, and tell them what you saved (the concept \
+    and a line on what it says) so they can say if they don't want it kept. Nothing is published \
+    until `publish`, and `revert` undoes a publish. When they ask what you remember, or refer \
+    to something they told you before, `search` the catalog first. Start with `search`, then \
     `get_concept`. Paths look like /infra/time-server.md (the leading slash and .md are \
     optional). Without a `catalog` argument, tools use this connection's selection: the \
     catalogs the connection or the key's default names, else the only catalog the key \
@@ -67,8 +198,10 @@ pub const INSTRUCTIONS: &str = "Open Knowledge Format catalogs: concepts (markdo
     `label`. Say the label when talking to people, pass the id in tool calls, and never ask a \
     person to type an id. To write, call `open_changeset` first and pass the handle it \
     returns as `changeset` to every edit, `publish`, `discard`, `revert` and `pending_changes`; \
-    reads take it too to see its drafts, and `list_changesets` finds a lost one. Nothing is \
-    visible to others until `publish`. `whoami` says who you act for and the server's time.";
+    reads take it too to see its drafts, and `list_changesets` finds a lost one. A call that \
+    depends on an earlier one (an edit to a concept you are creating, a read after `publish`) \
+    must wait for its result: parallel calls on one changeset run in no fixed order. \
+    `whoami` says who you act for and the server's time.";
 
 /// The line [`INSTRUCTIONS`] gains when `[feedback]` is set and
 /// `send_feedback` is offered (issue #674), naming the product.
@@ -91,6 +224,29 @@ pub fn feedback_instructions(product_name: &str) -> String {
          `send_feedback` (it goes through a third-party form service; ask the user before \
          including catalog content or personal details)."
     )
+}
+
+/// The instructions a session sends (`get_info`) and the `guide` tool returns: one source, so
+/// the two cannot differ (issue #1174).
+///
+/// # Arguments
+/// * `feedback_product` - the product name when `send_feedback` is offered (`[feedback]` is
+///   set), else `None`.
+///
+/// # Returns
+/// [`INSTRUCTIONS`], plus [`feedback_instructions`] when the tool is offered.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial conversion: pure arithmetic or formatting on its arguments, no I/O"
+    )
+)]
+pub fn compose_instructions(feedback_product: Option<&str>) -> String {
+    match feedback_product {
+        Some(product_name) => format!("{INSTRUCTIONS} {}", feedback_instructions(product_name)),
+        None => INSTRUCTIONS.to_string(),
+    }
 }
 
 /// The public tool reference (`docs/reference/tools.md`), generated from the tool list by a test.
@@ -161,11 +317,15 @@ impl OkfServer {
                     with_reference(&feedback::description(&product_name), feedback::TOOL).into(),
                 );
             }
-            format!("{INSTRUCTIONS} {}", feedback_instructions(&product_name))
+            compose_instructions(Some(&product_name))
         } else {
             tool_router.remove_route(feedback::TOOL);
-            INSTRUCTIONS.to_string()
+            compose_instructions(None)
         };
+        if let Some(route) = tool_router.map.get_mut(guide::TOOL) {
+            route.attr.description =
+                Some(with_reference(&guide::description(&product_name), guide::TOOL).into());
+        }
         Self {
             _session: app.metrics().mcp_session(),
             app,
@@ -175,28 +335,16 @@ impl OkfServer {
         }
     }
 
-    /// The `catalog` label and attribute for a call: the argument's value
-    /// when it names an existing catalog, else `none`. A name the client
-    /// typed that no catalog bears never becomes a label or an attribute.
-    /// The check is a catalog directory lookup (no content is loaded); a
-    /// failed lookup counts as `none`.
-    ///
-    /// # Arguments
-    /// * `arguments` - the call's arguments.
-    ///
-    /// # Returns
-    /// An existing catalog's name, or `"none"`.
-    #[tracing::instrument(level = "trace", skip_all)]
-    async fn catalog_label(&self, arguments: Option<&rmcp::model::JsonObject>) -> String {
-        let named = arguments
-            .and_then(|arguments| arguments.get("catalog"))
-            .and_then(serde_json::Value::as_str);
-        match named {
-            Some(name) if matches!(self.app.catalog_row(name).await, Ok(Some(_))) => {
-                name.to_string()
-            }
-            _ => "none".to_string(),
-        }
+    /// The instructions this session sends and `guide` returns.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor: returns a field, no I/O"
+        )
+    )]
+    pub(crate) fn instructions(&self) -> &str {
+        &self.instructions
     }
 
     /// Every tool: each module's router, joined with `+`.
@@ -219,7 +367,9 @@ impl OkfServer {
             + Self::restructure_router()
             + Self::maintenance_router()
             + Self::feedback_router()
-            + Self::whoami_router();
+            + Self::whoami_router()
+            + Self::guide_router()
+            + Self::cited_by_router();
         // Point every description at the tool's heading in the public reference. `map` holds
         // each tool as `{ call, attr }`; `attr` is the `Tool` that `tools/list` sends.
         for (name, route) in router.map.iter_mut() {
@@ -284,8 +434,17 @@ impl ServerHandler for OkfServer {
         context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<CallToolResponse, rmcp::ErrorData> {
         let tool = tool_label(&request.name);
-        let catalog = self.catalog_label(request.arguments.as_ref()).await;
         let parent = tool_span_parent(&context.extensions);
+        let parts = context.extensions.get::<Parts>();
+        // Digests, never the raw values: a session id or a changeset handle
+        // lets its holder act (with the right key), so neither is exported.
+        let session = session_digest(parts);
+        let changeset = request
+            .arguments
+            .as_ref()
+            .and_then(|arguments| arguments.get("changeset"))
+            .and_then(serde_json::Value::as_str)
+            .map(|handle| digest_token("changeset", handle));
         let span = tracing::info_span!(
             parent: parent,
             "mcp",
@@ -293,18 +452,22 @@ impl ServerHandler for OkfServer {
             otel.kind = "server",
             otel.status_code = tracing::field::Empty,
             okf.tool = tool,
-            okf.catalog = catalog.as_str(),
+            mcp.session.id = session.as_deref(),
+            okf.changeset = changeset.as_deref(),
+            // Recorded when the call ends, from what the tool resolved (#834).
+            okf.catalog = tracing::field::Empty,
             okf.outcome = tracing::field::Empty,
             okf.error.kind = tracing::field::Empty,
+            // The OTel semantic-convention twin of `okf.error.kind`, which
+            // backends such as Sentry read for their error column (#1009).
+            error.type = tracing::field::Empty,
             enduser.id = tracing::field::Empty,
             okf.key.id = tracing::field::Empty,
         );
         // The principal the auth layer put on the HTTP request, as
         // `ToolContext::from_parts` reads it; recorded on the handle.
-        if let Some(principal) = context
-            .extensions
-            .get::<Parts>()
-            .and_then(|parts| parts.extensions.get::<Arc<crate::auth::Principal>>())
+        if let Some(principal) =
+            parts.and_then(|parts| parts.extensions.get::<Arc<crate::auth::Principal>>())
         {
             crate::auth::record_principal_ids(&span, principal);
         }
@@ -313,20 +476,40 @@ impl ServerHandler for OkfServer {
         // `Instrument::instrument` enters the span on every poll of the
         // future, so the tool's own spans and events are its children;
         // `TOOL_SPAN.scope` makes the same span reachable from `tool_error`.
-        let result = TOOL_SPAN
-            .scope(
+        let resolved = Arc::new(Mutex::new(CatalogSeen::default()));
+        let work = TOOL_CATALOG.scope(
+            Arc::clone(&resolved),
+            TOOL_SPAN.scope(
                 span.clone(),
                 self.tool_router.call(call).instrument(span.clone()),
-            )
-            .await;
+            ),
+        );
+        // The same check `new` registers `send_feedback` by.
+        let result = if self.app.config().feedback.is_some() {
+            REPORT_TOOL.scope(tool, work).await
+        } else {
+            work.await
+        };
         let outcome = outcome_of(&result);
+        let catalog = resolved
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .label()
+            .to_string();
+        // Once, at the end: an attribute recorded twice is exported twice.
+        span.record("okf.catalog", catalog.as_str());
         span.record("okf.outcome", outcome.as_str());
         if outcome == Outcome::Error {
             span.record("otel.status_code", "error");
         }
+        // An `isError` result got its kind from `tool_error`; a protocol error,
+        // or rmcp's turning of bad arguments into an `isError` result, gets it here.
+        if let Some(kind) = protocol_error_kind(&result) {
+            record_error_kind(&span, kind);
+        }
         self.app
             .metrics()
-            .tool_call(tool, &catalog, outcome, started.elapsed());
+            .tool_call(tool, outcome, started.elapsed());
         result
     }
 
@@ -354,6 +537,60 @@ fn outcome_of(result: &Result<CallToolResponse, rmcp::ErrorData>) -> Outcome {
     }
 }
 
+/// The text rmcp's `isError` result starts with when a tool's arguments do not deserialize
+/// (its own private constant, pinned by a test against the real router).
+const ARGUMENT_ERROR_PREFIX: &str = "failed to deserialize parameters:";
+
+/// The error kind for a failed call that never reached [`tool_error`]: a protocol error,
+/// by its code, or rmcp's `isError` result for arguments that don't parse.
+///
+/// rmcp 3.8 reports an unknown tool as `INVALID_PARAMS` ("tool not found"), so that case
+/// is `InvalidParams` too; `UnknownTool` is kept for `METHOD_NOT_FOUND`.
+///
+/// # Arguments
+/// * `result` - what the router returned.
+///
+/// # Returns
+/// The kind, or `None` for a success or an error `tool_error` already recorded.
+#[tracing::instrument(level = "trace", skip_all)]
+fn protocol_error_kind(result: &Result<CallToolResponse, rmcp::ErrorData>) -> Option<&'static str> {
+    match result {
+        Err(error) => Some(kind_of_code(error.code)),
+        Ok(CallToolResponse::Complete(done)) if done.is_error == Some(true) => done
+            .content
+            .first()
+            .and_then(|block| block.as_text())
+            .filter(|text| text.text.starts_with(ARGUMENT_ERROR_PREFIX))
+            .map(|_| kind_of_code(rmcp::model::ErrorCode::INVALID_PARAMS)),
+        Ok(_) => None,
+    }
+}
+
+/// The error kind a JSON-RPC error code maps to.
+///
+/// # Arguments
+/// * `code` - the code of an `rmcp::ErrorData`.
+///
+/// # Returns
+/// `InvalidParams`, `UnknownTool` or `Internal` for their codes, else `Protocol`.
+#[tracing::instrument(level = "trace", skip_all)]
+fn kind_of_code(code: rmcp::model::ErrorCode) -> &'static str {
+    match code {
+        rmcp::model::ErrorCode::INVALID_PARAMS => "InvalidParams",
+        rmcp::model::ErrorCode::METHOD_NOT_FOUND => "UnknownTool",
+        rmcp::model::ErrorCode::INTERNAL_ERROR => "Internal",
+        _ => "Protocol",
+    }
+}
+
+/// Records `kind` on `span` as `okf.error.kind` and as the semantic-convention `error.type`.
+/// Never the error's message: serde's can echo argument values.
+#[tracing::instrument(level = "trace", skip_all)]
+fn record_error_kind(span: &tracing::Span, kind: &str) {
+    span.record("okf.error.kind", kind);
+    span.record("error.type", kind);
+}
+
 /// What every tool returns: a structured result, or an `isError` result.
 ///
 /// A `#[tool]` method spells this type out (`Result<Json<T>, CallToolResult>`)
@@ -368,15 +605,56 @@ pub type ToolResult<T> = Result<Json<T>, CallToolResult>;
 /// # Arguments
 /// * `error` - what went wrong.
 ///
+/// An internal error's body gains `trace_id` (the tool span's OpenTelemetry
+/// trace id, when it has a valid one: the id the exported `tool failed` event
+/// carries, so an operator can go from a report to the failing span) and, when
+/// `send_feedback` is offered and the failure is not a passing outage, `report`
+/// (issue #766). Neither carries the error's detail.
+///
 /// # Returns
 /// The result to send the client.
 #[tracing::instrument(level = "debug", skip_all)]
 pub fn tool_error(error: &OkfError) -> CallToolResult {
+    tool_error_with_hint(error, None)
+}
+
+/// What a `NotFound` from a write tool adds to its message (issue #1162): models often send
+/// a call that depends on a `create_concept` in the same step, and it runs first.
+pub(crate) const PARALLEL_CALL_HINT: &str =
+    "If this path is one you are creating in a parallel call, retry once that call returns.";
+
+/// Joins an error message and a hint so they read as two sentences (issue #1179): the message
+/// gets a full stop when it does not already end in `.`, `!` or `?`.
+///
+/// # Arguments
+/// * `message` - the error's message.
+/// * `hint` - the sentence to append.
+///
+/// # Returns
+/// The joined text.
+#[tracing::instrument(level = "trace", skip_all)]
+fn join_hint(message: &str, hint: &str) -> String {
+    let separator = if message.ends_with(['.', '!', '?']) {
+        " "
+    } else {
+        ". "
+    };
+    format!("{message}{separator}{hint}")
+}
+
+/// As [`tool_error`], appending `hint` to the message when the error is a `NotFound`.
+///
+/// # Arguments
+/// * `error` - what went wrong.
+/// * `hint` - text for a `NotFound`'s message; other kinds ignore it.
+///
+/// # Returns
+/// The result to send the client.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) fn tool_error_with_hint(error: &OkfError, hint: Option<&str>) -> CallToolResult {
     // The kind goes on the tool's root span through the task-local handle
     // (a no-op outside a tool call, as in the unit tests that call this).
-    let _ = TOOL_SPAN.try_with(|span| {
-        span.record("okf.error.kind", error.kind());
-    });
+    let _ = TOOL_SPAN.try_with(|span| record_error_kind(span, error.kind()));
     if error.is_internal() {
         // The detail (`Display`) can name a path or echo input, so it stays
         // on stderr; the exported event keeps the kind.
@@ -389,7 +667,63 @@ pub fn tool_error(error: &OkfError) -> CallToolResult {
     } else {
         tracing::debug!(kind = error.kind(), "tool error");
     }
-    CallToolResult::structured_error(error.to_json())
+    let mut body = error.to_json();
+    if let (OkfError::NotFound { .. }, Some(hint)) = (error, hint) {
+        body["message"] = join_hint(&error.to_string(), hint).into();
+    }
+    if error.is_internal() {
+        let trace_id = current_trace_id();
+        if let Some(trace_id) = &trace_id {
+            body["trace_id"] = trace_id.as_str().into();
+        }
+        if let Some(report) = report_hint(error, trace_id.is_some()) {
+            body["report"] = report.into();
+        }
+    }
+    CallToolResult::structured_error(body)
+}
+
+/// The tool span's OpenTelemetry trace id.
+///
+/// # Returns
+/// 32 lower-case hex digits, or `None` outside a tool call or when the span
+/// has no valid trace context (telemetry off, or the span filtered out: its
+/// id would be all zeros, which names nothing).
+#[tracing::instrument(level = "trace", skip_all)]
+fn current_trace_id() -> Option<String> {
+    TOOL_SPAN
+        .try_with(crate::telemetry::propagation::trace_id_of)
+        .ok()
+        .flatten()
+}
+
+/// The `report` hint for an internal error, naming `send_feedback` and the
+/// failing tool.
+///
+/// # Arguments
+/// * `error` - the internal error.
+/// * `has_trace_id` - whether the body carries a `trace_id` to quote.
+///
+/// # Returns
+/// The sentence, or `None` when `send_feedback` is not offered to this call
+/// (no `REPORT_TOOL`), or when the error looks like a passing outage
+/// ([`OkfError::is_transient`]): every connected agent would report the same
+/// incident, and the feedback rate limit is per credential.
+#[tracing::instrument(level = "trace", skip_all)]
+fn report_hint(error: &OkfError, has_trace_id: bool) -> Option<String> {
+    if error.is_transient() {
+        return None;
+    }
+    let tool = REPORT_TOOL.try_with(|tool| *tool).ok()?;
+    let quote = if has_trace_id {
+        ", quoting trace_id"
+    } else {
+        ""
+    };
+    Some(format!(
+        "If this keeps happening, you can report it with {} (kind: bug, tool: {tool}){quote}.",
+        feedback::TOOL
+    ))
 }
 
 /// A tool function's outcome as a tool result.
@@ -410,6 +744,22 @@ pub fn tool_error(error: &OkfError) -> CallToolResult {
 )]
 pub fn reply<T>(result: Result<T, OkfError>) -> ToolResult<T> {
     result.map(Json).map_err(|error| tool_error(&error))
+}
+
+/// As [`reply`], for a tool that writes into a changeset: a `NotFound` also says to retry
+/// once a parallel call that creates the path returns.
+#[allow(clippy::result_large_err)]
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+pub fn reply_write<T>(result: Result<T, OkfError>) -> ToolResult<T> {
+    result
+        .map(Json)
+        .map_err(|error| tool_error_with_hint(&error, Some(PARALLEL_CALL_HINT)))
 }
 
 /// Runs CPU work (an analysis, a search) on a blocking thread, so the async
@@ -485,6 +835,124 @@ mod tests {
 
     use crate::config::Config;
 
+    /// Issue #831: a client told to "remember this" must save to the catalog, and the
+    /// instruction must not push the model to save what the person didn't ask to keep.
+    #[test]
+    fn the_instructions_tell_a_remember_request_to_save_to_the_catalog() {
+        assert!(INSTRUCTIONS.contains("or asks you to remember it, save it to the catalog"));
+        assert!(!INSTRUCTIONS.contains("Don't save what they didn't ask you to keep."));
+    }
+
+    /// Issue #1162: saving is the default, the person is told what was saved, and the rule
+    /// comes early enough that a client truncating the instructions still shows it.
+    #[test]
+    fn the_instructions_save_by_default_and_tell_the_person_what_was_saved() {
+        assert!(INSTRUCTIONS
+            .contains("Save what they share without asking first, and tell them what you saved"));
+        assert!(INSTRUCTIONS.contains("asking is their consent, so don't ask again"));
+        assert!(INSTRUCTIONS.contains("`search` the catalog first"));
+        assert!(!INSTRUCTIONS.contains("systems, projects, people and decisions"));
+        let rule = INSTRUCTIONS.find("save it to the catalog").expect("rule");
+        let paths = INSTRUCTIONS.find("Paths look like").expect("paths");
+        assert!(rule < paths && rule < 500);
+    }
+
+    /// Issue #1162: the tool list alone must say the catalog is where to remember things,
+    /// and must not suggest that publishing shows a concept to strangers.
+    #[test]
+    fn the_tool_descriptions_steer_a_client_to_remember_in_the_catalog() {
+        let tools = OkfServer::tools().list_all();
+        let describe = |name: &str| {
+            tools
+                .iter()
+                .find(|tool| tool.name == name)
+                .and_then(|tool| tool.description.as_deref())
+                .unwrap_or_default()
+                .to_string()
+        };
+
+        assert!(describe("search").contains("what you remember about them"));
+        let create = describe("create_concept");
+        assert!(create.contains("whenever the person shares something worth keeping"));
+        assert!(create.contains("tell them what you saved"));
+        assert!(create.contains("a personal catalog's owner unless they share it"));
+        assert!(!create.contains("visible to others"));
+        assert!(describe("open_changeset").contains("saving what the person shares"));
+        assert!(describe("history").contains("index.md directly"));
+    }
+
+    /// Issue #1164: only a missing document path gets the hint, never another missing thing.
+    #[test]
+    fn a_missing_changeset_or_revision_gets_no_parallel_create_hint() {
+        let unknown: Result<u32, OkfError> = Err(OkfError::UnknownChangeset {
+            changeset: "no-such".to_string(),
+        });
+        let revision: Result<u32, OkfError> = Err(OkfError::RevisionNotFound {
+            path: "/x.md".to_string(),
+            revision: 3,
+        });
+
+        let store: Result<u32, OkfError> = Err(OkfError::StoreNotFound);
+
+        for result in [
+            reply_write(unknown),
+            reply_write(revision),
+            reply_write(store),
+        ] {
+            let body = result.err().expect("an error result").structured_content;
+            let message = body.expect("body")["message"]
+                .as_str()
+                .expect("message")
+                .to_string();
+            assert!(!message.contains("retry"), "{message}");
+        }
+    }
+
+    /// Issue #1162: a `NotFound` from a write tool says to retry after a parallel call.
+    #[test]
+    fn a_write_tools_not_found_hints_at_a_parallel_create() {
+        let missing = || OkfError::NotFound {
+            path: "/x.md".to_string(),
+        };
+
+        let hinted = reply_write::<u32>(Err(missing()))
+            .err()
+            .expect("an error result");
+        let plain = reply::<u32>(Err(missing())).err().expect("an error result");
+
+        let message = |result: &CallToolResult| {
+            result.structured_content.as_ref().expect("body")["message"]
+                .as_str()
+                .expect("message")
+                .to_string()
+        };
+        assert_eq!(
+            message(&hinted),
+            format!("/x.md: no such concept or document. {PARALLEL_CALL_HINT}")
+        );
+        assert!(!message(&plain).contains("retry"));
+        assert_eq!(
+            hinted.structured_content.expect("body")["error"],
+            "NotFound"
+        );
+    }
+
+    /// Issue #1179: a message that already ends a sentence gets no second full stop.
+    #[test]
+    fn join_hint_adds_a_full_stop_only_when_missing() {
+        assert_eq!(join_hint("gone", "Retry."), "gone. Retry.");
+        assert_eq!(join_hint("gone.", "Retry."), "gone. Retry.");
+        assert_eq!(join_hint("gone?", "Retry."), "gone? Retry.");
+        assert_eq!(join_hint("gone!", "Retry."), "gone! Retry.");
+    }
+
+    /// Issue #758: clients must not send dependent calls in parallel.
+    #[test]
+    fn the_instructions_tell_clients_to_sequence_dependent_calls() {
+        assert!(INSTRUCTIONS.contains("must wait for its result"));
+        assert!(INSTRUCTIONS.contains("run in no fixed order"));
+    }
+
     /// Task 1b: an internal error's text can name a path or echo input, so
     /// the exported event keeps only its kind.
     #[test]
@@ -504,6 +972,91 @@ mod tests {
         assert!(exported.contains("Io"), "{exported}");
         assert!(!exported.contains("zq-sentinel-7f3a"), "{exported}");
         assert!(observed.stderr.contains("zq-sentinel-7f3a-path"));
+    }
+
+    /// A `Database` error whose driver text carries a marker no client may see.
+    fn leaky_database_error() -> OkfError {
+        OkfError::Database {
+            source: sqlx::Error::Protocol("zq-sentinel-766-detail".to_string()),
+        }
+    }
+
+    /// Issue #766: with `send_feedback` offered, an internal error's body says how to report
+    /// it and names the failing tool; the message stays generic and nothing leaks.
+    #[tokio::test]
+    async fn an_internal_error_points_at_send_feedback_when_it_is_offered() {
+        let result = REPORT_TOOL
+            .scope("publish", async { tool_error(&leaky_database_error()) })
+            .await;
+
+        let body = result.structured_content.expect("a structured body");
+        assert_eq!(body["error"], "Database");
+        assert_eq!(
+            body["message"],
+            "internal error; the server log has the details"
+        );
+        let report = body["report"].as_str().expect("a report hint");
+        assert!(report.starts_with("If this keeps happening, you can report it"));
+        assert!(report.contains("send_feedback (kind: bug, tool: publish)"));
+        assert!(!body.to_string().contains("zq-sentinel-766"));
+        // No tool span here, so there is no trace id to send or to quote.
+        assert!(body.get("trace_id").is_none());
+        assert!(!report.contains("trace_id"));
+    }
+
+    /// Issue #766: without `[feedback]` (no `REPORT_TOOL`) the hint is never sent.
+    #[test]
+    fn an_internal_error_has_no_report_without_feedback() {
+        let body = tool_error(&leaky_database_error())
+            .structured_content
+            .expect("a structured body");
+
+        assert!(body.get("report").is_none(), "{body}");
+        assert_eq!(body.as_object().expect("an object").len(), 2);
+    }
+
+    /// Issue #766: the errors an agent can act on or that are policy get neither field.
+    #[tokio::test]
+    async fn a_non_internal_error_gets_neither_field() {
+        let errors = [
+            OkfError::Conflict { files: Vec::new() },
+            OkfError::Busy {
+                reason: "later".to_string(),
+            },
+            OkfError::Forbidden {
+                reason: "no".to_string(),
+            },
+        ];
+        for error in errors {
+            let body = REPORT_TOOL
+                .scope("publish", async { tool_error(&error) })
+                .await
+                .structured_content
+                .expect("a structured body");
+
+            assert!(body.get("report").is_none(), "{}: {body}", error.kind());
+            assert!(body.get("trace_id").is_none(), "{}: {body}", error.kind());
+        }
+    }
+
+    /// Issue #766: a passing database outage keeps its message but not the hint.
+    #[tokio::test]
+    async fn a_transient_database_failure_has_no_report() {
+        for source in [
+            sqlx::Error::PoolTimedOut,
+            sqlx::Error::PoolClosed,
+            sqlx::Error::Io(std::io::Error::other("connection reset")),
+        ] {
+            let error = OkfError::Database { source };
+            let body = REPORT_TOOL
+                .scope("publish", async { tool_error(&error) })
+                .await
+                .structured_content
+                .expect("a structured body");
+
+            assert_eq!(body["error"], "Database");
+            assert!(body.get("report").is_none(), "{body}");
+        }
     }
 
     #[test]
@@ -561,7 +1114,7 @@ mod tests {
         // A Settings override retitles the next session; the name stays.
         crate::invalidate::testing::applied(&test.app, async {
             settings::set(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 SettingKey::ProductName,
                 "Other",
                 &AuditActor::cli(),

@@ -11,7 +11,7 @@ use crate::invalidate::{invalidate, Invalidation};
 use crate::labels::DisplayName;
 use crate::store::audit::{self, Action, AuditActor, Entry, People, RowLock, Target};
 use crate::store::catalogs::{is_unique_violation, is_valid_name};
-use crate::store::changesets::{self, ChangesetState};
+use crate::store::cleanups;
 use crate::store::passwords::PasswordStamp;
 use crate::store::user_sessions;
 
@@ -31,6 +31,8 @@ pub struct NewUser<'a> {
 // `sqlx::FromRow` maps a result row's columns onto the fields by name.
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub struct UserRecord {
+    /// `users.id`, for the audit log; never shown (see `UserView`).
+    pub id: String,
     /// Its name.
     pub name: String,
     /// Its display name (may be empty).
@@ -72,7 +74,7 @@ pub struct UserAuth {
 // column's type plain for every reader.
 macro_rules! select_users {
     () => {
-        "SELECT u.name, u.display_name, u.created_at, \
+        "SELECT u.id, u.name, u.display_name, u.created_at, \
                 (SELECT count(*) FROM api_keys k WHERE k.user_id = u.id) \
               + (SELECT count(*) FROM sign_in_codes s WHERE s.user_id = u.id) AS credentials, \
                 COALESCE((SELECT array_agg(t.name ORDER BY t.name) FROM team_members m \
@@ -212,7 +214,35 @@ pub async fn create(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<UserRecord, OkfError> {
+    create_with_email(pool, new, None, actor, now).await
+}
+
+/// [`create`] that also sets the user's email address, in the same
+/// transaction: a taken address (in any letter case) creates nothing, so a
+/// client never holds an email-less user left over from a failed second
+/// request (issue #980). The address goes through the same check and the
+/// same statement (`write_email`) as [`set_email`], and records what a create followed by a
+/// `set_email` records: `user.created`, then `user.email_changed`.
+///
+/// # Arguments
+/// As [`create`]; `email` - the address, or `None` for [`create`]'s result.
+///
+/// # Errors
+/// As [`create`], and [`OkfError::LimitExceeded`] for a malformed address
+/// (checked before anything is written); [`OkfError::Refused`] with
+/// [`EMAIL_TAKEN_REFUSAL`] when another user has it, including one that a
+/// concurrent create or `set_email` commits first. The refusal never names
+/// the holder.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "users.create_with_email"))]
+pub async fn create_with_email(
+    pool: &PgPool,
+    new: &NewUser<'_>,
+    email: Option<&str>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<UserRecord, OkfError> {
     check_name("user", new.name)?;
+    email.map(check_email).transpose()?;
     // A transaction rolls back when `tx` is dropped without `commit`, so
     // every early `?` return below undoes the rows inserted before it.
     let mut tx = pool.begin().await?;
@@ -250,8 +280,18 @@ pub async fn create(
     .bind(now)
     .execute(&mut *tx)
     .await?;
+    // Lock order (issue #980): the address (the unique-email index entry)
+    // before the `server_state` singleton that `invalidate` locks until the
+    // commit, as `set_email` takes them. In the other order this create
+    // would hold the singleton and wait on an address a `set_email` has
+    // written but not committed, while that `set_email` waits on the
+    // singleton: a deadlock instead of a clean 409.
+    let email_set = match email {
+        Some(_) => write_email(&mut tx, &user_id, email).await?,
+        None => false,
+    };
     invalidate(
-        &mut tx,
+        &mut *tx,
         &[Invalidation::user(&user_id), Invalidation::team(&team_id)],
     )
     .await?;
@@ -264,16 +304,21 @@ pub async fn create(
     .await?;
     // The personal team's audit row from birth, like the user's own (which
     // the entry above makes): later entries naming either only read them
-    // (`migrations/0014_audit_row_locks.sql`).
+    // (`migrations/accounts/0014_audit_row_locks.sql`).
     audit::team_ref(&mut tx, new.name).await?;
+    // After `user.created`, as a create followed by a set-email records.
+    if email_set {
+        record_email_change(&mut tx, &user_id, false, actor, now).await?;
+    }
     tx.commit().await?;
     Ok(UserRecord {
+        id: user_id,
         name: new.name.to_string(),
         display_name: new.display_name.as_str().to_string(),
         created_at: now,
         credentials: 0,
         teams: vec![new.name.to_string()],
-        email: None,
+        email: email.map(str::to_string),
         is_admin: false,
         has_password: false,
     })
@@ -328,12 +373,12 @@ pub async fn find<'e>(
 /// The id of the user called `name`, inside a caller's transaction.
 ///
 /// The row is held `FOR KEY SHARE` until that transaction ends, so a
-/// concurrent [`delete`] (which locks the user `FOR UPDATE`) waits for the
+/// concurrent [`delete_on`] (which locks the user `FOR UPDATE`) waits for the
 /// caller and then sees what it wrote (a key or code naming the user); one
 /// that got there first leaves no row, which is `UnknownName` here rather
 /// than a foreign-key failure at the caller's write.
 ///
-/// Lock order: call this before locking any team row. [`delete`] locks the
+/// Lock order: call this before locking any team row. [`delete_on`] locks the
 /// user and then its personal team, so a caller holding a team while it
 /// waits here could deadlock with it (`teams::set_member` resolves the user
 /// first for this reason).
@@ -387,6 +432,85 @@ pub async fn id_by_name<'e>(
         .fetch_optional(executor)
         .await?
         .ok_or_else(|| unknown(name))
+}
+
+/// The names of the users with these ids, for showing the person a revision
+/// or a changeset records. A deleted user has no row, so is left out.
+///
+/// # Arguments
+/// * `executor` - a `&PgPool`, or `&mut *tx`.
+/// * `ids` - `users.id` values (distinct ones keep the query short).
+///
+/// # Returns
+/// `id -> name` for the ids that still name a user.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "users.names_by_ids"))]
+pub async fn names_by_ids<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
+    ids: &[&str],
+) -> Result<std::collections::HashMap<String, String>, OkfError> {
+    if ids.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    // `users.id` is the primary key: one index probe per id.
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, name FROM users WHERE id = ANY($1)")
+            .bind(ids)
+            .fetch_all(executor)
+            .await?;
+    Ok(rows.into_iter().collect())
+}
+
+/// The prefix of the form in which history shows a deleted user's stored id
+/// (`deleted:<users.id>`), and in which the `user` filter takes one. A name
+/// is `[a-z0-9-]+`, so no name can carry the colon: a bare `user` is always
+/// a name, and a name that equals some deleted user's id (a UUID is a valid
+/// name) cannot be taken for that id.
+pub const DELETED_USER_PREFIX: &str = "deleted:";
+
+/// What `revisions.user_id` is compared with when a `user` names nobody: no
+/// row holds an empty id, so the filter matches nothing.
+pub const NO_USER_ID: &str = "";
+
+/// The `users.id` a `user` filter means: `deleted:<id>` is that stored id
+/// (a deleted user's, as history shows it), and anything else is a user's
+/// name, resolved to the id of the user who has it now. A name nobody has
+/// matches nothing ([`NO_USER_ID`]); it is never read as an id.
+///
+/// # Arguments
+/// * `executor` - a `&PgPool`, or `&mut *tx`.
+/// * `user` - the caller's `user` argument.
+///
+/// # Returns
+/// The id to compare `revisions.user_id` with.
+///
+/// # Errors
+/// [`OkfError::Refused`] for text holding a NUL; [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "users.filter_id"))]
+pub async fn filter_id<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
+    user: &str,
+) -> Result<String, OkfError> {
+    // A NUL is refused by Postgres as a database error: no name or id has one.
+    if user.contains('\0') {
+        return Err(OkfError::Refused {
+            reason: "`user` is a user's name, or `deleted:<id>`".to_string(),
+        });
+    }
+    if let Some(id) = user.strip_prefix(DELETED_USER_PREFIX) {
+        return Ok(id.to_string());
+    }
+    // A malformed name never reaches SQL ([`id_by_name`]).
+    if !is_valid_name(user) {
+        return Ok(NO_USER_ID.to_string());
+    }
+    let found: Option<String> = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+        .bind(user)
+        .fetch_optional(executor)
+        .await?;
+    Ok(found.unwrap_or_else(|| NO_USER_ID.to_string()))
 }
 
 /// Ends every console session of the user called `name` (an admin's "sign
@@ -619,6 +743,82 @@ pub(crate) fn is_lookup_email(email: &str) -> bool {
     check_email(email).is_ok()
 }
 
+/// The refusal text for an address another user has, for [`set_email`] and
+/// [`create_with_email`]. It is the same text whoever holds the address (an
+/// admin included) and names no one, so a client matches on it as a reason.
+pub const EMAIL_TAKEN_REFUSAL: &str = "Another user has this email";
+
+/// Writes `email` (or clears it) on the user `user_id`, whose row the caller
+/// holds locked or has just inserted. The one statement that stores the
+/// address, so [`set_email`] and [`create_with_email`] cannot disagree.
+///
+/// Lock order (issue #980): this takes the unique-email index entry, which
+/// waits for any concurrent writer of the same address. A transaction that
+/// also bumps the `server_state` singleton (`invalidate`) must therefore call
+/// this FIRST, then `invalidate`: `set_email` does, and so does
+/// [`create_with_email`]. Taking the singleton first and the address second
+/// would deadlock with `set_email` moving an address onto the new user.
+///
+/// # Returns
+/// Whether the stored address changed (a change of letter case only is
+/// stored but is not a change).
+///
+/// # Errors
+/// [`OkfError::Refused`] with [`EMAIL_TAKEN_REFUSAL`] when another user has
+/// the address (in any letter case); [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn write_email(
+    tx: &mut PgConnection,
+    user_id: &str,
+    email: Option<&str>,
+) -> Result<bool, OkfError> {
+    // The subquery reads the old value (the row is already locked), so
+    // `changed` compares it with the new one in the same statement. Both
+    // sides are `citext`, so `IS DISTINCT FROM` ignores letter case.
+    let updated = sqlx::query_scalar::<_, bool>(
+        "UPDATE users u SET email = $2::citext \
+         FROM (SELECT id, email FROM users WHERE id = $1) old \
+         WHERE u.id = old.id \
+         RETURNING old.email IS DISTINCT FROM u.email",
+    )
+    .bind(user_id)
+    .bind(email)
+    .fetch_one(&mut *tx)
+    .await;
+    match updated {
+        Ok(changed) => Ok(changed),
+        // `users.email` is the only UNIQUE column this statement writes.
+        Err(error) if is_unique_violation(&error) => Err(OkfError::Refused {
+            reason: EMAIL_TAKEN_REFUSAL.to_string(),
+        }),
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Records `user.email_changed` for `user_id`: whether the address was
+/// cleared, never the address (spec "People in entries").
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn record_email_change(
+    tx: &mut PgConnection,
+    user_id: &str,
+    cleared: bool,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
+    let details = json!({ "cleared": cleared });
+    audit::record(
+        tx,
+        actor,
+        &user_entry(Action::UserEmailChanged, user_id, details),
+        now,
+    )
+    .await?;
+    Ok(())
+}
+
 /// Sets or clears a user's email address. A changed address also deletes
 /// the user's outstanding emailed links, so a link sent to the old address
 /// stops working, bumps the administrative generation, so the key cache
@@ -661,46 +861,16 @@ pub async fn set_email(
     let mut tx = pool.begin().await?;
     let (user_id, is_admin) = lock_target(&mut tx, name, RowLock::Update, actor).await?;
     audit::refuse_admin_target(actor, is_admin, name)?;
-    // The subquery reads the old value (the row is already locked), so
-    // `changed` compares it with the new one in the same statement. Both
-    // sides are `citext`, so `IS DISTINCT FROM` ignores letter case.
-    let updated = sqlx::query_scalar::<_, bool>(
-        "UPDATE users u SET email = $2::citext \
-         FROM (SELECT id, email FROM users WHERE id = $1) old \
-         WHERE u.id = old.id \
-         RETURNING old.email IS DISTINCT FROM u.email",
-    )
-    .bind(&user_id)
-    .bind(email)
-    .fetch_one(&mut *tx)
-    .await;
-    let changed = match updated {
-        Ok(changed) => changed,
-        // `users.email` is the only UNIQUE column this statement writes.
-        Err(error) if is_unique_violation(&error) => {
-            return Err(OkfError::Refused {
-                reason: "Another user has this email".to_string(),
-            })
-        }
-        Err(error) => return Err(error.into()),
-    };
-    if changed {
+    // Address first, then the singleton (`invalidate`): see `write_email`.
+    if write_email(&mut tx, &user_id, email).await? {
         sqlx::query("DELETE FROM email_tokens WHERE user_id = $1")
             .bind(&user_id)
             .execute(&mut *tx)
             .await?;
         // The user cache holds the email for console sessions, so a change
         // drops its entry.
-        invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
-        // Never the address: only that it changed (spec "People in entries").
-        let details = json!({ "cleared": email.is_none() });
-        audit::record(
-            &mut tx,
-            actor,
-            &user_entry(Action::UserEmailChanged, &user_id, details),
-            now,
-        )
-        .await?;
+        invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
+        record_email_change(&mut tx, &user_id, email.is_none(), actor, now).await?;
     }
     tx.commit().await?;
     Ok(())
@@ -758,7 +928,7 @@ pub async fn set_display_name(
         // Dropping `tx` rolls back the `UPDATE`, which wrote the same text.
         return Ok(());
     }
-    invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     // The length in characters, never the text (spec "People in entries").
     let details = json!({ "length": display_name.as_str().chars().count() });
     audit::record(
@@ -851,7 +1021,7 @@ pub async fn set_admin(
         .await?;
     // The session store owns its SQL; `&mut *tx` runs it in this transaction.
     user_sessions::revoke_all(&mut *tx, &user_id, None).await?;
-    invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     let details = json!({ "from": previous, "to": on });
     audit::record(
         &mut tx,
@@ -954,6 +1124,12 @@ pub async fn find_auth(
     .await?)
 }
 
+/// Deletes a user's undelivered feedback (`$1`: the user's name). The
+/// predicate is the one of the partial index `feedback_undelivered_user`
+/// (migration 0035), so the planner can use it.
+const DELETE_UNDELIVERED_FEEDBACK: &str =
+    "DELETE FROM feedback WHERE user_slug = $1 AND status IN ('pending', 'failed')";
+
 /// What a user deletion removed.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct DeletedUser {
@@ -961,8 +1137,6 @@ pub struct DeletedUser {
     pub keys: i64,
     /// Sign-in codes, in every state.
     pub codes: i64,
-    /// Open changesets of those keys and grants, discarded.
-    pub discarded: i64,
 }
 
 /// The shared teams whose only owner is `$1`, by name.
@@ -979,7 +1153,12 @@ const SOLE_OWNED_TEAMS: &str = "\
 /// be deleted`), so a client matches on this prefix.
 pub const SHARED_MEMBER_REFUSAL: &str = "the user is a member of shared team(s)";
 
-/// What [`delete`] allows and requires of the user it deletes.
+/// The start of the refusal [`DeleteOptions::unless_has_email`] gives. It
+/// names no address and no one else, and no other deletion refusal starts
+/// with it, so a client matches on this prefix.
+pub const HAS_EMAIL_REFUSAL: &str = "the user has an email address";
+
+/// What [`delete_on`] allows and requires of the user it deletes.
 ///
 /// The `Default` is the API's: the last admin user stays, and shared-team
 /// memberships go with the user.
@@ -993,6 +1172,11 @@ pub struct DeleteOptions {
     /// same locks as the delete, so an external system's "delete only if
     /// unshared" has no read-then-delete race.
     pub unless_shared_member: bool,
+    /// Refuses the deletion while the user has an email address (issue
+    /// #980). Read under the user's row lock, which [`set_email`] takes too,
+    /// so an address set concurrently is either seen here or waits for the
+    /// delete and finds the user gone: never lost with the account.
+    pub unless_has_email: bool,
 }
 
 impl DeleteOptions {
@@ -1000,11 +1184,12 @@ impl DeleteOptions {
     pub const OPERATOR: Self = Self {
         allow_last_admin: true,
         unless_shared_member: false,
+        unless_has_email: false,
     };
 }
 
 /// How the person deleting their own account proved it is them, moments
-/// before ([`delete_own`]). Checked again under the user's row lock, so a
+/// before ([`delete_own_on`]). Checked again under the user's row lock, so a
 /// change that commits in between refuses the deletion.
 // `Copy`: two borrowed values, cheap to pass by value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1015,6 +1200,15 @@ pub enum Proof<'a> {
     /// A fresh passkey assertion verified; the passkey (its raw credential
     /// id) must still be the user's (a removal meanwhile refuses).
     Passkey(&'a [u8]),
+    /// A fresh re-authentication at the OIDC provider verified (issue #775)
+    /// for this linked identity; it must still be linked to the user (an
+    /// unlink, or a relink to another account, meanwhile refuses).
+    Oidc {
+        /// The provider's id.
+        provider: &'a str,
+        /// The ID token's `sub`.
+        subject: &'a str,
+    },
 }
 
 /// A signed-in person's request to delete their own account
@@ -1053,7 +1247,7 @@ impl std::fmt::Debug for OwnDeletion<'_> {
 }
 
 /// Deletes the signed-in person's own account (issue #355): exactly
-/// [`delete`] with the API's [`DeleteOptions`] (so the last admin user
+/// [`delete_on`] with the API's [`DeleteOptions`] (so the last admin user
 /// stays, and every other refusal of `delete` applies), the person as the
 /// actor, and, under the user's row lock, three more checks:
 /// - the name still names `own.user_id`;
@@ -1061,7 +1255,8 @@ impl std::fmt::Debug for OwnDeletion<'_> {
 ///   change from a session holds it), so a sign-out-everywhere, reset or
 ///   admin change that ended it refuses the deletion;
 /// - the [`Proof`] still holds: the stored password is the one the typed
-///   password matched, or the asserted passkey is still the user's.
+///   password matched, the asserted passkey is still the user's, or the
+///   re-authenticated identity is still linked to the user.
 ///
 /// Keys, grants, sign-in codes, sessions, passkeys, linked identities,
 /// emailed links, entitlements, memberships and the personal team all go
@@ -1079,15 +1274,15 @@ impl std::fmt::Debug for OwnDeletion<'_> {
 /// # Errors
 /// [`OkfError::Unauthenticated`] once the session has ended or the user is
 /// gone; [`OkfError::Forbidden`] when the password changed or the passkey
-/// was removed since it was checked; otherwise as [`delete`].
+/// was removed since it was checked; otherwise as [`delete_on`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "users.delete_own"))]
-pub async fn delete_own(
+pub async fn delete_own_on(
     pool: &PgPool,
     own: &OwnDeletion<'_>,
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<DeletedUser, OkfError> {
-    match delete_checked(
+    match delete_in(
         pool,
         own.name,
         DeleteOptions::default(),
@@ -1117,7 +1312,7 @@ fn session_ended() -> OkfError {
     }
 }
 
-/// [`delete_own`]'s checks, run under the user's row lock (which every
+/// [`delete_own_on`]'s checks, run under the user's row lock (which every
 /// writer of the password, a passkey or a session's user takes first, or
 /// which, for a session revoke, never follows a session row lock).
 ///
@@ -1128,7 +1323,7 @@ fn session_ended() -> OkfError {
 /// * `now` - the server clock.
 ///
 /// # Errors
-/// As [`delete_own`]; [`OkfError::Database`].
+/// As [`delete_own_on`]; [`OkfError::Database`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "users.check_own_deletion"))]
 async fn check_own_deletion(
     conn: &mut PgConnection,
@@ -1164,12 +1359,29 @@ async fn check_own_deletion(
             .await?;
             found.is_some()
         }
+        Proof::Oidc { provider, subject } => {
+            // Unlinking locks the user first (`sign_in_methods::count`), so
+            // it either committed before us or waits for us.
+            let found: Option<i32> = sqlx::query_scalar(
+                "SELECT 1 FROM user_identities \
+                 WHERE user_id = $1 AND provider = $2 AND subject = $3",
+            )
+            .bind(user_id)
+            .bind(provider)
+            .bind(subject)
+            .fetch_optional(&mut *conn)
+            .await?;
+            found.is_some()
+        }
     };
     if !holds {
         return Err(OkfError::Forbidden {
             reason: match own.proof {
                 Proof::Password(_) => "the password changed meanwhile; give the current one again",
                 Proof::Passkey(_) => "that passkey was removed meanwhile; confirm again",
+                Proof::Oidc { .. } => {
+                    "that linked account was unlinked meanwhile; re-authenticate again"
+                }
             }
             .to_string(),
         });
@@ -1187,7 +1399,7 @@ async fn check_own_deletion(
 /// Lock order: every admin row in id order, then the user with every other
 /// user its entries resolve (the actor, its credential's owner, the people
 /// of its open changesets' personal owner teams), in id order
-/// ([`audit::lock_people`], as [`set_admin`]), then (for [`delete_own`]
+/// ([`audit::lock_people`], as [`set_admin`]), then (for [`delete_own_on`]
 /// only) the asking session's row `FOR SHARE`, then its personal team, then
 /// its shared teams in id order, then its keys and grants in id order, then
 /// their open changesets in id order. A key or code being created for the
@@ -1217,29 +1429,63 @@ async fn check_own_deletion(
 /// team owns, the shared teams it is the only owner of, or that it is the
 /// last admin user; [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "users.delete"))]
-pub async fn delete(
+pub async fn delete_on(
     pool: &PgPool,
     name: &str,
     options: DeleteOptions,
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<DeletedUser, OkfError> {
-    delete_checked(pool, name, options, None, actor, now).await
+    delete_in(pool, name, options, None, actor, now).await
 }
 
-/// The one deletion path: [`delete`], plus [`delete_own`]'s checks when
-/// `own` is given, run right after the user's row is locked.
+/// [`delete_on`] under the shorter name the tests use.
+///
+/// # Errors
+/// As [`delete_on`].
+#[cfg(test)]
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn delete(
+    pool: &PgPool,
+    name: &str,
+    options: DeleteOptions,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<DeletedUser, OkfError> {
+    delete_on(pool, name, options, actor, now).await
+}
+
+/// [`delete_own_on`] under the shorter name the tests use.
+///
+/// # Errors
+/// As [`delete_own_on`].
+#[cfg(test)]
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn delete_own(
+    pool: &PgPool,
+    own: &OwnDeletion<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<DeletedUser, OkfError> {
+    delete_own_on(pool, own, actor, now).await
+}
+
+/// The one deletion path: [`delete_on`], plus [`delete_own_on`]'s checks when
+/// `own` is given, run right after the user's row is locked. It touches the
+/// account database only: the stores' half (the open changesets of the
+/// user's keys) is owed in `store_cleanups`, written in this transaction
+/// ([`cleanups::owe_keys`]), and done by `CleanupStores`.
 ///
 /// # Arguments
-/// As [`delete`]; `own` - a self-service deletion's request, if it is one.
+/// As [`delete_on`]; `own` - a self-service deletion's request, if it is one.
 ///
 /// # Returns
 /// What went.
 ///
 /// # Errors
-/// As [`delete`] and [`delete_own`].
-#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "users.delete_checked"))]
-async fn delete_checked(
+/// As [`delete_on`] and [`delete_own_on`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "users.delete_in"))]
+async fn delete_in(
     pool: &PgPool,
     name: &str,
     options: DeleteOptions,
@@ -1259,25 +1505,12 @@ async fn delete_checked(
         sqlx::query_scalar("SELECT id FROM users WHERE is_admin ORDER BY id FOR UPDATE")
             .fetch_all(&mut *tx)
             .await?;
-    // The catalogs of its keys' open changesets, read without a lock: the
-    // discard entries resolve their personal owner teams' people.
-    let open_catalogs: Vec<String> = sqlx::query_scalar(
-        "SELECT DISTINCT cat.name FROM changesets c JOIN api_keys k ON k.id = c.key_id \
-                                   JOIN users u ON u.id = k.user_id \
-                                   JOIN catalogs cat ON cat.id = c.catalog_id \
-         WHERE u.name = $1 AND c.state = 'open' ORDER BY cat.name",
-    )
-    .bind(name)
-    .fetch_all(&mut *tx)
-    .await?;
-    let open_catalogs: Vec<&str> = open_catalogs.iter().map(String::as_str).collect();
     // Then the user `FOR UPDATE`, so a credential or membership created
     // concurrently (its foreign-key check takes `FOR KEY SHARE`) waits, with
     // every other user its entries resolve (the actor, its credential's
-    // owner, those people) in `audit::lock_people`' order (issue #418).
+    // owner) in `audit::lock_people`' order (issue #418).
     let people = People {
         target: Some((name, RowLock::Update)),
-        catalogs: &open_catalogs,
         ..People::default()
     };
     // `lock_people` answers `Some` whenever it is given a target.
@@ -1312,11 +1545,13 @@ async fn delete_checked(
     .bind(&user_id)
     .fetch_all(&mut *tx)
     .await?;
-    let owned: Vec<String> =
-        sqlx::query_scalar("SELECT name FROM catalogs WHERE owner_team_id = $1 ORDER BY name")
-            .bind(&team_id)
-            .fetch_all(&mut *tx)
-            .await?;
+    let owned_rows: Vec<(String, bool)> = sqlx::query_as(
+        "SELECT name, deleted_at IS NOT NULL FROM catalogs WHERE owner_team_id = $1 ORDER BY name",
+    )
+    .bind(&team_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let owned: Vec<String> = owned_rows.iter().map(|(name, _)| name.clone()).collect();
     let sole: Vec<String> = sqlx::query_scalar(SOLE_OWNED_TEAMS)
         .bind(&user_id)
         .fetch_all(&mut *tx)
@@ -1343,7 +1578,24 @@ async fn delete_checked(
             });
         }
     }
-    let blocker = if !owned.is_empty() {
+    // The user row is locked, so this reads the address `set_email` would
+    // write after us (issue #980). After the shared-member check, which
+    // stays the first refusal (issue #535), and before every other.
+    if options.unless_has_email {
+        let has_email: bool =
+            sqlx::query_scalar("SELECT email IS NOT NULL FROM users WHERE id = $1")
+                .bind(&user_id)
+                .fetch_one(&mut *tx)
+                .await?;
+        if has_email {
+            return Err(OkfError::Refused {
+                reason: HAS_EMAIL_REFUSAL.to_string(),
+            });
+        }
+    }
+    let blocker = if let Some(reason) = crate::store::teams::still_deleting_reason(&owned_rows) {
+        Some(reason)
+    } else if !owned.is_empty() {
         Some(format!(
             "its personal team owns catalog(s) {}; delete them or move them to another team \
              first (catalog set-owner)",
@@ -1364,8 +1616,11 @@ async fn delete_checked(
             reason: format!("user {name:?} cannot be deleted: {what}"),
         });
     }
-    // Its keys and grants, so none opens a changeset after the discard
-    // below (opening one takes `FOR KEY SHARE` on its key).
+    // Its keys and grants. An open of a changeset by one of them holds its
+    // key `FOR KEY SHARE` from before it takes the store's connection until
+    // after the store commits (`open_changeset`), so this waits for it and
+    // the cleanup owed below finds the changeset; one that comes later
+    // finds the key gone.
     let keys: Vec<String> =
         sqlx::query_scalar("SELECT id FROM api_keys WHERE user_id = $1 ORDER BY id FOR UPDATE")
             .bind(&user_id)
@@ -1375,17 +1630,17 @@ async fn delete_checked(
         .bind(&user_id)
         .fetch_one(&mut *tx)
         .await?;
-    let discarded = discard_open_changesets(&mut tx, &user_id, actor, now).await?;
+    // On every store, in this transaction, so a crash after the commit
+    // cannot lose it (plan P13).
+    cleanups::owe_keys(&mut tx, &keys, now).await?;
     let deleted = DeletedUser {
         keys: count_of(keys.len()),
         codes,
-        discarded,
     };
     // Recorded while the user row exists, so the entry's person resolves.
     let details = json!({
         "keys": deleted.keys,
         "codes": deleted.codes,
-        "changesets_discarded": deleted.discarded,
     });
     audit::record(
         &mut tx,
@@ -1410,6 +1665,23 @@ async fn delete_checked(
             .execute(&mut *tx)
             .await?;
     }
+    // Feedback not yet delivered (`pending`, or `failed` with no one to
+    // retry it for) must not outlive its sender: a pending row would still
+    // be forwarded with the name as `sender.userId`. `feedback` has no
+    // foreign key by design (migration 0022), so it goes here. `sent` rows
+    // are delivered already and the hourly prune removes them. A try that
+    // claims its row (`feedback::take`) after this commits finds nothing
+    // and the job ends as skipped. A post already claimed before it is not
+    // cancelled and can still reach Forminit: waiting for it would hold
+    // these locks across an outside call bounded only by its 30 s timeout.
+    // Settling that try then finds no row, so it is not posted again
+    // (review of PR #951). The rows are taken in no order relative to
+    // other writers: nothing else locks a feedback row together with a
+    // user.
+    sqlx::query(DELETE_UNDELIVERED_FEEDBACK)
+        .bind(name)
+        .execute(&mut *tx)
+        .await?;
     // Before the user row goes: it finds the user's credentials through
     // `api_keys` and `sign_in_codes`, which that delete cascades.
     audit::forget_person(&mut tx, &user_id).await?;
@@ -1425,7 +1697,7 @@ async fn delete_checked(
         .chain(keys.iter().map(|key| Invalidation::credential(key)))
         .chain(member_of.iter().map(|team| Invalidation::team(team)))
         .collect();
-    invalidate(&mut tx, &invalidations).await?;
+    invalidate(&mut *tx, &invalidations).await?;
     tx.commit().await?;
     Ok(deleted)
 }
@@ -1460,67 +1732,6 @@ fn count_of(rows: usize) -> i64 {
     i64::try_from(rows).unwrap_or(i64::MAX)
 }
 
-/// Discards the open changesets of `user_id`'s keys and grants (else their
-/// `key_id` would become NULL and leave them open with no owner), with one
-/// `catalog.changeset_discarded` entry each. Like `changesets::prune_empty`
-/// it runs without the catalog lock, so it cannot deadlock with
-/// `catalogs::delete` (catalog, then changesets); the changeset row lock is
-/// what a publish or discard of the same changeset waits on. A cached
-/// overlay of a discarded changeset ages out of the cache on its own.
-///
-/// # Arguments
-/// * `conn` - the deletion's transaction, holding the user's keys.
-/// * `user_id` - the user being deleted.
-/// * `actor` - who, for the entries.
-/// * `now` - the server clock.
-///
-/// # Returns
-/// How many were discarded.
-///
-/// # Errors
-/// [`OkfError::Database`].
-#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "users.discard_open_changesets"))]
-async fn discard_open_changesets(
-    conn: &mut PgConnection,
-    user_id: &str,
-    actor: &AuditActor,
-    now: DateTime<Utc>,
-) -> Result<i64, OkfError> {
-    // Each row: id, handle, catalog id, catalog name, entry count.
-    let open: Vec<(i64, String, i64, String, i64)> = sqlx::query_as(
-        "SELECT c.id, c.handle, c.catalog_id, cat.name, \
-                (SELECT count(*) FROM changeset_entries e WHERE e.changeset_id = c.id) \
-         FROM changesets c JOIN api_keys k ON k.id = c.key_id \
-                           JOIN catalogs cat ON cat.id = c.catalog_id \
-         WHERE k.user_id = $1 AND c.state = 'open' ORDER BY c.id FOR UPDATE OF c",
-    )
-    .bind(user_id)
-    .fetch_all(&mut *conn)
-    .await?;
-    for (id, handle, catalog_id, catalog, files) in &open {
-        changesets::set_state(conn, *id, ChangesetState::Discarded, now).await?;
-        let teams = audit::catalog_teams(conn, *catalog_id).await?;
-        audit::record(
-            conn,
-            actor,
-            &Entry {
-                action: Action::CatalogChangesetDiscarded,
-                target: Target::Catalog(catalog),
-                person: Some(user_id),
-                teams: &teams,
-                details: serde_json::json!({
-                    "changeset": handle,
-                    "files": files,
-                    "reason": "user_deleted",
-                }),
-            },
-            now,
-        )
-        .await?;
-    }
-    Ok(count_of(open.len()))
-}
-
 #[cfg(test)]
 // `pub(crate)` so `teams::tests` shares the seeding helpers below.
 pub(crate) mod tests {
@@ -1528,8 +1739,10 @@ pub(crate) mod tests {
     use crate::db::test_db;
     use crate::store::catalogs::{self, tests::until_a_lock_is_awaited};
     use crate::store::ceiling::NewEntitlement;
+    use crate::store::changesets;
     use crate::store::keys::{self as key_rows, Access, Grants, NewKey};
     use crate::store::teams;
+    use crate::stores::CatalogDb;
 
     /// How long a race test waits for a held lock to be released.
     const LOCK_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
@@ -2407,7 +2620,7 @@ pub(crate) mod tests {
     }
 
     /// A key of `user` on catalog `shared`; revoked when `revoked`.
-    async fn key_for(pool: &PgPool, user: &str, name: &str, revoked: bool) -> String {
+    pub(crate) async fn key_for(pool: &PgPool, user: &str, name: &str, revoked: bool) -> String {
         let catalogs = ["shared".to_string()];
         let created = key_rows::create_with_id(
             pool,
@@ -2458,9 +2671,16 @@ pub(crate) mod tests {
 
     /// The single number `sql` answers.
     async fn count(pool: &PgPool, sql: &str) -> i64 {
+        // A table of schema `catalog` is on the store, a database of its own
+        // in `OKF_TEST_STORE=separate` mode.
+        let pool = if sql.contains(" catalog.") {
+            crate::db::store_pool(pool)
+        } else {
+            pool.clone()
+        };
         // `AssertSqlSafe`: the text is a test's own constant, not input.
         sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_string()))
-            .fetch_one(pool)
+            .fetch_one(&pool)
             .await
             .unwrap()
     }
@@ -2508,6 +2728,187 @@ pub(crate) mod tests {
         assert!(after > before, "the delete bumps the admin generation");
     }
 
+    /// A feedback submission for `alice`, as the tool and the console make
+    /// it (`registered`: it names a user).
+    async fn submit_feedback_for_alice(pool: &PgPool) -> Result<String, OkfError> {
+        use crate::mail::feedback::{submit, Caller, FeedbackKind, FeedbackOrigin, NewFeedback};
+        let new = NewFeedback {
+            credential: "key-1",
+            user_slug: "alice",
+            registered: true,
+            message: "late",
+            kind: FeedbackKind::Other,
+            origin: FeedbackOrigin::User,
+            tool: None,
+            rating: None,
+            client: "test",
+            credential_kind: "api_key",
+            caller: Caller::Credential,
+        };
+        submit(pool, &new, 10, now()).await
+    }
+
+    /// Review of PR #951: a submission that starts while a deletion holds
+    /// the user row waits for it and then finds the user gone; it stores
+    /// nothing.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_feedback_submit_that_waited_on_the_users_deletion_is_refused() {
+        let db = test_db().await;
+        seed_user(&db.pool, "alice", None).await;
+        // The deletion's lock, held `FOR UPDATE` as `delete_in` does.
+        let mut deleting = db.pool.begin().await.unwrap();
+        let holder: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+            .fetch_one(&mut *deleting)
+            .await
+            .unwrap();
+        let user_id: String =
+            sqlx::query_scalar("SELECT id FROM users WHERE name = 'alice' FOR UPDATE")
+                .fetch_one(&mut *deleting)
+                .await
+                .unwrap();
+        let pool = db.pool.clone();
+        let submission = tokio::spawn(async move { submit_feedback_for_alice(&pool).await });
+        let mut probe = db.pool.acquire().await.unwrap();
+        crate::test_locks::wait_waiter(&mut probe, holder).await;
+        sqlx::query("DELETE FROM teams WHERE personal_of = $1")
+            .bind(&user_id)
+            .execute(&mut *deleting)
+            .await
+            .unwrap();
+        sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(&user_id)
+            .execute(&mut *deleting)
+            .await
+            .unwrap();
+        deleting.commit().await.unwrap();
+
+        let outcome = tokio::time::timeout(LOCK_WAIT, submission)
+            .await
+            .expect("the submission waited for the deletion for too long")
+            .unwrap();
+
+        assert!(
+            matches!(outcome, Err(OkfError::Unauthenticated { .. })),
+            "{outcome:?}"
+        );
+        assert_eq!(count(&db.pool, "SELECT count(*) FROM feedback").await, 0);
+    }
+
+    /// Review of PR #951: a submission already holding the user row when the
+    /// deletion starts is stored first, so the deletion waits for it and
+    /// deletes the row it committed.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_feedback_submit_in_flight_is_deleted_with_the_user() {
+        let db = test_db().await;
+        seed_user(&db.pool, "alice", None).await;
+        // A submission in flight holds alice `FOR KEY SHARE`.
+        let mut submitting = db.pool.begin().await.unwrap();
+        let holder: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+            .fetch_one(&mut *submitting)
+            .await
+            .unwrap();
+        id_of(&mut submitting, "alice").await.unwrap();
+        let pool = db.pool.clone();
+        let deletion = tokio::spawn(async move {
+            delete(
+                &pool,
+                "alice",
+                DeleteOptions::default(),
+                &AuditActor::cli(),
+                now(),
+            )
+            .await
+        });
+        let mut probe = db.pool.acquire().await.unwrap();
+        crate::test_locks::wait_waiter(&mut probe, holder).await;
+        sqlx::query(
+            "INSERT INTO feedback (id, credential, user_slug, message, kind, origin, \
+                 server_version, client, credential_kind, created_at) \
+             VALUES ('late', 'key-1', 'alice', 'm', 'bug', 'user', '0', 'c', 'api_key', $1)",
+        )
+        .bind(now())
+        .execute(&mut *submitting)
+        .await
+        .unwrap();
+        submitting.commit().await.unwrap();
+
+        tokio::time::timeout(LOCK_WAIT, deletion)
+            .await
+            .expect("the delete waited for the submission for too long")
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(count(&db.pool, "SELECT count(*) FROM feedback").await, 0);
+    }
+
+    /// Review of PR #951: the deletion's feedback delete can use the partial
+    /// index on `user_slug`, so it does not scan the table under the user
+    /// and admin locks. (Sequential scans are switched off: on a handful of
+    /// rows the planner would choose one whatever the indexes are.)
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_feedback_delete_on_user_deletion_uses_its_partial_index() {
+        let db = test_db().await;
+        let mut tx = db.pool.begin().await.unwrap();
+        sqlx::query("SET LOCAL enable_seqscan = off")
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+
+        let plan: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "EXPLAIN {DELETE_UNDELIVERED_FEEDBACK}"
+        )))
+        .bind("alice")
+        .fetch_all(&mut *tx)
+        .await
+        .unwrap();
+
+        let plan = plan.join("\n");
+        assert!(plan.contains("feedback_undelivered_user"), "{plan}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn deleting_a_user_removes_its_undelivered_feedback_only() {
+        let db = test_db().await;
+        seed_user(&db.pool, "alice", None).await;
+        seed_user(&db.pool, "bob", None).await;
+        for (id, slug, status) in [
+            ("f-pending", "alice", "pending"),
+            ("f-failed", "alice", "failed"),
+            ("f-sent", "alice", "sent"),
+            ("f-other", "bob", "pending"),
+        ] {
+            sqlx::query(
+                "INSERT INTO feedback (id, credential, user_slug, message, kind, origin, \
+                     server_version, client, credential_kind, status, created_at, finished_at) \
+                 VALUES ($1, 'key-1', $2, 'm', 'bug', 'user', '0', 'c', 'api_key', $3, $4, \
+                     CASE WHEN $3 = 'pending' THEN NULL ELSE $4 END)",
+            )
+            .bind(id)
+            .bind(slug)
+            .bind(status)
+            .bind(now())
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        }
+
+        delete(
+            &db.pool,
+            "alice",
+            DeleteOptions::default(),
+            &AuditActor::cli(),
+            now(),
+        )
+        .await
+        .unwrap();
+
+        let left: Vec<String> = sqlx::query_scalar("SELECT id FROM feedback ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+        assert_eq!(left, ["f-other", "f-sent"]);
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn deleting_a_user_removes_its_credentials_and_keeps_the_history() {
         let db = test_db().await;
@@ -2551,13 +2952,13 @@ pub(crate) mod tests {
         .unwrap();
         // A revision alice's key wrote: history keeps its actor text.
         sqlx::query(
-            "INSERT INTO revisions (catalog_id, path, revision, op, content, executable, actor, \
+            "INSERT INTO catalog.revisions (catalog_id, path, revision, op, content, executable, actor, \
                                     message, created_at) \
-             SELECT id, 'a.md', 1, 'create', 'x', false, 'alice-laptop', 'm', $1 \
-             FROM catalogs WHERE name = 'shared'",
+             VALUES ($2, 'a.md', 1, 'create', 'x', false, 'alice-laptop', 'm', $1)",
         )
         .bind(now())
-        .execute(&db.pool)
+        .bind(crate::db::catalog_id(&db.pool, "shared").await)
+        .execute(&crate::db::store_pool(&db.pool))
         .await
         .unwrap();
 
@@ -2571,14 +2972,7 @@ pub(crate) mod tests {
         .await
         .unwrap();
 
-        assert_eq!(
-            deleted,
-            DeletedUser {
-                keys: 2,
-                codes: 1,
-                discarded: 0
-            }
-        );
+        assert_eq!(deleted, DeletedUser { keys: 2, codes: 1 });
         assert!(matches!(
             find(&db.pool, "alice").await,
             Err(OkfError::UnknownName { .. })
@@ -2607,7 +3001,7 @@ pub(crate) mod tests {
         assert_eq!(
             count(
                 &db.pool,
-                "SELECT count(*) FROM revisions WHERE actor = 'alice-laptop'"
+                "SELECT count(*) FROM catalog.revisions WHERE actor = 'alice-laptop'"
             )
             .await,
             1
@@ -2621,10 +3015,7 @@ pub(crate) mod tests {
         .await
         .unwrap();
         assert!(person.starts_with("deleted user #"), "{person}");
-        assert_eq!(
-            details,
-            serde_json::json!({"keys": 2, "codes": 1, "changesets_discarded": 0})
-        );
+        assert_eq!(details, serde_json::json!({"keys": 2, "codes": 1}));
         assert_eq!(
             count(
                 &db.pool,
@@ -2647,7 +3038,7 @@ pub(crate) mod tests {
             .fetch_one(&db.pool)
             .await
             .unwrap();
-        let mut tx = db.pool.begin().await.unwrap();
+        let mut tx = CatalogDb::main_of(&db.pool).begin().await.unwrap();
         let changeset = changesets::open(&mut tx, catalog_id, &key, "alice-laptop", now())
             .await
             .unwrap();
@@ -2663,26 +3054,231 @@ pub(crate) mod tests {
         .await
         .unwrap();
 
-        assert_eq!(deleted.discarded, 1);
-        let state: String = sqlx::query_scalar("SELECT state FROM changesets WHERE id = $1")
-            .bind(changeset.id)
-            .fetch_one(&db.pool)
-            .await
-            .unwrap();
-        assert_eq!(state, "discarded");
+        assert_eq!(deleted.keys, 1);
+        let state_of = || async {
+            sqlx::query_scalar::<_, String>("SELECT state FROM catalog.changesets WHERE id = $1")
+                .bind(changeset.id)
+                .fetch_one(&crate::db::store_pool(&db.pool))
+                .await
+                .unwrap()
+        };
+        // The deletion only owes the discard; the cleanup does it.
+        assert_eq!(state_of().await, "open");
+        assert_eq!(
+            count(&db.pool, "SELECT count(*) FROM store_cleanups").await,
+            1
+        );
+        crate::store::cleanups::settle_for_tests(&db.pool).await;
+        assert_eq!(state_of().await, "discarded");
+        assert_eq!(
+            count(&db.pool, "SELECT count(*) FROM store_cleanups").await,
+            0
+        );
         let (target, teams, details): (Option<String>, Vec<i64>, serde_json::Value) =
             sqlx::query_as(
-                "SELECT target_name, teams, details FROM audit_entries \
+                "SELECT target_name, teams, details FROM catalog.catalog_audit_entries \
                  WHERE action = 'catalog.changeset_discarded'",
             )
-            .fetch_one(&db.pool)
+            .fetch_one(&crate::db::store_pool(&db.pool))
             .await
             .unwrap();
         assert_eq!(target.as_deref(), Some("shared"));
         assert_eq!(teams.len(), 1, "the catalog's owner team");
         assert_eq!(details["changeset"], changeset.handle);
         assert_eq!(details["files"], 0);
-        assert_eq!(details["reason"], "user_deleted");
+        assert_eq!(details["reason"], "key_deleted");
+    }
+
+    /// The fixture for the two issue #963 tests: catalogs `shared` and
+    /// `other` (created in that order, so id order is not name order), users
+    /// `alice` (two keys, and a third deleted) and `bob` (one key), and open
+    /// changesets: alice's first key in `shared` (two entries) and `other`
+    /// (none), bob's key in `shared`, and one whose key row was deleted.
+    ///
+    /// # Returns
+    /// The changesets' ids: alice in `shared`, alice in `other`, bob in
+    /// `shared`, and the one with no key.
+    async fn split_fixture(pool: &PgPool) -> [i64; 4] {
+        seed_user(pool, "alice", None).await;
+        seed_user(pool, "bob", None).await;
+        seed_catalog_owned_by(pool, crate::db::TEST_TEAM).await;
+        catalogs::create(
+            pool,
+            &crate::store::catalogs::NewCatalog {
+                name: "other",
+                display_name: &DisplayName::default(),
+                description: "",
+                owner_team: crate::db::TEST_TEAM,
+            },
+            &AuditActor::cli(),
+            now(),
+        )
+        .await
+        .unwrap();
+        let shared: i64 = sqlx::query_scalar("SELECT id FROM catalogs WHERE name = 'shared'")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        let other: i64 = sqlx::query_scalar("SELECT id FROM catalogs WHERE name = 'other'")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        let alice_one = key_for(pool, "alice", "alice-one", false).await;
+        let alice_two = key_for(pool, "alice", "alice-two", false).await;
+        let alice_gone = key_for(pool, "alice", "alice-gone", false).await;
+        let bob_key = key_for(pool, "bob", "bob-one", false).await;
+        let mut tx = CatalogDb::main_of(pool).begin().await.unwrap();
+        let first = changesets::open(&mut tx, shared, &alice_one, "alice-one", now())
+            .await
+            .unwrap();
+        for path in ["a.md", "b.md"] {
+            let entry = changesets::EntryRow {
+                path: path.to_string(),
+                base_revision: None,
+                content: Some(b"x\n".to_vec()),
+                executable: false,
+                replay: None,
+            };
+            changesets::upsert_entry(&mut tx, first.id, &entry, now())
+                .await
+                .unwrap();
+        }
+        let second = changesets::open(&mut tx, other, &alice_two, "alice-two", now())
+            .await
+            .unwrap();
+        let bobs = changesets::open(&mut tx, shared, &bob_key, "bob-one", now())
+            .await
+            .unwrap();
+        let orphan = changesets::open(&mut tx, other, &alice_gone, "alice-gone", now())
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        // The key row goes; its changeset stays open with a NULL key.
+        sqlx::query("DELETE FROM api_keys WHERE id = $1")
+            .bind(&alice_gone)
+            .execute(pool)
+            .await
+            .unwrap();
+        [first.id, second.id, bobs.id, orphan.id]
+    }
+
+    /// Issue #963 (M21 Task 5): deleting alice discards exactly her keys'
+    /// open changesets, each with its entry's catalog, handle and file
+    /// count, in changeset id order, and leaves bob's and the keyless one
+    /// open.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn deleting_a_user_discards_their_changesets_after_the_split() {
+        let db = test_db().await;
+        let [first, second, bobs, orphan] = split_fixture(&db.pool).await;
+
+        let deleted = delete(
+            &db.pool,
+            "alice",
+            DeleteOptions::default(),
+            &AuditActor::cli(),
+            now(),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(deleted.keys, 2);
+        crate::store::cleanups::settle_for_tests(&db.pool).await;
+        let states: Vec<(i64, String)> =
+            sqlx::query_as("SELECT id, state FROM catalog.changesets ORDER BY id")
+                .fetch_all(&crate::db::store_pool(&db.pool))
+                .await
+                .unwrap();
+        assert_eq!(
+            states,
+            [
+                (first, "discarded".to_string()),
+                (second, "discarded".to_string()),
+                (bobs, "open".to_string()),
+                (orphan, "open".to_string()),
+            ]
+        );
+        let entries: Vec<(Option<String>, serde_json::Value)> = sqlx::query_as(
+            "SELECT target_name, details FROM catalog.catalog_audit_entries \
+             WHERE action = 'catalog.changeset_discarded' ORDER BY id",
+        )
+        .fetch_all(&crate::db::store_pool(&db.pool))
+        .await
+        .unwrap();
+        let shape: Vec<(Option<&str>, i64, &str)> = entries
+            .iter()
+            .map(|(target, details)| {
+                (
+                    target.as_deref(),
+                    details["files"].as_i64().unwrap(),
+                    details["reason"].as_str().unwrap(),
+                )
+            })
+            .collect();
+        // The cleanups run in the order of the keys' ids, not the
+        // changesets'.
+        let mut shape = shape;
+        shape.sort_unstable();
+        assert_eq!(
+            shape,
+            [
+                (Some("other"), 0, "key_deleted"),
+                (Some("shared"), 2, "key_deleted")
+            ]
+        );
+    }
+
+    /// A user or team whose catalog was just deleted is told that catalog is
+    /// still being deleted (its registry row, which names the owner, goes with
+    /// the store cleanup), not that it owns a catalog or a foreign-key error;
+    /// after the cleanup the delete goes through.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn deleting_an_owner_right_after_its_catalog_says_the_catalog_is_still_being_deleted() {
+        let db = test_db().await;
+        seed_user(&db.pool, "alice", None).await;
+        seed_catalog_owned_by(&db.pool, "alice").await;
+        catalogs::delete(&db.pool, "shared", true, &AuditActor::cli(), Utc::now())
+            .await
+            .unwrap();
+        let options = || DeleteOptions {
+            allow_last_admin: true,
+            ..DeleteOptions::default()
+        };
+
+        let refused = delete(&db.pool, "alice", options(), &AuditActor::cli(), now()).await;
+        assert!(
+            matches!(&refused, Err(OkfError::Refused { reason })
+                if reason.contains("catalog \"shared\" is still being deleted; try again shortly")),
+            "{refused:?}"
+        );
+        let team = teams::create(
+            &db.pool,
+            &family_owned_by_alice(),
+            &AuditActor::cli(),
+            now(),
+        )
+        .await;
+        assert!(team.is_ok(), "{team:?}");
+        sqlx::query(
+            "UPDATE catalogs SET owner_team_id = (SELECT id FROM teams WHERE name = 'family') \
+             WHERE name = 'shared'",
+        )
+        .execute(&db.pool)
+        .await
+        .unwrap();
+        let refused = teams::delete(&db.pool, "family", &AuditActor::cli(), now()).await;
+        assert!(
+            matches!(&refused, Err(OkfError::Refused { reason })
+                if reason.contains("is still being deleted; try again shortly")),
+            "{refused:?}"
+        );
+
+        crate::store::cleanups::settle_for_tests(&db.pool).await;
+        teams::delete(&db.pool, "family", &AuditActor::cli(), now())
+            .await
+            .unwrap();
+        delete(&db.pool, "alice", options(), &AuditActor::cli(), now())
+            .await
+            .unwrap();
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -2698,9 +3294,11 @@ pub(crate) mod tests {
             now(),
         )
         .await;
-        catalogs::delete(&db.pool, "shared", true, &AuditActor::cli(), Utc::now())
+        catalogs::delete_settled(&db.pool, "shared", true, &AuditActor::cli(), Utc::now())
             .await
             .unwrap();
+        // The registry row, which still names the owner, goes with the cleanup.
+        crate::store::cleanups::settle_for_tests(&db.pool).await;
         teams::create(
             &db.pool,
             &family_owned_by_alice(),
@@ -2804,6 +3402,7 @@ pub(crate) mod tests {
     const UNLESS_SHARED: DeleteOptions = DeleteOptions {
         allow_last_admin: false,
         unless_shared_member: true,
+        unless_has_email: false,
     };
 
     #[tokio::test(flavor = "multi_thread")]
@@ -3153,57 +3752,6 @@ pub(crate) mod tests {
             "the waiting deletion saw the committed key"
         );
         assert_eq!(count(&db.pool, "SELECT count(*) FROM api_keys").await, 0);
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn a_changeset_opened_while_deletion_waits_is_discarded_with_the_user() {
-        let db = test_db().await;
-        seed_user(&db.pool, "alice", None).await;
-        seed_catalog_owned_by(&db.pool, crate::db::TEST_TEAM).await;
-        let key = key_for(&db.pool, "alice", "alice-laptop", false).await;
-        let catalog_id: i64 = sqlx::query_scalar("SELECT id FROM catalogs WHERE name = 'shared'")
-            .fetch_one(&db.pool)
-            .await
-            .unwrap();
-        // An open in flight holds the key `FOR KEY SHARE` (its foreign-key
-        // check) until it commits.
-        let mut opening = db.pool.begin().await.unwrap();
-        let changeset = changesets::open(&mut opening, catalog_id, &key, "alice-laptop", now())
-            .await
-            .unwrap();
-        let pool = db.pool.clone();
-        let deletion = tokio::spawn(async move {
-            delete(
-                &pool,
-                "alice",
-                DeleteOptions::default(),
-                &AuditActor::cli(),
-                now(),
-            )
-            .await
-        });
-        until_a_lock_is_awaited(&db.pool).await;
-        opening.commit().await.unwrap();
-
-        let deleted = tokio::time::timeout(LOCK_WAIT, deletion)
-            .await
-            .expect("the delete waited for the open for too long")
-            .unwrap()
-            .unwrap();
-
-        assert_eq!(
-            deleted.discarded, 1,
-            "the waiting deletion saw the changeset"
-        );
-        let state: String = sqlx::query_scalar("SELECT state FROM changesets WHERE id = $1")
-            .bind(changeset.id)
-            .fetch_one(&db.pool)
-            .await
-            .unwrap();
-        assert_eq!(
-            state, "discarded",
-            "no changeset is left open without a key"
-        );
     }
 
     /// How the deletion's actor names the non-admin user the writer holds.
@@ -3907,3 +4455,7 @@ pub(crate) mod tests {
 #[cfg(test)]
 #[path = "users_own_deletion_tests.rs"]
 mod own_deletion_tests;
+
+#[cfg(test)]
+#[path = "users_email_atomic_tests.rs"]
+mod email_atomic_tests;

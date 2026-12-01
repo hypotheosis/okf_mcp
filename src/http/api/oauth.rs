@@ -11,11 +11,11 @@
 //! - only `POST /oauth/codes` answers a code, once; nothing answers its hash.
 //!
 //! Codes are read from the database on every use, never cached, so these
-//! handlers do not poll (M10 Task 4, Decision 4).
+//! handlers have no cache to refresh (M10 Task 4, Decision 4).
 
 use std::sync::Arc;
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::{delete, get, put};
 use axum::{Extension, Json, Router};
 use chrono::{DateTime, Utc};
@@ -26,6 +26,8 @@ use crate::auth::Principal;
 use crate::clock::format_timestamp;
 use crate::error::OkfError;
 use crate::http::api::keys::{manages_grants, parse_access, requested_grants, AssignUserBody};
+use crate::http::api::paging::CredentialPageQuery;
+use crate::http::api::people::code_page;
 use crate::http::api::require_admin;
 use crate::http::AppError;
 use crate::store::oauth::codes::{self, NewSignInCode, SignInCodeRecord};
@@ -116,6 +118,9 @@ impl SignInCodeView {
 pub(crate) struct SignInCodeList {
     /// The codes the caller manages, newest first, in every state.
     pub codes: Vec<SignInCodeView>,
+    /// The `after` of the next page; absent on the last page (issue #1249).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<String>,
     /// `oauth.code_max_expiry` in seconds: the longest a new code may stay
     /// valid, so a client can offer only the choices the server accepts.
     pub max_expiry_secs: u64,
@@ -209,34 +214,55 @@ async fn managed_code(
     id: &str,
 ) -> Result<SignInCodeRecord, OkfError> {
     require_admin(principal)?;
-    codes::list(app.pool())
+    // One row by id (issue #1080), then the same `manages_grants` check as
+    // before: an unknown id and a code the caller does not manage answer alike.
+    codes::record_by_id(app.accounts().executor(), id)
         .await?
-        .into_iter()
-        .find(|code| code.id == id && manages_grants(principal, code.all_catalogs, &code.catalogs))
+        .filter(|code| manages_grants(principal, code.all_catalogs, &code.catalogs))
         .ok_or_else(|| OkfError::NotFound {
             path: format!("oauth/codes/{id}"),
         })
 }
 
-/// `GET /oauth/codes`: the codes the caller manages.
+/// `GET /oauth/codes?after=&limit=`: one page of the codes the caller
+/// manages, newest first, with `next` while more follow (issue #1249). Each
+/// page seeks the index `sign_in_codes_page` to the cursor, so the read costs
+/// the page, not every code.
 ///
 /// # Errors
-/// 403 below admin; 500 if the codes cannot be read.
+/// 403 below admin; 400 for a malformed `after`; 500 if the codes cannot be
+/// read.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_codes(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
+    Query(query): Query<CredentialPageQuery>,
 ) -> Result<Json<SignInCodeList>, AppError> {
     require_admin(&principal)?;
+    // Before anything is read: a malformed cursor is a 400.
+    let after = codes::CodeCursor::parse(query.after.as_deref())?;
     let now = app.clock().now();
-    let codes = codes::list(app.pool())
-        .await?
-        .into_iter()
-        .filter(|code| manages_grants(&principal, code.all_catalogs, &code.catalogs))
-        .map(|code| SignInCodeView::new(code, now))
-        .collect();
+    // The database narrows to the caller's reach (issue #1080); the same
+    // check still runs on every code that comes back.
+    let reaching = crate::http::api::keys::reach_names(&principal);
+    let page = code_page(
+        &app,
+        codes::CodeFilter {
+            reaching: reaching.as_deref(),
+            ..Default::default()
+        },
+        after,
+        query.size(),
+        |code| manages_grants(&principal, code.all_catalogs, &code.catalogs),
+    )
+    .await?;
     Ok(Json(SignInCodeList {
-        codes,
+        codes: page
+            .items
+            .into_iter()
+            .map(|code| SignInCodeView::new(code, now))
+            .collect(),
+        next: page.next,
         max_expiry_secs: app.config().oauth.code_max_expiry.as_secs(),
     }))
 }
@@ -291,7 +317,7 @@ async fn create_code(
         expires_at,
         user: &body.user,
     };
-    let created = codes::create(app.pool(), &new, &audit, now).await?;
+    let created = codes::create(app.accounts().executor(), &new, &audit, now).await?;
     let record = managed_code(&app, &principal, &created.id).await?;
     Ok(Json(CreatedSignInCodeView {
         code: SignInCodeView::new(record, now),
@@ -313,7 +339,7 @@ async fn revoke_code(
 ) -> Result<Json<SignInCodeView>, AppError> {
     let target = managed_code(&app, &principal, &id).await?;
     let now = app.clock().now();
-    codes::revoke(app.pool(), &target.id, &audit, now).await?;
+    codes::revoke(app.accounts().executor(), &target.id, &audit, now).await?;
     let record = managed_code(&app, &principal, &target.id).await?;
     Ok(Json(SignInCodeView::new(record, now)))
 }
@@ -321,7 +347,7 @@ async fn revoke_code(
 /// `PUT /oauth/codes/{id}/user`: makes the code (in any state) belong to
 /// `user`. A grant it already became keeps its own user; reassign that
 /// through `PUT /keys/{id}/user`. Codes are not cached, and this bumps no
-/// generation, so there is nothing to poll.
+/// generation, so there is no change message to apply.
 ///
 /// # Errors
 /// 403 below admin; 404 for a code the caller does not manage, or an
@@ -336,7 +362,7 @@ async fn assign_code_user(
 ) -> Result<Json<SignInCodeView>, AppError> {
     let target = managed_code(&app, &principal, &id).await?;
     codes::assign_user(
-        app.pool(),
+        app.accounts().executor(),
         &target.id,
         &body.user,
         &audit,
@@ -352,7 +378,7 @@ mod tests {
     use chrono::{TimeDelta, Utc};
     use serde_json::json;
 
-    use crate::http::api::testing::{app, assert_matrix, keys, send, Row};
+    use crate::http::api::testing::{app, assert_matrix, every_catalog_admin, keys, send, Row};
     use crate::mcp::testing::TestApp;
     use crate::store::audit::AuditActor;
     use crate::store::keys::{Access, Grants};
@@ -361,17 +387,22 @@ mod tests {
     /// Mints a code straight in the store, as `okf-mcp oauth code create` would.
     async fn stored(test: &TestApp, name: &str, catalog: &str) -> CreatedSignInCode {
         let grants = [catalog.to_string()];
+        stored_with(test, name, Grants::Catalogs(&grants)).await
+    }
+
+    /// As [`stored`], with any grants.
+    async fn stored_with(test: &TestApp, name: &str, grants: Grants<'_>) -> CreatedSignInCode {
         let new = NewSignInCode {
             name,
             access: Access::Read,
-            grants: Grants::Catalogs(&grants),
+            grants,
             default_catalog: None,
             actor: "example-actor",
             expires_at: Utc::now() + TimeDelta::hours(1),
             user: crate::db::TEST_USER,
         };
         codes::create(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &new,
             &crate::store::audit::AuditActor::cli(),
             Utc::now(),
@@ -478,7 +509,7 @@ mod tests {
         );
         assert!(listed["max_expiry_secs"].as_u64().unwrap() > 0);
         // The code works on the consent page's lookup.
-        let live = codes::find_live(test.app.pool(), &secret, Utc::now())
+        let live = codes::find_live(test.app.accounts().executor(), &secret, Utc::now())
             .await
             .unwrap();
         assert_eq!(live.map(|record| record.name), Some("laptop".to_string()));
@@ -530,7 +561,10 @@ mod tests {
         assert_eq!(post(with("catalogs", json!(["other"]))).await, 404);
         assert_eq!(post(with("default_catalog", json!("other"))).await, 404);
         assert_eq!(post(with("surprise", json!(1))).await, 422);
-        assert!(codes::list(test.app.pool()).await.unwrap().is_empty());
+        assert!(codes::list(test.app.accounts().executor())
+            .await
+            .unwrap()
+            .is_empty());
         // An empty `expires_in` means the default.
         assert_eq!(post(with("expires_in", json!(""))).await, 200);
     }
@@ -590,7 +624,7 @@ mod tests {
         let test = app().await;
         let keys = keys(&test).await;
         crate::store::users::create(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &crate::store::users::NewUser {
                 name: "alice",
                 display_name: &crate::labels::DisplayName::default(),
@@ -641,5 +675,210 @@ mod tests {
         assert_eq!(unknown.as_u16(), 404);
         assert_eq!(error["error"], "UnknownName");
         assert_eq!(missing.as_u16(), 422);
+    }
+
+    /// Sends `method uri` as `key` with `id` in the path and returns the
+    /// status and the body with `id` replaced by `ID`, so two ids' answers
+    /// compare byte for byte.
+    async fn answer_for(
+        test: &TestApp,
+        key: &str,
+        method: &str,
+        id: &str,
+        tail: &str,
+    ) -> (u16, String) {
+        let body = (method == "PUT").then(|| json!({"user": crate::db::TEST_USER}));
+        let (status, answer) = send(
+            test,
+            method,
+            &format!("/api/v1/oauth/codes/{id}{tail}"),
+            Some(key),
+            body,
+        )
+        .await;
+        (status.as_u16(), answer.to_string().replace(id, "ID"))
+    }
+
+    #[tokio::test]
+    async fn a_code_out_of_reach_answers_like_an_unknown_or_nul_id_on_every_per_code_route() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        let beyond = ["main".to_string(), "other".to_string()];
+        let every = stored_with(&test, "every", Grants::All).await.id;
+        let wider = stored_with(&test, "wider", Grants::Catalogs(&beyond))
+            .await
+            .id;
+        let theirs = stored(&test, "theirs", "other").await.id;
+
+        for (method, tail) in [("DELETE", ""), ("PUT", "/user")] {
+            let unknown = answer_for(&test, &keys.admin, method, "no-such-id", tail).await;
+            let nul = answer_for(&test, &keys.admin, method, "no%00such", tail).await;
+            assert_eq!(unknown.0, 404, "{method}: {unknown:?}");
+            for id in [&every, &wider, &theirs] {
+                let refused = answer_for(&test, &keys.admin, method, id, tail).await;
+                assert_eq!(refused, unknown, "{method} {id}: same answer as unknown");
+            }
+            // A NUL is no such code (a 404 like any unknown id), not a 500;
+            // its body names its own path, so only the status is compared.
+            assert_eq!(nul.0, 404, "{method}: {nul:?}");
+        }
+        // Nothing the scoped admin attempted landed.
+        for code in codes::list(test.app.accounts().executor()).await.unwrap() {
+            assert!(code.revoked_at.is_none(), "{} stays live", code.name);
+            assert_eq!(code.user.as_deref(), Some(crate::db::TEST_USER));
+        }
+        // An admin reaching every catalog acts on what the scoped one cannot.
+        for id in [&every, &wider, &theirs] {
+            let (status, body) = send(
+                &test,
+                "DELETE",
+                &format!("/api/v1/oauth/codes/{id}"),
+                Some(&root),
+                None,
+            )
+            .await;
+            assert_eq!(status.as_u16(), 200, "{id}: {body}");
+            assert_eq!(body["state"], "revoked");
+        }
+    }
+
+    /// Issue #1249: `GET /oauth/codes` pages like the other credential
+    /// listings: `limit` and `next`, every code once and in order across the
+    /// pages for an every-catalog admin and for a scoped one (whose pages
+    /// skip what it does not manage), and a bad `after` is a 400.
+    #[tokio::test]
+    async fn the_code_list_pages_with_limit_and_next_for_every_caller() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        for (name, catalog) in [("a", "main"), ("b", "other"), ("c", "main"), ("d", "other")] {
+            stored(&test, name, catalog).await;
+        }
+        let walk = |key: String| {
+            let test = &test;
+            async move {
+                let mut names = Vec::new();
+                let mut after: Option<String> = None;
+                for _ in 0..10 {
+                    let uri = match &after {
+                        None => "/api/v1/oauth/codes?limit=1".to_string(),
+                        Some(after) => format!("/api/v1/oauth/codes?limit=1&after={after}"),
+                    };
+                    let (status, page) = send(test, "GET", &uri, Some(&key), None).await;
+                    assert_eq!(status.as_u16(), 200, "{page}");
+                    let codes = page["codes"].as_array().unwrap();
+                    assert!(codes.len() <= 1, "{page}");
+                    names.extend(
+                        codes
+                            .iter()
+                            .map(|code| code["name"].as_str().unwrap().to_string()),
+                    );
+                    match page["next"].as_str() {
+                        Some(next) => after = Some(next.to_string()),
+                        None => return names,
+                    }
+                }
+                panic!("the pages never ended");
+            }
+        };
+
+        let everything = walk(root.clone()).await;
+        let scoped = walk(keys.admin.clone()).await;
+        let (whole_status, whole) =
+            send(&test, "GET", "/api/v1/oauth/codes", Some(&root), None).await;
+        let (bad, _) = send(
+            &test,
+            "GET",
+            "/api/v1/oauth/codes?after=not-a-cursor",
+            Some(&root),
+            None,
+        )
+        .await;
+
+        let mut sorted = everything.clone();
+        sorted.sort();
+        assert_eq!(sorted, ["a", "b", "c", "d"]);
+        let mut scoped_sorted = scoped.clone();
+        scoped_sorted.sort();
+        assert_eq!(scoped_sorted, ["a", "c"]);
+        // One page of the default size is the whole list, with no `next`.
+        assert_eq!(whole_status.as_u16(), 200);
+        assert!(whole.get("next").is_none(), "{whole}");
+        let whole_names: Vec<&str> = whole["codes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|code| code["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(whole_names, everything);
+        assert_eq!(bad.as_u16(), 400);
+    }
+
+    #[tokio::test]
+    async fn listings_hold_what_the_caller_manages_in_the_unchanged_shape() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        let beyond = ["main".to_string(), "other".to_string()];
+        stored_with(&test, "every", Grants::All).await;
+        stored_with(&test, "wider", Grants::Catalogs(&beyond)).await;
+        stored(&test, "mine", "main").await;
+        stored(&test, "theirs", "other").await;
+        let now = Utc::now();
+        let stored_codes = codes::list(test.app.accounts().executor()).await.unwrap();
+        let expect = |keep: &dyn Fn(&codes::SignInCodeRecord) -> bool| {
+            let views: Vec<_> = stored_codes
+                .iter()
+                .filter(|code| keep(code))
+                .cloned()
+                .map(|code| super::SignInCodeView::new(code, now))
+                .collect();
+            serde_json::to_value(views).unwrap()
+        };
+
+        let (_, scoped) = send(&test, "GET", "/api/v1/oauth/codes", Some(&keys.admin), None).await;
+        let (_, stranger) = send(
+            &test,
+            "GET",
+            "/api/v1/oauth/codes",
+            Some(&keys.stranger),
+            None,
+        )
+        .await;
+        let (_, everything) = send(&test, "GET", "/api/v1/oauth/codes", Some(&root), None).await;
+
+        // `state` depends on the clock only past expiry, which is an hour off.
+        assert_eq!(scoped["codes"], expect(&|code| code.name == "mine"));
+        assert_eq!(stranger["codes"], expect(&|code| code.name == "theirs"));
+        assert_eq!(everything["codes"], expect(&|_| true));
+        assert_eq!(everything["codes"].as_array().unwrap().len(), 4);
+        assert!(scoped["max_expiry_secs"].is_u64());
+        let first = &everything["codes"][0];
+        let fields: Vec<&str> = first
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            fields,
+            [
+                "id",
+                "name",
+                "actor",
+                "access",
+                "all_catalogs",
+                "catalogs",
+                "default_catalog",
+                "state",
+                "created_at",
+                "expires_at",
+                "redeemed_at",
+                "grant_id",
+                "revoked_at",
+                "user"
+            ]
+        );
     }
 }

@@ -49,7 +49,7 @@ use crate::oauth::state::{
     code_key, AcceptedCode, AuthorizationCode, PendingAuthorization, UserConsent,
     MAX_FAILED_ATTEMPTS,
 };
-use crate::oauth::{pkce, OAuth};
+use crate::oauth::{pkce, resource, OAuth};
 use crate::store::ceiling::{self, Ceiling};
 use crate::store::keys::Access;
 use crate::store::oauth::clients::{ClientKind, ClientRecord};
@@ -660,7 +660,7 @@ fn user_consent_page(
 /// [`OkfError::Io`] if the OS random source fails; [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all)]
 async fn new_consent(app: &App, user: &UserAuth) -> Result<UserConsent, OkfError> {
-    let page = ceiling::page(app.pool(), &user.id, "", None, CONSENT_PAGE).await?;
+    let page = ceiling::page(app.accounts().executor(), &user.id, "", None, CONSENT_PAGE).await?;
     Ok(UserConsent {
         user_id: user.id.clone(),
         nonce: keys::generate_with("")?,
@@ -741,7 +741,17 @@ async fn trusted_client<'q>(
 /// `GET /oauth/authorize`: validates the request, then shows step 1 (the
 /// sign-in code path), the signed-in consent page, or sends the browser to
 /// `/signin`.
-#[tracing::instrument(level = "debug", skip_all)]
+///
+/// One `okf.oauth.authorize` span per request, at `info` so the default
+/// trace export keeps it (issue #1203). When the handler refuses a `resource`
+/// that is not this server's, the span carries `okf.resource`: how the value
+/// differed, a closed set ([`resource::classify`]), never the value.
+#[tracing::instrument(
+    level = "info",
+    name = "okf.oauth.authorize",
+    skip_all,
+    fields(okf.resource = tracing::field::Empty)
+)]
 async fn authorize(
     State(app): State<Arc<App>>,
     headers: HeaderMap,
@@ -793,11 +803,15 @@ async fn authorize(
     // strip it from the browser URL and send it only at the token endpoint.
     // This server has one resource, so a missing one means `/mcp`; a named
     // one must be it. The token endpoint still requires and checks it.
-    if query
+    if let Some(sent) = query
         .resource
         .as_deref()
-        .is_some_and(|resource| resource != oauth.settings.resource)
+        .filter(|sent| *sent != oauth.settings.resource)
     {
+        tracing::Span::current().record(
+            "okf.resource",
+            resource::classify(sent, &oauth.settings.resource).as_str(),
+        );
         return back(
             "invalid_target",
             "resource must name this server's MCP endpoint",
@@ -1142,7 +1156,7 @@ async fn check_code(
 ) -> Response {
     let mut decision = Decision::start();
     let brand = app.settings().brand();
-    match code_rows::find_live(app.pool(), presented, app.clock().now()).await {
+    match code_rows::find_live(app.accounts().executor(), presented, app.clock().now()).await {
         Ok(Some(record)) => {
             let summary_nonce = match keys::generate_with("") {
                 Ok(nonce) => nonce,
@@ -1193,15 +1207,21 @@ async fn approve(
     code_id: &str,
 ) -> Response {
     let brand = app.settings().brand();
-    let grant_id =
-        match code_rows::redeem(app.pool(), code_id, &pending.client, app.clock().now()).await {
-            Ok(grant_id) => grant_id,
-            // Expired, revoked or redeemed meanwhile (another approve won).
-            Err(OkfError::Refused { .. }) => {
-                return failed_attempt(oauth, pending_id, pending, &brand).await
-            }
-            Err(error) => return server_error(&error, &brand),
-        };
+    let grant_id = match code_rows::redeem(
+        app.accounts().executor(),
+        code_id,
+        &pending.client,
+        app.clock().now(),
+    )
+    .await
+    {
+        Ok(grant_id) => grant_id,
+        // Expired, revoked or redeemed meanwhile (another approve won).
+        Err(OkfError::Refused { .. }) => {
+            return failed_attempt(oauth, pending_id, pending, &brand).await
+        }
+        Err(error) => return server_error(&error, &brand),
+    };
     finish(app, oauth, pending_id, pending, grant_id).await
 }
 
@@ -1231,34 +1251,37 @@ async fn finish(
     let mut decision = Decision::start();
     let brand = app.settings().brand();
     // The request is spent once the grant exists, whatever happens next. A
-    // Redis failure stops here (spec Decision 16): the grant stays and can
-    // be revoked, and the person starts again from their client.
+    // Redis failure stops here (spec Decision 16), and no code is minted, so
+    // the grant just created can never be used: revoke it (issue #589), so
+    // the user's grant list shows no consent that never completed. The
+    // person starts again from their client.
     if let Err(error) = oauth.pending.remove(pending_id).await {
+        revoke_unused_grant(app, &grant_id).await;
         return server_error(&error, &brand);
     }
     // The credential cache reads the new grant on first use, so nothing
-    // needs loading here. Creating it bumped admin_generation: tell
-    // milestone 16 replicas, which still reload on announcements.
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
-    let (code, family_id) = match (
-        keys::generate_with(keys::AUTHORIZATION_CODE_PREFIX),
-        new_id(),
-    ) {
-        (Ok(code), Ok(family_id)) => (code, family_id),
-        (Err(error), _) | (_, Err(error)) => return server_error(&error, &brand),
+    // needs loading here.
+    let (code, family_id) = match mint_ids(oauth) {
+        Ok(ids) => ids,
+        Err(error) => {
+            revoke_unused_grant(app, &grant_id).await;
+            return server_error(&error, &brand);
+        }
     };
     // A full map refuses the code, and so does a Redis failure (counted and
     // logged by `Ephemeral`; never a fallback to memory, spec Decision 16):
     // `unwrap_or(false)` sends an `Err` to the busy page, as a full map.
-    // The grant stays and can be revoked, and the person starts again from
+    // No code is minted, so the grant just created is revoked (issue #925),
+    // as when the pending removal fails, and the person starts again from
     // their client.
     let stored = oauth
         .codes
         .insert(
             &code_key(&code),
             AuthorizationCode {
-                grant_id,
+                // The code takes its own copy: the id is still needed below
+                // to revoke the grant if the code is not stored.
+                grant_id: grant_id.clone(),
                 client_id: pending.client.client_id.clone(),
                 redirect_uri: pending.redirect_uri.clone(),
                 code_challenge: pending.code_challenge.clone(),
@@ -1272,6 +1295,7 @@ async fn finish(
         .await
         .unwrap_or(false);
     if !stored {
+        revoke_unused_grant(app, &grant_id).await;
         return consent::error_page(StatusCode::SERVICE_UNAVAILABLE, BUSY, &brand);
     }
     decision.accept();
@@ -1282,6 +1306,75 @@ async fn finish(
         (pending.state.as_deref(), &oauth.settings.issuer),
         Hop::Forward,
     )
+}
+
+/// Generates the authorization code and the refresh-token family id bound
+/// to it.
+///
+/// # Arguments
+/// * `oauth` - the OAuth state (only a test build reads it, for the hook
+///   that forces a failure).
+///
+/// # Errors
+/// [`OkfError::Io`] if the OS random source fails.
+#[cfg_attr(
+    not(test),
+    allow(unused_variables, reason = "only the test hook reads `oauth`")
+)]
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "two calls to the instrumented generators: each is its own span"
+    )
+)]
+fn mint_ids(oauth: &OAuth) -> Result<(String, String), OkfError> {
+    #[cfg(test)]
+    let forced = oauth.take_forced_generation_failure();
+    #[cfg(test)]
+    let forced_error = || OkfError::Io {
+        path: "<forced generation failure>".to_string(),
+        source: std::io::Error::other("forced by a test"),
+    };
+    #[cfg(test)]
+    if forced == Some(super::ForcedGenerationFailure::Code) {
+        return Err(forced_error());
+    }
+    let code = keys::generate_with(keys::AUTHORIZATION_CODE_PREFIX)?;
+    #[cfg(test)]
+    if forced == Some(super::ForcedGenerationFailure::FamilyId) {
+        return Err(forced_error());
+    }
+    Ok((code, new_id()?))
+}
+
+/// Revokes the grant this request created and could not finish with a code,
+/// by its own id: a grant that existed before the request is never touched,
+/// because both ways of creating one (`redeem`, `create_self_issued`) insert
+/// a new row. Best effort: a failure is logged, and the grant, which no code
+/// leads to, stays until it is revoked by hand or goes idle.
+///
+/// # Arguments
+/// * `app` - the application.
+/// * `grant_id` - the grant the approval created.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn revoke_unused_grant(app: &App, grant_id: &str) {
+    let audit = crate::store::audit::AuditActor::system("oauth");
+    if let Err(error) = crate::store::keys::revoke_by_id(
+        app.accounts().executor(),
+        grant_id,
+        &audit,
+        app.clock().now(),
+    )
+    .await
+    {
+        split_event!(
+            warn,
+            { grant = %grant_id, },
+            { %error, },
+            "could not revoke a grant whose consent did not complete"
+        );
+    }
 }
 
 /// `action=consent`: a signed-in person's approval, its nonce already spent
@@ -1389,17 +1482,23 @@ async fn consent_as_user(
         provisioner: false,
         ip: crate::http::console_session::client_ip(parts, &app.config().auth),
     };
-    let grant_id =
-        match grant_rows::create_self_issued(app.pool(), &new, &audit, app.clock().now()).await {
-            Ok(grant_id) => grant_id,
-            // Signed out, reset or deleted since the check above.
-            Err(OkfError::Unauthenticated { .. }) => return refuse(SIGNED_OUT).await,
-            // The ceiling shrank, or a chosen catalog was deleted, meanwhile.
-            Err(OkfError::Refused { .. } | OkfError::CatalogNotSelected { .. }) => {
-                return refuse(CHANGED).await
-            }
-            Err(error) => return server_error(&error, brand),
-        };
+    let grant_id = match grant_rows::create_self_issued(
+        app.accounts().executor(),
+        &new,
+        &audit,
+        app.clock().now(),
+    )
+    .await
+    {
+        Ok(grant_id) => grant_id,
+        // Signed out, reset or deleted since the check above.
+        Err(OkfError::Unauthenticated { .. }) => return refuse(SIGNED_OUT).await,
+        // The ceiling shrank, or a chosen catalog was deleted, meanwhile.
+        Err(OkfError::Refused { .. } | OkfError::CatalogNotSelected { .. }) => {
+            return refuse(CHANGED).await
+        }
+        Err(error) => return server_error(&error, brand),
+    };
     split_event!(
         info,
         { grant = %grant_id, },
@@ -1438,12 +1537,24 @@ async fn browse_offer(
     let names: Vec<String> = ticked.keys().cloned().collect();
     // `&mut *` borrows the pooled connection, returned when the statement ends.
     let carried_ceiling = ceiling::ceiling_in(
-        &mut *app.pool().acquire().await.map_err(OkfError::from)?,
+        &mut *app
+            .accounts()
+            .executor()
+            .acquire()
+            .await
+            .map_err(OkfError::from)?,
         user_id,
         &names,
     )
     .await?;
-    let page = ceiling::page(app.pool(), user_id, prefix, after, CONSENT_PAGE).await?;
+    let page = ceiling::page(
+        app.accounts().executor(),
+        user_id,
+        prefix,
+        after,
+        CONSENT_PAGE,
+    )
+    .await?;
     // Each ticked catalog the ceiling still reaches, at the lower of the
     // level chosen and the ceiling's now.
     let carried: BTreeMap<String, Access> = ticked
@@ -1756,7 +1867,7 @@ mod tests {
     }
 
     async fn oauth_grants(test: &TestApp) -> usize {
-        key_rows::list(test.app.pool())
+        key_rows::list(test.app.accounts().executor())
             .await
             .unwrap()
             .iter()
@@ -1889,6 +2000,78 @@ mod tests {
             send(&test, "GET", &format!("/oauth/authorize?{query}"), None).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert!(headers.get("location").is_none());
+    }
+
+    /// Issues #1011 and #1203: a refused `resource` says how it differed on
+    /// the `okf.oauth.authorize` span, under the default OTLP traces filter,
+    /// and the value is nowhere in what was exported.
+    #[tokio::test]
+    async fn a_refused_resource_says_how_it_differed_on_the_authorize_span() {
+        use crate::telemetry::config::{LogFormat, DEFAULT_OTLP_FILTER};
+        use crate::telemetry::subscriber::capture::{attribute, Observer};
+
+        let test = oauth_app().await;
+        let marker = "zq-marker-9f3";
+        let cases = [
+            (format!("{PUBLIC_URL}/mcp/"), "trailing_slash"),
+            (PUBLIC_URL.to_string(), "origin"),
+            (format!("{PUBLIC_URL}/{marker}"), "other_path"),
+            (format!("https://{marker}.example.net/mcp"), "other_host"),
+            (marker.to_string(), "unparseable"),
+        ];
+        for (sent, expected) in cases {
+            let observer = Observer::start("off", DEFAULT_OTLP_FILTER, "off", LogFormat::Text);
+            let query = query_with("resource", &sent);
+            let (status, headers, _) =
+                send(&test, "GET", &format!("/oauth/authorize?{query}"), None).await;
+            let observed = observer.finish();
+
+            // A 303 is also the sign-in redirect: the refusal is the error.
+            assert_eq!(status, StatusCode::SEE_OTHER, "{expected}");
+            let target = location(&headers);
+            assert_eq!(param(&target, "error").as_deref(), Some("invalid_target"));
+            assert!(!target.as_str().contains(marker), "{expected}");
+            let spans = observed.spans_named("okf.oauth.authorize");
+            let recorded: Vec<_> = spans
+                .iter()
+                .filter_map(|span| attribute(span, "okf.resource"))
+                .map(ToString::to_string)
+                .collect();
+            assert_eq!(recorded, [expected], "{expected}");
+            assert!(!observed.exported_text().contains(marker), "{expected}");
+        }
+    }
+
+    /// Issue #1203: a missing or accepted `resource` still exports the
+    /// `okf.oauth.authorize` span under the default filter, with no
+    /// `okf.resource`.
+    #[tokio::test]
+    async fn an_accepted_or_missing_resource_leaves_okf_resource_unrecorded() {
+        use crate::telemetry::config::{LogFormat, DEFAULT_OTLP_FILTER};
+        use crate::telemetry::subscriber::capture::{attribute, Observer};
+
+        let test = oauth_app().await;
+        for query in [
+            query_without("resource"),
+            query_with("resource", &format!("{PUBLIC_URL}/mcp")),
+        ] {
+            let observer = Observer::start("off", DEFAULT_OTLP_FILTER, "off", LogFormat::Text);
+            let (status, headers, _) =
+                send(&test, "GET", &format!("/oauth/authorize?{query}"), None).await;
+            let observed = observer.finish();
+
+            // Accepted: the sign-in page (200) or the sign-in redirect, never
+            // the `invalid_target` error redirect.
+            assert!(
+                status == StatusCode::OK
+                    || (status == StatusCode::SEE_OTHER
+                        && param(&location(&headers), "error").is_none()),
+                "{status}"
+            );
+            let spans = observed.spans_named("okf.oauth.authorize");
+            assert_eq!(spans.len(), 1);
+            assert!(attribute(spans[0], "okf.resource").is_none());
+        }
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -2087,14 +2270,20 @@ mod tests {
             .expect("cached grant");
         assert_eq!(principal.actor, "example-actor");
         assert_eq!(principal.access, Access::Write);
-        let rows = key_rows::list(test.app.pool()).await.unwrap();
+        let rows = key_rows::list(test.app.accounts().executor())
+            .await
+            .unwrap();
         let grant = rows.iter().find(|row| row.id == waiting.grant_id).unwrap();
         assert_eq!(grant.kind, KeyKind::OAuth);
         assert_eq!(grant.client_id.as_deref(), Some(CLIENT_ID));
         // The sign-in code is spent.
-        let live = code_rows::find_live(test.app.pool(), &code, test.app.clock().now())
-            .await
-            .unwrap();
+        let live = code_rows::find_live(
+            test.app.accounts().executor(),
+            &code,
+            test.app.clock().now(),
+        )
+        .await
+        .unwrap();
         assert!(live.is_none());
 
         // The pending request is spent: a second approve finds nothing.
@@ -2129,9 +2318,13 @@ mod tests {
         );
 
         // Step 2 then Deny left the code live and made no grant.
-        let live = code_rows::find_live(test.app.pool(), &code, test.app.clock().now())
-            .await
-            .unwrap();
+        let live = code_rows::find_live(
+            test.app.accounts().executor(),
+            &code,
+            test.app.clock().now(),
+        )
+        .await
+        .unwrap();
         assert!(live.is_some(), "the code survives a deny");
         assert_eq!(oauth_grants(&test).await, 0);
     }
@@ -2345,7 +2538,7 @@ mod tests {
         assert_eq!(oauth_grants(&test).await, 0);
         let now = test.app.clock().now();
         for code in [&read_code, &write_code] {
-            let live = code_rows::find_live(test.app.pool(), code, now)
+            let live = code_rows::find_live(test.app.accounts().executor(), code, now)
                 .await
                 .unwrap();
             assert!(live.is_some(), "neither code is redeemed");
@@ -2382,7 +2575,7 @@ mod tests {
             .unwrap()
             .expect("cached grant");
         assert_eq!(principal.access, Access::Write);
-        let read_live = code_rows::find_live(test.app.pool(), &read_code, now)
+        let read_live = code_rows::find_live(test.app.accounts().executor(), &read_code, now)
             .await
             .unwrap();
         assert!(read_live.is_some(), "A was never redeemed");
@@ -2408,9 +2601,15 @@ mod tests {
                 (SettingKey::ProductName, "Acme Notes"),
                 (SettingKey::SupportContact, "help@example.com"),
             ] {
-                settings::set(test.app.pool(), key, value, &AuditActor::cli(), Utc::now())
-                    .await
-                    .unwrap();
+                settings::set(
+                    test.app.accounts().executor(),
+                    key,
+                    value,
+                    &AuditActor::cli(),
+                    Utc::now(),
+                )
+                .await
+                .unwrap();
             }
         })
         .await;
@@ -2442,7 +2641,7 @@ mod tests {
     /// Creates user `name` with these entitlements and signs it in.
     async fn signed_in(test: &TestApp, name: &str, grants: &[(&str, Access)]) -> Browser {
         users::create(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewUser {
                 name,
                 display_name: &crate::labels::DisplayName::default(),
@@ -2454,7 +2653,7 @@ mod tests {
         .expect("create the user");
         for (catalog, access) in grants {
             ceiling::entitle(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 &NewEntitlement {
                     user: name,
                     catalog,
@@ -2644,9 +2843,10 @@ mod tests {
     }
 
     /// Sets display names straight in SQL and reloads the key cache the
-    /// way any label change does (a bump of `admin_generation`, then a poll).
+    /// way any label change does (a bump of `admin_generation`, then a catch-up
+    /// by `apply_reconnect`).
     async fn relabel(test: &TestApp, user: (&str, &str), catalogs: [(&str, &str); 2]) {
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         sqlx::query("UPDATE users SET display_name = $1 WHERE name = $2")
             .bind(user.1)
             .bind(user.0)
@@ -2721,7 +2921,7 @@ mod tests {
         .await;
         // `other` moves to a second team, so the shared label gets a suffix.
         teams::create(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewTeam {
                 name: "acme",
                 display_name: &DisplayName::parse("Acme Team").unwrap(),
@@ -2736,7 +2936,7 @@ mod tests {
             "UPDATE catalogs SET owner_team_id = (SELECT id FROM teams WHERE name = 'acme') \
              WHERE name = 'other'",
         )
-        .execute(test.app.pool())
+        .execute(test.app.accounts().executor())
         .await
         .unwrap();
         relabel(
@@ -2907,7 +3107,7 @@ mod tests {
         assert_eq!(principal.level("main"), Some(Access::Write));
         assert_eq!(principal.level("other"), None, "not ticked");
         assert_eq!(principal.default_catalog.as_deref(), Some("main"));
-        let record = key_rows::list(test.app.pool())
+        let record = key_rows::list(test.app.accounts().executor())
             .await
             .unwrap()
             .into_iter()
@@ -2945,7 +3145,7 @@ mod tests {
 
         crate::invalidate::testing::applied(&test.app, async {
             ceiling::entitle(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 &NewEntitlement {
                     user: "alice",
                     catalog: "main",
@@ -2967,7 +3167,7 @@ mod tests {
             .level("main");
         crate::invalidate::testing::applied(&test.app, async {
             ceiling::unentitle(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 "alice",
                 "main",
                 &AuditActor::cli(),
@@ -3069,9 +3269,12 @@ mod tests {
 
         let (no_cookie, _, no_cookie_body) =
             consent_as(&test, None, &without_cookie, READ_MAIN).await;
-        user_sessions::revoke(test.app.pool(), alice.cookie(COOKIE).expect("a session"))
-            .await
-            .expect("sign out");
+        user_sessions::revoke(
+            test.app.accounts().executor(),
+            alice.cookie(COOKIE).expect("a session"),
+        )
+        .await
+        .expect("sign out");
         let (ended, _, ended_body) = consent_as(&test, Some(&alice), &signed_out, READ_MAIN).await;
 
         assert_eq!(no_cookie, StatusCode::BAD_REQUEST);
@@ -3087,7 +3290,7 @@ mod tests {
         let alice = signed_in(&test, "alice", &[("main", Access::Write)]).await;
         let page = user_page(&test, &alice).await;
         ceiling::entitle(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewEntitlement {
                 user: "alice",
                 catalog: "main",
@@ -3120,7 +3323,7 @@ mod tests {
         let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
         let page = user_page(&test, &alice).await;
         ceiling::entitle(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewEntitlement {
                 user: "alice",
                 catalog: "other",
@@ -3648,21 +3851,23 @@ mod tests {
     mod replicas {
         use std::collections::BTreeMap;
         use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
         use std::time::{Duration, Instant};
 
         use axum::http::StatusCode;
 
         use super::super::{consent_change, ConsentForm, BAD_CODE, BUSY, EXPIRED};
-        use super::{oauth_grants, param, signed_in, user_page, READ_MAIN};
-        use crate::db::redis_support::{TestRedis, CLUSTER_URL_VAR, SERVER_URL_VAR};
+        use super::{oauth_grants, param, signed_in, user_page, TestApp, READ_MAIN};
+        use crate::db::redis_support::TestRedis;
         use crate::oauth::state::MAX_FAILED_ATTEMPTS;
         use crate::oauth::testing::{
             authorize_query, exchange_for_tokens, form, forwarded, hidden, oauth_replica_pair_on,
             send, send_on, sign_in_code,
         };
+        use crate::oauth::{App, ForcedGenerationFailure};
         use crate::shared::ephemeral::Keyspace;
         use crate::shared::hashed;
-        use crate::store::keys::Access;
+        use crate::store::keys::{self as key_rows, Access, KeyKind};
 
         /// Every body's bound (`lessons.md`: every wait is bounded).
         const BOUND: Duration = Duration::from_secs(120);
@@ -3905,7 +4110,8 @@ mod tests {
         }
 
         async fn a_redis_outage_answers_the_busy_page(server: TestRedis) {
-            let (a, b, server) = oauth_replica_pair_on(server).await;
+            // A shared server cannot be stopped for everyone.
+            let (a, b, server) = oauth_replica_pair_on(server.dedicated().await).await;
             let code = sign_in_code(&a, Access::Read).await;
             let (_, _, page) = send(
                 &a,
@@ -3915,10 +4121,7 @@ mod tests {
             )
             .await;
             let (pending, csrf) = (hidden(&page, "pending"), hidden(&page, "csrf"));
-            if server.stop().await.is_none() {
-                eprintln!("skipped: a shared Redis (TEST_REDIS_URL) cannot be stopped");
-                return;
-            }
+            server.stop().await;
 
             let (started, _, start_page) = send(
                 &a,
@@ -3956,14 +4159,9 @@ mod tests {
 
         /// A connection to `server` as an admin user of its own, so a test can
         /// take commands from the `default` user (the apps') and give them
-        /// back; `None` on a shared server, whose other tests use `default`.
-        async fn admin_of(server: &TestRedis) -> Option<redis::aio::MultiplexedConnection> {
-            let shared = [SERVER_URL_VAR, CLUSTER_URL_VAR]
-                .iter()
-                .any(|var| std::env::var(var).is_ok_and(|url| !url.is_empty()));
-            if shared {
-                return None;
-            }
+        /// back. `server` must be dedicated: a shared server's other tests
+        /// use `default`.
+        async fn admin_of(server: &TestRedis) -> redis::aio::MultiplexedConnection {
             // A plain connection: the container has one node in either mode.
             let client = redis::Client::open(server.url.as_str()).expect("the test redis URL");
             let mut admin = client
@@ -3987,29 +4185,115 @@ mod tests {
                 .query_async(&mut admin)
                 .await
                 .expect("authenticate as the admin user");
-            Some(admin)
+            admin
+        }
+
+        /// The ids of the OAuth grants that are not revoked: the user's grant
+        /// list.
+        async fn live_grants(test: &TestApp) -> Vec<String> {
+            key_rows::list(test.app.accounts().executor())
+                .await
+                .expect("list the grants")
+                .into_iter()
+                .filter(|row| row.kind == KeyKind::OAuth && row.revoked_at.is_none())
+                .map(|row| row.id)
+                .collect()
+        }
+
+        /// Starts a consent on `a`: its pending id and CSRF token.
+        async fn start_consent(a: &TestApp) -> (String, String) {
+            let (_, _, page) = send(
+                a,
+                "GET",
+                &format!("/oauth/authorize?{}", authorize_query()),
+                None,
+            )
+            .await;
+            (hidden(&page, "pending"), hidden(&page, "csrf"))
+        }
+
+        /// Starts a consent on `a`, signs in and submits the code on `b`, and
+        /// returns the summary's approval form, ready to post.
+        async fn approval_form(a: &TestApp, b: &Arc<App>) -> String {
+            let (approved, approved_csrf) = start_consent(a).await;
+            let code = sign_in_code(a, Access::Read).await;
+            let (_, _, summary) = send_on(
+                b,
+                "POST",
+                "/oauth/authorize",
+                Some(code_form(&approved, &approved_csrf, &code)),
+                None,
+            )
+            .await;
+            form(&[
+                ("pending", &approved),
+                ("csrf", &approved_csrf),
+                ("summary", &hidden(&summary, "summary")),
+                ("action", "approve"),
+            ])
+        }
+
+        /// How many OAuth grants are revoked.
+        async fn revoked_grants(test: &TestApp) -> usize {
+            key_rows::list(test.app.accounts().executor())
+                .await
+                .expect("list the grants")
+                .into_iter()
+                .filter(|row| row.kind == KeyKind::OAuth && row.revoked_at.is_some())
+                .count()
+        }
+
+        /// Completes one consent (started on `a`, finished on `b`) so a grant
+        /// exists before a failing one, and returns the live grants, which
+        /// must be that one grant.
+        async fn complete_earlier_consent(a: &TestApp, b: &Arc<App>) -> Vec<String> {
+            let (earlier, earlier_csrf) = start_consent(a).await;
+            let earlier_code = sign_in_code(a, Access::Read).await;
+            let (_, _, earlier_summary) = send_on(
+                b,
+                "POST",
+                "/oauth/authorize",
+                Some(code_form(&earlier, &earlier_csrf, &earlier_code)),
+                None,
+            )
+            .await;
+            let (earlier_status, earlier_headers, earlier_page) = send_on(
+                b,
+                "POST",
+                "/oauth/authorize",
+                Some(form(&[
+                    ("pending", &earlier),
+                    ("csrf", &earlier_csrf),
+                    ("summary", &hidden(&earlier_summary, "summary")),
+                    ("action", "approve"),
+                ])),
+                None,
+            )
+            .await;
+            let earlier_target = forwarded(earlier_status, &earlier_headers, &earlier_page);
+            assert!(
+                param(&earlier_target, "code").is_some(),
+                "the earlier consent completed"
+            );
+            let before = live_grants(a).await;
+            assert_eq!(before.len(), 1, "one grant before the failed approval");
+            before
         }
 
         /// When the removal after a successful update fails (`DEL` refused
         /// with `NOPERM`, `GET` and the compare-and-set still allowed), Deny
         /// and Approve answer the busy page: Deny does not forward the
-        /// denial, and Approve mints no authorization code.
+        /// denial, and Approve mints no authorization code. The grant the
+        /// failed approval created is revoked (issue #589), and a grant made
+        /// by an earlier, completed consent is left as it was.
         async fn a_failed_removal_answers_the_busy_page(server: TestRedis) {
-            let Some(mut admin) = admin_of(&server).await else {
-                eprintln!("skipped: a shared Redis's default user cannot be restricted");
-                return;
-            };
+            // Restricting the default user would break every test sharing it.
+            let server = server.dedicated().await;
+            let mut admin = admin_of(&server).await;
             let (a, b, _server) = oauth_replica_pair_on(server).await;
-            let start = || async {
-                let (_, _, page) = send(
-                    &a,
-                    "GET",
-                    &format!("/oauth/authorize?{}", authorize_query()),
-                    None,
-                )
-                .await;
-                (hidden(&page, "pending"), hidden(&page, "csrf"))
-            };
+            let start = || start_consent(&a);
+            let before = complete_earlier_consent(&a, &b).await;
+
             let (denied, denied_csrf) = start().await;
             let (approved, approved_csrf) = start().await;
             let code = sign_in_code(&a, Access::Read).await;
@@ -4032,17 +4316,23 @@ mod tests {
                 ("summary", &hidden(&summary, "summary")),
                 ("action", "approve"),
             ]);
+            let stored_codes = async |admin: &mut redis::aio::MultiplexedConnection| {
+                let mut keys: Vec<String> = redis::cmd("KEYS")
+                    .arg("*oauth:code:*")
+                    .query_async(admin)
+                    .await
+                    .expect("KEYS");
+                keys.sort();
+                keys
+            };
+            let codes_before = stored_codes(&mut admin).await;
             default_user_may(&mut admin, "-del").await;
 
             let refused_deny =
                 send_on(&b, "POST", "/oauth/authorize", Some(deny.clone()), None).await;
             let refused_approval =
                 send_on(&b, "POST", "/oauth/authorize", Some(approval), None).await;
-            let codes: Vec<String> = redis::cmd("KEYS")
-                .arg("*oauth:code:*")
-                .query_async(&mut admin)
-                .await
-                .expect("KEYS");
+            let codes = stored_codes(&mut admin).await;
             default_user_may(&mut admin, "+del").await;
             let later_deny = send_on(&b, "POST", "/oauth/authorize", Some(deny), None).await;
 
@@ -4068,14 +4358,109 @@ mod tests {
                 !refused_approval.2.contains("code="),
                 "no code is forwarded"
             );
-            assert!(
-                codes.is_empty(),
-                "no authorization code was stored: {codes:?}"
+            assert_eq!(
+                codes, codes_before,
+                "no authorization code was stored by the refused approval"
+            );
+            assert_eq!(
+                live_grants(&a).await,
+                before,
+                "the failed approval's grant is revoked and the earlier one survives"
             );
             // The denied request stayed, so the Deny goes through once Redis
             // accepts the removal again.
             let target = forwarded(later_deny.0, &later_deny.1, &later_deny.2);
             assert_eq!(param(&target, "error").as_deref(), Some("access_denied"));
+        }
+
+        /// When the code cannot be stored (a write to the code key refused with
+        /// `NOPERM`, the pending removal still allowed), Approve answers the busy page with
+        /// no code, and the grant it created is revoked (issue #925); a grant
+        /// made by an earlier, completed consent is left as it was.
+        async fn a_refused_code_insert_revokes_the_new_grant(server: TestRedis) {
+            let server = server.dedicated().await;
+            let mut admin = admin_of(&server).await;
+            let (a, b, _server) = oauth_replica_pair_on(server).await;
+            let before = complete_earlier_consent(&a, &b).await;
+
+            let approval = approval_form(&a, &b).await;
+            // Writes to the code keys are refused (`NOPERM`); every other key
+            // stays writable, so only the code insert fails.
+            for rule in [
+                "resetkeys",
+                "~*oauth:pending:*",
+                "~*oidc:*",
+                "~*passkey:*",
+                "~*mcp:*",
+                "%R~*oauth:code:*",
+            ] {
+                default_user_may(&mut admin, rule).await;
+            }
+            let refused = send_on(&b, "POST", "/oauth/authorize", Some(approval), None).await;
+            default_user_may(&mut admin, "~*").await;
+
+            assert_eq!(refused.0, StatusCode::SERVICE_UNAVAILABLE, "{}", refused.2);
+            assert!(refused.2.contains(BUSY), "{}", refused.2);
+            assert!(!refused.2.contains("code="), "no code is forwarded");
+            assert_eq!(
+                live_grants(&a).await,
+                before,
+                "the failed approval's grant is revoked and the earlier one survives"
+            );
+            assert_eq!(
+                revoked_grants(&a).await,
+                1,
+                "the approval created a grant, then revoked it"
+            );
+        }
+
+        /// Approving a consent while the generator named by `which` fails
+        /// answers the 500 page, forwards no code, and revokes the grant the
+        /// approval created; an earlier consent's grant stays live (#925).
+        async fn a_failed_generation_revokes_the_new_grant(
+            server: TestRedis,
+            which: ForcedGenerationFailure,
+        ) {
+            let (a, b, _server) = oauth_replica_pair_on(server).await;
+            let before = complete_earlier_consent(&a, &b).await;
+            let approval = approval_form(&a, &b).await;
+            b.oauth()
+                .expect("OAuth is on")
+                .force_generation_failure(which);
+
+            let failed = send_on(&b, "POST", "/oauth/authorize", Some(approval), None).await;
+
+            assert_eq!(
+                failed.0,
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "{which:?}: {}",
+                failed.2
+            );
+            assert!(
+                failed.2.contains("could not complete sign-in"),
+                "{which:?}: {}",
+                failed.2
+            );
+            assert!(!failed.2.contains("code="), "no code is forwarded");
+            assert_eq!(
+                live_grants(&a).await,
+                before,
+                "{which:?}: the new grant is revoked and the earlier one survives"
+            );
+            assert_eq!(
+                revoked_grants(&a).await,
+                1,
+                "{which:?}: the approval created a grant, then revoked it"
+            );
+        }
+
+        async fn a_failed_code_generation_revokes_the_new_grant(server: TestRedis) {
+            a_failed_generation_revokes_the_new_grant(server, ForcedGenerationFailure::Code).await;
+        }
+
+        async fn a_failed_family_id_generation_revokes_the_new_grant(server: TestRedis) {
+            a_failed_generation_revokes_the_new_grant(server, ForcedGenerationFailure::FamilyId)
+                .await;
         }
 
         // `macro_rules!` writes a standalone and a cluster `#[tokio::test]`
@@ -4115,6 +4500,9 @@ mod tests {
             a_lost_race_reruns_the_consent_change_on_a_fresh_copy,
             a_redis_outage_answers_the_busy_page,
             a_failed_removal_answers_the_busy_page,
+            a_refused_code_insert_revokes_the_new_grant,
+            a_failed_code_generation_revokes_the_new_grant,
+            a_failed_family_id_generation_revokes_the_new_grant,
         );
     }
 
@@ -4132,11 +4520,11 @@ mod tests {
         )
         .bind(user)
         .bind(count)
-        .execute(test.app.pool())
+        .execute(test.app.accounts().executor())
         .await
         .unwrap();
         sqlx::query("ANALYZE catalogs")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .unwrap();
     }
@@ -4209,7 +4597,7 @@ mod tests {
             ("c00004", Access::Read),
         ] {
             ceiling::entitle(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 &NewEntitlement {
                     user: "alice",
                     catalog,
@@ -4221,7 +4609,9 @@ mod tests {
             .await
             .expect("entitle");
         }
-        let whole = ceiling::ceiling_of(test.app.pool(), "alice").await.unwrap();
+        let whole = ceiling::ceiling_of(test.app.accounts().executor(), "alice")
+            .await
+            .unwrap();
 
         let mut page = user_page(&test, &alice).await;
         let mut walked = Ceiling::new();
@@ -4371,7 +4761,7 @@ mod tests {
         .await;
         let page = user_page(&test, &alice).await;
         ceiling::entitle(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewEntitlement {
                 user: "alice",
                 catalog: "main",
@@ -4383,7 +4773,7 @@ mod tests {
         .await
         .expect("lower");
         ceiling::unentitle(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "alice",
             "other",
             &AuditActor::cli(),
@@ -4493,11 +4883,11 @@ mod tests {
                     (SELECT id FROM teams WHERE name = 'alice') \
              FROM generate_series(1, 50000) AS n",
         )
-        .execute(test.app.pool())
+        .execute(test.app.accounts().executor())
         .await
         .unwrap();
         sqlx::query("ANALYZE catalogs")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .unwrap();
         let (test, alice) = (&test, &alice);

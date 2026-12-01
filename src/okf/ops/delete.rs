@@ -13,7 +13,7 @@
 //! one, and it only appends, so a link there could never be removed and the
 //! concept could never be deleted. The delete turns each such link into its
 //! link text instead (`[X](/infra/x.md)` becomes `X`), with the same link
-//! test as the refusal (`relink::links_to`), so nothing is left broken.
+//! test as the refusal (`relink::into_links_to`), so nothing is left broken.
 //!
 //! The listing goes through a [`ReplayOp::Unlist`] (any bullet, since it is
 //! deleted either way) and each `log.md` through a [`ReplayOp::Unlink`], so
@@ -23,7 +23,8 @@
 //! emptied folder keeps its `index.md`; a note says so.
 
 use crate::error::{LinkSource, OkfError};
-use crate::okf::ops::relink::{links_to, unlink_text};
+use crate::okf::markdown::link_lines;
+use crate::okf::ops::relink::{into_links_to, unlink_text};
 use crate::okf::ops::replay::{listing_line, unlist_text, ReplayOp};
 use crate::okf::ops::OpOutcome;
 use crate::okf::paths::{basename, dirname, join, outside_link_graph, resolve_concept};
@@ -132,13 +133,13 @@ fn links_into(
         }
         // Universal newlines, as the snapshot (and so lint) numbers lines.
         let text = workspace.read_text(&source)?;
-        for (number, line) in text.split('\n').enumerate() {
+        for (number, (_, found)) in link_lines(&text).enumerate() {
             if source == index && listing == Some(number) {
                 continue;
             }
             // In-page links (`#x`) resolve to `None`, so they never count.
-            // `links_to` is also the test `unlink_text` applies to `log.md`.
-            let hits = links_to(workspace, line, &source, path).len();
+            // `into_links_to` is also the test `unlink_text` applies to `log.md`.
+            let hits = into_links_to(workspace, found, &source, path).len();
             // `repeat_with(..).take(n)`: one entry per link on the line.
             links.extend(
                 std::iter::repeat_with(|| LinkSource {
@@ -163,7 +164,10 @@ fn links_into(
 /// * `outcome` - the delete's outcome, extended in place.
 ///
 /// # Errors
-/// The workspace's read or write error.
+/// The workspace's read or write error. [`OkfError::Io`] (an internal error)
+/// when `logged` holds an empty run or a file with no link into `path`:
+/// [`links_into`] never produces either, so it is a bug, and failing here
+/// beats a publish refusal that names no cause.
 #[tracing::instrument(level = "trace", skip_all)]
 fn unlink_logs(
     workspace: &dyn Workspace,
@@ -175,13 +179,13 @@ fn unlink_logs(
     // `itertools.groupby`: `logged` is in walk order, so each file is one run.
     for run in logged.chunk_by(|a, b| a.source == b.source) {
         let Some(first) = run.first() else {
-            continue; // unreachable: a run is never empty
+            return Err(invariant_broken("", "an empty run of links"));
         };
         let log = first.source.trim_start_matches('/');
         // Byte for byte, as the replay rewrites it (`\r\n` endings kept).
         let text = workspace.read_to_string(log)?;
         let Some(unlinked) = unlink_text(workspace, log, &text, path) else {
-            continue; // unreachable: `links_into` found a link here
+            return Err(invariant_broken(log, "no link to the deleted concept"));
         };
         workspace.write_atomic(log, &unlinked)?;
         let op = ReplayOp::Unlink {
@@ -195,6 +199,23 @@ fn unlink_logs(
         ));
     }
     Ok(())
+}
+
+/// The internal error for a state `delete_concept` never reaches.
+///
+/// # Arguments
+/// * `path` - the file concerned (empty when there is none).
+/// * `what` - what was found.
+///
+/// # Returns
+/// An [`OkfError::Io`], which [`OkfError::is_internal`] counts as the
+/// server's fault: clients see a generic message and the log has the detail.
+#[tracing::instrument(level = "trace", skip_all)]
+fn invariant_broken(path: &str, what: &str) -> OkfError {
+    OkfError::Io {
+        path: path.to_string(),
+        source: std::io::Error::other(format!("delete_concept invariant broken: {what}")),
+    }
 }
 
 /// Does `folder` hold its `index.md` and nothing else?
@@ -269,6 +290,20 @@ mod tests {
     }
 
     #[test]
+    fn unlink_logs_fails_hard_on_a_file_with_no_link() {
+        let workspace = MemWorkspace::from_files([("log.md", "# Log\n")]);
+        let mut outcome = OpOutcome::default();
+
+        let no_link = [link("log.md", 1)];
+        let error = unlink_logs(&workspace, "infra/x.md", &no_link, &mut outcome).unwrap_err();
+
+        assert!(error.is_internal(), "{error:?}");
+        assert!(error.to_string().contains("no link"), "{error}");
+        assert!(outcome.notes.is_empty());
+        assert_eq!(workspace.read_text("log.md").unwrap(), "# Log\n");
+    }
+
+    #[test]
     fn a_linked_concept_is_refused_with_every_link_but_its_listing() {
         let workspace = MemWorkspace::from_files(FILES);
 
@@ -300,6 +335,22 @@ mod tests {
             error,
             OkfError::StillLinked { ref links, .. } if links == &[link("hub.md", 5)]
         ));
+    }
+
+    #[test]
+    fn a_link_written_as_code_does_not_refuse_a_delete() {
+        let workspace = MemWorkspace::from_files(FILES);
+        workspace
+            .write_atomic(
+                "notes.md",
+                "---\ntype: Note\ntitle: N\n---\nWrite `[z](infra/z.md)`.\n\n```\n[z](infra/z.md)\n```\n",
+            )
+            .unwrap();
+
+        let outcome = delete_concept(&workspace, "infra/z.md");
+
+        assert!(outcome.is_ok(), "{outcome:?}");
+        assert!(!workspace.is_file("infra/z.md"));
     }
 
     #[test]

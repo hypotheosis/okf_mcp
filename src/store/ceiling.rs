@@ -23,6 +23,7 @@ use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
 use crate::store::audit::{self, Action, AuditActor, Entry, People, RowLock};
 use crate::store::catalogs::{self, CatalogEvent, CatalogRow};
+use crate::store::decode_column;
 use crate::store::gates::UserGates;
 use crate::store::keys::Access;
 use crate::store::users;
@@ -30,6 +31,41 @@ use crate::store::users;
 /// Catalog name to the highest level a user's self-issued credentials may
 /// have there: `Read` or `Write`, never `Admin`.
 pub type Ceiling = BTreeMap<String, Access>;
+
+/// Refuses levels above the ceiling (the ceiling never holds `admin`, so
+/// an admin level is always refused).
+///
+/// # Arguments
+/// * `levels` - what the key asks for.
+/// * `ceiling` - the user's ceiling.
+///
+/// # Errors
+/// [`OkfError::LimitExceeded`] with `limit: "ceiling"`, naming the first
+/// catalog that is outside it or above its level.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) fn within_ceiling(
+    levels: &BTreeMap<String, Access>,
+    ceiling: &Ceiling,
+) -> Result<(), OkfError> {
+    for (catalog, &wanted) in levels {
+        match ceiling.get(catalog) {
+            Some(&allowed) if wanted <= allowed => {}
+            Some(&allowed) => {
+                return Err(OkfError::LimitExceeded {
+                    limit: "ceiling",
+                    reason: format!("your access to {catalog} is at most {}", allowed.as_str()),
+                })
+            }
+            None => {
+                return Err(OkfError::LimitExceeded {
+                    limit: "ceiling",
+                    reason: format!("{catalog} is not among the catalogs you may use"),
+                })
+            }
+        }
+    }
+    Ok(())
+}
 
 /// What members of a catalog's owning team may reach through self-issued
 /// credentials.
@@ -141,11 +177,11 @@ const CEILING_ROWS: &str = "\
     SELECT c.name AS catalog, bool_or(s.access = 'write') AS write \
     FROM (SELECT m.user_id, c.id AS catalog_id, c.member_access AS access \
           FROM team_members m JOIN catalogs c ON c.owner_team_id = m.team_id \
-          WHERE c.member_access <> 'none' \
+          WHERE c.member_access <> 'none' AND c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL \
           UNION ALL \
           SELECT e.user_id, e.catalog_id, e.access FROM user_catalogs e) s \
     JOIN catalogs c ON c.id = s.catalog_id \
-    WHERE s.user_id = $1 \
+    WHERE s.user_id = $1 AND c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL \
     GROUP BY c.name";
 
 /// The ceiling rows of the user with this id.
@@ -268,7 +304,7 @@ const NAMED_CEILING_ROWS: &str = "\
         UNION ALL \
         SELECT e.access FROM user_catalogs e \
         WHERE e.catalog_id = c.id AND e.user_id = $1) s \
-    WHERE c.name = ANY($2) \
+    WHERE c.name = ANY($2) AND c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL \
     GROUP BY c.name";
 
 /// One user's ceiling on the named catalogs, by id, read on the caller's
@@ -318,9 +354,12 @@ pub(crate) async fn ceiling_in(
 const HIGHEST_SQL: &str = "\
     SELECT EXISTS (SELECT 1 FROM team_members m \
                    JOIN catalogs c ON c.owner_team_id = m.team_id \
-                   WHERE m.user_id = $1 AND c.member_access = 'write') \
+                   WHERE m.user_id = $1 AND c.member_access = 'write' \
+                     AND c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL) \
         OR EXISTS (SELECT 1 FROM user_catalogs e \
-                   WHERE e.user_id = $1 AND e.access = 'write')";
+                   JOIN catalogs c ON c.id = e.catalog_id \
+                   WHERE e.user_id = $1 AND e.access = 'write' \
+                     AND c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL)";
 
 /// Whether any catalog of the user's ceiling is at `write`: a user's
 /// highest ceiling level, which `GET /whoami` shows as a console
@@ -366,6 +405,7 @@ const PAGE_SQL: &str = "\
           CROSS JOIN LATERAL ( \
               SELECT i.name, i.member_access FROM catalogs i \
               WHERE i.owner_team_id = m.team_id AND i.member_access <> 'none' \
+                AND i.provisioned_at IS NOT NULL AND i.deleted_at IS NULL \
                 AND i.name COLLATE \"C\" >= $2 AND i.name COLLATE \"C\" < $3 \
                 AND i.name COLLATE \"C\" > $4 \
               ORDER BY i.name COLLATE \"C\" LIMIT $5) o \
@@ -373,7 +413,7 @@ const PAGE_SQL: &str = "\
           UNION ALL \
           (SELECT c.name, e.access FROM user_catalogs e \
            JOIN catalogs c ON c.id = e.catalog_id \
-           WHERE e.user_id = $1 \
+           WHERE e.user_id = $1 AND c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL \
              AND c.name COLLATE \"C\" >= $2 AND c.name COLLATE \"C\" < $3 \
              AND c.name COLLATE \"C\" > $4 \
            ORDER BY c.name COLLATE \"C\" LIMIT $5)) s \
@@ -558,7 +598,102 @@ pub async fn set_member_access(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<MemberAccess, OkfError> {
-    check_names(None, catalog)?;
+    let change = MemberAccessChange {
+        catalog,
+        access,
+        owner: None,
+    };
+    change_member_access(pool, &change, actor, now).await
+}
+
+/// The refusal for a caller that is no owner of the catalog's shared team.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial conversion: builds an error value, no I/O"
+    )
+)]
+fn not_team_owner() -> OkfError {
+    OkfError::Forbidden {
+        reason: "this needs an admin that reaches every catalog, or an owner of the catalog's \
+                 team signed in to the console"
+            .to_string(),
+    }
+}
+
+/// A change of a catalog's member access: [`change_member_access`]'s input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MemberAccessChange<'a> {
+    /// The catalog's name.
+    pub catalog: &'a str,
+    /// The new value.
+    pub access: MemberAccess,
+    /// `Some(users.id)` when the caller may make the change only as an
+    /// owner of the catalog's shared team (a console session that is not an
+    /// every-catalog admin): checked under the locks, so an owner demoted
+    /// or a catalog moved to another team meanwhile is refused. `None` when
+    /// the caller is already allowed (an every-catalog admin, the CLI).
+    pub owner: Option<&'a str>,
+}
+
+/// As [`set_member_access`], with the owner check of
+/// [`MemberAccessChange::owner`] (issue #352): the owner's membership row
+/// is locked in the transaction (`lock_shared_team_owner`), so a demotion
+/// or an owner change meanwhile cannot race the write.
+///
+/// Lock order (`tools/agentic/lessons.md`): the users the entry resolves,
+/// then the owner's membership row, then the catalog row, then
+/// `server_state`.
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `change` - the catalog, the value, and the owner to check, if any.
+/// * `actor` - who, for the audit log.
+/// * `now` - the server clock.
+///
+/// # Returns
+/// The value it had before.
+///
+/// # Errors
+/// [`OkfError::CatalogNotSelected`] for an unknown or malformed catalog
+/// without an owner check; [`OkfError::Forbidden`] when the owner check
+/// fails (a personal team's owner, and an unknown catalog, included, so it
+/// reveals nothing); [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.change_member_access"))]
+pub async fn change_member_access(
+    pool: &PgPool,
+    change: &MemberAccessChange<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<MemberAccess, OkfError> {
+    audit::restart_on_owner_move(|| change_member_access_once(pool, change, actor, now)).await
+}
+
+/// One attempt of [`change_member_access`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.change_member_access_once"))]
+async fn change_member_access_once(
+    pool: &PgPool,
+    change: &MemberAccessChange<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<MemberAccess, OkfError> {
+    let MemberAccessChange {
+        catalog,
+        access,
+        owner,
+    } = *change;
+    // The refusal for "no such catalog": an owner learns nothing from it.
+    let not_found = || match owner {
+        Some(_) => not_team_owner(),
+        None => unknown_catalog(catalog),
+    };
+    if owner.is_none() {
+        check_names(None, catalog)?;
+    } else if !catalogs::is_valid_name(catalog) {
+        return Err(not_found());
+    }
     let mut tx = pool.begin().await?;
     audit::lock_people(
         &mut tx,
@@ -569,20 +704,33 @@ pub async fn set_member_access(
         },
     )
     .await?;
+    // `lock_shared_team_owner` holds the owner's membership row, so a
+    // concurrent removal or demotion waits for this change.
+    let owner_team = match owner {
+        Some(user_id) => {
+            Some(catalogs::lock_shared_team_owner(&mut tx, catalog, user_id, not_team_owner).await?)
+        }
+        None => None,
+    };
     // As in `catalogs::set_owner`: the subquery reads the row as it was,
     // under its row lock, so this returns the value it replaced.
     let previous: Option<(i64, String, Option<String>)> = sqlx::query_as(
         "UPDATE catalogs c SET member_access = $2 \
-         FROM (SELECT id, member_access FROM catalogs WHERE name = $1 FOR UPDATE) old \
+         FROM (SELECT id, member_access FROM catalogs \
+               WHERE name = $1 AND provisioned_at IS NOT NULL AND deleted_at IS NULL FOR UPDATE) old \
          WHERE c.id = old.id RETURNING c.id, old.member_access, c.owner_team_id",
     )
     .bind(catalog)
     .bind(access.as_str())
     .fetch_optional(&mut *tx)
     .await?;
-    let (catalog_id, previous, owner_team_id) = previous.ok_or_else(|| unknown_catalog(catalog))?;
-    let previous =
-        MemberAccess::parse(&previous).expect("the schema checks catalogs.member_access");
+    let (catalog_id, previous, owner_team_id) = previous.ok_or_else(not_found)?;
+    // Under the row lock the owner team is fixed: a catalog moved to
+    // another team after the membership was read is refused.
+    if owner_team.is_some() && owner_team != owner_team_id {
+        return Err(not_team_owner());
+    }
+    let previous = decode_column(MemberAccess::parse(&previous), "catalogs.member_access")?;
     if previous != access {
         catalogs::record_catalog(
             &mut tx,
@@ -602,7 +750,7 @@ pub async fn set_member_access(
             name: catalog.to_string(),
         }];
         invalidations.extend(owner_team_id.map(|id| Invalidation::Team { id }));
-        invalidate(&mut tx, &invalidations).await?;
+        invalidate(&mut *tx, &invalidations).await?;
     }
     tx.commit().await?;
     Ok(previous)
@@ -623,13 +771,272 @@ pub async fn set_member_access(
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.member_access"))]
 pub async fn member_access(pool: &PgPool, catalog: &str) -> Result<MemberAccess, OkfError> {
     check_names(None, catalog)?;
-    let stored: Option<String> =
-        sqlx::query_scalar("SELECT member_access FROM catalogs WHERE name = $1")
-            .bind(catalog)
-            .fetch_optional(pool)
-            .await?;
+    let stored: Option<String> = sqlx::query_scalar(
+        "SELECT member_access FROM catalogs \
+             WHERE name = $1 AND provisioned_at IS NOT NULL AND deleted_at IS NULL",
+    )
+    .bind(catalog)
+    .fetch_optional(pool)
+    .await?;
     let stored = stored.ok_or_else(|| unknown_catalog(catalog))?;
-    Ok(MemberAccess::parse(&stored).expect("the schema checks catalogs.member_access"))
+    decode_column(MemberAccess::parse(&stored), "catalogs.member_access")
+}
+
+/// One member of a catalog's owning team, as [`team_access`] lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TeamMember {
+    /// The user's name.
+    pub user: String,
+    /// `owner` or `member`.
+    pub role: String,
+}
+
+/// One entitlement to a catalog, as [`team_access`] lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogEntitlement {
+    /// The user's name.
+    pub user: String,
+    /// `Read` or `Write`.
+    pub access: Access,
+}
+
+/// The most rows of each list one [`team_access`] page holds, and the
+/// default (issue #352 review: a large team's drawer reads a page at a
+/// time).
+pub const TEAM_PAGE_MAX: i64 = 1000;
+
+/// Which lists [`team_access`] reads: a continuation of one list skips the
+/// other's query.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TeamLists {
+    /// Both lists (the drawer's first read).
+    Both,
+    /// Only the members.
+    Members,
+    /// Only the entitlements.
+    Entitlements,
+}
+
+/// Which page of each list [`team_access`] reads: the rows after a user name
+/// (byte order; `""` for the first page), at most `limit` of each list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TeamPage<'a> {
+    /// The last member of the previous page of members (`""`: the first).
+    pub members_after: &'a str,
+    /// The last user of the previous page of entitlements (`""`: the first).
+    pub entitlements_after: &'a str,
+    /// The most rows of each list; clamped to `1..=`[`TEAM_PAGE_MAX`].
+    pub limit: i64,
+    /// The lists to read; the other comes back empty with no cursor.
+    pub lists: TeamLists,
+}
+
+/// What the catalog drawer shows of who reaches a catalog through its
+/// owning team: one page of [`team_access`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TeamAccess {
+    /// The owning team's members after the cursor, sorted by user name in
+    /// byte order (empty for an unassigned catalog).
+    pub members: Vec<TeamMember>,
+    /// The last member of this page when more follow (send it back as
+    /// `members_after`); `None` on the last page.
+    pub members_next: Option<String>,
+    /// The catalog's entitlements after the cursor, sorted like the members.
+    /// For an owner, only those of the team's members: another tenant's
+    /// names stay hidden.
+    pub entitlements: Vec<CatalogEntitlement>,
+    /// As `members_next`, for the entitlements.
+    pub entitlements_next: Option<String>,
+}
+
+/// Locks the owner (when there is one) and the catalog row under a share
+/// lock, and reads what both pages and the scalar need.
+///
+/// # Returns
+/// The catalog's id, its member access and its owner team's id, and the
+/// owner's team when `owner` is `Some`.
+///
+/// # Errors
+/// As [`team_access`].
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.read_catalog_locked"))]
+async fn read_catalog_locked(
+    conn: &mut PgConnection,
+    catalog: &str,
+    owner: Option<&str>,
+) -> Result<(i64, MemberAccess, Option<String>, Option<String>), OkfError> {
+    let not_found = || match owner {
+        Some(_) => not_team_owner(),
+        None => unknown_catalog(catalog),
+    };
+    if !catalogs::is_valid_name(catalog) {
+        return Err(not_found());
+    }
+    let team = match owner {
+        Some(user_id) => {
+            Some(catalogs::lock_shared_team_owner(conn, catalog, user_id, not_team_owner).await?)
+        }
+        None => None,
+    };
+    let row: Option<(i64, String, Option<String>)> = sqlx::query_as(
+        "SELECT id, member_access, owner_team_id FROM catalogs \
+         WHERE name = $1 AND provisioned_at IS NOT NULL AND deleted_at IS NULL FOR SHARE",
+    )
+    .bind(catalog)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (catalog_id, member_access, owner_team) = row.ok_or_else(not_found)?;
+    // A catalog moved to another team after the membership was read.
+    if team.is_some() && team != owner_team {
+        return Err(not_team_owner());
+    }
+    let member_access = decode_column(
+        MemberAccess::parse(&member_access),
+        "catalogs.member_access",
+    )?;
+    Ok((catalog_id, member_access, owner_team, team))
+}
+
+/// A catalog's member access for an owner of its shared team, checked under
+/// the owner's membership row lock: the scalar read, with no list (issue
+/// #352).
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `catalog` - the catalog's name.
+/// * `owner` - `users.id` of the caller.
+///
+/// # Errors
+/// [`OkfError::Forbidden`] when the owner check fails (a personal team's
+/// owner, and an unknown catalog, included); [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.member_access_as_owner"))]
+pub async fn member_access_as_owner(
+    pool: &PgPool,
+    catalog: &str,
+    owner: &str,
+) -> Result<MemberAccess, OkfError> {
+    let mut tx = pool.begin().await?;
+    let (_, access, _, _) = read_catalog_locked(&mut tx, catalog, Some(owner)).await?;
+    tx.commit().await?;
+    Ok(access)
+}
+
+/// Cuts `rows` (fetched one past `limit`) to a page, and names the cursor
+/// of the page after it.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: maps a value, no I/O"
+    )
+)]
+fn cut_page<T>(mut rows: Vec<T>, limit: i64, key: impl Fn(&T) -> &str) -> (Vec<T>, Option<String>) {
+    let limit = usize::try_from(limit).unwrap_or(usize::MAX);
+    if rows.len() <= limit {
+        return (rows, None);
+    }
+    rows.truncate(limit);
+    let next = rows.last().map(|row| key(row).to_string());
+    (rows, next)
+}
+
+/// One page of a catalog's owning team's members and of its entitlements,
+/// in one transaction (issue #352). Each list is read with a keyset cursor
+/// and a limit, so a large team costs one page, never the whole team.
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `catalog` - the catalog's name.
+/// * `owner` - `Some(users.id)` when the caller may read it only as an owner
+///   of the catalog's shared team (a console session that is not an admin):
+///   checked under the owner's membership row lock. `None` for a caller
+///   that is already allowed.
+/// * `page` - the cursors and the page size.
+///
+/// # Returns
+/// The page.
+///
+/// # Errors
+/// [`OkfError::CatalogNotSelected`] for an unknown or malformed catalog
+/// without an owner check; [`OkfError::Forbidden`] when the owner check
+/// fails (a personal team's owner, and an unknown catalog, included);
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.team_access"))]
+pub async fn team_access(
+    pool: &PgPool,
+    catalog: &str,
+    owner: Option<&str>,
+    page: &TeamPage<'_>,
+) -> Result<TeamAccess, OkfError> {
+    let limit = page.limit.clamp(1, TEAM_PAGE_MAX);
+    let mut tx = pool.begin().await?;
+    let (catalog_id, _, owner_team, team) = read_catalog_locked(&mut tx, catalog, owner).await?;
+    // One row past the page says whether another follows. `COLLATE "C"` is
+    // byte order, which the cursor compares in.
+    let members: Vec<(String, String)> = if page.lists == TeamLists::Entitlements {
+        Vec::new()
+    } else {
+        sqlx::query_as(
+            "SELECT u.name, m.role FROM team_members m JOIN users u ON u.id = m.user_id \
+             WHERE m.team_id = $1 AND u.name COLLATE \"C\" > $2 \
+             ORDER BY u.name COLLATE \"C\" LIMIT $3",
+        )
+        .bind(&owner_team)
+        .bind(page.members_after)
+        .bind(limit + 1)
+        .fetch_all(&mut *tx)
+        .await?
+    };
+    // `$2` is the owner's team, or NULL for an admin, who sees every user.
+    let entitlements: Vec<(String, String)> = if page.lists == TeamLists::Members {
+        Vec::new()
+    } else {
+        sqlx::query_as(
+            "SELECT u.name, e.access FROM user_catalogs e JOIN users u ON u.id = e.user_id \
+             WHERE e.catalog_id = $1 \
+               AND ($2::text IS NULL \
+                    OR e.user_id IN (SELECT user_id FROM team_members WHERE team_id = $2)) \
+               AND u.name COLLATE \"C\" > $3 \
+             ORDER BY u.name COLLATE \"C\" LIMIT $4",
+        )
+        .bind(catalog_id)
+        .bind(&team)
+        .bind(page.entitlements_after)
+        .bind(limit + 1)
+        .fetch_all(&mut *tx)
+        .await?
+    };
+    tx.commit().await?;
+    let members: Vec<TeamMember> = members
+        .into_iter()
+        .map(|(user, role)| TeamMember { user, role })
+        .collect();
+    let entitlements: Vec<CatalogEntitlement> = entitlements
+        .into_iter()
+        .map(|(user, access)| {
+            Ok(CatalogEntitlement {
+                user,
+                access: decode_column(Access::parse(&access), "user_catalogs.access")?,
+            })
+        })
+        .collect::<Result<_, OkfError>>()?;
+    let (members, members_next) = cut_page(members, limit, |member| &member.user);
+    let (entitlements, entitlements_next) = cut_page(entitlements, limit, |entry| &entry.user);
+    Ok(TeamAccess {
+        members,
+        members_next,
+        entitlements,
+        entitlements_next,
+    })
+}
+
+/// A user's entitlement to a catalog, by names: what [`unentitle_as_owner`]
+/// removes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EntitlementRef<'a> {
+    /// The user's name.
+    pub user: &'a str,
+    /// The catalog's name.
+    pub catalog: &'a str,
 }
 
 /// An entitlement to give: what [`entitle`] is asked to do.
@@ -665,6 +1072,64 @@ pub async fn entitle(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<(), OkfError> {
+    entitle_checked(pool, new, None, actor, now).await
+}
+
+/// As [`entitle`], for an owner of the catalog's shared team signed in to
+/// the console (issue #352): the user must be a member of that team, and the
+/// owner is checked, with the membership, under their row locks. A user who
+/// is unknown, malformed or outside the team gets one refusal, and so does a
+/// catalog that is unknown, owned by another team or by a personal team, so
+/// nothing leaks across tenants.
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `owner` - `users.id` of the caller.
+/// * `new` - the user, the catalog and the level.
+/// * `actor` - who, for the audit log (the owner).
+/// * `now` - when it is given (server clock).
+///
+/// # Errors
+/// [`OkfError::Refused`] for `Admin`; [`OkfError::Forbidden`] for a caller
+/// that is no owner of the catalog's shared team, or a user outside it;
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.entitle_as_owner"))]
+pub async fn entitle_as_owner(
+    pool: &PgPool,
+    owner: &str,
+    new: &NewEntitlement<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
+    entitle_checked(pool, new, Some(owner), actor, now).await
+}
+
+/// The write behind [`entitle`] and [`entitle_as_owner`] (`owner` is
+/// `Some(users.id)` for the latter).
+///
+/// # Errors
+/// As the two callers.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.entitle_checked"))]
+async fn entitle_checked(
+    pool: &PgPool,
+    new: &NewEntitlement<'_>,
+    owner: Option<&str>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
+    audit::restart_on_owner_move(|| entitle_checked_once(pool, new, owner, actor, now)).await
+}
+
+/// One attempt of [`entitle_checked`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.entitle_checked_once"))]
+async fn entitle_checked_once(
+    pool: &PgPool,
+    new: &NewEntitlement<'_>,
+    owner: Option<&str>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
     // Destructuring copies the fields out (`NewEntitlement` is `Copy`).
     let NewEntitlement {
         user,
@@ -677,10 +1142,8 @@ pub async fn entitle(
                 .to_string(),
         });
     }
-    check_names(Some(user), catalog)?;
-    let mut tx = pool.begin().await?;
-    let user_id = lock_entitlement_users(&mut tx, user, catalog, actor).await?;
-    let catalog_id = catalogs::find(&mut *tx, catalog).await?.id;
+    let (mut tx, user_id, catalog_id) =
+        begin_entitlement(pool, &EntitlementRef { user, catalog }, owner, actor).await?;
     // The `WHERE` on the update makes an unchanged level write nothing, so
     // no row comes back. A row that does: `xmax = 0` is Postgres' mark of a
     // row this statement inserted (an updated row carries this transaction
@@ -703,7 +1166,7 @@ pub async fn entitle(
     let Some(inserted) = inserted else {
         return Ok(());
     };
-    invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     // There are two levels, so a changed level was the other one.
     let previous = match (inserted, access) {
         (true, _) => None,
@@ -749,17 +1212,67 @@ pub async fn unentitle(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<(), OkfError> {
-    check_names(Some(user), catalog)?;
-    let mut tx = pool.begin().await?;
-    let user_id = lock_entitlement_users(&mut tx, user, catalog, actor).await?;
-    let catalog_id = catalogs::find(&mut *tx, catalog).await?.id;
+    unentitle_checked(pool, &EntitlementRef { user, catalog }, None, actor, now).await
+}
+
+/// As [`unentitle`], for an owner of the catalog's shared team signed in to
+/// the console, with the checks and the refusals of [`entitle_as_owner`].
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `owner` - `users.id` of the caller.
+/// * `target` - the user and the catalog.
+/// * `actor` - who, for the audit log (the owner).
+/// * `now` - the server clock.
+///
+/// # Errors
+/// [`OkfError::Forbidden`] as for [`entitle_as_owner`];
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.unentitle_as_owner"))]
+pub async fn unentitle_as_owner(
+    pool: &PgPool,
+    owner: &str,
+    target: &EntitlementRef<'_>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
+    unentitle_checked(pool, target, Some(owner), actor, now).await
+}
+
+/// The write behind [`unentitle`] and [`unentitle_as_owner`].
+///
+/// # Errors
+/// As the two callers.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.unentitle_checked"))]
+async fn unentitle_checked(
+    pool: &PgPool,
+    target: &EntitlementRef<'_>,
+    owner: Option<&str>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
+    audit::restart_on_owner_move(|| unentitle_checked_once(pool, target, owner, actor, now)).await
+}
+
+/// One attempt of [`unentitle_checked`]: [`audit::restart_on_owner_move`] runs it again
+/// when the catalog changed owner after its people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.unentitle_checked_once"))]
+async fn unentitle_checked_once(
+    pool: &PgPool,
+    target: &EntitlementRef<'_>,
+    owner: Option<&str>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
+    let (mut tx, user_id, catalog_id) = begin_entitlement(pool, target, owner, actor).await?;
+    let catalog = target.catalog;
     let removed = sqlx::query("DELETE FROM user_catalogs WHERE user_id = $1 AND catalog_id = $2")
         .bind(&user_id)
         .bind(catalog_id)
         .execute(&mut *tx)
         .await?;
     if removed.rows_affected() != 0 {
-        invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+        invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
         let details = json!({ "catalog": catalog });
         // The entry belongs to the catalog's owner team, as a catalog event does.
         let teams = audit::catalog_teams(&mut tx, catalog_id).await?;
@@ -771,6 +1284,105 @@ pub async fn unentitle(
     }
     tx.commit().await?;
     Ok(())
+}
+
+/// The refusal for a user an owner may not entitle: unknown, malformed or
+/// outside the owning team, all the same, with no name in it.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial conversion: builds an error value, no I/O"
+    )
+)]
+fn not_team_member() -> OkfError {
+    OkfError::Forbidden {
+        reason: "an owner may entitle only members of the catalog's owning team".to_string(),
+    }
+}
+
+/// Opens an entitlement change's transaction and takes its locks, in the
+/// order of `tools/agentic/lessons.md`: the users, then (for an owner) the
+/// owner's and the user's membership rows and the catalog row, then
+/// whatever the change takes.
+///
+/// For an owner every refusal that would tell something about another
+/// tenant is the same: an unknown or malformed user and a user outside the
+/// owning team are [`not_team_member`], an unknown catalog or one the
+/// caller does not own is [`not_team_owner`], and the owner check comes
+/// first, so a non-owner learns nothing about the user.
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `target` - the user and the catalog.
+/// * `owner` - `users.id` of the caller when it acts as an owner.
+/// * `actor` - who acts.
+///
+/// # Returns
+/// The transaction, the user's id and the catalog's id.
+///
+/// # Errors
+/// [`OkfError::Forbidden`] for an owner's refusals; for an admin
+/// [`OkfError::UnknownName`] and [`OkfError::CatalogNotSelected`];
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ceiling.begin_entitlement"))]
+async fn begin_entitlement(
+    pool: &PgPool,
+    target: &EntitlementRef<'_>,
+    owner: Option<&str>,
+    actor: &AuditActor,
+) -> Result<(sqlx::Transaction<'static, sqlx::Postgres>, String, i64), OkfError> {
+    let EntitlementRef { user, catalog } = *target;
+    let Some(owner) = owner else {
+        check_names(Some(user), catalog)?;
+        let mut tx = pool.begin().await?;
+        let user_id = lock_entitlement_users(&mut tx, user, catalog, actor).await?;
+        let catalog_id = catalogs::find(&mut *tx, catalog).await?.id;
+        return Ok((tx, user_id, catalog_id));
+    };
+    // A malformed name names nothing Postgres could take: refuse it as the
+    // unknown it is.
+    if !catalogs::is_valid_name(catalog) {
+        return Err(not_team_owner());
+    }
+    let mut tx = pool.begin().await?;
+    let people = People {
+        target: catalogs::is_valid_name(user).then_some((user, RowLock::KeyShare)),
+        catalogs: &[catalog],
+        ..People::default()
+    };
+    // An unknown user is not refused here: the owner check comes first.
+    let user_id = match audit::lock_people(&mut tx, actor, &people).await {
+        Ok(found) => found.map(|(id, _)| id),
+        Err(OkfError::UnknownName { .. }) => None,
+        Err(error) => return Err(error),
+    };
+    let team = catalogs::lock_shared_team_owner(&mut tx, catalog, owner, not_team_owner).await?;
+    let user_id = user_id.ok_or_else(not_team_member)?;
+    // The user's membership row under a share lock, so a removal waits.
+    let member: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2 FOR SHARE",
+    )
+    .bind(&team)
+    .bind(&user_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    member.ok_or_else(not_team_member)?;
+    // The catalog row under a share lock: a move to another team waits for
+    // this change, and one that happened since the membership was read is
+    // refused.
+    let row: Option<(i64, Option<String>)> = sqlx::query_as(
+        "SELECT id, owner_team_id FROM catalogs \
+             WHERE name = $1 AND provisioned_at IS NOT NULL AND deleted_at IS NULL FOR SHARE",
+    )
+    .bind(catalog)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let catalog_id = match row {
+        Some((id, owner_team)) if owner_team.as_deref() == Some(team.as_str()) => id,
+        _ => return Err(not_team_owner()),
+    };
+    Ok((tx, user_id, catalog_id))
 }
 
 /// Locks the user rows an entitlement change and its entry take: the user
@@ -838,19 +1450,21 @@ pub(crate) async fn entitlements_in(
     let user_id = users::id_by_name(&mut *conn, user).await?;
     let rows: Vec<(String, String, DateTime<Utc>)> = sqlx::query_as(
         "SELECT c.name, e.access, e.created_at FROM user_catalogs e \
-         JOIN catalogs c ON c.id = e.catalog_id WHERE e.user_id = $1 ORDER BY c.name",
+         JOIN catalogs c ON c.id = e.catalog_id \
+         WHERE e.user_id = $1 AND c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL ORDER BY c.name",
     )
     .bind(&user_id)
     .fetch_all(&mut *conn)
     .await?;
-    Ok(rows
-        .into_iter()
-        .map(|(catalog, access, created_at)| Entitlement {
-            catalog,
-            access: Access::parse(&access).expect("the schema checks user_catalogs.access"),
-            created_at,
+    rows.into_iter()
+        .map(|(catalog, access, created_at)| {
+            Ok(Entitlement {
+                catalog,
+                access: decode_column(Access::parse(&access), "user_catalogs.access")?,
+                created_at,
+            })
         })
-        .collect())
+        .collect()
 }
 
 /// May `principal` set `catalog`'s member access (or a user's
@@ -1401,7 +2015,7 @@ mod tests {
         moved(pool, "member access", &mut last, &bob, lowered).await;
 
         // The entitlement to `extra` cascades with the catalog.
-        catalogs::delete(pool, "extra", false, &AuditActor::cli(), Utc::now())
+        catalogs::delete_settled(pool, "extra", false, &AuditActor::cli(), Utc::now())
             .await
             .unwrap();
         let shared_read = ceiling(&[("shared", Access::Read)]);
@@ -1806,5 +2420,697 @@ mod tests {
                 "{prefix:?} after {after:?}: {rows} rows: {plan:#}"
             );
         }
+    }
+
+    // ---- Team owners manage member access and entitlements (issue #352) ----
+
+    /// An actor that is `user_id`, as a console session's is.
+    fn owner_actor(user_id: &str) -> AuditActor {
+        AuditActor {
+            user_id: Some(user_id.to_string()),
+            ..AuditActor::cli()
+        }
+    }
+
+    /// An owner's write of `catalog`'s member access.
+    async fn owner_sets(
+        pool: &PgPool,
+        owner: &str,
+        catalog: &str,
+        access: MemberAccess,
+    ) -> Result<MemberAccess, OkfError> {
+        let change = MemberAccessChange {
+            catalog,
+            access,
+            owner: Some(owner),
+        };
+        change_member_access(pool, &change, &owner_actor(owner), now()).await
+    }
+
+    /// An owner's entitlement of `user` to `catalog` at `access`.
+    async fn owner_entitles(
+        pool: &PgPool,
+        owner: &str,
+        user: &str,
+        catalog: &str,
+        access: Access,
+    ) -> Result<(), OkfError> {
+        let new = NewEntitlement {
+            user,
+            catalog,
+            access,
+        };
+        entitle_as_owner(pool, owner, &new, &owner_actor(owner), now()).await
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_owner_sets_member_access_and_bumps_the_generation() {
+        // Arrange
+        let db = test_db().await;
+        family(&db.pool).await;
+        let alice = id(&db.pool, "alice").await;
+        let before = catalogs::admin_generation(&db.pool).await.unwrap();
+
+        // Act
+        let previous = owner_sets(&db.pool, &alice, "shared", MemberAccess::Read).await;
+
+        // Assert
+        assert_eq!(previous.unwrap(), MemberAccess::Write);
+        assert_eq!(
+            member_access(&db.pool, "shared").await.unwrap(),
+            MemberAccess::Read
+        );
+        assert!(catalogs::admin_generation(&db.pool).await.unwrap() > before);
+        let bob = id(&db.pool, "bob").await;
+        assert_eq!(
+            by_id(&db.pool, &bob).await,
+            ceiling(&[("shared", Access::Read)])
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_owner_cannot_act_on_a_catalog_that_is_not_provisioned_yet() {
+        // Arrange: alice owns `shared`, bob is a member; the registry row
+        // has not been provisioned (plan Task 10b, decision P11).
+        let db = test_db().await;
+        family(&db.pool).await;
+        let (alice, bob) = (id(&db.pool, "alice").await, id(&db.pool, "bob").await);
+        sqlx::query("UPDATE catalogs SET provisioned_at = NULL WHERE name = 'shared'")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+
+        // Act
+        let entitled = owner_entitles(&db.pool, &alice, "bob", "shared", Access::Read).await;
+        let access = owner_sets(&db.pool, &alice, "shared", MemberAccess::None).await;
+
+        // Assert: the owner checks refuse it as they refuse an unknown
+        // catalog, and nothing was written.
+        assert!(
+            matches!(entitled, Err(OkfError::Forbidden { .. })),
+            "{entitled:?}"
+        );
+        assert!(
+            matches!(access, Err(OkfError::Forbidden { .. })),
+            "{access:?}"
+        );
+        let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM user_catalogs WHERE user_id = $1")
+            .bind(&bob)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+        assert_eq!(rows, 0);
+
+        // Once provisioned, the same owner request succeeds.
+        sqlx::query("UPDATE catalogs SET provisioned_at = now() WHERE name = 'shared'")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        owner_entitles(&db.pool, &alice, "bob", "shared", Access::Read)
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_owner_is_refused_member_access_where_it_does_not_own_a_shared_team() {
+        // Arrange: bob is only a member of `family`; `solo` is alice's
+        // personal catalog; `other` belongs to the fixture user's team.
+        let db = test_db().await;
+        family(&db.pool).await;
+        let (alice, bob) = (id(&db.pool, "alice").await, id(&db.pool, "bob").await);
+        let before = catalogs::admin_generation(&db.pool).await.unwrap();
+
+        // Act
+        let refused = [
+            owner_sets(&db.pool, &bob, "shared", MemberAccess::None).await,
+            owner_sets(&db.pool, &alice, "solo", MemberAccess::None).await,
+            owner_sets(&db.pool, &alice, "other", MemberAccess::None).await,
+            owner_sets(&db.pool, &alice, "nowhere", MemberAccess::None).await,
+            owner_sets(&db.pool, &alice, "a\0b", MemberAccess::None).await,
+        ];
+
+        // Assert: every refusal is the same one, and nothing changed.
+        for result in &refused {
+            assert!(
+                matches!(result, Err(OkfError::Forbidden { .. })),
+                "{result:?}"
+            );
+        }
+        let first = format!("{:?}", refused[0]);
+        assert!(refused.iter().all(|result| format!("{result:?}") == first));
+        assert_eq!(
+            member_access(&db.pool, "shared").await.unwrap(),
+            MemberAccess::Write
+        );
+        assert_eq!(
+            member_access(&db.pool, "solo").await.unwrap(),
+            MemberAccess::Write
+        );
+        assert_eq!(catalogs::admin_generation(&db.pool).await.unwrap(), before);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_owner_entitles_a_member_and_takes_it_away() {
+        // Arrange
+        let db = test_db().await;
+        family(&db.pool).await;
+        let alice = id(&db.pool, "alice").await;
+        let before = catalogs::admin_generation(&db.pool).await.unwrap();
+
+        // Act
+        owner_entitles(&db.pool, &alice, "bob", "shared", Access::Read)
+            .await
+            .unwrap();
+        let given = entitlements(&db.pool, "bob").await.unwrap();
+        let target = EntitlementRef {
+            user: "bob",
+            catalog: "shared",
+        };
+        unentitle_as_owner(&db.pool, &alice, &target, &owner_actor(&alice), now())
+            .await
+            .unwrap();
+        let after = entitlements(&db.pool, "bob").await.unwrap();
+
+        // Assert
+        assert_eq!(given.len(), 1);
+        assert_eq!(
+            (given[0].catalog.as_str(), given[0].access),
+            ("shared", Access::Read)
+        );
+        assert!(after.is_empty());
+        assert!(catalogs::admin_generation(&db.pool).await.unwrap() > before);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_owner_cannot_entitle_to_admin_and_the_refusal_comes_before_any_lookup() {
+        let db = test_db().await;
+        family(&db.pool).await;
+        let alice = id(&db.pool, "alice").await;
+
+        let refused = owner_entitles(&db.pool, &alice, "bob", "shared", Access::Admin).await;
+
+        assert!(
+            matches!(refused, Err(OkfError::Refused { .. })),
+            "{refused:?}"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_unknown_user_and_one_outside_the_team_get_the_same_refusal() {
+        // Arrange: the fixture user is in no team with alice's `family`.
+        let db = test_db().await;
+        family(&db.pool).await;
+        let alice = id(&db.pool, "alice").await;
+        let target = |user| EntitlementRef {
+            user,
+            catalog: "shared",
+        };
+
+        // Act
+        let mut puts = Vec::new();
+        let mut deletes = Vec::new();
+        for user in ["nobody", TEST_USER, "a\0b", "BOB", ""] {
+            puts.push(owner_entitles(&db.pool, &alice, user, "shared", Access::Read).await);
+            deletes.push(
+                unentitle_as_owner(&db.pool, &alice, &target(user), &owner_actor(&alice), now())
+                    .await,
+            );
+        }
+
+        // Assert
+        for result in puts.iter().chain(&deletes) {
+            assert!(
+                matches!(result, Err(OkfError::Forbidden { .. })),
+                "{result:?}"
+            );
+        }
+        let first = format!("{:?}", puts[0]);
+        assert!(puts
+            .iter()
+            .chain(&deletes)
+            .all(|result| format!("{result:?}") == first));
+        assert!(entitlements(&db.pool, TEST_USER).await.unwrap().is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_owner_is_refused_entitlements_outside_its_shared_team() {
+        // Arrange: bob (a member only), alice on her personal `solo`, on
+        // `other` (another team's), on an unknown catalog.
+        let db = test_db().await;
+        family(&db.pool).await;
+        let (alice, bob) = (id(&db.pool, "alice").await, id(&db.pool, "bob").await);
+
+        // Act
+        let refused = [
+            owner_entitles(&db.pool, &bob, "bob", "shared", Access::Read).await,
+            owner_entitles(&db.pool, &alice, "alice", "solo", Access::Read).await,
+            owner_entitles(&db.pool, &alice, "bob", "other", Access::Read).await,
+            owner_entitles(&db.pool, &alice, "bob", "nowhere", Access::Read).await,
+            owner_entitles(&db.pool, &alice, "bob", "a\0b", Access::Read).await,
+        ];
+
+        // Assert
+        for result in &refused {
+            assert!(
+                matches!(result, Err(OkfError::Forbidden { .. })),
+                "{result:?}"
+            );
+        }
+        let first = format!("{:?}", refused[0]);
+        assert!(refused.iter().all(|result| format!("{result:?}") == first));
+        assert!(entitlements(&db.pool, "bob").await.unwrap().is_empty());
+        assert!(entitlements(&db.pool, "alice").await.unwrap().is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_admin_entitlement_paths_still_answer_unknown_names() {
+        let db = test_db().await;
+        family(&db.pool).await;
+        let new = |user, catalog| NewEntitlement {
+            user,
+            catalog,
+            access: Access::Read,
+        };
+
+        let user = entitle(
+            &db.pool,
+            &new("nobody", "shared"),
+            &AuditActor::cli(),
+            now(),
+        )
+        .await;
+        let catalog = entitle(&db.pool, &new("bob", "nowhere"), &AuditActor::cli(), now()).await;
+        let outside = entitle(
+            &db.pool,
+            &new(TEST_USER, "shared"),
+            &AuditActor::cli(),
+            now(),
+        )
+        .await;
+
+        assert!(
+            matches!(user, Err(OkfError::UnknownName { .. })),
+            "{user:?}"
+        );
+        assert!(
+            matches!(catalog, Err(OkfError::CatalogNotSelected { .. })),
+            "{catalog:?}"
+        );
+        assert!(outside.is_ok(), "an admin may entitle any user");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn team_access_shows_an_owner_only_its_own_members_and_their_entitlements() {
+        // Arrange: bob and the fixture user are entitled to `shared`.
+        let db = test_db().await;
+        family(&db.pool).await;
+        let alice = id(&db.pool, "alice").await;
+        for user in ["bob", TEST_USER] {
+            let new = NewEntitlement {
+                user,
+                catalog: "shared",
+                access: Access::Read,
+            };
+            entitle(&db.pool, &new, &AuditActor::cli(), now())
+                .await
+                .unwrap();
+        }
+
+        // Act
+        let first = TeamPage {
+            members_after: "",
+            entitlements_after: "",
+            limit: 100,
+            lists: TeamLists::Both,
+        };
+        let owner = team_access(&db.pool, "shared", Some(&alice), &first)
+            .await
+            .unwrap();
+        let admin = team_access(&db.pool, "shared", None, &first).await.unwrap();
+        let personal = team_access(&db.pool, "solo", Some(&alice), &first).await;
+        let stranger = team_access(&db.pool, "nowhere", Some(&alice), &first).await;
+        let scalar = member_access_as_owner(&db.pool, "shared", &alice).await;
+        let scalar_personal = member_access_as_owner(&db.pool, "solo", &alice).await;
+
+        // Assert
+        let users = |view: &TeamAccess| {
+            view.entitlements
+                .iter()
+                .map(|e| e.user.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(scalar.unwrap(), MemberAccess::Write);
+        assert!(
+            matches!(scalar_personal, Err(OkfError::Forbidden { .. })),
+            "{scalar_personal:?}"
+        );
+        assert_eq!(
+            owner
+                .members
+                .iter()
+                .map(|m| m.user.as_str())
+                .collect::<Vec<_>>(),
+            ["alice", "bob"]
+        );
+        assert_eq!(users(&owner), ["bob"], "the outsider's name stays hidden");
+        assert_eq!(users(&admin), ["bob", TEST_USER]);
+        assert!(
+            matches!(personal, Err(OkfError::Forbidden { .. })),
+            "{personal:?}"
+        );
+        assert!(
+            matches!(stranger, Err(OkfError::Forbidden { .. })),
+            "{stranger:?}"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_members_and_entitlements_come_a_page_at_a_time_with_a_cursor() {
+        // Arrange: family has alice and bob; add five more members, all
+        // entitled to `shared`.
+        let db = test_db().await;
+        family(&db.pool).await;
+        let alice = id(&db.pool, "alice").await;
+        for name in ["c1", "c2", "c3", "c4", "c5"] {
+            users::create(
+                &db.pool,
+                &NewUser {
+                    name,
+                    display_name: &crate::labels::DisplayName::default(),
+                },
+                &AuditActor::cli(),
+                now(),
+            )
+            .await
+            .unwrap();
+            let membership = crate::store::teams::Membership {
+                team: "family",
+                user: name,
+                role: Role::Member,
+            };
+            teams::set_member(&db.pool, &membership, &AuditActor::cli(), now())
+                .await
+                .unwrap();
+            let new = NewEntitlement {
+                user: name,
+                catalog: "shared",
+                access: Access::Read,
+            };
+            entitle(&db.pool, &new, &AuditActor::cli(), now())
+                .await
+                .unwrap();
+        }
+
+        // Act: walk both lists, three rows at a time, through the cursors.
+        let mut members = Vec::new();
+        let mut entitled = Vec::new();
+        let (mut after_member, mut after_entitled) = (String::new(), String::new());
+        let mut pages = 0;
+        loop {
+            let page = TeamPage {
+                members_after: &after_member,
+                entitlements_after: &after_entitled,
+                limit: 3,
+                lists: TeamLists::Both,
+            };
+            let got = team_access(&db.pool, "shared", Some(&alice), &page)
+                .await
+                .unwrap();
+            assert!(got.members.len() <= 3 && got.entitlements.len() <= 3);
+            members.extend(got.members.iter().map(|m| m.user.clone()));
+            entitled.extend(got.entitlements.iter().map(|e| e.user.clone()));
+            pages += 1;
+            if got.members_next.is_none() && got.entitlements_next.is_none() {
+                break;
+            }
+            after_member = got.members_next.unwrap_or_else(|| "~".to_string());
+            after_entitled = got.entitlements_next.unwrap_or_else(|| "~".to_string());
+            assert!(pages < 10, "the cursors never end");
+        }
+
+        // Assert: seven members in three pages, each row once, in order.
+        assert_eq!(members, ["alice", "bob", "c1", "c2", "c3", "c4", "c5"]);
+        assert_eq!(entitled, ["c1", "c2", "c3", "c4", "c5"]);
+        assert_eq!(pages, 3);
+    }
+
+    /// Demotes `user` of `family` to a plain member, as an admin does.
+    async fn demote(pool: &PgPool, user: &str) -> Result<(), OkfError> {
+        let membership = crate::store::teams::Membership {
+            team: "family",
+            user,
+            role: Role::Member,
+        };
+        teams::set_member(pool, &membership, &AuditActor::cli(), now())
+            .await
+            .map(|_| ())
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_owner_demoted_while_its_write_waits_is_refused() {
+        // Arrange: hold `server_state`, so alice's demotion takes her
+        // membership row and then waits there.
+        let db = test_db().await;
+        family(&db.pool).await;
+        let alice = id(&db.pool, "alice").await;
+        // A second owner, so demoting alice is no last-owner refusal.
+        let promotion = crate::store::teams::Membership {
+            team: "family",
+            user: "bob",
+            role: Role::Owner,
+        };
+        teams::set_member(&db.pool, &promotion, &AuditActor::cli(), now())
+            .await
+            .unwrap();
+        let limit = std::time::Duration::from_secs(30);
+        let mut holder = db.pool.begin().await.unwrap();
+        sqlx::query("SELECT 1 FROM server_state FOR UPDATE")
+            .execute(&mut *holder)
+            .await
+            .unwrap();
+        let pool = db.pool.clone();
+        let demotion = tokio::spawn(async move { demote(&pool, "alice").await });
+        tokio::time::timeout(
+            limit,
+            crate::http::api::testing::wait_for_lock_waiters(&db.pool, 1),
+        )
+        .await
+        .expect("the demotion waits on server_state");
+        // Alice's two writes then wait on her membership row.
+        let (pool, owner) = (db.pool.clone(), alice.clone());
+        let access =
+            tokio::spawn(
+                async move { owner_sets(&pool, &owner, "shared", MemberAccess::None).await },
+            );
+        let (pool, owner) = (db.pool.clone(), alice.clone());
+        let entitle = tokio::spawn(async move {
+            owner_entitles(&pool, &owner, "bob", "shared", Access::Read).await
+        });
+        tokio::time::timeout(
+            limit,
+            crate::http::api::testing::wait_for_lock_waiters(&db.pool, 3),
+        )
+        .await
+        .expect("both writes wait on the membership row");
+
+        // Act
+        holder.rollback().await.unwrap();
+        let demoted = tokio::time::timeout(limit, demotion)
+            .await
+            .unwrap()
+            .unwrap();
+        let access = tokio::time::timeout(limit, access).await.unwrap().unwrap();
+        let entitle = tokio::time::timeout(limit, entitle).await.unwrap().unwrap();
+
+        // Assert: both checked the membership after the demotion.
+        assert!(demoted.is_ok(), "{demoted:?}");
+        assert!(
+            matches!(access, Err(OkfError::Forbidden { .. })),
+            "{access:?}"
+        );
+        assert!(
+            matches!(entitle, Err(OkfError::Forbidden { .. })),
+            "{entitle:?}"
+        );
+        assert_eq!(
+            member_access(&db.pool, "shared").await.unwrap(),
+            MemberAccess::Write
+        );
+        assert!(entitlements(&db.pool, "bob").await.unwrap().is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_entitlement_to_a_member_removed_while_it_waits_is_refused() {
+        // Arrange: hold `server_state`, so bob's removal takes his
+        // membership row and then waits there.
+        let db = test_db().await;
+        family(&db.pool).await;
+        let alice = id(&db.pool, "alice").await;
+        let limit = std::time::Duration::from_secs(30);
+        let mut holder = db.pool.begin().await.unwrap();
+        sqlx::query("SELECT 1 FROM server_state FOR UPDATE")
+            .execute(&mut *holder)
+            .await
+            .unwrap();
+        let pool = db.pool.clone();
+        let removal = tokio::spawn(async move {
+            teams::remove_member(&pool, "family", "bob", &AuditActor::cli(), now()).await
+        });
+        tokio::time::timeout(
+            limit,
+            crate::http::api::testing::wait_for_lock_waiters(&db.pool, 1),
+        )
+        .await
+        .expect("the removal waits on server_state");
+        let (pool, owner) = (db.pool.clone(), alice.clone());
+        let entitle = tokio::spawn(async move {
+            owner_entitles(&pool, &owner, "bob", "shared", Access::Read).await
+        });
+        tokio::time::timeout(
+            limit,
+            crate::http::api::testing::wait_for_lock_waiters(&db.pool, 2),
+        )
+        .await
+        .expect("the entitlement waits on bob's membership row");
+
+        // Act
+        holder.rollback().await.unwrap();
+        let removed = tokio::time::timeout(limit, removal).await.unwrap().unwrap();
+        let entitled = tokio::time::timeout(limit, entitle).await.unwrap().unwrap();
+
+        // Assert
+        assert!(removed.is_ok(), "{removed:?}");
+        assert!(
+            matches!(entitled, Err(OkfError::Forbidden { .. })),
+            "{entitled:?}"
+        );
+        assert!(entitlements(&db.pool, "bob").await.unwrap().is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_entitlement_on_a_catalog_moved_to_another_team_while_it_waits_is_refused() {
+        // Arrange: hold `server_state`, so the move of `shared` to another
+        // team updates the catalog row and then waits, uncommitted.
+        let db = test_db().await;
+        family(&db.pool).await;
+        let alice = id(&db.pool, "alice").await;
+        let limit = std::time::Duration::from_secs(30);
+        let mut holder = db.pool.begin().await.unwrap();
+        sqlx::query("SELECT 1 FROM server_state FOR UPDATE")
+            .execute(&mut *holder)
+            .await
+            .unwrap();
+        let pool = db.pool.clone();
+        let mover = tokio::spawn(async move {
+            catalogs::set_owner(&pool, "shared", TEST_TEAM, &AuditActor::cli(), now()).await
+        });
+        tokio::time::timeout(
+            limit,
+            crate::http::api::testing::wait_for_lock_waiters(&db.pool, 1),
+        )
+        .await
+        .expect("the move waits on server_state");
+        // The move holds the catalog row's lock by now: a second lock
+        // attempt on the row fails at once.
+        let mut probe = db.pool.begin().await.unwrap();
+        let locked = sqlx::query("SELECT 1 FROM catalogs WHERE name = 'shared' FOR UPDATE NOWAIT")
+            .execute(&mut *probe)
+            .await;
+        assert!(locked.is_err(), "the move has not locked the catalog row");
+        probe.rollback().await.unwrap();
+        // Alice still owns the catalog's team as far as the uncommitted
+        // move shows, so her entitlement passes the owner and membership
+        // checks and then waits on the catalog row.
+        let (pool, owner) = (db.pool.clone(), alice.clone());
+        let entitle = tokio::spawn(async move {
+            owner_entitles(&pool, &owner, "bob", "shared", Access::Read).await
+        });
+        tokio::time::timeout(
+            limit,
+            crate::http::api::testing::wait_for_lock_waiters(&db.pool, 2),
+        )
+        .await
+        .expect("the entitlement waits on the catalog row");
+
+        // Act
+        holder.rollback().await.unwrap();
+        let moved = tokio::time::timeout(limit, mover).await.unwrap().unwrap();
+        let entitled = tokio::time::timeout(limit, entitle).await.unwrap().unwrap();
+
+        // Assert: the entitlement re-checked the owner team after the move,
+        // and wrote nothing.
+        assert_eq!(moved.unwrap().as_deref(), Some("family"));
+        assert!(
+            matches!(entitled, Err(OkfError::Forbidden { .. })),
+            "{entitled:?}"
+        );
+        assert!(entitlements(&db.pool, "bob").await.unwrap().is_empty());
+        let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM user_catalogs")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+        assert_eq!(rows, 0);
+    }
+
+    /// Issue #642: a stored member access or entitlement level that is not a
+    /// known spelling is a database error from the readers, and a write that
+    /// reads it rolls back, not a panic.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_corrupt_member_access_or_entitlement_is_a_database_error() {
+        let db = test_db().await;
+        family(&db.pool).await;
+        let alice = id(&db.pool, "alice").await;
+        let new = NewEntitlement {
+            user: "bob",
+            catalog: "shared",
+            access: Access::Read,
+        };
+        entitle(&db.pool, &new, &AuditActor::cli(), now())
+            .await
+            .unwrap();
+        crate::store::drop_check_constraints(&db.pool, "catalogs").await;
+        crate::store::drop_check_constraints(&db.pool, "user_catalogs").await;
+        sqlx::query("UPDATE catalogs SET member_access = 'bogus-member'")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE user_catalogs SET access = 'bogus-level'")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        let page = TeamPage {
+            members_after: "",
+            entitlements_after: "",
+            limit: 100,
+            lists: TeamLists::Both,
+        };
+        let change = MemberAccessChange {
+            catalog: "shared",
+            access: MemberAccess::Read,
+            owner: None,
+        };
+
+        let scalar = member_access(&db.pool, "shared").await;
+        let as_owner = member_access_as_owner(&db.pool, "shared", &alice).await;
+        let changed = change_member_access(&db.pool, &change, &AuditActor::cli(), now()).await;
+        // The refused change was rolled back: the value it replaced stays.
+        let stored: String =
+            sqlx::query_scalar("SELECT member_access FROM catalogs WHERE name = 'shared'")
+                .fetch_one(&db.pool)
+                .await
+                .unwrap();
+        let entitled = entitlements(&db.pool, "bob").await;
+        sqlx::query("UPDATE catalogs SET member_access = 'write'")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        let team = team_access(&db.pool, "shared", None, &page).await;
+
+        crate::store::assert_decode_error(scalar, "catalogs.member_access", "bogus-member");
+        crate::store::assert_decode_error(as_owner, "catalogs.member_access", "bogus-member");
+        crate::store::assert_decode_error(changed, "catalogs.member_access", "bogus-member");
+        crate::store::assert_decode_error(entitled, "user_catalogs.access", "bogus-level");
+        crate::store::assert_decode_error(team, "user_catalogs.access", "bogus-level");
+        assert_eq!(stored, "bogus-member");
     }
 }

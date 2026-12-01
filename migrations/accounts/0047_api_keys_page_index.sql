@@ -1,0 +1,28 @@
+-- no-transaction
+-- The key listing's order (issue #1081): `GET /keys` pages every key by
+-- (name, actor, created_at, id), the order of `store::keys::list`, so a page
+-- reads a range of this index and stops at its limit instead of sorting the
+-- whole table.
+--
+-- Every column of an entry is bounded, so no row can be too big for one
+-- (PostgreSQL refuses an entry over about 2,700 bytes, which would fail this
+-- build). `name`, `actor` and `id` are unbounded text, and an older server
+-- stored what it was given: a name or actor of any length, and, before 0005,
+-- an id that was the key's name (0005 kept those ids). So each is cut to its
+-- first 128 characters (`left`, as `store::keys::PAGE_PREFIX_CHARS`), and
+-- `md5(id)` (32 hex digits) comes last, which keeps two ids that share their
+-- first 128 characters apart, so the position stays unique. The largest
+-- entry: a name and an id of 128 bytes (both ASCII by their checks), an
+-- actor of 128 characters of at most 4 bytes, the time (8 bytes) and the
+-- digest, under 900 bytes with the tuple's overhead. Every name, actor and
+-- id in use is shorter than 128 characters (new ids are UUIDs), so the order
+-- is the same as by the whole text.
+--
+-- Built CONCURRENTLY, as 0025 and 0046 do, so replicas still serving keep
+-- writing while it builds. That cannot run in a transaction, hence
+-- `no-transaction` above (it must be the file's first line), and the file
+-- holds this one statement only. A build that failed part-way leaves an
+-- INVALID index; `db::migrate` drops it before the migrations run, so the
+-- retry builds it again (`IF NOT EXISTS` would otherwise keep it).
+CREATE INDEX CONCURRENTLY IF NOT EXISTS api_keys_page
+    ON api_keys (left(name, 128), left(actor, 128), created_at, left(id, 128), md5(id));

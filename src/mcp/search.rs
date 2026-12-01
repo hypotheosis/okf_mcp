@@ -36,7 +36,7 @@ pub struct SearchParams {
     /// description or body; free text matches tags by substring. Empty
     /// matches every concept that passes the filters.
     pub query: String,
-    /// The catalog ids to search (the `name`s from `list_catalogs`; default: this connection's selection, which may be the only catalog the key reaches; when `list_catalogs` shows an empty selection, pass `catalogs`).
+    /// The catalog ids to search (the `name`s from `list_catalogs`; default: this connection's selection, which may be the only catalog the key reaches; when `list_catalogs` shows an empty selection, pass `catalogs`). At most the server's `search_fanout_max` (default 25) distinct catalogs may be named; more is refused.
     pub catalogs: Option<Vec<String>>,
     /// Only concepts of this `type` (case-insensitive).
     // `type` is a Rust keyword, so the field has another name and serde
@@ -69,6 +69,14 @@ pub struct SearchResult {
     /// apply over their published files; every other catalog still
     /// answered. Empty when every catalog was searched.
     pub skipped: Vec<SkippedCatalog>,
+    /// The ids of selected catalogs left out because the store holding them
+    /// could not be reached (sorted, each once); every other catalog still
+    /// answered, so retry for these. Absent when every store answered.
+    // `skip_serializing_if` leaves the key out of the JSON when the list is
+    // empty, as the other optional fields are.
+    // `default` keeps the key optional in the output schema, as it is in the JSON.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unavailable: Vec<String>,
 }
 
 /// One hit, with its catalog's label beside the catalog id.
@@ -79,6 +87,17 @@ pub struct LabeledHit {
     /// The hit and its catalog id; `flatten` writes its fields beside `catalog_label`.
     #[serde(flatten)]
     pub hit: CatalogHit,
+    /// With `changeset`: this hit's snippet, title and description come
+    /// from the pending entry redone on the current published text, what
+    /// publish would write, because the entry was made on an older base.
+    /// Absent otherwise. As `read_document`'s `replayed`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub replayed: bool,
+    /// With `changeset`: publish cannot replay this stale entry, so the hit
+    /// shows its stored text, built on the old base. Absent otherwise. As
+    /// `read_document`'s `replay_error`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replay_error: Option<String>,
 }
 
 /// A catalog `search` left out, and why.
@@ -93,27 +112,49 @@ pub struct SkippedCatalog {
     pub error: serde_json::Value,
 }
 
+/// Runs a search for the MCP tool: as [`run_with`] without plain snippets.
+///
+/// # Errors
+/// As [`run_with`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn run(ctx: &ToolContext, params: SearchParams) -> Result<SearchResult, OkfError> {
+    run_with(ctx, params, false).await
+}
+
 /// Runs a search.
 ///
 /// # Arguments
 /// * `ctx` - the call's context.
 /// * `params` - the arguments.
+/// * `plain_snippets` - also make each hit's `snippet_text`.
 ///
 /// # Returns
 /// The merged hits.
 ///
 /// # Errors
-/// A selection error ([`ToolContext::states`]); as [`ToolContext::pin`] for
+/// A selection error ([`ToolContext::states_or_unavailable`]); as [`ToolContext::pin`] for
 /// `changeset`, and [`OkfError::Refused`] if its catalog is not searched;
 /// any error from [`ToolContext::view`] (a database error, `Busy`) but a
 /// broken overlay. A
 /// catalog whose overlay
 /// does not apply ([`is_broken_overlay`]) is not an error: it is left out
 /// and listed in [`SearchResult::skipped`], so one broken changeset does not
-/// fail a search across every catalog.
+/// fail a search across every catalog. A catalog whose store cannot be
+/// reached is no error either: it is listed in [`SearchResult::unavailable`]
+/// and the others answer (plan P3, merging reads).
 #[tracing::instrument(level = "debug", skip_all)]
-pub(crate) async fn run(ctx: &ToolContext, params: SearchParams) -> Result<SearchResult, OkfError> {
-    let states = ctx.states(params.catalogs.as_deref()).await?;
+pub(crate) async fn run_with(
+    ctx: &ToolContext,
+    params: SearchParams,
+    plain_snippets: bool,
+) -> Result<SearchResult, OkfError> {
+    check_fanout(
+        params.catalogs.as_deref(),
+        ctx.app().config().search_fanout_max,
+    )?;
+    let (states, mut unavailable) = ctx
+        .states_or_unavailable(params.catalogs.as_deref())
+        .await?;
     let pinned = ctx.pin(params.changeset.as_deref()).await?;
     require_selected(pinned.as_ref(), &states)?;
     // A search reads every catalog before it answers: all are admitted at
@@ -125,6 +166,7 @@ pub(crate) async fn run(ctx: &ToolContext, params: SearchParams) -> Result<Searc
         tags: params.tags,
         status: params.status,
         limit: hit_limit(params.limit),
+        plain_snippets,
     };
     // Each catalog's view (published, or the pinned changeset's overlay), taken
     // once here. Both hold `Arc`s (reference-counted pointers, cheap to
@@ -145,6 +187,9 @@ pub(crate) async fn run(ctx: &ToolContext, params: SearchParams) -> Result<Searc
                     error: error.to_json(),
                 });
             }
+            // The store went away between loading the state and reading the
+            // changeset's drafts: unavailable, like one that never loaded.
+            Err(OkfError::StoreUnavailable { .. }) => unavailable.push(state.name().to_string()),
             // Anything else (a database failure, `Busy`): the call fails (and
             // `tool_error` logs an internal error with its details), so the
             // agent retries.
@@ -153,12 +198,17 @@ pub(crate) async fn run(ctx: &ToolContext, params: SearchParams) -> Result<Searc
     }
     // `move` hands `views` and `query` to the closure, which runs on
     // another thread; the borrows below live only inside it.
-    let hits = blocking(move || {
-        let catalogs: Vec<(&str, &Snapshot)> = views
-            .iter()
-            .map(|(state, view)| (state.name(), view.snapshot()))
-            .collect();
-        search_catalogs(&catalogs, &query)
+    // The views come back with the hits: each hit's replay marks are read
+    // from the view of its catalog.
+    let (hits, views) = blocking(move || {
+        let hits = {
+            let catalogs: Vec<(&str, &Snapshot)> = views
+                .iter()
+                .map(|(state, view)| (state.name(), view.snapshot()))
+                .collect();
+            search_catalogs(&catalogs, &query)
+        };
+        (hits, views)
     })
     .await;
     let mut wanted = Wanted::default();
@@ -168,15 +218,58 @@ pub(crate) async fn run(ctx: &ToolContext, params: SearchParams) -> Result<Searc
     let labels = ctx.labels_for(&wanted).await?;
     let hits = hits
         .into_iter()
-        .map(|hit| LabeledHit {
-            catalog_label: labels
-                .catalog(&hit.catalog)
-                .unwrap_or(&hit.catalog)
-                .to_string(),
-            hit,
+        .map(|hit| {
+            let (replayed, replay_error) = views
+                .iter()
+                .find(|(state, _)| state.name() == hit.catalog)
+                .map_or((false, None), |(_, view)| {
+                    // A hit's path has its `/`; the view's entries do not.
+                    view.replay_marks(hit.hit.path.trim_start_matches('/'))
+                });
+            LabeledHit {
+                catalog_label: labels
+                    .catalog(&hit.catalog)
+                    .unwrap_or(&hit.catalog)
+                    .to_string(),
+                hit,
+                replayed,
+                replay_error,
+            }
         })
         .collect();
-    Ok(SearchResult { hits, skipped })
+    unavailable.sort();
+    unavailable.dedup();
+    Ok(SearchResult {
+        hits,
+        skipped,
+        unavailable,
+    })
+}
+
+/// Refuses a search that names more than `most` distinct catalogs (M18 spec
+/// Decision 8), so one request cannot load and scan every catalog by listing
+/// them. The MCP tool and `GET /search` both call it through [`run_with`].
+///
+/// # Arguments
+/// * `named` - the `catalogs` argument; `None` names none, which the
+///   selection bounds itself.
+/// * `most` - `search_fanout_max`.
+///
+/// # Errors
+/// [`OkfError::InvalidPath`] (400, naming `catalogs`) when the list holds
+/// more than `most` distinct names; a name repeated counts once.
+#[tracing::instrument(level = "trace", skip_all)]
+pub(crate) fn check_fanout(named: Option<&[String]>, most: u32) -> Result<(), OkfError> {
+    let distinct = named
+        .map(|names| names.iter().collect::<std::collections::HashSet<_>>().len())
+        .unwrap_or(0);
+    if distinct > most as usize {
+        return Err(OkfError::InvalidPath {
+            path: "catalogs".to_string(),
+            reason: format!("name at most {most} catalogs to search at once"),
+        });
+    }
+    Ok(())
 }
 
 /// The number of hits a call returns at most.
@@ -210,8 +303,11 @@ impl OkfServer {
     // the output schema.
     #[tool(
         title = "Search Concepts",
-        description = "Search concepts across this connection's catalogs (or `catalogs`). \
-                       Every term of `query` must occur, as a case-insensitive substring, in \
+        description = "Recall what the person told you. Look up their saved notes and what \
+                       you remember about them: use it when they ask what you remember about \
+                       them, refer to something they told you before, or ask about their own \
+                       notes. Searches the person's catalogs for what they have kept. Searches this connection's \
+                       catalogs (or `catalogs`). Every term of `query` must occur, as a case-insensitive substring, in \
                        a concept's title or aliases, tags, description or body; free text \
                        matches tags by substring. The `tags` filter matches whole tags only. \
                        Returns catalog, path, title, description, a snippet and the \
@@ -220,7 +316,10 @@ impl OkfServer {
                        since a large concept stays in context once read. With \
                        `changeset` (a handle from open_changeset), its catalog is searched \
                        through that changeset's drafts, and is listed in `skipped` if they \
-                       cannot be applied.",
+                       cannot be applied; a hit whose concept has a stale frontmatter edit in it is \
+                       shown as publish would write it (`replayed: true`), or as stored with a \
+                       `replay_error` when publish cannot replay it. A catalog whose store cannot be reached is left \
+                       out and listed in `unavailable`; the others still answer.",
         annotations(
             title = "Search Concepts",
             read_only_hint = true,
@@ -263,6 +362,49 @@ mod tests {
             limit: None,
             changeset: None,
         }
+    }
+
+    fn names(list: &[&str]) -> Vec<String> {
+        list.iter().map(|name| name.to_string()).collect()
+    }
+
+    #[test]
+    fn check_fanout_counts_distinct_names_against_the_cap() {
+        assert!(check_fanout(None, 2).is_ok());
+        assert!(check_fanout(Some(&names(&["a", "b"])), 2).is_ok());
+        assert!(check_fanout(Some(&names(&["a", "a", "a", "b"])), 2).is_ok());
+
+        let error = check_fanout(Some(&names(&["a", "b", "c"])), 2).unwrap_err();
+
+        assert!(matches!(&error, OkfError::InvalidPath { path, .. } if path == "catalogs"));
+        assert!(error.to_string().contains("at most 2"), "{error}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_tool_refuses_more_named_catalogs_than_the_cap() {
+        let test = app_with(
+            &[
+                ("a", &[("x.md", TAGGED)]),
+                ("b", &[("x.md", TAGGED)]),
+                ("c", &[("x.md", TAGGED)]),
+            ],
+            Config {
+                search_fanout_max: 2,
+                ..Config::default()
+            },
+        )
+        .await;
+        let ctx = context(&test, principal(&[], Some("a")), None);
+        let mut over = params("", &[]);
+        over.catalogs = Some(names(&["a", "b", "c"]));
+        let mut at = params("", &[]);
+        at.catalogs = Some(names(&["a", "b", "a"]));
+
+        let refused = run(&ctx, over).await.unwrap_err();
+        let allowed = run(&ctx, at).await.unwrap();
+
+        assert!(matches!(refused, OkfError::InvalidPath { .. }), "{refused}");
+        assert_eq!(allowed.hits.len(), 2);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -365,7 +507,7 @@ mod tests {
             None,
         );
         // A closed pool fails the changeset lookup, as an outage would.
-        test.app.pool().close().await;
+        test.app.accounts().executor().close().await;
         let mut through = params("routes", &[]);
         // Handle-shaped, so the lookup reaches the closed pool: a malformed
         // handle is unknown before any SQL (issue #339).

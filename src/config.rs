@@ -18,6 +18,7 @@ use serde::{Deserialize, Deserializer};
 
 use crate::store::{catalogs, settings};
 
+use crate::closed_set;
 use crate::error::OkfError;
 use crate::telemetry::config::TelemetryConfig;
 
@@ -46,6 +47,18 @@ pub const DEFAULT_CONCEPT_OUTLINE_CHARS: usize = 20_000;
 /// The default database pool size.
 pub const DEFAULT_DATABASE_MAX_CONNECTIONS: u32 = 16;
 
+/// The default `store_max_connections`: the pool size of each catalog store.
+pub const DEFAULT_STORE_MAX_CONNECTIONS: u32 = 8;
+
+/// The default `store_idle_timeout`: how long an idle store connection is
+/// kept before it is closed.
+pub const DEFAULT_STORE_IDLE_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+
+/// The default `store_connect_timeout`: how long opening a store's pool, or
+/// waiting for one of its connections, may take before the store is
+/// reported unavailable.
+pub const DEFAULT_STORE_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+
 /// The default `overlay_cache_bytes`: 256 MiB of estimated overlay memory.
 pub const DEFAULT_OVERLAY_CACHE_BYTES: u64 = 256 * 1024 * 1024;
 
@@ -73,11 +86,22 @@ pub const DEFAULT_USER_CACHE_ENTRIES: u64 = 100_000;
 /// served before it is read again.
 pub const DEFAULT_CREDENTIAL_TTL: Duration = Duration::from_secs(10);
 
-/// The default lifetime of an OAuth access token.
-pub const DEFAULT_ACCESS_TOKEN_TTL: Duration = Duration::from_secs(60 * 60);
+/// The default lifetime of an OAuth access token. Access tokens stay
+/// revocable at once (the access-token cache and its revocation counter),
+/// so a long one costs little; each refresh is a chance for a client's
+/// processes to race (`oauth.refresh_reuse_grace`).
+pub const DEFAULT_ACCESS_TOKEN_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// The default lifetime of an OAuth refresh token (restarted by each rotation).
 pub const DEFAULT_REFRESH_TOKEN_TTL: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+
+/// The default window in which a used refresh token rotates again instead of
+/// revoking its family.
+pub const DEFAULT_REFRESH_REUSE_GRACE: Duration = Duration::from_secs(60);
+
+/// The longest `oauth.refresh_reuse_grace` may be: past this, a copied
+/// refresh token used soon after the real one would go unnoticed for too long.
+pub const MAX_REFRESH_REUSE_GRACE: Duration = Duration::from_secs(10 * 60);
 
 /// The default idle period after which housekeeping revokes an OAuth grant
 /// that holds no live token.
@@ -115,6 +139,12 @@ pub struct OAuthConfig {
     /// each rotation issues a new one, so the lifetime slides.
     #[serde(with = "humantime_serde")]
     pub refresh_token_ttl: Duration,
+    /// How long after its first use a refresh token presented again rotates
+    /// again instead of revoking its family (`"60s"`; `"0s"` turns it off).
+    /// Processes of one client that share a credential refresh at once;
+    /// only one can win, and the rest would otherwise sign it out.
+    #[serde(with = "humantime_serde")]
+    pub refresh_reuse_grace: Duration,
     /// How long an OAuth grant may go without a token being issued for it
     /// before housekeeping revokes it (`"30d"`). A grant that still holds
     /// a live token is never revoked, whatever this says.
@@ -142,6 +172,7 @@ impl Default for OAuthConfig {
         Self {
             access_token_ttl: DEFAULT_ACCESS_TOKEN_TTL,
             refresh_token_ttl: DEFAULT_REFRESH_TOKEN_TTL,
+            refresh_reuse_grace: DEFAULT_REFRESH_REUSE_GRACE,
             idle_grant_revoke_after: DEFAULT_IDLE_GRANT_REVOKE_AFTER,
             code_max_expiry: DEFAULT_CODE_MAX_EXPIRY,
             dcr_enabled: true,
@@ -195,6 +226,11 @@ pub struct AuthConfig {
     /// The default `https://` URL of the console's "Documentation" link;
     /// `None` shows no link.
     pub docs_url: Option<String>,
+    /// The default `https://` URL of the console's "Billing" link: the
+    /// start page of an external billing service, which signs the person
+    /// in through this server's OAuth. Never a customer-specific session
+    /// URL or a secret; `None` shows no link.
+    pub billing_url: Option<String>,
     /// The default `https://` URL a first password setup redirects to (a
     /// getting-started guide); `None` goes to the console.
     pub onboarding_url: Option<String>,
@@ -289,6 +325,7 @@ impl Default for AuthConfig {
             support_contact: None,
             feedback_url: None,
             docs_url: None,
+            billing_url: None,
             onboarding_url: None,
             mcp_server_name: DEFAULT_MCP_SERVER_NAME.to_string(),
         }
@@ -376,6 +413,7 @@ impl AuthConfig {
             support_contact: self.support_contact.clone(),
             feedback_url: self.feedback_url.clone(),
             docs_url: self.docs_url.clone(),
+            billing_url: self.billing_url.clone(),
         }
     }
 }
@@ -446,6 +484,8 @@ pub enum MailProvider {
     #[default]
     Log,
 }
+
+closed_set!(MailProvider: Smtp, Postmark, Ses, Log);
 
 impl MailProvider {
     /// The config spelling.
@@ -555,13 +595,6 @@ pub struct MailConfig {
     pub provider: MailProvider,
     /// The From address (`"okf <okf@example.com>"`).
     pub from: String,
-    /// Deprecated and ignored: every `serve` runs the mail worker, so a
-    /// Deployment of several replicas needs no per-pod mail setting (issue
-    /// #458). The key still parses, so a configuration that has it keeps
-    /// starting; [`Config::deprecation_warnings`] names it. The worker's
-    /// pool is shared with the housekeeping worker: up to 3 connections
-    /// beside `database_max_connections`.
-    pub worker: Option<bool>,
     /// The SMTP relay, for `provider = "smtp"`.
     pub smtp: Option<SmtpConfig>,
     /// Postmark, for `provider = "postmark"`.
@@ -582,7 +615,6 @@ impl Default for MailConfig {
         Self {
             provider: MailProvider::Log,
             from: DEFAULT_MAIL_FROM.to_string(),
-            worker: None,
             smtp: None,
             postmark: None,
             ses: None,
@@ -986,17 +1018,6 @@ pub struct Config {
     /// The catalog a key with no default of its own reads and writes (design
     /// "Catalog selection", step 4).
     pub default_catalog: Option<String>,
-    /// Deprecated and ignored (milestone 18, spec Decision 18): the server no
-    /// longer polls. Changes reach every replica through the change feed,
-    /// with `catalog_ttl` and `credential_ttl` as the backstop. The key
-    /// still parses (`"10s"`), so a configuration that has it keeps
-    /// starting; [`Config::deprecation_warnings`] names it.
-    // `with = "humantime_serde"` parses the field through that module's
-    // functions instead of `Duration`'s own serde impl (which wants
-    // `{secs, nanos}`); it reads `Option<Duration>` too, a missing key
-    // being `None`.
-    #[serde(with = "humantime_serde")]
-    pub poll_interval: Option<Duration>,
     /// How long an MCP session may be idle before it is closed (`"2h"`).
     #[serde(with = "humantime_serde")]
     pub session_idle_timeout: Duration,
@@ -1022,15 +1043,27 @@ pub struct Config {
     /// `serve`'s workers do not count against it: they share one pool of up
     /// to `mail::queue::WORKER_POOL_SIZE` (3) connections of their own.
     pub database_max_connections: u32,
+    /// The most connections one process opens to each catalog store (`8`),
+    /// beside `database_max_connections`, which is the account pool. Every
+    /// store has a pool of its own, opened on its first use, and a store
+    /// inside the account database still opens one (plan decision P1).
+    pub store_max_connections: u32,
+    /// How long a catalog store's connection may sit idle before it is
+    /// closed (`"10m"`). A store's pool keeps no connection open while
+    /// unused.
+    #[serde(with = "humantime_serde")]
+    pub store_idle_timeout: Duration,
+    /// How long opening a store's pool, or waiting for a
+    /// connection to begin a transaction on it, may take (`"5s"`). Past it the request fails with
+    /// `StoreUnavailable`.
+    #[serde(with = "humantime_serde")]
+    pub store_connect_timeout: Duration,
     /// The most memory the changeset overlays held in this process may take,
     /// estimated as a catalog snapshot's is, over the overlay's own files
     /// (`"256MiB"`, or a number of bytes). Past it, the least recently used
     /// is dropped (and rebuilt if read again); an overlay larger than the
     /// whole budget is served but not kept.
     pub overlay_cache_bytes: ByteSize,
-    /// Deprecated and ignored: use `overlay_cache_bytes`. Still read so an
-    /// old configuration starts (`deprecation_warnings` names it).
-    pub overlay_cache_size: Option<usize>,
     /// The most memory the catalog snapshots held in this process may take,
     /// as estimated from their stored size (`"1GiB"`, or a number of bytes).
     /// Catalogs load on first use; past the budget, the least recently used
@@ -1098,15 +1131,16 @@ impl Default for Config {
             // `&str` into an owned `String`) without copying it a second time.
             allowed_hosts: Vec::from(DEFAULT_ALLOWED_HOSTS.map(String::from)),
             default_catalog: None,
-            poll_interval: None,
             session_idle_timeout: DEFAULT_SESSION_IDLE_TIMEOUT,
             worker_shutdown_grace: DEFAULT_WORKER_SHUTDOWN_GRACE,
             time_server: None,
             maintenance_review_intervals: BTreeMap::new(),
             concept_outline_chars: DEFAULT_CONCEPT_OUTLINE_CHARS,
             database_max_connections: DEFAULT_DATABASE_MAX_CONNECTIONS,
+            store_max_connections: DEFAULT_STORE_MAX_CONNECTIONS,
+            store_idle_timeout: DEFAULT_STORE_IDLE_TIMEOUT,
+            store_connect_timeout: DEFAULT_STORE_CONNECT_TIMEOUT,
             overlay_cache_bytes: ByteSize::b(DEFAULT_OVERLAY_CACHE_BYTES),
-            overlay_cache_size: None,
             catalog_cache_bytes: ByteSize::b(DEFAULT_CATALOG_CACHE_BYTES),
             catalog_directory_entries: DEFAULT_CATALOG_DIRECTORY_ENTRIES,
             catalog_ttl: DEFAULT_CATALOG_TTL,
@@ -1185,34 +1219,6 @@ impl Config {
         toml::from_str(text)
     }
 
-    /// Settings that are read but no longer do anything. `Config::load` runs
-    /// before the log subscriber exists, so it cannot log them; `serve` calls
-    /// this once the subscriber is up and logs each message as a warning.
-    ///
-    /// # Returns
-    /// One message per deprecated setting present in the file (empty when
-    /// there is none).
-    #[cfg_attr(
-        dylint_lib = "hyp_tracing",
-        allow(
-            uninstrumented_fn,
-            reason = "pure check over the parsed settings, called once at start-up"
-        )
-    )]
-    pub fn deprecation_warnings(&self) -> Vec<&'static str> {
-        let mut warnings = Vec::new();
-        if self.mail.worker.is_some() {
-            warnings.push("mail.worker is deprecated and ignored: every serve runs the worker");
-        }
-        if self.poll_interval.is_some() {
-            warnings.push("poll_interval is deprecated and ignored");
-        }
-        if self.overlay_cache_size.is_some() {
-            warnings.push("overlay_cache_size is deprecated and ignored; set overlay_cache_bytes");
-        }
-        warnings
-    }
-
     /// Checks the values serde cannot: ones that would break the server.
     ///
     /// # Returns
@@ -1247,6 +1253,15 @@ impl Config {
         }
         if self.database_max_connections == 0 {
             return Err("database_max_connections must be more than zero".to_string());
+        }
+        if self.store_max_connections == 0 {
+            return Err("store_max_connections must be more than zero".to_string());
+        }
+        if self.store_idle_timeout.is_zero() {
+            return Err("store_idle_timeout must be more than zero".to_string());
+        }
+        if self.store_connect_timeout.is_zero() {
+            return Err("store_connect_timeout must be more than zero".to_string());
         }
         if self.overlay_cache_bytes.as_u64() == 0 {
             return Err("overlay_cache_bytes must be more than zero".to_string());
@@ -1324,6 +1339,9 @@ impl Config {
             ("oauth.code_max_expiry", self.oauth.code_max_expiry),
         ] {
             check_auth_duration(name, value)?;
+        }
+        if self.oauth.refresh_reuse_grace > MAX_REFRESH_REUSE_GRACE {
+            return Err("oauth.refresh_reuse_grace must be at most 10 minutes".to_string());
         }
         self.auth.validate()?;
         self.mail.validate()?;
@@ -1658,15 +1676,16 @@ mod tests {
         assert_eq!(config.listen.to_string(), "0.0.0.0:8080");
         assert_eq!(config.allowed_hosts, ["localhost", "127.0.0.1", "::1"]);
         assert_eq!(config.default_catalog, None);
-        assert_eq!(config.poll_interval, None);
         assert_eq!(
             config.session_idle_timeout,
             Duration::from_secs(2 * 60 * 60)
         );
         assert_eq!(config.concept_outline_chars, 20_000);
         assert_eq!(config.database_max_connections, 16);
+        assert_eq!(config.store_max_connections, 8);
+        assert_eq!(config.store_idle_timeout, Duration::from_secs(600));
+        assert_eq!(config.store_connect_timeout, Duration::from_secs(5));
         assert_eq!(config.overlay_cache_bytes.as_u64(), 256 * 1024 * 1024);
-        assert_eq!(config.overlay_cache_size, None);
         assert_eq!(config.catalog_cache_bytes.as_u64(), 1024 * 1024 * 1024);
         assert_eq!(config.catalog_directory_entries, 100_000);
         assert_eq!(config.catalog_ttl, Duration::from_secs(10));
@@ -1682,7 +1701,6 @@ mod tests {
                     listen = \"127.0.0.1:9000\"\n\
                     allowed_hosts = [\"okf-mcp.example\"]\n\
                     default_catalog = \"pg\"\n\
-                    poll_interval = \"90s\"\n\
                     session_idle_timeout = \"30m\"\n\
                     time_server = \"ntp.example\"\n\
                     concept_outline_chars = 500\n\
@@ -1696,7 +1714,6 @@ mod tests {
         assert_eq!(config.listen.to_string(), "127.0.0.1:9000");
         assert_eq!(config.allowed_hosts, ["okf-mcp.example"]);
         assert_eq!(config.default_catalog.as_deref(), Some("pg"));
-        assert_eq!(config.poll_interval, Some(Duration::from_secs(90)));
         assert_eq!(config.session_idle_timeout, Duration::from_secs(30 * 60));
         assert_eq!(config.time_server.as_deref(), Some("ntp.example"));
         assert_eq!(config.concept_outline_chars, 500);
@@ -1749,6 +1766,9 @@ mod tests {
             ("session_idle_timeout = \"0s\"\n", "session_idle_timeout"),
             ("allowed_hosts = []\n", "allowed_hosts"),
             ("database_max_connections = 0\n", "database_max_connections"),
+            ("store_max_connections = 0\n", "store_max_connections"),
+            ("store_idle_timeout = \"0s\"\n", "store_idle_timeout"),
+            ("store_connect_timeout = \"0s\"\n", "store_connect_timeout"),
             ("overlay_cache_bytes = 0\n", "overlay_cache_bytes"),
             ("catalog_cache_bytes = 0\n", "catalog_cache_bytes"),
             (
@@ -1838,11 +1858,15 @@ mod tests {
         let config = Config::default();
 
         assert_eq!(config.public_url, None);
-        assert_eq!(config.oauth.access_token_ttl, Duration::from_secs(60 * 60));
+        assert_eq!(
+            config.oauth.access_token_ttl,
+            Duration::from_secs(24 * 60 * 60)
+        );
         assert_eq!(
             config.oauth.refresh_token_ttl,
             Duration::from_secs(30 * 24 * 60 * 60)
         );
+        assert_eq!(config.oauth.refresh_reuse_grace, Duration::from_secs(60));
         assert_eq!(
             config.oauth.idle_grant_revoke_after,
             Duration::from_secs(30 * 24 * 60 * 60)
@@ -1863,6 +1887,7 @@ mod tests {
                     [oauth]\n\
                     access_token_ttl = \"15m\"\n\
                     refresh_token_ttl = \"7d\"\n\
+                    refresh_reuse_grace = \"5s\"\n\
                     idle_grant_revoke_after = \"60d\"\n\
                     code_max_expiry = \"2d\"\n\
                     dcr_enabled = false\n\
@@ -1879,6 +1904,7 @@ mod tests {
             config.oauth.refresh_token_ttl,
             Duration::from_secs(7 * 24 * 60 * 60)
         );
+        assert_eq!(config.oauth.refresh_reuse_grace, Duration::from_secs(5));
         assert_eq!(
             config.oauth.idle_grant_revoke_after,
             Duration::from_secs(60 * 24 * 60 * 60)
@@ -1964,6 +1990,22 @@ mod tests {
 
             assert!(error.contains("more than zero"), "{error}");
         }
+    }
+
+    /// Issue #884: zero turns the reuse grace window off; past ten minutes
+    /// a copied refresh token would go unnoticed too long.
+    #[test]
+    fn the_refresh_reuse_grace_may_be_zero_and_at_most_ten_minutes() {
+        let with = |grace: Duration| {
+            let mut config = Config::default();
+            config.oauth.refresh_reuse_grace = grace;
+            config.validate()
+        };
+
+        assert_eq!(with(Duration::ZERO), Ok(()));
+        assert_eq!(with(MAX_REFRESH_REUSE_GRACE), Ok(()));
+        let error = with(MAX_REFRESH_REUSE_GRACE + Duration::from_secs(1)).expect_err("refused");
+        assert!(error.contains("oauth.refresh_reuse_grace"), "{error}");
     }
 
     #[test]
@@ -2062,6 +2104,7 @@ mod tests {
                     support_contact = \"help@example.com\"\n\
                     feedback_url = \"https://example.com/feedback\"\n\
                     docs_url = \"https://docs.example.com\"\n\
+                    billing_url = \"https://billing.example.com/login\"\n\
                     onboarding_url = \"https://docs.example.com/start/\"\n";
 
         let config = Config::from_toml(text).unwrap();
@@ -2074,6 +2117,7 @@ mod tests {
                 support_contact: Some("help@example.com".to_string()),
                 feedback_url: Some("https://example.com/feedback".to_string()),
                 docs_url: Some("https://docs.example.com".to_string()),
+                billing_url: Some("https://billing.example.com/login".to_string()),
             }
         );
         // Not part of the brand: only the setup redirect reads it.
@@ -2122,6 +2166,7 @@ mod tests {
             "[auth]\nsupport_contact = \"http://example.com\"\n",
             "[auth]\nfeedback_url = \"help@example.com\"\n",
             "[auth]\ndocs_url = \"http://docs.example.com\"\n",
+            "[auth]\nbilling_url = \"http://billing.example.com\"\n",
             "[auth]\nonboarding_url = \"/ui/\"\n",
         ];
 
@@ -2138,52 +2183,22 @@ mod tests {
         assert_eq!(mail, MailConfig::default());
         assert_eq!(mail.provider, MailProvider::Log);
         assert_eq!(mail.from, "okf <okf@localhost>");
-        assert_eq!(mail.worker, None);
-        assert!(Config::default().deprecation_warnings().is_empty());
         assert!(Config::default().validate().is_ok());
     }
 
+    /// The settings removed after milestone 18 (`poll_interval`,
+    /// `overlay_cache_size`, `mail.worker`) are unknown keys now. Neither the
+    /// top level nor `[mail]` denies unknown keys, so a configuration that
+    /// still sets them keeps starting, with the values and without a warning.
     #[test]
-    fn mail_worker_false_parses_with_a_warning_and_is_ignored() {
-        let config = Config::from_toml("[mail]\nworker = false\n").unwrap();
+    fn removed_settings_are_ignored_as_unknown_keys() {
+        let config = Config::from_toml(
+            "poll_interval = \"10s\"\noverlay_cache_size = 0\n[mail]\nworker = false\n",
+        )
+        .unwrap();
 
-        assert_eq!(config.mail.worker, Some(false));
-        assert!(
-            config.validate().is_ok(),
-            "an old configuration still starts"
-        );
-        assert_eq!(
-            config.deprecation_warnings(),
-            ["mail.worker is deprecated and ignored: every serve runs the worker"]
-        );
-    }
-
-    #[test]
-    fn poll_interval_parses_with_a_warning_and_is_ignored() {
-        // A zero interval too: nothing runs on it any more.
-        for text in ["poll_interval = \"10s\"\n", "poll_interval = \"0s\"\n"] {
-            let config = Config::from_toml(text).unwrap();
-
-            assert!(
-                config.validate().is_ok(),
-                "an old configuration still starts"
-            );
-            assert_eq!(
-                config.deprecation_warnings(),
-                ["poll_interval is deprecated and ignored"]
-            );
-        }
-    }
-
-    #[test]
-    fn overlay_cache_size_parses_with_a_warning_and_is_ignored() {
-        let config = Config::from_toml("overlay_cache_size = 0\n").unwrap();
-
-        assert!(config.validate().is_ok(), "an old configuration starts");
-        assert_eq!(
-            config.deprecation_warnings(),
-            ["overlay_cache_size is deprecated and ignored; set overlay_cache_bytes"]
-        );
+        assert_eq!(config, Config::default());
+        assert!(config.validate().is_ok());
     }
 
     #[test]
@@ -2206,7 +2221,6 @@ mod tests {
         let text = "[mail]\n\
                     provider = \"smtp\"\n\
                     from = \"okf <okf@example.com>\"\n\
-                    worker = false\n\
                     [mail.smtp]\n\
                     host = \"smtp.example.com\"\n\
                     port = 465\n\
@@ -2222,7 +2236,6 @@ mod tests {
 
         assert_eq!(config.mail.provider, MailProvider::Smtp);
         assert_eq!(config.mail.from, "okf <okf@example.com>");
-        assert_eq!(config.mail.worker, Some(false));
         assert_eq!(
             config.mail.smtp,
             Some(SmtpConfig {

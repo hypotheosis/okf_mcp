@@ -22,10 +22,14 @@ use webauthn_authenticator_rs::prelude::WebauthnAuthenticator as _;
 use webauthn_authenticator_rs::softpasskey::SoftPasskey;
 use webauthn_rs::prelude::{Passkey, Url, Uuid, WebauthnBuilder};
 
-use crate::harness::{drive, Ui};
-use crate::oidc_mock::{self as idp, MockIdp};
-use crate::self_service::{console_base, login_server, login_server_with, member, EMAIL, PASSWORD};
+use rustwright::GotoOptions;
+
 use crate::support::server::TestServer;
+use crate::ui_e2e::harness::{drive, Ui};
+use crate::ui_e2e::oidc_mock::{self as idp, MockIdp};
+use crate::ui_e2e::self_service::{
+    console_base, login_server, login_server_with, member, EMAIL, PASSWORD,
+};
 use okf_mcp::store::audit::AuditActor;
 use okf_mcp::store::ceiling::NewEntitlement;
 
@@ -124,6 +128,27 @@ fn wait_loaded(ui: &Ui) {
     ui.wait_visible("#main .view[data-loaded=true]");
 }
 
+/// Opens the Account page and waits until it has drawn every section.
+///
+/// The six sections load in any order and each one moves the controls below
+/// it, so a control that is visible is not yet in its final place: a click
+/// on it can land on an element a later section redraws (`Detached`), or
+/// miss a section that has not answered within the wait on a loaded machine
+/// (issues #373, #440, #500). A journey that must see the page before it is
+/// loaded (a held read), or on which it never loads (a key's session is
+/// refused the page), opens it with `ui.open` instead.
+///
+/// # Arguments
+/// * `ui` - the browser the journey drives.
+///
+/// # Panics
+/// When the page is not fully drawn within the harness's wait.
+fn open_account(ui: &Ui) {
+    // raw-open: this is the helper itself.
+    ui.open("/account");
+    wait_loaded(ui);
+}
+
 /// The `data-test` of the Sign out button on the session row whose text
 /// contains `agent`, in `#session-table`.
 fn revoke_button_of(ui: &Ui, agent: &str) -> String {
@@ -144,7 +169,7 @@ async fn a_member_changes_their_password_and_signs_in_with_the_new_one() {
     member(&server, Access::Write).await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.wait_visible("#password-form");
         ui.fill("#password-form input[name=current]", PASSWORD);
         ui.fill("#password-form input[name=password]", NEW_PASSWORD);
@@ -177,7 +202,7 @@ async fn a_wrong_current_password_is_refused_and_keeps_the_session() {
     member(&server, Access::Write).await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.fill(
             "#password-form input[name=current]",
             "not the password at all",
@@ -207,13 +232,107 @@ async fn a_wrong_current_password_is_refused_and_keeps_the_session() {
     );
 }
 
+/// The selector of the show/hide button of the password field `field`.
+fn reveal(field: &str) -> String {
+    format!("#password-form [data-reveal-for='{field}']")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn each_password_field_has_its_own_show_hide_button_and_the_form_still_works() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        open_account(ui);
+        ui.wait_visible("#password-form");
+        let current = "#password-form input[name=current]";
+        let next = "#password-form input[name=password]";
+        let confirm = "#password-form input[name=confirm]";
+        // Every field starts masked, with a named, unpressed button.
+        for input in [current, next, confirm] {
+            assert_eq!(ui.input_state(input).0, "password", "{input}");
+        }
+        for (field, label) in [
+            ("current password", "Show current password"),
+            ("new password", "Show new password"),
+            (
+                "new password confirmation",
+                "Show new password confirmation",
+            ),
+        ] {
+            let button = reveal(field);
+            assert_eq!(ui.attribute(&button, "aria-label"), label);
+            assert_eq!(ui.attribute(&button, "aria-pressed"), "false");
+            assert_eq!(ui.attribute(&button, "type"), "button");
+        }
+        // The input keeps its visible label as its name.
+        assert_eq!(ui.attribute(next, "aria-label"), "New password");
+
+        ui.fill(current, PASSWORD);
+        ui.fill(next, NEW_PASSWORD);
+        ui.fill(confirm, NEW_PASSWORD);
+        // Any toggle that sent the form would make this request.
+        ui.hold_next("PUT", "/me/password");
+
+        // One button reveals only its own field, with the value intact.
+        ui.click(&reveal("new password"));
+        assert_eq!(ui.input_state(next), ("text".into(), NEW_PASSWORD.into()));
+        assert_eq!(ui.input_state(confirm).0, "password");
+        assert_eq!(ui.input_state(current).0, "password");
+        assert_eq!(
+            ui.attribute(&reveal("new password"), "aria-label"),
+            "Hide new password"
+        );
+        assert_eq!(
+            ui.attribute(&reveal("new password"), "aria-pressed"),
+            "true"
+        );
+        // Both new fields can be shown at once, to compare them.
+        ui.click(&reveal("new password confirmation"));
+        assert_eq!(ui.input_state(next).1, ui.input_state(confirm).1);
+        assert_eq!(ui.input_state(confirm).0, "text");
+        // A second click masks only its field again.
+        ui.click(&reveal("new password"));
+        assert_eq!(ui.input_state(next).0, "password");
+        assert_eq!(ui.input_state(confirm).0, "text");
+        assert_eq!(ui.held_matches(), 0, "a toggle sent the form");
+        // Typing continues in the revealed field.
+        ui.fill(confirm, "changed my mind");
+        assert_eq!(ui.input_state(confirm).1, "changed my mind");
+        ui.click(&reveal("new password confirmation"));
+        ui.click(&reveal("current password"));
+        assert_eq!(ui.input_state(current).0, "text");
+        // Submitting with a field revealed works as with all masked: the
+        // confirmation check still sees the two values.
+        ui.click("#password-form button[type=submit]");
+        ui.wait_text("#toasts", "differ");
+        assert_eq!(ui.held_matches(), 0, "mismatched passwords were sent");
+        ui.fill(confirm, NEW_PASSWORD);
+        ui.click("#password-form button[type=submit]");
+        assert_eq!(ui.held_matches(), 1, "the matching passwords are sent once");
+        ui.release_held();
+        ui.wait_text("#toasts", "Password changed");
+        // A redrawn form is masked again.
+        ui.wait_visible("#password-form");
+        assert_eq!(ui.input_state(next).0, "password");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let changed = passwords::verify(&server.db.pool, EMAIL, NEW_PASSWORD, Utc::now())
+        .await
+        .expect("verify the new password");
+    assert!(matches!(changed, SignInOutcome::Ok(_)), "the new one works");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn mismatched_new_passwords_are_caught_before_sending() {
     let server = login_server().await;
     member(&server, Access::Write).await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.fill("#password-form input[name=current]", PASSWORD);
         ui.fill("#password-form input[name=password]", NEW_PASSWORD);
         ui.fill(
@@ -245,7 +364,7 @@ async fn a_member_adds_a_passkey_with_the_browser_and_other_sessions_end() {
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
         let _authenticator = ui.virtual_authenticator();
-        ui.open("/account");
+        open_account(ui);
         ui.wait_text("#session-table", "phone browser");
         ui.wait_text("#passkey-list", "No passkeys yet");
         ui.fill("#passkey-name", "laptop");
@@ -277,7 +396,7 @@ async fn a_member_renames_and_removes_a_passkey_and_a_cancelled_add_adds_none() 
     alices_passkey(&server.db.pool, &id, "laptop").await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.wait_visible("[data-test=passkey-laptop]");
         // Rename: a write signed in by session, so it also proves the
         // console sends the CSRF header.
@@ -335,7 +454,7 @@ async fn the_last_sign_in_method_stays_and_the_page_says_why() {
                 .await
                 .expect("drop alice's password");
         });
-        ui.open("/account");
+        open_account(ui);
         ui.click("[data-test=passkey-remove-laptop]");
         ui.click("#confirm-ok");
         // The 409's reason.
@@ -350,6 +469,82 @@ async fn the_last_sign_in_method_stays_and_the_page_says_why() {
     assert_eq!(left.len(), 1, "the last sign-in method is kept");
 }
 
+/// The same for the passkey list (issue #778): a late older answer, which
+/// still lists the passkey, must not redraw over the newer empty list.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_late_older_passkey_list_does_not_redraw_over_a_newer_one() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let id = alices_id(&server.db.pool).await;
+    alices_passkey(&server.db.pool, &id, "laptop").await;
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        open_account(ui);
+        ui.wait_visible("[data-test=passkey-laptop]");
+        ui.hold_answer("GET", "/api/v1/me/passkeys", || {
+            ui.fill("[data-test=passkey-laptop] input", "work-laptop");
+            ui.click("[data-test=passkey-rename-laptop]");
+        });
+        ui.click("[data-test=passkey-remove-laptop]");
+        ui.click("#confirm-ok");
+        ui.wait_text("#passkey-list", "No passkeys yet");
+        // The held answer still lists the renamed passkey.
+        ui.release_held();
+        assert!(
+            !ui.present("[data-test=passkey-work-laptop]"),
+            "the older read redrew the passkey list"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let left = passkeys::list(&server.db.pool, &id).await.expect("list");
+    assert!(left.is_empty());
+}
+
+/// The same for the linked-accounts list (issue #778), which also feeds the
+/// delete section's re-authentication choices: a late older answer, which
+/// still lists the second identity, must not redraw over the newer empty
+/// list. The account keeps its password, so both unlinks are allowed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_late_older_identity_list_does_not_redraw_over_a_newer_one() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let pool = server.db.pool.clone();
+    let id = alices_id(&pool).await;
+    for (provider, subject) in [("example", "subject-1"), ("second", "subject-2")] {
+        identities::link(&pool, &id, provider, subject, EMAIL, Utc::now())
+            .await
+            .expect("link an identity");
+    }
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        open_account(ui);
+        ui.wait_visible("[data-test=identity-second]");
+        ui.hold_answer("GET", "/api/v1/me/identities", || {
+            ui.click("[data-test=identity-unlink-example]");
+            ui.click("#confirm-ok");
+        });
+        ui.click("[data-test=identity-unlink-second]");
+        ui.click("#confirm-ok");
+        ui.wait_text("#identity-list", "No linked accounts");
+        // The held answer still lists the second identity.
+        ui.release_held();
+        assert!(
+            !ui.present("[data-test=identity-second]"),
+            "the older read redrew the linked accounts"
+        );
+        assert!(!ui.present("[data-test=identity-example]"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let left = identities::list(&pool, &id).await.expect("list");
+    assert!(left.is_empty());
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_member_signs_out_other_sessions_one_at_a_time() {
     let server = login_server().await;
@@ -361,7 +556,7 @@ async fn a_member_signs_out_other_sessions_one_at_a_time() {
     }
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.wait_text("#session-table", "phone browser");
         ui.wait_text("#session-table", "this browser");
         let phone = revoke_button_of(ui, "phone browser");
@@ -385,6 +580,83 @@ async fn a_member_signs_out_other_sessions_one_at_a_time() {
     assert_eq!(left.len(), 1, "only the journey's own session is left");
 }
 
+/// An older `/me/sessions` answer that arrives last must not redraw the
+/// table over the newer one (issue #778): signing the phone out starts a
+/// read whose answer is held, signing the tablet out starts a newer read,
+/// and the held (older) answer, which still lists the tablet, comes last.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_late_older_session_list_does_not_redraw_over_a_newer_one() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let pool = &server.db.pool;
+    let id = alices_id(pool).await;
+    for agent in ["phone browser", "tablet browser"] {
+        another_session(pool, &id, agent).await;
+    }
+    drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        open_account(ui);
+        ui.wait_text("#session-table", "tablet browser");
+        let phone = revoke_button_of(ui, "phone browser");
+        let tablet = revoke_button_of(ui, "tablet browser");
+        ui.hold_answer("GET", "/api/v1/me/sessions", || {
+            ui.click(&format!("[data-test={phone}]"));
+        });
+        ui.click(&format!("[data-test={tablet}]"));
+        ui.wait_text_gone("#session-table", "tablet browser");
+        // The older answer still lists the tablet as live.
+        ui.release_held();
+        assert!(
+            !ui.text("#session-table").contains("tablet browser"),
+            "the older read redrew the session table"
+        );
+        assert!(!ui.text("#session-table").contains("phone browser"));
+    })
+    .await;
+}
+
+/// Several paths redraw the profile from a `/me` read (the first load, a
+/// rename, a password change). A password change starts a read whose answer
+/// is held (it still carries the old display name), a rename starts a newer
+/// one that draws the new name, and the held (older) answer comes last: it
+/// must not bring the old name back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_late_older_account_read_does_not_redraw_over_a_newer_one() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        open_account(ui);
+        ui.wait_visible("#account-display-name");
+        ui.fill("#password-form input[name=current]", PASSWORD);
+        ui.fill("#password-form input[name=password]", NEW_PASSWORD);
+        ui.fill("#password-form input[name=confirm]", NEW_PASSWORD);
+        ui.hold_answer("GET", "/api/v1/me", || {
+            ui.click("#password-form button[type=submit]");
+        });
+        // The newer read: a rename, answered at once.
+        // Mark the form drawn so far: the rename's read has drawn once a
+        // form without the mark is there.
+        ui.eval(
+            "() => document.querySelector('#account-display-name').dataset.old = '1'",
+            json!(null),
+        );
+        ui.fill("#account-display-name", "Alice B");
+        ui.click("#account-display-name-save");
+        ui.wait_text("#toasts", "Display name saved");
+        ui.wait_visible("#account-display-name:not([data-old])");
+        assert_eq!(ui.eval(DISPLAY_NAME_VALUE, json!(null)), "Alice B");
+        // The older answer still carries the name from before the rename.
+        ui.release_held();
+        assert_eq!(
+            ui.eval(DISPLAY_NAME_VALUE, json!(null)),
+            "Alice B",
+            "the older read redrew the profile"
+        );
+    })
+    .await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn signing_this_browser_out_from_the_account_page_ends_its_session() {
     let server = login_server().await;
@@ -394,7 +666,7 @@ async fn signing_this_browser_out_from_the_account_page_ends_its_session() {
     another_session(pool, &id, "phone browser").await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.wait_text("#session-table", "phone browser");
         let here = revoke_button_of(ui, "this browser");
         ui.click(&format!("[data-test={here}]"));
@@ -434,7 +706,7 @@ async fn a_member_unlinks_an_identity_and_sees_their_ceiling_and_sign_ins() {
     let journey_pool = pool.clone();
     let ran = drive(console_base(&server), move |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.wait_text("[data-test=ceiling-main]", "main");
         ui.wait_text("#ceiling-table", "write");
         assert!(!ui.text("#ceiling-table").contains("other"));
@@ -484,7 +756,7 @@ async fn a_bad_credential_at_finish_shows_the_reason_and_keeps_the_session() {
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
         let _authenticator = ui.virtual_authenticator();
-        ui.open("/account");
+        open_account(ui);
         ui.wait_text("#passkey-list", "No passkeys yet");
         // The page's own fetch, wrapped: the finish request's client data
         // claims a sign-in (`webauthn.get`), so the server cannot verify it.
@@ -533,6 +805,7 @@ async fn the_account_page_marks_itself_loaded_after_its_slowest_section() {
         ui.sign_in_password(EMAIL, PASSWORD);
         // The session list is held back; every other section draws.
         ui.hold_next("GET", "/me/sessions");
+        // raw-open: the held read keeps the page unloaded on purpose.
         ui.open("/account");
         ui.wait_text("#passkey-list", "No passkeys yet");
         ui.wait_visible("#sign-in-table");
@@ -562,11 +835,10 @@ async fn a_member_links_an_identity_and_keeps_their_other_sessions() {
     another_session(pool, &id, "phone browser").await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
         // Every section has drawn before anything is clicked: each one moves
         // the controls below it, and the phone's row proves the second
         // session existed when the page first read the list (issue #373).
-        wait_loaded(ui);
+        open_account(ui);
         ui.wait_text("#session-table", "phone browser");
         ui.wait_text("[data-test=identity-link-example]", "Link Example ID");
         ui.click("#identity-keep-sessions");
@@ -617,7 +889,7 @@ async fn a_refused_link_shows_the_reason_and_stays_on_the_page() {
     let id = alices_id(&server.db.pool).await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.click("[data-test=identity-link-example]");
         ui.wait_text("#toasts", "discovery for example failed");
         assert_eq!(
@@ -653,6 +925,7 @@ async fn my_grants_and_account_say_so_to_a_key() {
         assert!(!ui.page.is_visible("a[data-nav=account]").expect("visible"));
         ui.open("/my-grants");
         ui.wait_text("#my-grants-denied", "signed in with their account");
+        // raw-open: a key's session is refused the page; it never loads.
         ui.open("/account");
         ui.wait_text("#account-denied", "signed in with their account");
         assert!(!ui.page.is_visible("#password-form").expect("visible"));
@@ -692,7 +965,7 @@ async fn a_member_edits_their_display_name_and_an_over_long_one_is_refused() {
     let ran = drive(console_base(&server), move |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
         ui.wait_text("#whoami", "Alice Example - write");
-        ui.open("/account");
+        open_account(ui);
         ui.wait_visible("#account-display-name");
         assert_eq!(ui.eval(DISPLAY_NAME_VALUE, json!(null)), "Alice Example");
         // The slug stays visible as an id, apart from the name.
@@ -758,7 +1031,7 @@ pub(crate) async fn acme_with_owner_and_member(server: &TestServer) {
     .await
     .expect("add carol");
     crate::support::server::applied(&server.app, async {
-        okf_mcp::store::catalogs::create(
+        crate::support::stores::create_catalog(
             pool,
             &okf_mcp::store::catalogs::NewCatalog {
                 name: "acme-notes",
@@ -781,7 +1054,7 @@ async fn a_non_admin_team_owner_renames_their_team_from_account() {
     acme_with_owner_and_member(&server).await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password("bob@example.com", PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.wait_visible("#account-team-acme");
         assert_eq!(input_value(ui, "#account-team-acme"), "Acme");
         ui.fill("#account-team-acme", "Acme Ltd");
@@ -811,7 +1084,7 @@ async fn a_member_who_is_not_an_owner_sees_the_team_but_no_editor() {
     acme_with_owner_and_member(&server).await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password("carol@example.com", PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         // The team is listed in Profile by its label.
         ui.wait_text("#account-facts", "Acme");
         ui.wait_text("[data-test=owned-team-carol]", "Named after you");
@@ -845,10 +1118,10 @@ fn ceiling_rows(ui: &Ui) -> Vec<String> {
 async fn the_ceiling_is_paged_with_a_find_box() {
     let server = login_server().await;
     member(&server, Access::Write).await;
-    crate::self_service::seed_alices_catalogs(&server, 150).await;
+    crate::ui_e2e::self_service::seed_alices_catalogs(&server, 150).await;
     drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.wait_visible("[data-test=ceiling-c00001]");
         ui.wait_visible("#ceiling-more");
         assert_eq!(ceiling_rows(ui).len(), 100, "one page");
@@ -901,7 +1174,7 @@ async fn a_member_deletes_their_account_with_their_password_and_is_signed_out() 
     member(&server, Access::Write).await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.wait_visible("#account-delete-password");
         ui.fill("#account-delete-password", PASSWORD);
         // The deletion is held, so the page is seen while it runs.
@@ -945,7 +1218,7 @@ async fn a_refused_deletion_shows_the_reason_and_keeps_the_page() {
     .expect("give alice's team main");
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
-        ui.open("/account");
+        open_account(ui);
         ui.wait_visible("#account-delete-password");
         ui.fill("#account-delete-password", PASSWORD);
         ui.click("#account-delete");
@@ -982,7 +1255,7 @@ async fn a_member_confirms_with_a_passkey_and_deletes_their_account() {
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
         let _authenticator = ui.virtual_authenticator();
-        ui.open("/account");
+        open_account(ui);
         ui.wait_text("#passkey-list", "No passkeys yet");
         ui.fill("#passkey-name", "laptop");
         ui.click("#passkey-add");
@@ -1004,6 +1277,232 @@ async fn a_member_confirms_with_a_passkey_and_deletes_their_account() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_oidc_only_member_re_authenticates_at_the_provider_and_deletes_their_account() {
+    let provider = idp::start().await;
+    provider.will_issue("subject-1", Some(EMAIL), Some(true));
+    let server = oidc_server(&provider).await;
+    member(&server, Access::Write).await;
+    let pool = server.db.pool.clone();
+    // alice has no password and no passkey: only the provider's sign-in,
+    // which links its identity by her verified email.
+    sqlx::query("UPDATE users SET password_hash = NULL WHERE name = 'alice'")
+        .execute(&pool)
+        .await
+        .expect("remove alice's password");
+    let ran = drive(console_base(&server), |ui| {
+        ui.page
+            .goto(
+                &format!("{}/signin?return_to=%2Fui%2F%23%2Faccount", ui.base),
+                GotoOptions::default(),
+            )
+            .expect("open the sign-in page");
+        ui.click("#signin-oidc-example");
+        ui.wait_booted();
+        wait_loaded(ui);
+        // No password box, no passkey button and no "set one first" note:
+        // the linked account is the way to confirm.
+        ui.wait_visible("[data-test=identity-example]");
+        ui.wait_visible("#account-delete-reauth-example");
+        ui.wait_text(
+            "#account-delete-reauth-example",
+            "Re-authenticate with Example ID",
+        );
+        assert!(!ui.present("#account-delete-password"));
+        assert!(!ui.present("#account-delete-needs-proof"));
+        // Off to the provider, which re-authenticates at once (its
+        // `auth_time` is now) and sends the browser back to the callback,
+        // which keeps the proof and returns to the Account page.
+        ui.click("#account-delete-reauth-example");
+        ui.wait_visible("#account-delete-reauthed");
+        wait_loaded(ui);
+        assert_eq!(
+            ui.eval("() => location.pathname + location.hash", json!(null)),
+            json!("/ui/#/account")
+        );
+        // Still signed in, and nothing deleted yet.
+        assert_eq!(ui.eval(SESSION_STATUS, json!(null)), json!(200));
+        ui.click("#account-delete-oidc");
+        ui.wait_visible("#confirm-typed");
+        ui.fill("#confirm-typed", "alice");
+        ui.click("#confirm-ok");
+        ui.wait_visible("#login");
+        ui.wait_text("#login-error", "Your account was deleted");
+        assert_eq!(ui.eval(SESSION_STATUS, json!(null)), json!(401));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert_eq!(alices(&pool).await, 0, "the account is gone");
+    // The provider was asked for a fresh login, once: for the re-authentication.
+    let fresh = provider
+        .authorizations()
+        .iter()
+        .filter(|query| query.get("prompt").map(String::as_str) == Some("login"))
+        .count();
+    assert_eq!(fresh, 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_provider_that_does_not_vouch_for_a_fresh_sign_in_gets_sign_out_and_in_guidance() {
+    let provider = idp::start().await;
+    provider.will_issue("subject-1", Some(EMAIL), Some(true));
+    let server = oidc_server(&provider).await;
+    member(&server, Access::Write).await;
+    let pool = server.db.pool.clone();
+    sqlx::query("UPDATE users SET password_hash = NULL WHERE name = 'alice'")
+        .execute(&pool)
+        .await
+        .expect("remove alice's password");
+    let idp_handle = provider.clone();
+    let ran = drive(console_base(&server), move |ui| {
+        ui.page
+            .goto(
+                &format!("{}/signin?return_to=%2Fui%2F%23%2Faccount", ui.base),
+                GotoOptions::default(),
+            )
+            .expect("open the sign-in page");
+        ui.click("#signin-oidc-example");
+        ui.wait_booted();
+        wait_loaded(ui);
+        // A provider that ignores max_age and sends no auth_time.
+        idp_handle.will_authenticate(idp::AuthTime::Absent);
+        ui.wait_visible("#account-delete-reauth-example");
+        ui.click("#account-delete-reauth-example");
+        // Back from the provider, the page asks the server what waits for
+        // this session and shows the guidance at once: no delete button, no
+        // typed confirmation, no deletion attempted (issue #1099).
+        ui.wait_visible("#account-delete-reason");
+        wait_loaded(ui);
+        // Any deletion request from here on is held and counted.
+        ui.hold_next("DELETE", "/api/v1/me");
+        ui.wait_text(
+            "#account-delete-reason",
+            "Example ID did not confirm a fresh sign-in",
+        );
+        ui.wait_text(
+            "#account-delete-reason",
+            "sign out of Example ID, sign back in, then try again",
+        );
+        let reason = ui.eval(
+            "() => document.querySelector('#account-delete-reason').textContent",
+            json!(null),
+        );
+        let reason = reason.as_str().expect("text").to_string();
+        assert!(
+            !reason.contains("subject-1") && !reason.contains("127.0.0.1"),
+            "{reason}"
+        );
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelector('#account-delete-reason').dataset.kind",
+                json!(null)
+            ),
+            json!("ReauthStale")
+        );
+        // The guidance came with the retry button, not the delete button.
+        ui.wait_text("#account-delete-reauth-example", "Try again");
+        assert!(!ui.present("#account-delete-oidc"));
+        assert!(!ui.present("#account-delete-reauthed"));
+        assert_eq!(ui.held_matches(), 0, "no deletion was attempted");
+        // The person signs back in at the provider, which now vouches for it.
+        idp_handle.will_authenticate(idp::AuthTime::Honest);
+        ui.click("#account-delete-reauth-example");
+        ui.wait_visible("#account-delete-oidc");
+        wait_loaded(ui);
+        ui.wait_hidden("#account-delete-reason");
+        ui.click("#account-delete-oidc");
+        ui.fill("#confirm-typed", "alice");
+        ui.click("#confirm-ok");
+        ui.wait_visible("#login");
+        ui.wait_text("#login-error", "Your account was deleted");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert_eq!(alices(&pool).await, 0, "the retry deleted the account");
+}
+
+/// What the page remembers across the provider's redirect, set by hand so
+/// a journey can arm a hook on the status read first: a full-page return
+/// would drop it. Then leaves the Account page and comes back, which draws
+/// it again exactly as the return does (same document, so the hook stays).
+///
+/// # Arguments
+/// * `ui` - the browser the journey drives.
+fn return_from_the_provider(ui: &Ui) {
+    ui.eval(
+        "() => sessionStorage.setItem('okf:delete-reauth', 'example')",
+        json!(null),
+    );
+    // A hash change, not `ui.open`, whose navigation may reload the page
+    // and drop a hook armed on it.
+    ui.eval("() => { location.hash = '#/'; }", json!(null));
+    ui.wait_hidden("#main .view[data-loaded=true]");
+    ui.eval("() => { location.hash = '#/account'; }", json!(null));
+}
+
+/// The status read the page makes on its return from the provider.
+const REAUTH_STATUS: &str = "/api/v1/me/identities/example/reauth";
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_return_from_the_provider_waits_for_the_status_and_falls_back_when_it_fails() {
+    let provider = idp::start().await;
+    provider.will_issue("subject-1", Some(EMAIL), Some(true));
+    let server = oidc_server(&provider).await;
+    member(&server, Access::Write).await;
+    let pool = server.db.pool.clone();
+    sqlx::query("UPDATE users SET password_hash = NULL WHERE name = 'alice'")
+        .execute(&pool)
+        .await
+        .expect("remove alice's password");
+    let ran = drive(console_base(&server), |ui| {
+        ui.page
+            .goto(
+                &format!("{}/signin?return_to=%2Fui%2F%23%2Faccount", ui.base),
+                GotoOptions::default(),
+            )
+            .expect("open the sign-in page");
+        ui.click("#signin-oidc-example");
+        ui.wait_booted();
+        wait_loaded(ui);
+
+        // While the status read is held, the page only says it is checking:
+        // no delete button, and no retry button either.
+        ui.hold_next("GET", REAUTH_STATUS);
+        return_from_the_provider(ui);
+        ui.wait_visible("#account-delete-checking");
+        assert!(!ui.present("#account-delete-oidc"));
+        assert!(!ui.present("#account-delete-reauth-example"));
+        // The server has nothing waiting (no re-authentication was made), so
+        // the answer is `none`: the plain re-authentication button comes back.
+        ui.release_held();
+        wait_loaded(ui);
+        ui.wait_text(
+            "#account-delete-reauth-example",
+            "Re-authenticate with Example ID",
+        );
+        assert!(!ui.present("#account-delete-checking"));
+        assert!(!ui.present("#account-delete-oidc"));
+
+        // A status read that fails leaves the old behaviour: the delete
+        // button, whose own answer then says what is wrong.
+        ui.fail_next("GET", REAUTH_STATUS, 503, "the status is unavailable");
+        return_from_the_provider(ui);
+        ui.wait_visible("#account-delete-oidc");
+        wait_loaded(ui);
+        assert!(!ui.present("#account-delete-checking"));
+        assert!(!ui.present("#account-delete-reauth-example"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert_eq!(alices(&pool).await, 1, "nothing was deleted");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn no_deletion_control_shows_before_the_account_read_answers() {
     let server = login_server().await;
     member(&server, Access::Write).await;
@@ -1013,6 +1512,7 @@ async fn no_deletion_control_shows_before_the_account_read_answers() {
         ui.sign_in_password(EMAIL, PASSWORD);
         // The account read is held; the passkey list answers first.
         ui.hold_next("GET", "/api/v1/me");
+        // raw-open: the held read keeps the page unloaded on purpose.
         ui.open("/account");
         ui.wait_visible("[data-test=passkey-laptop]");
         assert!(
@@ -1048,7 +1548,8 @@ async fn a_failed_account_read_draws_no_deletion_control() {
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
         ui.fail_next("GET", "/api/v1/me", 503, "the account could not be read");
-        ui.open("/account");
+        // A failed read still settles, so the page does set its marker.
+        open_account(ui);
         ui.wait_visible("[data-test=passkey-laptop]");
         assert!(
             !ui.present("#account-delete-passkey"),
@@ -1062,4 +1563,33 @@ async fn a_failed_account_read_draws_no_deletion_control() {
         return;
     }
     assert_eq!(alices(&server.db.pool).await, 1, "nothing was deleted");
+}
+
+/// The journeys' own source, for the guard below.
+const THIS_FILE: &str = include_str!("account.rs");
+
+/// A journey opens the Account page through `open_account`, which waits for
+/// the whole page; a raw `ui.open("/account")` is for a page that must not
+/// be loaded, and says why in a `// raw-open:` comment on the line before.
+/// This keeps a new journey from acting on a half-drawn page (issue #785).
+#[test]
+fn every_raw_open_of_the_account_page_says_why_it_skips_the_wait() {
+    // Whole-line match, so this guard's own text never counts.
+    let call = r#"ui.open("/account");"#;
+    let lines: Vec<&str> = THIS_FILE.lines().collect();
+    let bare: Vec<usize> = lines
+        .iter()
+        .enumerate()
+        .filter(|(index, line)| {
+            line.trim() == call
+                && !lines[index.saturating_sub(1)]
+                    .trim_start()
+                    .starts_with("// raw-open:")
+        })
+        .map(|(index, _)| index + 1)
+        .collect();
+    assert!(
+        bare.is_empty(),
+        "use open_account, or explain with a `// raw-open:` comment; lines {bare:?}"
+    );
 }

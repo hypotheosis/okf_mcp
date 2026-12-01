@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::{get, patch, post, put};
 use axum::{Extension, Json, Router};
 use serde::{Deserialize, Serialize};
@@ -25,6 +25,7 @@ use crate::app::App;
 use crate::auth::{Principal, Reach};
 use crate::clock::format_timestamp;
 use crate::error::OkfError;
+use crate::http::api::paging::{fill_page, CredentialPageQuery, Paged};
 use crate::http::api::require_admin;
 use crate::http::AppError;
 use crate::store::keys::{self as key_rows, Access, Grants, KeyRecord, NewKey};
@@ -139,9 +140,12 @@ impl From<KeyRecord> for KeyView {
 /// `GET /keys`' answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct KeyList {
-    /// The keys the caller manages, revoked ones included, in the store's
-    /// order (name, actor, creation).
+    /// One page of the keys the caller manages, revoked ones included, in
+    /// the store's order (name, actor, creation).
     pub keys: Vec<KeyView>,
+    /// The `after` of the next page; absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<String>,
 }
 
 /// `POST /keys`' answer: the new key and, this once, its secret.
@@ -370,13 +374,40 @@ pub(crate) fn parse_access(text: &str) -> Result<Access, OkfError> {
 #[tracing::instrument(level = "debug", skip_all)]
 async fn managed(app: &App, principal: &Principal, id: &str) -> Result<KeyRecord, OkfError> {
     require_admin(principal)?;
-    key_rows::list(app.pool())
+    // One row by id (issue #741), then the same `manages` check as before:
+    // an unknown id and a key the caller does not manage answer alike.
+    key_rows::record_by_id(app.accounts().executor(), id)
         .await?
-        .into_iter()
-        .find(|record| record.id == id && manages(principal, record))
+        .map(|credential| credential.record)
+        .filter(|record| manages(principal, record))
         .ok_or_else(|| OkfError::NotFound {
             path: format!("keys/{id}"),
         })
+}
+
+/// The catalog names a caller that is not [`Reach::All`] reaches, for
+/// [`key_rows::KeyFilter::reaching`]: the database narrows to credentials
+/// that could pass [`manages`], which the caller still applies.
+///
+/// # Arguments
+/// * `principal` - the caller.
+///
+/// # Returns
+/// `None` for a caller reaching every catalog (nothing to narrow); otherwise
+/// the names it reaches (none for a console session's ceiling).
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+pub(crate) fn reach_names(principal: &Principal) -> Option<Vec<String>> {
+    match &principal.reach {
+        Reach::All => None,
+        Reach::Catalogs(levels) => Some(levels.keys().cloned().collect()),
+        Reach::Ceiling => Some(Vec::new()),
+    }
 }
 
 /// Answers with the key as it now is, once the change has committed: this
@@ -388,28 +419,87 @@ async fn managed(app: &App, principal: &Principal, id: &str) -> Result<KeyRecord
 /// As [`managed`].
 #[tracing::instrument(level = "debug", skip_all)]
 async fn changed(app: &App, principal: &Principal, id: &str) -> Result<Json<KeyView>, AppError> {
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     Ok(Json(managed(app, principal, id).await?.into()))
 }
 
-/// `GET /keys`: the keys the caller manages.
+/// One keyset page of the keys and grants `filter` reads that `keep` accepts
+/// (issue #1081), as [`paging::fill_page`] reads it.
+///
+/// # Arguments
+/// * `app` - the application.
+/// * `filter` - what the database narrows to; its `page` is set here.
+/// * `size` - the page size.
+/// * `after` - the previous page's position, already parsed
+///   ([`key_rows::KeyCursor::parse`]).
+/// * `keep` - the caller's own check of each record.
+///
+/// # Returns
+/// The page's records and the cursor of the page after.
 ///
 /// # Errors
-/// 403 below admin; 500 if the keys cannot be read.
+/// [`OkfError::Database`] for a failed read.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn key_page(
+    app: &App,
+    filter: key_rows::KeyFilter<'_>,
+    size: u32,
+    after: Option<key_rows::KeyCursor>,
+    keep: impl Fn(&key_rows::KeyRecord) -> bool,
+) -> Result<Paged<key_rows::KeyRecord>, OkfError> {
+    fill_page(
+        size,
+        after,
+        |after, limit| async move {
+            key_rows::list_filtered(
+                app.accounts().executor(),
+                &key_rows::KeyFilter {
+                    page: Some(key_rows::KeyPage {
+                        after: after.as_ref(),
+                        limit,
+                    }),
+                    ..filter
+                },
+            )
+            .await
+        },
+        keep,
+        key_rows::KeyCursor::of,
+        key_rows::KeyCursor::encode,
+    )
+    .await
+}
+
+/// `GET /keys?after=&limit=`: one page of the keys the caller manages, in
+/// the store's order, with `next` while more follow (issue #1081).
+///
+/// # Errors
+/// 403 below admin; 400 for a malformed `after`; 500 if the keys cannot be
+/// read.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_keys(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
+    Query(query): Query<CredentialPageQuery>,
 ) -> Result<Json<KeyList>, AppError> {
     require_admin(&principal)?;
-    let keys = key_rows::list(app.pool())
-        .await?
-        .into_iter()
-        .filter(|record| manages(&principal, record))
-        .map(KeyView::from)
-        .collect();
-    Ok(Json(KeyList { keys }))
+    // Before anything is read: a malformed cursor is a 400.
+    let after = key_rows::KeyCursor::parse(query.after.as_deref())?;
+    let reaching = reach_names(&principal);
+    let page = key_page(
+        &app,
+        key_rows::KeyFilter {
+            reaching: reaching.as_deref(),
+            ..Default::default()
+        },
+        query.size(),
+        after,
+        |record| manages(&principal, record),
+    )
+    .await?;
+    Ok(Json(KeyList {
+        keys: page.items.into_iter().map(KeyView::from).collect(),
+        next: page.next,
+    }))
 }
 
 /// `POST /keys`: creates a key and returns its secret, once.
@@ -449,7 +539,7 @@ async fn create_key(
             .filter(|a| !a.is_empty())
             .unwrap_or(&body.name);
         let created = key_rows::create_provisioner(
-            app.pool(),
+            app.accounts().executor(),
             &key_rows::NewProvisioner {
                 name: &body.name,
                 actor,
@@ -503,7 +593,9 @@ async fn create_key(
         expires_at: None,
         levels: &[],
     };
-    let created = key_rows::create_with_id(app.pool(), &new, &audit, app.clock().now()).await?;
+    let created =
+        key_rows::create_with_id(app.accounts().executor(), &new, &audit, app.clock().now())
+            .await?;
     let Json(key) = changed(&app, &principal, &created.id).await?;
     Ok(Json(CreatedKeyView {
         key,
@@ -526,7 +618,7 @@ async fn update_key(
 ) -> Result<Json<KeyView>, AppError> {
     let target = managed(&app, &principal, &id).await?;
     key_rows::set_maintenance_report_by_id(
-        app.pool(),
+        app.accounts().executor(),
         &target.id,
         body.maintenance_report,
         &audit,
@@ -553,7 +645,7 @@ async fn assign_user(
 ) -> Result<Json<KeyView>, AppError> {
     let target = managed(&app, &principal, &id).await?;
     key_rows::assign_user_by_id(
-        app.pool(),
+        app.accounts().executor(),
         &target.id,
         &body.user,
         &audit,
@@ -577,7 +669,13 @@ async fn revoke_key(
     Path(id): Path<String>,
 ) -> Result<Json<KeyView>, AppError> {
     let target = managed(&app, &principal, &id).await?;
-    key_rows::revoke_by_id(app.pool(), &target.id, &audit, app.clock().now()).await?;
+    key_rows::revoke_by_id(
+        app.accounts().executor(),
+        &target.id,
+        &audit,
+        app.clock().now(),
+    )
+    .await?;
     changed(&app, &principal, &target.id).await
 }
 
@@ -599,7 +697,14 @@ async fn grant_catalog(
     // An admin credential: suspension never refuses it.
     principal.require_level(Access::Admin, &catalog)?;
     let target = managed(&app, &principal, &id).await?;
-    key_rows::grant_by_id(app.pool(), &target.id, &catalog, &audit, app.clock().now()).await?;
+    key_rows::grant_by_id(
+        app.accounts().executor(),
+        &target.id,
+        &catalog,
+        &audit,
+        app.clock().now(),
+    )
+    .await?;
     changed(&app, &principal, &target.id).await
 }
 
@@ -619,7 +724,14 @@ async fn ungrant_catalog(
     // An admin credential: suspension never refuses it.
     principal.require_level(Access::Admin, &catalog)?;
     let target = managed(&app, &principal, &id).await?;
-    key_rows::ungrant_by_id(app.pool(), &target.id, &catalog, &audit, app.clock().now()).await?;
+    key_rows::ungrant_by_id(
+        app.accounts().executor(),
+        &target.id,
+        &catalog,
+        &audit,
+        app.clock().now(),
+    )
+    .await?;
     changed(&app, &principal, &target.id).await
 }
 
@@ -648,7 +760,7 @@ mod tests {
             levels: &[],
         };
         let created = key_rows::create_with_id(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &new,
             &crate::store::audit::AuditActor::cli(),
             Utc::now(),
@@ -848,7 +960,8 @@ mod tests {
         assert_eq!(created["key"]["catalogs"], json!(["main"]));
         assert!(created["key"].get("sha256").is_none());
 
-        // The poll after the change means the key works on the next request.
+        // The change's own messages were applied before the answer went out, so
+        // the key works on the next request.
         let (status, me) = send(&test, "GET", "/api/v1/whoami", Some(&secret), None).await;
         assert_eq!(status.as_u16(), 200);
         assert_eq!(me["name"], "fresh");
@@ -980,6 +1093,137 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_key_out_of_reach_is_a_404_by_id_and_an_every_catalog_admin_still_acts_on_it() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = stored(&test, "root", Access::Admin, Grants::All).await;
+        let beyond = vec!["main".to_string(), "other".to_string()];
+        // Each of these is beyond the scoped admin: an every-catalog key, a
+        // key that also names a catalog it does not reach, and an unknown id.
+        let every = stored(&test, "every", Access::Read, Grants::All).await.id;
+        let wider = stored(&test, "wider", Access::Read, Grants::Catalogs(&beyond))
+            .await
+            .id;
+        let inside = stored(
+            &test,
+            "inside",
+            Access::Read,
+            Grants::Catalogs(&main_only()),
+        )
+        .await
+        .id;
+
+        for id in [&every, &wider, "no-such-id"] {
+            let (status, body) = send(
+                &test,
+                "POST",
+                &format!("/api/v1/keys/{id}/revoke"),
+                Some(&keys.admin),
+                None,
+            )
+            .await;
+            assert_eq!(status.as_u16(), 404, "{id}: {body}");
+        }
+        // The refused attempts changed nothing; a key inside reach is acted on.
+        let stored_keys = key_rows::list(test.app.accounts().executor())
+            .await
+            .expect("list");
+        for id in [&every, &wider] {
+            let key = stored_keys.iter().find(|key| &key.id == id).expect("key");
+            assert!(key.revoked_at.is_none(), "{id} stays live");
+        }
+        let (status, body) = send(
+            &test,
+            "POST",
+            &format!("/api/v1/keys/{inside}/revoke"),
+            Some(&keys.admin),
+            None,
+        )
+        .await;
+        assert_eq!(status.as_u16(), 200, "{body}");
+        // An admin reaching every catalog acts on what the scoped one cannot.
+        for id in [&every, &wider] {
+            let (status, body) = send(
+                &test,
+                "POST",
+                &format!("/api/v1/keys/{id}/revoke"),
+                Some(&root.key),
+                None,
+            )
+            .await;
+            assert_eq!(status.as_u16(), 200, "{id}: {body}");
+            assert!(body["revoked_at"].is_string(), "{body}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_filtered_read_answers_what_listing_every_key_and_filtering_did() {
+        use crate::store::keys::KeyFilter;
+
+        let test = app().await;
+        let _ = keys(&test).await;
+        let beyond = vec!["main".to_string(), "other".to_string()];
+        stored(&test, "every", Access::Read, Grants::All).await;
+        stored(&test, "wider", Access::Read, Grants::Catalogs(&beyond)).await;
+        stored(
+            &test,
+            "inside",
+            Access::Read,
+            Grants::Catalogs(&main_only()),
+        )
+        .await;
+        let all = key_rows::list(test.app.accounts().executor())
+            .await
+            .expect("list");
+        let reached = main_only();
+
+        for reaching in [None, Some(reached.as_slice()), Some(&[][..])] {
+            let filtered = key_rows::list_filtered(
+                test.app.accounts().executor(),
+                &KeyFilter {
+                    reaching,
+                    ..Default::default()
+                },
+            )
+            .await
+            .expect("filtered");
+            let expected: Vec<_> = all
+                .iter()
+                .filter(|record| match reaching {
+                    None => true,
+                    Some(names) => {
+                        !record.provisioner
+                            && !record.all_catalogs
+                            && record.catalogs.iter().all(|name| names.contains(name))
+                    }
+                })
+                .cloned()
+                .collect();
+            assert_eq!(filtered, expected, "reaching {reaching:?}");
+        }
+        let by_name = key_rows::list_filtered(
+            test.app.accounts().executor(),
+            &KeyFilter {
+                user_name: Some(crate::db::TEST_USER),
+                kind: Some(key_rows::KeyKind::Key),
+                ..Default::default()
+            },
+        )
+        .await
+        .expect("filtered");
+        let expected: Vec<_> = all
+            .iter()
+            .filter(|record| {
+                record.user.as_deref() == Some(crate::db::TEST_USER)
+                    && record.kind == key_rows::KeyKind::Key
+            })
+            .cloned()
+            .collect();
+        assert_eq!(by_name, expected);
+        assert!(!expected.is_empty());
+    }
+
+    #[tokio::test]
     async fn grant_and_ungrant_stay_within_reach() {
         let test = app().await;
         let keys = keys(&test).await;
@@ -1075,7 +1319,7 @@ mod tests {
         let root = stored(&test, "root", Access::Admin, Grants::All).await;
         // A pre-0005 row, id == name, and a newer live key of the same name.
         key_rows::insert_legacy_test_key(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "legacy",
             Access::Write,
             "terminal",
@@ -1095,7 +1339,7 @@ mod tests {
             levels: &[],
         };
         let web = key_rows::create_with_id(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &new,
             &crate::store::audit::AuditActor::cli(),
             Utc::now(),
@@ -1135,7 +1379,7 @@ mod tests {
             ..new
         };
         let replacement = key_rows::create_with_id(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &replacement,
             &crate::store::audit::AuditActor::cli(),
             Utc::now(),
@@ -1209,7 +1453,7 @@ mod tests {
             // A pre-0005 row (id == name), narrowed to the catalog `main`
             // (the helper makes an every-catalog key, which grants refuse).
             key_rows::insert_legacy_test_key(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 name,
                 Access::Write,
                 "terminal",
@@ -1218,7 +1462,7 @@ mod tests {
             .await;
             sqlx::query("UPDATE api_keys SET all_catalogs = false WHERE id = $1")
                 .bind(name)
-                .execute(test.app.pool())
+                .execute(test.app.accounts().executor())
                 .await
                 .expect("narrow the legacy key");
             sqlx::query(
@@ -1226,7 +1470,7 @@ mod tests {
                  SELECT $1, id FROM catalogs WHERE name = 'main'",
             )
             .bind(name)
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("grant the legacy key main");
             // A newer live key with the same name and the same starting state.
@@ -1243,7 +1487,7 @@ mod tests {
                 levels: &[],
             };
             let replacement = key_rows::create_with_id(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 &new,
                 &crate::store::audit::AuditActor::cli(),
                 Utc::now(),
@@ -1329,14 +1573,14 @@ mod tests {
         let test = app().await;
         let keys = keys(&test).await;
         let client = insert_client(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "https://client.example.com/client.json",
             "Example Client",
             Utc::now(),
         )
         .await;
         let grant = insert_grant(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &client,
             Access::Read,
             &["main"],
@@ -1368,6 +1612,73 @@ mod tests {
         assert_eq!(revoked["client_name"], "Example Client");
         assert_eq!(revoked["maintenance_report"], false);
         assert!(revoked["revoked_at"].is_string());
+    }
+
+    #[tokio::test]
+    async fn an_admin_edits_a_grants_catalogs_by_id_and_the_next_request_sees_it() {
+        use crate::store::oauth::testing::{insert_client, insert_grant};
+
+        let test = app().await;
+        let root = stored(&test, "root", Access::Admin, Grants::All).await;
+        let client = insert_client(
+            test.app.accounts().executor(),
+            "https://client.example.com/client.json",
+            "Example Client",
+            Utc::now(),
+        )
+        .await;
+        let grant = insert_grant(
+            test.app.accounts().executor(),
+            &client,
+            Access::Read,
+            &["main"],
+            Utc::now(),
+        )
+        .await;
+        let granted = format!("/api/v1/keys/{grant}/catalogs/other");
+        let removed = format!("/api/v1/keys/{grant}/catalogs/main");
+
+        let (add, added) = crate::invalidate::testing::applied(&test.app, async {
+            send(&test, "PUT", &granted, Some(&root.key), None).await
+        })
+        .await;
+        let reach = test.app.find_grant(&grant).await.unwrap().expect("live");
+        let (remove, _) = crate::invalidate::testing::applied(&test.app, async {
+            send(&test, "DELETE", &removed, Some(&root.key), None).await
+        })
+        .await;
+        let after = test.app.find_grant(&grant).await.unwrap().expect("live");
+
+        assert_eq!(add.as_u16(), 200, "{added}");
+        assert_eq!(added["kind"], "oauth");
+        assert!(reach.level("other").is_some() && reach.level("main").is_some());
+        assert_eq!(remove.as_u16(), 200);
+        assert!(after.level("main").is_none() && after.level("other").is_some());
+        let audited = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "key.catalog_granted",
+        )
+        .await;
+        assert_eq!(audited.len(), 1);
+        assert_eq!(audited[0].target_kind, "grant");
+        assert_eq!(
+            audited[0].details,
+            json!({
+                "catalog": "other",
+                "before": [{"catalog": "main", "access": "read"}],
+                "after": [{"catalog": "main", "access": "read"},
+                          {"catalog": "other", "access": "read"}],
+            })
+        );
+        let removed_entries = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "key.catalog_ungranted",
+        )
+        .await;
+        assert_eq!(
+            removed_entries[0].details["after"],
+            json!([{"catalog": "other", "access": "read"}])
+        );
     }
 
     #[tokio::test]
@@ -1411,7 +1722,7 @@ mod tests {
             levels: &[],
         };
         let mine = key_rows::create_with_id(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &new,
             &crate::store::audit::AuditActor::cli(),
             Utc::now(),

@@ -21,11 +21,29 @@ red test is a server behaviour change.
 
 Each `describe` is named after its MCPJam goal, verbatim.
 
+## Reads after a publish
+
+Against a server with several replicas (staging, say), a `publish` returns
+before the other replicas have refreshed, so a read sent straight after it can
+land on a replica that still shows the previous revision for a moment (usually
+well under a second). Reads through the changeset and `pending_changes` are
+always current for the changeset's own edits. A scenario that checks published
+text right after a `publish` should read through its changeset before
+publishing, or retry the read briefly. The guarantee is in
+[docs/operations.md](../../docs/operations.md) ("Catalog reads are eventually
+consistent across replicas").
+
 ## Running
 
 Local, on a throwaway Postgres (needs Docker and Node 22+), from the repo root:
 
     just test-mcpjam
+
+Before a PR is pushed, agents run it as a gate, `tools/agentic/gate.sh mcpjam`
+(shared gate lock, 20-minute limit; see `tools/agentic/README.md`). The gate is
+always local mode: it drops `OKF_MCP_URL`, `OKF_MCP_KEY`, `OKF_MCP_BIN`,
+`DATABASE_URL` and the other target variables, so it tests the checkout's own
+build.
 
 Against a remote server, such as staging:
 
@@ -68,6 +86,12 @@ create catalogs): every scenario shares `OKF_MCP_CATALOG`, each under
 teardown deletes the run's concepts. The server never deletes `index.md`
 files, so empty folder indexes and `log.md` lines stay behind; use a scratch
 catalog.
+
+Some checks need a catalog of the scenario's own: the unfiltered `cited_by`
+listing returns at most 200 sources for the whole catalog, so a shared folder
+catalog could push this run's sources out of it whatever the server does. Those
+tests are skipped under folder isolation (`test.skipIf`, with the reason in
+the test file) and run under catalog isolation, which local mode always uses.
 
 Either way, each scenario's seeds are published before any test runs. That
 includes `infra/ntp`, which "Verify and stamp a fact" assumes. Local mode

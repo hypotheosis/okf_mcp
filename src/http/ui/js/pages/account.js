@@ -13,12 +13,14 @@
 // team, the last admin) shows its reason on the page and keeps the
 // controls, and a deletion signs the console out.
 import { h, fill, fact } from '../core/dom.js';
+import { addReveal } from '../core/reveal.js';
 import { api, enc } from '../core/api.js';
 import { toast } from '../core/toast.js';
 import { ago, when } from '../core/format.js';
 import { freshAccount, refreshIdentity, requireSession, signedOut } from '../core/shell.js';
 import { catalogLabel, named, teamLabel } from '../core/labels.js';
 import { guard, once } from '../core/pending.js';
+import { latest } from '../core/latest.js';
 import { listTable } from '../components/list-table.js';
 import { confirmDialog } from '../components/confirm.js';
 import { accessPill } from '../components/levels.js';
@@ -30,7 +32,7 @@ export async function render(main) {
     main.append(h('header', { class: 'page-head' },
         h('div', {},
             h('h1', {}, 'Account'),
-            h('p', { class: 'muted' }, 'How you sign in, where you are signed in, and what your account may reach.'))));
+            h('p', { class: 'muted' }, 'How you sign in, where you are signed in, and what your account may reach. To use a different account, sign out, then sign in as that account.'))));
     if (!requireSession(main, 'account-denied')) return;
     const profile = section('account-profile', 'Profile');
     const owned = section('account-owned-teams', 'Teams you own',
@@ -54,9 +56,29 @@ export async function render(main) {
     // password) and how many passkeys it has, each set by its own read;
     // `null` until that read answers. `deleteRefusal` is the last refusal's
     // reason, kept across redraws until the next attempt.
+    // One counter per list: a read that a newer one overtook draws nothing.
+    const passkeyReads = latest(main);
+    const identityReads = latest(main);
+    const sessionReads = latest(main);
+    const accountReads = latest(main);
     let deleteAccount = null;
     let deletePasskeys = null;
     let deleteRefusal = null;
+    // The last refusal was `ReauthStale`: the provider did not vouch for a
+    // fresh sign-in, so the retry button comes with sign-out-and-in guidance.
+    let deleteStale = false;
+    // The linked accounts the provider re-authentication may use (a linked
+    // account whose provider is still configured), `null` until the
+    // identities read answers; and the provider the browser just came back
+    // from, remembered across the redirect in sessionStorage.
+    let deleteReauth = null;
+    let reauthedWith = takeReauthMarker();
+    // What the server says waits for this session after that return:
+    // `ready`, `stale` (the provider did not vouch for a fresh sign-in),
+    // `none` (nothing waits any more) or `unknown` (the status call failed,
+    // so the server decides at deletion); `null` until it answers. It comes
+    // from a read-only call that never spends the proof.
+    let reauthState = null;
     // The ceiling table, a page at a time: drawn once, then redrawn with
     // each committed page. `shownPrefix` is the prefix the drawn rows
     // answer (null before the first page), for the empty text.
@@ -78,9 +100,10 @@ export async function render(main) {
     fill(ceiling.body, h('label', { class: 'small' }, 'Find ', ceilingPage.find), ceilingTable, ceilingPage.footer);
 
     async function drawAccount() {
+        const current = accountReads();
         let account;
         try { account = await freshAccount(); } catch { return; /* toasted */ }
-        if (!main.isConnected) return;
+        if (!current()) return;
         fill(profile.body, h('dl', { class: 'facts', id: 'account-facts' },
             fact('Display name', displayNameForm(account)),
             fact('Email', account.email ?? 'none'),
@@ -147,24 +170,28 @@ export async function render(main) {
         const current = account.has_password
             ? h('input', { type: 'password', name: 'current', required: true, autocomplete: 'current-password' })
             : null;
+        const next = h('input', { type: 'password', name: 'password', required: true, minlength: '12', autocomplete: 'new-password' });
+        const repeat = h('input', { type: 'password', name: 'confirm', required: true, minlength: '12', autocomplete: 'new-password' });
         const form = h('form', { id: 'password-form' },
             account.password_sign_in ? null : h('p', { class: 'muted small', id: 'password-sign-in-off' },
                 'Password sign-in is turned off on this server: a password works once an admin turns it back on.'),
             current
                 ? h('label', {}, 'Current password', current)
                 : h('p', { class: 'muted small' }, 'You have no password yet. Set one to sign in with your email.'),
-            h('label', {}, 'New password',
-                h('input', { type: 'password', name: 'password', required: true, minlength: '12', autocomplete: 'new-password' })),
-            h('label', {}, 'Repeat the new password',
-                h('input', { type: 'password', name: 'confirm', required: true, minlength: '12', autocomplete: 'new-password' })),
+            h('label', {}, 'New password', next),
+            h('label', {}, 'Repeat the new password', repeat),
             h('p', { class: 'muted small' }, 'At least 12 characters, and not a common password.'),
             keepSessionsBox('password-keep-sessions'),
             h('button', { type: 'submit' }, account.has_password ? 'Change password' : 'Set password'));
+        // Each field gets its own button, so both new ones can be shown to compare.
+        if (current) addReveal(current, 'current password');
+        addReveal(next, 'new password');
+        addReveal(repeat, 'new password confirmation');
         form.addEventListener('submit', async event => {
             event.preventDefault();
             const data = new FormData(form);
-            const next = String(data.get('password') ?? '');
-            if (next !== String(data.get('confirm') ?? '')) {
+            const typed = String(data.get('password') ?? '');
+            if (typed !== String(data.get('confirm') ?? '')) {
                 toast('The two new passwords differ.', 'error');
                 return;
             }
@@ -173,7 +200,7 @@ export async function render(main) {
                 // console stays signed in; the policy's refusal is a 422.
                 await api.put('/me/password', {
                     current_password: current ? current.value : null,
-                    new_password: next,
+                    new_password: typed,
                     keep_sessions: data.get('keep_sessions') === 'on',
                 }, { quiet: true });
             } catch (error) {
@@ -192,9 +219,10 @@ export async function render(main) {
     }
 
     async function drawPasskeys() {
+        const current = passkeyReads();
         let list;
         try { ({ passkeys: list } = await api.get('/me/passkeys')); } catch { return; }
-        if (!main.isConnected) return;
+        if (!current()) return;
         deletePasskeys = list.length;
         drawDelete();
         const name = h('input', { id: 'passkey-name', 'aria-label': 'A name for the new passkey',
@@ -282,10 +310,15 @@ export async function render(main) {
     async function drawIdentities() {
         let linked;
         let providers;
+        const current = identityReads();
         try { ({ identities: linked, providers } = await api.get('/me/identities')); } catch { return; }
-        if (!main.isConnected) return;
+        if (!current()) return;
         const label = id => providers.find(provider => provider.id === id)?.label ?? id;
         const held = new Set(linked.map(identity => identity.provider));
+        deleteReauth = linked
+            .filter(identity => providers.some(provider => provider.id === identity.provider))
+            .map(identity => ({ id: identity.provider, label: label(identity.provider) }));
+        drawDelete();
         const keep = keepSessionsBox('identity-keep-sessions');
         fill(identities.body,
             h('ul', { class: 'grant-list', id: 'identity-list' }, linked.length
@@ -329,9 +362,10 @@ export async function render(main) {
     }
 
     async function drawSessions() {
+        const current = sessionReads();
         let list;
         try { ({ sessions: list } = await api.get('/me/sessions')); } catch { return; }
-        if (!main.isConnected) return;
+        if (!current()) return;
         // One Sign out per session (Task 10b has no "all others" route).
         // This browser's own signs the console out once the server ended it.
         fill(sessions.body,
@@ -373,8 +407,14 @@ export async function render(main) {
             return;
         }
         const key = 'account:delete';
-        const refusal = h('p', { id: 'account-delete-reason', class: 'error', role: 'alert' }, deleteRefusal ?? '');
-        refusal.hidden = !deleteRefusal;
+        // Back from a provider that did not vouch for a fresh sign-in: the
+        // guidance shows now, before any deletion attempt.
+        const returned = (deleteReauth ?? []).find(identity => identity.id === reauthedWith);
+        const staleBack = returned !== undefined && reauthState === 'stale';
+        const shown = deleteRefusal ?? (staleBack ? staleGuidance(returned.label) : '');
+        const refusal = h('p', { id: 'account-delete-reason', class: 'error', role: 'alert' }, shown);
+        refusal.hidden = !shown;
+        if (deleteStale || staleBack) refusal.dataset.kind = 'ReauthStale';
         const parts = [refusal];
         if (deleteAccount?.has_password) {
             const typed = h('input', { type: 'password', id: 'account-delete-password', autocomplete: 'current-password',
@@ -390,11 +430,60 @@ export async function render(main) {
             go.addEventListener('click', () => removeAccount(key, passkeyProof));
             parts.push(h('div', { class: 'inline-form' }, go));
         }
-        if (deleteAccount && !deleteAccount.has_password && deletePasskeys === 0) {
+        for (const identity of deleteReauth ?? []) {
+            if (reauthedWith === identity.id && reauthState === null) {
+                parts.push(h('p', { class: 'muted small', id: 'account-delete-checking' },
+                    `Checking your re-authentication with ${identity.label}...`));
+            } else if (reauthedWith === identity.id && reauthState !== 'stale' && reauthState !== 'none') {
+                // Back from the provider: the server holds a single-use
+                // proof for this session, good for a few minutes.
+                const go = guard(h('button', { type: 'button', id: 'account-delete-oidc', class: 'danger' },
+                    'Delete my account'), key);
+                go.addEventListener('click', () => removeAccount(key, () => ({ oidc_reauth: true })));
+                parts.push(h('p', { class: 'small', id: 'account-delete-reauthed' },
+                    `You re-authenticated with ${identity.label}. Delete your account within a few minutes, `
+                    + 'or re-authenticate again.'), go);
+            } else {
+                const go = guard(h('button', { type: 'button', id: `account-delete-reauth-${identity.id}`,
+                                               class: 'danger' },
+                    deleteStale || staleBack
+                        ? `Try again: re-authenticate with ${identity.label}`
+                        : `Re-authenticate with ${identity.label} to delete my account`), key);
+                go.addEventListener('click', () => reauthenticate(key, identity.id));
+                parts.push(h('div', { class: 'inline-form' }, go));
+            }
+        }
+        if (deleteAccount && !deleteAccount.has_password && deletePasskeys === 0 && deleteReauth?.length === 0) {
             parts.push(h('p', { class: 'muted small', id: 'account-delete-needs-proof' },
-                'Set a password or add a passkey first: deleting your account asks for one to confirm it is you.'));
+                'Set a password, add a passkey or link a sign-in account first: deleting your account asks for '
+                + 'one to confirm it is you.'));
         }
         fill(removal.body, ...parts);
+    }
+
+    // The provider proof: the server answers where to send the browser
+    // (`{url}`, the provider's sign-in page asked for a fresh login, with the
+    // flow cookie set), and its callback comes back to /ui/#/account, where
+    // the delete section then offers the deletion itself. The typed
+    // confirmation comes after the return, with the deletion.
+    async function reauthenticate(key, provider) {
+        await once(key, async () => {
+            deleteStale = false;
+            // A new attempt replaces the one the status described.
+            reauthedWith = null;
+            let answer;
+            try {
+                answer = await api.post(`/me/identities/${enc(provider)}/reauth`, {}, { quiet: true });
+            } catch (error) {
+                if (error.status === 401) return;
+                deleteRefusal = `Re-authentication did not start: ${reason(error)}.`;
+                drawDelete();
+                return;
+            }
+            rememberReauth(provider);
+            location.assign(answer.url);
+        });
+        if (main.isConnected) drawDelete();
     }
 
     // The passkey proof: the server's challenge for this account's own
@@ -433,6 +522,12 @@ export async function render(main) {
                 await api.del('/me', { body: await proof(), quiet: true });
             } catch (error) {
                 if (error.status === 401) return;
+                // The server spends a provider proof whatever the answer:
+                // a retry starts from a new re-authentication.
+                reauthedWith = null;
+                // Only this kind tells the person to sign out of the provider
+                // and back in; every other refusal stays generic.
+                deleteStale = error.body?.error === 'ReauthStale';
                 deleteRefusal = `Your account was not deleted: ${reason(error)}.`;
                 drawDelete();
                 return;
@@ -443,13 +538,33 @@ export async function render(main) {
         if (main.isConnected) drawDelete();
     }
 
+    // After the return from the provider, asks the server what waits for
+    // this session (a read-only call: it never spends the proof), so a
+    // stale outcome shows its guidance at once and the delete button only
+    // comes when a fresh proof waits. A failed call leaves the old
+    // behaviour: the button, and the deletion's own answer.
+    async function checkReauth() {
+        const provider = reauthedWith;
+        if (!provider) return;
+        let state;
+        try {
+            ({ state } = await api.get(`/me/identities/${enc(provider)}/reauth`, { quiet: true }));
+        } catch (error) {
+            if (error.status === 401) return;
+            state = 'unknown';
+        }
+        if (!main.isConnected || reauthedWith !== provider) return;
+        reauthState = state;
+        drawDelete();
+    }
+
     async function drawSignIns() {
         let list;
         try { ({ sign_ins: list } = await api.get('/me/sign-ins')); } catch { return; }
         if (main.isConnected) fill(signIns.body, signInTable({ id: 'sign-in-table', signIns: list }));
     }
 
-    await Promise.all([drawAccount(), ceilingPage.start(), drawPasskeys(), drawIdentities(), drawSessions(), drawSignIns()]);
+    await Promise.all([drawAccount(), ceilingPage.start(), drawPasskeys(), drawIdentities(), drawSessions(), drawSignIns(), checkReauth()]);
     // Every section has now drawn (each draw settles on its own, a failed
     // read included). The sections load in any order and each one moves the
     // controls below it, so a browser journey waits for this marker
@@ -457,6 +572,35 @@ export async function render(main) {
     // control it wants: that control can appear while the rest of the page
     // is still arriving (issue #373).
     if (main.isConnected) main.dataset.loaded = 'true';
+}
+
+// The provider the person re-authenticated with before the redirect, kept
+// for this tab only. It only says which button to draw: the server decides
+// whether a proof exists (a missing or expired one answers 410).
+const REAUTH_MARKER = 'okf:delete-reauth';
+
+function rememberReauth(provider) {
+    try { sessionStorage.setItem(REAUTH_MARKER, provider); } catch { /* storage may be blocked */ }
+}
+
+// Reads and clears the marker, so a later visit starts from the plain
+// buttons.
+function takeReauthMarker() {
+    try {
+        const provider = sessionStorage.getItem(REAUTH_MARKER);
+        sessionStorage.removeItem(REAUTH_MARKER);
+        return provider;
+    } catch {
+        return null;
+    }
+}
+
+// The guidance for a provider that did not vouch for a fresh sign-in, as
+// `DELETE /api/v1/me` words it (`OkfError::ReauthStale`), shown on the
+// return from the provider before any deletion is tried.
+function staleGuidance(label) {
+    return `${label} did not confirm a fresh sign-in, so the account cannot be deleted yet; `
+        + `sign out of ${label}, sign back in, then try again`;
 }
 
 // A refusal's reason as the server gave it, without the "forbidden: "

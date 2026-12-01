@@ -13,13 +13,34 @@ use crate::telemetry::subscriber::split_event;
 #[derive(Debug, thiserror::Error)]
 pub enum OkfError {
     /// No concept or document at the given path.
+    ///
+    /// For a catalog document operation, and so for every write tool, the subject is a
+    /// catalog document path: a tool's parallel-call hint (`reply_write`, issue #1164) is
+    /// added to this variant only, so a missing thing a write tool can meet that is not a
+    /// document path has its own variant ([`OkfError::UnknownChangeset`],
+    /// [`OkfError::RevisionNotFound`], [`OkfError::StoreNotFound`]), never this one. Outside
+    /// the write tools the variant also names other subjects (an account key, a cursor, a
+    /// setting, a maintenance report, a linked identity); none of them reaches `reply_write`.
     #[error("{path}: no such concept or document")]
     NotFound {
         /// The path as the caller gave it (`/`-prefixed in the payload).
         path: String,
     },
 
-    /// The path is outside the catalog, reserved, machinery, or already taken.
+    /// A concept already exists at the path (a `create_concept`, `move_concept`
+    /// or `split_concept` target that is taken). The path itself is valid, so
+    /// this is not [`OkfError::InvalidPath`]; the message names the recovery.
+    #[error(
+        "{path} already exists; to change it use edit_document or replace_body \
+         (get_concept reads it); to put another concept there, choose another path \
+         or delete or move the existing one first"
+    )]
+    AlreadyExists {
+        /// The taken path, normalized (`/`-prefixed in the payload).
+        path: String,
+    },
+
+    /// The path is outside the catalog, reserved, machinery, or otherwise unusable.
     #[error("{path}: {reason}")]
     InvalidPath {
         /// The path as the caller gave it, or normalized. The payload
@@ -206,6 +227,19 @@ pub enum OkfError {
         reason: String,
     },
 
+    /// A provider re-authentication for deleting one's own account that the
+    /// provider did not vouch as fresh: its ID token had no `auth_time`, or
+    /// one outside the window. A kind of its own so the console can tell the
+    /// person to sign out of the provider and back in.
+    #[error(
+        "{provider} did not confirm a fresh sign-in, so the account cannot be deleted yet; \
+         sign out of {provider}, sign back in, then try again"
+    )]
+    ReauthStale {
+        /// The provider's display label (never its issuer or the subject).
+        provider: String,
+    },
+
     /// A single-use link or token that has expired, been used, or never
     /// existed (worded alike, so a link cannot be probed).
     #[error("{reason}")]
@@ -234,6 +268,16 @@ pub enum OkfError {
     Busy {
         /// What was aborted.
         reason: String,
+    },
+
+    /// The store holding the catalog's data cannot be reached. Retry later.
+    /// The message never names the store (it is operator detail); the name
+    /// goes to the local log when the error is made, see
+    /// [`OkfError::store_unavailable`].
+    #[error("the catalog's data is temporarily unavailable; retry later")]
+    StoreUnavailable {
+        /// The store's name. Read only by the local log, never by a caller.
+        store: String,
     },
 
     /// Publish was refused: lint errors in the files the changeset changes,
@@ -290,6 +334,24 @@ pub enum OkfError {
         /// The handle as given.
         changeset: String,
     },
+
+    /// The store a catalog lives on has no registry row (it was removed). Answered as
+    /// `NotFound` (same kind, message and `path` text as before), but a separate variant so
+    /// a write tool that meets it never tells the caller to wait for a parallel create.
+    #[error("store: no such concept or document")]
+    StoreNotFound,
+
+    /// The path has no such revision in its history (a `revert` target). Answered as
+    /// `NotFound` (same kind, same `path` text as before), but it is a different
+    /// variant so a tool's parallel-call hint never reaches it: a revision is read from
+    /// published history, which a parallel `create_concept` does not change.
+    #[error("{path} (revision {revision}): no such concept or document")]
+    RevisionNotFound {
+        /// The path, `/`-prefixed.
+        path: String,
+        /// The revision asked for.
+        revision: i32,
+    },
 }
 
 /// One file of an [`OkfError::Conflict`] (a record, so its fields are public).
@@ -317,6 +379,28 @@ pub struct LinkSource {
 }
 
 impl OkfError {
+    /// A [`OkfError::StoreUnavailable`] for `store`, logging the store's name
+    /// in the local half of the event only (a store's name is operator
+    /// detail: it stays out of the response and out of OTLP).
+    ///
+    /// # Arguments
+    /// * `store` - the store that could not be reached.
+    ///
+    /// # Returns
+    /// The error.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn store_unavailable(store: &crate::stores::StoreName) -> Self {
+        split_event!(
+            warn,
+            {},
+            { store = %store, },
+            "a catalog store is unavailable"
+        );
+        OkfError::StoreUnavailable {
+            store: store.as_str().to_string(),
+        }
+    }
+
     /// The variant's name, as clients see it in a tool error's `error` field.
     ///
     /// # Returns
@@ -332,7 +416,11 @@ impl OkfError {
         // `{ .. }` matches a variant whatever its fields hold. No `_` arm:
         // a new variant fails to compile here until it is given a name.
         match self {
-            OkfError::NotFound { .. } => "NotFound",
+            // Two variants answer as `NotFound`: clients keep one name for "missing".
+            OkfError::NotFound { .. }
+            | OkfError::RevisionNotFound { .. }
+            | OkfError::StoreNotFound => "NotFound",
+            OkfError::AlreadyExists { .. } => "AlreadyExists",
             OkfError::InvalidPath { .. } => "InvalidPath",
             OkfError::FrontmatterParse { .. } => "FrontmatterParse",
             OkfError::SecretDetected { .. } => "SecretDetected",
@@ -354,9 +442,11 @@ impl OkfError {
             OkfError::MaintenanceOff { .. } => "Forbidden",
             OkfError::Refused { .. } => "Refused",
             OkfError::Unauthenticated { .. } => "Unauthenticated",
+            OkfError::ReauthStale { .. } => "ReauthStale",
             OkfError::Gone { .. } => "Gone",
             OkfError::LimitExceeded { .. } => "LimitExceeded",
             OkfError::Busy { .. } => "Busy",
+            OkfError::StoreUnavailable { .. } => "StoreUnavailable",
             OkfError::LintFailed { .. } => "LintFailed",
             OkfError::Conflict { .. } => "Conflict",
             OkfError::StillLinked { .. } => "StillLinked",
@@ -384,6 +474,42 @@ impl OkfError {
                 | OkfError::Io { .. }
                 | OkfError::Config { .. }
         )
+    }
+
+    /// Is this an internal error that is probably a passing outage rather
+    /// than a bug (issue #766)? An outage hits every connected agent at
+    /// once, so the tool error leaves the "report it" hint off for it.
+    ///
+    /// # Returns
+    /// `true` for a [`OkfError::Database`] whose driver error is a pool
+    /// timeout, a closed pool, a transport or TLS failure (a reset
+    /// connection), a crashed pool worker, or a Postgres connection
+    /// exception (SQLSTATE class `08`) or shutdown (`57P01`, `57P02`,
+    /// `57P03`). `false` for every other error.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "a pure match over the error's variants: a closed-value classifier called while the tool span records its kind, so a span would record nothing new"
+        )
+    )]
+    pub fn is_transient(&self) -> bool {
+        let OkfError::Database { source } = self else {
+            return false;
+        };
+        match source {
+            sqlx::Error::PoolTimedOut
+            | sqlx::Error::PoolClosed
+            | sqlx::Error::Io(_)
+            | sqlx::Error::Tls(_)
+            | sqlx::Error::WorkerCrashed => true,
+            other => other
+                .as_database_error()
+                .and_then(|db_error| db_error.code())
+                .is_some_and(|code| {
+                    code.starts_with("08") || ["57P01", "57P02", "57P03"].contains(&code.as_ref())
+                }),
+        }
     }
 
     /// The error as clients see it: `{"error": kind, "message": text}`, plus
@@ -414,6 +540,7 @@ impl OkfError {
         // has a field of that name and type.
         match self {
             OkfError::NotFound { path }
+            | OkfError::AlreadyExists { path }
             | OkfError::FrontmatterParse { path, .. }
             | OkfError::Shape { path, .. } => body["path"] = client_path(path).into(),
             OkfError::InvalidPath { path, .. } => {
@@ -443,6 +570,10 @@ impl OkfError {
                 // `*noun` copies the `&'static str` out of the borrowed field.
                 body["noun"] = (*noun).into();
                 body["name"] = name.as_str().into();
+            }
+            OkfError::StoreNotFound => body["path"] = "/store".into(),
+            OkfError::RevisionNotFound { path, revision } => {
+                body["path"] = format!("{} (revision {revision})", client_path(path)).into();
             }
             OkfError::UnknownChangeset { changeset } => {
                 body["changeset"] = changeset.as_str().into();
@@ -481,7 +612,9 @@ impl OkfError {
             | OkfError::Refused { .. }
             | OkfError::Unauthenticated { .. }
             | OkfError::Gone { .. }
-            | OkfError::Busy { .. } => {}
+            | OkfError::ReauthStale { .. }
+            | OkfError::Busy { .. }
+            | OkfError::StoreUnavailable { .. } => {}
         }
         body
     }
@@ -608,6 +741,16 @@ const RETRYABLE_SQLSTATES: [&str; 2] = ["40P01", "40001"];
 impl From<sqlx::Error> for OkfError {
     #[tracing::instrument(level = "trace", skip_all)]
     fn from(source: sqlx::Error) -> Self {
+        // An error a store's executor already classified travels inside
+        // `Configuration` (see `stores::StoreExecutor`): give it back as it
+        // was, so a call site's `?` yields `StoreUnavailable`.
+        let source = match source {
+            sqlx::Error::Configuration(inner) => match inner.downcast::<OkfError>() {
+                Ok(classified) => return *classified,
+                Err(inner) => sqlx::Error::Configuration(inner),
+            },
+            other => other,
+        };
         // `code()` borrows `source`, so the check finishes before `source`
         // moves into the variant below. It returns `Option<Cow<str>>`, and
         // `as_ref()` views the `Cow` as a `&str`.
@@ -615,6 +758,13 @@ impl From<sqlx::Error> for OkfError {
             .as_database_error()
             .and_then(|db_error| db_error.code())
             .is_some_and(|code| RETRYABLE_SQLSTATES.contains(&code.as_ref()));
+        if crate::stores::is_auth_failure(&source) {
+            // A refused login on a store's pool (a rotated secret, an expired
+            // token) reaches here from every read that propagates a driver
+            // error with `?`, not only from `CatalogDb::classify`: wake the
+            // credential tasks. The error itself is unchanged.
+            crate::stores::signal_auth_refused(&source);
+        }
         if retryable {
             // `Busy` drops the driver error, and as a non-internal error it is
             // logged only at debug level, so keep Postgres' report (the
@@ -734,6 +884,39 @@ mod tests {
     }
 
     #[test]
+    fn a_stale_reauthentication_has_a_kind_of_its_own_and_names_only_the_label() {
+        let error = OkfError::ReauthStale {
+            provider: "Example ID".to_string(),
+        };
+
+        let body = error.to_json();
+
+        assert_eq!(error.kind(), "ReauthStale");
+        assert_eq!(body["error"], "ReauthStale");
+        let message = body["message"].as_str().expect("a message");
+        assert!(message.contains("Example ID did not confirm a fresh sign-in"));
+        assert!(message.contains("sign out of Example ID, sign back in"));
+    }
+
+    #[test]
+    fn a_taken_path_is_already_exists_not_invalid_path_and_names_the_recovery() {
+        let error = OkfError::AlreadyExists {
+            path: "preferences/favorite-color.md".to_string(),
+        };
+
+        let body = error.to_json();
+
+        assert_eq!(error.kind(), "AlreadyExists");
+        assert!(!error.is_internal());
+        assert_eq!(body["error"], "AlreadyExists");
+        assert_eq!(body["path"], "/preferences/favorite-color.md");
+        let message = body["message"].as_str().expect("a message");
+        assert!(message.starts_with("preferences/favorite-color.md already exists"));
+        assert!(message.contains("edit_document or replace_body"));
+        assert!(message.contains("get_concept reads it"));
+    }
+
+    #[test]
     fn still_linked_lists_its_links_and_is_a_conflict_not_internal() {
         let error = OkfError::StillLinked {
             path: "/infra/x.md".to_string(),
@@ -847,6 +1030,81 @@ mod tests {
         assert_eq!(body.as_object().unwrap().len(), 2);
     }
 
+    /// Issue #766: only a passing outage is transient; a bug-shaped failure is not.
+    #[test]
+    fn only_outage_shaped_database_errors_are_transient() {
+        let outage = |source| OkfError::Database { source };
+        assert!(outage(sqlx::Error::PoolTimedOut).is_transient());
+        assert!(outage(sqlx::Error::PoolClosed).is_transient());
+        assert!(outage(sqlx::Error::Tls("handshake reset".into())).is_transient());
+        assert!(outage(sqlx::Error::WorkerCrashed).is_transient());
+        assert!(outage(sqlx::Error::Io(std::io::Error::other("reset"))).is_transient());
+        assert!(!outage(sqlx::Error::RowNotFound).is_transient());
+        assert!(!outage(sqlx::Error::Protocol("bad".to_string())).is_transient());
+        let io = OkfError::Io {
+            path: "a.md".to_string(),
+            source: std::io::Error::other("disk"),
+        };
+        assert!(!io.is_transient());
+    }
+
+    /// A driver error with a chosen SQLSTATE (or none), for the classifier's code branch.
+    #[derive(Debug)]
+    struct CodedError(Option<&'static str>);
+
+    impl std::fmt::Display for CodedError {
+        fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(formatter, "coded test error")
+        }
+    }
+
+    impl std::error::Error for CodedError {}
+
+    // `DatabaseError` is the trait sqlx's driver errors implement; only the
+    // required methods and `code` are meaningful here.
+    impl sqlx::error::DatabaseError for CodedError {
+        fn message(&self) -> &str {
+            "coded test error"
+        }
+        fn code(&self) -> Option<std::borrow::Cow<'_, str>> {
+            self.0.map(std::borrow::Cow::Borrowed)
+        }
+        fn as_error(&self) -> &(dyn std::error::Error + Send + Sync + 'static) {
+            self
+        }
+        fn as_error_mut(&mut self) -> &mut (dyn std::error::Error + Send + Sync + 'static) {
+            self
+        }
+        fn into_error(self: Box<Self>) -> Box<dyn std::error::Error + Send + Sync + 'static> {
+            self
+        }
+        fn kind(&self) -> sqlx::error::ErrorKind {
+            sqlx::error::ErrorKind::Other
+        }
+    }
+
+    /// Issue #766: a Postgres connection exception or shutdown is an outage; other codes, and
+    /// a database error with no code, are not.
+    #[test]
+    fn database_errors_are_transient_by_sqlstate() {
+        let cases = [
+            (Some("08006"), true),
+            (Some("57P01"), true),
+            (Some("57P02"), true),
+            (Some("57P03"), true),
+            (Some("57P04"), false),
+            (Some("23505"), false),
+            (None, false),
+        ];
+        for (code, expected) in cases {
+            let error = OkfError::Database {
+                source: sqlx::Error::Database(Box::new(CodedError(code))),
+            };
+
+            assert_eq!(error.is_transient(), expected, "{code:?}");
+        }
+    }
+
     #[test]
     fn filesystem_errors_are_internal_and_keep_only_their_path() {
         let error = OkfError::Io {
@@ -927,6 +1185,41 @@ mod tests {
         );
     }
 
+    /// Issue #1164: a missing revision answers as `NotFound`, with the path text it always had.
+    #[test]
+    fn a_missing_revision_is_not_found_with_the_revision_in_its_path() {
+        let missing = OkfError::RevisionNotFound {
+            path: "/infra/x.md".to_string(),
+            revision: 7,
+        };
+
+        assert_eq!(missing.kind(), "NotFound");
+        assert_eq!(
+            missing.to_json(),
+            serde_json::json!({
+                "error": "NotFound",
+                "message": "/infra/x.md (revision 7): no such concept or document",
+                "path": "/infra/x.md (revision 7)",
+            })
+        );
+    }
+
+    /// Issue #1164: a store with no row answers as `NotFound`, with the text it always had.
+    #[test]
+    fn a_missing_store_is_not_found_with_the_path_it_always_had() {
+        let body = OkfError::StoreNotFound.to_json();
+
+        assert_eq!(OkfError::StoreNotFound.kind(), "NotFound");
+        assert_eq!(
+            body,
+            serde_json::json!({
+                "error": "NotFound",
+                "message": "store: no such concept or document",
+                "path": "/store",
+            })
+        );
+    }
+
     #[test]
     fn client_path_adds_one_leading_slash() {
         assert_eq!(client_path("infra/x.md"), "/infra/x.md");
@@ -996,7 +1289,7 @@ mod tests {
             reason: "refused".to_string(),
         };
 
-        // A normalized catalog path (machinery, "already exists").
+        // A normalized catalog path (machinery, "is not a concept document").
         assert_eq!(invalid("AGENTS.md").to_json()["path"], "/AGENTS.md");
         assert_eq!(invalid("infra/x.md").to_json()["path"], "/infra/x.md");
         // A path that climbs out is not a catalog path: as given.

@@ -14,23 +14,26 @@
 //! | `support_contact` | JSON string or `null` | an email address, an `https://` URL, or `none` |
 //! | `feedback_url` | JSON string or `null` | an `https://` URL, or `none` |
 //! | `docs_url` | JSON string or `null` | an `https://` URL, or `none` |
+//! | `billing_url` | JSON string or `null` | an `https://` URL, or `none` |
 //! | `onboarding_url` | JSON string or `null` | an `https://` URL, or `none` |
 //! | `audit_retention_days` | JSON number | `30` to `3650` |
 //! | `require_unlock` | JSON boolean | `true`, `false`, `on`, `off` |
 //! | `unlock_max_hours` | JSON number | `1` to `72` |
 //! | `unlock_notify_owners` | JSON boolean | `true`, `false`, `on`, `off` |
+//! | `separate_stores` | JSON boolean | `true`, `false`, `on`, `off` |
 //!
 //! The branding settings (`product_name`, `support_contact`,
-//! `feedback_url`, `docs_url`, `onboarding_url`) take their defaults from
+//! `feedback_url`, `docs_url`, `billing_url`, `onboarding_url`) take their defaults from
 //! `[auth]` like the policy keys, falling back to [`DEFAULT_PRODUCT_NAME`],
-//! no contact, no feedback link, no documentation link and no onboarding
+//! no contact, no feedback link, no documentation link, no billing link and no onboarding
 //! redirect; the config file is checked as [`set`] checks a value
 //! (`check_branding_defaults`). `audit_retention_days` has no config key
 //! (default [`audit::DEFAULT_RETENTION_DAYS`]), since the audit log's
 //! append-only trigger reads it from the same row
-//! (`migrations/0012_audit.sql`), and neither have the three unlock
+//! (`migrations/accounts/0012_audit.sql`), and neither have the three unlock
 //! settings (spec Part 6; defaults off, [`unlocks::DEFAULT_MAX_HOURS`] and
-//! on).
+//! on), nor has `separate_stores` (issue #1232; default off, see
+//! [`require_separate_stores`]).
 //!
 //! [`set`] and [`reset`] record each change in the audit log
 //! (`setting.changed`, `setting.cleared`) in their own transaction.
@@ -58,6 +61,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::{PgConnection, PgExecutor, PgPool};
 
+use crate::closed_set;
 use crate::config::{check_auth_duration, AuthConfig, MAX_KEYS_PER_USER_LIMIT};
 use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
@@ -77,8 +81,8 @@ const MAX_SUPPORT_URL_CHARS: usize = 500;
 
 /// What people see the server as: the branding settings people see on
 /// every page. Serialized as `GET /ui/brand.json` answers it
-/// (`support_contact`, `feedback_url` and `docs_url` are `null` when
-/// unset). `onboarding_url` is not here: only the setup page's redirect
+/// (`support_contact`, `feedback_url`, `docs_url` and `billing_url` are
+/// `null` when unset). `onboarding_url` is not here: only the setup page's redirect
 /// reads it ([`Settings::onboarding_url`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Brand {
@@ -90,6 +94,9 @@ pub struct Brand {
     pub feedback_url: Option<String>,
     /// The `https://` URL the console's "Documentation" link opens, if set.
     pub docs_url: Option<String>,
+    /// The `https://` start page of an external billing service the
+    /// console's "Billing" link opens, if set.
+    pub billing_url: Option<String>,
 }
 
 // `Default` by hand: a derived one would make the product name empty.
@@ -107,6 +114,7 @@ impl Default for Brand {
             support_contact: None,
             feedback_url: None,
             docs_url: None,
+            billing_url: None,
         }
     }
 }
@@ -140,6 +148,10 @@ pub struct Settings {
     /// An `https://` URL the console's "Documentation" link opens; `None`
     /// shows no link.
     pub docs_url: Option<String>,
+    /// An `https://` start page of an external billing service the
+    /// console's "Billing" link opens (it signs the person in through
+    /// this server's OAuth); `None` shows no link.
+    pub billing_url: Option<String>,
     /// An `https://` URL a successful first password setup redirects to
     /// (a getting-started guide); `None` goes to the console as before.
     pub onboarding_url: Option<String>,
@@ -155,6 +167,9 @@ pub struct Settings {
     /// Whether the owner team's owners are emailed when one of its
     /// catalogs is unlocked (on by default).
     pub unlock_notify_owners: bool,
+    /// Whether a store in a database of its own may be added (off by
+    /// default; stores already added keep working either way).
+    pub separate_stores: bool,
 }
 
 impl Settings {
@@ -178,6 +193,7 @@ impl Settings {
             support_contact,
             feedback_url,
             docs_url,
+            billing_url,
         } = defaults.default_brand();
         Self {
             password_sign_in: defaults.password_sign_in,
@@ -192,12 +208,14 @@ impl Settings {
             support_contact,
             feedback_url,
             docs_url,
+            billing_url,
             onboarding_url: defaults.onboarding_url.clone(),
             // Runtime settings only, with no `[auth]` key (spec "My calls").
             audit_retention_days: audit::DEFAULT_RETENTION_DAYS,
             require_unlock: false,
             unlock_max_hours: unlocks::DEFAULT_MAX_HOURS,
             unlock_notify_owners: true,
+            separate_stores: false,
         }
     }
 
@@ -219,8 +237,37 @@ impl Settings {
             support_contact: self.support_contact.clone(),
             feedback_url: self.feedback_url.clone(),
             docs_url: self.docs_url.clone(),
+            billing_url: self.billing_url.clone(),
         }
     }
+}
+
+/// The gate on adding a store in a database of its own (issue #1232).
+/// `POST /api/v1/stores` and `okf-mcp stores add` call it before they touch
+/// anything. It refuses only the add: a store already registered keeps
+/// serving, and so do its catalogs, `set-default`, pins and
+/// `catalog create --store`, whatever this setting says now.
+///
+/// # Arguments
+/// * `settings` - the effective settings.
+///
+/// # Errors
+/// [`OkfError::Refused`] (409) while `separate_stores` is off, saying how to
+/// turn it on.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "trivial check: reads one flag, no I/O")
+)]
+pub fn require_separate_stores(settings: &Settings) -> Result<(), OkfError> {
+    if settings.separate_stores {
+        return Ok(());
+    }
+    Err(OkfError::Refused {
+        reason: "separate stores are not enabled: turn the separate_stores setting on \
+                 (`okf-mcp settings set separate_stores on`, or Settings in the console), \
+                 then add the store again"
+            .to_string(),
+    })
 }
 
 /// One setting's name. clap spells each exactly as stored
@@ -260,6 +307,9 @@ pub enum SettingKey {
     /// `docs_url`.
     #[value(name = "docs_url")]
     DocsUrl,
+    /// `billing_url`.
+    #[value(name = "billing_url")]
+    BillingUrl,
     /// `onboarding_url`.
     #[value(name = "onboarding_url")]
     OnboardingUrl,
@@ -275,29 +325,35 @@ pub enum SettingKey {
     /// `unlock_notify_owners`.
     #[value(name = "unlock_notify_owners")]
     UnlockNotifyOwners,
+    /// `separate_stores`.
+    #[value(name = "separate_stores")]
+    SeparateStores,
 }
 
-impl SettingKey {
-    /// Every key, in the order `settings list` shows them.
-    pub const ALL: [SettingKey; 16] = [
-        SettingKey::PasswordSignIn,
-        SettingKey::MaxKeysPerUser,
-        SettingKey::MaxKeyLifetime,
-        SettingKey::ConsoleSessionIdle,
-        SettingKey::ConsoleSessionAbsolute,
-        SettingKey::SetupLinkTtl,
-        SettingKey::ResetLinkTtl,
-        SettingKey::ProductName,
-        SettingKey::SupportContact,
-        SettingKey::AuditRetentionDays,
-        SettingKey::RequireUnlock,
-        SettingKey::UnlockMaxHours,
-        SettingKey::UnlockNotifyOwners,
-        SettingKey::FeedbackUrl,
-        SettingKey::DocsUrl,
-        SettingKey::OnboardingUrl,
-    ];
+// Every key, in the order `settings list` shows them.
+closed_set!(
+    SettingKey:
+    PasswordSignIn,
+    MaxKeysPerUser,
+    MaxKeyLifetime,
+    ConsoleSessionIdle,
+    ConsoleSessionAbsolute,
+    SetupLinkTtl,
+    ResetLinkTtl,
+    ProductName,
+    SupportContact,
+    AuditRetentionDays,
+    RequireUnlock,
+    UnlockMaxHours,
+    UnlockNotifyOwners,
+    FeedbackUrl,
+    DocsUrl,
+    BillingUrl,
+    OnboardingUrl,
+    SeparateStores,
+);
 
+impl SettingKey {
     /// The stored name.
     ///
     /// # Returns
@@ -322,11 +378,13 @@ impl SettingKey {
             SettingKey::SupportContact => "support_contact",
             SettingKey::FeedbackUrl => "feedback_url",
             SettingKey::DocsUrl => "docs_url",
+            SettingKey::BillingUrl => "billing_url",
             SettingKey::OnboardingUrl => "onboarding_url",
             SettingKey::AuditRetentionDays => "audit_retention_days",
             SettingKey::RequireUnlock => "require_unlock",
             SettingKey::UnlockMaxHours => "unlock_max_hours",
             SettingKey::UnlockNotifyOwners => "unlock_notify_owners",
+            SettingKey::SeparateStores => "separate_stores",
         }
     }
 
@@ -400,8 +458,8 @@ fn duration(key: SettingKey, text: &str) -> Result<Duration, String> {
 /// `Ok(())`, or the refusal, naming the key.
 ///
 /// # Errors
-/// A `product_name`, `support_contact`, `feedback_url`, `docs_url` or
-/// `onboarding_url` its setting refuses.
+/// A `product_name`, `support_contact`, `feedback_url`, `docs_url`,
+/// `billing_url` or `onboarding_url` its setting refuses.
 #[cfg_attr(
     dylint_lib = "hyp_tracing",
     allow(
@@ -417,6 +475,7 @@ pub(crate) fn check_branding_defaults(defaults: &AuthConfig) -> Result<(), Strin
     for (key, url) in [
         (SettingKey::FeedbackUrl, &defaults.feedback_url),
         (SettingKey::DocsUrl, &defaults.docs_url),
+        (SettingKey::BillingUrl, &defaults.billing_url),
         (SettingKey::OnboardingUrl, &defaults.onboarding_url),
     ] {
         if let Some(url) = url.as_deref() {
@@ -482,7 +541,7 @@ fn check_support_contact(text: &str) -> Result<(), String> {
     crate::store::users::check_email(text).map_err(|_| refuse())
 }
 
-/// A link setting (`feedback_url`, `docs_url`, `onboarding_url`): an
+/// A link setting (`feedback_url`, `docs_url`, `billing_url`, `onboarding_url`): an
 /// `https://` URL only (see [`is_https_url`]); an email address is refused.
 #[tracing::instrument(level = "trace", skip_all)]
 fn check_url_setting(key: SettingKey, text: &str) -> Result<(), String> {
@@ -529,9 +588,10 @@ fn unlock_hours_range() -> String {
 fn parse_value(key: SettingKey, text: &str) -> Result<Value, String> {
     let text = text.trim();
     match key {
-        SettingKey::PasswordSignIn | SettingKey::RequireUnlock | SettingKey::UnlockNotifyOwners => {
-            parse_boolean(key, text)
-        }
+        SettingKey::PasswordSignIn
+        | SettingKey::RequireUnlock
+        | SettingKey::UnlockNotifyOwners
+        | SettingKey::SeparateStores => parse_boolean(key, text),
         // `u32` parsing refuses a sign, so "-1" fails here; the upper
         // bound is `apply`'s.
         SettingKey::MaxKeysPerUser => text.parse::<u32>().map(Value::from).map_err(|_| {
@@ -552,12 +612,18 @@ fn parse_value(key: SettingKey, text: &str) -> Result<Value, String> {
         SettingKey::SupportContact => {
             check_support_contact(text).map(|()| Value::String(text.to_string()))
         }
-        SettingKey::FeedbackUrl | SettingKey::DocsUrl | SettingKey::OnboardingUrl
+        SettingKey::FeedbackUrl
+        | SettingKey::DocsUrl
+        | SettingKey::BillingUrl
+        | SettingKey::OnboardingUrl
             if text == "none" =>
         {
             Ok(Value::Null)
         }
-        SettingKey::FeedbackUrl | SettingKey::DocsUrl | SettingKey::OnboardingUrl => {
+        SettingKey::FeedbackUrl
+        | SettingKey::DocsUrl
+        | SettingKey::BillingUrl
+        | SettingKey::OnboardingUrl => {
             check_url_setting(key, text).map(|()| Value::String(text.to_string()))
         }
         // A JSON number, which the append-only trigger reads too; the range
@@ -616,7 +682,7 @@ fn apply(settings: &mut Settings, key: SettingKey, value: &Value) -> Result<(), 
             }
         }
     };
-    // And the three boolean keys.
+    // And the boolean keys.
     let as_bool = |value: &Value| -> Result<bool, String> {
         value
             .as_bool()
@@ -626,6 +692,7 @@ fn apply(settings: &mut Settings, key: SettingKey, value: &Value) -> Result<(), 
         SettingKey::PasswordSignIn => settings.password_sign_in = as_bool(value)?,
         SettingKey::RequireUnlock => settings.require_unlock = as_bool(value)?,
         SettingKey::UnlockNotifyOwners => settings.unlock_notify_owners = as_bool(value)?,
+        SettingKey::SeparateStores => settings.separate_stores = as_bool(value)?,
         SettingKey::UnlockMaxHours => {
             settings.unlock_max_hours = value
                 .as_u64()
@@ -676,6 +743,7 @@ fn apply(settings: &mut Settings, key: SettingKey, value: &Value) -> Result<(), 
         }
         SettingKey::FeedbackUrl => settings.feedback_url = as_url(value)?,
         SettingKey::DocsUrl => settings.docs_url = as_url(value)?,
+        SettingKey::BillingUrl => settings.billing_url = as_url(value)?,
         SettingKey::OnboardingUrl => settings.onboarding_url = as_url(value)?,
         SettingKey::AuditRetentionDays => {
             // `RangeInclusive::contains`: `MIN..=MAX` includes both ends.
@@ -718,6 +786,10 @@ fn display(settings: &Settings, key: SettingKey) -> String {
             .docs_url
             .clone()
             .unwrap_or_else(|| "none".to_string()),
+        SettingKey::BillingUrl => settings
+            .billing_url
+            .clone()
+            .unwrap_or_else(|| "none".to_string()),
         SettingKey::OnboardingUrl => settings
             .onboarding_url
             .clone()
@@ -726,6 +798,7 @@ fn display(settings: &Settings, key: SettingKey) -> String {
         SettingKey::RequireUnlock => settings.require_unlock.to_string(),
         SettingKey::UnlockMaxHours => settings.unlock_max_hours.to_string(),
         SettingKey::UnlockNotifyOwners => settings.unlock_notify_owners.to_string(),
+        SettingKey::SeparateStores => settings.separate_stores.to_string(),
     }
 }
 
@@ -783,7 +856,8 @@ fn apply_rows(settings: &mut Settings, rows: &[StoredSetting]) {
 ///   what a key with no stored row takes.
 ///
 /// # Returns
-/// The product name, support contact, feedback URL and documentation URL.
+/// The product name, support contact, feedback URL, documentation URL and
+/// billing URL.
 ///
 /// # Errors
 /// [`OkfError::Database`].
@@ -791,7 +865,7 @@ fn apply_rows(settings: &mut Settings, rows: &[StoredSetting]) {
 pub async fn brand_in(conn: &mut PgConnection, defaults: &Brand) -> Result<Brand, OkfError> {
     let rows = sqlx::query_as::<_, StoredSetting>(
         "SELECT key, value, updated_at, updated_by FROM server_settings \
-         WHERE key IN ('product_name', 'support_contact', 'feedback_url', 'docs_url')",
+         WHERE key IN ('product_name', 'support_contact', 'feedback_url', 'docs_url', 'billing_url')",
     )
     .fetch_all(&mut *conn)
     .await?;
@@ -802,6 +876,7 @@ pub async fn brand_in(conn: &mut PgConnection, defaults: &Brand) -> Result<Brand
         support_contact: defaults.support_contact.clone(),
         feedback_url: defaults.feedback_url.clone(),
         docs_url: defaults.docs_url.clone(),
+        billing_url: defaults.billing_url.clone(),
         ..Settings::from_config(&AuthConfig::default())
     };
     apply_rows(&mut settings, &rows);
@@ -851,7 +926,7 @@ pub async fn load(
         reason = "trivial conversion: pure arithmetic or formatting on its arguments, no I/O"
     )
 )]
-fn updated_by(actor: &AuditActor) -> String {
+pub(crate) fn updated_by(actor: &AuditActor) -> String {
     match actor.via {
         Via::Cli | Via::System => actor.stored_label(),
         Via::Session | Via::Key | Via::Grant => actor.label.clone(),
@@ -861,8 +936,8 @@ fn updated_by(actor: &AuditActor) -> String {
 /// An entry's details for a setting's value: the stored JSON, except for
 /// `support_contact`, which can be an email address and is never written
 /// into an entry (spec "People in entries"). Every key is listed, so a new
-/// setting must decide which arm it takes. `feedback_url`, `docs_url` and
-/// `onboarding_url` are `https://` URLs, never a person, so they are
+/// setting must decide which arm it takes. `feedback_url`, `docs_url`,
+/// `billing_url` and `onboarding_url` are `https://` URLs, never a person, so they are
 /// recorded. The unlock settings are policy
 /// (a flag and a number of hours), never a person, so they are recorded.
 #[tracing::instrument(level = "trace", skip_all)]
@@ -879,11 +954,13 @@ fn audited_value(key: SettingKey, value: &Value) -> Option<&Value> {
         | SettingKey::ProductName
         | SettingKey::FeedbackUrl
         | SettingKey::DocsUrl
+        | SettingKey::BillingUrl
         | SettingKey::OnboardingUrl
         | SettingKey::AuditRetentionDays
         | SettingKey::RequireUnlock
         | SettingKey::UnlockMaxHours
-        | SettingKey::UnlockNotifyOwners => Some(value),
+        | SettingKey::UnlockNotifyOwners
+        | SettingKey::SeparateStores => Some(value),
     }
 }
 
@@ -930,7 +1007,7 @@ pub async fn set(
     // writes queue here, and the read below (a new statement, under READ
     // COMMITTED) sees the one before, even when it inserted the row
     // `FOR UPDATE` alone could not lock.
-    invalidate(&mut tx, &[Invalidation::Settings]).await?;
+    invalidate(&mut *tx, &[Invalidation::Settings]).await?;
     let previous: Option<Value> =
         sqlx::query_scalar("SELECT value FROM server_settings WHERE key = $1 FOR UPDATE")
             .bind(key.as_str())
@@ -1004,7 +1081,7 @@ pub async fn reset(
     // or `users::set_admin` queue instead of each holding a row the other
     // waits on (a deadlock).
     audit::lock_people(&mut tx, actor, &audit::People::default()).await?;
-    invalidate(&mut tx, &[Invalidation::Settings]).await?;
+    invalidate(&mut *tx, &[Invalidation::Settings]).await?;
     // `RETURNING value`: the deleted override, for the entry.
     let deleted: Option<Value> =
         sqlx::query_scalar("DELETE FROM server_settings WHERE key = $1 RETURNING value")
@@ -1433,6 +1510,7 @@ mod tests {
                 support_contact: Some("https://example.com/help".to_string()),
                 feedback_url: None,
                 docs_url: None,
+                billing_url: None,
             }
         );
         let mut conn = db.pool.acquire().await.unwrap();
@@ -1494,6 +1572,7 @@ mod tests {
             support_contact: Some("help@example.com".to_string()),
             feedback_url: Some("https://example.com/feedback".to_string()),
             docs_url: Some("https://docs.example.com".to_string()),
+            billing_url: Some("https://billing.example.com/login".to_string()),
             onboarding_url: Some("https://docs.example.com/start/".to_string()),
             ..AuthConfig::default()
         }
@@ -1510,6 +1589,7 @@ mod tests {
                 support_contact: Some("help@example.com".to_string()),
                 feedback_url: Some("https://example.com/feedback".to_string()),
                 docs_url: Some("https://docs.example.com".to_string()),
+                billing_url: Some("https://billing.example.com/login".to_string()),
             }
         );
         assert_eq!(
@@ -1541,6 +1621,10 @@ mod tests {
             },
             AuthConfig {
                 docs_url: Some("http://docs.example.com".to_string()),
+                ..AuthConfig::default()
+            },
+            AuthConfig {
+                billing_url: Some("http://billing.example.com".to_string()),
                 ..AuthConfig::default()
             },
             AuthConfig {
@@ -1752,6 +1836,81 @@ mod tests {
             .find(|row| row.key == SettingKey::AuditRetentionDays)
             .unwrap();
         assert_eq!(shown.value, "90");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn separate_stores_defaults_off_round_trips_and_is_recorded() {
+        let db = test_db().await;
+        let default_now = load(&db.pool, &defaults()).await.unwrap();
+        let refused = set(
+            &db.pool,
+            SettingKey::SeparateStores,
+            "yes",
+            &by("alice"),
+            now(),
+        )
+        .await;
+        let refusal_while_off = require_separate_stores(&default_now);
+
+        set(
+            &db.pool,
+            SettingKey::SeparateStores,
+            "on",
+            &by("alice"),
+            now(),
+        )
+        .await
+        .unwrap();
+        let on = load(&db.pool, &defaults()).await.unwrap();
+        let shown_on = list(&db.pool, &defaults()).await.unwrap();
+        set(
+            &db.pool,
+            SettingKey::SeparateStores,
+            "false",
+            &by("alice"),
+            now(),
+        )
+        .await
+        .unwrap();
+        let off_again = load(&db.pool, &defaults()).await.unwrap();
+        reset(&db.pool, SettingKey::SeparateStores, &by("alice"), now())
+            .await
+            .unwrap();
+        let reset_row = list(&db.pool, &defaults()).await.unwrap();
+
+        assert!(!default_now.separate_stores);
+        assert!(matches!(
+            refused,
+            Err(OkfError::LimitExceeded {
+                limit: "setting",
+                ..
+            })
+        ));
+        let Err(OkfError::Refused { reason }) = refusal_while_off else {
+            panic!("the gate must refuse while the setting is off");
+        };
+        assert!(
+            reason.contains("settings set separate_stores on"),
+            "{reason}"
+        );
+        assert!(on.separate_stores && require_separate_stores(&on).is_ok());
+        assert!(!off_again.separate_stores);
+        let row = |rows: &[SettingRow]| {
+            rows.iter()
+                .find(|row| row.key == SettingKey::SeparateStores)
+                .map(|row| (row.value.clone(), row.overridden))
+        };
+        assert_eq!(row(&shown_on), Some(("true".to_string(), true)));
+        assert_eq!(row(&reset_row), Some(("false".to_string(), false)));
+        let changed = audit::testing::entries(&db.pool, "setting.changed").await;
+        let details: Vec<&Value> = changed.iter().map(|entry| &entry.details).collect();
+        assert_eq!(
+            details,
+            [
+                &serde_json::json!({"from": null, "to": true}),
+                &serde_json::json!({"from": true, "to": false}),
+            ]
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -2122,6 +2281,85 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
+    async fn the_billing_url_is_validated_stored_cleared_by_none_and_reset() {
+        let db = test_db().await;
+        let defaults = AuthConfig::default();
+        assert_eq!(
+            display(&Settings::from_config(&defaults), SettingKey::BillingUrl),
+            "none"
+        );
+
+        for value in [
+            "http://billing.example.com",
+            "/ui/",
+            "//billing.example.com",
+            "javascript:alert(1)",
+            "billing@example.com",
+            "https://billing.example.com/a b",
+        ] {
+            let result = set(&db.pool, SettingKey::BillingUrl, value, &by("cli"), now()).await;
+            assert!(
+                matches!(
+                    &result,
+                    Err(OkfError::LimitExceeded { limit: "setting", reason })
+                        if reason.starts_with("billing_url")
+                ),
+                "{value:?}: {result:?}"
+            );
+        }
+        set(
+            &db.pool,
+            SettingKey::BillingUrl,
+            "https://billing.example.com/login",
+            &by("cli"),
+            now(),
+        )
+        .await
+        .unwrap();
+        let loaded = load(&db.pool, &defaults).await.unwrap();
+        assert_eq!(
+            loaded.brand().billing_url.as_deref(),
+            Some("https://billing.example.com/login")
+        );
+        // A queued mail's brand reads it too.
+        let mut conn = db.pool.acquire().await.unwrap();
+        assert_eq!(
+            brand_in(&mut conn, &defaults.default_brand())
+                .await
+                .unwrap(),
+            loaded.brand()
+        );
+        drop(conn);
+
+        set(&db.pool, SettingKey::BillingUrl, "none", &by("cli"), now())
+            .await
+            .unwrap();
+        assert_eq!(load(&db.pool, &defaults).await.unwrap().billing_url, None);
+
+        // A stored override beats the config default until reset.
+        let configured = AuthConfig {
+            billing_url: Some("https://billing.example.com/default".to_string()),
+            ..AuthConfig::default()
+        };
+        assert_eq!(
+            load(&db.pool, &configured).await.unwrap().billing_url,
+            None,
+            "an explicit none overrides the config default"
+        );
+        reset(&db.pool, SettingKey::BillingUrl, &by("cli"), now())
+            .await
+            .unwrap();
+        assert_eq!(
+            load(&db.pool, &configured)
+                .await
+                .unwrap()
+                .billing_url
+                .as_deref(),
+            Some("https://billing.example.com/default")
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn a_feedback_url_entry_records_the_url() {
         let db = test_db().await;
         set(
@@ -2317,7 +2555,7 @@ mod tests {
         // can neither see nor wait on a row inserted by an uncommitted
         // transaction, and would record `from: null`.
         let mut holder = db.pool.begin().await.unwrap();
-        invalidate(&mut holder, &[Invalidation::Settings])
+        invalidate(&mut *holder, &[Invalidation::Settings])
             .await
             .unwrap();
         sqlx::query(

@@ -14,7 +14,7 @@ use axum::{Extension, Json, Router};
 use serde::Serialize;
 use sqlx::PgPool;
 
-use super::{reachable_page, PageQuery};
+use super::{navigable_page, PageQuery};
 use crate::app::App;
 use crate::auth::{CredentialKind, Principal, Reach};
 use crate::clock::format_timestamp;
@@ -49,6 +49,9 @@ pub(crate) struct WhoAmI {
     /// differs per catalog (issue #736: the console reads levels here, a
     /// page at a time, instead of a whole ceiling from `GET /session`).
     pub levels: BTreeMap<String, &'static str>,
+    /// The most catalogs one search may name (`search_fanout_max`), so the
+    /// console can offer a chooser instead of naming every catalog.
+    pub search_fanout_max: u32,
     /// The `after` of the next page of `catalogs`; absent on the last page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next: Option<String>,
@@ -156,7 +159,7 @@ async fn whoami(
     Query(query): Query<PageQuery>,
 ) -> Result<Json<WhoAmI>, AppError> {
     // First, so a malformed cursor is refused before anything else is read.
-    let page = reachable_page(&app, &principal, &query).await?;
+    let page = navigable_page(&app, &principal, &query).await?;
     let (name, user) = match &principal.kind {
         // A session has no key row: it is its user.
         CredentialKind::Session { .. } => (None, principal.user.clone()),
@@ -168,7 +171,7 @@ async fn whoami(
             // keeps both, as the whole-table read did.
             // `unzip` splits an `Option<(a, b)>` into
             // `(Option<a>, Option<b>)`.
-            let (name, user) = key_rows::record_by_id(app.pool(), &principal.key_id)
+            let (name, user) = key_rows::record_by_id(app.accounts().executor(), &principal.key_id)
                 .await?
                 .map(|credential| (credential.record.name, credential.record.user))
                 .unzip();
@@ -180,11 +183,13 @@ async fn whoami(
     // A console session's levels are its ceiling's, resolved per catalog:
     // its highest is read now, one row (issue #728).
     let access = match (&principal.reach, principal.user_id.as_deref()) {
-        (Reach::Ceiling, Some(user_id)) => ceiling::highest(app.pool(), user_id).await?,
+        (Reach::Ceiling, Some(user_id)) => {
+            ceiling::highest(app.accounts().executor(), user_id).await?
+        }
         _ => principal.access,
     };
     let (teams, user_admin) = match &user {
-        Some(name) => teams_of(app.pool(), name).await?,
+        Some(name) => teams_of(app.accounts().executor(), name).await?,
         None => (Vec::new(), false),
     };
     // The page is sorted by name. Only names are listed, so nothing is
@@ -225,6 +230,7 @@ async fn whoami(
         all_catalogs: matches!(principal.reach, Reach::All),
         catalogs,
         levels,
+        search_fanout_max: app.config().search_fanout_max,
         next: page.next,
         default_catalog: principal.default_catalog.clone(),
         kind,
@@ -299,7 +305,7 @@ async fn sign_out(
     session: Option<Extension<ConsoleSession>>,
 ) -> Result<Response, AppError> {
     let (user_id, session) = console(&principal, session)?;
-    user_sessions::revoke(app.pool(), &session.id).await?;
+    user_sessions::revoke(app.accounts().executor(), &session.id).await?;
     tracing::info!(user = %user_id, "console session signed out");
     Ok((StatusCode::NO_CONTENT, console_session::clear_cookie(&app)).into_response())
 }
@@ -307,7 +313,6 @@ async fn sign_out(
 #[cfg(test)]
 mod tests {
     use crate::http::api::testing::{app, assert_matrix, keys, send, Row};
-    use crate::rows_returned::RowsReturned;
     // `oneshot` sends one request through a router without a socket.
     use tower::ServiceExt;
 
@@ -323,6 +328,7 @@ mod tests {
         assert_eq!(body["all_catalogs"], false);
         assert_eq!(body["catalogs"], serde_json::json!(["main"]));
         assert_eq!(body["default_catalog"], "main");
+        assert_eq!(body["search_fanout_max"], 25);
         assert_eq!(body["kind"], "key");
         assert_eq!(body["client_name"], serde_json::Value::Null);
         assert!(body.get("sha256").is_none(), "never a hash or secret");
@@ -350,7 +356,7 @@ mod tests {
             allow_last: true,
         };
         crate::store::users::set_admin(
-            test.app.pool(),
+            test.app.accounts().executor(),
             crate::db::TEST_USER,
             on,
             &crate::store::audit::AuditActor::cli(),
@@ -369,7 +375,7 @@ mod tests {
     async fn whoami_of_an_unassigned_key_has_no_user() {
         let test = app().await;
         let key = crate::store::keys::insert_legacy_test_key(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "legacy",
             crate::store::keys::Access::Read,
             "legacy",
@@ -390,7 +396,7 @@ mod tests {
     async fn a_deleted_user_has_no_teams_not_an_error() {
         let test = app().await;
 
-        let teams = super::teams_of(test.app.pool(), "no-such-user").await;
+        let teams = super::teams_of(test.app.accounts().executor(), "no-such-user").await;
 
         assert_eq!(teams.expect("not an error"), (Vec::<String>::new(), false));
     }
@@ -482,7 +488,7 @@ mod tests {
         let (warm, _) = send(&test, "GET", "/api/v1/whoami", Some(&keys.read), None).await;
         assert_eq!(warm.as_u16(), 200);
         sqlx::query("DELETE FROM api_keys WHERE name = 'reader'")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("delete the key row");
 
@@ -499,10 +505,6 @@ mod tests {
     /// return a handful of rows, and the answer is the caller's own.
     #[tokio::test(flavor = "multi_thread")]
     async fn whoami_reads_the_callers_key_not_every_key() {
-        use tracing_subscriber::layer::SubscriberExt;
-        // `with_filter` is a method of the `Layer` trait.
-        use tracing_subscriber::Layer as _;
-
         const OTHERS: i64 = 50_000;
         let test = app().await;
         let keys = keys(&test).await;
@@ -513,38 +515,28 @@ mod tests {
              FROM generate_series(1, $1) AS n",
         )
         .bind(OTHERS)
-        .execute(test.app.pool())
+        .execute(test.app.accounts().executor())
         .await
         .expect("seed keys");
         sqlx::query("ANALYZE api_keys")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .unwrap();
         // Warm the caches, so the measured request is the steady state.
         let (warm, _) = send(&test, "GET", "/api/v1/whoami", Some(&keys.read), None).await;
         assert_eq!(warm.as_u16(), 200);
-        let counter = RowsReturned::default();
-        let subscriber = tracing_subscriber::registry().with(
-            counter.clone().with_filter(
-                tracing_subscriber::filter::Targets::new()
-                    .with_target("sqlx::query", tracing::Level::TRACE),
-            ),
-        );
-
-        let (status, body) = {
-            // Only this thread's events: the request runs on it.
-            let _guard = tracing::subscriber::set_default(subscriber);
+        // The shared counter installs the subscriber and refreshes the
+        // callsite interest cache first (issue #826).
+        let ((status, body), rows, statements) = crate::rows_returned::counting(async {
             tokio::time::timeout(
                 std::time::Duration::from_secs(30),
                 send(&test, "GET", "/api/v1/whoami", Some(&keys.read), None),
             )
             .await
             .expect("whoami answers")
-        };
+        })
+        .await;
 
-        let relaxed = std::sync::atomic::Ordering::Relaxed;
-        let rows = counter.rows.load(relaxed);
-        let statements = counter.statements.load(relaxed);
         assert_eq!(status.as_u16(), 200);
         assert_eq!(body["name"], "reader");
         assert!(statements > 0, "the request's statements are counted");

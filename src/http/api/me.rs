@@ -34,18 +34,21 @@ use crate::auth::{CredentialKind, Principal};
 use crate::cache::directory::{cursor_of, page_size, parse_cursor};
 use crate::clock::format_timestamp;
 use crate::error::OkfError;
-use crate::http::api::keys::{parse_access, CreatedKeyView, KeyView};
+use crate::http::api::keys::{key_page, parse_access, CreatedKeyView, KeyView};
+use crate::http::api::paging::{CredentialPageQuery, Paged};
 use crate::http::api::people::DisplayNameBody;
 use crate::http::console_session::{append_all, clear_cookie, ConsoleSession};
+use crate::http::oidc as oidc_http;
 use crate::http::passkeys::{self as passkeys_http, passkey_name};
 use crate::http::signin::notify_method_added;
 use crate::http::AppError;
 use crate::labels::{team_label, user_label, DisplayName};
 use crate::store::audit::AuditActor;
-use crate::store::ceiling::{self, Ceiling};
+use crate::store::ceiling::{self, within_ceiling, Ceiling};
 use crate::store::keys::{
     self as key_rows, Access, CatalogGrant, Grants, KeyKind, KeyRecord, NewKey,
 };
+use crate::store::oauth::grant_edit;
 use crate::store::passwords::{self, NewPassword, SessionChange, SignInOutcome};
 use crate::store::{identities, passkeys, sign_in_events, teams, user_sessions, users};
 use crate::telemetry::subscriber::split_event;
@@ -239,22 +242,28 @@ pub(crate) struct CeilingQuery {
 /// `GET /me/keys`' answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct OwnKeys {
-    /// The user's API keys, revoked ones included.
+    /// One page of the user's API keys, revoked ones included.
     pub keys: Vec<KeyView>,
-    /// The user's ceiling on the catalogs of its live self-issued keys
-    /// (catalog to `read` or `write`; a catalog left out is outside it),
-    /// for the cap notes (issue #736: never the whole ceiling).
+    /// The user's ceiling on the catalogs of the live self-issued keys of
+    /// this page (catalog to `read` or `write`; a catalog left out is
+    /// outside it), for the cap notes (issue #736: never the whole ceiling).
     pub ceiling: BTreeMap<String, &'static str>,
+    /// The `after` of the next page; absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<String>,
 }
 
 /// `GET /me/grants`' answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct OwnGrants {
-    /// The user's OAuth grants, revoked ones included.
+    /// One page of the user's OAuth grants, revoked ones included.
     pub grants: Vec<KeyView>,
-    /// The user's ceiling on the catalogs of its live self-issued grants,
-    /// as [`OwnKeys::ceiling`].
+    /// The user's ceiling on the catalogs of the live self-issued grants of
+    /// this page, as [`OwnKeys::ceiling`].
     pub ceiling: BTreeMap<String, &'static str>,
+    /// The `after` of the next page; absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<String>,
 }
 
 /// One passkey, never its public key.
@@ -483,6 +492,16 @@ struct CreateKeyBody {
     expires_at: Option<String>,
 }
 
+/// `PUT /me/grants/{id}/catalogs`' body: the catalogs the grant is to reach
+/// from now on, each with its level. A catalog left out is removed.
+/// `deny_unknown_fields` makes any other field a 422.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SetGrantCatalogsBody {
+    /// The catalogs, each with `read` or `write`.
+    catalogs: Vec<CatalogLevelBody>,
+}
+
 /// The rename bodies of `PATCH /me/keys/{id}` and `PATCH /me/passkeys/{id}`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -535,6 +554,11 @@ struct DeleteAccountBody {
     /// The browser's answer to `POST /me/passkeys/confirm/start`.
     #[serde(default)]
     passkey: Option<PublicKeyCredential>,
+    /// `true`: the provider re-authentication this session finished
+    /// (`POST /me/identities/{provider}/reauth`, then the provider's
+    /// callback), taken once.
+    #[serde(default)]
+    oidc_reauth: Option<bool>,
 }
 
 impl std::fmt::Debug for DeleteAccountBody {
@@ -550,6 +574,7 @@ impl std::fmt::Debug for DeleteAccountBody {
             .debug_struct("DeleteAccountBody")
             .field("password", &self.password.as_ref().map(|_| "<redacted>"))
             .field("passkey", &self.passkey.as_ref().map(|_| "<assertion>"))
+            .field("oidc_reauth", &self.oidc_reauth)
             .finish()
     }
 }
@@ -573,6 +598,7 @@ pub(crate) fn routes() -> Router<Arc<App>> {
         .route("/me/keys/{id}", patch(rename_key).delete(revoke_key))
         .route("/me/grants", get(list_grants))
         .route("/me/grants/{id}", delete(revoke_grant))
+        .route("/me/grants/{id}/catalogs", put(set_grant_catalogs))
         .route("/me/password", put(change_password))
         .route("/me/passkeys", get(list_passkeys))
         .route(
@@ -620,41 +646,6 @@ pub(super) fn requested_levels(
         }
     }
     Ok(levels)
-}
-
-/// Refuses levels above the ceiling (the ceiling never holds `admin`, so
-/// an admin level is always refused).
-///
-/// # Arguments
-/// * `levels` - what the key asks for.
-/// * `ceiling` - the user's ceiling.
-///
-/// # Errors
-/// [`OkfError::LimitExceeded`] with `limit: "ceiling"`, naming the first
-/// catalog that is outside it or above its level.
-#[tracing::instrument(level = "debug", skip_all)]
-pub(super) fn within_ceiling(
-    levels: &BTreeMap<String, Access>,
-    ceiling: &Ceiling,
-) -> Result<(), OkfError> {
-    for (catalog, &wanted) in levels {
-        match ceiling.get(catalog) {
-            Some(&allowed) if wanted <= allowed => {}
-            Some(&allowed) => {
-                return Err(OkfError::LimitExceeded {
-                    limit: "ceiling",
-                    reason: format!("your access to {catalog} is at most {}", allowed.as_str()),
-                })
-            }
-            None => {
-                return Err(OkfError::LimitExceeded {
-                    limit: "ceiling",
-                    reason: format!("{catalog} is not among the catalogs you may use"),
-                })
-            }
-        }
-    }
-    Ok(())
 }
 
 /// A new self-issued key's expiry.
@@ -735,12 +726,12 @@ async fn own(
     kind: KeyKind,
     id: &str,
 ) -> Result<KeyRecord, OkfError> {
-    key_rows::list(app.pool())
+    // One row by id (issue #741), then the same ownership check as before:
+    // an unknown id and another user's credential answer alike.
+    key_rows::record_by_id(app.accounts().executor(), id)
         .await?
-        .into_iter()
-        .find(|record| {
-            record.id == id && record.kind == kind && record.user_id.as_deref() == Some(user.id)
-        })
+        .map(|credential| credential.record)
+        .filter(|record| record.kind == kind && record.user_id.as_deref() == Some(user.id))
         .ok_or_else(|| OkfError::NotFound {
             path: format!(
                 "me/{}/{id}",
@@ -787,7 +778,12 @@ async fn credentials_ceiling(
     }
     // `&mut *` borrows the pooled connection, returned when the statement ends.
     let ceiling = ceiling::ceiling_in(
-        &mut *app.pool().acquire().await.map_err(OkfError::from)?,
+        &mut *app
+            .accounts()
+            .executor()
+            .acquire()
+            .await
+            .map_err(OkfError::from)?,
         user.id,
         &names,
     )
@@ -828,7 +824,7 @@ async fn own_ceiling(
         .trim()
         .to_ascii_lowercase();
     let page = ceiling::page(
-        app.pool(),
+        app.accounts().executor(),
         user_id,
         &prefix,
         after.as_deref(),
@@ -841,26 +837,45 @@ async fn own_ceiling(
     }))
 }
 
-/// Every credential of `kind` belonging to the user.
+/// One page of the credentials of `kind` belonging to the user, in the
+/// store's order (issue #1081).
 ///
 /// # Arguments
 /// * `app` - the application.
 /// * `user` - the session user.
 /// * `kind` - API keys or OAuth grants.
+/// * `query` - the request's `after` and `limit`.
 ///
 /// # Returns
-/// Their views, revoked ones included, in the store's order.
+/// Their views, revoked ones included, and the cursor of the page after.
 ///
 /// # Errors
+/// [`OkfError::InvalidPath`] (400, naming `after`) for a malformed cursor;
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all)]
-async fn owned(app: &App, user: SessionUser<'_>, kind: KeyKind) -> Result<Vec<KeyView>, OkfError> {
-    Ok(key_rows::list(app.pool())
-        .await?
-        .into_iter()
-        .filter(|record| record.kind == kind && record.user_id.as_deref() == Some(user.id))
-        .map(KeyView::from)
-        .collect())
+async fn owned(
+    app: &App,
+    user: SessionUser<'_>,
+    kind: KeyKind,
+    query: &CredentialPageQuery,
+) -> Result<Paged<KeyView>, OkfError> {
+    let after = key_rows::KeyCursor::parse(query.after.as_deref())?;
+    let page = key_page(
+        app,
+        key_rows::KeyFilter {
+            user_id: Some(user.id),
+            kind: Some(kind),
+            ..Default::default()
+        },
+        query.size(),
+        after,
+        |_| true,
+    )
+    .await?;
+    Ok(Paged {
+        items: page.items.into_iter().map(KeyView::from).collect(),
+        next: page.next,
+    })
 }
 
 /// `GET /me`: the account behind the caller: a session's user, or the user
@@ -894,7 +909,7 @@ async fn account_view(app: &App, principal: &Principal) -> Result<AccountView, O
     };
     let owned_teams = async {
         match principal.user_id.as_deref() {
-            Some(user_id) => teams::owned(app.pool(), user_id).await,
+            Some(user_id) => teams::owned(app.accounts().executor(), user_id).await,
             None => Ok(Vec::new()),
         }
     };
@@ -902,14 +917,17 @@ async fn account_view(app: &App, principal: &Principal) -> Result<AccountView, O
     // whole ceiling (issue #736).
     let ceiling_access = async {
         match principal.user_id.as_deref() {
-            Some(user_id) => ceiling::top_level(app.pool(), user_id).await,
+            Some(user_id) => ceiling::top_level(app.accounts().executor(), user_id).await,
             None => Ok(None),
         }
     };
     // `try_join!` runs the three reads at once (as `asyncio.gather` would)
     // and returns the first error, if any.
-    let (record, ceiling_access, owned) =
-        tokio::try_join!(users::find(app.pool(), name), ceiling_access, owned_teams,)?;
+    let (record, ceiling_access, owned) = tokio::try_join!(
+        users::find(app.accounts().executor(), name),
+        ceiling_access,
+        owned_teams,
+    )?;
     let policy = app.settings();
     let label = user_label(&record.display_name, record.email.as_deref());
     let owned_teams = owned.iter().map(|team| team.name.clone()).collect();
@@ -971,31 +989,36 @@ async fn update_account(
     let user = session_user(&principal)?;
     let display_name = DisplayName::parse(&body.display_name)?;
     users::set_display_name(
-        app.pool(),
+        app.accounts().executor(),
         user.name,
         &display_name,
         &audit,
         app.clock().now(),
     )
     .await?;
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     Ok(Json(account_view(&app, &principal).await?))
 }
 
-/// `GET /me/keys`: the user's API keys.
+/// `GET /me/keys?after=&limit=`: one page of the user's API keys, with
+/// `next` while more follow (issue #1081).
 ///
 /// # Errors
-/// 403 for a bearer caller; 500 for a database failure.
+/// 403 for a bearer caller; 400 for a malformed `after`; 500 for a database
+/// failure.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_keys(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
+    Query(query): Query<CredentialPageQuery>,
 ) -> Result<Json<OwnKeys>, AppError> {
     let user = session_user(&principal)?;
-    let keys = owned(&app, user, KeyKind::Key).await?;
+    let Paged { items: keys, next } = owned(&app, user, KeyKind::Key, &query).await?;
     let ceiling = credentials_ceiling(&app, user, &keys).await?;
-    Ok(Json(OwnKeys { keys, ceiling }))
+    Ok(Json(OwnKeys {
+        keys,
+        ceiling,
+        next,
+    }))
 }
 
 /// `POST /me/keys`: creates a self-issued key and returns its secret, once.
@@ -1019,7 +1042,12 @@ async fn create_key(
     let requested: Vec<String> = levels.keys().cloned().collect();
     // `&mut *` borrows the pooled connection, returned when the statement ends.
     let ceiling = ceiling::ceiling_in(
-        &mut *app.pool().acquire().await.map_err(OkfError::from)?,
+        &mut *app
+            .accounts()
+            .executor()
+            .acquire()
+            .await
+            .map_err(OkfError::from)?,
         user.id,
         &requested,
     )
@@ -1062,17 +1090,20 @@ async fn create_key(
         expires_at,
         levels: &grants,
     };
-    let created =
-        key_rows::create_self_issued(app.pool(), &new, policy.max_keys_per_user, &audit, now)
-            .await?;
+    let created = key_rows::create_self_issued(
+        app.accounts().executor(),
+        &new,
+        policy.max_keys_per_user,
+        &audit,
+        now,
+    )
+    .await?;
     split_event!(
         info,
         { key = %created.id, },
         { user = %user.name, },
         "self-issued key created"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     let key = own(&app, user, KeyKind::Key, &created.id).await?;
     Ok(Json(CreatedKeyView {
         key: key.into(),
@@ -1094,7 +1125,7 @@ async fn rename_key(
 ) -> Result<Json<KeyView>, AppError> {
     let user = session_user(&principal)?;
     let target = own(&app, user, KeyKind::Key, &id).await?;
-    key_rows::rename_by_id(app.pool(), &target.id, &body.name).await?;
+    key_rows::rename_by_id(app.accounts().executor(), &target.id, &body.name).await?;
     Ok(Json(
         own(&app, user, KeyKind::Key, &target.id).await?.into(),
     ))
@@ -1119,19 +1150,28 @@ async fn revoke_key(
     revoke_own(&app, &principal, KeyKind::Key, &id, &audit).await
 }
 
-/// `GET /me/grants`: the user's OAuth grants.
+/// `GET /me/grants?after=&limit=`: one page of the user's OAuth grants, with
+/// `next` while more follow (issue #1081).
 ///
 /// # Errors
-/// 403 for a bearer caller; 500 for a database failure.
+/// As [`list_keys`].
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_grants(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
+    Query(query): Query<CredentialPageQuery>,
 ) -> Result<Json<OwnGrants>, AppError> {
     let user = session_user(&principal)?;
-    let grants = owned(&app, user, KeyKind::OAuth).await?;
+    let Paged {
+        items: grants,
+        next,
+    } = owned(&app, user, KeyKind::OAuth, &query).await?;
     let ceiling = credentials_ceiling(&app, user, &grants).await?;
-    Ok(Json(OwnGrants { grants, ceiling }))
+    Ok(Json(OwnGrants {
+        grants,
+        ceiling,
+        next,
+    }))
 }
 
 /// `DELETE /me/grants/{id}`: revokes one of the user's grants, and with it
@@ -1147,6 +1187,57 @@ async fn revoke_grant(
     Path(id): Path<String>,
 ) -> Result<Json<KeyView>, AppError> {
     revoke_own(&app, &principal, KeyKind::OAuth, &id, &audit).await
+}
+
+/// `PUT /me/grants/{id}/catalogs`: sets the catalogs and levels of one of the
+/// user's own OAuth grants. The grant's existing tokens see the change on
+/// their next request, with no new sign-in.
+///
+/// A self-issued grant (made by consent) may gain and lose catalogs and
+/// change levels, within the user's ceiling, read in the edit's own
+/// transaction. A grant from an admin-minted sign-in code may only be
+/// narrowed. Asking for what the grant already has changes nothing.
+///
+/// # Returns
+/// The grant as it now is.
+///
+/// # Errors
+/// 403 for a bearer caller; 404 for another user's grant, a key or an
+/// unknown id (worded alike); 400 for no catalogs, a repeated catalog or an
+/// unknown level; 409 for a revoked or all-catalogs grant, an `admin` level,
+/// or widening a grant that came from an admin-minted code (the message
+/// names why); 422 above the user's ceiling (`limit: "ceiling"`) or for an
+/// unknown body field.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn set_grant_catalogs(
+    State(app): State<Arc<App>>,
+    audit: crate::store::audit::AuditActor,
+    Extension(principal): Extension<Arc<Principal>>,
+    Path(id): Path<String>,
+    Json(body): Json<SetGrantCatalogsBody>,
+) -> Result<Json<KeyView>, AppError> {
+    let user = session_user(&principal)?;
+    let levels = requested_levels(&body.catalogs)?;
+    // The store checks the owner under the grant's lock and answers 404
+    // for anyone else's grant, so this is the only ownership check.
+    let changed = grant_edit::set_own_catalogs(
+        app.accounts().executor(),
+        &id,
+        user.id,
+        &levels,
+        &audit,
+        app.clock().now(),
+    )
+    .await?;
+    if changed {
+        split_event!(
+            info,
+            { credential = %id, },
+            { user = %user.name, },
+            "self-service grant catalogs changed"
+        );
+    }
+    Ok(Json(own(&app, user, KeyKind::OAuth, &id).await?.into()))
 }
 
 /// The body of [`revoke_key`] and [`revoke_grant`]: revokes the session
@@ -1175,15 +1266,19 @@ async fn revoke_own(
 ) -> Result<Json<KeyView>, AppError> {
     let user = session_user(principal)?;
     let target = own(app, user, kind, id).await?;
-    key_rows::revoke_by_id(app.pool(), &target.id, audit, app.clock().now()).await?;
+    key_rows::revoke_by_id(
+        app.accounts().executor(),
+        &target.id,
+        audit,
+        app.clock().now(),
+    )
+    .await?;
     split_event!(
         info,
         { credential = %target.id, },
         { user = %user.name, },
         "self-service revoke"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     Ok(Json(own(app, user, kind, &target.id).await?.into()))
 }
 
@@ -1214,10 +1309,10 @@ async fn change_password(
     // check and counts no failure.
     passwords::check_policy(&body.new_password)?;
     let now = app.clock().now();
-    let record = users::find(app.pool(), user.name).await?;
+    let record = users::find(app.accounts().executor(), user.name).await?;
     let replaces = if record.has_password {
         let current = body.current_password.as_deref().unwrap_or_default();
-        match passwords::verify_user(app.pool(), user.id, current, now).await? {
+        match passwords::verify_user(app.accounts().executor(), user.id, current, now).await? {
             SignInOutcome::Ok(verified) => Some(verified.stamp),
             SignInOutcome::Failed => {
                 return Err(OkfError::Forbidden {
@@ -1240,7 +1335,7 @@ async fn change_password(
     // For the notice's address, from the database: the user cache can be a
     // `credential_ttl` behind an email change, and the notice must reach the
     // address the account has now.
-    let account = users::find_auth(app.pool(), user.id)
+    let account = users::find_auth(app.accounts().executor(), user.id)
         .await?
         .ok_or_else(|| OkfError::Unauthenticated {
             reason: "this session's user no longer exists".to_string(),
@@ -1283,7 +1378,7 @@ async fn store_password_change(
     change: &SessionChange<'_>,
     account: &users::UserAuth,
 ) -> Result<u64, OkfError> {
-    let mut tx = app.pool().begin().await?;
+    let mut tx = app.accounts().executor().begin().await?;
     let ended = passwords::change_from_session_in(&mut tx, change).await?;
     notify_method_added(app, &mut tx, account, "a new password").await?;
     tx.commit().await?;
@@ -1297,13 +1392,19 @@ enum Proved {
     Password(passwords::PasswordStamp),
     /// The raw credential id of the passkey that answered.
     Passkey(Vec<u8>),
+    /// The provider and subject of the linked identity that re-authenticated.
+    Oidc { provider: String, subject: String },
 }
 
 /// `DELETE /me`: deletes the signed-in person's own account (issue #355),
 /// after they re-authenticate in the same request: the current password
 /// (`{"password"}`, checked with the sign-in lockout), or an assertion
 /// from one of their passkeys (`{"passkey"}`, answering
-/// `POST /me/passkeys/confirm/start`). The deletion is `users::delete_own`:
+/// `POST /me/passkeys/confirm/start`), or the provider re-authentication
+/// that `POST /me/identities/{provider}/reauth` and the provider's callback
+/// finished for this session (`{"oidc_reauth": true}`, single use, valid for
+/// [`crate::oidc::REAUTH_PROOF_TTL`]; its ID token must carry an `auth_time`
+/// within [`crate::oidc::REAUTH_AUTH_TIME_WINDOW`]). The deletion is `users::delete_own`:
 /// keys, grants, sign-in codes, sessions, passkeys, linked identities,
 /// entitlements, memberships and the personal team go in one transaction
 /// under the user's row lock, recorded as `user.deleted` with the person
@@ -1316,12 +1417,14 @@ enum Proved {
 /// proof was used.
 ///
 /// # Errors
-/// 400 for a body with neither or both proofs; 403 for a bearer caller, a
-/// wrong password, a locked account, a passkey that does not verify,
-/// another session's ceremony, or a password or passkey changed meanwhile
-/// (never 401, which the console reads as "signed out"); 401 once this
-/// session has ended; 404 for a passkey while passkeys are off; 409 for a
-/// refusal of the deletion rules; 410 for an expired passkey ceremony.
+/// 400 for a body with none or more than one proof; 403 for a bearer
+/// caller, a wrong password, a locked account, a passkey that does not
+/// verify, another session's ceremony, or a password, passkey or linked
+/// identity changed meanwhile (never 401, which the console reads as
+/// "signed out"); 401 once this session has ended; 404 for a passkey while
+/// passkeys are off, or a re-authentication while OIDC is off; 409 for a
+/// refusal of the deletion rules; 410 for an expired passkey ceremony, or a
+/// provider re-authentication that was never finished, expired or was used.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn delete_account(
     State(app): State<Arc<App>>,
@@ -1339,9 +1442,10 @@ async fn delete_account(
     append_all(&mut answer, &passkeys_http::clear_ceremony_cookie(&app));
     // Each arm proves it is the person; what it proved is checked again
     // under the user's row lock by `delete_own`.
-    let proved = match (body.password, body.passkey) {
-        (Some(password), None) => {
-            match passwords::verify_user(app.pool(), user.id, &password, now).await? {
+    let proved = match (body.password, body.passkey, body.oidc_reauth) {
+        (Some(password), None, None) => {
+            match passwords::verify_user(app.accounts().executor(), user.id, &password, now).await?
+            {
                 SignInOutcome::Ok(verified) => Proved::Password(verified.stamp),
                 SignInOutcome::Failed => {
                     return Err(OkfError::Forbidden {
@@ -1357,15 +1461,24 @@ async fn delete_account(
                 }
             }
         }
-        (None, Some(assertion)) => {
+        (None, Some(assertion), None) => {
             let credential_id =
                 passkeys_http::confirm(&app, &headers, &session, user.id, &assertion).await?;
             Proved::Passkey(credential_id)
         }
+        (None, None, Some(true)) => {
+            let proof = oidc_http::take_reauth(&app, &session, user.id).await?;
+            Proved::Oidc {
+                provider: proof.provider,
+                subject: proof.subject,
+            }
+        }
         _ => {
             return Err(OkfError::InvalidPath {
                 path: "body".to_string(),
-                reason: "confirm with either your password or a passkey".to_string(),
+                reason: "confirm with exactly one of your password, a passkey or a provider \
+                         re-authentication"
+                    .to_string(),
             }
             .into())
         }
@@ -1373,6 +1486,7 @@ async fn delete_account(
     let proof = match &proved {
         Proved::Password(stamp) => users::Proof::Password(stamp),
         Proved::Passkey(credential_id) => users::Proof::Passkey(credential_id),
+        Proved::Oidc { provider, subject } => users::Proof::Oidc { provider, subject },
     };
     let own = users::OwnDeletion {
         user_id: user.id,
@@ -1380,12 +1494,10 @@ async fn delete_account(
         session_id: &session.id,
         proof,
     };
-    let deleted = users::delete_own(app.pool(), &own, &actor, now).await?;
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
+    let deleted = users::delete_own_on(app.accounts().executor(), &own, &actor, now).await?;
     split_event!(
         info,
-        { keys = deleted.keys, codes = deleted.codes, discarded = deleted.discarded, },
+        { keys = deleted.keys, codes = deleted.codes, },
         { user = %user.name, },
         "account deleted from the account page"
     );
@@ -1402,7 +1514,7 @@ async fn list_passkeys(
     Extension(principal): Extension<Arc<Principal>>,
 ) -> Result<Json<PasskeyList>, AppError> {
     let user = session_user(&principal)?;
-    let passkeys = passkeys::list(app.pool(), user.id)
+    let passkeys = passkeys::list(app.accounts().executor(), user.id)
         .await?
         .into_iter()
         .map(PasskeyView::from)
@@ -1428,7 +1540,7 @@ async fn rename_passkey(
 ) -> Result<StatusCode, AppError> {
     let user = session_user(&principal)?;
     let name = passkey_name(&body.name)?;
-    passkeys::rename(app.pool(), user.id, &id, &name).await?;
+    passkeys::rename(app.accounts().executor(), user.id, &id, &name).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -1449,7 +1561,7 @@ async fn remove_passkey(
     Path(id): Path<String>,
 ) -> Result<StatusCode, AppError> {
     let user = session_user(&principal)?;
-    passkeys::remove(app.pool(), user.id, &id).await?;
+    passkeys::remove(app.accounts().executor(), user.id, &id).await?;
     split_event!(
         info,
         {},
@@ -1470,7 +1582,7 @@ async fn list_identities(
     Extension(principal): Extension<Arc<Principal>>,
 ) -> Result<Json<IdentityList>, AppError> {
     let user = session_user(&principal)?;
-    let identities = identities::list(app.pool(), user.id)
+    let identities = identities::list(app.accounts().executor(), user.id)
         .await?
         .into_iter()
         .map(IdentityView::from)
@@ -1506,7 +1618,7 @@ async fn unlink_identity(
     Path(provider): Path<String>,
 ) -> Result<StatusCode, AppError> {
     let user = session_user(&principal)?;
-    identities::unlink(app.pool(), user.id, &provider).await?;
+    identities::unlink(app.accounts().executor(), user.id, &provider).await?;
     split_event!(
         info,
         { %provider, },
@@ -1527,7 +1639,7 @@ async fn list_sessions(
     session: Option<Extension<ConsoleSession>>,
 ) -> Result<Json<SessionList>, AppError> {
     let (user, session) = session_and_user(&principal, session)?;
-    let sessions = user_sessions::list(app.pool(), user.id, Some(&session.id))
+    let sessions = user_sessions::list(app.accounts().executor(), user.id, Some(&session.id))
         .await?
         .into_iter()
         .map(SessionView::from)
@@ -1552,7 +1664,7 @@ async fn revoke_session(
     Path(id_prefix): Path<String>,
 ) -> Result<StatusCode, AppError> {
     let user = session_user(&principal)?;
-    user_sessions::revoke_by_prefix(app.pool(), user.id, &id_prefix).await?;
+    user_sessions::revoke_by_prefix(app.accounts().executor(), user.id, &id_prefix).await?;
     split_event!(
         info,
         { %id_prefix, },
@@ -1572,7 +1684,7 @@ async fn list_sign_ins(
     Extension(principal): Extension<Arc<Principal>>,
 ) -> Result<Json<SignInList>, AppError> {
     let user = session_user(&principal)?;
-    let sign_ins = sign_in_events::recent(app.pool(), user.name, RECENT_SIGN_INS)
+    let sign_ins = sign_in_events::recent(app.accounts().executor(), user.name, RECENT_SIGN_INS)
         .await?
         .into_iter()
         .map(SignInView::from)
@@ -1616,9 +1728,9 @@ mod tests {
     use crate::store::users::{self, NewUser};
     use crate::store::{identities, passwords};
 
-    /// Creates user `name` with these entitlements, polls, and signs it in.
+    /// Creates user `name` with these entitlements, applies the change messages, and signs it in.
     async fn member(test: &TestApp, name: &str, grants: &[(&str, Access)]) -> Browser {
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         users::create(
             pool,
             &NewUser {
@@ -1657,7 +1769,7 @@ mod tests {
     async fn user_id(test: &TestApp, name: &str) -> String {
         sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
             .bind(name)
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("the user's id")
     }
@@ -1668,9 +1780,15 @@ mod tests {
     /// Its API id (unpadded base64url).
     async fn add_passkey(test: &TestApp, user_id: &str, name: &str) -> String {
         let passkey = passkey_for(user_id);
-        passkeys::add(test.app.pool(), user_id, &passkey, name, Utc::now())
-            .await
-            .expect("add the passkey");
+        passkeys::add(
+            test.app.accounts().executor(),
+            user_id,
+            &passkey,
+            name,
+            Utc::now(),
+        )
+        .await
+        .expect("add the passkey");
         URL_SAFE_NO_PAD.encode(passkey.cred_id().as_slice())
     }
 
@@ -1681,7 +1799,7 @@ mod tests {
                     (SELECT count(*) FROM user_identities WHERE user_id = $1)",
         )
         .bind(user_id)
-        .fetch_one(test.app.pool())
+        .fetch_one(test.app.accounts().executor())
         .await
         .expect("count the methods")
     }
@@ -1690,7 +1808,7 @@ mod tests {
     async fn hash_of(test: &TestApp, user_id: &str) -> Option<String> {
         sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1")
             .bind(user_id)
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("read the hash")
     }
@@ -1711,13 +1829,18 @@ mod tests {
     async fn every_self_service_route_refuses_a_bearer_key() {
         let test = app().await;
         let keys = keys(&test).await;
-        let rows: [(&str, &str, Option<serde_json::Value>); 6] = [
+        let rows: [(&str, &str, Option<serde_json::Value>); 7] = [
             ("GET", "/api/v1/me/keys", None),
             ("POST", "/api/v1/me/keys", Some(one("k", "main", "read"))),
             ("PATCH", "/api/v1/me/keys/x", Some(json!({"name": "y"}))),
             ("DELETE", "/api/v1/me/keys/x", None),
             ("GET", "/api/v1/me/grants", None),
             ("DELETE", "/api/v1/me/grants/x", None),
+            (
+                "PUT",
+                "/api/v1/me/grants/x/catalogs",
+                Some(json!({"catalogs": [{"catalog": "main", "access": "read"}]})),
+            ),
         ];
         for (method, uri, body) in rows {
             let (status, answer) = send(&test, method, uri, Some(&keys.admin), body).await;
@@ -1729,7 +1852,7 @@ mod tests {
     async fn a_key_may_read_its_users_account_and_an_unassigned_key_gets_404() {
         let test = app().await;
         let legacy = insert_legacy_test_key(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "legacy",
             Access::Read,
             "legacy",
@@ -1854,6 +1977,66 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_session_acts_on_its_own_key_by_id_but_not_another_users_or_a_grant() {
+        let test = app().await;
+        let mut alice = member(&test, "alice", &[("main", Access::Read)]).await;
+        let mut bob = member(&test, "bob", &[("main", Access::Read)]).await;
+        let (made, created) = alice
+            .send(
+                &test,
+                "POST",
+                "/api/v1/me/keys",
+                Payload::Json(one("a", "main", "read")),
+            )
+            .await
+            .parts();
+        assert_eq!(made.as_u16(), 200, "{created}");
+        let id = created["key"]["id"].as_str().expect("an id").to_string();
+
+        let (renamed, _) = bob
+            .send(
+                &test,
+                "PATCH",
+                &format!("/api/v1/me/keys/{id}"),
+                Payload::Json(json!({"name": "stolen"})),
+            )
+            .await
+            .parts();
+        let (as_grant, _) = alice
+            .send(
+                &test,
+                "DELETE",
+                &format!("/api/v1/me/grants/{id}"),
+                Payload::Empty,
+            )
+            .await
+            .parts();
+        let (bobs, bobs_list) = bob
+            .send(&test, "GET", "/api/v1/me/keys", Payload::Empty)
+            .await
+            .parts();
+        let (own, own_renamed) = alice
+            .send(
+                &test,
+                "PATCH",
+                &format!("/api/v1/me/keys/{id}"),
+                Payload::Json(json!({"name": "mine"})),
+            )
+            .await
+            .parts();
+
+        assert_eq!(renamed.as_u16(), 404);
+        assert_eq!(as_grant.as_u16(), 404, "a key is not a grant");
+        assert_eq!(bobs.as_u16(), 200);
+        assert!(
+            bobs_list["keys"].as_array().expect("a list").is_empty(),
+            "{bobs_list}"
+        );
+        assert_eq!(own.as_u16(), 200, "{own_renamed}");
+        assert_eq!(own_renamed["name"], "mine");
+    }
+
+    #[tokio::test]
     async fn a_key_above_the_ceiling_is_a_422_naming_the_limit() {
         let test = app().await;
         let mut alice = member(&test, "alice", &[("main", Access::Read)]).await;
@@ -1944,7 +2127,7 @@ mod tests {
         let mut alice = member(&test, "alice", &[("main", Access::Read)]).await;
         crate::invalidate::testing::applied(&test.app, async {
             settings::set(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 SettingKey::MaxKeysPerUser,
                 "1",
                 &AuditActor::cli(),
@@ -1994,7 +2177,7 @@ mod tests {
             .parts();
         crate::invalidate::testing::applied(&test.app, async {
             settings::set(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 SettingKey::MaxKeysPerUser,
                 "2",
                 &AuditActor::cli(),
@@ -2033,7 +2216,7 @@ mod tests {
         let mut alice = member(&test, "alice", &[("main", Access::Read)]).await;
         crate::invalidate::testing::applied(&test.app, async {
             settings::set(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 SettingKey::MaxKeyLifetime,
                 "24h",
                 &AuditActor::cli(),
@@ -2097,7 +2280,7 @@ mod tests {
     async fn an_admin_session_is_capped_for_its_own_keys() {
         let test = app().await;
         users::create(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewUser {
                 name: "alice",
                 display_name: &crate::labels::DisplayName::default(),
@@ -2108,7 +2291,7 @@ mod tests {
         .await
         .expect("create alice");
         ceiling::entitle(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewEntitlement {
                 user: "alice",
                 catalog: "main",
@@ -2121,7 +2304,7 @@ mod tests {
         .expect("entitle");
         crate::invalidate::testing::applied(&test.app, async {
             users::set_admin(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 "alice",
                 AdminChange {
                     on: true,
@@ -2164,7 +2347,7 @@ mod tests {
         let test = app().await;
         let mut alice = member(&test, "alice", &[("main", Access::Read)]).await;
         let client = insert_test_client(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "test-client",
             ClientKind::Dcr,
             "https://client.example.com/callback",
@@ -2175,7 +2358,7 @@ mod tests {
             for (name, user) in [("phone", "alice"), ("tablet", TEST_USER)] {
                 let catalogs = ["main".to_string()];
                 let code = code_rows::create(
-                    test.app.pool(),
+                    test.app.accounts().executor(),
                     &NewSignInCode {
                         name,
                         access: Access::Read,
@@ -2191,9 +2374,14 @@ mod tests {
                 .await
                 .expect("mint a code");
                 grants.push(
-                    code_rows::redeem(test.app.pool(), &code.id, &client, Utc::now())
-                        .await
-                        .expect("redeem"),
+                    code_rows::redeem(
+                        test.app.accounts().executor(),
+                        &code.id,
+                        &client,
+                        Utc::now(),
+                    )
+                    .await
+                    .expect("redeem"),
                 );
             }
         })
@@ -2236,6 +2424,238 @@ mod tests {
         assert!(test.app.find_grant(&grants[1]).await.unwrap().is_some());
     }
 
+    /// A live OAuth grant for `user` (`self_issued` as consent makes it, else
+    /// as a redeemed admin code does) with these levels.
+    async fn oauth_grant(
+        test: &TestApp,
+        user: &str,
+        self_issued: bool,
+        wanted: &[(&str, Access)],
+    ) -> String {
+        let pool = test.app.accounts().executor();
+        let client = insert_test_client(
+            pool,
+            &format!("client-{user}-{self_issued}"),
+            ClientKind::Dcr,
+            "https://client.example.com/callback",
+        )
+        .await;
+        let access = wanted
+            .iter()
+            .map(|(_, level)| *level)
+            .max()
+            .expect("a catalog");
+        let id: String = sqlx::query_scalar(
+            "INSERT INTO api_keys (name, access, all_catalogs, actor, created_at, kind, \
+             client_id, user_id, self_issued) \
+             SELECT 'laptop', $1, false, 'example-actor', now(), 'oauth', $2, u.id, $3 \
+             FROM users u WHERE u.name = $4 RETURNING id",
+        )
+        .bind(access.as_str())
+        .bind(&client.client_id)
+        .bind(self_issued)
+        .bind(user)
+        .fetch_one(pool)
+        .await
+        .expect("insert the grant");
+        for (catalog, level) in wanted {
+            sqlx::query(
+                "INSERT INTO key_catalogs (key_id, catalog_id, access) \
+                 SELECT $1, id, $3 FROM catalogs WHERE name = $2",
+            )
+            .bind(&id)
+            .bind(catalog)
+            .bind((self_issued || *level != access).then(|| level.as_str()))
+            .execute(pool)
+            .await
+            .expect("grant a catalog");
+        }
+        id
+    }
+
+    fn put_catalogs(entries: &[(&str, &str)]) -> Payload {
+        Payload::Json(json!({"catalogs": entries.iter()
+            .map(|(catalog, access)| json!({"catalog": catalog, "access": access}))
+            .collect::<Vec<_>>()}))
+    }
+
+    #[tokio::test]
+    async fn a_user_edits_their_own_grants_catalogs_and_the_next_request_sees_it() {
+        let test = app().await;
+        let mut alice = member(
+            &test,
+            "alice",
+            &[("main", Access::Read), ("other", Access::Write)],
+        )
+        .await;
+        let grant = oauth_grant(&test, "alice", true, &[("main", Access::Read)]).await;
+        let uri = format!("/api/v1/me/grants/{grant}/catalogs");
+        let before = test.app.find_grant(&grant).await.unwrap().expect("live");
+        assert_eq!(before.level("other"), None);
+
+        let (status, view) = crate::invalidate::testing::applied(&test.app, async {
+            alice
+                .send(
+                    &test,
+                    "PUT",
+                    &uri,
+                    put_catalogs(&[("main", "read"), ("other", "write")]),
+                )
+                .await
+                .parts()
+        })
+        .await;
+
+        assert_eq!(status.as_u16(), 200, "{view}");
+        assert_eq!(view["kind"], "oauth");
+        assert_eq!(
+            view["catalog_access"],
+            json!({"main": "read", "other": "write"})
+        );
+        let after = test.app.find_grant(&grant).await.unwrap().expect("live");
+        assert_eq!(after.level("other"), Some(Access::Write));
+        assert_eq!(after.level("main"), Some(Access::Read));
+
+        let (shrunk, _) = crate::invalidate::testing::applied(&test.app, async {
+            alice
+                .send(&test, "PUT", &uri, put_catalogs(&[("other", "read")]))
+                .await
+                .parts()
+        })
+        .await;
+        assert_eq!(shrunk.as_u16(), 200);
+        let last = test.app.find_grant(&grant).await.unwrap().expect("live");
+        assert_eq!(last.level("main"), None);
+        assert_eq!(last.level("other"), Some(Access::Read));
+
+        let audited = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "key.catalogs_changed",
+        )
+        .await;
+        assert_eq!(audited.len(), 2);
+        assert_eq!(audited[0].actor_person.as_deref(), Some("alice"));
+        assert_eq!(audited[0].target_kind, "grant");
+    }
+
+    #[tokio::test]
+    async fn a_grant_edit_above_the_ceiling_is_a_422_and_a_widened_admin_code_a_409() {
+        let test = app().await;
+        let mut alice = member(&test, "alice", &[("main", Access::Read)]).await;
+        let own = oauth_grant(&test, "alice", true, &[("main", Access::Read)]).await;
+        let minted = oauth_grant(&test, "alice", false, &[("main", Access::Write)]).await;
+
+        let (too_high, body) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{own}/catalogs"),
+                put_catalogs(&[("main", "write")]),
+            )
+            .await
+            .parts();
+        let (outside, _) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{own}/catalogs"),
+                put_catalogs(&[("main", "read"), ("other", "read")]),
+            )
+            .await
+            .parts();
+        let (widened, widened_body) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{minted}/catalogs"),
+                put_catalogs(&[("main", "write"), ("other", "read")]),
+            )
+            .await
+            .parts();
+        let (narrowed, _) = crate::invalidate::testing::applied(&test.app, async {
+            alice
+                .send(
+                    &test,
+                    "PUT",
+                    &format!("/api/v1/me/grants/{minted}/catalogs"),
+                    put_catalogs(&[("main", "read")]),
+                )
+                .await
+                .parts()
+        })
+        .await;
+        let (bad_level, _) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{own}/catalogs"),
+                put_catalogs(&[("main", "owner")]),
+            )
+            .await
+            .parts();
+        let (empty, _) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{own}/catalogs"),
+                put_catalogs(&[]),
+            )
+            .await
+            .parts();
+
+        assert_eq!(too_high.as_u16(), 422, "{body}");
+        assert_eq!(body["limit"], "ceiling");
+        assert_eq!(outside.as_u16(), 422);
+        assert_eq!(widened.as_u16(), 409, "{widened_body}");
+        assert!(
+            widened_body["message"]
+                .as_str()
+                .or(widened_body["reason"].as_str())
+                .is_some_and(|reason| reason.contains("narrowed")),
+            "{widened_body}"
+        );
+        assert_eq!(narrowed.as_u16(), 200);
+        assert_eq!(bad_level.as_u16(), 400);
+        assert_eq!(empty.as_u16(), 400);
+        let still = test.app.find_grant(&own).await.unwrap().expect("live");
+        assert_eq!(still.level("main"), Some(Access::Read));
+    }
+
+    #[tokio::test]
+    async fn another_users_grant_and_an_unknown_one_get_the_same_404() {
+        let test = app().await;
+        let mut alice = member(&test, "alice", &[("main", Access::Read)]).await;
+        let _bob = member(&test, "bob", &[("main", Access::Read)]).await;
+        let bobs = oauth_grant(&test, "bob", true, &[("main", Access::Read)]).await;
+
+        let (foreign, foreign_body) = alice
+            .send(
+                &test,
+                "PUT",
+                &format!("/api/v1/me/grants/{bobs}/catalogs"),
+                put_catalogs(&[("main", "read")]),
+            )
+            .await
+            .parts();
+        let (unknown, unknown_body) = alice
+            .send(
+                &test,
+                "PUT",
+                "/api/v1/me/grants/no-such-grant/catalogs",
+                put_catalogs(&[("main", "read")]),
+            )
+            .await
+            .parts();
+
+        assert_eq!(foreign.as_u16(), 404, "{foreign_body}");
+        assert_eq!(unknown.as_u16(), 404);
+        assert_eq!(
+            foreign_body.to_string().replace(&bobs, "<id>"),
+            unknown_body.to_string().replace("no-such-grant", "<id>"),
+            "the answer does not reveal that the grant exists"
+        );
+    }
+
     #[tokio::test]
     async fn the_account_shows_teams_ceiling_and_password_state() {
         let test = app().await;
@@ -2246,7 +2666,7 @@ mod tests {
         )
         .await;
         users::set_email(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "alice",
             Some("alice@example.com"),
             &AuditActor::cli(),
@@ -2486,7 +2906,7 @@ mod tests {
         let mut second = Browser::session_for(&test, "alice").await;
         let id = user_id(&test, "alice").await;
         users::set_email(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "alice",
             Some("alice@example.com"),
             &AuditActor::cli(),
@@ -2494,9 +2914,14 @@ mod tests {
         )
         .await
         .expect("email");
-        passwords::set(test.app.pool(), &id, "correct horse battery", Utc::now())
-            .await
-            .expect("password");
+        passwords::set(
+            test.app.accounts().executor(),
+            &id,
+            "correct horse battery",
+            Utc::now(),
+        )
+        .await
+        .expect("password");
         let change =
             |current: &str, new: &str| json!({"current_password": current, "new_password": new});
 
@@ -2518,10 +2943,14 @@ mod tests {
             put_password(&test, &mut first, change("correct horse battery", "short"))
                 .await
                 .parts();
-        let unchanged =
-            passwords::verify_user(test.app.pool(), &id, "correct horse battery", Utc::now())
-                .await
-                .expect("verify");
+        let unchanged = passwords::verify_user(
+            test.app.accounts().executor(),
+            &id,
+            "correct horse battery",
+            Utc::now(),
+        )
+        .await
+        .expect("verify");
         let (changed, _) = put_password(
             &test,
             &mut first,
@@ -2537,11 +2966,17 @@ mod tests {
             .send(&test, "GET", "/api/v1/me", Payload::Empty)
             .await
             .parts();
-        let queued = mail_queue::list(test.app.pool()).await.expect("the queue");
-        let now_set =
-            passwords::verify_user(test.app.pool(), &id, "a long new password", Utc::now())
-                .await
-                .expect("verify");
+        let queued = mail_queue::list(test.app.accounts().executor())
+            .await
+            .expect("the queue");
+        let now_set = passwords::verify_user(
+            test.app.accounts().executor(),
+            &id,
+            "a long new password",
+            Utc::now(),
+        )
+        .await
+        .expect("verify");
 
         assert_eq!(missing.as_u16(), 403, "a missing current password");
         assert_eq!(wrong.as_u16(), 403, "a wrong current password, never 401");
@@ -2568,12 +3003,17 @@ mod tests {
         let test = app().await;
         let mut alice = member(&test, "alice", &[]).await;
         let id = user_id(&test, "alice").await;
-        passwords::set(test.app.pool(), &id, "correct horse battery", Utc::now())
-            .await
-            .expect("password");
+        passwords::set(
+            test.app.accounts().executor(),
+            &id,
+            "correct horse battery",
+            Utc::now(),
+        )
+        .await
+        .expect("password");
         sqlx::query("UPDATE users SET locked_until = now() + interval '1 hour' WHERE id = $1")
             .bind(&id)
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("lock alice");
         let before = hash_of(&test, &id).await;
@@ -2633,13 +3073,18 @@ mod tests {
         let mut first = member(&test, "alice", &[]).await;
         let mut second = Browser::session_for(&test, "alice").await;
         let id = user_id(&test, "alice").await;
-        passwords::set(test.app.pool(), &id, "correct horse battery", Utc::now())
-            .await
-            .expect("password");
+        passwords::set(
+            test.app.accounts().executor(),
+            &id,
+            "correct horse battery",
+            Utc::now(),
+        )
+        .await
+        .expect("password");
         let before = hash_of(&test, &id).await;
         // Ending the other sessions fails: the new password must not stay.
         fail_on(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "BEFORE DELETE ON user_sessions FOR EACH ROW",
         )
         .await;
@@ -2650,7 +3095,7 @@ mod tests {
             json!({"current_password": "correct horse battery", "new_password": "a long new password"}),
         )
         .await;
-        allow(test.app.pool(), "user_sessions").await;
+        allow(test.app.accounts().executor(), "user_sessions").await;
         let (other, _) = second
             .send(&test, "GET", "/api/v1/me", Payload::Empty)
             .await
@@ -2784,7 +3229,7 @@ mod tests {
             )
             .bind(hash)
             .bind(&id)
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("insert a session");
         }
@@ -2818,7 +3263,7 @@ mod tests {
         let mut bob = member(&test, "bob", &[]).await;
         let bob_id = user_id(&test, "bob").await;
         passwords::set(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &bob_id,
             "a long first password",
             Utc::now(),
@@ -2827,7 +3272,7 @@ mod tests {
         .expect("password");
         let bobs_passkey = add_passkey(&test, &bob_id, "Bob's phone").await;
         identities::link(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &bob_id,
             "example",
             "sub-b",
@@ -2987,7 +3432,7 @@ mod tests {
         let id = user_id(&test, "alice").await;
         let bob_id = user_id(&test, "bob").await;
         let earlier = Utc::now() - TimeDelta::minutes(5);
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         sign_in_events::record(
             pool,
             Some(&id),
@@ -3040,7 +3485,7 @@ mod tests {
         let mut alice = member(&test, "alice", &[]).await;
         let id = user_id(&test, "alice").await;
         identities::link(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &id,
             "example",
             "sub-1",
@@ -3063,9 +3508,14 @@ mod tests {
             )
             .await
             .parts();
-        passwords::set(test.app.pool(), &id, "a long first password", Utc::now())
-            .await
-            .expect("password");
+        passwords::set(
+            test.app.accounts().executor(),
+            &id,
+            "a long first password",
+            Utc::now(),
+        )
+        .await
+        .expect("password");
         // A NUL, which Postgres refuses, is an unknown provider, not a 500.
         let (malformed, _) = alice
             .send(
@@ -3149,7 +3599,7 @@ mod tests {
         let id = user_id(&test, "alice").await;
         let passkey = add_passkey(&test, &id, "Phone").await;
         identities::link(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &id,
             "example",
             "sub-1",
@@ -3161,7 +3611,7 @@ mod tests {
         // Started before alice's row is held: a session insert takes that
         // row `FOR SHARE`, so it would wait on the holder below forever.
         let second = Browser::session_for(&test, "alice").await;
-        let pool = test.app.pool().clone();
+        let pool = test.app.accounts().executor().clone();
         // Hold alice's row, so both removals are queued on it before either
         // counts her methods: each would see two without the lock.
         let mut holder = pool.begin().await.expect("begin");
@@ -3256,7 +3706,7 @@ mod tests {
                   + (SELECT count(*) FROM user_sessions WHERE user_id = $1)",
         )
         .bind(&id)
-        .fetch_one(test.app.pool())
+        .fetch_one(test.app.accounts().executor())
         .await
         .expect("count what is left");
         assert_eq!(left, 0);
@@ -3264,7 +3714,7 @@ mod tests {
             "SELECT count(*) FROM audit_entries \
              WHERE action = 'user.deleted' AND actor_person_id = target_person_id",
         )
-        .fetch_one(test.app.pool())
+        .fetch_one(test.app.accounts().executor())
         .await
         .expect("count the entries");
         assert_eq!(entries, 1, "recorded with the person as the actor");
@@ -3311,10 +3761,41 @@ mod tests {
         // The 403 and 400 left the account; only the last request deleted it.
         let gone: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE id = $1")
             .bind(&id)
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("count");
         assert_eq!(gone, 0);
+    }
+
+    #[tokio::test]
+    async fn a_body_with_two_proofs_or_a_false_reauthentication_is_400_and_keeps_the_account() {
+        let test = app().await;
+        let (id, mut browser) = with_password(&test, "alice").await;
+
+        let two = delete_me(
+            &test,
+            &mut browser,
+            json!({"password": PASSWORD, "oidc_reauth": true}),
+        )
+        .await;
+        let off = delete_me(&test, &mut browser, json!({"oidc_reauth": false})).await;
+        // OIDC is off in this app, so there is nothing to take.
+        let without_oidc = delete_me(&test, &mut browser, json!({"oidc_reauth": true})).await;
+
+        assert_eq!(two.status, StatusCode::BAD_REQUEST, "{}", two.text());
+        assert_eq!(off.status, StatusCode::BAD_REQUEST, "{}", off.text());
+        assert_eq!(
+            without_oidc.status,
+            StatusCode::NOT_FOUND,
+            "{}",
+            without_oidc.text()
+        );
+        let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE id = $1")
+            .bind(&id)
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .expect("count");
+        assert_eq!(kept, 1);
     }
 
     #[tokio::test]
@@ -3331,7 +3812,7 @@ mod tests {
         assert_eq!(still.status, StatusCode::OK, "still signed in");
         let failed: i32 = sqlx::query_scalar("SELECT failed_sign_ins FROM users WHERE id = $1")
             .bind(&id)
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("read the counter");
         assert_eq!(failed, 1, "the sign-in lockout counts it");
@@ -3342,7 +3823,7 @@ mod tests {
         let test = app().await;
         let (id, _) = with_password(&test, "alice").await;
         users::set_admin(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "alice",
             AdminChange {
                 on: true,
@@ -3367,7 +3848,7 @@ mod tests {
         );
         let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE id = $1")
             .bind(&id)
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("count");
         assert_eq!(kept, 1);
@@ -3381,7 +3862,7 @@ mod tests {
             "UPDATE catalogs SET owner_team_id = (SELECT id FROM teams WHERE name = 'alice') \
              WHERE name = 'main'",
         )
-        .execute(test.app.pool())
+        .execute(test.app.accounts().executor())
         .await
         .expect("give alice's team main");
 
@@ -3398,7 +3879,7 @@ mod tests {
         );
         let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE id = $1")
             .bind(&id)
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("count");
         assert_eq!(kept, 1);

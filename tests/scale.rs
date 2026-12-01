@@ -12,16 +12,16 @@
 //! * authenticating 10,000 distinct keys has a p99 under 20 ms and leaves
 //!   the credential cache at, and not over, `credential_cache_entries`;
 //! * the first page of `GET /api/v1/catalogs` for an admin key answers in
-//!   under 200 ms cold (100 snapshot loads) and under 50 ms repeated.
+//!   under 50 ms cold (100 snapshot loads, loaded concurrently) and under 50 ms repeated.
 //!
 //! Ignored by default: it needs Docker, writes several GiB of rows and takes
 //! minutes. Run it once, alone, with
-//! `tools/agentic/gate.sh narrow --release --test scale -- --ignored --nocapture`
+//! `tools/agentic/gate.sh narrow --release --test it scale:: -- --ignored --nocapture`
 //! and read the numbers it prints. The rows are seeded with SQL
 //! (`generate_series`), not through the store functions, which would take
 //! hours.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -50,7 +50,7 @@ const CREDENTIAL_ENTRIES: u64 = 5_000;
 /// The slack the resident memory may grow beyond the cache budget.
 const RSS_SLACK: u64 = 200 * 1024 * 1024;
 /// The first listing page of 100 catalogs, whose snapshots are not loaded.
-const COLD_PAGE_BOUND: Duration = Duration::from_millis(200);
+const COLD_PAGE_BOUND: Duration = Duration::from_millis(50);
 /// The same page again (the plan's 50 ms).
 const WARM_PAGE_BOUND: Duration = Duration::from_millis(50);
 /// The default page size of the listing routes.
@@ -60,6 +60,14 @@ const BOUND: Duration = Duration::from_secs(120);
 
 /// The body of every seeded document, 51 bytes.
 const NOTE: &str = "---\ntype: Note\ntitle: Note\n---\n# Note\nA tiny note.\n";
+
+/// The ids of the seeded catalogs.
+async fn catalog_ids(pool: &PgPool) -> Vec<i64> {
+    sqlx::query_scalar("SELECT id FROM catalogs WHERE name ~ '^c[0-9]{7}$'")
+        .fetch_all(pool)
+        .await
+        .expect("read the seeded ids")
+}
 
 /// Seeds [`SEEDED`] catalogs (one tiny document each, owned by the personal
 /// team of [`support::server::OWNER`], the administrator's user) and
@@ -74,11 +82,6 @@ async fn seed(pool: &PgPool) {
          SELECT 'c' || lpad(n::text, 7, '0'), '', now(), \
                 (SELECT id FROM teams WHERE name = $2) \
          FROM generate_series(1, $1) AS n",
-        "INSERT INTO documents (catalog_id, path, content, executable, revision, updated_at, \
-                                updated_by, kind, concept_type, title) \
-         SELECT id, 'note.md', convert_to($2::text, 'UTF8'), false, 1, now(), 'scale', 'concept', \
-                'Note', 'Note' \
-         FROM catalogs WHERE name ~ '^c[0-9]{7}$' AND $1::bigint > 0",
         "INSERT INTO users (name, created_at) \
          SELECT 'u' || lpad(n::text, 7, '0'), now() FROM generate_series(1, $1) AS n",
         "INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at, user_id) \
@@ -97,6 +100,29 @@ async fn seed(pool: &PgPool) {
         }
         query.execute(pool).await.expect("seed");
     }
+    // The documents are on the store, a database of its own in
+    // `OKF_TEST_STORE=separate` mode, so they are written from the ids the
+    // registry holds rather than by a statement across the two.
+    let store = support::pg::store_pool(pool);
+    sqlx::query(
+        "INSERT INTO catalog.catalog_state (id) \
+         SELECT unnest($1::bigint[]) ON CONFLICT DO NOTHING",
+    )
+    .bind(catalog_ids(pool).await)
+    .execute(&store)
+    .await
+    .expect("seed the states");
+    sqlx::query(
+        "INSERT INTO catalog.documents (catalog_id, path, content, executable, revision, \
+                                updated_at, updated_by, kind, concept_type, title) \
+         SELECT unnest($1::bigint[]), 'note.md', convert_to($2::text, 'UTF8'), false, 1, now(), \
+                'scale', 'concept', 'Note', 'Note'",
+    )
+    .bind(catalog_ids(pool).await)
+    .bind(NOTE)
+    .execute(&store)
+    .await
+    .expect("seed the documents");
     sqlx::query("ANALYZE").execute(pool).await.expect("analyze");
     eprintln!("seeded in {:.1?}", started.elapsed());
 }
@@ -162,7 +188,7 @@ async fn a_million_catalogs_and_users_stay_within_bounds() {
     // The budget fits about CATALOGS_FITTING tiny catalogs: each weighs
     // 1 KiB + 1 KiB per file + 8 per stored byte.
     let one_catalog = okf_mcp::cache::catalogs::weight(NOTE.len() as u64, 1);
-    let budget = u64::from(one_catalog) * CATALOGS_FITTING;
+    let budget = one_catalog * CATALOGS_FITTING;
     let config = Config {
         catalog_cache_bytes: ByteSize::b(budget),
         credential_cache_entries: CREDENTIAL_ENTRIES,
@@ -247,12 +273,13 @@ async fn a_million_catalogs_and_users_stay_within_bounds() {
         .expect("the administrator's authentication")
         .expect("a database answer");
     let admin_auth = started.elapsed();
-    assert!(principal.is_some(), "the administrator's key authenticates");
+    assert!(principal.is_ok(), "the administrator's key authenticates");
     let started = Instant::now();
-    tokio::time::timeout(BOUND, authenticate(&app, &admin))
+    let again = tokio::time::timeout(BOUND, authenticate(&app, &admin))
         .await
         .expect("the administrator's second authentication")
         .expect("a database answer");
+    assert!(again.is_ok(), "the second authentication admits it too");
     let admin_again = started.elapsed();
     eprintln!(
         "administrator ({SEEDED} catalogs owned by its team): first authentication \
@@ -275,7 +302,7 @@ async fn a_million_catalogs_and_users_stay_within_bounds() {
             .expect("an authentication")
             .expect("a database answer");
         latencies.push(started.elapsed());
-        assert!(principal.is_some(), "{key} authenticates");
+        assert!(principal.is_ok(), "{key} authenticates");
     }
     let median = latencies_at(&mut latencies, 50);
     let worst = latencies_at(&mut latencies, 99);
@@ -349,10 +376,8 @@ async fn a_million_catalogs_and_users_stay_within_bounds() {
          limit=10 {:.2?}",
         timings[0], timings[1], timings[2]
     );
-    // The plan's 50 ms holds for a page whose snapshots are loaded. The
-    // first request of a default page (100 catalogs) also loads 100
-    // snapshots one after another and the key's principal, so it is held to
-    // 200 ms (measured about 90 ms; the plan's correction note says why).
+    // The plan's 50 ms holds cold too: the page's 100 snapshots load eight at
+    // a time (issue #732), not one after another.
     if first_page >= COLD_PAGE_BOUND {
         failures.push(format!("the first listing page took {first_page:?}"));
     }

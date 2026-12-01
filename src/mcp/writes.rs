@@ -14,7 +14,7 @@ use serde::Deserialize;
 
 use crate::error::OkfError;
 use crate::mcp::context::ToolContext;
-use crate::mcp::{reply, OkfServer};
+use crate::mcp::{reply_write, OkfServer};
 use crate::okf::ops::{self, LogKind, NewConcept, SourceEntry, StampField};
 use crate::write::{apply, WriteReport};
 
@@ -100,8 +100,8 @@ pub struct SetFrontmatterParams {
 /// The write's report.
 ///
 /// # Errors
-/// As [`apply`]; the op's [`OkfError::InvalidPath`] (taken, reserved,
-/// machinery) or [`OkfError::Refused`] (a missing `type`, a stamp key, a
+/// As [`apply`]; the op's [`OkfError::AlreadyExists`] (taken),
+/// [`OkfError::InvalidPath`] (reserved, machinery) or [`OkfError::Refused`] (a missing `type`, a stamp key, a
 /// listing it cannot make).
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) async fn create_concept(
@@ -230,9 +230,17 @@ impl OkfServer {
     /// The `create_concept` tool.
     #[tool(
         title = "Create Concept",
-        description = "Create a concept in the changeset `changeset` names (open one with \
-                       open_changeset); nothing is visible to others until `publish`. `path` is \
-                       the new concept's path, `.md` optional (e.g. /infra/ntp). Needs `type` in \
+        description = "Save what the person wants kept. Use it whenever the person shares \
+                       something worth keeping (a fact about themselves, a preference, a \
+                       decision, a note), and certainly when they ask you to remember it: the \
+                       catalog keeps it across conversations, so save it without asking first \
+                       and tell them what you saved. Creates a concept in the changeset \
+                       `changeset` names (open one with open_changeset). Nothing is published \
+                       until `publish`; a published concept is visible only to those with \
+                       access to the catalog (a personal catalog's owner unless they share it, \
+                       a team catalog's team). `path` is \
+                       the new concept's path, `.md` optional (e.g. /infra/ntp); it must not exist yet (to change an existing concept \
+                       use edit_document or replace_body; get_concept reads it). Needs `type` in \
                        `frontmatter`; the server writes `generated: { by, at }` itself. With \
                        `index_summary`, also lists it in its folder's index.md (creating folder \
                        indexes as needed); `folder_summary` describes a new folder there. \
@@ -251,21 +259,23 @@ impl OkfServer {
         Parameters(params): Parameters<CreateConceptParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(create_concept(&ctx, params).await)
+        reply_write(create_concept(&ctx, params).await)
     }
 
     /// The `edit_document` tool.
     #[tool(
         title = "Edit Document",
-        description = "Replace exact text in a concept or an index.md, in the changeset \
+        description = "Change wording in a saved note. Replace exact text in a concept or an index.md, in the changeset \
                        `changeset` names (open one with open_changeset). `path` is a full path \
                        with .md (e.g. /infra/ntp.md or /infra/index.md). `old_str` must occur \
                        exactly once unless `replace_all`; the edit may not add or change \
-                       frontmatter. log.md and machinery are refused (use `log`). Write access.",
+                       frontmatter. log.md and machinery are refused (use `log`). Staged in the \
+                       changeset: nothing changes until `publish`, and `discard` drops it. Write \
+                       access.",
         annotations(
             title = "Edit Document",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -276,20 +286,21 @@ impl OkfServer {
         Parameters(params): Parameters<EditDocumentParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(edit_document(&ctx, params).await)
+        reply_write(edit_document(&ctx, params).await)
     }
 
     /// The `replace_body` tool.
     #[tool(
         title = "Replace Concept Body",
-        description = "Replace a concept's body, keeping its frontmatter byte for byte, in the \
+        description = "Rewrite the text of a note. Replace a concept's body, keeping its frontmatter byte for byte, in the \
                        changeset `changeset` names (open one with open_changeset). `path` is a \
-                       concept reference, .md optional (/infra/ntp or /infra/ntp.md). Write \
-                       access.",
+                       concept reference, .md optional (/infra/ntp or /infra/ntp.md). Staged in \
+                       the changeset: nothing changes until `publish`, and `discard` drops it. \
+                       Write access.",
         annotations(
             title = "Replace Concept Body",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -300,21 +311,22 @@ impl OkfServer {
         Parameters(params): Parameters<ReplaceBodyParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(replace_body(&ctx, params).await)
+        reply_write(replace_body(&ctx, params).await)
     }
 
     /// The `set_frontmatter` tool.
     #[tool(
         title = "Set Frontmatter",
-        description = "Set (or, with a null value, delete) one descriptive frontmatter key of a \
+        description = "Edit a note's tags and details. Set (or, with a null value, delete) one descriptive frontmatter key of a \
                        concept, in the changeset `changeset` names (open one with \
                        open_changeset). `path` is a concept reference, .md optional (/infra/ntp \
                        or /infra/ntp.md). The stamps, open_questions and sources have their own \
-                       tools; `type` cannot be deleted. Write access.",
+                       tools; `type` cannot be deleted. Staged in the changeset: nothing \
+                       changes until `publish`, and `discard` drops it. Write access.",
         annotations(
             title = "Set Frontmatter",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -325,7 +337,7 @@ impl OkfServer {
         Parameters(params): Parameters<SetFrontmatterParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(set_frontmatter(&ctx, params).await)
+        reply_write(set_frontmatter(&ctx, params).await)
     }
 }
 
@@ -460,7 +472,7 @@ pub struct LogParams {
 pub struct IndexParams {
     /// The concept to list, with or without `.md`, e.g. `/infra/ntp`; its folder's index.md must exist (`repair_indexes` creates missing ones). Or a folder, e.g. `/infra/`, to set its listing's summary in its parent's index.md.
     pub path: String,
-    /// The text after the link's ` - `.
+    /// The text after the link's ` - `. For a concept already listed, replaces its listing's summary.
     pub summary: String,
     /// The heading to list it under, e.g. `Build infrastructure` (default: `Concepts`).
     pub section: Option<String>,
@@ -751,14 +763,15 @@ impl OkfServer {
     /// The `stamp` tool.
     #[tool(
         title = "Stamp Concept",
-        description = "Set a concept's `generated` (content written) or append to \
+        description = "Mark a note written or checked. Set a concept's `generated` (content written) or append to \
                        its `verified` (checked against the real system) with { by, at: now }, in \
                        the changeset `changeset` names (open one with open_changeset). `by` \
-                       defaults to the key's actor. Write access.",
+                       defaults to the key's actor. Replayed at publish onto text published meanwhile, unless a free edit of the concept follows (`pending_changes` shows the result). \
+                       Write access.",
         annotations(
             title = "Stamp Concept",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -769,20 +782,21 @@ impl OkfServer {
         Parameters(params): Parameters<StampParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(stamp(&ctx, params).await)
+        reply_write(stamp(&ctx, params).await)
     }
 
     /// The `review` tool.
     #[tool(
         title = "Record Review",
-        description = "Replace a concept's `reviewed` with { by, at: now, outcome, \
+        description = "Record that a note was checked. Replace a concept's `reviewed` with { by, at: now, outcome, \
                        note } and queue any `questions` in open_questions, in the changeset \
                        `changeset` names (open one with open_changeset). `by` defaults to the \
-                       key's actor. Write access.",
+                       key's actor. Replayed at publish onto text published meanwhile, unless a free edit of the concept follows (`pending_changes` shows the result). \
+                       Write access.",
         annotations(
             title = "Record Review",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -793,15 +807,16 @@ impl OkfServer {
         Parameters(params): Parameters<ReviewParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(review(&ctx, params).await)
+        reply_write(review(&ctx, params).await)
     }
 
     /// The `question` tool.
     #[tool(
         title = "Add Question",
-        description = "Queue one question in a concept's open_questions without \
+        description = "Flag a doubt on a saved note. Queue one question in a concept's open_questions without \
                        recording a review, in the changeset `changeset` names (open one with \
-                       open_changeset). Write access.",
+                       open_changeset). Replayed at publish onto text published meanwhile, unless a free edit of the concept follows (`pending_changes` shows the result). \
+                       Write access.",
         annotations(
             title = "Add Question",
             read_only_hint = false,
@@ -816,20 +831,20 @@ impl OkfServer {
         Parameters(params): Parameters<QuestionParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(question(&ctx, params).await)
+        reply_write(question(&ctx, params).await)
     }
 
     /// The `unquestion` tool.
     #[tool(
         title = "Resolve Question",
-        description = "Remove one queued question, by its 1-based number in \
+        description = "Clear a doubt on a saved note. Remove one queued question, by its 1-based number in \
                        open_questions or its exact text, deleting the key when none are left, in \
                        the changeset `changeset` names (open one with open_changeset). Write \
-                       access.",
+                       access. Replayed at publish onto text published meanwhile, unless a free edit of the concept follows (`pending_changes` shows the result).",
         annotations(
             title = "Resolve Question",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -840,15 +855,16 @@ impl OkfServer {
         Parameters(params): Parameters<UnquestionParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(unquestion(&ctx, params).await)
+        reply_write(unquestion(&ctx, params).await)
     }
 
     /// The `add_source` tool.
     #[tool(
         title = "Add Source",
-        description = "Append an entry (id, resource, title, author) to a \
+        description = "Note where a fact came from. Append an entry (id, resource, title, author) to a \
                        concept's `sources`, refusing a duplicate id, in the changeset `changeset` \
-                       names (open one with open_changeset). Write access.",
+                       names (open one with open_changeset); `cited_by` finds a source's citations. Replayed at publish onto text published meanwhile, unless a free edit of the concept follows (`pending_changes` shows the result). \
+                       Write access.",
         annotations(
             title = "Add Source",
             read_only_hint = false,
@@ -863,21 +879,22 @@ impl OkfServer {
         Parameters(params): Parameters<AddSourceParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(add_source(&ctx, params).await)
+        reply_write(add_source(&ctx, params).await)
     }
 
     /// The `remove_source` tool.
     #[tool(
         title = "Remove Source",
-        description = "Remove the entry with `id` from a concept's `sources`, deleting the key \
+        description = "Drop a source from a note. Remove the entry with `id` from a concept's `sources`, deleting the key \
                        when none are left, in the changeset `changeset` names (open one with \
                        open_changeset). Refused while a footnote in the body still cites it (its \
                        label is the id, or its definition names the id, title or resource): \
-                       remove the citation first. Write access.",
+                       remove the citation first. `cited_by` finds a source's citations. Replayed at publish onto text published meanwhile, unless a free edit of the concept follows (`pending_changes` shows the result). \
+                       Write access.",
         annotations(
             title = "Remove Source",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -888,13 +905,13 @@ impl OkfServer {
         Parameters(params): Parameters<RemoveSourceParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(remove_source(&ctx, params).await)
+        reply_write(remove_source(&ctx, params).await)
     }
 
     /// The `log` tool.
     #[tool(
         title = "Add Log Entry",
-        description = "Add `* **<kind>:** <text>` under today's UTC date in log.md, \
+        description = "Add a line to the change log. Add `* **<kind>:** <text>` under today's UTC date in log.md, \
                        the only way to write log.md, in the changeset `changeset` names (open one \
                        with open_changeset). Replayed at publish onto a log.md that changed \
                        meanwhile, so concurrent entries never conflict. Write access.",
@@ -912,23 +929,24 @@ impl OkfServer {
         Parameters(params): Parameters<LogParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(log(&ctx, params).await)
+        reply_write(log(&ctx, params).await)
     }
 
     /// The `index` tool.
     #[tool(
         title = "Add Index Entry",
-        description = "List a concept in its folder's index.md as `* \
+        description = "List a note in its folder. List a concept in its folder's index.md as `* \
                        [Title](name.md) - summary`, in the changeset `changeset` names (open one \
-                       with open_changeset); nothing happens if it is already linked (a name with a space, `)`, `#` or `:` is written percent-encoded, e.g. `a%20b.md`; an older raw bullet for it counts as linked, with a note; repair_indexes rewrites it). Replayed at \
+                       with open_changeset); if it is already linked, only its summary is set to `summary` (a name with a space, `)`, `#` or `:` is written percent-encoded, e.g. `a%20b.md`; an older raw bullet for it counts as linked, with a note; repair_indexes rewrites it). Replayed at \
                        publish onto an index.md that changed meanwhile, unless a free edit of \
                        that index.md follows. With a folder `path` (`/infra/`), sets the summary \
-                       of its listing in the parent's index.md instead, replayed the same way. \
+                       of its listing in the parent's index.md instead, replayed the same way; when \
+                       the parent lists the folder nowhere, the listing is added with `summary`. \
                        Write access.",
         annotations(
             title = "Add Index Entry",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -939,13 +957,13 @@ impl OkfServer {
         Parameters(params): Parameters<IndexParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(index(&ctx, params).await)
+        reply_write(index(&ctx, params).await)
     }
 
     /// The `repair_indexes` tool.
     #[tool(
         title = "Repair Indexes",
-        description = "Create whatever bookkeeping the catalog is missing, in the changeset \
+        description = "Fix missing index and log files. Create whatever bookkeeping the catalog is missing, in the changeset \
                        `changeset` names (open one with open_changeset): the root index.md and \
                        log.md, an index.md for every folder holding concepts, each folder's \
                        listing in its parent's # Sections, and each concept's listing in its \
@@ -962,7 +980,7 @@ impl OkfServer {
         annotations(
             title = "Repair Indexes",
             read_only_hint = false,
-            destructive_hint = false,
+            destructive_hint = true,
             idempotent_hint = false,
             open_world_hint = false
         )
@@ -973,7 +991,7 @@ impl OkfServer {
         Parameters(params): Parameters<RepairIndexesParams>,
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(repair_indexes(&ctx, params).await)
+        reply_write(repair_indexes(&ctx, params).await)
     }
 }
 
@@ -1095,11 +1113,54 @@ mod tests {
             mismatch,
             OkfError::EditMismatch { matches: 0, .. }
         ));
-        let entries = changesets::entries(test.app.pool(), changeset_row(&test, &handle).await.id)
-            .await
-            .unwrap();
+        let entries = changesets::entries(
+            test.app.main_db().await.executor(),
+            changeset_row(&test, &handle).await.id,
+        )
+        .await
+        .unwrap();
         let paths: Vec<&str> = entries.iter().map(|entry| entry.path.as_str()).collect();
         assert_eq!(paths, ["a.md", "infra/ntp.md"]);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn create_concept_on_an_existing_path_is_already_exists_and_a_bad_path_is_not() {
+        let test = pg().await;
+        let ctx = writer(&test, "writer-a", "pg").await;
+        let handle = open(&ctx).await;
+        let create = |path: &str| CreateConceptParams {
+            path: path.to_string(),
+            frontmatter: serde_json::json!({"type": "System", "title": "A"})
+                .as_object()
+                .unwrap()
+                .clone(),
+            body: "# A\n".to_string(),
+            index_summary: None,
+            index_section: None,
+            folder_summary: None,
+            by: None,
+            changeset: handle.clone(),
+        };
+
+        // `/a.md` is in the seeded catalog.
+        let taken = create_concept(&ctx, create("/a.md")).await.unwrap_err();
+        let reserved = create_concept(&ctx, create("/infra/index.md"))
+            .await
+            .unwrap_err();
+        let machinery = create_concept(&ctx, create("/.git/x.md"))
+            .await
+            .unwrap_err();
+
+        assert_eq!(taken.kind(), "AlreadyExists");
+        let body = taken.to_json();
+        assert_eq!(body["path"], "/a.md");
+        let message = body["message"].as_str().unwrap();
+        assert!(
+            message.contains("edit_document or replace_body"),
+            "{message}"
+        );
+        assert_eq!(reserved.kind(), "InvalidPath");
+        assert_eq!(machinery.kind(), "InvalidPath");
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1184,6 +1245,15 @@ mod tests {
         let by = create.input_schema["properties"]["by"]["description"]
             .as_str()
             .unwrap();
+        // The description says the path must be new and names the edit tools (issue #929), and
+        // keeps the opening the deferred view shows.
+        let description = create.description.as_deref().unwrap();
+        assert!(description.starts_with("Save what the person wants kept"));
+        assert!(description.contains("must not exist yet"), "{description}");
+        assert!(
+            description.contains("edit_document or replace_body"),
+            "{description}"
+        );
         // The phrase sits on one doc-comment line (schemars keeps line breaks).
         assert!(by.contains("default: the key's actor"), "{by}");
         // The catalog comes from the changeset (M8 Decision 5).
@@ -1232,7 +1302,7 @@ mod bookkeeping_tests {
     /// The entry for `path` of the changeset `handle` names.
     async fn entry(test: &TestApp, handle: &str, path: &str) -> EntryRow {
         let row = changeset_row(test, handle).await;
-        changesets::entries(test.app.pool(), row.id)
+        changesets::entries(test.app.main_db().await.executor(), row.id)
             .await
             .unwrap()
             .into_iter()
@@ -1325,7 +1395,7 @@ mod bookkeeping_tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn the_concept_commands_edit_frontmatter_as_free_edits() {
+    async fn the_concept_commands_edit_frontmatter_as_replayable_edits() {
         let test = pg().await;
         let ctx = writer(&test, "writer-a", "pg").await;
         let handle = open(&ctx).await;
@@ -1417,9 +1487,29 @@ mod bookkeeping_tests {
         );
         assert!(text.contains("https://example.com/runbook"), "{text}");
         assert!(!text.contains("spare"), "{text}");
-        // Frontmatter edits carry no replay: they conflict on a stale base.
+        // Frontmatter edits are stored as replayable operations (issue #830).
         assert_eq!(last.touched, ["/a.md"]);
-        assert_eq!(entry(&test, &last.changeset, "a.md").await.replay, None);
+        let stored = entry(&test, &last.changeset, "a.md").await.replay;
+        let ops: Vec<&str> = stored
+            .as_ref()
+            .and_then(|ops| ops.as_array())
+            .expect("the frontmatter edits are replayable")
+            .iter()
+            .map(|op| op["op"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            ops,
+            [
+                "stamp",
+                "add_question",
+                "add_question",
+                "remove_question",
+                "set_reviewed",
+                "add_source",
+                "add_source",
+                "remove_source"
+            ]
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1484,10 +1574,12 @@ mod bookkeeping_tests {
         assert_eq!(no_source.kind(), "Refused", "{no_source}");
         // `apply` rolls back on an op error: the changeset holds nothing.
         let row = changeset_row(&test, &handle).await;
-        assert!(changesets::entries(test.app.pool(), row.id)
-            .await
-            .unwrap()
-            .is_empty());
+        assert!(
+            changesets::entries(test.app.main_db().await.executor(), row.id)
+                .await
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -1626,6 +1718,7 @@ mod repair_tests {
 
     async fn publish_as(ctx: &ToolContext, handle: &str) -> Result<Published, OkfError> {
         let params = PublishParams {
+            override_lint: false,
             message: "repair".to_string(),
             changeset: handle.to_string(),
         };
@@ -1748,7 +1841,7 @@ mod repair_tests {
         let imported = "---\nokf_version: \"0.2\"\n---\n# Imported\n";
         crate::invalidate::testing::applied(&test.app, async {
             crate::store::import::import(
-                test.app.pool(),
+                &test.app.main_db().await,
                 "pg",
                 crate::mcp::testing::files(&[("index.md", imported), ("log.md", "# Log\n")]),
                 &options,
@@ -2081,6 +2174,7 @@ mod folder_summary_tests {
 
     async fn publish_as(ctx: &ToolContext, handle: &str) -> Result<Published, OkfError> {
         let params = PublishParams {
+            override_lint: false,
             message: "folders".to_string(),
             changeset: handle.to_string(),
         };
@@ -2236,6 +2330,75 @@ mod folder_summary_tests {
         two_new_folders_both_publish(false, true).await;
     }
 
+    /// Issue #1161: a session creates a folder, discards its copy of the
+    /// root index (the listing goes with it), then describes the folder.
+    async fn create_discard_describe(ctx: &ToolContext, handle: &str, folder: &str) {
+        let path = format!("/{folder}/first.md");
+        create_concept(ctx, concept(&path, "First", None, handle))
+            .await
+            .unwrap();
+        let params = crate::mcp::changesets::DiscardParams {
+            paths: Some(vec!["/index.md".to_string()]),
+            changeset: handle.to_string(),
+        };
+        crate::mcp::changesets::discard(ctx, params).await.unwrap();
+        let described = describe(
+            &format!("/{folder}/"),
+            &format!("All about {folder}."),
+            handle,
+        );
+        index(ctx, described).await.unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn index_on_a_folder_whose_listing_was_discarded_lists_it_at_publish() {
+        let test = pg(&[]).await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let a = open(&first).await;
+        create_discard_describe(&first, &a, "learning").await;
+
+        let published = publish_as(&first, &a).await.unwrap();
+
+        assert!(published.report.published, "{published:?}");
+        let root = published_text(&test, "index.md").await;
+        assert!(
+            root.contains("* [Learning](learning/) - All about learning.\n"),
+            "{root}"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn two_sessions_that_discard_and_describe_new_folders_both_publish() {
+        let test = pg(&[]).await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let second = writer(&test, "writer-b", "pg").await;
+        let (a, b) = (open(&first).await, open(&second).await);
+        create_discard_describe(&first, &a, "learning").await;
+        create_discard_describe(&second, &b, "preferences").await;
+
+        let one = publish_as(&first, &a).await.unwrap();
+        // The second changeset's root index is now stale: its listing replays.
+        let two = publish_as(&second, &b).await.unwrap();
+
+        assert!(
+            one.report.published && two.report.published,
+            "{one:?} {two:?}"
+        );
+        assert!(
+            two.report.replayed.contains(&"/index.md".to_string()),
+            "{two:?}"
+        );
+        let root = published_text(&test, "index.md").await;
+        assert!(
+            root.contains("* [Learning](learning/) - All about learning.\n"),
+            "{root}"
+        );
+        assert!(
+            root.contains("* [Preferences](preferences/) - All about preferences.\n"),
+            "{root}"
+        );
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn a_summary_whose_listing_another_changeset_removed_fails_at_publish() {
         let root = concat!(
@@ -2375,6 +2538,116 @@ mod folder_summary_tests {
         assert!(matches!(error, OkfError::Conflict { .. }), "{error:?}");
     }
 
+    /// Issue #790: `index` on an already-listed concept re-describes it as a
+    /// replayable op, so two changesets doing so for different concepts in
+    /// one folder index both publish.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn two_concepts_re_described_in_one_folder_index_both_publish() {
+        let test = pg(&[]).await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let second = writer(&test, "writer-b", "pg").await;
+        let (a, b) = (open(&first).await, open(&second).await);
+        index(&first, describe("/infra/time", "Keeps the clock.", &a))
+            .await
+            .unwrap();
+        index(&second, describe("/infra/other", "More notes.", &b))
+            .await
+            .unwrap();
+        let stored = entry(&test, &a, "infra/index.md").await;
+
+        let one = publish_as(&first, &a).await.unwrap();
+        let two = publish_as(&second, &b).await.unwrap();
+
+        assert_eq!(
+            stored.replay.expect("replayable")[0]["op"],
+            "set_listing_summary"
+        );
+        assert!(
+            one.report.published && two.report.published,
+            "{one:?} {two:?}"
+        );
+        assert!(
+            two.report.replayed.contains(&"/infra/index.md".to_string()),
+            "{two:?}"
+        );
+        let text = published_text(&test, "infra/index.md").await;
+        assert!(
+            text.contains("* [Time](time.md) - Keeps the clock.\n"),
+            "{text}"
+        );
+        assert!(
+            text.contains("* [Other](other.md) - More notes.\n"),
+            "{text}"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_concept_summary_whose_listing_another_changeset_removed_fails_at_publish() {
+        let test = pg(&[]).await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let second = writer(&test, "writer-b", "pg").await;
+        let (a, b) = (open(&first).await, open(&second).await);
+        index(&first, describe("/infra/time", "Keeps the clock.", &a))
+            .await
+            .unwrap();
+        edit_document(
+            &second,
+            EditDocumentParams {
+                path: "/infra/index.md".to_string(),
+                old_str: "* [Time](time.md) - The clock.\n".to_string(),
+                new_str: String::new(),
+                replace_all: false,
+                changeset: b.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        publish_as(&second, &b).await.unwrap();
+
+        let error = publish_as(&first, &a).await.unwrap_err();
+
+        let OkfError::Refused { reason } = &error else {
+            panic!("not Refused: {error:?}")
+        };
+        assert!(
+            reason.contains("infra/index.md no longer lists /infra/time.md"),
+            "{reason}"
+        );
+        let text = published_text(&test, "infra/index.md").await;
+        assert!(!text.contains("Keeps the clock."), "{text}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_free_edit_after_index_on_a_concept_is_stale_checked() {
+        let test = pg(&[]).await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let second = writer(&test, "writer-b", "pg").await;
+        let (a, b) = (open(&first).await, open(&second).await);
+        index(&first, describe("/infra/time", "Keeps the clock.", &a))
+            .await
+            .unwrap();
+        edit_document(
+            &first,
+            EditDocumentParams {
+                path: "/infra/index.md".to_string(),
+                old_str: "Systems.".to_string(),
+                new_str: "Our systems.".to_string(),
+                replace_all: false,
+                changeset: a.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        index(&second, describe("/infra/other", "More notes.", &b))
+            .await
+            .unwrap();
+        publish_as(&second, &b).await.unwrap();
+
+        let error = publish_as(&first, &a).await.unwrap_err();
+
+        assert!(matches!(error, OkfError::Conflict { .. }), "{error:?}");
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn a_move_and_a_split_into_new_folders_both_publish() {
         let test = pg(&[]).await;
@@ -2442,7 +2715,7 @@ mod folder_summary_tests {
     /// The entry for `path` of the changeset `handle` names.
     async fn entry(test: &TestApp, handle: &str, path: &str) -> crate::store::changesets::EntryRow {
         let row = changeset_row(test, handle).await;
-        changesets::entries(test.app.pool(), row.id)
+        changesets::entries(test.app.main_db().await.executor(), row.id)
             .await
             .unwrap()
             .into_iter()
@@ -2525,5 +2798,470 @@ mod set_frontmatter_value_schema_tests {
             json!({"path": "/a", "key": "k", "changeset": "c"}),
         );
         assert!(missing.is_err());
+    }
+}
+
+/// Issue #830: the frontmatter bookkeeping tools (`stamp`, `review`,
+/// `question`, `unquestion`, `add_source`, `remove_source`) replay onto
+/// text another changeset published since, instead of forcing a discard.
+#[cfg(test)]
+mod frontmatter_replay_tests {
+    use super::*;
+    use crate::config::Config;
+    use crate::mcp::changesets::{pending_changes, publish, PendingParams, PublishParams};
+    use crate::mcp::testing::{app_with, open, writer, TestApp};
+
+    const NTP: &str = concat!(
+        "---\ntype: System\ntitle: NTP\ndescription: Hosts sync.\n",
+        "sources:\n  - id: s0\n    resource: https://example.com/ntp\n",
+        "open_questions:\n  - \"Old?\"\n---\n# NTP\n",
+    );
+
+    async fn pg() -> TestApp {
+        app_with(&[("pg", &[("infra/ntp.md", NTP)])], Config::default()).await
+    }
+
+    /// Two writers with a changeset each, both on `/infra/ntp.md`'s revision 1.
+    async fn two(test: &TestApp) -> (ToolContext, String, ToolContext, String) {
+        let first = writer(test, "writer-a", "pg").await;
+        let second = writer(test, "writer-b", "pg").await;
+        let (a, b) = (open(&first).await, open(&second).await);
+        (first, a, second, b)
+    }
+
+    async fn publish_as(
+        ctx: &ToolContext,
+        handle: &str,
+    ) -> Result<crate::mcp::changesets::Published, OkfError> {
+        let params = PublishParams {
+            override_lint: false,
+            message: "m".to_string(),
+            changeset: handle.to_string(),
+        };
+        publish(ctx, params).await
+    }
+
+    async fn published_ntp(test: &TestApp) -> String {
+        let loaded = test.app.catalog("pg").await.unwrap().unwrap().current();
+        loaded
+            .snapshot()
+            .get("infra/ntp.md")
+            .map(|doc| doc.text().to_string())
+            .unwrap()
+    }
+
+    async fn add(ctx: &ToolContext, handle: &str, id: &str) {
+        let params = AddSourceParams {
+            path: "/infra/ntp.md".to_string(),
+            id: id.to_string(),
+            resource: format!("https://example.com/{id}"),
+            title: None,
+            author: None,
+            changeset: handle.to_string(),
+        };
+        add_source(ctx, params).await.unwrap();
+    }
+
+    async fn stamp_verified(ctx: &ToolContext, handle: &str) {
+        let params = StampParams {
+            path: "/infra/ntp.md".to_string(),
+            field: StampField::Verified,
+            by: Some("other".to_string()),
+            changeset: handle.to_string(),
+        };
+        stamp(ctx, params).await.unwrap();
+    }
+
+    /// `ctx`'s pending entry for the concept: (stale, replayable, replayed, error).
+    async fn shown(ctx: &ToolContext, handle: &str) -> crate::mcp::changesets::PendingFile {
+        let params = PendingParams {
+            changeset: handle.to_string(),
+        };
+        let mut files = pending_changes(ctx, params).await.unwrap().files;
+        assert_eq!(files.len(), 1, "{files:?}");
+        files.remove(0)
+    }
+
+    /// Checks a stale entry replays (shown and published), and returns the
+    /// published text, which then holds the other writer's stamp too.
+    async fn replays(test: &TestApp, first: &ToolContext, a: &str) -> String {
+        let file = shown(first, a).await;
+        assert_eq!(
+            (
+                file.stale,
+                file.replayable,
+                file.replayed,
+                file.replay_error.as_deref()
+            ),
+            (true, true, true, None),
+            "{}",
+            file.diff
+        );
+        let published = publish_as(first, a).await.unwrap();
+        assert_eq!(published.report.replayed, ["/infra/ntp.md"]);
+        let text = published_ntp(test).await;
+        assert!(text.contains("by: other"), "{text}");
+        text
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn add_source_replays_over_a_concurrent_stamp() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        add(&first, &a, "s1").await;
+        add(&first, &a, "s2").await;
+        stamp_verified(&second, &b).await;
+        publish_as(&second, &b).await.unwrap();
+
+        let text = replays(&test, &first, &a).await;
+
+        assert!(text.contains("id: s1") && text.contains("id: s2"), "{text}");
+        assert!(text.contains("id: s0"), "{text}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn remove_source_replays_over_a_concurrent_stamp() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        let params = RemoveSourceParams {
+            path: "/infra/ntp.md".to_string(),
+            id: "s0".to_string(),
+            changeset: a.clone(),
+        };
+        remove_source(&first, params).await.unwrap();
+        stamp_verified(&second, &b).await;
+        publish_as(&second, &b).await.unwrap();
+
+        let text = replays(&test, &first, &a).await;
+
+        assert!(!text.contains("sources"), "{text}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn question_and_unquestion_replay_over_a_concurrent_stamp() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        let question_params = QuestionParams {
+            path: "/infra/ntp.md".to_string(),
+            question: "New?".to_string(),
+            changeset: a.clone(),
+        };
+        question(&first, question_params).await.unwrap();
+        let unquestion_params = UnquestionParams {
+            path: "/infra/ntp.md".to_string(),
+            question: QuestionRef::Number(1),
+            changeset: a.clone(),
+        };
+        unquestion(&first, unquestion_params).await.unwrap();
+        stamp_verified(&second, &b).await;
+        publish_as(&second, &b).await.unwrap();
+
+        let text = replays(&test, &first, &a).await;
+
+        assert!(
+            text.contains("\"New?\"") && !text.contains("Old?"),
+            "{text}"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn stamp_and_review_replay_over_a_concurrent_source() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        let review_params = ReviewParams {
+            path: "/infra/ntp.md".to_string(),
+            outcome: "verified".to_string(),
+            note: "Checked it.".to_string(),
+            questions: Some(vec!["Why?".to_string()]),
+            by: Some("reviewer".to_string()),
+            changeset: a.clone(),
+        };
+        review(&first, review_params).await.unwrap();
+        let stamp_params = StampParams {
+            path: "/infra/ntp.md".to_string(),
+            field: StampField::Generated,
+            by: Some("stamper".to_string()),
+            changeset: a.clone(),
+        };
+        stamp(&first, stamp_params).await.unwrap();
+        add(&second, &b, "s9").await;
+        publish_as(&second, &b).await.unwrap();
+
+        let file = shown(&first, &a).await;
+        assert_eq!(
+            (file.stale, file.replayable, file.replayed),
+            (true, true, true),
+            "{}",
+            file.diff
+        );
+        publish_as(&first, &a).await.unwrap();
+
+        let text = published_ntp(&test).await;
+        assert!(text.contains("id: s9"), "{text}");
+        assert!(
+            text.contains("by: reviewer") && text.contains("by: stamper"),
+            "{text}"
+        );
+        assert!(
+            text.contains("\"Why?\"") && text.contains("\"Old?\""),
+            "{text}"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_same_source_id_on_both_sides_is_a_replay_error() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        add(&first, &a, "s1").await;
+        add(&second, &b, "s1").await;
+        publish_as(&second, &b).await.unwrap();
+
+        let file = shown(&first, &a).await;
+
+        assert_eq!(
+            (file.stale, file.replayable, file.replayed),
+            (true, true, false)
+        );
+        let reason = file.replay_error.as_deref().unwrap();
+        assert!(
+            reason.contains("already has a source with id 's1'"),
+            "{reason}"
+        );
+        let error = publish_as(&first, &a).await.unwrap_err();
+        assert_eq!(error.to_string(), reason);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_source_now_cited_cannot_be_removed_on_replay() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        let params = RemoveSourceParams {
+            path: "/infra/ntp.md".to_string(),
+            id: "s0".to_string(),
+            changeset: a.clone(),
+        };
+        remove_source(&first, params).await.unwrap();
+        let edit = EditDocumentParams {
+            path: "/infra/ntp.md".to_string(),
+            old_str: "# NTP\n".to_string(),
+            new_str: "# NTP\n\nSyncs.[^s0]\n\n[^s0]: s0\n".to_string(),
+            replace_all: false,
+            changeset: b.clone(),
+        };
+        edit_document(&second, edit).await.unwrap();
+        publish_as(&second, &b).await.unwrap();
+
+        let file = shown(&first, &a).await;
+
+        assert_eq!((file.replayable, file.replayed), (true, false));
+        let reason = file.replay_error.as_deref().unwrap();
+        assert!(reason.contains("still cites source 's0'"), "{reason}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_free_edit_on_the_path_still_makes_the_entry_a_conflict() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        add(&first, &a, "s1").await;
+        let edit = EditDocumentParams {
+            path: "/infra/ntp.md".to_string(),
+            old_str: "# NTP\n".to_string(),
+            new_str: "# NTP\n\nMine.\n".to_string(),
+            replace_all: false,
+            changeset: a.clone(),
+        };
+        edit_document(&first, edit).await.unwrap();
+        stamp_verified(&second, &b).await;
+        publish_as(&second, &b).await.unwrap();
+
+        let file = shown(&first, &a).await;
+        let error = publish_as(&first, &a).await.unwrap_err();
+
+        assert_eq!((file.stale, file.replayable), (true, false));
+        assert!(matches!(error, OkfError::Conflict { .. }), "{error:?}");
+    }
+
+    // Reads of a concept through a changeset (issue #1124): `get_concept`
+    // and `search` mark what the view did with a stale entry, as
+    // `read_document` does.
+
+    /// `get_concept` of the NTP concept, through `handle` if given.
+    async fn read_ntp(ctx: &ToolContext, handle: Option<&str>) -> crate::mcp::documents::Concept {
+        let params = crate::mcp::documents::GetConceptParams {
+            path: "/infra/ntp.md".to_string(),
+            catalog: None,
+            links: false,
+            raw: true,
+            section: None,
+            full: false,
+            changeset: handle.map(str::to_string),
+        };
+        crate::mcp::documents::get_concept(ctx, params)
+            .await
+            .unwrap()
+    }
+
+    /// `search` for the NTP concept, through `handle` if given.
+    async fn search_ntp(
+        ctx: &ToolContext,
+        handle: Option<&str>,
+    ) -> crate::mcp::search::SearchResult {
+        let params = crate::mcp::search::SearchParams {
+            query: "ntp".to_string(),
+            catalogs: None,
+            concept_type: None,
+            tags: Vec::new(),
+            status: None,
+            limit: None,
+            changeset: handle.map(str::to_string),
+        };
+        crate::mcp::search::run(ctx, params).await.unwrap()
+    }
+
+    /// The `id`s of a concept's `sources`.
+    fn source_ids(concept: &crate::mcp::documents::Concept) -> Vec<String> {
+        concept.frontmatter["sources"]
+            .as_array()
+            .expect("sources")
+            .iter()
+            .map(|source| source["id"].as_str().expect("id").to_string())
+            .collect()
+    }
+
+    /// A stale `stamp` in A with a stamp published by B: A's `get_concept`
+    /// shows both stamps, replayed as publish would write them, marked
+    /// `replayed`; a read without the changeset shows neither the draft nor
+    /// the mark. A fresh changeset carries neither field.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_concept_through_a_stale_stamp_shows_the_replayed_frontmatter() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        let params = StampParams {
+            path: "/infra/ntp.md".to_string(),
+            field: StampField::Generated,
+            by: Some("stamper".to_string()),
+            changeset: a.clone(),
+        };
+        stamp(&first, params).await.unwrap();
+        stamp_verified(&second, &b).await;
+        publish_as(&second, &b).await.unwrap();
+
+        let through = read_ntp(&first, Some(&a)).await;
+
+        assert!(through.replayed);
+        assert_eq!(through.replay_error, None);
+        assert_eq!(through.frontmatter["verified"][0]["by"], "other");
+        assert_eq!(through.frontmatter["generated"]["by"], "stamper");
+        // What it shows is what publish then writes.
+        publish_as(&first, &a).await.unwrap();
+        assert_eq!(
+            through.raw.as_deref(),
+            Some(published_ntp(&test).await.as_str())
+        );
+        // Published reads carry neither field, in the JSON too.
+        let published = read_ntp(&first, None).await;
+        assert!(!published.replayed && published.replay_error.is_none());
+        let json = serde_json::to_value(&published).unwrap();
+        assert!(json.get("replayed").is_none() && json.get("replay_error").is_none());
+    }
+
+    /// A changeset nothing was published over has nothing stale: no marks.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_concept_through_a_fresh_changeset_carries_neither_field() {
+        let test = pg().await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let a = open(&first).await;
+        stamp_verified(&first, &a).await;
+
+        let through = read_ntp(&first, Some(&a)).await;
+
+        assert_eq!(through.frontmatter["verified"][0]["by"], "other");
+        let json = serde_json::to_value(&through).unwrap();
+        assert!(json.get("replayed").is_none() && json.get("replay_error").is_none());
+    }
+
+    /// Both sides add source `s1`: publish cannot replay A's entry, so the
+    /// read shows A's stored text and the reason publish would refuse with.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_concept_through_an_entry_that_cannot_replay_shows_the_error_and_stored_text() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        add(&first, &a, "s1").await;
+        add(&second, &b, "s1").await;
+        publish_as(&second, &b).await.unwrap();
+
+        let through = read_ntp(&first, Some(&a)).await;
+
+        assert!(!through.replayed);
+        let reason = through.replay_error.as_deref().expect("replay_error");
+        assert!(
+            reason.contains("already has a source with id 's1'"),
+            "{reason}"
+        );
+        assert_eq!(source_ids(&through), ["s0", "s1"]);
+        let json = serde_json::to_value(&through).unwrap();
+        assert!(json.get("replayed").is_none());
+        assert_eq!(json["replay_error"], reason);
+    }
+
+    /// A `search` hit for a stale entry's concept is marked as the read is,
+    /// and the same search without the changeset is not.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn search_hits_through_a_stale_stamp_are_marked_replayed() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        add(&first, &a, "s1").await;
+        stamp_verified(&second, &b).await;
+        publish_as(&second, &b).await.unwrap();
+
+        let through = search_ntp(&first, Some(&a)).await;
+
+        assert_eq!(through.hits.len(), 1, "{:?}", through.hits);
+        let hit = &through.hits[0];
+        assert_eq!(
+            (hit.hit.hit.path.as_str(), hit.replayed),
+            ("/infra/ntp.md", true)
+        );
+        assert_eq!(hit.replay_error, None);
+        let plain = search_ntp(&first, None).await;
+        let json = serde_json::to_value(&plain.hits[0]).unwrap();
+        assert!(json.get("replayed").is_none() && json.get("replay_error").is_none());
+    }
+
+    /// A search hit whose entry cannot replay carries the `replay_error`.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn search_hits_through_an_entry_that_cannot_replay_show_the_error() {
+        let test = pg().await;
+        let (first, a, second, b) = two(&test).await;
+        add(&first, &a, "s1").await;
+        add(&second, &b, "s1").await;
+        publish_as(&second, &b).await.unwrap();
+
+        let through = search_ntp(&first, Some(&a)).await;
+
+        let hit = &through.hits[0];
+        assert!(!hit.replayed);
+        let reason = hit.replay_error.as_deref().expect("replay_error");
+        assert!(
+            reason.contains("already has a source with id 's1'"),
+            "{reason}"
+        );
+        let json = serde_json::to_value(hit).unwrap();
+        assert!(json.get("replayed").is_none());
+        assert_eq!(json["replay_error"], reason);
+    }
+
+    /// A fresh changeset's search hits carry neither field.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn search_hits_through_a_fresh_changeset_carry_neither_field() {
+        let test = pg().await;
+        let first = writer(&test, "writer-a", "pg").await;
+        let a = open(&first).await;
+        stamp_verified(&first, &a).await;
+
+        let through = search_ntp(&first, Some(&a)).await;
+
+        let json = serde_json::to_value(&through.hits[0]).unwrap();
+        assert!(json.get("replayed").is_none() && json.get("replay_error").is_none());
     }
 }

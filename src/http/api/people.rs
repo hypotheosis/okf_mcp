@@ -45,18 +45,23 @@ use serde::{Deserialize, Serialize};
 
 use crate::app::App;
 use crate::auth::{CredentialKind, Principal};
+use crate::cache::directory::page_size;
 use crate::clock::format_timestamp;
 use crate::error::OkfError;
-use crate::http::api::keys::{manages, manages_grants, parse_access, KeyView};
+use crate::http::api::keys::{key_page, manages, manages_grants, parse_access, KeyView};
 use crate::http::api::me::{SessionList, SessionView, SignInList, SignInView, RECENT_SIGN_INS};
 use crate::http::api::oauth::SignInCodeView;
-use crate::http::api::{require_admin, require_every_catalog, require_manager, require_reader};
+use crate::http::api::paging::{fill_page, Paged};
+use crate::http::api::{
+    owner_session, require_admin, require_every_catalog, require_manager, require_reader,
+};
+use crate::http::requester::Requester;
 use crate::http::AppError;
 use crate::labels::directory::{Labels, Wanted};
 use crate::labels::{team_label, user_label, DisplayName};
 use crate::mail::invite;
-use crate::store::audit::AuditActor;
-use crate::store::ceiling::{self, Entitlement, NewEntitlement};
+use crate::store::audit::{AuditActor, ProvisionerEvent, ProvisionerUse};
+use crate::store::ceiling::{self, Entitlement, EntitlementRef, NewEntitlement};
 use crate::store::keys::{self as key_rows, Access};
 use crate::store::oauth::codes;
 use crate::store::teams::{self, MemberChange, Membership, NewTeam, Role, TeamRecord};
@@ -102,6 +107,7 @@ impl From<UserRecord> for UserView {
         // Destructuring names every field, so one added to the record later
         // fails to compile here until someone decides whether to show it.
         let UserRecord {
+            id: _,
             name,
             display_name,
             created_at,
@@ -143,6 +149,9 @@ struct DeleteUserQuery {
     /// Refuses (409) while the user is a member of any shared team.
     #[serde(default)]
     unless_shared_member: bool,
+    /// Refuses (409) while the user has an email address.
+    #[serde(default)]
+    unless_has_email: bool,
 }
 
 /// `GET /users`' answer.
@@ -157,12 +166,37 @@ pub(crate) struct UserList {
 pub(crate) struct UserDetail {
     /// The user.
     pub user: UserView,
-    /// Its keys and grants that the caller manages, revoked ones included.
+    /// One page of its keys and grants that the caller manages, revoked ones
+    /// included, in the order of `GET /keys`.
     pub keys: Vec<KeyView>,
-    /// Its sign-in codes that the caller manages, in every state.
+    /// The `keys_after` of the next page of keys; absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keys_next: Option<String>,
+    /// One page of its sign-in codes that the caller manages, in every
+    /// state, newest first.
     pub codes: Vec<SignInCodeView>,
+    /// The `codes_after` of the next page of codes; absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub codes_next: Option<String>,
     /// The catalogs it may reach beyond its teams', by catalog.
     pub entitlements: Vec<EntitlementView>,
+}
+
+/// `GET /users/{name}`'s query (issue #1081): the user's keys and codes are
+/// two lists, each paged with its own cursor and one shared `limit`, as the
+/// members and entitlements of `GET /catalogs/{catalog}/entitlements` are.
+#[derive(Debug, Default, Deserialize)]
+struct UserDetailQuery {
+    /// The `keys_next` of the previous page of keys; absent for the first.
+    keys_after: Option<String>,
+    /// The `codes_next` of the previous page of codes; absent for the first.
+    codes_after: Option<String>,
+    /// The page size of each list: default 100, at most 1000 (a larger one
+    /// is cut).
+    limit: Option<u32>,
+    /// `keys` or `codes` to read only that list (a continuation, the other
+    /// comes back empty with no cursor); absent for both.
+    list: Option<String>,
 }
 
 /// One entitlement: a catalog given to a user beyond its teams' catalogs.
@@ -416,6 +450,11 @@ struct CreateUserBody {
     /// out.
     #[serde(default)]
     display_name: String,
+    /// Its email address, set in the same transaction as the create; absent
+    /// or `null` leaves it unset. Refused like `PUT /users/{name}/email`
+    /// refuses one (422 malformed, 409 taken), and then nothing is created.
+    #[serde(default)]
+    email: Option<String>,
 }
 
 /// `POST /teams`' body.
@@ -545,6 +584,7 @@ fn change_name(change: MemberChange) -> &'static str {
 async fn list_users(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
+    requester: Requester,
     Query(query): Query<UserQuery>,
 ) -> Result<Json<UserList>, AppError> {
     require_reader(&principal)?;
@@ -556,31 +596,46 @@ async fn list_users(
         }
         .into());
     }
+    let looked_up = query.email.is_some();
     let records = match query.email {
-        Some(email) => users::find_record_by_email(app.pool(), &email)
+        Some(email) => users::find_record_by_email(app.accounts().executor(), &email)
             .await?
             .into_iter()
             .collect(),
-        None => users::list(app.pool()).await?,
+        None => users::list(app.accounts().executor()).await?,
     };
-    let users = records
+    // An admin user is left out for a provisioner, so it counts as not found.
+    let records: Vec<UserRecord> = records
         .into_iter()
         .filter(|user| !(principal.provisioner && user.is_admin))
-        .map(UserView::from)
         .collect();
+    if principal.provisioner && looked_up {
+        // The outcome and the matched user, never the address: the entry
+        // is recorded in the background, from what this answer shows.
+        app.note_provisioner_use(ProvisionerUse {
+            actor: principal.admitted_actor(&requester, app.clock().now()),
+            event: ProvisionerEvent::Lookup {
+                matched: records.first().map(|user| user.id.clone()),
+            },
+        });
+    }
+    let users = records.into_iter().map(UserView::from).collect();
     Ok(Json(UserList { users }))
 }
 
-/// `POST /users`: creates a user and its personal team.
+/// `POST /users`: creates a user and its personal team, with its email when
+/// the body has one (issue #980).
 ///
 /// # Returns
 /// 201 with the new user.
 ///
 /// # Errors
-/// 403 unless the key is an admin reaching every catalog; 409 for an invalid
-/// or taken name; 422 for a body without `name` or a refused `display_name`
-/// (over 80 characters, or holding a control character or line break); 500
-/// for a database failure.
+/// 403 unless the key is an admin reaching every catalog or a provisioner;
+/// 409 for an invalid or taken name, or for an email another user has (the
+/// same body for every holder, an admin included, and nothing is created);
+/// 422 for a body without `name`, a refused `display_name` (over 80
+/// characters, or holding a control character or line break) or an
+/// address that is not one; 500 for a database failure.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn create_user(
     State(app): State<Arc<App>>,
@@ -596,27 +651,106 @@ async fn create_user(
         name: &body.name,
         display_name: &display_name,
     };
-    let created = users::create(app.pool(), &new, &actor, app.clock().now()).await?;
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
+    let created = users::create_with_email(
+        app.accounts().executor(),
+        &new,
+        body.email.as_deref(),
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
     Ok((StatusCode::CREATED, Json(created.into())))
 }
 
-/// `GET /users/{name}`: the user, with the keys, grants and codes naming it
-/// that the caller manages.
+/// One keyset page of the user's sign-in codes the caller manages (issue
+/// #1081), as [`fill_page`] reads it.
+///
+/// # Arguments
+/// * `app` - the application.
+/// * `filter` - what the database narrows to; its `page` is set here.
+/// * `after` - the previous page's position, already parsed.
+/// * `size` - the page size.
+/// * `keep` - the caller's own check of each code.
+///
+/// # Returns
+/// The page's codes and the cursor of the page after.
 ///
 /// # Errors
-/// 403 below admin; 404 for an unknown user; 500 for a database failure.
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn code_page(
+    app: &App,
+    filter: codes::CodeFilter<'_>,
+    after: Option<codes::CodeCursor>,
+    size: u32,
+    keep: impl Fn(&codes::SignInCodeRecord) -> bool,
+) -> Result<Paged<codes::SignInCodeRecord>, OkfError> {
+    fill_page(
+        size,
+        after,
+        |after, limit| async move {
+            codes::list_filtered(
+                app.accounts().executor(),
+                &codes::CodeFilter {
+                    page: Some(codes::CodePage {
+                        after: after.as_ref(),
+                        limit,
+                    }),
+                    ..filter
+                },
+            )
+            .await
+        },
+        keep,
+        codes::CodeCursor::of,
+        codes::CodeCursor::encode,
+    )
+    .await
+}
+
+/// `GET /users/{name}?keys_after=&codes_after=&limit=&list=`: the user, with
+/// one page of the keys and grants and one of the sign-in codes naming it
+/// that the caller manages (issue #1081). Each list has its own cursor
+/// (`keys_next`, `codes_next`), set while more follow and sent back as
+/// `keys_after` or `codes_after`; `limit` is each list's page size, as for
+/// `GET /keys`. `list=keys` or `list=codes` reads only that list.
+///
+/// # Errors
+/// 403 below admin; 400 for a malformed cursor or a `list` that is neither
+/// `keys` nor `codes`; 404 for an unknown user; 500 for a database failure.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn user_detail(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
     Path(name): Path<String>,
+    Query(query): Query<UserDetailQuery>,
     actor: AuditActor,
 ) -> Result<Json<UserDetail>, AppError> {
     require_reader(&principal)?;
+    // Refused before anything is read, for a provisioner too: a malformed
+    // cursor or list is a 400 whoever asks.
+    let (read_keys, read_codes) = match query.list.as_deref() {
+        None => (true, true),
+        Some("keys") => (true, false),
+        Some("codes") => (false, true),
+        Some(other) => {
+            return Err(OkfError::InvalidPath {
+                path: "list".to_string(),
+                reason: format!("must be keys or codes, not {other:?}"),
+            }
+            .into())
+        }
+    };
+    let keys_after = key_rows::KeyCursor::parse(query.keys_after.as_deref())?;
+    let codes_after = codes::CodeCursor::parse(query.codes_after.as_deref())?;
+    let size = page_size(query.limit);
     if principal.provisioner {
-        let mut tx = app.pool().begin().await.map_err(OkfError::from)?;
+        let mut tx = app
+            .accounts()
+            .executor()
+            .begin()
+            .await
+            .map_err(OkfError::from)?;
         let (_, is_admin) = crate::store::audit::lock_people(
             &mut tx,
             &actor,
@@ -638,37 +772,70 @@ async fn user_detail(
         return Ok(Json(UserDetail {
             user: user.into(),
             keys: Vec::new(),
+            keys_next: None,
             codes: Vec::new(),
+            codes_next: None,
             entitlements,
         }));
     }
-    let user = users::find(app.pool(), &name).await?;
+    let user = users::find(app.accounts().executor(), &name).await?;
     // `as_deref` turns the record's `Option<String>` into an `Option<&str>`,
     // comparable with `Some(name)` without allocating.
     let named = |owner: Option<&str>| owner == Some(name.as_str());
-    let keys = key_rows::list(app.pool())
+    let reaching = crate::http::api::keys::reach_names(&principal);
+    let keys = if read_keys {
+        key_page(
+            &app,
+            key_rows::KeyFilter {
+                user_name: Some(&name),
+                reaching: reaching.as_deref(),
+                ..Default::default()
+            },
+            size,
+            keys_after,
+            |key| !principal.provisioner && named(key.user.as_deref()) && manages(&principal, key),
+        )
         .await?
-        .into_iter()
-        .filter(|key| {
-            !principal.provisioner && named(key.user.as_deref()) && manages(&principal, key)
-        })
-        .map(KeyView::from)
-        .collect();
+    } else {
+        Paged {
+            items: Vec::new(),
+            next: None,
+        }
+    };
     let now = app.clock().now();
-    let codes = codes::list(app.pool())
+    let codes = if read_codes {
+        code_page(
+            &app,
+            codes::CodeFilter {
+                user_name: Some(&name),
+                reaching: reaching.as_deref(),
+                page: None,
+            },
+            codes_after,
+            size,
+            |code| {
+                !principal.provisioner
+                    && named(code.user.as_deref())
+                    && manages_grants(&principal, code.all_catalogs, &code.catalogs)
+            },
+        )
         .await?
-        .into_iter()
-        .filter(|code| {
-            !principal.provisioner
-                && named(code.user.as_deref())
-                && manages_grants(&principal, code.all_catalogs, &code.catalogs)
-        })
-        .map(|code| SignInCodeView::new(code, now))
-        .collect();
+    } else {
+        Paged {
+            items: Vec::new(),
+            next: None,
+        }
+    };
     Ok(Json(UserDetail {
         user: user.into(),
-        keys,
-        codes,
+        keys: keys.items.into_iter().map(KeyView::from).collect(),
+        keys_next: keys.next,
+        codes: codes
+            .items
+            .into_iter()
+            .map(|code| SignInCodeView::new(code, now))
+            .collect(),
+        codes_next: codes.next,
         entitlements: entitlement_views(&app, &name).await?,
     }))
 }
@@ -679,7 +846,7 @@ async fn user_detail(
 /// [`OkfError::UnknownName`]; [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all)]
 async fn entitlement_views(app: &App, name: &str) -> Result<Vec<EntitlementView>, OkfError> {
-    Ok(ceiling::entitlements(app.pool(), name)
+    Ok(ceiling::entitlements(app.accounts().executor(), name)
         .await?
         .into_iter()
         .map(EntitlementView::from)
@@ -708,15 +875,20 @@ async fn set_admin(
         on: body.admin,
         allow_last: false,
     };
-    let previous = users::set_admin(app.pool(), &name, change, &actor, app.clock().now()).await?;
+    let previous = users::set_admin(
+        app.accounts().executor(),
+        &name,
+        change,
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
     split_event!(
         info,
         { previous, admin = body.admin, },
         { user = %name, key = %principal.key_id, actor = %principal.actor, },
         "admin flag set"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     Ok(Json(AdminChanged {
         name,
         previous,
@@ -740,7 +912,14 @@ async fn set_email(
 ) -> Result<Json<UserView>, AppError> {
     require_manager(&principal)?;
     let now = app.clock().now();
-    users::set_email(app.pool(), &name, body.email.as_deref(), &actor, now).await?;
+    users::set_email(
+        app.accounts().executor(),
+        &name,
+        body.email.as_deref(),
+        &actor,
+        now,
+    )
+    .await?;
     // The address itself is not logged.
     split_event!(
         info,
@@ -748,9 +927,9 @@ async fn set_email(
         { user = %name, key = %principal.key_id, actor = %principal.actor, },
         "email set"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
-    Ok(Json(users::find(app.pool(), &name).await?.into()))
+    Ok(Json(
+        users::find(app.accounts().executor(), &name).await?.into(),
+    ))
 }
 
 /// `POST /users/{name}/invite`: queues a setup email with a single-use link.
@@ -770,7 +949,8 @@ async fn invite_user(
 ) -> Result<(StatusCode, Json<Invited>), AppError> {
     require_manager(&principal)?;
     let now = app.clock().now();
-    let email = invite::send_setup(app.pool(), app.config(), &name, &actor, now).await?;
+    let email =
+        invite::send_setup(app.accounts().executor(), app.config(), &name, &actor, now).await?;
     split_event!(
         info,
         {},
@@ -780,13 +960,52 @@ async fn invite_user(
     Ok((StatusCode::ACCEPTED, Json(Invited { name, email })))
 }
 
-/// `PUT /users/{name}/entitlements/{catalog}`: lets the user reach the
-/// catalog at `access`, beyond its teams' catalogs.
+/// The entitlement routes' caller: an every-catalog admin (`None`, the
+/// answers as they have always been), or an owner of the catalog's shared
+/// team signed in to the console (`Some(users.id)`, issue #352), which the
+/// store checks under its locks. Keys and OAuth grants, an owner's
+/// included, get the admin refusal.
 ///
 /// # Errors
-/// 403 unless the caller is an admin reaching every catalog; 400 for an
-/// access other than `read` or `write`; 404 for an unknown user or catalog;
-/// 422 without `access`.
+/// [`OkfError::Forbidden`] for anyone else.
+#[tracing::instrument(level = "debug", skip_all)]
+fn entitlement_caller(principal: &Principal) -> Result<Option<&str>, OkfError> {
+    owner_session(principal, require_every_catalog(principal))
+}
+
+/// What an entitlement route answers: an admin gets the user's entitlements
+/// on every catalog, as before; an owner only the one on the catalog it
+/// acted on, so nothing about the user's other catalogs leaks across
+/// tenants.
+///
+/// # Errors
+/// [`OkfError::Database`], or an unknown user (a race with its deletion).
+#[tracing::instrument(level = "debug", skip_all)]
+async fn entitlements_answer(
+    app: &App,
+    name: String,
+    catalog: &str,
+    owner: Option<&str>,
+) -> Result<Json<Entitlements>, OkfError> {
+    let mut entitlements = entitlement_views(app, &name).await?;
+    if owner.is_some() {
+        entitlements.retain(|entitlement| entitlement.catalog == catalog);
+    }
+    Ok(Json(Entitlements { name, entitlements }))
+}
+
+/// `PUT /users/{name}/entitlements/{catalog}`: lets the user reach the
+/// catalog at `access`, beyond its teams' catalogs. An every-catalog admin
+/// may entitle any user; an owner of the catalog's shared team, signed in to
+/// the console, only a member of that team, at `read` or `write`, and gets
+/// only that catalog's entitlement back (issue #352).
+///
+/// # Errors
+/// 403 unless the caller is an admin reaching every catalog, or such an
+/// owner; for an owner, 403 with one body for an unknown user and a user
+/// outside the team alike; 400 for an access other than `read` or `write`;
+/// 404 for an unknown user or catalog asked by an admin; 422 without
+/// `access`.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn entitle(
     State(app): State<Arc<App>>,
@@ -795,7 +1014,7 @@ async fn entitle(
     Path((name, catalog)): Path<(String, String)>,
     Json(body): Json<EntitlementBody>,
 ) -> Result<Json<Entitlements>, AppError> {
-    require_every_catalog(&principal)?;
+    let owner = entitlement_caller(&principal)?;
     let access = parse_access(&body.access)?;
     if access == Access::Admin {
         return Err(OkfError::InvalidPath {
@@ -809,25 +1028,38 @@ async fn entitle(
         catalog: &catalog,
         access,
     };
-    ceiling::entitle(app.pool(), &new, &actor, app.clock().now()).await?;
+    match owner {
+        None => {
+            ceiling::entitle(app.accounts().executor(), &new, &actor, app.clock().now()).await?
+        }
+        Some(owner) => {
+            ceiling::entitle_as_owner(
+                app.accounts().executor(),
+                owner,
+                &new,
+                &actor,
+                app.clock().now(),
+            )
+            .await?
+        }
+    }
     split_event!(
         info,
         { %catalog, access = access.as_str(), },
         { user = %name, key = %principal.key_id, actor = %principal.actor, },
         "entitlement set"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
-    let entitlements = entitlement_views(&app, &name).await?;
-    Ok(Json(Entitlements { name, entitlements }))
+    Ok(entitlements_answer(&app, name, &catalog, owner).await?)
 }
 
 /// `DELETE /users/{name}/entitlements/{catalog}`: removes an entitlement
-/// (none given: no change).
+/// (none given: no change), with the callers, refusals and answer of
+/// `PUT`.
 ///
 /// # Errors
-/// 403 unless the caller is an admin reaching every catalog; 404 for an
-/// unknown user or catalog.
+/// 403 unless the caller is an admin reaching every catalog, or such an
+/// owner (one body for an unknown user and a user outside the team); 404 for
+/// an unknown user or catalog asked by an admin.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn unentitle(
     State(app): State<Arc<App>>,
@@ -835,19 +1067,26 @@ async fn unentitle(
     actor: AuditActor,
     Path((name, catalog)): Path<(String, String)>,
 ) -> Result<Json<Entitlements>, AppError> {
-    require_every_catalog(&principal)?;
+    let owner = entitlement_caller(&principal)?;
     let now = app.clock().now();
-    ceiling::unentitle(app.pool(), &name, &catalog, &actor, now).await?;
+    match owner {
+        None => ceiling::unentitle(app.accounts().executor(), &name, &catalog, &actor, now).await?,
+        Some(owner) => {
+            let target = EntitlementRef {
+                user: &name,
+                catalog: &catalog,
+            };
+            ceiling::unentitle_as_owner(app.accounts().executor(), owner, &target, &actor, now)
+                .await?
+        }
+    }
     split_event!(
         info,
         { %catalog, },
         { user = %name, key = %principal.key_id, actor = %principal.actor, },
         "entitlement removed"
     );
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
-    let entitlements = entitlement_views(&app, &name).await?;
-    Ok(Json(Entitlements { name, entitlements }))
+    Ok(entitlements_answer(&app, name, &catalog, owner).await?)
 }
 
 /// `GET /users/{name}/sessions`: the user's console sessions, by id prefix
@@ -862,8 +1101,8 @@ async fn list_sessions(
     Path(name): Path<String>,
 ) -> Result<Json<SessionList>, AppError> {
     require_admin(&principal)?;
-    let id = users::id_by_name(app.pool(), &name).await?;
-    let sessions = user_sessions::list(app.pool(), &id, None)
+    let id = users::id_by_name(app.accounts().executor(), &name).await?;
+    let sessions = user_sessions::list(app.accounts().executor(), &id, None)
         .await?
         .into_iter()
         .map(SessionView::from)
@@ -885,7 +1124,8 @@ async fn revoke_sessions(
     Path(name): Path<String>,
 ) -> Result<Json<SessionsRevoked>, AppError> {
     require_every_catalog(&principal)?;
-    let revoked = users::end_sessions(app.pool(), &name, &actor, app.clock().now()).await?;
+    let revoked =
+        users::end_sessions(app.accounts().executor(), &name, &actor, app.clock().now()).await?;
     split_event!(
         info,
         { revoked, },
@@ -914,7 +1154,7 @@ async fn revoke_session(
 ) -> Result<StatusCode, AppError> {
     require_every_catalog(&principal)?;
     let now = app.clock().now();
-    users::end_session_by_prefix(app.pool(), &name, &id_prefix, &actor, now).await?;
+    users::end_session_by_prefix(app.accounts().executor(), &name, &id_prefix, &actor, now).await?;
     split_event!(
         info,
         {},
@@ -936,7 +1176,7 @@ async fn list_sign_ins(
     Path(name): Path<String>,
 ) -> Result<Json<SignInList>, AppError> {
     require_admin(&principal)?;
-    let sign_ins = sign_in_events::recent(app.pool(), &name, RECENT_SIGN_INS)
+    let sign_ins = sign_in_events::recent(app.accounts().executor(), &name, RECENT_SIGN_INS)
         .await?
         .into_iter()
         .map(SignInView::from)
@@ -948,7 +1188,9 @@ async fn list_sign_ins(
 /// codes, sessions, memberships and personal team; its open changesets are
 /// discarded. Catalogs and their history stay (`users::delete`). With
 /// `?unless_shared_member=true` it deletes nothing while the user is a member
-/// of a shared team, decided under the delete's own locks (issue #535).
+/// of a shared team, decided under the delete's own locks (issue #535); with
+/// `?unless_has_email=true` it deletes nothing while the user has an email
+/// address, decided under the same locks (issue #980).
 ///
 /// # Returns
 /// 204.
@@ -956,7 +1198,8 @@ async fn list_sign_ins(
 /// # Errors
 /// 400 for an unknown query parameter or a non-boolean value; 403 unless
 /// the key is an admin reaching every catalog; 404 for an unknown user; 409
-/// for a shared-team membership (with the parameter), a personal team that
+/// for a shared-team membership or an email address (with their parameters),
+/// a personal team that
 /// owns catalogs, the last owner of a shared team, or the last admin user;
 /// 500 for a database failure.
 #[tracing::instrument(level = "debug", skip_all)]
@@ -972,11 +1215,17 @@ async fn delete_user(
     // user (the CLI may).
     let options = users::DeleteOptions {
         unless_shared_member: query.unless_shared_member,
+        unless_has_email: query.unless_has_email,
         ..users::DeleteOptions::default()
     };
-    users::delete(app.pool(), &name, options, &actor, app.clock().now()).await?;
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
+    users::delete_on(
+        app.accounts().executor(),
+        &name,
+        options,
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -992,7 +1241,7 @@ async fn list_teams(
     Extension(principal): Extension<Arc<Principal>>,
 ) -> Result<Json<TeamList>, AppError> {
     require_reader(&principal)?;
-    let teams = TeamView::many(&app, teams::list(app.pool()).await?).await?;
+    let teams = TeamView::many(&app, teams::list(app.accounts().executor()).await?).await?;
     Ok(Json(TeamList { teams }))
 }
 
@@ -1019,9 +1268,7 @@ async fn create_team(
         display_name: &display_name,
         owner: &body.owner,
     };
-    let created = teams::create(app.pool(), &new, &actor, app.clock().now()).await?;
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
+    let created = teams::create(app.accounts().executor(), &new, &actor, app.clock().now()).await?;
     Ok((
         StatusCode::CREATED,
         Json(TeamView::one(&app, created).await?),
@@ -1039,7 +1286,7 @@ async fn team_detail(
     Path(name): Path<String>,
 ) -> Result<Json<TeamView>, AppError> {
     require_reader(&principal)?;
-    let record = teams::find(app.pool(), &name).await?;
+    let record = teams::find(app.accounts().executor(), &name).await?;
     Ok(Json(TeamView::one(&app, record).await?))
 }
 
@@ -1060,9 +1307,7 @@ async fn delete_team(
     Path(name): Path<String>,
 ) -> Result<StatusCode, AppError> {
     require_manager(&principal)?;
-    teams::delete(app.pool(), &name, &actor, app.clock().now()).await?;
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
+    teams::delete(app.accounts().executor(), &name, &actor, app.clock().now()).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -1088,12 +1333,16 @@ async fn set_member(
         user: &user,
         role: body.role,
     };
-    let change = teams::set_member(app.pool(), &membership, &actor, app.clock().now()).await?;
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
+    let change = teams::set_member(
+        app.accounts().executor(),
+        &membership,
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
     Ok(Json(MembershipChanged {
         change: change_name(change),
-        team: TeamView::one(&app, teams::find(app.pool(), &team).await?).await?,
+        team: TeamView::one(&app, teams::find(app.accounts().executor(), &team).await?).await?,
     }))
 }
 
@@ -1114,10 +1363,15 @@ async fn remove_member(
     Path((team, user)): Path<(String, String)>,
 ) -> Result<Json<TeamView>, AppError> {
     require_manager(&principal)?;
-    teams::remove_member(app.pool(), &team, &user, &actor, app.clock().now()).await?;
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
-    let record = teams::find(app.pool(), &team).await?;
+    teams::remove_member(
+        app.accounts().executor(),
+        &team,
+        &user,
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
+    let record = teams::find(app.accounts().executor(), &team).await?;
     Ok(Json(TeamView::one(&app, record).await?))
 }
 
@@ -1147,12 +1401,17 @@ async fn set_suspension(
     require_manager(&principal)?;
     let now = app.clock().now();
     let team = if body.suspended {
-        teams::suspend(app.pool(), &name, body.notice.as_deref(), &actor, now).await?
+        teams::suspend(
+            app.accounts().executor(),
+            &name,
+            body.notice.as_deref(),
+            &actor,
+            now,
+        )
+        .await?
     } else {
-        teams::unsuspend(app.pool(), &name, &actor, now).await?
+        teams::unsuspend(app.accounts().executor(), &name, &actor, now).await?
     };
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
     Ok(Json(TeamView::one(&app, team).await?))
 }
 
@@ -1186,10 +1445,17 @@ async fn update_user(
 ) -> Result<Json<UserView>, AppError> {
     require_manager(&principal)?;
     let display_name = DisplayName::parse(&body.display_name)?;
-    users::set_display_name(app.pool(), &name, &display_name, &actor, app.clock().now()).await?;
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
-    Ok(Json(users::find(app.pool(), &name).await?.into()))
+    users::set_display_name(
+        app.accounts().executor(),
+        &name,
+        &display_name,
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
+    Ok(Json(
+        users::find(app.accounts().executor(), &name).await?.into(),
+    ))
 }
 
 /// `PATCH /teams/{name}`: sets a shared team's display name; the labels show
@@ -1228,10 +1494,14 @@ async fn update_team(
         display_name: &display_name,
         owner,
     };
-    teams::set_display_name(app.pool(), &change, &actor, app.clock().now()).await?;
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    app.bridge_to_m16();
-    let record = teams::find(app.pool(), &name).await?;
+    teams::set_display_name(
+        app.accounts().executor(),
+        &change,
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
+    let record = teams::find(app.accounts().executor(), &name).await?;
     Ok(Json(TeamView::one(&app, record).await?))
 }
 
@@ -1247,7 +1517,7 @@ async fn list_unassigned(
     Extension(principal): Extension<Arc<Principal>>,
 ) -> Result<Json<UnassignedView>, AppError> {
     require_every_catalog(&principal)?;
-    let rows = unassigned::list(app.pool()).await?;
+    let rows = unassigned::list(app.accounts().executor()).await?;
     let now = app.clock().now();
     Ok(Json(UnassignedView {
         keys: rows.keys.into_iter().map(KeyView::from).collect(),
@@ -1398,7 +1668,7 @@ mod tests {
             ("user.entitlement_removed", 1),
             ("user.sessions_revoked", 2),
         ] {
-            let recorded: Vec<_> = entries(test.app.pool(), action)
+            let recorded: Vec<_> = entries(test.app.accounts().executor(), action)
                 .await
                 .into_iter()
                 .filter(|entry| entry.person.as_deref() == Some("alice"))
@@ -1652,7 +1922,7 @@ mod tests {
         user(&test, &root, "alice").await;
         for name in ["alice", TEST_USER] {
             user_rows::set_admin(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 name,
                 AdminChange {
                     on: true,
@@ -1664,7 +1934,7 @@ mod tests {
             .await
             .expect("make an admin");
         }
-        let mut holder = test.app.pool().begin().await.expect("begin");
+        let mut holder = test.app.accounts().executor().begin().await.expect("begin");
         sqlx::query("SELECT id FROM users WHERE is_admin FOR UPDATE")
             .execute(&mut *holder)
             .await
@@ -1675,9 +1945,12 @@ mod tests {
             async move { send(test, "PUT", &uri, Some(root), Some(json!({"admin": false}))).await }
         };
         let release = async {
-            tokio::time::timeout(RACE_WAIT, wait_for_lock_waiters(test.app.pool(), 2))
-                .await
-                .expect("both clears wait on the admin rows");
+            tokio::time::timeout(
+                RACE_WAIT,
+                wait_for_lock_waiters(test.app.accounts().executor(), 2),
+            )
+            .await
+            .expect("both clears wait on the admin rows");
             holder.rollback().await.expect("release the admin rows");
         };
 
@@ -1692,7 +1965,7 @@ mod tests {
         let mut statuses = [first.as_u16(), second.as_u16()];
         statuses.sort_unstable();
         let admins: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE is_admin")
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("count the admins");
 
@@ -1766,7 +2039,7 @@ mod tests {
         assert_eq!(no_email.as_u16(), 409);
         assert_eq!(status.as_u16(), 202, "{body}");
         assert_eq!(body, json!({"name": "alice", "email": "alice@example.com"}));
-        let queued = crate::mail::queue::list(test.app.pool())
+        let queued = crate::mail::queue::list(test.app.accounts().executor())
             .await
             .expect("the queue");
         assert_eq!(queued.len(), 1);
@@ -1776,7 +2049,7 @@ mod tests {
         let plain = app().await;
         let plain_root = every_catalog_admin(&plain).await;
         user_rows::set_email(
-            plain.app.pool(),
+            plain.app.accounts().executor(),
             TEST_USER,
             Some("tester@example.com"),
             &AuditActor::cli(),
@@ -1809,7 +2082,7 @@ mod tests {
 
         let (entitled, body) = put("main", "read").await;
         let (_, detail) = send(&test, "GET", "/api/v1/users/alice", Some(&root), None).await;
-        let ceiling_now = ceiling::ceiling_of(test.app.pool(), "alice")
+        let ceiling_now = ceiling::ceiling_of(test.app.accounts().executor(), "alice")
             .await
             .expect("ceiling");
         // Her session's ceiling on `main`, resolved from the cached gates
@@ -1860,7 +2133,7 @@ mod tests {
 
     /// The id of user `name`.
     async fn detail_id(test: &TestApp, name: &str) -> String {
-        user_rows::id_by_name(test.app.pool(), name)
+        user_rows::id_by_name(test.app.accounts().executor(), name)
             .await
             .expect("the user's id")
     }
@@ -1874,7 +2147,7 @@ mod tests {
         let mut second = Browser::session_for(&test, "alice").await;
         let id = detail_id(&test, "alice").await;
         sign_in_events::record(
-            test.app.pool(),
+            test.app.accounts().executor(),
             Some(&id),
             Method::Password,
             Outcome::Ok,
@@ -2018,7 +2291,7 @@ mod tests {
             )
             .bind(hash)
             .bind(&id)
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("seed a session");
         }
@@ -2053,7 +2326,7 @@ mod tests {
         let root = every_catalog_admin(&test).await;
         user(&test, &root, "alice").await;
         let id = detail_id(&test, "alice").await;
-        let mut signing_in = test.app.pool().begin().await.expect("begin");
+        let mut signing_in = test.app.accounts().executor().begin().await.expect("begin");
         user_sessions::start(
             &mut *signing_in,
             &SessionStart {
@@ -2068,9 +2341,12 @@ mod tests {
         .await
         .expect("start a session in the open transaction");
         let commit = async {
-            tokio::time::timeout(RACE_WAIT, wait_for_lock_waiters(test.app.pool(), 1))
-                .await
-                .expect("the sign-out waits on the user's row");
+            tokio::time::timeout(
+                RACE_WAIT,
+                wait_for_lock_waiters(test.app.accounts().executor(), 1),
+            )
+            .await
+            .expect("the sign-out waits on the user's row");
             signing_in.commit().await.expect("commit the sign-in");
         };
 
@@ -2090,7 +2366,7 @@ mod tests {
         .expect("the sign-out never finished");
         let left: i64 = sqlx::query_scalar("SELECT count(*) FROM user_sessions WHERE user_id = $1")
             .bind(&id)
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("count the sessions");
 
@@ -2279,14 +2555,14 @@ mod tests {
         // Not `{key}`: the answer holds the secret.
         assert_eq!(created.as_u16(), 200, "{}", key["error"]);
         sqlx::query("UPDATE users SET is_admin = (name = 'alice')")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .unwrap();
 
         let (last, body) = send(&test, "DELETE", "/api/v1/users/alice", Some(&root), None).await;
         sqlx::query("UPDATE users SET is_admin = true WHERE name = $1")
             .bind(TEST_USER)
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .unwrap();
         let (deleted, _) = send(&test, "DELETE", "/api/v1/users/alice", Some(&root), None).await;
@@ -2303,7 +2579,7 @@ mod tests {
         assert_eq!(gone, StatusCode::NOT_FOUND);
         let source: String =
             sqlx::query_scalar("SELECT source FROM audit_entries WHERE action = 'user.deleted'")
-                .fetch_one(test.app.pool())
+                .fetch_one(test.app.accounts().executor())
                 .await
                 .unwrap();
         assert_eq!(source, "api");
@@ -2464,6 +2740,276 @@ mod tests {
         assert_eq!(unshared.as_u16(), 204, "no shared team: deleted as before");
     }
 
+    /// Makes `name` an admin with the address `email`, as root.
+    async fn admin_with_email(test: &TestApp, root: &str, name: &str, email: &str) {
+        user(test, root, name).await;
+        for (uri, body) in [
+            (
+                format!("/api/v1/users/{name}/admin"),
+                json!({"admin": true}),
+            ),
+            (
+                format!("/api/v1/users/{name}/email"),
+                json!({"email": email}),
+            ),
+        ] {
+            let (status, answer) = send(test, "PUT", &uri, Some(root), Some(body)).await;
+            assert_eq!(status.as_u16(), 200, "{uri}: {answer}");
+        }
+    }
+
+    #[tokio::test]
+    async fn creating_a_user_with_an_email_sets_it_and_a_taken_address_creates_nothing() {
+        let test = app().await;
+        let root = every_catalog_admin(&test).await;
+        let admin = Some(root.as_str());
+        admin_with_email(&test, &root, "boss", "boss@example.com").await;
+        user(&test, &root, "plain").await;
+        send(
+            &test,
+            "PUT",
+            "/api/v1/users/plain/email",
+            admin,
+            Some(json!({"email": "plain@example.com"})),
+        )
+        .await;
+        let create =
+            |name: &str, email: serde_json::Value| Some(json!({"name": name, "email": email}));
+
+        let (free, made) = send(
+            &test,
+            "POST",
+            "/api/v1/users",
+            admin,
+            create("fresh", json!("Fresh@Example.com")),
+        )
+        .await;
+        let (_, read_back) = send(&test, "GET", "/api/v1/users/fresh", admin, None).await;
+        let (null, _) = send(
+            &test,
+            "POST",
+            "/api/v1/users",
+            admin,
+            create("nomail", json!(null)),
+        )
+        .await;
+        let (by_admin_address, admin_answer) = send(
+            &test,
+            "POST",
+            "/api/v1/users",
+            admin,
+            create("one", json!("BOSS@example.com")),
+        )
+        .await;
+        let (by_plain_address, plain_answer) = send(
+            &test,
+            "POST",
+            "/api/v1/users",
+            admin,
+            create("two", json!("plain@example.com")),
+        )
+        .await;
+        let (by_new_address, new_answer) = send(
+            &test,
+            "POST",
+            "/api/v1/users",
+            admin,
+            create("three", json!("fresh@example.com")),
+        )
+        .await;
+        let (bad, _) = send(
+            &test,
+            "POST",
+            "/api/v1/users",
+            admin,
+            create("four", json!("not an address")),
+        )
+        .await;
+        let (_, listed) = send(&test, "GET", "/api/v1/users", admin, None).await;
+
+        assert_eq!(free.as_u16(), 201, "{made}");
+        assert_eq!(made["email"], "Fresh@Example.com");
+        assert_eq!(read_back["user"]["email"], "Fresh@Example.com");
+        assert_eq!(null.as_u16(), 201, "a null email is no email");
+        for status in [by_admin_address, by_plain_address, by_new_address] {
+            assert_eq!(status.as_u16(), 409);
+        }
+        // The same body whoever holds the address: an admin, a user, or the
+        // user the request itself would have made.
+        assert_eq!(admin_answer, plain_answer);
+        assert_eq!(admin_answer, new_answer);
+        assert_eq!(admin_answer["error"], "Refused");
+        assert_eq!(admin_answer["message"], user_rows::EMAIL_TAKEN_REFUSAL);
+        let object = admin_answer.as_object().unwrap();
+        assert_eq!(object.len(), 2, "kind and message only: {admin_answer}");
+        let text = admin_answer.to_string();
+        for holder in ["boss", "plain", "admin"] {
+            assert!(!text.contains(holder), "{text}");
+        }
+        assert_eq!(bad.as_u16(), 422);
+        let names: Vec<&str> = listed["users"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|user| user["name"].as_str())
+            .collect();
+        for refused in ["one", "two", "three", "four"] {
+            assert!(
+                !names.contains(&refused),
+                "{refused} was created: {names:?}"
+            );
+        }
+        // The same refusal a separate set-email gives for the same address.
+        user(&test, &root, "late").await;
+        let (set, set_answer) = send(
+            &test,
+            "PUT",
+            "/api/v1/users/late/email",
+            admin,
+            Some(json!({"email": "boss@example.com"})),
+        )
+        .await;
+        assert_eq!(set.as_u16(), 409);
+        assert_eq!(
+            set_answer, admin_answer,
+            "create and set-email answer alike"
+        );
+        // Recorded as create then set-email: two entries about the user.
+        let changed = entries(test.app.accounts().executor(), "user.email_changed").await;
+        let about_fresh = changed
+            .iter()
+            .filter(|entry| entry.person.as_deref() == Some("fresh"))
+            .count();
+        assert_eq!(about_fresh, 1);
+    }
+
+    #[tokio::test]
+    async fn an_email_at_create_needs_what_a_separate_set_email_needs() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        user(&test, &root, "alice").await;
+        let denied = |method: &'static str, uri: &str, body: serde_json::Value| Row {
+            method,
+            uri: uri.to_string(),
+            body: Some(body),
+            read: 403,
+            write: 403,
+            admin: 403,
+            stranger: 403,
+        };
+        let rows = [
+            denied(
+                "POST",
+                "/api/v1/users",
+                json!({"name": "bob", "email": "bob@example.com"}),
+            ),
+            denied(
+                "PUT",
+                "/api/v1/users/alice/email",
+                json!({"email": "bob@example.com"}),
+            ),
+        ];
+
+        assert_matrix_with(&test, &keys, &rows).await;
+
+        let (listed, body) = send(
+            &test,
+            "GET",
+            "/api/v1/users?email=bob@example.com",
+            Some(&root),
+            None,
+        )
+        .await;
+        assert_eq!(listed.as_u16(), 200);
+        assert!(body["users"].as_array().unwrap().is_empty(), "{body}");
+    }
+
+    #[tokio::test]
+    async fn deleting_a_user_unless_it_has_an_email_keeps_one_that_does() {
+        let test = app().await;
+        let root = every_catalog_admin(&test).await;
+        let admin = Some(root.as_str());
+        for name in ["alice", "bob", "carol", "dave"] {
+            user(&test, &root, name).await;
+        }
+        for name in ["alice", "bob"] {
+            let (status, _) = send(
+                &test,
+                "PUT",
+                &format!("/api/v1/users/{name}/email"),
+                admin,
+                Some(json!({"email": format!("{name}@example.com")})),
+            )
+            .await;
+            assert_eq!(status.as_u16(), 200);
+        }
+
+        let (kept, error) = send(
+            &test,
+            "DELETE",
+            "/api/v1/users/alice?unless_has_email=true",
+            admin,
+            None,
+        )
+        .await;
+        let (still, detail) = send(&test, "GET", "/api/v1/users/alice", admin, None).await;
+        let (typo, _) = send(
+            &test,
+            "DELETE",
+            "/api/v1/users/alice?unless_has_emaill=true",
+            admin,
+            None,
+        )
+        .await;
+        let (maybe, _) = send(
+            &test,
+            "DELETE",
+            "/api/v1/users/alice?unless_has_email=maybe",
+            admin,
+            None,
+        )
+        .await;
+        let (off, _) = send(
+            &test,
+            "DELETE",
+            "/api/v1/users/bob?unless_has_email=false",
+            admin,
+            None,
+        )
+        .await;
+        let (emailless, _) = send(
+            &test,
+            "DELETE",
+            "/api/v1/users/carol?unless_has_email=true",
+            admin,
+            None,
+        )
+        .await;
+        let (both, both_error) = send(
+            &test,
+            "DELETE",
+            "/api/v1/users/dave?unless_has_email=true&unless_shared_member=true",
+            admin,
+            None,
+        )
+        .await;
+
+        assert_eq!(kept.as_u16(), 409, "{error}");
+        assert_eq!(error["error"], "Refused");
+        assert_eq!(error["message"], user_rows::HAS_EMAIL_REFUSAL);
+        assert_eq!(error.as_object().unwrap().len(), 2, "{error}");
+        let text = error.to_string();
+        assert!(!text.contains('@') && !text.contains("bob"), "{text}");
+        assert_eq!(still.as_u16(), 200, "the user stays");
+        assert_eq!(detail["user"]["email"], "alice@example.com");
+        assert_eq!(typo.as_u16(), 400, "a misspelled parameter deletes nothing");
+        assert_eq!(maybe.as_u16(), 400, "a non-boolean value deletes nothing");
+        assert_eq!(off.as_u16(), 204, "false is the unchanged behaviour");
+        assert_eq!(emailless.as_u16(), 204, "no email: deleted");
+        assert_eq!(both.as_u16(), 204, "both preconditions hold: {both_error}");
+    }
+
     #[tokio::test]
     async fn membership_routes_and_their_refusals() {
         let test = app().await;
@@ -2594,7 +3140,7 @@ mod tests {
     async fn assigning_a_legacy_key_and_listing_unassigned() {
         let test = app().await;
         crate::store::keys::insert_legacy_test_key(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "legacy",
             Access::Read,
             "legacy",
@@ -2637,10 +3183,10 @@ mod tests {
     #[tokio::test]
     async fn an_assign_reaches_the_key_cache_after_the_generation_bump() {
         // Spec "Testing: cache reload": the principal a request runs as
-        // carries the new user once the route's poll has reloaded the cache.
+        // carries the new user once the route has settled and reloaded the cache.
         let test = app().await;
         let legacy = crate::store::keys::insert_legacy_test_key(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "legacy",
             Access::Read,
             "legacy",
@@ -2648,7 +3194,7 @@ mod tests {
         )
         .await;
         // The legacy insert bumps no generation, so the admin key is created
-        // after it: its create bumps, and its poll loads both.
+        // after it: its create bumps, and the route's apply loads both.
         let root = every_catalog_admin(&test).await;
         assert_eq!(
             test.app
@@ -2697,7 +3243,7 @@ mod tests {
             ("alice-all", Grants::All),
         ] {
             key_rows::create_with_id(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 &NewKey {
                     name,
                     access: Access::Read,
@@ -2719,7 +3265,7 @@ mod tests {
         for (name, catalog) in [("code-main", "main"), ("code-other", "other")] {
             let grants = [catalog.to_string()];
             codes::create(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 &NewSignInCode {
                     name,
                     access: Access::Read,
@@ -2761,6 +3307,75 @@ mod tests {
         assert_eq!(names(&everything, "codes"), ["code-main", "code-other"]);
         // The fixture user's own keys never show under alice.
         assert!(!names(&everything, "keys").contains(&"admin".to_string()));
+    }
+
+    /// Issue #1080: a user's detail reads that user's codes only, and a code
+    /// of another user, of no user, or beyond the caller's reach never shows.
+    #[tokio::test]
+    async fn a_users_detail_lists_only_that_users_codes_inside_the_callers_reach() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let root = every_catalog_admin(&test).await;
+        user(&test, &root, "alice").await;
+        user(&test, &root, "bob").await;
+        let both = ["main".to_string(), "other".to_string()];
+        let main = ["main".to_string()];
+        for (name, owner, grants) in [
+            ("a-main", "alice", Grants::Catalogs(&main)),
+            ("a-all", "alice", Grants::All),
+            ("a-wider", "alice", Grants::Catalogs(&both)),
+            ("b-main", "bob", Grants::Catalogs(&main)),
+        ] {
+            codes::create(
+                test.app.accounts().executor(),
+                &NewSignInCode {
+                    name,
+                    access: Access::Read,
+                    grants,
+                    default_catalog: None,
+                    actor: "",
+                    expires_at: Utc::now() + TimeDelta::hours(1),
+                    user: owner,
+                },
+                &crate::store::audit::AuditActor::cli(),
+                Utc::now(),
+            )
+            .await
+            .expect("mint a code");
+        }
+        let names = |detail: &serde_json::Value| -> Vec<String> {
+            let mut names: Vec<String> = detail["codes"]
+                .as_array()
+                .expect("a list")
+                .iter()
+                .filter_map(|row| row["name"].as_str().map(str::to_string))
+                .collect();
+            names.sort();
+            names
+        };
+
+        let (_, scoped) = send(&test, "GET", "/api/v1/users/alice", Some(&keys.admin), None).await;
+        let (_, stranger) = send(
+            &test,
+            "GET",
+            "/api/v1/users/alice",
+            Some(&keys.stranger),
+            None,
+        )
+        .await;
+        let (_, everything) = send(&test, "GET", "/api/v1/users/alice", Some(&root), None).await;
+        let (_, bob) = send(&test, "GET", "/api/v1/users/bob", Some(&root), None).await;
+
+        assert_eq!(names(&scoped), ["a-main"]);
+        assert!(names(&stranger).is_empty(), "{stranger}");
+        assert_eq!(names(&everything), ["a-all", "a-main", "a-wider"]);
+        assert_eq!(names(&bob), ["b-main"]);
+        let first = &everything["codes"][0];
+        assert_eq!(first["user"], "alice");
+        assert!(
+            first["id"].is_string() && first["state"] == "live",
+            "{first}"
+        );
     }
 
     #[tokio::test]
@@ -3025,7 +3640,7 @@ mod tests {
         let (again, _) = put_suspension(&test, &root, json!({"suspended": false})).await;
 
         assert_eq!([suspended, lifted, again], [200, 200, 200]);
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         let on = crate::store::audit::testing::entries(pool, "team.suspended").await;
         let off = crate::store::audit::testing::entries(pool, "team.unsuspended").await;
         assert_eq!((on.len(), off.len()), (1, 1), "{on:?} {off:?}");

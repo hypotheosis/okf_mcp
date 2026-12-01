@@ -15,7 +15,10 @@ use crate::invalidate::{invalidate, Invalidation};
 use crate::labels::DisplayName;
 use crate::store::audit::{self, Action, AuditActor, Entry, People, RowLock, Target};
 use crate::store::catalogs::is_valid_name;
+use crate::store::decode_column;
+use crate::store::stores;
 use crate::store::users;
+use crate::stores::StoreName;
 
 /// A member's role in a team.
 // `clap::ValueEnum` parses `--role owner|member`; `serde::Deserialize` with
@@ -185,7 +188,8 @@ macro_rules! select_teams {
         "SELECT t.name, t.display_name, p.name AS personal_of, t.created_at, \
                 t.suspended_at, t.suspension_notice, \
                 COALESCE((SELECT array_agg(c.name ORDER BY c.name) FROM catalogs c \
-                          WHERE c.owner_team_id = t.id), '{}'::text[]) AS catalogs \
+                          WHERE c.owner_team_id = t.id \
+                            AND c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL), '{}'::text[]) AS catalogs \
          FROM teams t LEFT JOIN users p ON p.id = t.personal_of"
     };
 }
@@ -200,17 +204,21 @@ macro_rules! select_members {
 
 /// Joins team rows with their membership rows (two queries, so there is no
 /// query per team).
+///
+/// # Errors
+/// [`OkfError::Database`] for a stored role that is not a known spelling.
 #[tracing::instrument(level = "trace", skip_all)]
-fn assemble(rows: Vec<TeamRow>, member_rows: Vec<MemberRow>) -> Vec<TeamRecord> {
+fn assemble(rows: Vec<TeamRow>, member_rows: Vec<MemberRow>) -> Result<Vec<TeamRecord>, OkfError> {
     // The member rows arrive sorted by user, so each team's list stays sorted.
     let mut members: HashMap<String, Vec<Member>> = HashMap::with_capacity(rows.len());
     for row in member_rows {
         members.entry(row.team).or_default().push(Member {
             user: row.user,
-            role: Role::parse(&row.role).expect("the schema checks team_members.role"),
+            role: decode_column(Role::parse(&row.role), "team_members.role")?,
         });
     }
-    rows.into_iter()
+    Ok(rows
+        .into_iter()
         .map(|row| TeamRecord {
             members: members.remove(&row.name).unwrap_or_default(),
             // `map` runs only for `Some`: a team with a time is suspended.
@@ -227,7 +235,7 @@ fn assemble(rows: Vec<TeamRow>, member_rows: Vec<MemberRow>) -> Vec<TeamRecord> 
             created_at: row.created_at,
             catalogs: row.catalogs,
         })
-        .collect()
+        .collect())
 }
 
 /// Creates a shared team with `owner` as its first owner, records
@@ -290,7 +298,7 @@ pub async fn create(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::team(&team_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::team(&team_id)]).await?;
     tx.commit().await?;
     Ok(TeamRecord {
         name: new.name.to_string(),
@@ -325,7 +333,7 @@ pub async fn list(pool: &PgPool) -> Result<Vec<TeamRecord>, OkfError> {
         sqlx::query_as::<_, MemberRow>(concat!(select_members!(), " ORDER BY u.name"))
             .fetch_all(pool)
             .await?;
-    Ok(assemble(rows, member_rows))
+    assemble(rows, member_rows)
 }
 
 /// The team called `name`, with its members and catalogs.
@@ -360,7 +368,7 @@ pub async fn find(pool: &PgPool, name: &str) -> Result<TeamRecord, OkfError> {
     .fetch_all(pool)
     .await?;
     // `assemble` returns exactly one record for one row.
-    Ok(assemble(vec![row], member_rows)
+    Ok(assemble(vec![row], member_rows)?
         .pop()
         .expect("one team row gives one record"))
 }
@@ -514,7 +522,7 @@ pub async fn set_member(
     )
     .await?;
     invalidate(
-        &mut tx,
+        &mut *tx,
         &[Invalidation::team(&locked.id), Invalidation::user(&user_id)],
     )
     .await?;
@@ -588,7 +596,7 @@ pub async fn remove_member(
     )
     .await?;
     invalidate(
-        &mut tx,
+        &mut *tx,
         &[Invalidation::team(&locked.id), Invalidation::user(&user_id)],
     )
     .await?;
@@ -721,9 +729,127 @@ pub async fn set_display_name(
         now,
     )
     .await?;
-    invalidate(&mut tx, &[Invalidation::team(&team_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::team(&team_id)]).await?;
     tx.commit().await?;
     Ok(())
+}
+
+/// Pins a team to a store (`Some`), or removes its pin (`None`): catalogs
+/// the team owns from then on are created there, instead of on the default
+/// store. Catalogs that exist stay where they are. Records
+/// `team.store_pinned` or `team.store_unpinned` (details: the store it
+/// was on and the one now, `null` when unpinned) and sends the team's invalidation, in one
+/// transaction. Pinning to the store it is on, or unpinning an unpinned
+/// team, is no change: nothing is written or recorded.
+///
+/// Lock order (`tools/agentic/lessons.md`): the users the entry resolves
+/// ([`audit::lock_people`]), the team row (`FOR NO KEY UPDATE`), the
+/// store's row (`FOR SHARE`), then `server_state`.
+///
+/// # Arguments
+/// * `pool` - the account database.
+/// * `team` - the team's name.
+/// * `store` - the store to pin to, or `None` to unpin.
+/// * `actor` - who, for the audit log.
+/// * `now` - the server clock.
+///
+/// # Returns
+/// `true` if the pin changed.
+///
+/// # Errors
+/// [`OkfError::UnknownName`] for an unknown team (a malformed name
+/// included) or store; [`OkfError::Database`], a failed audit write
+/// included.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "teams.set_store"))]
+pub async fn set_store(
+    pool: &PgPool,
+    team: &str,
+    store: Option<&StoreName>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<bool, OkfError> {
+    if !is_valid_name(team) {
+        return Err(unknown(team));
+    }
+    let mut tx = pool.begin().await?;
+    audit::lock_people(
+        &mut tx,
+        actor,
+        &People {
+            teams: &[team],
+            ..People::default()
+        },
+    )
+    .await?;
+    let (team_id, previous) = sqlx::query_as::<_, (String, Option<String>)>(
+        "SELECT id, store FROM teams WHERE name = $1 FOR NO KEY UPDATE",
+    )
+    .bind(team)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| unknown(team))?;
+    if previous.as_deref() == store.map(StoreName::as_str) {
+        return Ok(false);
+    }
+    if let Some(store) = store {
+        stores::lock_store(&mut tx, store).await?;
+    }
+    sqlx::query("UPDATE teams SET store = $2 WHERE id = $1")
+        .bind(&team_id)
+        .bind(store.map(StoreName::as_str))
+        .execute(&mut *tx)
+        .await?;
+    let action = if store.is_some() {
+        Action::TeamStorePinned
+    } else {
+        Action::TeamStoreUnpinned
+    };
+    record_team(
+        &mut tx,
+        actor,
+        TeamEvent {
+            action,
+            team,
+            person: None,
+            details: serde_json::json!({"from": previous, "to": store.map(StoreName::as_str)}),
+        },
+        now,
+    )
+    .await?;
+    invalidate(&mut *tx, &[Invalidation::team(&team_id)]).await?;
+    tx.commit().await?;
+    Ok(true)
+}
+
+/// The refusal for a team or user whose catalog was deleted but whose registry
+/// row the store cleanup has not yet removed (it keeps its owner until then),
+/// or `None` when no such catalog is among `owned` (name, deleted) pairs.
+///
+/// # Arguments
+/// * `owned` - the owner's catalogs as (name, whether it is deleted).
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "a pure function of its argument")
+)]
+pub(crate) fn still_deleting_reason(owned: &[(String, bool)]) -> Option<String> {
+    let names: Vec<&str> = owned
+        .iter()
+        .filter(|(_, deleted)| *deleted)
+        .map(|(name, _)| name.as_str())
+        .collect();
+    match names.as_slice() {
+        [] => None,
+        [one] => Some(format!(
+            "catalog {one:?} is still being deleted; try again shortly"
+        )),
+        many => Some(format!(
+            "catalogs {} are still being deleted; try again shortly",
+            many.iter()
+                .map(|name| format!("{name:?}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+    }
 }
 
 /// Deletes a shared team that owns no catalog (its memberships cascade),
@@ -738,8 +864,9 @@ pub async fn set_display_name(
 ///
 /// # Errors
 /// [`OkfError::UnknownName`] (a malformed name included);
-/// [`OkfError::Refused`] for a personal team (it goes with its user) or one
-/// that owns a catalog; [`OkfError::Database`], a failed audit write
+/// [`OkfError::Refused`] for a personal team (it goes with its user), one
+/// that owns a catalog, or one whose deleted catalog is still being cleaned
+/// up; [`OkfError::Database`], a failed audit write
 /// included.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "teams.delete"))]
 pub async fn delete(
@@ -764,10 +891,19 @@ pub async fn delete(
             reason: format!("{name:?} is a personal team; it is deleted with its user"),
         });
     }
-    let owned: i64 = sqlx::query_scalar("SELECT count(*) FROM catalogs WHERE owner_team_id = $1")
-        .bind(&locked.id)
-        .fetch_one(&mut *tx)
-        .await?;
+    // A deleted catalog keeps its registry row (and so its owner) until the
+    // store cleanup removes it: say so, rather than "owns a catalog" about
+    // one the person has already deleted.
+    let owned_rows: Vec<(String, bool)> = sqlx::query_as(
+        "SELECT name, deleted_at IS NOT NULL FROM catalogs WHERE owner_team_id = $1 ORDER BY name",
+    )
+    .bind(&locked.id)
+    .fetch_all(&mut *tx)
+    .await?;
+    if let Some(reason) = still_deleting_reason(&owned_rows) {
+        return Err(OkfError::Refused { reason });
+    }
+    let owned = owned_rows.len();
     if owned > 0 {
         return Err(OkfError::Refused {
             reason: format!("team {name:?} owns {owned} catalog(s); give them another owner first"),
@@ -791,7 +927,7 @@ pub async fn delete(
         .bind(&locked.id)
         .execute(&mut *tx)
         .await?;
-    invalidate(&mut tx, &[Invalidation::team(&locked.id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::team(&locked.id)]).await?;
     tx.commit().await?;
     Ok(())
 }
@@ -903,8 +1039,8 @@ pub async fn suspend(
         now,
     )
     .await?;
-    let invalidations = suspension_invalidations(&mut tx, &locked.id).await?;
-    invalidate(&mut tx, &invalidations).await?;
+    let invalidations = suspension_invalidations(&locked.id);
+    invalidate(&mut *tx, &invalidations).await?;
     tx.commit().await?;
     find(pool, name).await
 }
@@ -963,8 +1099,8 @@ pub async fn unsuspend(
             now,
         )
         .await?;
-        let invalidations = suspension_invalidations(&mut tx, &locked.id).await?;
-        invalidate(&mut tx, &invalidations).await?;
+        let invalidations = suspension_invalidations(&locked.id);
+        invalidate(&mut *tx, &invalidations).await?;
     }
     tx.commit().await?;
     find(pool, name).await
@@ -1021,7 +1157,8 @@ async fn current_role(
             .fetch_optional(&mut *conn)
             .await?;
     // `Option::map` applies the closure only to `Some`, like a None-safe call.
-    Ok(role.map(|text| Role::parse(&text).expect("the schema checks team_members.role")))
+    role.map(|text| decode_column(Role::parse(&text), "team_members.role"))
+        .transpose()
 }
 
 /// Inserts one membership row.
@@ -1074,37 +1211,30 @@ async fn refuse_last_owner(
     Ok(())
 }
 
-/// What a suspension or its lifting changes: the team, and each catalog
-/// it owns (a suspended team's catalogs refuse their members). Read inside
-/// the change's transaction, under the team's lock: a catalog moved to the
-/// team meanwhile waits on that lock, and its own `set_owner` invalidates it.
+/// What a suspension or its lifting changes: the team (its label and
+/// members) and every catalog it owns (a suspended team's catalogs refuse
+/// their members). Two messages whatever the team owns: the catalogs are
+/// named by the team, not listed, so nothing is read and nothing grows with
+/// their number (issue #757). A catalog moved to the team meanwhile waits
+/// on the team's lock, and its own `set_owner` invalidates it.
 ///
 /// # Arguments
-/// * `conn` - the change's transaction.
 /// * `team_id` - the team's id.
 ///
 /// # Returns
-/// The team's invalidation, then one per owned catalog, by id.
-///
-/// # Errors
-/// [`OkfError::Database`].
-#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "teams.suspension_invalidations"))]
-async fn suspension_invalidations(
-    conn: &mut PgConnection,
-    team_id: &str,
-) -> Result<Vec<Invalidation>, OkfError> {
-    let owned: Vec<(i64, String)> =
-        sqlx::query_as("SELECT id, name FROM catalogs WHERE owner_team_id = $1 ORDER BY id")
-            .bind(team_id)
-            .fetch_all(&mut *conn)
-            .await?;
-    Ok(std::iter::once(Invalidation::team(team_id))
-        .chain(
-            owned
-                .into_iter()
-                .map(|(id, name)| Invalidation::CatalogMeta { id, name }),
-        )
-        .collect())
+/// The team's invalidation, then its catalogs'.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+fn suspension_invalidations(team_id: &str) -> [Invalidation; 2] {
+    [
+        Invalidation::team(team_id),
+        Invalidation::team_catalogs(team_id),
+    ]
 }
 
 /// The id of the team called `name`, inside a caller's transaction.
@@ -2721,5 +2851,34 @@ mod tests {
             find(&db.pool, "family").await.unwrap().display_name,
             "The family"
         );
+    }
+
+    /// Issue #642: a stored role that is not a known spelling is a database
+    /// error from the list and the role lookup, not a panic.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_corrupt_role_is_a_database_error() {
+        let db = test_db().await;
+        family(&db.pool).await;
+        let (team_id, user_id): (String, String) = sqlx::query_as(
+            "SELECT t.id, u.id FROM teams t, users u WHERE t.name = 'family' AND u.name = 'alice'",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        crate::store::drop_check_constraints(&db.pool, "team_members").await;
+        sqlx::query("UPDATE team_members SET role = 'bogus-role' WHERE team_id = $1")
+            .bind(&team_id)
+            .execute(&db.pool)
+            .await
+            .unwrap();
+
+        let listed = list(&db.pool).await;
+        let found = find(&db.pool, "family").await;
+        let mut conn = db.pool.acquire().await.unwrap();
+        let role = current_role(&mut conn, &team_id, &user_id).await;
+
+        crate::store::assert_decode_error(listed, "team_members.role", "bogus-role");
+        crate::store::assert_decode_error(found, "team_members.role", "bogus-role");
+        crate::store::assert_decode_error(role, "team_members.role", "bogus-role");
     }
 }

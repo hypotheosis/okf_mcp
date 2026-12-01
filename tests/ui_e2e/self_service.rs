@@ -24,9 +24,9 @@ use okf_mcp::store::settings::{self, SettingKey};
 use okf_mcp::store::users;
 use serde_json::json;
 
-use crate::catalogs::switcher;
-use crate::harness::drive;
 use crate::support::server::{files, TestServer};
+use crate::ui_e2e::catalogs::switcher;
+use crate::ui_e2e::harness::drive;
 use okf_mcp::store::ceiling::NewEntitlement;
 use okf_mcp::store::users::AdminChange;
 
@@ -167,13 +167,19 @@ async fn alices_key(server: &TestServer, name: &str) {
 /// # Returns
 /// The grant's id.
 async fn alices_grant(server: &TestServer) -> String {
+    alices_grant_for(server, "Example Client", "example-client").await
+}
+
+/// [`alices_grant`] for a client called `client_name`, with the grant's key
+/// named `grant_name` (the page's `my-grant-<name>` test id).
+async fn alices_grant_for(server: &TestServer, client_name: &str, grant_name: &str) -> String {
     let pool = &server.db.pool;
     let redirect_uris = ["https://client.example.com/callback".to_string()];
     let metadata = json!({ "redirect_uris": redirect_uris });
     let client = client_rows::insert_dcr(
         pool,
         &NewDcrClient {
-            client_name: Some("Example Client"),
+            client_name: Some(client_name),
             redirect_uris: &redirect_uris,
             metadata: &metadata,
         },
@@ -187,11 +193,13 @@ async fn alices_grant(server: &TestServer) -> String {
     let id: String = sqlx::query_scalar(
         "INSERT INTO api_keys \
              (name, access, all_catalogs, actor, created_at, kind, client_id, user_id, self_issued) \
-         SELECT 'example-client', 'read', false, 'Example Client', now(), 'oauth', $1, u.id, true \
+         SELECT $2::text, 'read', false, $3::text, now(), 'oauth', $1, u.id, true \
          FROM users u WHERE u.name = 'alice' \
          RETURNING id",
     )
     .bind(&client.client_id)
+    .bind(grant_name)
+    .bind(client_name)
     .fetch_one(pool)
     .await
     .expect("insert alice's grant");
@@ -515,7 +523,7 @@ async fn a_ceiling_lowered_during_the_session_shows_on_my_keys_without_a_reload(
             })
             .await;
         });
-        ui.click("a[data-nav=health]");
+        ui.click("a[data-nav=recent]");
         ui.wait_hidden("#my-keys-table");
         ui.click("a[data-nav=my-keys]");
         ui.wait_text(cell, "(outside your ceiling now)");
@@ -657,6 +665,228 @@ async fn a_member_renames_a_key_then_revokes_it() {
     assert!(key_named(&server, "laptop").await.is_none());
 }
 
+/// Issue #1271: a rename held in flight runs once. A double submit sends one
+/// request, and the drawer closed and opened again meanwhile draws its form
+/// disabled; it works again once the write settles.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_rename_runs_once_and_settles_in_a_reopened_drawer() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.hold_next("PATCH", &path);
+        assert!(
+            ui.click_twice("#my-key-rename-form button[type=submit]"),
+            "the Rename button was not disabled while its write ran"
+        );
+        assert_eq!(ui.held_matches(), 1, "a second rename was sent");
+        ui.click("#drawer-close");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form button[disabled]");
+        ui.wait_visible("#my-key-rename-form input[disabled]");
+        assert!(
+            ui.click_twice("#my-key-rename-form button[type=submit]"),
+            "the redrawn Rename is not disabled"
+        );
+        assert_eq!(ui.held_matches(), 1, "the redrawn Rename sent a second one");
+        ui.release_held();
+        ui.wait_text("#toasts", "Renamed laptop to desk");
+        ui.wait_visible("#my-key-rename-form button:not([disabled])");
+        ui.wait_visible("#my-key-rename-form input:not([disabled])");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "desk").await.is_some());
+    assert!(key_named(&server, "laptop").await.is_none());
+}
+
+/// Issue #1271: a revoke held in flight runs once, so no second request
+/// answers a spurious 404, and the drawer opened again stays disabled.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_revoke_runs_once_and_settles_in_a_reopened_drawer() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-revoke");
+        ui.hold_next("DELETE", &path);
+        ui.click("#my-key-revoke");
+        ui.click("#confirm-ok");
+        ui.wait_visible("#my-key-revoke[disabled]");
+        assert_eq!(ui.held_matches(), 1);
+        ui.click("#drawer-close");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-revoke[disabled]");
+        assert!(
+            ui.click_twice("#my-key-revoke"),
+            "the redrawn Revoke is not disabled"
+        );
+        assert_eq!(ui.held_matches(), 1, "a second revoke was sent");
+        ui.release_held();
+        ui.wait_text("#toasts", "Revoked laptop");
+        ui.wait_text_gone("#my-keys-table", "laptop");
+        let toasts = ui.text("#toasts").to_lowercase();
+        assert!(
+            !toasts.contains("404") && !toasts.contains("not found"),
+            "a second revoke toasted an error: {toasts}"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let key = key_named(&server, "laptop").await.expect("the key");
+    assert!(key.revoked_at.is_some());
+}
+
+/// Issue #1271: a refused rename or revoke keeps its reason in the drawer,
+/// under its own control, and the controls work again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_refused_rename_or_revoke_keeps_its_reason_in_the_drawer() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fail_next("PATCH", &path, 409, "rename refused by the test");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_text("#my-key-rename-error", "rename refused by the test");
+        ui.wait_visible("#my-key-rename-form button:not([disabled])");
+        // What was typed stays, to try again.
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelector('#my-key-rename-form input').value",
+                json!(null)
+            ),
+            json!("desk")
+        );
+        ui.fail_next("DELETE", &path, 409, "revoke refused by the test");
+        ui.click("#my-key-revoke");
+        ui.click("#confirm-ok");
+        ui.wait_text("#my-key-revoke-error", "revoke refused by the test");
+        ui.wait_visible("#my-key-revoke:not([disabled])");
+        assert!(!ui.present("#my-key-rename-error"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let key = key_named(&server, "laptop")
+        .await
+        .expect("the key is unchanged");
+    assert!(key.revoked_at.is_none());
+}
+
+/// Issue #1271: a rename succeeds and its list read answers late; a newer
+/// rename of the same key is refused. The older list answer, released after
+/// the refusal, must not redraw the drawer over the reason and the typed
+/// name, and the drawer shows the name the first rename left.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_renames_late_list_read_never_erases_a_newer_refusal() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.hold_answer("GET", "/api/v1/me/keys", || {
+            ui.click("#my-key-rename-form button[type=submit]");
+        });
+        ui.wait_text("#toasts", "Renamed laptop to desk");
+        // The newer rename is refused: its reason and name are drawn.
+        ui.fail_next("PATCH", &path, 409, "shelf refused by the test");
+        ui.fill("#my-key-rename-form input[name=name]", "shelf");
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_text("#my-key-rename-error", "shelf refused by the test");
+        ui.release_held();
+        // The older answer has drawn the table; the drawer keeps both.
+        ui.wait_text("[data-test=my-key-desk]", "desk");
+        ui.wait_text("#drawer-title", "desk");
+        ui.wait_text("#my-key-rename-error", "shelf refused by the test");
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelector('#my-key-rename-form input').value",
+                json!(null)
+            ),
+            json!("shelf"),
+            "the older rename's list read erased the typed name"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "desk").await.is_some());
+}
+
+/// Issue #385: a rename succeeds and its list read answers late; a newer
+/// rename of the same key settles and is drawn. The older rename's redraw,
+/// released now, must not draw its older name over the newer one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_renames_late_list_read_never_redraws_over_a_newer_rename() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.hold_answer("GET", "/api/v1/me/keys", || {
+            ui.click("#my-key-rename-form button[type=submit]");
+        });
+        ui.wait_text("#toasts", "Renamed laptop to desk");
+        // Meanwhile the same drawer renames the key again, and is drawn.
+        ui.fill("#my-key-rename-form input[name=name]", "shelf");
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_text("#drawer-title", "shelf");
+        // The older rename's late list answer must not redraw the drawer
+        // under the older name.
+        ui.release_held();
+        let title = ui.text("#drawer-title");
+        assert_eq!(title, "shelf", "the older rename redrew the drawer");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "shelf").await.is_some());
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_my_keys_page_says_so_to_a_key() {
     let server = login_server().await;
@@ -771,6 +1001,44 @@ async fn a_member_revokes_an_oauth_grant() {
         .find(|record| record.id == grant)
         .expect("the grant");
     assert!(record.revoked_at.is_some());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_member_edits_an_oauth_grants_catalog_level_and_the_store_has_it() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.wait_text("[data-test=my-grant-example-client]", "Example Client");
+        ui.click("[data-test=my-grant-example-client]");
+        // The editor lists the ceiling, with the grant's catalogs ticked.
+        ui.wait_visible("[data-test=my-grant-catalog-main]");
+        ui.wait_checked("#my-grant-form input[value=main]");
+        ui.select("#my-grant-form select[name=level-main]", "write");
+        ui.click("#my-grant-save");
+        ui.wait_text("#toasts", "Saved. The client sees it on its next request.");
+        // The list behind the drawer shows the level the server stored.
+        ui.wait_text(
+            "#my-grants-table tr:has([data-test=my-grant-example-client]) td:nth-child(2)",
+            "write",
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let level: String = sqlx::query_scalar(
+        "SELECT COALESCE(g.access, k.access) FROM api_keys k \
+         JOIN key_catalogs g ON g.key_id = k.id JOIN catalogs c ON c.id = g.catalog_id \
+         WHERE k.id = $1 AND c.name = 'main'",
+    )
+    .bind(&grant)
+    .fetch_one(&server.db.pool)
+    .await
+    .expect("the grant's level on main");
+    assert_eq!(level, "write");
 }
 
 /// Gives `count` catalogs (`c00001`...) to alice's personal team by SQL,
@@ -912,4 +1180,188 @@ async fn a_ticked_catalog_lowered_meanwhile_is_created_at_its_new_level() {
         key.catalog_access,
         [("main".to_string(), Access::Read)].into_iter().collect()
     );
+}
+
+/// Issue #665: the list read after revoking the first key answers late and
+/// still lists the second key as active; the read after revoking the second
+/// answers first and lists neither. The older answer, released now, must
+/// not bring the revoked key back.
+///
+/// Issue #943: the older read also carries the account as it was then (no
+/// key lifetime limit); an admin set a 30 day limit before the newer read.
+/// The released older answer must not change what the New key form
+/// offers: the newer account's 7 days and 30 days, not Never and the rest.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_list_read_that_answers_late_never_redraws_the_my_keys_table() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    alices_key(&server, "desk").await;
+    let app = server.app.clone();
+    let pool = server.db.pool.clone();
+    // The journey runs on a blocking thread, which waits on the test's
+    // runtime to change the limit mid-journey.
+    let runtime = tokio::runtime::Handle::current();
+    drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.wait_visible("[data-test=my-key-laptop]");
+        ui.wait_visible("[data-test=my-key-desk]");
+        ui.click("[data-test=my-key-laptop]");
+        ui.hold_answer("GET", "/api/v1/me/keys", || {
+            ui.wait_visible("#my-key-revoke");
+            ui.click("#my-key-revoke");
+            ui.click("#confirm-ok");
+        });
+        // The limit arrives after the older read took its account and
+        // before the newer read takes its own.
+        runtime.block_on(crate::support::server::applied(&app, async {
+            settings::set(
+                &pool,
+                SettingKey::MaxKeyLifetime,
+                "30d",
+                &AuditActor::cli(),
+                Utc::now(),
+            )
+            .await
+            .expect("limit key lifetimes to 30 days");
+        }));
+        ui.click("[data-test=my-key-desk]");
+        ui.wait_visible("#my-key-revoke");
+        ui.click("#my-key-revoke");
+        ui.click("#confirm-ok");
+        ui.wait_text_gone("#my-keys-table", "desk");
+        // The older answer must not replace the newer table.
+        ui.release_held();
+        assert!(
+            !ui.present("[data-test=my-key-desk]"),
+            "the older read redrew the my keys table"
+        );
+        // Nor the account the New key form offers its expiries from.
+        ui.click("#my-key-new");
+        ui.wait_visible("#my-key-form");
+        assert_eq!(
+            ui.eval(
+                "() => [...document.querySelectorAll('#my-key-form select[name=expires_in] option')] \
+                 .map(option => option.value)",
+                json!(null)
+            ),
+            json!(["7d", "longest"]),
+            "the older read's account reached the New key form"
+        );
+    })
+    .await;
+}
+
+/// Issue #665: the same for My grants: the older read, released late, still
+/// lists the second grant as active and must not bring it back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_list_read_that_answers_late_never_redraws_the_my_grants_table() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_grant(&server).await;
+    alices_grant_for(&server, "Other Client", "other-client").await;
+    drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.wait_visible("[data-test=my-grant-example-client]");
+        ui.wait_visible("[data-test=my-grant-other-client]");
+        ui.click("[data-test=my-grant-example-client]");
+        ui.hold_answer("GET", "/api/v1/me/grants", || {
+            ui.wait_visible("#my-grant-revoke");
+            ui.click("#my-grant-revoke");
+            ui.click("#confirm-ok");
+        });
+        ui.click("[data-test=my-grant-other-client]");
+        ui.wait_visible("#my-grant-revoke");
+        ui.click("#my-grant-revoke");
+        ui.click("#confirm-ok");
+        ui.wait_text_gone("#my-grants-table", "Other Client");
+        // The older answer must not replace the newer table.
+        ui.release_held();
+        assert!(
+            !ui.present("[data-test=my-grant-other-client]"),
+            "the older read redrew the my grants table"
+        );
+    })
+    .await;
+}
+
+/// Issue #1081: My keys pages its keys, says how many it has counted while
+/// more follow, and counts them all once the rest are loaded.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn my_keys_loads_more_and_counts_what_it_has_loaded() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    settings::set(
+        &server.db.pool,
+        SettingKey::MaxKeysPerUser,
+        "200",
+        &AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .expect("raise the key limit");
+    for index in 0..105 {
+        alices_key(&server, &format!("k{index:03}")).await;
+    }
+    drive(console_base(&server), |ui| {
+        let count = || {
+            ui.eval(
+                "() => document.querySelectorAll('[data-test^=my-key-k]').length",
+                json!(null),
+            )
+        };
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.wait_text("[data-test=my-key-k000]", "k000");
+        ui.wait_visible("#my-keys-more");
+        assert_eq!(count(), json!(100), "one page drawn");
+        ui.wait_text("#my-keys-note", "At least 100 of 200 keys in use");
+
+        ui.click("#my-keys-more");
+        ui.wait_text("[data-test=my-key-k104]", "k104");
+        ui.wait_hidden("#my-keys-more");
+        assert_eq!(count(), json!(105), "the rest appended once");
+        ui.wait_text("#my-keys-note", "105 of 200 keys in use.");
+    })
+    .await;
+}
+
+/// Issue #1081: My grants pages its grants the same way.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn my_grants_loads_more_grants_a_page_at_a_time() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    // One grant makes the client; the rest are rows of that client.
+    alices_grant_for(&server, "Example Client", "g000").await;
+    sqlx::query(
+        "INSERT INTO api_keys \
+             (name, access, all_catalogs, actor, created_at, kind, client_id, user_id) \
+         SELECT 'g' || lpad(n::text, 3, '0'), 'read', false, 'Example Client', now(), 'oauth', \
+                g.client_id, g.user_id \
+         FROM api_keys g, generate_series(1, 104) AS n WHERE g.name = 'g000'",
+    )
+    .execute(&server.db.pool)
+    .await
+    .expect("insert grants");
+    drive(console_base(&server), |ui| {
+        let count = || {
+            ui.eval(
+                "() => document.querySelectorAll('[data-test^=my-grant-g]').length",
+                json!(null),
+            )
+        };
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.wait_text("[data-test=my-grant-g000]", "Example Client");
+        ui.wait_visible("#my-grants-more");
+        assert_eq!(count(), json!(100), "one page drawn");
+
+        ui.click("#my-grants-more");
+        ui.wait_visible("[data-test=my-grant-g104]");
+        ui.wait_hidden("#my-grants-more");
+        assert_eq!(count(), json!(105), "the rest appended once");
+    })
+    .await;
 }

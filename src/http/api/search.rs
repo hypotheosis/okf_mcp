@@ -6,7 +6,7 @@ use std::sync::Arc;
 use axum::extract::{Query, State};
 use axum::routing::get;
 use axum::{Extension, Json, Router};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::app::App;
 use crate::auth::Principal;
@@ -15,7 +15,7 @@ use crate::http::api::context;
 use crate::http::requester::Requester;
 use crate::http::AppError;
 use crate::mcp::context::ToolContext;
-use crate::mcp::search::{run, SearchParams, SearchResult};
+use crate::mcp::search::{run_with, LabeledHit, SearchParams, SearchResult, SkippedCatalog};
 use crate::store::keys::Access;
 
 /// This area's routes.
@@ -41,6 +41,57 @@ struct SearchArgs {
     catalogs: Option<String>,
     /// At most this many hits (as the tool: default 20, at most 200).
     limit: Option<usize>,
+}
+
+/// One hit as `GET /search` answers it: the `search` tool's hit, plus its
+/// snippet as plain text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct WebHit {
+    /// The tool's hit; `flatten` writes its fields beside `snippet_text`.
+    #[serde(flatten)]
+    pub hit: LabeledHit,
+    /// The snippet's text without markdown syntax
+    /// ([`crate::okf::search::SearchHit::snippet_text`]), for a client that
+    /// shows it as text (the mobile reader); null without a snippet.
+    pub snippet_text: Option<String>,
+}
+
+/// `GET /search`'s answer: the tool's result, each hit a [`WebHit`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct WebSearch {
+    /// As [`SearchResult::hits`], best first.
+    pub hits: Vec<WebHit>,
+    /// As [`SearchResult::skipped`].
+    pub skipped: Vec<SkippedCatalog>,
+    /// As [`SearchResult::unavailable`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unavailable: Vec<String>,
+}
+
+/// The tool's result with each hit's plain snippet moved beside it.
+///
+/// # Arguments
+/// * `result` - the search's result, made with plain snippets.
+///
+/// # Returns
+/// The same hits, in the same order.
+#[tracing::instrument(level = "trace", skip_all)]
+fn with_plain_snippets(result: SearchResult) -> WebSearch {
+    let hits = result
+        .hits
+        .into_iter()
+        .map(|mut hit| {
+            // `hit.hit.hit` is the LabeledHit's CatalogHit's SearchHit;
+            // `take` moves the text out, leaving `None` (it is not serialized there).
+            let snippet_text = hit.hit.hit.snippet_text.take();
+            WebHit { hit, snippet_text }
+        })
+        .collect();
+    WebSearch {
+        hits,
+        skipped: result.skipped,
+        unavailable: result.unavailable,
+    }
 }
 
 /// The names in a `catalogs=` value.
@@ -99,12 +150,40 @@ async fn every_reachable(app: &App, ctx: &ToolContext) -> Result<Vec<String>, Ok
     // data does not build is left out, as one that was not loaded was
     // before: each open one is loaded here, which the search does anyway.
     let now = app.clock().now();
-    let mut names = Vec::with_capacity(page.items.len());
+    // Each entry is a name to keep, with whether its snapshot is loaded (an
+    // open catalog on a reachable store) before it is kept.
+    let mut kept = Vec::with_capacity(page.items.len());
+    let mut loadable = Vec::with_capacity(page.items.len());
     for row in &page.items {
-        if principal.check_open(row, Access::Read, now).is_ok()
-            && ctx.listed_state(row).await?.is_some()
-        {
+        if principal.check_open(row, Access::Read, now).is_err() {
+            continue;
+        }
+        // One on an unreachable store is kept, unloaded: the search names
+        // it in its `unavailable` list instead of failing for it.
+        if page.unavailable.contains(&row.name) {
+            // The page spent a timeout on this store: the search's
+            // selection and loads must not spend another.
+            ctx.mark_down(row);
+            kept.push((row, true));
+            continue;
+        }
+        kept.push((row, false));
+        loadable.push(row);
+    }
+    // The open ones load concurrently; the results come back in page order.
+    let mut states = ctx.listed_states(&loadable).await.into_iter();
+    let mut names = Vec::with_capacity(kept.len());
+    for (row, unloaded) in kept {
+        if unloaded {
             names.push(row.name.clone());
+            continue;
+        }
+        match states.next().expect("one result per loaded row") {
+            Ok(Some(_)) => names.push(row.name.clone()),
+            Ok(None) => {}
+            // The store went away since the page was read.
+            Err(OkfError::StoreUnavailable { .. }) => names.push(row.name.clone()),
+            Err(error) => return Err(error),
         }
     }
     Ok(names)
@@ -129,7 +208,7 @@ async fn search(
     Extension(principal): Extension<Arc<Principal>>,
     requester: Requester,
     Query(args): Query<SearchArgs>,
-) -> Result<Json<SearchResult>, AppError> {
+) -> Result<Json<WebSearch>, AppError> {
     let named = args
         .catalogs
         .as_deref()
@@ -146,7 +225,7 @@ async fn search(
     } else {
         named
     };
-    let result = run(
+    let result = run_with(
         &ctx,
         SearchParams {
             query: args.q,
@@ -157,9 +236,10 @@ async fn search(
             limit: args.limit,
             changeset: None,
         },
+        true,
     )
     .await?;
-    Ok(Json(result))
+    Ok(Json(with_plain_snippets(result)))
 }
 
 #[cfg(test)]
@@ -269,6 +349,10 @@ mod tests {
         assert_eq!(found["hits"][0]["catalog"], "main");
         assert_eq!(found["hits"][0]["path"], "/systems/alpha.md");
         assert_eq!(found["hits"][0]["snippet"], "Alpha runs [Beta](beta.md).");
+        // The same text without its markdown syntax, for the reader.
+        assert_eq!(found["hits"][0]["snippet_text"], "Alpha runs Beta.");
+        // An empty query has no snippet, so no plain one either.
+        assert_eq!(limited["hits"][0]["snippet_text"], serde_json::Value::Null);
         assert_eq!(limited["hits"].as_array().map(Vec::len), Some(1));
         assert_eq!(
             elsewhere["hits"],

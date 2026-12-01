@@ -16,6 +16,16 @@
 //! another site nor another person's callback can link an identity to
 //! someone's account.
 //!
+//! Deleting one's own account without a password or passkey (issue #775)
+//! starts with `POST /api/v1/me/identities/{provider}/reauth`, a flow of its
+//! own kind (`Flow::reauth`, `prompt=login` and `max_age=0`), bound to the
+//! console session and to the identity the user has linked at that provider.
+//! The same callback route finishes it, but only to keep a short-lived,
+//! single-use [`ReauthProof`] for that session: it never signs in, creates a
+//! session or links anything, and a sign-in callback never makes one.
+//! `DELETE /api/v1/me` takes the proof (`take_reauth`) and
+//! `users::delete_own` rechecks it under the user's row lock.
+//!
 //! With `[redis]` the flows live there (spec Decisions 3-8): a callback may
 //! land on any instance, and the take is atomic, so a flow finishes once.
 //! A Redis failure fails closed with a 503 page, never a fallback to memory.
@@ -50,7 +60,10 @@ use crate::http::signin::{
 };
 use crate::http::{timeout_layer, AppError};
 use crate::keys;
-use crate::oidc::{session_hash, Flow, Identity, LinkRequest, OidcError, OidcProviders, FLOW_TTL};
+use crate::oidc::{
+    session_hash, Flow, Identity, LinkRequest, OidcError, OidcProviders, ReauthProof,
+    ReauthRequest, FLOW_TTL,
+};
 use crate::store::identities::{self, OidcOutcome, OidcSignIn, SessionLink};
 use crate::store::settings::Brand;
 use crate::store::sign_in_events::{Method, Outcome};
@@ -67,6 +80,11 @@ pub const NO_ACCOUNT: &str = "No account for this email. Ask an admin to invite 
 pub const SIGN_IN_RETRY: &str = "Sign-in failed; try again";
 /// A link callback without the session that started it (400).
 pub const LINK_RETRY: &str = "Linking failed: sign in again and start it from your account page.";
+/// A re-authentication callback that did not verify, or came from a browser
+/// other than the one that started it (400).
+pub const REAUTH_RETRY: &str =
+    "Re-authentication failed: start it again from your account page, and sign in at your \
+     provider when it asks.";
 /// Discovery failed with nothing cached (503).
 const UNAVAILABLE: &str = "The sign-in provider cannot be reached right now; try again later.";
 /// The shared flow store failed (503): the flow is not finished, and its
@@ -121,7 +139,12 @@ pub(crate) fn routes() -> Router<Arc<App>> {
 pub(crate) fn api_routes() -> Router<Arc<App>> {
     // `{provider}`: Task 10b's `/me/identities/{provider}` must use the same
     // parameter name at this position, or the router refuses to build.
-    Router::new().route("/me/identities/{provider}/link", post(link))
+    Router::new()
+        .route("/me/identities/{provider}/link", post(link))
+        .route(
+            "/me/identities/{provider}/reauth",
+            post(reauth_start).get(reauth_status),
+        )
 }
 
 /// The sign-in page's provider buttons.
@@ -168,6 +191,8 @@ struct NewFlow<'a> {
     return_to: String,
     /// Set for a link from the account page.
     link: Option<LinkRequest>,
+    /// Set for a re-authentication from the account page.
+    reauth: Option<ReauthRequest>,
 }
 
 /// Starts a flow: the provider's authorize URL and the flow cookie. The
@@ -185,13 +210,17 @@ async fn begin(
     headers: &HeaderMap,
     new: NewFlow<'_>,
 ) -> Result<(String, HeaderMap), OkfError> {
-    let (url, secrets) = oidc.authorize_url(new.provider, Instant::now()).await?;
+    let fresh = new.reauth.is_some();
+    let (url, secrets) = oidc
+        .authorize_url(new.provider, Instant::now(), fresh)
+        .await?;
     let id = keys::generate_with("")?;
     let flow = Flow {
         provider: new.provider.to_string(),
         secrets,
         return_to: new.return_to,
         link: new.link,
+        reauth: new.reauth,
     };
     let previous = cookie(headers, FLOW_COOKIE);
     if !oidc.store_flow(&id, flow, previous, Instant::now()).await? {
@@ -251,6 +280,7 @@ async fn start(
         provider: &provider,
         return_to,
         link: None,
+        reauth: None,
     };
     match begin(&app, oidc, &parts.headers, new).await {
         Ok((url, headers)) => (headers, Redirect::to(&url)).into_response(),
@@ -335,6 +365,7 @@ async fn callback(
         secrets,
         return_to,
         link,
+        reauth,
     }) = flow
     else {
         return page(&brand, &headers, StatusCode::BAD_REQUEST, SIGN_IN_RETRY);
@@ -351,11 +382,20 @@ async fn callback(
         return page(&brand, &headers, StatusCode::BAD_REQUEST, SIGN_IN_RETRY);
     };
     let ip = client_ip(&parts, &app.config().auth);
-    let identity = match oidc
-        .identify(&provider, code, secrets, Instant::now())
-        .await
-    {
-        Ok(identity) => identity,
+    // A re-authentication also needs a recent `auth_time` in the verified
+    // ID token; who answered is checked first, in `finish_reauth`.
+    let identified = match &reauth {
+        Some(_) => {
+            oidc.identify_fresh(&provider, code, secrets, Instant::now(), app.clock().now())
+                .await
+        }
+        None => oidc
+            .identify(&provider, code, secrets, Instant::now())
+            .await
+            .map(|identity| (identity, true)),
+    };
+    let (identity, fresh) = match identified {
+        Ok(answer) => answer,
         Err(OidcError::Discovery { .. }) => {
             return page(
                 &brand,
@@ -371,13 +411,21 @@ async fn callback(
                 { %error, },
                 "OIDC sign-in refused"
             );
+            // A refused re-authentication is not a failed sign-in: it is
+            // not recorded as one.
+            if reauth.is_some() {
+                return page(&brand, &headers, StatusCode::BAD_REQUEST, REAUTH_RETRY);
+            }
             audit(&app, None, Method::Oidc, Outcome::Failed, ip).await;
             return page(&brand, &headers, StatusCode::BAD_REQUEST, SIGN_IN_RETRY);
         }
     };
-    let done = match link {
-        Some(link) => finish_link(&app, &parts, &provider, &identity, link).await,
-        None => finish_sign_in(&app, &parts, &provider, &identity, return_to).await,
+    let done = match (link, reauth) {
+        (Some(link), _) => finish_link(&app, &parts, &provider, &identity, link).await,
+        (None, Some(reauth)) => {
+            finish_reauth(&app, &parts, &provider, &identity, fresh, reauth).await
+        }
+        (None, None) => finish_sign_in(&app, &parts, &provider, &identity, return_to).await,
     };
     match done {
         Ok(Done::Redirect { session_cookie, to }) => {
@@ -476,7 +524,7 @@ async fn complete_sign_in(
     parts: &Parts,
     request: &OidcSignIn<'_>,
 ) -> Result<Option<HeaderMap>, OkfError> {
-    let mut tx = app.pool().begin().await?;
+    let mut tx = app.accounts().executor().begin().await?;
     // Returning early drops `tx`, which rolls back.
     let (user, linked) = match identities::sign_in_in(&mut tx, request, app.clock().now()).await? {
         OidcOutcome::SignedIn { user, linked } => (user, linked),
@@ -503,32 +551,184 @@ async fn complete_sign_in(
 }
 
 /// The user of this browser's console session and that session's raw id,
-/// when it is the live session that started the link: its id hashes to the
+/// when it is the live session that started a flow: its id hashes to the
 /// flow's `session_hash` (compared in constant time), and it is the same
 /// user. The id returned is this request's own cookie, never a stored one.
+///
+/// # Arguments
+/// * `app` - the application.
+/// * `parts` - the callback request.
+/// * `user_id` - the user the flow was started for.
+/// * `started_in` - the flow's [`session_hash`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn flow_user<'a>(
+    app: &App,
+    parts: &'a Parts,
+    user_id: &str,
+    started_in: &str,
+) -> Result<Option<(UserAuth, &'a str)>, OkfError> {
+    let Some(id) = cookie(&parts.headers, COOKIE) else {
+        return Ok(None);
+    };
+    if !bool::from(session_hash(id).as_bytes().ct_eq(started_in.as_bytes())) {
+        return Ok(None);
+    }
+    let idle = app.settings().console_session_idle;
+    match user_sessions::touch(app.accounts().executor(), id, idle, app.clock().now()).await? {
+        Some(row) if row.user_id == user_id => Ok(session_user(app, &row.user_id)
+            .await?
+            .map(|user| (user, id))),
+        _ => Ok(None),
+    }
+}
+
+/// The user of this browser's console session and its raw id, when it is
+/// the live session that started the link ([`flow_user`]).
 #[tracing::instrument(level = "debug", skip_all)]
 async fn linking_user<'a>(
     app: &App,
     parts: &'a Parts,
     link: &LinkRequest,
 ) -> Result<Option<(UserAuth, &'a str)>, OkfError> {
-    let Some(id) = cookie(&parts.headers, COOKIE) else {
-        return Ok(None);
+    flow_user(app, parts, &link.user_id, &link.session_hash).await
+}
+
+/// Finishes a re-authentication: keeps a [`ReauthProof`] for the session
+/// that started it, and goes back to the account page. Nothing else: no
+/// session is created, no identity linked, no sign-in recorded. It keeps the
+/// proof only when:
+/// - this browser's own live session is the one that started the flow
+///   ([`flow_user`]); and
+/// - the verified ID token's subject is exactly the identity the flow was
+///   started for (another identity, even one linked to the same user,
+///   proves nothing), whether or not its `auth_time` is fresh.
+///
+/// A right identity with a stale `auth_time` keeps a stale marker instead,
+/// which makes the deletion answer `ReauthStale`.
+///
+/// What the deletion needs is checked again, under the user's row lock, by
+/// `users::delete_own`.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn finish_reauth(
+    app: &Arc<App>,
+    parts: &Parts,
+    provider: &str,
+    identity: &Identity,
+    fresh: bool,
+    reauth: ReauthRequest,
+) -> Result<Done, OkfError> {
+    let refused = || Ok(Done::Refused(StatusCode::BAD_REQUEST, REAUTH_RETRY));
+    let Some(oidc) = app.oidc() else {
+        return refused();
     };
-    if !bool::from(
-        session_hash(id)
-            .as_bytes()
-            .ct_eq(link.session_hash.as_bytes()),
-    ) {
-        return Ok(None);
+    let Some((_, _)) = flow_user(app, parts, &reauth.user_id, &reauth.session_hash).await? else {
+        return refused();
+    };
+    // Who answered comes before how fresh it is: another identity gets the
+    // generic refusal and leaves nothing behind, so a wrong account is never
+    // told that signing in again would help.
+    let same_identity = bool::from(identity.subject.as_bytes().ct_eq(reauth.subject.as_bytes()));
+    if !same_identity {
+        split_event!(
+            info,
+            { provider = %provider, },
+            { user = %reauth.user_id, },
+            "OIDC re-authentication refused: another identity answered"
+        );
+        return refused();
     }
-    let idle = app.settings().console_session_idle;
-    match user_sessions::touch(app.pool(), id, idle, app.clock().now()).await? {
-        Some(row) if row.user_id == link.user_id => Ok(session_user(app, &row.user_id)
-            .await?
-            .map(|user| (user, id))),
-        _ => Ok(None),
+    let proof = ReauthProof {
+        user_id: reauth.user_id,
+        provider: provider.to_string(),
+        // A stale outcome keeps no identity, only the fact that it was stale.
+        subject: if fresh { reauth.subject } else { String::new() },
+        session_hash: reauth.session_hash,
+        stale: !fresh,
+    };
+    if !oidc.store_reauth_proof(proof, Instant::now()).await? {
+        return Err(OkfError::Busy {
+            reason: "too many sign-ins in progress; try again shortly".to_string(),
+        });
     }
+    Ok(Done::Redirect {
+        session_cookie: HeaderMap::new(),
+        to: ACCOUNT_PAGE.to_string(),
+    })
+}
+
+/// Takes this session's finished re-authentication for `DELETE /api/v1/me`
+/// (single use). The caller passes it to `users::delete_own` as
+/// `Proof::Oidc`, which checks again, under the user's row lock, that the
+/// identity is still linked to the user.
+///
+/// # Arguments
+/// * `app` - the application.
+/// * `session` - the request's console session.
+/// * `user_id` - the session's user.
+///
+/// # Errors
+/// [`OkfError::NotFound`] with OIDC off; [`OkfError::Gone`] when this
+/// session has no finished re-authentication, or it expired or was used;
+/// [`OkfError::Forbidden`] when it belongs to another user or session;
+/// [`OkfError::ReauthStale`] when the provider did not vouch for a fresh
+/// sign-in (no `auth_time`, or an old one);
+/// [`OkfError::Busy`] when Redis fails.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn take_reauth(
+    app: &App,
+    session: &ConsoleSession,
+    user_id: &str,
+) -> Result<ReauthProof, OkfError> {
+    let oidc = app.oidc().ok_or_else(|| OkfError::NotFound {
+        path: "auth/oidc".to_string(),
+    })?;
+    let hash = session_hash(&session.id);
+    let proof = oidc
+        .take_reauth_proof(&hash, Instant::now())
+        .await?
+        .ok_or_else(|| OkfError::Gone {
+            reason: "no provider re-authentication is waiting for this session, or it expired; \
+                     re-authenticate again"
+                .to_string(),
+        })?;
+    judge_reauth(oidc, proof, user_id, &hash)
+}
+
+/// What a finished re-authentication is worth to this session: the one
+/// rule `DELETE /api/v1/me` ([`take_reauth`]) and the read-only status call
+/// ([`reauth_status`]) both apply, so they can never disagree. (The
+/// `auth_time` window itself is judged once, when the provider answers, in
+/// `Oidc::identify_fresh`; its verdict is the proof's `stale` flag.)
+///
+/// # Errors
+/// [`OkfError::Forbidden`] when the proof belongs to another user or
+/// session; [`OkfError::ReauthStale`] when the provider did not vouch for a
+/// fresh sign-in (no `auth_time`, an old one, or one in the future).
+#[tracing::instrument(level = "debug", skip_all)]
+fn judge_reauth(
+    oidc: &OidcProviders,
+    proof: ReauthProof,
+    user_id: &str,
+    hash: &str,
+) -> Result<ReauthProof, OkfError> {
+    // The key was this session's hash already; both are checked anyway, in
+    // constant time, so a proof stored under the wrong key could not pass.
+    let same_session = bool::from(proof.session_hash.as_bytes().ct_eq(hash.as_bytes()));
+    if proof.user_id != user_id || !same_session {
+        return Err(OkfError::Forbidden {
+            reason: "this re-authentication belongs to another session".to_string(),
+        });
+    }
+    if proof.stale {
+        // Only the label: never the issuer, the subject or token details.
+        let provider = oidc
+            .label(&proof.provider)
+            .unwrap_or("Your identity provider");
+        return Err(OkfError::ReauthStale {
+            provider: provider.to_string(),
+        });
+    }
+    Ok(proof)
 }
 
 /// Links the identity to the signed-in user who started the flow, whatever
@@ -590,7 +790,7 @@ async fn link_in_one_transaction(
     user: &UserAuth,
     request: &SessionLink<'_>,
 ) -> Result<u64, OkfError> {
-    let mut tx = app.pool().begin().await?;
+    let mut tx = app.accounts().executor().begin().await?;
     let ended = identities::link_for_session_in(&mut tx, request, app.clock().now()).await?;
     let method = method_text(app, request.provider);
     notify_method_added(app, &mut tx, user, &method).await?;
@@ -663,34 +863,168 @@ async fn link(
             session_hash: session_hash(&session.id),
             keep_sessions: body.keep_sessions,
         }),
+        reauth: None,
     };
     let (url, flow_cookie) = begin(&app, oidc, &headers, new).await?;
     Ok((flow_cookie, Json(serde_json::json!({ "url": url }))).into_response())
+}
+
+/// The user and console session a re-authentication call is bound to.
+///
+/// # Errors
+/// [`OkfError::Forbidden`] for a key, a grant, or no session at all.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+fn reauth_session(
+    principal: &Principal,
+    session: Option<Extension<ConsoleSession>>,
+) -> Result<(String, ConsoleSession), OkfError> {
+    match (&principal.kind, session) {
+        (CredentialKind::Session { user_id }, Some(Extension(session))) => {
+            Ok((user_id.clone(), session))
+        }
+        _ => Err(OkfError::Forbidden {
+            reason: "re-authenticating needs a console session".to_string(),
+        }),
+    }
+}
+
+/// `POST /api/v1/me/identities/{provider}/reauth`: `{"url": <authorize
+/// URL>}` and the flow cookie, to re-authenticate at the provider the user
+/// has linked (`prompt=login`, `max_age=0`) before deleting their account
+/// with `DELETE /api/v1/me` and `{"oidc_reauth": true}`. The flow is bound
+/// to this console session and to the identity linked there now; its
+/// callback keeps a proof for the session and does nothing else.
+///
+/// # Errors
+/// 403 for a key or grant; 404 for an unknown provider, with OIDC off, or
+/// when the user has no identity linked at that provider; 429 once the
+/// user's allowance is spent (shared with linking); 503 when the provider
+/// cannot be reached.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn reauth_start(
+    State(app): State<Arc<App>>,
+    Path(provider): Path<String>,
+    Extension(principal): Extension<Arc<Principal>>,
+    session: Option<Extension<ConsoleSession>>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    let (user_id, session) = reauth_session(&principal, session)?;
+    let not_found = || OkfError::NotFound {
+        path: format!("me/identities/{provider}/reauth"),
+    };
+    let oidc = app.oidc().ok_or_else(not_found)?;
+    if oidc.label(&provider).is_none() {
+        return Err(not_found().into());
+    }
+    // The identity this person linked at the provider: the one whose
+    // return the callback accepts.
+    let subject = identities::subject_of(app.accounts().executor(), &user_id, &provider)
+        .await?
+        .ok_or_else(not_found)?;
+    if !oidc.may_start_link(&user_id, Instant::now()).await {
+        app.metrics().rate_limited(Limiter::LinkStarts);
+        let body = serde_json::json!({
+            "error": "TooManyRequests",
+            "message": TOO_MANY_LINKS,
+        });
+        return Ok((StatusCode::TOO_MANY_REQUESTS, Json(body)).into_response());
+    }
+    let new = NewFlow {
+        provider: &provider,
+        return_to: ACCOUNT_PAGE.to_string(),
+        link: None,
+        reauth: Some(ReauthRequest {
+            user_id,
+            session_hash: session_hash(&session.id),
+            subject,
+        }),
+    };
+    let (url, flow_cookie) = begin(&app, oidc, &headers, new).await?;
+    Ok((flow_cookie, Json(serde_json::json!({ "url": url }))).into_response())
+}
+
+/// `GET /api/v1/me/identities/{provider}/reauth`: `{"state": ...}`, what
+/// `DELETE /api/v1/me` with `{"oidc_reauth": true}` would find now, so the
+/// console can tell the person at once, on their return from the provider,
+/// that signing in again is needed. One of:
+/// - `none`: no finished re-authentication waits for this session at this
+///   provider (never started, expired, already used, or another session's);
+/// - `ready`: a fresh one waits;
+/// - `stale`: one waits, but the provider did not vouch for a fresh sign-in
+///   (no `auth_time`, an old one, or one in the future), the very case the
+///   deletion answers `ReauthStale` for ([`judge_reauth`] is the one rule).
+///
+/// Read-only: the proof is not taken, nothing is written and no lifetime
+/// is renewed. The body holds the state and nothing else: no subject,
+/// issuer or time.
+///
+/// # Errors
+/// 403 for a key, a grant or no console session; 404 for an unknown
+/// provider or with OIDC off; 503 when Redis fails.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn reauth_status(
+    State(app): State<Arc<App>>,
+    Path(provider): Path<String>,
+    Extension(principal): Extension<Arc<Principal>>,
+    session: Option<Extension<ConsoleSession>>,
+) -> Result<Response, AppError> {
+    let (user_id, session) = reauth_session(&principal, session)?;
+    let not_found = || OkfError::NotFound {
+        path: format!("me/identities/{provider}/reauth"),
+    };
+    let oidc = app.oidc().ok_or_else(not_found)?;
+    if oidc.label(&provider).is_none() {
+        return Err(not_found().into());
+    }
+    let hash = session_hash(&session.id);
+    let proof = oidc
+        .peek_reauth_proof(&hash, Instant::now())
+        .await?
+        // A proof for another provider is not an answer about this one.
+        .filter(|proof| proof.provider == provider);
+    let state = match proof {
+        None => "none",
+        Some(proof) => match judge_reauth(oidc, proof, &user_id, &hash) {
+            Ok(_) => "ready",
+            Err(OkfError::ReauthStale { .. }) => "stale",
+            Err(other) => return Err(other.into()),
+        },
+    };
+    Ok(Json(serde_json::json!({ "state": state })).into_response())
 }
 
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
     use std::sync::Arc;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     use axum::http::StatusCode;
     use chrono::Utc;
     use serde_json::json;
     use sqlx::PgPool;
 
-    use super::{FLOW_COOKIE, LINKED_ELSEWHERE, LINK_RETRY, NO_ACCOUNT, SIGN_IN_RETRY, TRY_LATER};
+    use super::{
+        FLOW_COOKIE, LINKED_ELSEWHERE, LINK_RETRY, NO_ACCOUNT, REAUTH_RETRY, SIGN_IN_RETRY,
+        TRY_LATER,
+    };
     use crate::app::App;
     use crate::config::{AuthConfig, Config};
-    use crate::db::redis_support::{TestRedis, CLUSTER_URL_VAR, SERVER_URL_VAR};
+    use crate::db::redis_support::TestRedis;
     use crate::http::api::testing::{
         keys, login_config, user_with_password, Browser, Payload, Reply, MAIN, PASSWORD,
     };
     use crate::http::console_session::COOKIE;
     use crate::http::limits::SIGN_IN_PER_IP;
     use crate::mcp::testing::{app_with, replica_pair_on, TestApp};
-    use crate::oidc::testing::{self as idp, MockIdp, CLIENT_ID, SECRET};
-    use crate::oidc::LINK_STARTS_PER_USER;
+    use crate::oidc::testing::{self as idp, AuthTime, MockIdp, CLIENT_ID, SECRET};
+    use crate::oidc::{LINK_STARTS_PER_USER, REAUTH_AUTH_TIME_WINDOW, REAUTH_PROOF_TTL};
     use crate::store::audit::AuditActor;
     use crate::store::identities;
     use crate::store::sign_in_events::{self, Method, Outcome};
@@ -818,14 +1152,14 @@ mod tests {
 
     async fn queued_mail(test: &TestApp) -> i64 {
         sqlx::query_scalar("SELECT count(*) FROM apalis.jobs")
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("count")
     }
 
     async fn user_id(test: &TestApp) -> String {
         sqlx::query_scalar("SELECT id FROM users WHERE name = 'alice'")
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("alice's id")
     }
@@ -903,14 +1237,14 @@ mod tests {
         assert_eq!(reply.location(), "/ui/#/keys");
         assert!(browser.cookie(COOKIE).is_some());
         assert_eq!(browser.cookie(FLOW_COOKIE), None);
-        let linked = identities::list(test.app.pool(), &alice.id)
+        let linked = identities::list(test.app.accounts().executor(), &alice.id)
             .await
             .expect("list");
         assert_eq!(linked.len(), 1);
         assert_eq!(linked[0].email_at_link, "Alice@Example.com");
         assert!(linked[0].last_used_at.is_some());
         wait_for_mail(&test, 1).await;
-        let events = sign_in_events::recent(test.app.pool(), "alice", 5)
+        let events = sign_in_events::recent(test.app.accounts().executor(), "alice", 5)
             .await
             .expect("events");
         assert!(matches!(
@@ -944,11 +1278,11 @@ mod tests {
             assert!(reply.text().contains(NO_ACCOUNT), "{subject}");
             assert_eq!(browser.cookie(COOKIE), None);
         }
-        assert!(identities::list(test.app.pool(), &alice.id)
+        assert!(identities::list(test.app.accounts().executor(), &alice.id)
             .await
             .expect("list")
             .is_empty());
-        let events = sign_in_events::recent(test.app.pool(), "alice", 5)
+        let events = sign_in_events::recent(test.app.accounts().executor(), "alice", 5)
             .await
             .expect("events");
         assert!(events.is_empty(), "refusals name no user");
@@ -978,7 +1312,7 @@ mod tests {
                 .await;
             assert_eq!(session.json()["user"], "alice", "{email}");
         }
-        assert!(identities::list(test.app.pool(), &bob.id)
+        assert!(identities::list(test.app.accounts().executor(), &bob.id)
             .await
             .expect("list")
             .is_empty());
@@ -1077,7 +1411,10 @@ mod tests {
             StatusCode::SEE_OTHER,
             "a good token still works"
         );
-        assert_eq!(sessions_of(test.app.pool(), &user_id(&test).await).await, 1);
+        assert_eq!(
+            sessions_of(test.app.accounts().executor(), &user_id(&test).await).await,
+            1
+        );
     }
 
     /// `POST /api/v1/me/identities/example/link` with an empty body.
@@ -1230,7 +1567,7 @@ mod tests {
 
         assert_eq!(done.status, StatusCode::SEE_OTHER, "{}", done.text());
         assert_eq!(done.location(), "/ui/#/account");
-        let linked = identities::list(test.app.pool(), &alice.id)
+        let linked = identities::list(test.app.accounts().executor(), &alice.id)
             .await
             .expect("list");
         assert_eq!(linked[0].email_at_link, "someone@elsewhere.example");
@@ -1314,18 +1651,827 @@ mod tests {
             );
             assert!(reply.text().contains(LINK_RETRY), "{what}");
         }
-        assert!(identities::list(test.app.pool(), &alice.id)
+        assert!(identities::list(test.app.accounts().executor(), &alice.id)
             .await
             .expect("list")
             .is_empty());
-        let bob = users::find_by_email(test.app.pool(), "bob@example.com")
+        let bob = users::find_by_email(test.app.accounts().executor(), "bob@example.com")
             .await
             .expect("find")
             .expect("bob");
-        assert!(identities::list(test.app.pool(), &bob.id)
+        assert!(identities::list(test.app.accounts().executor(), &bob.id)
             .await
             .expect("list")
             .is_empty());
+    }
+
+    // ----- Re-authentication for account deletion (issue #775) -----
+
+    /// How long ago a person authenticated, as the mock's `auth_time`.
+    fn ago(seconds: i64) -> AuthTime {
+        AuthTime::Ago(chrono::Duration::seconds(seconds))
+    }
+
+    /// alice with no password and `sub-1` linked at the provider, signed in
+    /// to the console (a session made directly, as for any signed-in test).
+    async fn oidc_only_alice(test: &TestApp, idp: &MockIdp) -> (String, Browser) {
+        let alice = user_with_password(test, "alice", "alice@example.com", None).await;
+        idp.will_issue("sub-1", Some("alice@example.com"), Some(true));
+        identities::link(
+            test.app.accounts().executor(),
+            &alice.id,
+            "example",
+            "sub-1",
+            "alice@example.com",
+            Utc::now(),
+        )
+        .await
+        .expect("link alice's identity");
+        (alice.id, Browser::session_for(test, "alice").await)
+    }
+
+    /// Starts a re-authentication from `browser`'s session on `app` and
+    /// returns the authorize URL's query; the mock is told the nonce.
+    async fn start_reauth_on(
+        app: &Arc<App>,
+        idp: &MockIdp,
+        browser: &mut Browser,
+    ) -> HashMap<String, String> {
+        let started = browser
+            .send_to(
+                app,
+                "POST",
+                "/api/v1/me/identities/example/reauth",
+                Payload::Json(json!({})),
+            )
+            .await;
+        assert_eq!(started.status, StatusCode::OK, "{}", started.text());
+        let query = query_of(started.json()["url"].as_str().expect("a URL"));
+        idp.set_nonce(&query["nonce"]);
+        query
+    }
+
+    /// What the browser does with the authorize URL: asks the mock provider
+    /// for it (without following its redirect back).
+    async fn visit_authorize(idp: &MockIdp, query: &HashMap<String, String>) {
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .expect("an HTTP client");
+        let mut url = url::Url::parse(&format!("{}/authorize", idp.issuer)).expect("a URL");
+        url.query_pairs_mut().extend_pairs(query);
+        let answer = client.get(url).send().await.expect("visit the provider");
+        assert!(answer.status().is_redirection(), "{}", answer.status());
+    }
+
+    async fn start_reauth(
+        test: &TestApp,
+        idp: &MockIdp,
+        browser: &mut Browser,
+    ) -> HashMap<String, String> {
+        start_reauth_on(&test.app, idp, browser).await
+    }
+
+    /// `DELETE /api/v1/me` with the provider re-authentication as proof.
+    async fn delete_with_reauth_on(app: &Arc<App>, browser: &mut Browser) -> Reply {
+        browser
+            .send_to(
+                app,
+                "DELETE",
+                "/api/v1/me",
+                Payload::Json(json!({"oidc_reauth": true})),
+            )
+            .await
+    }
+
+    async fn delete_with_reauth(test: &TestApp, browser: &mut Browser) -> Reply {
+        delete_with_reauth_on(&test.app, browser).await
+    }
+
+    async fn user_count(test: &TestApp, id: &str) -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM users WHERE id = $1")
+            .bind(id)
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .expect("count")
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_fresh_provider_reauthentication_deletes_an_oidc_only_account() {
+        // Arrange
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_OK").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        let session = browser.cookie(COOKIE).expect("a session").to_string();
+
+        // Act: the browser follows the authorize URL to the mock, an honest
+        // provider that re-authenticates because `max_age=0` asked it to and
+        // says so in `auth_time`.
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        visit_authorize(&idp, &query).await;
+        let back = callback(&test, &mut browser, &query["state"]).await;
+        let kept = user_count(&test, &id).await;
+        let session_after = browser.cookie(COOKIE).map(str::to_string);
+        let deleted = delete_with_reauth(&test, &mut browser).await;
+
+        // Assert: the provider was asked to authenticate again, the
+        // callback only came back to the account page (no session, no
+        // link), and the deletion went through.
+        assert_eq!(query["prompt"], "login");
+        assert_eq!(query["max_age"], "0");
+        let asked = idp.authorizations();
+        assert_eq!(asked.len(), 1, "one visit to the provider");
+        assert_eq!(asked[0]["prompt"], "login");
+        assert_eq!(asked[0]["max_age"], "0");
+        assert_eq!(back.status, StatusCode::SEE_OTHER, "{}", back.text());
+        assert_eq!(back.location(), "/ui/#/account");
+        assert!(back.set_cookie(COOKIE).is_none(), "no session cookie");
+        assert_eq!(session_after.as_deref(), Some(session.as_str()));
+        assert_eq!(kept, 1, "the callback deleted nothing");
+        assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.text());
+        assert_eq!(user_count(&test, &id).await, 0);
+        let left: i64 = sqlx::query_scalar(
+            "SELECT (SELECT count(*) FROM user_identities WHERE user_id = $1) \
+                  + (SELECT count(*) FROM user_sessions WHERE user_id = $1)",
+        )
+        .bind(&id)
+        .fetch_one(test.app.accounts().executor())
+        .await
+        .expect("count");
+        assert_eq!(left, 0);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_auth_time_four_minutes_old_is_inside_the_window_and_deletes() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_FOUR").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        idp.will_authenticate(ago(240));
+
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        let back = callback(&test, &mut browser, &query["state"]).await;
+        let deleted = delete_with_reauth(&test, &mut browser).await;
+
+        assert_eq!(back.status, StatusCode::SEE_OTHER, "{}", back.text());
+        assert_eq!(back.location(), "/ui/#/account");
+        assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.text());
+        assert_eq!(user_count(&test, &id).await, 0);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_sign_in_start_never_asks_for_a_fresh_login() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_PLAIN").await;
+        let mut browser = Browser::default();
+
+        let query = start(&test, &idp, &mut browser).await;
+
+        assert!(!query.contains_key("prompt"), "{query:?}");
+        assert!(!query.contains_key("max_age"), "{query:?}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_missing_stale_or_future_auth_time_is_refused_and_keeps_the_account() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_TIME").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        let window = i64::try_from(REAUTH_AUTH_TIME_WINDOW.as_secs()).expect("seconds");
+
+        for (what, auth_time) in [
+            (
+                "no auth_time (a provider that ignored max_age)",
+                AuthTime::Absent,
+            ),
+            ("just past the window", ago(window + 30)),
+            ("an hour old", ago(3600)),
+            ("in the future", ago(-600)),
+        ] {
+            idp.will_authenticate(auth_time);
+            let query = start_reauth(&test, &idp, &mut browser).await;
+            let back = callback(&test, &mut browser, &query["state"]).await;
+            let deleted = delete_with_reauth(&test, &mut browser).await;
+
+            // The provider's answer was genuine but not fresh: back to the
+            // account page, with nothing signed in or linked.
+            assert_eq!(
+                back.status,
+                StatusCode::SEE_OTHER,
+                "{what}: {}",
+                back.text()
+            );
+            assert!(back.set_cookie(COOKIE).is_none(), "{what}");
+            // The deletion says why, with its own kind, and names the
+            // provider by label only.
+            assert_eq!(
+                deleted.status,
+                StatusCode::FORBIDDEN,
+                "{what}: {}",
+                deleted.text()
+            );
+            let body = deleted.json();
+            assert_eq!(body["error"], "ReauthStale", "{what}");
+            let message = body["message"].as_str().expect("a message");
+            assert!(message.contains("Example ID"), "{what}: {message}");
+            assert!(message.contains("sign out of Example ID"), "{what}");
+            for secret in [idp.issuer.as_str(), "sub-1"] {
+                assert!(!message.contains(secret), "{what}: {message}");
+            }
+            assert_eq!(user_count(&test, &id).await, 1, "{what}");
+            // One use: the next attempt has nothing waiting.
+            let again = delete_with_reauth(&test, &mut browser).await;
+            assert_eq!(again.status, StatusCode::GONE, "{what}");
+        }
+        // A refused re-authentication is not a failed sign-in.
+        let events: i64 = sqlx::query_scalar("SELECT count(*) FROM sign_in_events")
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .expect("count");
+        assert_eq!(events, 0);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_token_for_another_identity_is_refused_even_a_linked_one() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_OTHER").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        let bob = user_with_password(&test, "bob", "bob@example.com", None).await;
+        identities::link(
+            test.app.accounts().executor(),
+            &bob.id,
+            "example",
+            "sub-2",
+            "bob@example.com",
+            Utc::now(),
+        )
+        .await
+        .expect("link bob's identity");
+
+        // bob's identity (linked to a user), and one nobody has linked, each
+        // with a fresh, an absent and a stale `auth_time`: who answered is
+        // judged before how fresh it was, so the wrong account is never told
+        // that signing in again would help.
+        for subject in ["sub-2", "sub-9"] {
+            for (what, auth_time) in [
+                ("fresh", ago(5)),
+                ("absent", AuthTime::Absent),
+                ("stale", ago(3600)),
+            ] {
+                idp.will_issue(subject, Some("alice@example.com"), Some(true));
+                idp.will_authenticate(auth_time);
+                let query = start_reauth(&test, &idp, &mut browser).await;
+                let back = callback(&test, &mut browser, &query["state"]).await;
+                let deleted = delete_with_reauth(&test, &mut browser).await;
+
+                assert_eq!(
+                    back.status,
+                    StatusCode::BAD_REQUEST,
+                    "{subject} {what}: {}",
+                    back.text()
+                );
+                assert!(back.text().contains(REAUTH_RETRY), "{subject} {what}");
+                // No marker either: nothing is waiting, and it is not
+                // `ReauthStale`.
+                assert_eq!(deleted.status, StatusCode::GONE, "{subject} {what}");
+                assert_ne!(deleted.json()["error"], "ReauthStale", "{subject} {what}");
+            }
+        }
+        assert_eq!(user_count(&test, &id).await, 1);
+        assert_eq!(user_count(&test, &bob.id).await, 1);
+    }
+
+    /// How the mock spoils the next ID token, for the table of bad tokens
+    /// a re-authentication must refuse.
+    #[derive(Clone, Copy)]
+    enum Spoiled {
+        /// Signed with a key the client does not hold.
+        Signature,
+        /// Another `aud`.
+        Audience,
+        /// Another `iss`.
+        Issuer,
+        /// Another `nonce` than the flow's.
+        Nonce,
+        /// An `exp` in the past.
+        Expiry,
+    }
+
+    /// Makes the mock's next ID token valid except for what `spoiled` says;
+    /// call after the flow started, which tells the mock the true nonce.
+    fn spoil(idp: &MockIdp, spoiled: Spoiled) {
+        match spoiled {
+            Spoiled::Signature => idp.will_sign_with_unknown_key(true),
+            Spoiled::Audience => idp.will_sign_badly(None, Some("another-client"), false),
+            Spoiled::Issuer => idp.will_sign_badly(Some("https://id.example.com"), None, false),
+            Spoiled::Nonce => idp.set_nonce("not-the-flows-nonce"),
+            Spoiled::Expiry => idp.will_sign_badly(None, None, true),
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reauthentication_token_failing_a_basic_check_is_refused_and_proves_nothing() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_BAD").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        let mut refusals = Vec::new();
+
+        for (what, spoiled) in [
+            ("a key the client does not hold", Spoiled::Signature),
+            ("the wrong audience", Spoiled::Audience),
+            ("the wrong issuer", Spoiled::Issuer),
+            ("the wrong nonce", Spoiled::Nonce),
+            ("an expired token", Spoiled::Expiry),
+        ] {
+            // Arrange: the token is otherwise right: alice's subject and a
+            // fresh `auth_time`, so only the one defect can refuse it.
+            idp.will_sign_badly(None, None, false);
+            idp.will_sign_with_unknown_key(false);
+            idp.will_authenticate(ago(5));
+            let query = start_reauth(&test, &idp, &mut browser).await;
+            spoil(&idp, spoiled);
+
+            // Act
+            let back = callback(&test, &mut browser, &query["state"]).await;
+            let status = reauth_status_of(&test, &mut browser).await;
+            let deleted = delete_with_reauth(&test, &mut browser).await;
+
+            // Assert: the generic refusal, no session, no proof of any
+            // kind (not even a stale marker), and nothing deleted.
+            assert_eq!(
+                back.status,
+                StatusCode::BAD_REQUEST,
+                "{what}: {}",
+                back.text()
+            );
+            assert!(back.text().contains(REAUTH_RETRY), "{what}");
+            assert!(back.set_cookie(COOKIE).is_none(), "{what}");
+            assert_eq!(status.json(), json!({"state": "none"}), "{what}");
+            assert_eq!(
+                deleted.status,
+                StatusCode::GONE,
+                "{what}: {}",
+                deleted.text()
+            );
+            assert_ne!(deleted.json()["error"], "ReauthStale", "{what}");
+            assert_eq!(user_count(&test, &id).await, 1, "{what}");
+            refusals.push((what, back.text()));
+        }
+
+        // No reason leaks: every refusal is the same page, and none names
+        // the check it failed or anything from the token.
+        let first = refusals[0].1.clone();
+        for (what, text) in &refusals {
+            assert_eq!(text, &first, "{what}: a different page");
+        }
+        for word in [
+            "signature",
+            "audience",
+            "issuer",
+            "nonce",
+            "expired",
+            "sub-1",
+        ] {
+            assert!(!first.to_lowercase().contains(word), "{word}");
+        }
+        assert!(!first.contains(idp.issuer.as_str()));
+        // A refused re-authentication is not a failed sign-in.
+        let events: i64 = sqlx::query_scalar("SELECT count(*) FROM sign_in_events")
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .expect("count");
+        assert_eq!(events, 0);
+
+        // Control: with the defects removed the same flow deletes, so the
+        // refusals above were the tokens' doing and not the harness's.
+        idp.will_sign_badly(None, None, false);
+        idp.will_sign_with_unknown_key(false);
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        let back = callback(&test, &mut browser, &query["state"]).await;
+        let deleted = delete_with_reauth(&test, &mut browser).await;
+        assert_eq!(back.status, StatusCode::SEE_OTHER, "{}", back.text());
+        assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.text());
+        assert_eq!(user_count(&test, &id).await, 0);
+    }
+
+    /// `GET /api/v1/me/identities/example/reauth` from `browser`'s session.
+    async fn reauth_status_of(test: &TestApp, browser: &mut Browser) -> Reply {
+        browser
+            .send_to(
+                &test.app,
+                "GET",
+                "/api/v1/me/identities/example/reauth",
+                Payload::Empty,
+            )
+            .await
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_status_call_never_spends_the_proof() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_PEEK").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        idp.will_authenticate(ago(5));
+
+        // Nothing waits before the person returns from the provider.
+        let before = reauth_status_of(&test, &mut browser).await;
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        let started = reauth_status_of(&test, &mut browser).await;
+        callback(&test, &mut browser, &query["state"]).await;
+        let first = reauth_status_of(&test, &mut browser).await;
+        let second = reauth_status_of(&test, &mut browser).await;
+        let deleted = delete_with_reauth(&test, &mut browser).await;
+        let after = reauth_status_of(&test, &mut browser).await;
+
+        // The answer holds the state and nothing else, and asking twice
+        // left the proof for the deletion.
+        assert_eq!(before.status, StatusCode::OK, "{}", before.text());
+        assert_eq!(before.json(), json!({"state": "none"}));
+        assert_eq!(started.json(), json!({"state": "none"}));
+        assert_eq!(first.json(), json!({"state": "ready"}));
+        assert_eq!(second.json(), json!({"state": "ready"}));
+        assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.text());
+        assert_eq!(user_count(&test, &id).await, 0);
+        // Her session ended with the account: nothing to ask as.
+        assert_ne!(after.status, StatusCode::OK);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_status_call_says_stale_for_every_stale_cause_and_leaves_the_marker() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_PEEKSTALE").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        let window = i64::try_from(REAUTH_AUTH_TIME_WINDOW.as_secs()).expect("seconds");
+
+        for (what, auth_time) in [
+            ("no auth_time", AuthTime::Absent),
+            ("just past the window", ago(window + 30)),
+            ("an hour old", ago(3600)),
+            ("in the future", ago(-600)),
+        ] {
+            idp.will_authenticate(auth_time);
+            let query = start_reauth(&test, &idp, &mut browser).await;
+            callback(&test, &mut browser, &query["state"]).await;
+
+            let first = reauth_status_of(&test, &mut browser).await;
+            let second = reauth_status_of(&test, &mut browser).await;
+            let deleted = delete_with_reauth(&test, &mut browser).await;
+            let after = reauth_status_of(&test, &mut browser).await;
+
+            // Only the state: no provider label, issuer, subject or time.
+            assert_eq!(first.status, StatusCode::OK, "{what}: {}", first.text());
+            assert_eq!(first.json(), json!({"state": "stale"}), "{what}");
+            assert_eq!(second.json(), json!({"state": "stale"}), "{what}");
+            // The deletion agrees with what the status said, and still finds
+            // the marker after two reads.
+            assert_eq!(deleted.status, StatusCode::FORBIDDEN, "{what}");
+            assert_eq!(deleted.json()["error"], "ReauthStale", "{what}");
+            assert_eq!(after.json(), json!({"state": "none"}), "{what}");
+        }
+        assert_eq!(user_count(&test, &id).await, 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_status_call_refuses_other_callers_and_shows_nothing_of_another_session() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_PEEKOTHER").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        idp.will_authenticate(ago(3600));
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        callback(&test, &mut browser, &query["state"]).await;
+        user_with_password(&test, "bob", "bob@example.com", Some(PASSWORD)).await;
+        let mut bob = Browser::session_for(&test, "bob").await;
+        let mut nobody = Browser::default();
+
+        let by_bob = reauth_status_of(&test, &mut bob).await;
+        let by_nobody = reauth_status_of(&test, &mut nobody).await;
+        let unknown = browser
+            .send_to(
+                &test.app,
+                "GET",
+                "/api/v1/me/identities/nowhere/reauth",
+                Payload::Empty,
+            )
+            .await;
+        let by_alice = reauth_status_of(&test, &mut browser).await;
+
+        // Another signed-in session sees only its own (empty) state, never
+        // alice's stale marker; no session is refused outright; an unknown
+        // provider is a 404.
+        assert_eq!(by_bob.json(), json!({"state": "none"}));
+        assert_eq!(by_nobody.status, StatusCode::UNAUTHORIZED);
+        assert_eq!(unknown.status, StatusCode::NOT_FOUND);
+        assert_eq!(by_alice.json(), json!({"state": "stale"}));
+        assert_eq!(user_count(&test, &id).await, 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_status_route_is_exactly_404_when_oidc_is_off() {
+        // Arrange: a console session on an app with no provider configured.
+        let test = app_with(&[("main", MAIN)], login_config()).await;
+        user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::session_for(&test, "alice").await;
+        assert!(test.app.oidc().is_none(), "OIDC must be off");
+
+        // Act
+        let reply = reauth_status_of(&test, &mut browser).await;
+
+        // Assert: 404, not 403, 401 or an empty state.
+        assert_eq!(reply.status, StatusCode::NOT_FOUND, "{}", reply.text());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_proof_for_another_provider_reads_as_none_and_the_right_one_as_ready() {
+        // Arrange: two configured providers; a fresh proof made at `example`.
+        let idp = idp::start().await;
+        let mut config = oidc_config(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_PEEKPROVIDER");
+        let mut second = idp::provider(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_PEEKPROVIDER");
+        second.id = "second".to_string();
+        config.auth.oidc.push(second);
+        let test = app_with(&[("main", MAIN)], config).await;
+        let (_, mut browser) = oidc_only_alice(&test, &idp).await;
+        idp.will_authenticate(ago(5));
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        callback(&test, &mut browser, &query["state"]).await;
+
+        // Act: read it through the other provider, then through its own.
+        let other = browser
+            .send_to(
+                &test.app,
+                "GET",
+                "/api/v1/me/identities/second/reauth",
+                Payload::Empty,
+            )
+            .await;
+        let own = reauth_status_of(&test, &mut browser).await;
+
+        // Assert: the other provider sees nothing, and the read left the
+        // proof for its own provider.
+        assert_eq!(other.status, StatusCode::OK, "{}", other.text());
+        assert_eq!(other.json(), json!({"state": "none"}));
+        assert_eq!(own.json(), json!({"state": "ready"}));
+    }
+
+    /// A real OAuth access token for `test`, from the authorization code
+    /// flow and the token endpoint (no handler is mocked).
+    async fn oauth_access_token(test: &TestApp) -> String {
+        use crate::oauth::testing::{
+            authorization_code, form, send, CLIENT_ID, REDIRECT_URI, RESOURCE, VERIFIER,
+        };
+        let code = authorization_code(test).await;
+        let body = form(&[
+            ("grant_type", "authorization_code"),
+            ("code", &code),
+            ("client_id", CLIENT_ID),
+            ("redirect_uri", REDIRECT_URI),
+            ("code_verifier", VERIFIER),
+            ("resource", RESOURCE),
+        ]);
+        let (status, _, text) = send(test, "POST", "/oauth/token", Some(body)).await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+        let json: serde_json::Value = serde_json::from_str(&text).expect("JSON");
+        json["access_token"].as_str().expect("a token").to_string()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_status_route_answers_each_kind_of_caller_with_its_own_exact_status() {
+        // Arrange: OIDC and OAuth both on, a console session with a stale
+        // marker waiting, an API key and an OAuth grant.
+        let idp = idp::start().await;
+        let mut config =
+            crate::store::oauth::testing::oauth_config(crate::oauth::testing::PUBLIC_URL);
+        std::env::set_var("OKF_TEST_OIDC_SECRET_REAUTH_CALLERS", SECRET);
+        config.auth.oidc = vec![idp::provider(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_CALLERS")];
+        let test = crate::oauth::testing::oauth_app_with(config).await;
+        let (_, mut browser) = oidc_only_alice(&test, &idp).await;
+        idp.will_authenticate(ago(3600));
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        callback(&test, &mut browser, &query["state"]).await;
+        let api_key = keys(&test).await.admin;
+        let grant = oauth_access_token(&test).await;
+        let uri = "/api/v1/me/identities/example/reauth";
+
+        // Act: the real route, once per kind of caller.
+        let anonymous = crate::http::api::testing::send(&test, "GET", uri, None, None).await;
+        let key = crate::http::api::testing::send(&test, "GET", uri, Some(&api_key), None).await;
+        let oauth = crate::http::api::testing::send(&test, "GET", uri, Some(&grant), None).await;
+        let session = reauth_status_of(&test, &mut browser).await;
+
+        // Assert: only the console session reads a state.
+        assert_eq!(anonymous.0, StatusCode::UNAUTHORIZED, "{}", anonymous.1);
+        assert_eq!(key.0, StatusCode::FORBIDDEN, "{}", key.1);
+        assert_eq!(oauth.0, StatusCode::FORBIDDEN, "{}", oauth.1);
+        for (what, body) in [
+            ("anonymous", &anonymous.1),
+            ("key", &key.1),
+            ("grant", &oauth.1),
+        ] {
+            assert_ne!(body.get("state"), Some(&json!("stale")), "{what}: {body}");
+        }
+        assert_eq!(session.status, StatusCode::OK, "{}", session.text());
+        assert_eq!(session.json(), json!({"state": "stale"}));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_used_proof_cannot_be_replayed_and_an_expired_one_is_gone() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_REPLAY").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        idp.will_authenticate(ago(5));
+        // A rule of the deletion refuses it once: her personal team owns a
+        // catalog.
+        sqlx::query(
+            "UPDATE catalogs SET owner_team_id = (SELECT id FROM teams WHERE name = 'alice') \
+             WHERE name = 'main'",
+        )
+        .execute(test.app.accounts().executor())
+        .await
+        .expect("give alice's team main");
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        callback(&test, &mut browser, &query["state"]).await;
+
+        let refused = delete_with_reauth(&test, &mut browser).await;
+        sqlx::query("UPDATE catalogs SET owner_team_id = NULL WHERE name = 'main'")
+            .execute(test.app.accounts().executor())
+            .await
+            .expect("take it back");
+        let replayed = delete_with_reauth(&test, &mut browser).await;
+
+        // The refusal used the proof up: the replay finds none.
+        assert_eq!(refused.status, StatusCode::CONFLICT, "{}", refused.text());
+        assert_eq!(replayed.status, StatusCode::GONE, "{}", replayed.text());
+        assert_eq!(user_count(&test, &id).await, 1);
+
+        // A new proof works; one that waited past its lifetime does not.
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        callback(&test, &mut browser, &query["state"]).await;
+        let oidc = test.app.oidc().expect("OIDC is on");
+        let hash = crate::oidc::session_hash(browser.cookie(COOKIE).expect("a session"));
+        let late = Instant::now() + REAUTH_PROOF_TTL + Duration::from_secs(1);
+        assert!(oidc
+            .take_reauth_proof(&hash, late)
+            .await
+            .expect("take")
+            .is_none());
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        callback(&test, &mut browser, &query["state"]).await;
+        let deleted = delete_with_reauth(&test, &mut browser).await;
+        assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.text());
+        assert_eq!(user_count(&test, &id).await, 0);
+    }
+
+    /// Re-authenticates in S1 and S2 of one user on `start_on` and
+    /// `finish_on`: S2 can neither finish S1's flow nor spend S1's proof.
+    async fn a_reauthentication_belongs_to_the_session_that_started_it(
+        test: &TestApp,
+        start_on: &Arc<App>,
+        finish_on: &Arc<App>,
+        idp: &MockIdp,
+    ) {
+        let (id, mut s1) = oidc_only_alice(test, idp).await;
+        let mut s2 = Browser::session_for(test, "alice").await;
+        idp.will_authenticate(ago(5));
+
+        // S1's flow cookie beside S2's session.
+        let query = start_reauth_on(start_on, idp, &mut s1).await;
+        let flow = s1.cookie(FLOW_COOKIE).expect("a flow").to_string();
+        let mut crossed = Browser::with_cookie(COOKIE, s2.cookie(COOKIE).expect("S2"));
+        crossed.add_cookie(FLOW_COOKIE, &flow);
+        let refused = callback_on(finish_on, &mut crossed, &query["state"]).await;
+        // S1 finishes it; S2 then tries to spend S1's proof.
+        let query = start_reauth_on(start_on, idp, &mut s1).await;
+        let done = callback_on(finish_on, &mut s1, &query["state"]).await;
+        let from_s2 = delete_with_reauth_on(finish_on, &mut s2).await;
+        let from_s1 = delete_with_reauth_on(start_on, &mut s1).await;
+
+        assert_eq!(
+            refused.status,
+            StatusCode::BAD_REQUEST,
+            "{}",
+            refused.text()
+        );
+        assert!(refused.text().contains(REAUTH_RETRY));
+        assert_eq!(done.status, StatusCode::SEE_OTHER, "{}", done.text());
+        assert_eq!(from_s2.status, StatusCode::GONE, "{}", from_s2.text());
+        // S1's proof was still there for S1.
+        assert_eq!(from_s1.status, StatusCode::NO_CONTENT, "{}", from_s1.text());
+        assert_eq!(user_count(test, &id).await, 0);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reauthentication_belongs_to_the_session_that_started_it_in_memory() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_SESSION").await;
+        a_reauthentication_belongs_to_the_session_that_started_it(
+            &test, &test.app, &test.app, &idp,
+        )
+        .await;
+    }
+
+    async fn a_reauthentication_belongs_to_its_session_across_replicas(redis: TestRedis) {
+        let idp = idp::start().await;
+        let (a, b, _redis) = oidc_pair(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_REPLICAS", redis).await;
+        a_reauthentication_belongs_to_the_session_that_started_it(&a, &a.app, &b, &idp).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_sign_in_callback_never_satisfies_the_deletion() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_LOGIN").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        // The sign-in's token even carries a brand new auth_time.
+        idp.will_authenticate(ago(0));
+
+        let query = start(&test, &idp, &mut browser).await;
+        let signed_in = callback(&test, &mut browser, &query["state"]).await;
+        // The console reads its new session's CSRF token from the session.
+        let session = browser
+            .send(&test, "GET", "/api/v1/session", Payload::Empty)
+            .await;
+        browser.csrf = Some(
+            session.json()["csrf"]
+                .as_str()
+                .expect("a token")
+                .to_string(),
+        );
+        let deleted = delete_with_reauth(&test, &mut browser).await;
+
+        assert_eq!(
+            signed_in.status,
+            StatusCode::SEE_OTHER,
+            "{}",
+            signed_in.text()
+        );
+        assert!(signed_in.set_cookie(COOKIE).is_some(), "a sign-in");
+        assert_eq!(deleted.status, StatusCode::GONE, "{}", deleted.text());
+        assert_eq!(user_count(&test, &id).await, 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reauthentication_callback_never_signs_in_or_links() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_NOLOGIN").await;
+        let (id, mut browser) = oidc_only_alice(&test, &idp).await;
+        idp.will_authenticate(ago(5));
+        let query = start_reauth(&test, &idp, &mut browser).await;
+        let flow = browser.cookie(FLOW_COOKIE).expect("a flow").to_string();
+
+        // The flow cookie without alice's session: not a sign-in either.
+        let mut bare = Browser::with_cookie(FLOW_COOKIE, &flow);
+        let refused = callback(&test, &mut bare, &query["state"]).await;
+
+        assert_eq!(
+            refused.status,
+            StatusCode::BAD_REQUEST,
+            "{}",
+            refused.text()
+        );
+        assert!(refused.set_cookie(COOKIE).is_none());
+        assert_eq!(bare.cookie(COOKIE), None);
+        assert_eq!(sessions_of(test.app.accounts().executor(), &id).await, 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn starting_a_reauthentication_needs_a_console_session_and_a_linked_identity() {
+        let idp = idp::start().await;
+        let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_REAUTH_START").await;
+        let keys = keys(&test).await;
+        let uri = "/api/v1/me/identities/example/reauth";
+        user_with_password(&test, "bob", "bob@example.com", Some(PASSWORD)).await;
+        let mut bob = Browser::signed_in(&test, "bob@example.com", PASSWORD).await;
+        let (_, mut alice) = oidc_only_alice(&test, &idp).await;
+
+        let mut anonymous = Browser::default();
+        let anonymous = anonymous
+            .send(&test, "POST", uri, Payload::Json(json!({})))
+            .await;
+        let (bearer, _) =
+            crate::http::api::testing::send(&test, "POST", uri, Some(&keys.admin), Some(json!({})))
+                .await;
+        // bob links nothing at the provider; no provider is called "nope".
+        let unlinked = bob.send(&test, "POST", uri, Payload::Json(json!({}))).await;
+        let unknown = alice
+            .send(
+                &test,
+                "POST",
+                "/api/v1/me/identities/nope/reauth",
+                Payload::Json(json!({})),
+            )
+            .await;
+
+        assert_eq!(anonymous.status, StatusCode::UNAUTHORIZED);
+        assert_eq!(bearer.as_u16(), 403);
+        assert_eq!(
+            unlinked.status,
+            StatusCode::NOT_FOUND,
+            "{}",
+            unlinked.text()
+        );
+        assert_eq!(unknown.status, StatusCode::NOT_FOUND, "{}", unknown.text());
+    }
+
+    #[test]
+    fn the_auth_time_window_is_five_minutes_and_a_reauth_proof_lives_that_long() {
+        assert_eq!(REAUTH_AUTH_TIME_WINDOW, Duration::from_secs(300));
+        assert_eq!(REAUTH_PROOF_TTL, Duration::from_secs(300));
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1335,7 +2481,7 @@ mod tests {
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let bob = user_with_password(&test, "bob", "bob@example.com", Some(PASSWORD)).await;
         identities::link(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &bob.id,
             "example",
             "sub-1",
@@ -1361,7 +2507,7 @@ mod tests {
         let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_SECOND").await;
         let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         identities::link(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &alice.id,
             "example",
             "sub-1",
@@ -1379,7 +2525,7 @@ mod tests {
         assert_eq!(reply.status, StatusCode::CONFLICT, "{}", reply.text());
         assert_eq!(browser.cookie(COOKIE), None);
         assert_eq!(
-            identities::list(test.app.pool(), &alice.id)
+            identities::list(test.app.accounts().executor(), &alice.id)
                 .await
                 .expect("list")
                 .len(),
@@ -1392,7 +2538,7 @@ mod tests {
         let idp = idp::start().await;
         let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_UNLINK").await;
         let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         identities::link(
             pool,
             &alice.id,
@@ -1443,7 +2589,7 @@ mod tests {
         let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_COMMIT").await;
         let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let bob = user_with_password(&test, "bob", "bob@example.com", Some(PASSWORD)).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
 
         // The event table is locked: the sign-in waits inside its
         // transaction, with nothing committed, and finishes once it can.
@@ -1514,7 +2660,7 @@ mod tests {
         let test = oidc_app(&idp, "OKF_TEST_OIDC_SECRET_RESET").await;
         let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         idp.will_issue("sub-1", Some("alice@example.com"), Some(true));
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
 
         let mut first = Browser::default();
         let query = start(&test, &idp, &mut first).await;
@@ -1679,14 +2825,14 @@ mod tests {
         assert_eq!(in_space(&keys, &redis.prefix, "oidc:flow"), 1, "{keys:?}");
         let stale = callback_on(&a.app, &mut first, &first_query["state"]).await;
         assert_eq!(stale.status, StatusCode::BAD_REQUEST, "{}", stale.text());
-        assert!(identities::list(a.app.pool(), &alice.id)
+        assert!(identities::list(a.app.accounts().executor(), &alice.id)
             .await
             .expect("list")
             .is_empty());
         let done = callback_on(&a.app, &mut second, &second_query["state"]).await;
         assert_eq!(done.status, StatusCode::SEE_OTHER, "{}", done.text());
         assert_eq!(
-            identities::list(a.app.pool(), &alice.id)
+            identities::list(a.app.accounts().executor(), &alice.id)
                 .await
                 .expect("list")
                 .len(),
@@ -1755,7 +2901,7 @@ mod tests {
             refused.text()
         );
         assert!(refused.text().contains(LINK_RETRY));
-        assert!(identities::list(test.app.pool(), &alice.id)
+        assert!(identities::list(test.app.accounts().executor(), &alice.id)
             .await
             .expect("list")
             .is_empty());
@@ -1766,7 +2912,7 @@ mod tests {
         assert_eq!(done.status, StatusCode::SEE_OTHER, "{}", done.text());
         assert_eq!(done.location(), "/ui/#/account");
         assert_eq!(
-            identities::list(test.app.pool(), &alice.id)
+            identities::list(test.app.accounts().executor(), &alice.id)
                 .await
                 .expect("list")
                 .len(),
@@ -1780,7 +2926,10 @@ mod tests {
             .await;
         assert_eq!(kept.status, StatusCode::OK, "S1 is the session kept");
         assert_eq!(ended.status, StatusCode::UNAUTHORIZED, "S2 ended");
-        assert_eq!(sessions_of(test.app.pool(), &alice.id).await, 1);
+        assert_eq!(
+            sessions_of(test.app.accounts().executor(), &alice.id).await,
+            1
+        );
     }
 
     async fn a_link_flow_finishes_only_in_its_session_across_replicas(redis: TestRedis) {
@@ -1833,14 +2982,13 @@ mod tests {
 
     async fn a_redis_outage_fails_closed_and_keeps_the_flow_cookie(redis: TestRedis) {
         let idp = idp::start().await;
+        // A shared server cannot be stopped for everyone.
+        let redis = redis.dedicated().await;
         let (a, b, redis) = oidc_pair(&idp, "OKF_TEST_OIDC_SECRET_OUTAGE", redis).await;
         let mut browser = Browser::default();
         let query = start_on(&a.app, &idp, &mut browser).await;
         let flow = browser.cookie(FLOW_COOKIE).expect("a flow").to_string();
-        if redis.stop().await.is_none() {
-            // A shared server cannot be stopped for everyone.
-            return;
-        }
+        redis.stop().await;
 
         let callback = callback_on(&b, &mut browser, &query["state"]).await;
         let started = Browser::default()
@@ -1878,13 +3026,8 @@ mod tests {
     }
 
     async fn a_flow_refused_by_redis_finishes_once_redis_answers_again(redis: TestRedis) {
-        let shared_server = [SERVER_URL_VAR, CLUSTER_URL_VAR]
-            .iter()
-            .any(|var| std::env::var(var).is_ok_and(|url| !url.is_empty()));
-        if shared_server {
-            // Revoking the default user would break every test sharing it.
-            return;
-        }
+        // Revoking the default user would break every test sharing it.
+        let redis = redis.dedicated().await;
         let idp = idp::start().await;
         let (a, b, redis) = oidc_pair(&idp, "OKF_TEST_OIDC_SECRET_RECOVER", redis).await;
         user_with_password(&a, "alice", "alice@example.com", Some(PASSWORD)).await;
@@ -1948,6 +3091,75 @@ mod tests {
         assert_eq!(browser.cookie(FLOW_COOKIE), None);
     }
 
+    /// When the swap of the session's link index fails (the index space's
+    /// keys refused with `NOPERM`, the flow's allowed), the link start
+    /// answers 503 and the flow it just stored is removed at once (issue
+    /// #588): no flow key waits out its TTL.
+    async fn a_failed_link_index_swap_removes_the_stored_flow(redis: TestRedis) {
+        // Restricting the default user would break every test sharing it.
+        let redis = redis.dedicated().await;
+        let idp = idp::start().await;
+        let (a, _b, redis) = oidc_pair(&idp, "OKF_TEST_OIDC_SECRET_ORPHAN", redis).await;
+        user_with_password(&a, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::signed_in(&a, "alice@example.com", PASSWORD).await;
+        let client = redis::Client::open(redis.url.as_str()).expect("the test redis URL");
+        let mut admin = client
+            .get_multiplexed_async_connection()
+            .await
+            .expect("an admin connection");
+        let _: () = redis::cmd("ACL")
+            .arg("SETUSER")
+            .arg("okf-test-admin")
+            .arg("on")
+            .arg("nopass")
+            .arg("+@all")
+            .arg("~*")
+            .arg("&*")
+            .query_async(&mut admin)
+            .await
+            .expect("create the admin user");
+        let _: () = redis::cmd("AUTH")
+            .arg("okf-test-admin")
+            .arg("unused")
+            .query_async(&mut admin)
+            .await
+            .expect("authenticate as the admin user");
+        // The apps may touch only the flow and rate-limit keys: the link
+        // index's `SET` is refused.
+        let _: () = redis::cmd("ACL")
+            .arg("SETUSER")
+            .arg("default")
+            .arg("resetkeys")
+            .arg("~*oidc:flow:*")
+            .arg("~*ratelimit:*")
+            .query_async(&mut admin)
+            .await
+            .expect("restrict the default user's keys");
+
+        let refused = browser
+            .send_to(
+                &a.app,
+                "POST",
+                "/api/v1/me/identities/example/link",
+                Payload::Json(json!({})),
+            )
+            .await;
+        let keys = redis_keys(&a.app, &redis.prefix).await;
+
+        assert_eq!(
+            refused.status,
+            StatusCode::SERVICE_UNAVAILABLE,
+            "{}",
+            refused.text()
+        );
+        assert_eq!(
+            in_space(&keys, &redis.prefix, "oidc:flow"),
+            0,
+            "no orphan flow stays: {keys:?}"
+        );
+        assert_eq!(in_space(&keys, &redis.prefix, "oidc:link"), 0, "{keys:?}");
+    }
+
     // `macro_rules!` writes a standalone and a cluster `#[tokio::test]` for
     // every body named (Python: a parametrized test).
     macro_rules! in_both_modes {
@@ -1982,7 +3194,9 @@ mod tests {
         a_link_flow_replaces_the_sessions_previous_one_across_replicas,
         no_raw_session_id_reaches_redis,
         a_link_flow_finishes_only_in_its_session_across_replicas,
+        a_reauthentication_belongs_to_its_session_across_replicas,
         a_redis_outage_fails_closed_and_keeps_the_flow_cookie,
         a_flow_refused_by_redis_finishes_once_redis_answers_again,
+        a_failed_link_index_swap_removes_the_stored_flow,
     );
 }

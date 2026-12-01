@@ -16,8 +16,8 @@ use okf_mcp::store::teams::{self, NewTeam};
 use okf_mcp::store::users::{self, NewUser};
 use serde_json::json;
 
-use crate::harness::{drive, Ui};
 use crate::support::server::{files, TestServer, OWNER};
+use crate::ui_e2e::harness::{drive, Ui};
 
 async fn server() -> TestServer {
     TestServer::start(
@@ -129,6 +129,7 @@ async fn the_last_owner_is_kept_then_replaced_removed_and_the_team_deleted() {
         // it kept.
         ui.select(&owner_role, "member");
         ui.wait_text("#toasts", "last owner");
+        ui.wait_text("#team-members-error", "last owner");
         let role = ui.eval(
             "(selector) => document.querySelector(selector).value",
             serde_json::json!(owner_role),
@@ -401,6 +402,76 @@ async fn a_team_is_suspended_with_a_notice_shown_on_its_catalogs_then_lifted() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_suspended_teams_notice_is_edited_without_lifting_the_suspension() {
+    let server = server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let reader = server
+        .key("member-reader", Access::Read, &["main"], Some("main"))
+        .await;
+    // Suspended an hour ago, so a reset `suspended_at` would show.
+    let since = Utc::now() - TimeDelta::hours(1);
+    crate::support::server::applied(&server.app, async {
+        teams::suspend(
+            &server.db.pool,
+            OWNER,
+            Some("Paused for review."),
+            &okf_mcp::store::audit::AuditActor::cli(),
+            since,
+        )
+        .await
+        .expect("suspend the owner team");
+    })
+    .await;
+    let before = teams::find(&server.db.pool, OWNER)
+        .await
+        .expect("read the team")
+        .suspension
+        .expect("suspended");
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/teams");
+        ui.click(&format!("[data-test=team-{OWNER}]"));
+        ui.wait_visible("#team-notice-save:not([disabled])");
+        // The textarea starts with the current notice.
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelector('#team-notice-form textarea').value",
+                json!(null)
+            ),
+            json!("Paused for review.")
+        );
+        ui.fill("#team-notice-form textarea", "Back on Monday.");
+        ui.click("#team-notice-save");
+        ui.wait_text("#toasts", &format!("Saved the notice of team {OWNER}."));
+        ui.wait_text("#team-suspension-notice", "Back on Monday.");
+        // Still suspended: Lift is offered, not Suspend.
+        ui.wait_visible("#team-unsuspend:not([disabled])");
+        ui.wait_hidden("#team-suspend-form");
+        ui.wait_visible(&format!("[data-test=team-suspended-{OWNER}]"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let after = teams::find(&server.db.pool, OWNER)
+        .await
+        .expect("read the team")
+        .suspension
+        .expect("still suspended");
+    assert_eq!(after.notice.as_deref(), Some("Back on Monday."));
+    assert_eq!(after.since, before.since, "suspended_at was reset");
+    // A member is still refused, now with the new notice.
+    drive(server.base.clone(), move |ui| {
+        ui.login(&reader);
+        ui.open("/browse/main");
+        ui.wait_visible("#browse-suspended");
+        ui.wait_text("#browse-suspended", "Back on Monday.");
+        ui.wait_text("#toasts", "is suspended");
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_member_sees_the_notice_on_browse_with_a_link_to_export() {
     let server = server().await;
     let reader = server
@@ -492,6 +563,135 @@ async fn a_suspension_write_runs_once_and_settles_in_a_reopened_drawer() {
         .await
         .expect("read the team");
     assert_eq!(team.suspension, None);
+}
+
+/// Creates the user alice and the shared team `family` (owned by the
+/// fixture user), and opens its drawer.
+fn open_family_drawer(ui: &Ui) {
+    ui.open("/users");
+    ui.click("#user-new");
+    ui.fill("#user-form input[name=name]", "alice");
+    ui.click("#user-form button[type=submit]");
+    ui.wait_visible("[data-test=user-alice]");
+    ui.open("/teams");
+    ui.click("#team-new");
+    ui.fill("#team-form input[name=name]", "family");
+    ui.select("#team-form select[name=owner]", OWNER);
+    ui.click("#team-form button[type=submit]");
+    ui.click("[data-test=team-family]");
+    ui.wait_visible(&format!("[data-test=member-role-{OWNER}]"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_membership_write_runs_once_and_settles_in_a_reopened_drawer() {
+    let server = server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        open_family_drawer(ui);
+        // Add member, held: a double click sends one request, and the form
+        // of the drawer closed and opened again meanwhile stays disabled.
+        ui.select("#member-form select[name=user]", "alice");
+        ui.hold_next("PUT", "/members/alice");
+        assert!(ui.click_twice("#member-form button[type=submit]"));
+        assert_eq!(ui.held_matches(), 1, "a second add was sent");
+        ui.click("#drawer-close");
+        ui.click("[data-test=team-family]");
+        ui.wait_visible("#member-form button[disabled]");
+        ui.release_held();
+        ui.wait_text("#team-members", "alice");
+        ui.wait_visible("[data-test=member-remove-alice]:not([disabled])");
+        // A role change, held: a second change event sends nothing, and the
+        // select of the drawer closed and opened again stays disabled.
+        ui.hold_next("PUT", "/members/alice");
+        let change = "(selector) => { const select = document.querySelector(selector); \
+                      select.value = 'owner'; select.dispatchEvent(new Event('change')); \
+                      select.dispatchEvent(new Event('change')); return select.disabled; }";
+        assert_eq!(
+            ui.eval(change, serde_json::json!("[data-test=member-role-alice]")),
+            serde_json::json!(true),
+            "the role select was not disabled while its write ran"
+        );
+        assert_eq!(ui.held_matches(), 1, "a second role change was sent");
+        ui.click("#drawer-close");
+        ui.click("[data-test=team-family]");
+        ui.wait_visible("[data-test=member-role-alice][disabled]");
+        ui.release_held();
+        ui.wait_text("#toasts", "is now owner of");
+        ui.wait_visible("[data-test=member-role-alice]:not([disabled])");
+        // Remove, held: the button drawn again by a reopened drawer is
+        // disabled too, and sends nothing.
+        ui.hold_next("DELETE", "/members/alice");
+        assert!(ui.click_twice("[data-test=member-remove-alice]"));
+        assert_eq!(ui.held_matches(), 1, "a second remove was sent");
+        ui.mark("[data-test=member-remove-alice]");
+        ui.click("#drawer-close");
+        ui.click("[data-test=team-family]");
+        ui.wait_redrawn("[data-test=member-remove-alice]");
+        assert!(
+            ui.click_twice("[data-test=member-remove-alice]"),
+            "the redrawn Remove is not disabled"
+        );
+        assert_eq!(ui.held_matches(), 1, "the redrawn Remove sent a second one");
+        ui.release_held();
+        ui.wait_text("#toasts", "Removed");
+        ui.wait_hidden("[data-test=member-remove-alice]");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let team = teams::find(&server.db.pool, "family")
+        .await
+        .expect("read the team");
+    assert!(team.members.iter().all(|member| member.user != "alice"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_refused_membership_write_and_a_refused_delete_keep_their_reason_in_the_drawer() {
+    let server = server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        open_family_drawer(ui);
+        // Demoting the last owner: refused. The reason stays after the
+        // toast is gone, and the select shows the role it kept.
+        let owner_role = format!("[data-test=member-role-{OWNER}]");
+        ui.select(&owner_role, "member");
+        ui.wait_text("#team-members-error", "last owner");
+        ui.wait_visible(&format!("{owner_role}:not([disabled])"));
+        assert_eq!(
+            ui.eval(
+                "(selector) => document.querySelector(selector).value",
+                serde_json::json!(owner_role),
+            ),
+            serde_json::json!("owner")
+        );
+        // Delete refused (the console disables it for a team that owns a
+        // catalog, so the page's fetch answers this one): the reason shows
+        // in the Delete section and the button works again.
+        ui.fail_next("DELETE", "/teams/family", 409, "refused by the test");
+        ui.click("#team-delete");
+        ui.click("#confirm-ok");
+        ui.wait_text("#team-delete-error", "refused by the test");
+        ui.wait_visible("#team-delete:not([disabled])");
+        ui.wait_hidden("#team-members-error");
+        // A refused display name shows under its own heading, not under
+        // Suspension.
+        ui.fail_next("PATCH", "/teams/family", 409, "name refused by the test");
+        ui.fill("#team-display-name", "Family");
+        ui.click("#team-display-name-save");
+        ui.wait_text("#team-name-error", "name refused by the test");
+        assert!(!ui.present("#team-suspension-error"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let team = teams::find(&server.db.pool, "family")
+        .await
+        .expect("the refused delete kept the team");
+    assert_eq!(team.members.len(), 1);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -891,4 +1091,81 @@ async fn an_older_list_read_that_answers_late_never_redraws_the_teams_table() {
         );
     })
     .await;
+}
+
+/// Whether the row of the team named by `cell` (a `data-test` selector)
+/// shows `text`, as the body of a poll for [`Ui::poll_eval`].
+fn row_shows(cell: &str, text: &str) -> String {
+    format!(
+        "() => (document.querySelector('{cell}')?.closest('tr')?.textContent ?? '').includes('{text}')"
+    )
+}
+
+/// Leaves the Teams page for the Users page and comes back, with no drawer
+/// open: what a person does while a slow write is still running.
+fn away_and_back(ui: &Ui) {
+    ui.click("#drawer-close");
+    ui.open("/users");
+    ui.wait_visible(&format!("[data-test=user-{OWNER}]"));
+    ui.open("/teams");
+    ui.wait_visible("[data-test=team-family]");
+}
+
+/// Issue #1086: a member removal or a team delete that finishes after the
+/// user left the Teams page and came back reloads the list shown now, so it
+/// is up to date; and a second click on Delete sends no second DELETE.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_team_write_that_finishes_after_navigating_away_updates_the_list_shown() {
+    let server = server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let alice = NewUser {
+        name: "alice",
+        display_name: &okf_mcp::labels::DisplayName::default(),
+    };
+    users::create(&server.db.pool, &alice, &AuditActor::cli(), Utc::now())
+        .await
+        .expect("create alice");
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/teams");
+        ui.click("#team-new");
+        ui.fill("#team-form input[name=name]", "family");
+        ui.select("#team-form select[name=owner]", OWNER);
+        ui.click("#team-form button[type=submit]");
+        ui.click("[data-test=team-family]");
+        ui.wait_text("#team-members", OWNER);
+        ui.select("#member-form select[name=user]", "alice");
+        ui.click("#member-form button[type=submit]");
+        ui.wait_text("#team-members", "alice");
+        ui.click("#drawer-close");
+        ui.poll_eval(&row_shows("[data-test=team-family]", "2 members"));
+
+        // The member's removal is held while the page is left and come back.
+        ui.click("[data-test=team-family]");
+        ui.wait_visible("[data-test=member-remove-alice]:not([disabled])");
+        ui.hold_next("DELETE", "/teams/family/members/alice");
+        ui.click("[data-test=member-remove-alice]");
+        away_and_back(ui);
+        ui.release_held();
+        ui.poll_eval(&row_shows("[data-test=team-family]", "1 member"));
+
+        // The same for the team's delete, which is also sent once.
+        ui.click("[data-test=team-family]");
+        ui.wait_visible("#team-delete:not([disabled])");
+        ui.hold_next("DELETE", "/teams/family");
+        ui.click("#team-delete");
+        ui.click("#confirm-ok");
+        ui.wait_visible("#team-delete[disabled]");
+        assert!(ui.click_twice("#team-delete"), "Delete is disabled");
+        assert_eq!(ui.held_matches(), 1, "a second DELETE was sent");
+        away_and_back(ui);
+        ui.release_held();
+        ui.wait_hidden("[data-test=team-family]");
+        assert_eq!(ui.held_matches(), 1);
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(teams::find(&server.db.pool, "family").await.is_err());
 }

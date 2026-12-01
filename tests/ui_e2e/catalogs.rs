@@ -14,9 +14,9 @@ use okf_mcp::store::teams::{self, NewTeam, Role};
 use okf_mcp::store::users::AdminChange;
 use serde_json::json;
 
-use crate::harness::{drive, Ui};
-use crate::self_service::{console_base, login_server, EMAIL, PASSWORD};
 use crate::support::server::{files, TestServer, OWNER};
+use crate::ui_e2e::harness::{drive, Ui};
+use crate::ui_e2e::self_service::{console_base, login_server, EMAIL, PASSWORD};
 
 const ALPHA: &str = "---\ntype: system\ntitle: Alpha\n---\n# Alpha\n\nAlpha.\n";
 
@@ -158,15 +158,14 @@ async fn an_admin_changes_a_catalogs_owner_and_a_scoped_admin_cannot() {
     assert_eq!(owned.catalogs, ["main"]);
 }
 
-/// The admin-only navigation links (catalogs, API keys, users, teams,
-/// settings) that are showing. The "Your teams" group's own Catalogs link,
-/// shown to a non-admin signed in with an account, is not one of them.
+/// The admin-only navigation links (API keys, users, teams, settings) that
+/// are showing. The Catalogs link, which sits in the "Your account" group
+/// and shows to a non-admin signed in with an account too, is not one.
 fn visible_admin_links(ui: &Ui) -> serde_json::Value {
     ui.eval(
-        "() => ['catalogs', 'keys', 'users', 'teams', 'settings'] \
+        "() => ['keys', 'users', 'teams', 'settings'] \
          .filter(nav => [...document.querySelectorAll(`a[data-nav=${nav}]`)] \
-             .some(link => link.offsetParent !== null \
-                 && !link.closest('[data-need=owner]')))",
+             .some(link => link.offsetParent !== null))",
         json!(null),
     )
 }
@@ -635,6 +634,117 @@ async fn a_member_imports_where_they_write_and_only_exports_where_they_read() {
     );
 }
 
+/// Issue #647: while a catalog's owner team is suspended, a writer sees the
+/// Import panel disabled with a note saying why (the server would refuse the
+/// upload with 403 `Suspended`), export still works, and an admin keeps a
+/// working import.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_suspended_catalog_disables_import_for_a_writer_but_not_an_admin() {
+    let server = server().await;
+    let writer = server
+        .key(
+            "console-suspended-writer",
+            Access::Write,
+            &["main"],
+            Some("main"),
+        )
+        .await;
+    let admin = server
+        .key("console-suspended-admin", Access::Admin, &[], Some("main"))
+        .await;
+    crate::support::server::applied(&server.app, async {
+        teams::suspend(
+            &server.db.pool,
+            OWNER,
+            Some("Paused for review."),
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("suspend the owner team");
+    })
+    .await;
+    let generation = server
+        .app
+        .catalog("main")
+        .await
+        .unwrap()
+        .expect("main")
+        .current()
+        .generation();
+    let archive = tarball(&[("index.md", "# Main\n\nImported by an admin.\n")]);
+    // The import controls' state: the note, and whether each control is
+    // disabled (the button itself, and the fieldset holding the file input).
+    const CONTROLS: &str = "() => ({ \
+        note: !document.querySelector('#import-suspended').hidden, \
+        button: document.querySelector('#import-btn').disabled, \
+        fieldset: document.querySelector('#import-controls').disabled, \
+        file: document.querySelector('#upload-file').matches(':disabled') })";
+
+    let writer_archive = archive.clone();
+    drive(server.base.clone(), move |ui| {
+        ui.login(&writer);
+        ui.open("/transfer/main");
+        ui.wait_visible("#import-panel");
+        ui.wait_visible("#import-suspended");
+        let text = ui.text("#import-suspended");
+        assert!(
+            text.contains("suspended") && text.contains("only an admin"),
+            "{text}"
+        );
+        // A file chosen anyway (the input is disabled, so only a script can
+        // do it) must not enable the button.
+        let chosen = ui.eval(
+            CHOOSE_FILE,
+            json!({ "name": "main.tar.gz", "data": STANDARD.encode(&writer_archive) }),
+        );
+        assert_eq!(chosen, json!(1));
+        assert_eq!(
+            ui.eval(CONTROLS, json!(null)),
+            json!({ "note": true, "button": true, "fieldset": true, "file": true })
+        );
+        // Export is not refused for a suspended catalog.
+        ui.click("#export-btn");
+        ui.wait_visible("#export-link");
+    })
+    .await;
+
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/transfer/main");
+        ui.wait_visible("#import-panel");
+        assert_eq!(
+            ui.eval(CONTROLS, json!(null)),
+            json!({ "note": false, "button": true, "fieldset": false, "file": false }),
+            "no file chosen yet: only the button waits for one"
+        );
+        let chosen = ui.eval(
+            CHOOSE_FILE,
+            json!({ "name": "main.tar.gz", "data": STANDARD.encode(&archive) }),
+        );
+        assert_eq!(chosen, json!(1));
+        ui.wait_text("#upload-name", "main.tar.gz");
+        ui.click("#import-replace");
+        ui.click("#import-btn");
+        ui.wait_visible("#import-report");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert_eq!(
+        server
+            .app
+            .catalog("main")
+            .await
+            .unwrap()
+            .expect("main")
+            .current()
+            .generation(),
+        generation + 1
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn member_access_read_makes_a_team_catalog_read_only_for_its_members() {
     let server = login_server().await;
@@ -666,7 +776,7 @@ async fn member_access_read_makes_a_team_catalog_read_only_for_its_members() {
     .await
     .expect("add alice");
     crate::support::server::applied(&server.app, async {
-        okf_mcp::store::catalogs::create(
+        crate::support::stores::create_catalog(
             pool,
             &okf_mcp::store::catalogs::NewCatalog {
                 name: "shared",
@@ -797,7 +907,7 @@ fn input_value(ui: &Ui, selector: &str) -> serde_json::Value {
 async fn an_admin_edits_a_catalogs_display_name_and_description_together() {
     let server = server().await;
     let root = server.key("console-root", Access::Admin, &[], None).await;
-    crate::account::acme_with_owner_and_member(&server).await;
+    crate::ui_e2e::account::acme_with_owner_and_member(&server).await;
     let ran = drive(server.base.clone(), move |ui| {
         ui.login(&root);
         ui.open("/catalogs");
@@ -828,7 +938,7 @@ async fn an_admin_edits_a_catalogs_display_name_and_description_together() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_non_admin_team_owner_renames_their_catalog_and_a_member_sees_no_editor() {
     let server = login_server().await;
-    crate::account::acme_with_owner_and_member(&server).await;
+    crate::ui_e2e::account::acme_with_owner_and_member(&server).await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password("carol@example.com", PASSWORD);
         ui.open("/catalogs");
@@ -839,6 +949,10 @@ async fn a_non_admin_team_owner_renames_their_catalog_and_a_member_sees_no_edito
             .is_visible("#catalog-display-name")
             .expect("visible"));
         assert!(!ui.page.is_visible("#catalog-save").expect("visible"));
+        // A member who is not an owner gets no access controls either.
+        for hidden in ["#catalog-member-access", "#catalog-entitlements"] {
+            assert!(!ui.page.is_visible(hidden).expect("visible"), "{hidden}");
+        }
     })
     .await;
     if !ran {
@@ -849,15 +963,14 @@ async fn a_non_admin_team_owner_renames_their_catalog_and_a_member_sees_no_edito
         ui.open("/catalogs");
         ui.click("[data-catalog=acme-notes]");
         ui.wait_visible("#catalog-display-name");
-        // No team picker, member access or Delete: the admin's alone.
+        // No team picker or Delete: the admin's alone. The owner of a
+        // shared team has the team's member access and entitlements.
         assert!(!ui
             .page
             .is_visible("#catalog-owner-select")
             .expect("visible"));
-        assert!(!ui
-            .page
-            .is_visible("#catalog-member-access")
-            .expect("visible"));
+        ui.wait_visible("#catalog-member-access");
+        ui.wait_visible("#catalog-entitlements");
         assert!(!ui.page.is_visible("#catalog-delete").expect("visible"));
         assert_eq!(input_value(ui, "#catalog-display-name"), "");
         ui.fill("#catalog-display-name", "Acme Notes");
@@ -876,10 +989,229 @@ async fn a_non_admin_team_owner_renames_their_catalog_and_a_member_sees_no_edito
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_team_owner_sets_member_access_and_entitles_a_member_from_the_drawer() {
+    let server = login_server().await;
+    crate::ui_e2e::account::acme_with_owner_and_member(&server).await;
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password("bob@example.com", PASSWORD);
+        ui.open("/catalogs");
+        ui.click("[data-catalog=acme-notes]");
+        // Member access: lower it to read, and the server's value shows.
+        ui.wait_text("#catalog-member-access-current", "write");
+        ui.wait_visible("#catalog-member-access-select:not([disabled])");
+        ui.select("#catalog-member-access-select", "read");
+        ui.click("#catalog-member-access-save");
+        ui.wait_text("#catalog-member-access-current", "read");
+        // Entitle the team's member above it, from the members only.
+        ui.wait_visible("#catalog-entitle-user:not([disabled])");
+        ui.select("#catalog-entitle-user", "carol");
+        ui.select("#catalog-entitle-level", "write");
+        ui.click("#catalog-entitle-save");
+        ui.wait_text("#catalog-entitlements-list", "carol: write");
+        ui.wait_text("#toasts", "now reaches");
+        // Taking it away.
+        ui.click("[data-remove=carol]");
+        ui.wait_text_gone("#catalog-entitlements-list", "carol: write");
+        ui.wait_text("#catalog-entitlements-list", "No one is entitled");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    // The writes happened and are what the server holds.
+    let pool = &server.db.pool;
+    assert_eq!(
+        ceiling::member_access(pool, "acme-notes")
+            .await
+            .expect("member access"),
+        MemberAccess::Read
+    );
+    assert!(ceiling::entitlements(pool, "carol")
+        .await
+        .expect("entitlements")
+        .is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_owner_sees_a_restricted_catalog_marked_and_entitles_a_member_who_then_sees_it() {
+    let server = login_server().await;
+    crate::ui_e2e::account::acme_with_owner_and_member(&server).await;
+    // The owner's catalog gives its team's members nothing (issue #1345).
+    crate::support::server::applied(&server.app, async {
+        ceiling::set_member_access(
+            &server.db.pool,
+            "acme-notes",
+            MemberAccess::None,
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("restrict the catalog");
+    })
+    .await;
+    let ran = drive(console_base(&server), |ui| {
+        // The owner (bob) is entitled to nothing: the catalog is listed,
+        // marked, with no counts, and its drawer manages the sharing.
+        ui.sign_in_password("bob@example.com", PASSWORD);
+        ui.open("/catalogs");
+        ui.wait_visible("[data-catalog=acme-notes]");
+        ui.wait_visible("[data-test=catalog-restricted-acme-notes]");
+        ui.click("[data-catalog=acme-notes]");
+        ui.wait_text("#catalog-member-access-current", "none");
+        ui.wait_visible("#catalog-entitle-user:not([disabled])");
+        ui.select("#catalog-entitle-user", "carol");
+        ui.select("#catalog-entitle-level", "read");
+        ui.click("#catalog-entitle-save");
+        ui.wait_text("#catalog-entitlements-list", "carol: read");
+        ui.click("#drawer-close");
+        ui.click("#signout");
+        ui.wait_visible("#login");
+
+        // The entitled member sees it, unmarked and with its contents.
+        ui.sign_in_password("carol@example.com", PASSWORD);
+        ui.open("/catalogs");
+        ui.wait_visible("[data-catalog=acme-notes]");
+        assert!(!ui.present("[data-test=catalog-restricted-acme-notes]"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert_eq!(
+        ceiling::entitlements(&server.db.pool, "carol")
+            .await
+            .expect("entitlements")
+            .len(),
+        1
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_admin_creates_a_restricted_catalog_from_the_form() {
+    let server = server().await;
+    let root = server.key("console-root", Access::Admin, &[], None).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/catalogs");
+        ui.click("#catalog-create");
+        ui.wait_visible("#catalog-create-member-access");
+        ui.fill("#catalog-create-form input[name=name]", "private-notes");
+        ui.select("#catalog-create-form select[name=owner]", OWNER);
+        ui.select("#catalog-create-member-access", "none");
+        ui.click("#catalog-create-form button[type=submit]");
+        ui.wait_visible("[data-catalog=private-notes]");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert_eq!(
+        ceiling::member_access(&server.db.pool, "private-notes")
+            .await
+            .expect("member access"),
+        MemberAccess::None
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_large_team_is_picked_from_a_page_at_a_time_with_load_more() {
+    let server = login_server().await;
+    crate::ui_e2e::account::acme_with_owner_and_member(&server).await;
+    // 102 members in all: bob, carol and 100 more, past the page of 100.
+    let pool = &server.db.pool;
+    for number in 0..100 {
+        let name = format!("m{number:03}");
+        okf_mcp::store::users::create(
+            pool,
+            &okf_mcp::store::users::NewUser {
+                name: &name,
+                display_name: &okf_mcp::labels::DisplayName::default(),
+            },
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("create a member");
+        teams::set_member(
+            pool,
+            &teams::Membership {
+                team: "acme",
+                user: &name,
+                role: Role::Member,
+            },
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("add the member");
+    }
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password("bob@example.com", PASSWORD);
+        ui.open("/catalogs");
+        ui.click("[data-catalog=acme-notes]");
+        ui.wait_visible("#catalog-entitle-user:not([disabled])");
+        // The first page holds 100 of the 102: the last names wait.
+        ui.wait_visible("#catalog-members-more");
+        ui.click("#catalog-members-more");
+        ui.wait_hidden("#catalog-members-more");
+        // Picked from the continued page.
+        ui.select("#catalog-entitle-user", "m099");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_entitle_in_flight_is_sent_once_and_a_refusal_shows_its_reason() {
+    let server = login_server().await;
+    crate::ui_e2e::account::acme_with_owner_and_member(&server).await;
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password("bob@example.com", PASSWORD);
+        ui.open("/catalogs");
+        ui.click("[data-catalog=acme-notes]");
+        ui.wait_visible("#catalog-entitle-user:not([disabled])");
+        ui.select("#catalog-entitle-user", "carol");
+        // Held: a double click sends one request.
+        ui.hold_next("PUT", "/entitlements/acme-notes");
+        assert!(
+            ui.click_twice("#catalog-entitle-save"),
+            "Entitle is not disabled while it runs"
+        );
+        assert_eq!(ui.held_matches(), 1, "a second entitle was sent");
+        ui.release_held();
+        ui.wait_text("#catalog-entitlements-list", "carol: read");
+        // A refused write keeps its reason on the page.
+        ui.fail_next(
+            "PUT",
+            "/entitlements/acme-notes",
+            403,
+            "refused by the test",
+        );
+        ui.select("#catalog-entitle-level", "write");
+        ui.click("#catalog-entitle-save");
+        ui.wait_visible("#catalog-entitlements-error");
+        ui.wait_text("#catalog-entitlements-error", "refused by the test");
+        ui.wait_text("#catalog-entitlements-list", "carol: read");
+        ui.wait_visible("#catalog-entitle-save:not([disabled])");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let given = ceiling::entitlements(&server.db.pool, "carol")
+        .await
+        .expect("entitlements");
+    assert_eq!(given.len(), 1);
+    assert_eq!(given[0].access, Access::Read);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_delete_dialog_still_asks_for_the_slug_of_a_labelled_catalog() {
     let server = server().await;
     let root = server.key("console-root", Access::Admin, &[], None).await;
-    crate::account::acme_with_owner_and_member(&server).await;
+    crate::ui_e2e::account::acme_with_owner_and_member(&server).await;
     drive(server.base.clone(), move |ui| {
         ui.login(&root);
         ui.open("/catalogs");
@@ -1013,7 +1345,7 @@ async fn an_older_list_read_that_answers_late_never_redraws_the_catalogs_table()
         ui.wait_visible("#catalog-create-form select[name=owner]");
         ui.fill("#catalog-create-form input[name=name]", "older");
         ui.select("#catalog-create-form select[name=owner]", OWNER);
-        ui.hold_answer("GET", "/api/v1/catalogs", || {
+        ui.hold_answer("GET", "/api/v1/catalogs?restricted=true", || {
             ui.click("#catalog-create-form button[type=submit]")
         });
         // A newer write's list read answers first and lists both.
@@ -1074,11 +1406,16 @@ async fn the_catalogs_page_loads_more_and_keeps_its_cursor_when_reloads_fail() {
         // The list read after creating `n-one` answers late; the one after
         // creating `n-two` fails. Neither may take the rows' cursor away.
         create("n-one");
-        ui.hold_answer("GET", "/api/v1/catalogs", || {
+        ui.hold_answer("GET", "/api/v1/catalogs?restricted=true", || {
             ui.click("#catalog-create-form button[type=submit]")
         });
         create("n-two");
-        ui.fail_next("GET", "/api/v1/catalogs", 503, "the list is away");
+        ui.fail_next(
+            "GET",
+            "/api/v1/catalogs?restricted=true",
+            503,
+            "the list is away",
+        );
         ui.click("#catalog-create-form button[type=submit]");
         ui.wait_visible("#catalogs-stale");
         ui.release_held();
@@ -1101,4 +1438,351 @@ async fn the_catalogs_page_loads_more_and_keeps_its_cursor_when_reloads_fail() {
         ui.wait_visible("#catalogs-stale");
     })
     .await;
+}
+
+/// Issue #752: a catalog delete that takes a while (its DELETE is held)
+/// shows a pending state, cannot be started twice, leaves the console usable,
+/// and reports its outcome without touching a drawer opened meanwhile.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_slow_catalog_delete_shows_pending_and_leaves_the_console_usable() {
+    let server = server().await;
+    let root = server.key("console-root", Access::Admin, &[], None).await;
+    crate::ui_e2e::account::acme_with_owner_and_member(&server).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/catalogs");
+        ui.click("[data-catalog=acme-notes]");
+        ui.wait_visible("#catalog-delete:not([disabled])");
+        ui.hold_next("DELETE", "/catalogs/acme-notes");
+        ui.click("#catalog-delete");
+        ui.fill("#confirm-typed", "acme-notes");
+        ui.click("#confirm-ok");
+        // Pending: the controls are disabled and the drawer says what runs.
+        ui.wait_visible("#catalog-delete[disabled]");
+        ui.wait_visible("#catalog-force[disabled]");
+        ui.wait_visible("#catalog-delete-note");
+        ui.wait_text("#catalog-delete-note", "Deleting");
+        // Not a success yet: nothing says it was deleted, and the catalog
+        // is still listed.
+        assert!(!ui.text("#toasts").contains("Deleted catalog"));
+        // The same catalog's drawer, closed and opened again, is still
+        // pending, and a second click sends nothing.
+        ui.click("#drawer-close");
+        ui.click("[data-catalog=acme-notes]");
+        ui.wait_visible("#catalog-delete[disabled]");
+        ui.wait_text("#catalog-delete-note", "Deleting");
+        assert!(ui.click_twice("#catalog-delete"), "Delete is disabled");
+        assert_eq!(ui.held_matches(), 1, "a second DELETE was sent");
+        // Unrelated navigation and reads work meanwhile.
+        ui.open("/teams");
+        ui.wait_visible("[data-test=team-acme]");
+        ui.click("#drawer-close");
+        ui.open("/catalogs");
+        ui.wait_visible("[data-catalog=main]");
+        // A drawer of another catalog, open when the delete settles, stays.
+        ui.click("[data-catalog=main]");
+        ui.wait_visible("#catalog-display-name");
+        ui.release_held();
+        ui.wait_hidden("[data-catalog=acme-notes]");
+        assert!(ui.text("#toasts").contains("Deleted catalog"));
+        assert!(
+            ui.present("#catalog-edit-form") && !ui.text("#drawer-title").contains("acme"),
+            "another catalog's drawer was closed or replaced"
+        );
+        assert_eq!(switcher(ui), ["main"]);
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(
+        okf_mcp::store::catalogs::find(&server.db.pool, "acme-notes")
+            .await
+            .is_err()
+    );
+}
+
+/// Issue #752: a refused delete (unpublished changes, no force) ends the
+/// pending state, keeps the reason in the drawer and leaves Delete usable.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_refused_catalog_delete_keeps_its_reason_and_enables_delete_again() {
+    let server = server().await;
+    let root = server.key("console-root", Access::Admin, &[], None).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/catalogs");
+        ui.click("[data-catalog=main]");
+        ui.wait_visible("#catalog-delete:not([disabled])");
+        ui.fail_next("DELETE", "/catalogs/main", 409, "has unpublished changes");
+        ui.click("#catalog-delete");
+        ui.fill("#confirm-typed", "main");
+        ui.click("#confirm-ok");
+        ui.wait_text("#catalog-delete-note", "unpublished changes");
+        ui.wait_visible("#catalog-delete:not([disabled])");
+        ui.wait_visible("#catalog-force:not([disabled])");
+        assert!(ui.present("[data-catalog=main]"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(okf_mcp::store::catalogs::find(&server.db.pool, "main")
+        .await
+        .is_ok());
+}
+
+/// Issue #1030: an admin's Catalogs page names each catalog's store, with its
+/// location as the tooltip and in the drawer, and filters by store; a key
+/// below admin sees no store at all.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_admin_sees_which_store_each_catalog_is_on() {
+    let server = server().await;
+    let actor = okf_mcp::store::audit::AuditActor::cli();
+    // A second store, in a database of its own, holding catalog `alpha`.
+    let database = server.db.extra_store_database("acme").await;
+    let options = server.db.pool.connect_options();
+    let (host, port) = (options.get_host().to_string(), options.get_port());
+    let acme = okf_mcp::stores::StoreName::parse("acme").expect("a store name");
+    let row = okf_mcp::store::stores::StoreRow {
+        name: acme.clone(),
+        location: okf_mcp::store::stores::StoreLocation::Host {
+            host: host.clone(),
+            port,
+            database: database.clone(),
+            credential_kind: okf_mcp::store::stores::CredentialKind::Env,
+            credential_ref: crate::support::pg::STORE_PASSWORD_VAR.to_string(),
+        },
+    };
+    okf_mcp::store::stores::add(
+        &server.db.pool,
+        server.app.stores(),
+        row,
+        &actor,
+        Utc::now(),
+    )
+    .await
+    .expect("add the store");
+    let team = NewTeam {
+        name: "team-a",
+        display_name: &okf_mcp::labels::DisplayName::default(),
+        owner: OWNER,
+    };
+    teams::create(&server.db.pool, &team, &actor, Utc::now())
+        .await
+        .expect("create the team");
+    teams::set_store(&server.db.pool, "team-a", Some(&acme), &actor, Utc::now())
+        .await
+        .expect("pin the team");
+    let new = okf_mcp::store::catalogs::NewCatalog {
+        name: "alpha",
+        display_name: &okf_mcp::labels::DisplayName::default(),
+        description: "",
+        owner_team: "team-a",
+    };
+    crate::support::server::applied(&server.app, async {
+        okf_mcp::store::catalogs::create_in(server.app.stores(), &new, &actor, Utc::now()).await
+    })
+    .await
+    .expect("create the catalog on the store");
+    let location = format!("{host}:{port}/{database}");
+    let root = server.key("console-root", Access::Admin, &[], None).await;
+    let reader = server
+        .key("console-reader", Access::Read, &["main"], Some("main"))
+        .await;
+
+    drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/catalogs");
+        ui.wait_visible("[data-test=catalog-store-alpha]");
+        assert_eq!(ui.text("[data-test=catalog-store-main]"), "main");
+        // `main` is in the account database, or a database of its own when the
+        // tests run with separate stores.
+        let main_where = ui.attribute("[data-test=catalog-store-main]", "title");
+        assert!(
+            main_where == "account database" || main_where.contains(":"),
+            "{main_where}"
+        );
+        assert_eq!(ui.text("[data-test=catalog-store-alpha]"), "acme");
+        assert_eq!(
+            ui.attribute("[data-test=catalog-store-alpha]", "title"),
+            location
+        );
+
+        // The filter narrows the table to one store.
+        ui.select("#catalogs-store-filter", "acme");
+        ui.wait_hidden("[data-catalog=main]");
+        assert!(ui.present("[data-catalog=alpha]"));
+        ui.select("#catalogs-store-filter", "");
+        ui.wait_visible("[data-catalog=main]");
+
+        // The drawer shows the store and where it is.
+        ui.click("[data-catalog=alpha]");
+        ui.wait_text("#catalog-store-name", "acme");
+        assert_eq!(ui.text("#catalog-store-location"), location);
+        ui.click("#drawer-close");
+        ui.click("#signout");
+
+        // A key below admin is told no store.
+        ui.login(&reader);
+        ui.open("/catalogs");
+        ui.wait_visible("[data-catalog=main]");
+        assert!(!ui.present("#catalogs-store-filter"));
+        assert!(!ui.present("[data-test=catalog-store-main]"));
+    })
+    .await;
+}
+
+/// Registers store `acme` (a database of its own) and pins a new team,
+/// `team-a`, to it, so the owner `team-a` places on `acme` and every other
+/// owner on `main`.
+async fn acme_with_a_pinned_team(server: &TestServer) {
+    let actor = AuditActor::cli();
+    let database = server.db.extra_store_database("acme").await;
+    let options = server.db.pool.connect_options();
+    let acme = okf_mcp::stores::StoreName::parse("acme").expect("a store name");
+    let row = okf_mcp::store::stores::StoreRow {
+        name: acme.clone(),
+        location: okf_mcp::store::stores::StoreLocation::Host {
+            host: options.get_host().to_string(),
+            port: options.get_port(),
+            database,
+            credential_kind: okf_mcp::store::stores::CredentialKind::Env,
+            credential_ref: crate::support::pg::STORE_PASSWORD_VAR.to_string(),
+        },
+    };
+    okf_mcp::store::stores::add(
+        &server.db.pool,
+        server.app.stores(),
+        row,
+        &actor,
+        Utc::now(),
+    )
+    .await
+    .expect("add the store");
+    let team = NewTeam {
+        name: "team-a",
+        display_name: &okf_mcp::labels::DisplayName::default(),
+        owner: OWNER,
+    };
+    teams::create(&server.db.pool, &team, &actor, Utc::now())
+        .await
+        .expect("create the team");
+    teams::set_store(&server.db.pool, "team-a", Some(&acme), &actor, Utc::now())
+        .await
+        .expect("pin the team");
+}
+
+/// The store and the `catalog.created` details of catalog `name`.
+async fn placement_of(server: &TestServer, name: &str) -> (String, serde_json::Value) {
+    let store: String = sqlx::query_scalar("SELECT store FROM catalogs WHERE name = $1")
+        .bind(name)
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("the catalog's row");
+    let details: serde_json::Value = sqlx::query_scalar(
+        "SELECT details FROM audit_entries WHERE action = 'catalog.created' \
+         AND target_name = $1",
+    )
+    .bind(name)
+    .fetch_one(&server.db.pool)
+    .await
+    .expect("the catalog.created entry");
+    (store, details)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_admin_creates_a_catalog_on_a_chosen_store_and_a_scoped_admin_sees_no_form() {
+    let server = server().await;
+    acme_with_a_pinned_team(&server).await;
+    let root = server.key("console-root", Access::Admin, &[], None).await;
+    let scoped = server
+        .key("console-scoped", Access::Admin, &["main"], Some("main"))
+        .await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/catalogs");
+        ui.click("#catalog-create");
+        ui.wait_visible("#catalog-create-store");
+        // "Default" names what placement would choose for the owner picked.
+        ui.select("#catalog-create-form select[name=owner]", OWNER);
+        ui.wait_text("#catalog-create-store option", "Default (main)");
+        ui.select("#catalog-create-form select[name=owner]", "team-a");
+        ui.wait_text("#catalog-create-store option", "Default (acme)");
+        // Every store is offered.
+        assert_eq!(
+            ui.eval(
+                "() => [...document.querySelectorAll('#catalog-create-store option')] \
+                 .map(option => option.value)",
+                json!(null),
+            ),
+            json!(["", "acme", "main"])
+        );
+        // Left on Default, the pin places it.
+        ui.fill("#catalog-create-form input[name=name]", "by-pin");
+        ui.click("#catalog-create-form button[type=submit]");
+        ui.wait_visible("[data-catalog=by-pin]");
+        ui.wait_text("[data-test=catalog-store-by-pin]", "acme");
+
+        // A store chosen outright wins over the pin.
+        ui.click("#catalog-create");
+        ui.wait_visible("#catalog-create-store");
+        ui.fill("#catalog-create-form input[name=name]", "chosen");
+        ui.select("#catalog-create-form select[name=owner]", "team-a");
+        ui.select("#catalog-create-store", "main");
+        ui.click("#catalog-create-form button[type=submit]");
+        ui.wait_visible("[data-catalog=chosen]");
+        ui.wait_text("[data-test=catalog-store-chosen]", "main");
+        ui.click("#signout");
+
+        // An admin that does not reach every catalog gets no form at all.
+        ui.login(&scoped);
+        ui.open("/catalogs");
+        ui.wait_visible("[data-catalog=main]");
+        assert!(!ui.present("#catalog-create"));
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let (by_pin, details) = placement_of(&server, "by-pin").await;
+    assert_eq!(by_pin, "acme");
+    assert_eq!(details, json!({"store": "acme", "explicit": false}));
+    let (chosen, details) = placement_of(&server, "chosen").await;
+    assert_eq!(chosen, "main");
+    assert_eq!(
+        details,
+        json!({"store": "main", "explicit": true, "overrode_pin": true})
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_create_in_flight_disables_the_whole_form_and_is_sent_once() {
+    let server = server().await;
+    acme_with_a_pinned_team(&server).await;
+    let root = server.key("console-root", Access::Admin, &[], None).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/catalogs");
+        ui.click("#catalog-create");
+        ui.wait_visible("#catalog-create-store");
+        ui.fill("#catalog-create-form input[name=name]", "once");
+        ui.select("#catalog-create-form select[name=owner]", "team-a");
+        ui.select("#catalog-create-store", "acme");
+        ui.hold_next("POST", "/catalogs");
+        assert!(
+            ui.click_twice("#catalog-create-form button[type=submit]"),
+            "Create catalog is not disabled while it runs"
+        );
+        // The fields are disabled with the button until the write settles.
+        ui.wait_visible("#catalog-create-fields:disabled");
+        assert_eq!(ui.held_matches(), 1, "a second create was sent");
+        ui.release_held();
+        ui.wait_visible("[data-catalog=once]");
+        ui.wait_text("[data-test=catalog-store-once]", "acme");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert_eq!(placement_of(&server, "once").await.0, "acme");
 }

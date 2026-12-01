@@ -1,14 +1,43 @@
 [package]
 name = "okf_mcp"
 default-run = "okf-mcp"
-version = "0.24.0"
+version = "0.37.0"
 edition = "2021"
+autotests = false
 license = "AGPL-3.0-only"
 authors = ["Peter Grace <pete.grace@gmail.com>"]
 
 [lib]
 name = "okf_mcp"
 path = "src/lib.rs"
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+# Tests that set process-wide state (the global tracing subscriber, the global meter provider,
+# environment variables) keep a binary of their own: see the module docs in tests/it.rs.
+[[test]]
+name = "telemetry_install"
+path = "tests/telemetry_install.rs"
+
+[[test]]
+name = "telemetry_sdk_disabled"
+path = "tests/telemetry_sdk_disabled.rs"
+
+[[test]]
+name = "cimd_no_proxy"
+path = "tests/cimd_no_proxy.rs"
+
+[[test]]
+name = "redis_acl_startup"
+path = "tests/redis_acl_startup.rs"
+
+# The snapshot memory measurement installs a counting `#[global_allocator]`, which would
+# instrument every allocation of every test in `it`: it keeps a binary of its own too.
+[[test]]
+name = "snapshot_weight"
+path = "tests/snapshot_weight.rs"
 
 [[bin]]
 name = "okf-mcp"
@@ -48,6 +77,17 @@ aws-config = { version = "1.13.2", default-features = false, features = ["rt-tok
 # SES v2's `SendEmail`. No default features: they add SigV4a, which SES
 # does not need.
 aws-sdk-sesv2 = { version = "1.147.0", default-features = false, features = ["rt-tokio", "default-https-client"] }
+# Credential kinds `secrets-manager` and `iam` of a catalog store (issue #967),
+# on the same `aws-config` chain as SES. `aws-sdk-secretsmanager` reads the
+# secret. RDS IAM tokens are a SigV4-presigned URL, signed with `aws-sigv4`
+# (already in the tree through the SDKs) rather than the whole `aws-sdk-rds`
+# crate, which is large and adds no more than this one signing call.
+aws-sdk-secretsmanager = { version = "1.129.0", default-features = false, features = ["rt-tokio", "default-https-client"] }
+aws-sigv4 = { version = "1.6.5", default-features = false, features = ["sign-http", "http1"] }
+# The credentials the signer is given, and the request it signs.
+aws-credential-types = "1.3.1"
+aws-smithy-runtime-api = "1.9.2"
+http = "1.3.1"
 # API keys are 32 random bytes in unpadded base64url (`keys::generate`).
 base64 = "0.23.1"
 # Sizes with units in the configuration ("64MiB").
@@ -123,6 +163,9 @@ serde = { version = "1.0.229", features = ["derive"] }
 # `preserve_order` keeps JSON object keys in insertion order (Python dict
 # order), so `Value::to_json` keeps frontmatter keys in source order.
 serde_json = { version = "1.0.154", features = ["preserve_order", "raw_value"] }
+# The last column of a key listing page's order (`store::keys::KeyCursor`):
+# `md5(id)` as Postgres spells it. A tie-breaker, not a security measure.
+md-5 = "0.11.0"
 # API keys are stored only as their SHA-256.
 sha2 = "0.11.1"
 # The bounded async caches behind `cache::Bounded` (M18): size-bounded, with
@@ -142,7 +185,11 @@ tar = "0.4.46"
 # tokio connection manager, Lua scripts and rustls TLS (`rediss://`).
 redis = { version = "=1.8.2", default-features = false, features = ["tokio-comp", "connection-manager", "cluster-async", "script", "tokio-rustls-comp"] }
 # `StreamExt::next` on the pub/sub message stream (already in the lock via redis).
-futures-util = { version = "0.3", default-features = false }
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+# `try_stream!` for `StoreExecutor::fetch_many`, which takes its connection (with
+# the refused-login retry) inside the stream, as sqlx's own pool executor does.
+# Already in the lock through sqlx.
+async-stream = "0.3"
 # Only to install ring as the process CryptoProvider before a `rediss://`
 # connect: the lock builds rustls with both ring and aws-lc-rs, and rustls then
 # refuses to guess (rustls 0.23 `crypto/mod.rs`).
@@ -191,6 +238,11 @@ webauthn-rs = { version = "0.6.2", features = ["conditional-ui", "danger-allow-s
 webauthn-rs-proto = "=0.6.2"
 
 [dev-dependencies]
+# `kill(pid, 0)`, the sweep's liveness probe (tests/support/pg.rs). Already in
+# the tree through other crates.
+libc = "0.2.191"
+# Decodes the password of the test server's URL (tests/support/pg.rs).
+percent-encoding = "2.3.2"
 # The in-memory span, log and metric exporters the telemetry tests read back.
 # Features unify, so the test build gets them.
 opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["testing", "trace", "logs", "metrics"] }
@@ -199,14 +251,14 @@ opentelemetry_sdk = { version = "0.33.1", default-features = false, features = [
 # versions and features the exporter already builds with (no tonic transport).
 opentelemetry-proto = { version = "0.33.1", default-features = false, features = ["gen-tonic-messages", "trace", "logs", "metrics"] }
 prost = { version = "0.14.4", default-features = false }
+# Parses the example Prometheus rule file (tests/prometheus_alerts.rs). The
+# maintained fork of serde_yaml, which is archived; no YAML parser was in the
+# tree before.
+serde_yaml_ng = "0.10.0"
 # Property-based tests (Hypothesis-backed); the library is imported as `hegel`.
 hegeltest = "0.50.3"
 # The end-to-end tests talk to the server as a real MCP client would.
 rmcp = { version = "3.8.0", features = ["client", "transport-streamable-http-client-reqwest"] }
-# A credential source that always fails, for the SES provider's
-# missing-credentials test. Already in the tree through aws-config; the same
-# version.
-aws-credential-types = "1.3.1"
 # Certificates generated at test time for the TLS database test (never
 # checked in: a key in the repository would trip secret scanners).
 rcgen = "0.14.10"
@@ -230,6 +282,17 @@ rustwright = "0.3.0"
 tungstenite = "0.29.0"
 # A software passkey for the passkey tests (Task 8); no system libraries.
 webauthn-authenticator-rs = { version = "0.6.2", default-features = false, features = ["softpasskey"] }
+
+# Debug info, kept small: line tables are enough for file:line in backtraces
+# and panics, and full debug info made every test binary about 1.3 GB, so each
+# relink wrote gigabytes. Dependencies carry none (they come from sccache).
+# A debugger session that needs variables can set
+# CARGO_PROFILE_DEV_DEBUG=full for that build.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
 
 # argon2 is roughly a hundred times slower unoptimized, and the password
 # tests hash dozens of times; optimize it (and its BLAKE2) in debug builds.

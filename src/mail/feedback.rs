@@ -18,8 +18,15 @@
 //!    [`MAX_TRIES`] tries, then the row is `failed`. Any other 4xx
 //!    (`FORM_NOT_FOUND`, `FORM_DISABLED`, a validation error): `failed` at
 //!    once, with Forminit's error code, never retried.
-//! 4. [`prune`] (a housekeeping job) deletes `sent` rows past
-//!    `[feedback] retention`, and the finished jobs that named them.
+//! 4. [`prune`] (a housekeeping job) deletes `sent` and `failed` rows past
+//!    `[feedback] retention`, and the finished jobs that named them. An
+//!    operator sees failed rows with [`list_failed`] and queues one again
+//!    with [`retry`] (`okf-mcp feedback list` and `retry`).
+//! 5. Deleting the user (`store::users::delete`) deletes its `pending` and
+//!    `failed` rows. A try that claims its row after the deletion commits
+//!    finds none and ends as skipped; a post claimed before it is not
+//!    cancelled and can still reach Forminit, but its outcome updates no
+//!    row, so it is never posted again.
 //!
 //! Delivery is at-least-once. Fetching a job is exclusive in normal
 //! operation (apalis takes it `FOR UPDATE SKIP LOCKED`), but a try whose
@@ -217,6 +224,12 @@ pub struct NewFeedback<'a> {
     pub credential: &'a str,
     /// The credential's user slug, forwarded as the sender's `userId`.
     pub user_slug: &'a str,
+    /// Whether `user_slug` names a user. [`submit`] then locks that user's
+    /// row `FOR KEY SHARE` first, so it cannot interleave with
+    /// `store::users::delete` (which holds the row `FOR UPDATE` while it
+    /// deletes the user's undelivered feedback), and refuses when the user
+    /// is gone. `false` for a key with no user (the placeholder slug).
+    pub registered: bool,
     /// The feedback text (1 to [`MAX_MESSAGE_CHARS`] characters, no NUL).
     pub message: &'a str,
     /// What it is about.
@@ -231,6 +244,56 @@ pub struct NewFeedback<'a> {
     pub client: &'a str,
     /// `api_key`, `oauth` or `session` (the console).
     pub credential_kind: &'static str,
+    /// Whom the rate limit's refusal addresses.
+    pub caller: Caller,
+}
+
+/// Who the rate limit counts, so its refusal can name them: an MCP
+/// credential, or the signed-in person behind the console.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Caller {
+    /// An API key or OAuth token: "this credential has sent ...".
+    Credential,
+    /// A console user, counted across their sessions: "you have sent ...".
+    User,
+}
+
+impl Caller {
+    /// The subject of the rate-limit refusal's first clause.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: maps a variant to a string, no I/O"
+        )
+    )]
+    fn subject(self) -> &'static str {
+        match self {
+            Self::Credential => "this credential has",
+            Self::User => "you have",
+        }
+    }
+}
+
+/// Queues one [`QUEUE`] job naming feedback `id`, in the caller's
+/// transaction (so the row and its job commit together).
+///
+/// # Errors
+/// [`OkfError::Io`] if the queue refuses the job.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn queue_job(tx: &mut sqlx::PgConnection, id: &str) -> Result<(), OkfError> {
+    let job = FeedbackJob {
+        feedback_id: id.to_string(),
+    };
+    // apalis-postgres stores the payload as JSON bytes, as for mail.
+    let payload = serde_json::to_vec(&job).map_err(queue_error)?;
+    let task = TaskBuilder::new(payload)
+        .max_attempts(APALIS_MAX_ATTEMPTS)
+        .build();
+    push_tasks(tx, QUEUE, vec![task])
+        .await
+        .map_err(queue_error)?;
+    Ok(())
 }
 
 /// Stores a submission and queues its delivery, refusing it when the
@@ -249,7 +312,8 @@ pub struct NewFeedback<'a> {
 ///
 /// # Errors
 /// [`OkfError::LimitExceeded`] (`limit: "feedback_rate"`) past the rate
-/// limit; [`OkfError::Io`] if the random source or the queue fails;
+/// limit; [`OkfError::Unauthenticated`] when `registered` and the user is
+/// gone; [`OkfError::Io`] if the random source or the queue fails;
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "feedback.submit"))]
 pub async fn submit(
@@ -260,6 +324,23 @@ pub async fn submit(
 ) -> Result<String, OkfError> {
     let id = crate::maintenance::types::new_id()?;
     let mut tx = pool.begin().await?;
+    // The user row first, as every writer of a user's children does (lock
+    // order: the user, then the rest). `store::users::delete` takes it `FOR
+    // UPDATE` and deletes the user's pending feedback before it commits, so
+    // a submission is either stored before the deletion (and deleted with
+    // the user) or finds the user gone; it cannot slip in after.
+    if feedback.registered {
+        let user: Option<String> =
+            sqlx::query_scalar("SELECT id FROM users WHERE name = $1 FOR KEY SHARE")
+                .bind(feedback.user_slug)
+                .fetch_optional(&mut *tx)
+                .await?;
+        if user.is_none() {
+            return Err(OkfError::Unauthenticated {
+                reason: "the user this credential belongs to no longer exists".to_string(),
+            });
+        }
+    }
     // Serializes one credential's submissions until the commit; no row is
     // locked, so this takes no place in the row lock order. `hashtext`
     // folds the id into the lock's `int4` key; a collision only makes two
@@ -280,8 +361,9 @@ pub async fn submit(
         return Err(OkfError::LimitExceeded {
             limit: "feedback_rate",
             reason: format!(
-                "this credential has sent {max_per_hour} feedback messages in the last hour, \
-                 the most allowed; try again later"
+                "{} sent {max_per_hour} feedback messages in the last hour, \
+                 the most allowed; try again later",
+                feedback.caller.subject()
             ),
         });
     }
@@ -304,17 +386,7 @@ pub async fn submit(
     .bind(now)
     .execute(&mut *tx)
     .await?;
-    let job = FeedbackJob {
-        feedback_id: id.clone(),
-    };
-    // apalis-postgres stores the payload as JSON bytes, as for mail.
-    let payload = serde_json::to_vec(&job).map_err(queue_error)?;
-    let task = TaskBuilder::new(payload)
-        .max_attempts(APALIS_MAX_ATTEMPTS)
-        .build();
-    push_tasks(&mut *tx, QUEUE, vec![task])
-        .await
-        .map_err(queue_error)?;
+    queue_job(&mut tx, &id).await?;
     tx.commit().await?;
     tracing::info!(feedback = %id, "feedback queued");
     Ok(id)
@@ -374,10 +446,16 @@ pub(crate) struct Sender<'a> {
     pub credential: &'a str,
     /// The user slug forwarded as the sender's `userId`.
     pub user_slug: &'a str,
+    /// Whether `user_slug` names a user (not the placeholder for a key
+    /// with no user): the submission then takes that user's row lock and
+    /// is refused once the user is gone (see [`NewFeedback::registered`]).
+    pub registered: bool,
     /// The client name forwarded as `client` (already cleaned).
     pub client: &'a str,
     /// `api_key`, `oauth` or `session`.
     pub credential_kind: &'static str,
+    /// Whom the rate limit's refusal addresses.
+    pub caller: Caller,
 }
 
 /// A submission's fields as the caller gave them, before any check.
@@ -507,6 +585,7 @@ pub(crate) async fn check_and_submit(
     let new = NewFeedback {
         credential: sender.credential,
         user_slug: sender.user_slug,
+        registered: sender.registered,
         message,
         kind,
         origin,
@@ -514,8 +593,15 @@ pub(crate) async fn check_and_submit(
         rating,
         client: sender.client,
         credential_kind: sender.credential_kind,
+        caller: sender.caller,
     };
-    submit(app.pool(), &new, config.max_per_hour, app.clock().now()).await
+    submit(
+        app.accounts().executor(),
+        &new,
+        config.max_per_hour,
+        app.clock().now(),
+    )
+    .await
 }
 
 /// The error for a queue operation apalis refused.
@@ -527,9 +613,10 @@ fn queue_error(error: impl std::fmt::Display) -> OkfError {
     }
 }
 
-/// Deletes `sent` feedback finished more than `retention` before `now`,
-/// and the finished jobs of [`QUEUE`] as old. `failed` rows are kept for the
-/// operator. Called by the housekeeping job's prune.
+/// Deletes `sent` and `failed` feedback finished more than `retention`
+/// before `now`, and the finished jobs of [`QUEUE`] as old. A `failed` row
+/// stays that long for the operator (`feedback list`, `feedback retry`).
+/// Called by the housekeeping job's prune.
 ///
 /// # Arguments
 /// * `pool` - the database.
@@ -548,11 +635,12 @@ pub async fn prune(
     retention: TimeDelta,
 ) -> Result<u64, OkfError> {
     let before = now - retention;
-    let pruned = sqlx::query("DELETE FROM feedback WHERE status = 'sent' AND finished_at < $1")
-        .bind(before)
-        .execute(pool)
-        .await?
-        .rows_affected();
+    let pruned =
+        sqlx::query("DELETE FROM feedback WHERE status IN ('sent', 'failed') AND finished_at < $1")
+            .bind(before)
+            .execute(pool)
+            .await?
+            .rows_affected();
     // The job holds only the id; once finished, it is bookkeeping.
     sqlx::query(
         "DELETE FROM apalis.jobs WHERE job_type = $1 AND done_at < $2 AND ( \
@@ -563,6 +651,88 @@ pub async fn prune(
     .execute(pool)
     .await?;
     Ok(pruned)
+}
+
+/// A `failed` feedback row, as `okf-mcp feedback list` shows it. The
+/// message and the credential are left out, as `mail queue` leaves out
+/// bodies.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct FailedFeedback {
+    /// The feedback's id.
+    pub id: String,
+    /// The sender's user name (`unassigned` for a key with no user).
+    pub user_slug: String,
+    /// The kind the sender chose.
+    pub kind: String,
+    /// Tries made.
+    pub attempts: i32,
+    /// Forminit's error code, or why the last try failed.
+    pub last_error: Option<String>,
+    /// When it was given up on.
+    pub finished_at: Option<DateTime<Utc>>,
+}
+
+/// The `failed` feedback rows, oldest first.
+///
+/// # Arguments
+/// * `pool` - the database.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "feedback.list_failed"))]
+pub async fn list_failed(pool: &PgPool) -> Result<Vec<FailedFeedback>, OkfError> {
+    Ok(sqlx::query_as::<_, FailedFeedback>(
+        "SELECT id, user_slug, kind, attempts, last_error, finished_at FROM feedback \
+         WHERE status = 'failed' ORDER BY finished_at, id",
+    )
+    .fetch_all(pool)
+    .await?)
+}
+
+/// Puts a `failed` row back to `pending` with no tries and queues a new
+/// job for it, in one transaction. The old job stays in the queue as a
+/// finished one, which [`prune`] removes; `last_error` is kept until the
+/// next outcome replaces it.
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `id` - the feedback's id, from [`list_failed`].
+///
+/// # Errors
+/// [`OkfError::UnknownName`] (`noun: "feedback"`) for an id that names no
+/// row; [`OkfError::Refused`] for a row that has not failed;
+/// [`OkfError::Io`] if the queue refuses the job; [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "feedback.retry"))]
+pub async fn retry(pool: &PgPool, id: &str) -> Result<(), OkfError> {
+    let mut tx = pool.begin().await?;
+    let requeued = sqlx::query(
+        "UPDATE feedback SET status = 'pending', attempts = 0, finished_at = NULL \
+         WHERE id = $1 AND status = 'failed'",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if requeued == 0 {
+        let status: Option<String> =
+            sqlx::query_scalar("SELECT status FROM feedback WHERE id = $1")
+                .bind(id)
+                .fetch_optional(&mut *tx)
+                .await?;
+        return Err(match status {
+            None => OkfError::UnknownName {
+                noun: "feedback",
+                name: id.to_string(),
+            },
+            Some(status) => OkfError::Refused {
+                reason: format!("feedback {id} is {status}; only failed feedback is retried"),
+            },
+        });
+    }
+    queue_job(&mut tx, id).await?;
+    tx.commit().await?;
+    tracing::info!(feedback = %id, "failed feedback queued again");
+    Ok(())
 }
 
 /// Why a post did not go through.
@@ -1047,7 +1217,11 @@ async fn forward(
 pub fn spawn_worker(app: Arc<App>, shutdown: CancellationToken) -> Option<JoinHandle<()>> {
     let forminit = Arc::clone(app.forminit()?);
     let context = FeedbackContext {
-        pool: worker_pool_named(app.pool(), WORKER_APPLICATION_NAME, WORKER_POOL_SIZE),
+        pool: worker_pool_named(
+            app.accounts().executor(),
+            WORKER_APPLICATION_NAME,
+            WORKER_POOL_SIZE,
+        ),
         forminit,
         clock: app.clock_handle(),
     };
@@ -1176,6 +1350,19 @@ pub(crate) mod tests {
     pub(crate) struct MockForminit {
         pub seen: Arc<Mutex<Vec<Seen>>>,
         answers: Arc<Mutex<VecDeque<(u16, Value)>>>,
+        /// When set, each post is recorded, then held unanswered until
+        /// [`Hold::release`] is notified (a delivery in flight).
+        hold: Option<Arc<Hold>>,
+    }
+
+    /// The two signals of a held post. `Notify::notify_one` keeps a permit
+    /// when no one is waiting yet, so neither side can miss the other.
+    #[derive(Default)]
+    pub(crate) struct Hold {
+        /// Notified once a post has been recorded (and is being held).
+        pub arrived: tokio::sync::Notify,
+        /// Notify to let the held post be answered.
+        pub release: tokio::sync::Notify,
     }
 
     impl MockForminit {
@@ -1204,6 +1391,10 @@ pub(crate) mod tests {
         body: axum::Json<Value>,
     ) -> (axum::http::StatusCode, axum::Json<Value>) {
         mock.seen.lock().unwrap().push((form, headers, body.0));
+        if let Some(hold) = &mock.hold {
+            hold.arrived.notify_one();
+            hold.release.notified().await;
+        }
         let (status, reply) = mock.answers.lock().unwrap().pop_front().unwrap_or((
             200,
             json!({"success": true, "submission": {"hashId": "hash0001", "date": "2026-11-18"}}),
@@ -1219,10 +1410,28 @@ pub(crate) mod tests {
     /// # Returns
     /// Its origin (`http://127.0.0.1:<port>`) and the mock.
     pub(crate) async fn mock_forminit(answers: Vec<(u16, Value)>) -> (String, MockForminit) {
-        let mock = MockForminit {
+        serve_mock(MockForminit {
             seen: Arc::default(),
             answers: Arc::new(Mutex::new(answers.into())),
-        };
+            hold: None,
+        })
+        .await
+    }
+
+    /// As [`mock_forminit`], but every post is held until its [`Hold`] is
+    /// released.
+    async fn held_forminit(answers: Vec<(u16, Value)>) -> (String, MockForminit, Arc<Hold>) {
+        let hold = Arc::new(Hold::default());
+        let (origin, mock) = serve_mock(MockForminit {
+            seen: Arc::default(),
+            answers: Arc::new(Mutex::new(answers.into())),
+            hold: Some(Arc::clone(&hold)),
+        })
+        .await;
+        (origin, mock, hold)
+    }
+
+    async fn serve_mock(mock: MockForminit) -> (String, MockForminit) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let origin = format!("http://{}", listener.local_addr().unwrap());
         let router = Router::new()
@@ -1254,6 +1463,7 @@ pub(crate) mod tests {
         NewFeedback {
             credential,
             user_slug: "alice",
+            registered: false,
             message: "the publish error was hard to read",
             kind: FeedbackKind::Confusing,
             origin: FeedbackOrigin::User,
@@ -1261,6 +1471,7 @@ pub(crate) mod tests {
             rating: Some(3),
             client: "MCPJam",
             credential_kind: "api_key",
+            caller: Caller::Credential,
         }
     }
 
@@ -1484,9 +1695,12 @@ pub(crate) mod tests {
         for _ in 0..5 {
             answers.push(client.post(&sample_body("id")).await);
         }
-        let unreachable = client_on("http://127.0.0.1:9", None)
-            .post(&sample_body("id"))
-            .await;
+        let refusing = crate::test_net::Refused::new();
+        let unreachable = crate::test_net::bounded(
+            "a post to the refusing address",
+            client_on(&format!("http://{}", refusing.address()), None).post(&sample_body("id")),
+        )
+        .await;
 
         assert_eq!(
             answers,
@@ -1729,7 +1943,7 @@ pub(crate) mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn prune_deletes_sent_feedback_past_retention_only() {
+    async fn prune_deletes_sent_and_failed_feedback_past_retention_only() {
         let db = test_db().await;
         let mut ids = Vec::new();
         for _ in 0..4 {
@@ -1756,12 +1970,134 @@ pub(crate) mod tests {
 
         let pruned = prune(&db.pool, now(), TimeDelta::days(30)).await.unwrap();
 
-        assert_eq!(pruned, 1);
+        assert_eq!(pruned, 2);
         let left: Vec<String> = sqlx::query_scalar("SELECT id FROM feedback ORDER BY created_at")
             .fetch_all(&db.pool)
             .await
             .unwrap();
-        assert_eq!(left.len(), 3);
-        assert!(!left.contains(&ids[0]));
+        assert_eq!(left.len(), 2);
+        assert!(!left.contains(&ids[0]) && !left.contains(&ids[2]));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_failed_row_is_listed_and_retried_once() {
+        let db = test_db().await;
+        let failed = submit(&db.pool, &sample("key-1"), 10, now()).await.unwrap();
+        let pending = submit(&db.pool, &sample("key-1"), 10, now()).await.unwrap();
+        sqlx::query(
+            "UPDATE feedback SET status = 'failed', attempts = 1, last_error = 'FORM_NOT_FOUND', \
+                 finished_at = $2 WHERE id = $1",
+        )
+        .bind(&failed)
+        .bind(now())
+        .execute(&db.pool)
+        .await
+        .unwrap();
+        let count_jobs = || async {
+            sqlx::query_scalar::<_, i64>("SELECT count(*) FROM apalis.jobs WHERE job_type = $1")
+                .bind(QUEUE)
+                .fetch_one(&db.pool)
+                .await
+                .unwrap()
+        };
+        let jobs_before = count_jobs().await;
+
+        let listed = list_failed(&db.pool).await.unwrap();
+        retry(&db.pool, &failed).await.unwrap();
+        let again = retry(&db.pool, &failed).await;
+        let not_failed = retry(&db.pool, &pending).await;
+        let unknown = retry(&db.pool, "nope").await;
+
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].id, failed);
+        assert_eq!(listed[0].last_error.as_deref(), Some("FORM_NOT_FOUND"));
+        assert_eq!(listed[0].user_slug, "alice");
+        let state = row_state(&db.pool, &failed).await;
+        assert_eq!((state.0.as_str(), state.1), ("pending", 0));
+        assert!(list_failed(&db.pool).await.unwrap().is_empty());
+        assert_eq!(
+            count_jobs().await,
+            jobs_before + 1,
+            "one new job, for the retry only"
+        );
+        assert!(matches!(again, Err(OkfError::Refused { .. })), "{again:?}");
+        assert!(
+            matches!(not_failed, Err(OkfError::Refused { .. })),
+            "{not_failed:?}"
+        );
+        assert!(matches!(
+            unknown,
+            Err(OkfError::UnknownName {
+                noun: "feedback",
+                ..
+            })
+        ));
+    }
+
+    /// Review of PR #951: user deletion does not wait for, or cancel, a
+    /// delivery the worker already started. The post is held after `take`
+    /// claimed the row; the deletion completes meanwhile (no lock is held
+    /// across the post), the held post still reaches Forminit, and whether
+    /// it then succeeds or asks for a retry, the deleted row is not
+    /// recreated and a later try of the job posts nothing.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_delivery_in_flight_is_not_cancelled_by_user_deletion_and_never_retried() {
+        use crate::store::audit::AuditActor;
+        use crate::store::users::{delete, tests::seed_user, DeleteOptions};
+
+        for (answer, outcome) in [
+            ((200, json!({"success": true})), "sent"),
+            ((503, json!({})), "retry"),
+        ] {
+            // Arrange: alice's feedback, its post held after the claim.
+            let db = test_db().await;
+            seed_user(&db.pool, "alice", None).await;
+            let new = NewFeedback {
+                registered: true,
+                ..sample("key-1")
+            };
+            let id = submit(&db.pool, &new, 10, now()).await.unwrap();
+            let (origin, mock, hold) = held_forminit(vec![answer]).await;
+            let context = FeedbackContext {
+                pool: db.pool.clone(),
+                forminit: Arc::new(client_on(&origin, None)),
+                clock: Arc::new(FixedClock(now())),
+            };
+            let in_flight = {
+                let (context, id) = (context.clone(), id.clone());
+                tokio::spawn(async move { forward(&id, &context, "job-1").await.1 })
+            };
+            hold.arrived.notified().await;
+
+            // Act: delete alice while the post is held, then answer it.
+            tokio::time::timeout(
+                Duration::from_secs(30),
+                delete(
+                    &db.pool,
+                    "alice",
+                    DeleteOptions::default(),
+                    &AuditActor::cli(),
+                    now(),
+                ),
+            )
+            .await
+            .expect("the deletion does not wait for the delivery in flight")
+            .unwrap();
+            hold.release.notify_one();
+            let first = in_flight.await.unwrap();
+            // The job's next try, after the deletion.
+            let later = forward(&id, &context, "job-1").await.1;
+
+            // Assert
+            assert_eq!(first, outcome);
+            assert_eq!(mock.seen().len(), 1, "the in-flight post went out, once");
+            let left: i64 = sqlx::query_scalar("SELECT count(*) FROM feedback")
+                .fetch_one(&db.pool)
+                .await
+                .unwrap();
+            assert_eq!(left, 0, "settling the try did not recreate the row");
+            assert_eq!(later, "skipped");
+            assert_eq!(mock.seen().len(), 1, "nothing posted after the deletion");
+        }
     }
 }

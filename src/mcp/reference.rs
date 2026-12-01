@@ -23,12 +23,14 @@ const INTRO: &str = "# Telekin tool reference
 run `OKF_UPDATE_TOOL_REFERENCE=1 cargo test --lib mcp::reference` to refresh it. -->
 
 Telekin serves Open Knowledge Format (OKF) catalogs over MCP: concepts (markdown files with YAML
-frontmatter) about systems, projects, people and decisions. This page lists every tool the
+frontmatter): whatever the person may want again in a later conversation. This page lists every tool the
 server offers, with its parameters. Each tool's description, as a client sees it in `tools/list`,
 ends with a link to its section here.
 
 How a session usually goes:
 
+- `guide` returns the server's instructions, the same text it sends when a session starts. Call it
+  first if your client does not show them to you.
 - `search` for a concept, then `get_concept` to read it.
 - A concept path looks like `/infra/time-server.md`; the leading slash and the `.md` are
   optional.
@@ -38,17 +40,52 @@ How a session usually goes:
   selection, pass `catalog`.
 - To write, call `open_changeset` first and pass the handle it returns as `changeset` to every
   edit, `publish`, `discard`, `revert` and `pending_changes`. Reads take it too, to see the
-  drafts. Nothing is visible to others until `publish`.
+  drafts. Nothing is published until `publish`, and `revert` undoes a publish.
+- A call that depends on an earlier one (an edit to a concept you are creating, a read after
+  `publish`) must wait for its result: parallel calls on one changeset run in no fixed order.
+- When the person shares something worth keeping, or asks you to remember it, save it to the
+  catalog (under a fitting folder) rather than only in the conversation; asking is their
+  consent, so don't ask again. Save what they share without asking first, and tell them what you
+  saved (the concept and a line on what it says) so they can say if they don't want it kept.
+  When they ask what you remember, or refer to something they told you before, `search` first.
+- A catalog's data lives on a store, and a store can be unreachable (a separate database that
+  is down). Then a call that needs it fails with `StoreUnavailable` (retry later; the message
+  never names the store), and the other catalogs keep working:
+  - A read that merges catalogs (`search`, `list_catalogs`, `list_changesets` without
+    `catalog`) answers from the others and lists the left-out catalog ids in `unavailable`
+    (absent when every store answered). Say so to the person: those catalogs were not searched.
+  - A read that answers from the first selected catalog holding the document (`get_concept`,
+    `read_document` and `history` without `catalog`) answers from a catalog before the first
+    unreachable one. If none of those has it, it fails with `StoreUnavailable` rather than
+    `NotFound`, because the unreachable catalog might hold it: retry, or pass `catalog`.
+  - A write and `cited_by` (it does not merge) fail with `StoreUnavailable` while a store they
+    need is down. So does a changeset handle that is not found before a lost store is reached
+    (the stores are asked in turn, `main` first): a handle found earlier still works.
+- An internal failure (`Database`, `Migrate`, `Io` or `Config`) answers with the generic message
+  `internal error; the server log has the details`: the detail stays in the server's log. The
+  body also carries `trace_id`, the failing call's OpenTelemetry trace id, when the server traces
+  its calls (quote it in a report; it is left out rather than sent as zeros). When
+  `send_feedback` is offered it carries `report`, one optional sentence on how to report the
+  failure with `send_feedback` (`kind: bug`, `tool` set to the failing tool), unless the failure
+  looks like a passing database outage (a pool timeout or a lost connection), where retrying
+  later is the better answer. No other error carries `trace_id` or `report`.
 
 A tool is one of five kinds:
 
 - read-only: it changes nothing.
-- staged: it adds an entry to a changeset, which `discard` drops and `publish` applies.
+- additive: it only adds (a changeset, a concept, a source, a question, a log entry) and never
+  overwrites or removes existing content. What it stages stays in the changeset until `publish`.
 - maintenance: a step in a maintenance run (claim, renew, submit, dispose). It takes no
   changeset and is saved at once, so `discard` does not undo it; it never touches a concept.
-- destructive: it deletes, or cannot be undone from inside the server.
+- destructive: it can overwrite or remove existing content, or it cannot be undone from inside
+  the server, whether or not it is staged. A staged one (`edit_document`, `replace_body`,
+  `set_frontmatter`, `stamp`, `review`, `index`, `repair_indexes`, `remove_source`, `unquestion`,
+  `revert`, `move_concept`, `split_concept`) changes nothing until `publish`, and `discard` drops
+  it. This follows the MCP spec: `destructiveHint: false` means the tool performs only additive
+  updates.
 - external: it sends something to a service outside the server (`send_feedback`, offered
-  only when the operator configured it). It changes no catalog.
+  only when the operator configured it). It changes no catalog, but it cannot be called back,
+  so its `destructiveHint` is true.
 
 ";
 
@@ -156,7 +193,7 @@ fn cell(text: &str) -> String {
 /// * `tool` - a tool from the router.
 ///
 /// # Returns
-/// `read-only`, `staged`, `maintenance`, `destructive` or `external`.
+/// `read-only`, `additive`, `maintenance`, `destructive` or `external`.
 fn class(tool: &Tool) -> &'static str {
     let hints = tool.annotations.as_ref();
     if hints.and_then(|h| h.open_world_hint) == Some(true) {
@@ -166,10 +203,10 @@ fn class(tool: &Tool) -> &'static str {
     } else if hints.and_then(|h| h.destructive_hint) == Some(true) {
         "destructive"
     } else if tool.name.starts_with("maintenance_") {
-        // Run steps persist at once and take no changeset handle, so they are not "staged".
+        // Run steps persist at once and take no changeset handle, so they are not "additive".
         "maintenance"
     } else {
-        "staged"
+        "additive"
     }
 }
 
@@ -402,7 +439,7 @@ fn the_reference_lists_every_tool_with_a_heading_its_link_points_at() {
     let page = render();
     let tools = OkfServer::tools().list_all();
 
-    assert_eq!(tools.len(), 44);
+    assert_eq!(tools.len(), 47);
     for tool in &tools {
         assert!(
             page.contains(&format!("\n## `{}`\n", tool.name)),

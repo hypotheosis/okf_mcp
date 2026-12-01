@@ -1,5 +1,5 @@
 use chrono::Duration;
-use sqlx::{PgConnection, Row};
+use sqlx::Row;
 
 use super::tests::{actor, revision, setup, t0};
 use super::{candidates, reports, runs};
@@ -8,6 +8,8 @@ use crate::maintenance::select::select;
 use crate::maintenance::types::*;
 use crate::okf::workspace::StoredFile;
 use crate::store::import::{import, ImportOptions, ImportScope};
+use crate::stores::CatalogDb;
+use crate::test_locks::wait_waiter;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn maintenance_final_candidate_queries_are_constant_with_growth() {
@@ -29,9 +31,9 @@ async fn maintenance_final_candidate_queries_are_constant_with_growth() {
                 .await;
             }
         }
-        sqlx::query("INSERT INTO maintenance_runs (id,catalog_id,credential_id,actor,state,deadline,created_at,ended_at,primary_count) SELECT path,$1,'fixture','fixture','completed',$2,$2,$2,4 FROM documents WHERE catalog_id=$1 ON CONFLICT DO NOTHING").bind(catalog).bind(t0()).execute(&db.pool).await.unwrap();
-        sqlx::query("INSERT INTO maintenance_work (id,run_id,catalog_id,path,revision,lanes,outcome,assessment,lease_token,lease_expires_at,attempted_at,ended_at) SELECT path || revision,path,$1,path,revision,ARRAY['changed','aging'],'completed','not_assessed','fixture',$2,$2,$2 FROM revisions WHERE catalog_id=$1 ON CONFLICT DO NOTHING").bind(catalog).bind(t0()).execute(&db.pool).await.unwrap();
-        let mut tx = db.pool.begin().await.unwrap();
+        sqlx::query("INSERT INTO catalog.maintenance_runs (id,catalog_id,credential_id,actor,state,deadline,created_at,ended_at,primary_count) SELECT path,$1,'fixture','fixture','completed',$2,$2,$2,4 FROM catalog.documents WHERE catalog_id=$1 ON CONFLICT DO NOTHING").bind(catalog).bind(t0()).execute(&crate::db::store_pool(&db.pool)).await.unwrap();
+        sqlx::query("INSERT INTO catalog.maintenance_work (id,run_id,catalog_id,path,revision,lanes,outcome,assessment,lease_token,lease_expires_at,attempted_at,ended_at) SELECT path || revision,path,$1,path,revision,ARRAY['changed','aging'],'completed','not_assessed','fixture',$2,$2,$2 FROM catalog.revisions WHERE catalog_id=$1 ON CONFLICT DO NOTHING").bind(catalog).bind(t0()).execute(&crate::db::store_pool(&db.pool)).await.unwrap();
+        let mut tx = db.store().begin().await.unwrap();
         // Force sequential scans so the measurement counts relation passes, not
         // planner-dependent per-row index probes. No wall-clock threshold.
         sqlx::raw_sql("SET LOCAL enable_indexscan=off; SET LOCAL enable_bitmapscan=off; SET LOCAL enable_nestloop=off").execute(&mut *tx).await.unwrap();
@@ -47,7 +49,7 @@ async fn maintenance_final_candidate_queries_are_constant_with_growth() {
         .fetch_one(&mut *tx)
         .await
         .unwrap();
-        let rows = candidates::load(&mut tx, catalog, t0()).await.unwrap();
+        let rows = candidates::load(&mut *tx, catalog, t0()).await.unwrap();
         assert_eq!(rows.len(), size);
         assert!(rows.iter().all(|r| r.legacy_verified.is_none()
             && r.last_attempt == Some(t0())
@@ -103,75 +105,11 @@ fn supported(lease: &Lease) -> Submission {
     }
 }
 
-/// A session queued for a heavyweight lock that another session holds, as
-/// `pg_locks` shows it.
-#[derive(Debug)]
-struct Waiter {
-    /// The waiting session's backend pid.
-    pid: i32,
-    /// `pg_locks.locktype` of the lock it waits for (`advisory`,
-    /// `transactionid`, `tuple`, `relation`, ...).
-    locktype: String,
-    /// For an advisory lock taken with the two-key form, the first key
-    /// (`classid`); `None` for other lock types.
-    key1: Option<i64>,
-    /// For an advisory lock taken with the two-key form, the second key
-    /// (`objid`); `None` for other lock types.
-    key2: Option<i64>,
-}
-
-/// Waits (up to 10 s) until some session is queued for a lock that `holder`
-/// holds, and returns that session and the lock it waits for.
-///
-/// It reads `pg_locks`, not `pg_stat_activity.query`. `pg_stat_activity`
-/// takes its query text and state from a snapshot taken once per
-/// transaction, while `wait_event_type` and `pg_blocking_pids` are read
-/// live, so a session that was idle when the snapshot was taken and is
-/// blocked now shows up with the text of the statement it ran before
-/// (issue #372). `pg_locks` lists the lock each waiter has requested and
-/// not been granted, read when the query runs.
-///
-/// # Arguments
-/// * `conn` - the connection to poll from.
-/// * `holder` - the backend pid holding the lock.
-///
-/// # Returns
-/// The first waiter (lowest pid) queued behind `holder`.
-///
-/// # Panics
-/// When no session waits on `holder` within 10 s, or a query fails.
-async fn wait_waiter(conn: &mut PgConnection, holder: i32) -> Waiter {
-    tokio::time::timeout(std::time::Duration::from_secs(10), async {
-        loop {
-            // `classid`/`objid` are `oid`s, cast so they decode as `i64`.
-            let row: Option<(i32, String, Option<i64>, Option<i64>)> = sqlx::query_as(
-                "SELECT pid, locktype, classid::int8, objid::int8 FROM pg_locks \
-                 WHERE NOT granted AND $1 = ANY(pg_blocking_pids(pid)) ORDER BY pid LIMIT 1",
-            )
-            .bind(holder)
-            .fetch_optional(&mut *conn)
-            .await
-            .unwrap();
-            if let Some((pid, locktype, key1, key2)) = row {
-                return Waiter {
-                    pid,
-                    locktype,
-                    key1,
-                    key2,
-                };
-            }
-            tokio::task::yield_now().await;
-        }
-    })
-    .await
-    .expect("no session queued for a lock the holder holds")
-}
-
 async fn replacement_import_race(submit: bool) {
     let db = test_db().await;
     let catalog = setup(&db.pool, &["a.md", "b.md"]).await;
     let claimed = runs::claim(
-        &db.pool,
+        &CatalogDb::main_of(&db.pool),
         catalog,
         &actor("one"),
         "initial",
@@ -183,7 +121,7 @@ async fn replacement_import_race(submit: bool) {
     .unwrap();
     if !submit {
         runs::close(
-            &db.pool,
+            &CatalogDb::main_of(&db.pool),
             catalog,
             &actor("one"),
             &claimed.run_id,
@@ -196,20 +134,22 @@ async fn replacement_import_race(submit: bool) {
         .await
         .unwrap();
     }
-    let mut blocker = db.pool.begin().await.unwrap();
+    let mut blocker = db.store().begin().await.unwrap();
     let pid: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
         .fetch_one(&mut *blocker)
         .await
         .unwrap();
-    sqlx::query("SELECT path FROM documents WHERE catalog_id=$1 AND path='b.md' FOR UPDATE")
-        .bind(catalog)
-        .execute(&mut *blocker)
-        .await
-        .unwrap();
+    sqlx::query(
+        "SELECT path FROM catalog.documents WHERE catalog_id=$1 AND path='b.md' FOR UPDATE",
+    )
+    .bind(catalog)
+    .execute(&mut *blocker)
+    .await
+    .unwrap();
     let pool = db.pool.clone();
     let importer = tokio::spawn(async move {
         import(
-            &pool,
+            &crate::stores::CatalogDb::main_in(&pool),
             "pg",
             [(
                 "b.md".into(),
@@ -234,7 +174,7 @@ async fn replacement_import_race(submit: bool) {
     // One connection for every probe. The blocker holds only b.md's row, which
     // import writes after taking the catalog's advisory lock, so a session
     // queued behind the blocker is import, holding that lock.
-    let mut probe = db.pool.acquire().await.unwrap();
+    let mut probe = db.store().acquire().await.unwrap();
     let import_pid = wait_waiter(&mut probe, pid).await.pid;
     let pool = db.pool.clone();
     let worker = tokio::spawn(async move {
@@ -253,7 +193,7 @@ async fn replacement_import_race(submit: bool) {
                 excerpt: "Body".into(),
             });
             let receipt = reports::submit(
-                &pool,
+                &CatalogDb::main_of(&pool),
                 catalog,
                 &actor("one"),
                 &lease.work_id,
@@ -267,7 +207,7 @@ async fn replacement_import_race(submit: bool) {
             assert!(receipt.outdated);
         } else {
             let result = runs::claim(
-                &pool,
+                &CatalogDb::main_of(&pool),
                 catalog,
                 &actor("one"),
                 "after-import",
@@ -333,7 +273,7 @@ async fn maintenance_final_submit_coordinates_replacement_import() {
 async fn maintenance_final_lock_probe_ignores_stale_activity_text() {
     let db = test_db().await;
     let (key1, key2) = (crate::store::catalogs::CATALOG_LOCK_NAMESPACE, 372_i32);
-    let mut holder = db.pool.begin().await.unwrap();
+    let mut holder = db.store().begin().await.unwrap();
     let holder_pid: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
         .fetch_one(&mut *holder)
         .await
@@ -344,7 +284,7 @@ async fn maintenance_final_lock_probe_ignores_stale_activity_text() {
         .execute(&mut *holder)
         .await
         .unwrap();
-    let mut waiter = db.pool.acquire().await.unwrap();
+    let mut waiter = db.store().acquire().await.unwrap();
     // The statement the waiter's row shows in the stale snapshot.
     let waiter_pid: i32 = sqlx::query_scalar("SELECT pg_backend_pid() AS stale_text_372")
         .fetch_one(&mut *waiter)
@@ -352,7 +292,7 @@ async fn maintenance_final_lock_probe_ignores_stale_activity_text() {
         .unwrap();
     // A transaction's first read of `pg_stat_activity` fixes the query text
     // and state it shows until the transaction ends.
-    let mut probe = db.pool.begin().await.unwrap();
+    let mut probe = db.store().begin().await.unwrap();
     sqlx::query("SELECT count(*) FROM pg_stat_activity")
         .execute(&mut *probe)
         .await
@@ -366,7 +306,7 @@ async fn maintenance_final_lock_probe_ignores_stale_activity_text() {
             .map(|_| ())
     });
     // A fresh connection sees the waiter queued behind the holder.
-    let mut watch = db.pool.acquire().await.unwrap();
+    let mut watch = db.store().acquire().await.unwrap();
     assert_eq!(wait_waiter(&mut watch, holder_pid).await.pid, waiter_pid);
     let stale: Option<String> = sqlx::query_scalar(
         "SELECT query FROM pg_stat_activity WHERE datname=current_database() \
@@ -406,11 +346,11 @@ async fn maintenance_final_lock_probe_ignores_stale_activity_text() {
 async fn maintenance_final_recreated_hint_skips_null_history() {
     let db = test_db().await;
     let catalog = setup(&db.pool, &["a.md", "unrelated.md"]).await;
-    sqlx::query("INSERT INTO revisions (catalog_id,path,revision,op,content,executable,actor,message,created_at) VALUES ($1,'a.md',2,'delete',NULL,false,'test','delete',$2)").bind(catalog).bind(t0()).execute(&db.pool).await.unwrap();
+    sqlx::query("INSERT INTO catalog.revisions (catalog_id,path,revision,op,content,executable,actor,message,created_at) VALUES ($1,'a.md',2,'delete',NULL,false,'test','delete',$2)").bind(catalog).bind(t0()).execute(&crate::db::store_pool(&db.pool)).await.unwrap();
     let text = "---\ntype: Note\nverified:\n  - at: '2026-11-06T12:00:00Z'\n---\nBody\n";
     revision(&db.pool, catalog, "a.md", 3, t0(), text).await;
     let result = runs::claim(
-        &db.pool,
+        &CatalogDb::main_of(&db.pool),
         catalog,
         &actor("one"),
         "recreated",
@@ -421,7 +361,7 @@ async fn maintenance_final_recreated_hint_skips_null_history() {
     .await
     .unwrap();
     assert_eq!(result.leases.len(), 2);
-    let rows = candidates::load(&mut db.pool.acquire().await.unwrap(), catalog, t0())
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, t0())
         .await
         .unwrap();
     assert_eq!(
@@ -432,7 +372,7 @@ async fn maintenance_final_recreated_hint_skips_null_history() {
         Some(t0())
     );
     revision(&db.pool, catalog, "a.md", 4, t0(), text).await;
-    let rows = candidates::load(&mut db.pool.acquire().await.unwrap(), catalog, t0())
+    let rows = candidates::load(&mut *db.store().acquire().await.unwrap(), catalog, t0())
         .await
         .unwrap();
     assert_eq!(
@@ -453,7 +393,7 @@ async fn maintenance_final_edits_preserve_attempt_fairness() {
         revision(&db.pool, catalog, path, 2, t0(), text).await;
     }
     let batch = runs::claim(
-        &db.pool,
+        &CatalogDb::main_of(&db.pool),
         catalog,
         &actor("one"),
         "first",
@@ -464,7 +404,7 @@ async fn maintenance_final_edits_preserve_attempt_fairness() {
     .await
     .unwrap();
     runs::close(
-        &db.pool,
+        &CatalogDb::main_of(&db.pool),
         catalog,
         &actor("one"),
         &batch.run_id,
@@ -476,12 +416,14 @@ async fn maintenance_final_edits_preserve_attempt_fairness() {
     )
     .await
     .unwrap();
-    sqlx::query("UPDATE maintenance_work SET attempted_at=$2 WHERE catalog_id=$1 AND path='a.md'")
-        .bind(catalog)
-        .bind(t0() + Duration::seconds(1))
-        .execute(&db.pool)
-        .await
-        .unwrap();
+    sqlx::query(
+        "UPDATE catalog.maintenance_work SET attempted_at=$2 WHERE catalog_id=$1 AND path='a.md'",
+    )
+    .bind(catalog)
+    .bind(t0() + Duration::seconds(1))
+    .execute(&crate::db::store_pool(&db.pool))
+    .await
+    .unwrap();
     for rev in 3..=5 {
         revision(
             &db.pool,
@@ -492,8 +434,8 @@ async fn maintenance_final_edits_preserve_attempt_fairness() {
             text,
         )
         .await;
-        let mut conn = db.pool.acquire().await.unwrap();
-        let rows = candidates::load(&mut conn, catalog, t0() + Duration::days(2))
+        let mut conn = db.store().acquire().await.unwrap();
+        let rows = candidates::load(&mut *conn, catalog, t0() + Duration::days(2))
             .await
             .unwrap();
         let edited = rows.iter().find(|c| c.pin.path == "a.md").unwrap();
@@ -503,7 +445,7 @@ async fn maintenance_final_edits_preserve_attempt_fairness() {
         assert_eq!(edited.reported_supported, None);
         let selection = select(
             &rows,
-            &candidates::cursors(&mut conn, catalog).await.unwrap(),
+            &candidates::cursors(&mut *conn, catalog).await.unwrap(),
             t0() + Duration::days(2),
             Duration::days(30),
             1,
@@ -518,7 +460,7 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
     let db = test_db().await;
     let catalog = setup(&db.pool, &["a.md"]).await;
     let batch = runs::claim(
-        &db.pool,
+        &CatalogDb::main_of(&db.pool),
         catalog,
         &actor("one"),
         "first",
@@ -530,7 +472,7 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
     .unwrap();
     let lease = &batch.leases[0];
     reports::submit(
-        &db.pool,
+        &CatalogDb::main_of(&db.pool),
         catalog,
         &actor("one"),
         &lease.work_id,
@@ -542,7 +484,7 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
     .await
     .unwrap();
     let empty = runs::claim(
-        &db.pool,
+        &CatalogDb::main_of(&db.pool),
         catalog,
         &actor("one"),
         "empty",
@@ -554,9 +496,11 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
     .unwrap();
     assert!(empty.leases.is_empty());
     for run in [&batch.run_id, &empty.run_id] {
-        let before = runs::get_run(&db.pool, catalog, run).await.unwrap();
+        let before = runs::get_run(&CatalogDb::main_of(&db.pool), catalog, run)
+            .await
+            .unwrap();
         let result = runs::close(
-            &db.pool,
+            &CatalogDb::main_of(&db.pool),
             catalog,
             &actor("one"),
             run,
@@ -569,10 +513,15 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
         .await
         .unwrap();
         assert_eq!(result, before.run);
-        assert_eq!(runs::get_run(&db.pool, catalog, run).await.unwrap(), before);
+        assert_eq!(
+            runs::get_run(&CatalogDb::main_of(&db.pool), catalog, run)
+                .await
+                .unwrap(),
+            before
+        );
         assert_eq!(
             runs::close(
-                &db.pool,
+                &CatalogDb::main_of(&db.pool),
                 catalog,
                 &actor("one"),
                 run,
@@ -587,7 +536,7 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
             result
         );
         assert!(runs::close(
-            &db.pool,
+            &CatalogDb::main_of(&db.pool),
             catalog,
             &actor("other"),
             run,
@@ -602,7 +551,7 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
         let failure_key = format!("failure-{run}");
         for at in [t0() + Duration::seconds(1), t0() + Duration::days(2)] {
             let acknowledged = runs::close(
-                &db.pool,
+                &CatalogDb::main_of(&db.pool),
                 catalog,
                 &actor("one"),
                 run,
@@ -615,10 +564,15 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
             .await
             .unwrap();
             assert_eq!(acknowledged, before.run);
-            assert_eq!(runs::get_run(&db.pool, catalog, run).await.unwrap(), before);
+            assert_eq!(
+                runs::get_run(&CatalogDb::main_of(&db.pool), catalog, run)
+                    .await
+                    .unwrap(),
+                before
+            );
         }
         assert!(runs::close(
-            &db.pool,
+            &CatalogDb::main_of(&db.pool),
             catalog,
             &actor("other"),
             run,
@@ -632,7 +586,7 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
         .is_err());
         for state in [RunState::Running, RunState::Cancelled] {
             assert!(runs::close(
-                &db.pool,
+                &CatalogDb::main_of(&db.pool),
                 catalog,
                 &actor("one"),
                 run,
@@ -645,7 +599,7 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
             .await
             .is_err());
         }
-        let receipt = sqlx::query("SELECT request,response FROM maintenance_requests WHERE operation='close' AND idempotency_key=$1").bind(run).fetch_one(&db.pool).await.unwrap();
+        let receipt = sqlx::query("SELECT request,response FROM catalog.maintenance_requests WHERE operation='close' AND idempotency_key=$1").bind(run).fetch_one(&crate::db::store_pool(&db.pool)).await.unwrap();
         assert_eq!(
             receipt.get::<serde_json::Value, _>("request")["rationale"],
             "acknowledged"
@@ -655,4 +609,63 @@ async fn maintenance_final_completed_close_acknowledges_without_rewriting_histor
             serde_json::to_value(result).unwrap()
         );
     }
+}
+
+/// Issue #970, Brooke's review of #1001: the entry of an ended run names its
+/// catalog from values read BEFORE the store transaction. A catalog deleted
+/// between the store commit and the entry (here: before it) must not make the
+/// entry disappear.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_ended_runs_entry_survives_the_catalogs_deletion_before_it_is_written() {
+    // Arrange: the target is read, then the catalog is deleted.
+    let db = test_db().await;
+    let catalog = setup(&db.pool, &[]).await;
+    let store = CatalogDb::main_of(&db.pool);
+    let mut target = super::AuditTarget::read(&store, catalog).await.unwrap();
+    sqlx::query("DELETE FROM catalogs WHERE id = $1")
+        .bind(catalog)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let run = super::EndedRun {
+        id: "run-1".to_string(),
+        state: "completed".to_string(),
+        at: t0(),
+        credential_id: "no-such-credential".to_string(),
+        key_id: None,
+        findings: 2,
+    };
+
+    // Act: what `RunWatch::commit` does for an ended run.
+    let credential = crate::store::audit::RunCredential {
+        credential_id: run.credential_id.clone(),
+        key_id: run.key_id.clone(),
+    };
+    let resolved = crate::store::audit::resolve_run(
+        &mut target.account_tx,
+        &credential,
+        target.owner_team_id.as_deref(),
+    )
+    .await
+    .unwrap();
+    let entry = crate::store::audit::CatalogEntry {
+        action: crate::store::audit::Action::CatalogMaintenanceRun,
+        catalog_id: catalog,
+        catalog: &target.name,
+        details: serde_json::json!({"run": run.id, "state": run.state, "findings": run.findings}),
+    };
+    let mut conn = store.pool().acquire().await.unwrap();
+    crate::store::audit::record_catalog(&mut *conn, &resolved, &entry, run.at)
+        .await
+        .unwrap();
+
+    // Assert: exactly one entry, in the store, naming the deleted catalog.
+    let entries: Vec<(String, String)> = sqlx::query_as(
+        "SELECT target_name, details->>'run' FROM catalog.catalog_audit_entries \
+         WHERE action = 'catalog.maintenance_run'",
+    )
+    .fetch_all(&crate::db::store_pool(&db.pool))
+    .await
+    .unwrap();
+    assert_eq!(entries, vec![("pg".to_string(), "run-1".to_string())]);
 }

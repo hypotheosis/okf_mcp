@@ -42,7 +42,7 @@ use crate::okf::analysis::links::MentionMatcher;
 use crate::okf::analysis::secrets::{scan_secrets, OKF_PY_PATH};
 use crate::okf::analysis::Finding;
 use crate::okf::doc::Doc;
-use crate::okf::markdown::{anchors_in, find_links, resolve_link, split_frontmatter};
+use crate::okf::markdown::{anchors_in, link_lines, resolve_link, split_frontmatter};
 use crate::okf::paths::{basename, escapes_root, is_concept, normpath, outside_link_graph};
 use crate::okf::pystr::{py_strip, universal_newlines};
 use crate::okf::search::SearchFields;
@@ -493,7 +493,9 @@ impl Snapshot {
             if doc.kind != DocKind::Concept {
                 return Err(OkfError::InvalidPath {
                     path: candidate,
-                    reason: "is not a concept document".to_string(),
+                    reason: "is not a concept document; read_document reads index.md, log.md \
+                             and AGENTS.md"
+                        .to_string(),
                 });
             }
             return Ok(candidate);
@@ -590,8 +592,8 @@ fn title_and_aliases(frontmatter: &Frontmatter, text: &str) -> (Option<String>, 
 #[tracing::instrument(level = "trace", skip_all)]
 fn links_of(workspace: &dyn Workspace, path: &str, text: &str) -> Vec<SnapshotLink> {
     let mut links = Vec::new();
-    for (index, line) in text.split('\n').enumerate() {
-        for found in find_links(line) {
+    for (index, (_, found_links)) in link_lines(text).enumerate() {
+        for found in found_links {
             let raw = found.target;
             let fragment = raw.split_once('#').map(|(_, f)| f.to_string());
             if raw.starts_with('#') {
@@ -1046,6 +1048,24 @@ mod tests {
     }
 
     #[test]
+    fn an_angle_bracket_link_is_a_backlink() {
+        let workspace = MemWorkspace::from_files([
+            ("index.md", "# Sections\n\n* [Infra](infra/)\n"),
+            ("infra/index.md", "# Concepts\n\n* [A B](<a b.md>)\n"),
+            ("infra/a b.md", "---\ntype: Host\n---\n# A\n"),
+        ]);
+        let snapshot = Snapshot::build(&workspace).unwrap();
+
+        let sources: Vec<&str> = snapshot
+            .backlinks("infra/a b.md")
+            .iter()
+            .map(|b| b.source.as_str())
+            .collect();
+
+        assert_eq!(sources, ["infra/index.md"]);
+    }
+
+    #[test]
     fn backlinks_list_every_document_linking_in() {
         let snapshot = Snapshot::build(&catalog()).unwrap();
         let sources: Vec<&str> = snapshot
@@ -1075,6 +1095,8 @@ mod tests {
             snapshot.resolve_concept("index"),
             Err(OkfError::InvalidPath { .. })
         ));
+        let refused = snapshot.resolve_concept("index").unwrap_err().to_string();
+        assert!(refused.contains("read_document"), "{refused}");
         assert!(matches!(
             snapshot.resolve_concept("nope"),
             Err(OkfError::NotFound { .. })

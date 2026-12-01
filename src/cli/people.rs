@@ -60,13 +60,19 @@ pub(super) async fn user(
     now: DateTime<Utc>,
 ) -> anyhow::Result<String> {
     Ok(match command {
-        UserCommand::Create { name, display_name } => {
+        UserCommand::Create {
+            name,
+            display_name,
+            email,
+        } => {
             let display_name = DisplayName::parse(&display_name)?;
             let new = NewUser {
                 name: &name,
                 display_name: &display_name,
             };
-            let created = users::create(pool, &new, &AuditActor::cli(), now).await?;
+            let created =
+                users::create_with_email(pool, &new, email.as_deref(), &AuditActor::cli(), now)
+                    .await?;
             // The personal team shares the user's name.
             format!(
                 "created user {} (personal team {})\n",
@@ -96,7 +102,9 @@ pub(super) async fn user(
         UserCommand::Delete { name } => {
             // `allow_last_admin: true`: operator access may delete the last
             // admin user, as it may clear the last admin flag.
-            let deleted = users::delete(
+            // The stores' half (discarding the keys' open changesets) is owed in
+            // `store_cleanups` and done by the server's housekeeping.
+            let deleted = users::delete_on(
                 pool,
                 &name,
                 users::DeleteOptions::OPERATOR,
@@ -105,9 +113,9 @@ pub(super) async fn user(
             )
             .await?;
             format!(
-                "deleted user {name} ({} key(s) and grant(s), {} sign-in code(s), \
-                 {} open changeset(s) discarded)\n",
-                deleted.keys, deleted.codes, deleted.discarded
+                "deleted user {name} ({} key(s) and grant(s), {} sign-in code(s); their open \
+                 changesets are discarded by the server's store cleanup)\n",
+                deleted.keys, deleted.codes
             )
         }
         // `off: _` ignores the field: clap made `--on` and `--off` exclusive
@@ -692,10 +700,35 @@ mod tests {
         );
         assert_eq!(
             deleted,
-            "deleted user alice (0 key(s) and grant(s), 0 sign-in code(s), \
-             0 open changeset(s) discarded)\n"
+            "deleted user alice (0 key(s) and grant(s), 0 sign-in code(s); their open \
+             changesets are discarded by the server's store cleanup)\n"
         );
         assert!(!after.contains("alice"), "{after}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn user_create_with_an_email_and_a_taken_one_creating_nothing() {
+        let db = test_db().await;
+
+        okf(
+            &db,
+            &["user", "create", "alice", "--email", "alice@example.com"],
+        )
+        .await
+        .unwrap();
+        let taken = okf(
+            &db,
+            &["user", "create", "bob", "--email", "ALICE@example.com"],
+        )
+        .await;
+        let listed = okf(&db, &["user", "list"]).await.unwrap();
+
+        assert!(taken.is_err(), "{taken:?}");
+        assert!(
+            listed.contains("alice\tcredentials 0\temail alice@example.com"),
+            "{listed}"
+        );
+        assert!(!listed.contains("bob"), "{listed}");
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1137,8 +1170,8 @@ mod tests {
 
         assert_eq!(
             deleted,
-            "deleted user alice (1 key(s) and grant(s), 0 sign-in code(s), \
-             0 open changeset(s) discarded)\n"
+            "deleted user alice (1 key(s) and grant(s), 0 sign-in code(s); their open \
+             changesets are discarded by the server's store cleanup)\n"
         );
         assert!(!keys.contains("alice"), "{keys}");
     }

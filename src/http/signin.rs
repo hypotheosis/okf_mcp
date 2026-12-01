@@ -25,7 +25,7 @@ use sqlx::{Connection as _, PgConnection};
 
 use crate::app::App;
 use crate::error::OkfError;
-use crate::http::console_session::{client_ip, cookie, session_cookie, COOKIE};
+use crate::http::console_session::{client_ip, cookie, session_cookie, signed_in_user, COOKIE};
 use crate::http::limits::ip_key;
 use crate::http::pages::{self, escape, safe_return_to};
 use crate::http::ui::CONTENT_SECURITY_POLICY;
@@ -56,6 +56,9 @@ const TOO_MANY: &str = "Too many attempts from this address. Wait a few minutes 
 const CROSS_SITE: &str = "This form can only be sent from this site. Open it here and try again.";
 /// The sign-in and setup pages' passkey script (Task 8).
 pub(crate) const PASSKEY_SCRIPT: &str = "/ui/js/signin/passkey.js";
+
+/// The setup and reset pages' show/hide buttons for their password fields.
+const REVEAL_SCRIPT: &str = "/ui/js/signin/reveal.js";
 
 /// A configured OIDC provider's button on the sign-in page (Task 9).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -317,10 +320,40 @@ struct SignInQuery {
     notice: Option<String>,
 }
 
-/// `GET /signin`.
+/// `GET /signin`: 303 to `return_to` (checked by [`safe_return_to`]) when the
+/// request carries a live console session, so a bookmark or home-screen icon
+/// that points here lands in the reader or console and not on the form;
+/// otherwise the form. A session that cannot be checked (a database error,
+/// logged without the cookie) draws the form, so nobody is locked out.
+///
+/// The redirect never loops: it is only sent for a session that
+/// [`signed_in_user`] accepts, which is the check `/api/v1` makes (the
+/// middleware's `touch`, then a user that still exists). The pages it
+/// leads to start from `/api/v1`, so they accept that session too; a
+/// session they would refuse is never redirected from here.
 #[tracing::instrument(level = "debug", skip_all)]
-async fn sign_in_page(State(app): State<Arc<App>>, Query(query): Query<SignInQuery>) -> Response {
-    let mut view = sign_in_view(&app, safe_return_to(query.return_to.as_deref()));
+async fn sign_in_page(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+    Query(query): Query<SignInQuery>,
+) -> Response {
+    let return_to = safe_return_to(query.return_to.as_deref());
+    match signed_in_user(&app, &headers).await {
+        // Same `no-store` as the page: the answer depends on the cookie.
+        Ok(Some(_)) => {
+            return (
+                [(header::CACHE_CONTROL, "no-store")],
+                Redirect::to(&return_to),
+            )
+                .into_response()
+        }
+        Ok(None) => {}
+        // The error's text can name a query; the cookie never reaches it.
+        Err(error) => {
+            tracing::warn!(%error, "sign-in page: session check failed, drawing the form")
+        }
+    }
+    let mut view = sign_in_view(&app, return_to);
     // Only a known notice is shown: the page never echoes text from its URL.
     view.notice = (query.notice.as_deref() == Some("reset")).then_some(PASSWORD_CHANGED);
     sign_in_response(StatusCode::OK, &view, &app.settings().brand())
@@ -378,7 +411,13 @@ async fn sign_in_post(
     // is checked as the empty address, which names nobody: the same dummy
     // hash and the same 401 as an unknown email, never a database error.
     let email = users::normalize_email(&form.email).unwrap_or_default();
-    let verdict = passwords::verify(app.pool(), &email, &form.password, app.clock().now()).await;
+    let verdict = passwords::verify(
+        app.accounts().executor(),
+        &email,
+        &form.password,
+        app.clock().now(),
+    )
+    .await;
     let outcome = match verdict {
         Ok(SignInOutcome::Ok(verified)) => {
             let started = begin(
@@ -415,7 +454,7 @@ async fn sign_in_post(
     };
     // The same lookup runs for known and unknown emails, so its time says
     // nothing; it only lets the user see their failed attempts.
-    let user_id = match users::find_by_email(app.pool(), &email).await {
+    let user_id = match users::find_by_email(app.accounts().executor(), &email).await {
         Ok(found) => found.map(|user| user.id),
         Err(error) => return AppError(error).into_response(),
     };
@@ -448,7 +487,7 @@ async fn begin(
     // The new session, the end of the old one and the event commit
     // together; after the commit nothing runs, so a committed sign-in
     // always reaches the browser with its cookie.
-    let mut tx = app.pool().begin().await?;
+    let mut tx = app.accounts().executor().begin().await?;
     let signing_in = SignIn {
         user,
         method,
@@ -613,7 +652,8 @@ pub(crate) async fn audit(
     record_attempt(method, outcome);
     app.metrics().auth_attempt(method, outcome);
     let now = app.clock().now();
-    if let Err(error) = sign_in_events::record(app.pool(), user_id, method, outcome, ip, now).await
+    if let Err(error) =
+        sign_in_events::record(app.accounts().executor(), user_id, method, outcome, ip, now).await
     {
         split_event!(
             error,
@@ -794,16 +834,21 @@ async fn send_reset(app: &App, email: &str) -> Result<(), OkfError> {
     // lock, so the link goes to the address the user has while it is live
     // (an email change deletes it): `email_tokens::issue_for_email`.
     let ttl = app.settings().reset_link_ttl;
-    let issued =
-        email_tokens::issue_for_email(app.pool(), email, Purpose::Reset, ttl, app.clock().now())
-            .await?;
+    let issued = email_tokens::issue_for_email(
+        app.accounts().executor(),
+        email,
+        Purpose::Reset,
+        ttl,
+        app.clock().now(),
+    )
+    .await?;
     let Some(issued) = issued else {
         return Ok(());
     };
     let link = mail::link(public_url, RESET_PATH, &issued.token);
     let template = Template::Reset { link };
     mail_queue::enqueue(
-        app.pool(),
+        app.accounts().executor(),
         &issued.to,
         &template,
         app.clock().now(),
@@ -894,10 +939,10 @@ pub(crate) fn setup_html(view: &SetupView<'_>) -> String {
             <input type="hidden" name="token" value="{token}">
             <input type="hidden" name="return_to" value="{return_to}">
             <label>Password (at least 12 characters)
-                <input type="password" name="password" id="setup-password" autocomplete="new-password" minlength="12" required>
+                <input type="password" name="password" id="setup-password" data-reveal="password" autocomplete="new-password" minlength="12" required>
             </label>
             <label>Confirm the password
-                <input type="password" name="confirm" id="setup-confirm" autocomplete="new-password" required>
+                <input type="password" name="confirm" id="setup-confirm" data-reveal="password confirmation" autocomplete="new-password" required>
             </label>
             <button type="submit" id="setup-submit">Set password and sign in</button>
         </form>{passkey}"#,
@@ -910,7 +955,11 @@ pub(crate) fn setup_html(view: &SetupView<'_>) -> String {
 /// The setup page with `status`.
 #[tracing::instrument(level = "trace", skip_all)]
 fn setup_response(status: StatusCode, view: &SetupView<'_>, brand: &Brand) -> Response {
-    let scripts: &[&str] = if view.passkey { &[PASSKEY_SCRIPT] } else { &[] };
+    let scripts: &[&str] = if view.passkey {
+        &[REVEAL_SCRIPT, PASSKEY_SCRIPT]
+    } else {
+        &[REVEAL_SCRIPT]
+    };
     pages::respond(
         status,
         pages::document("Set up your account", &setup_html(view), scripts, brand),
@@ -923,7 +972,14 @@ fn setup_response(status: StatusCode, view: &SetupView<'_>, brand: &Brand) -> Re
 async fn setup_page(State(app): State<Arc<App>>, Query(query): Query<TokenQuery>) -> Response {
     let return_to = safe_return_to(query.return_to.as_deref());
     let brand = app.settings().brand();
-    match email_tokens::peek(app.pool(), &query.token, Purpose::Setup, app.clock().now()).await {
+    match email_tokens::peek(
+        app.accounts().executor(),
+        &query.token,
+        Purpose::Setup,
+        app.clock().now(),
+    )
+    .await
+    {
         Ok(user) => setup_response(
             StatusCode::OK,
             &SetupView {
@@ -950,6 +1006,17 @@ struct NewPasswordForm {
     return_to: Option<String>,
 }
 
+/// Where a successful first password setup sends the browser.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AfterSetup<'a> {
+    /// The `onboarding_url` setting: an `https://` URL, usually on another
+    /// origin, so it is reached by a link on a welcome page, never a 303
+    /// (the setup form's `form-action 'self'` would block the redirect).
+    Guide(&'a str),
+    /// A same-origin path from `safe_return_to`, reached by a 303.
+    Return(&'a str),
+}
+
 /// Where a successful first password setup sends the browser: an OAuth
 /// authorization it was continuing (`/oauth/authorize?...`) always resumes;
 /// otherwise the `onboarding_url` setting (a getting-started guide) when one
@@ -962,7 +1029,7 @@ struct NewPasswordForm {
 /// * `onboarding_url` - the effective `onboarding_url` setting.
 ///
 /// # Returns
-/// The `Location` to redirect to.
+/// The destination, and so how to reach it.
 #[cfg_attr(
     dylint_lib = "hyp_tracing",
     allow(
@@ -970,10 +1037,32 @@ struct NewPasswordForm {
         reason = "trivial accessor or conversion: chooses one of its arguments, no I/O"
     )
 )]
-fn after_setup<'a>(return_to: &'a str, onboarding_url: Option<&'a str>) -> &'a str {
+pub(crate) fn after_setup<'a>(
+    return_to: &'a str,
+    onboarding_url: Option<&'a str>,
+) -> AfterSetup<'a> {
     match onboarding_url {
-        Some(url) if !return_to.starts_with(OAUTH_CONTINUATION) => url,
-        _ => return_to,
+        Some(url) if !return_to.starts_with(OAUTH_CONTINUATION) => AfterSetup::Guide(url),
+        _ => AfterSetup::Return(return_to),
+    }
+}
+
+impl AfterSetup<'_> {
+    /// The destination as one string, for a caller that navigates with
+    /// script (the passkey setup's JSON `redirect`), where the guide's
+    /// other origin is no problem: only a form's `form-action 'self'`
+    /// blocks it.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns one field, no I/O"
+        )
+    )]
+    pub(crate) fn target(&self) -> &str {
+        match self {
+            Self::Guide(target) | Self::Return(target) => target,
+        }
     }
 }
 
@@ -981,9 +1070,10 @@ fn after_setup<'a>(return_to: &'a str, onboarding_url: Option<&'a str>) -> &'a s
 /// one non-console destination `safe_return_to` keeps).
 const OAUTH_CONTINUATION: &str = "/oauth/authorize?";
 
-/// `POST /account/setup`: sets the password and signs in, then redirects
-/// as [`after_setup`] says. The link is used only once the password passes,
-/// so a weak one can be retried.
+/// `POST /account/setup`: sets the password and signs in, then sends the
+/// browser where [`after_setup`] says: a 303 to a same-origin path, or a
+/// welcome page that links to the onboarding guide. The link is used only once the
+/// password passes, so a weak one can be retried.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn setup_post(
     State(app): State<Arc<App>>,
@@ -1009,7 +1099,9 @@ async fn setup_post(
     };
     let return_to = safe_return_to(form.return_to.as_deref());
     let now = app.clock().now();
-    let user = match email_tokens::peek(app.pool(), &form.token, Purpose::Setup, now).await {
+    let user = match email_tokens::peek(app.accounts().executor(), &form.token, Purpose::Setup, now)
+        .await
+    {
         Ok(user) => user,
         Err(error) => return link_error(error, &brand),
     };
@@ -1034,9 +1126,48 @@ async fn setup_post(
     // header map would only mean no cookie to send.
     let cookie = used.cookie.unwrap_or_default();
     let settings = app.settings();
-    let destination = after_setup(&return_to, settings.onboarding_url.as_deref());
-    (cookie, Redirect::to(destination)).into_response()
+    match after_setup(&return_to, settings.onboarding_url.as_deref()) {
+        AfterSetup::Guide(url) => (cookie, welcome_page(url, &brand)).into_response(),
+        AfterSetup::Return(path) => (cookie, Redirect::to(path)).into_response(),
+    }
 }
+
+/// The answer to a setup that goes on to the onboarding guide: a welcome
+/// page the person clicks through, under the console CSP. It has no timer,
+/// no `<meta http-equiv="refresh">` and no form: a timed refresh would fail
+/// WCAG 2.2.1, and a link click is not a form submission, so the setup
+/// form's `form-action 'self'` cannot block it.
+///
+/// # Arguments
+/// * `url` - the `onboarding_url` setting.
+/// * `brand` - the product name and support contact.
+///
+/// # Returns
+/// A 200 page.
+#[tracing::instrument(level = "debug", skip_all)]
+fn welcome_page(url: &str, brand: &Brand) -> Response {
+    // `role="button"` makes Pico style the link as its primary button, so
+    // no inline style (the CSP forbids it) and no new CSS is needed.
+    let body = format!(
+        r#"        <h1 id="setup-welcome">Your account is ready</h1>
+        <p>Thanks for joining {product}. You're signed in.</p>
+        <p><a id="setup-guide" role="button" href="{url}">Open the quick start guide</a></p>
+        <p class="muted">or go to <a id="setup-console" href="{console}">your console</a></p>"#,
+        product = escape(&brand.product_name),
+        url = escape(url),
+        console = CONSOLE_PATH,
+    );
+    pages::page(
+        StatusCode::OK,
+        "Your account is ready",
+        &body,
+        CONTENT_SECURITY_POLICY,
+        brand,
+    )
+}
+
+/// The console, which the welcome page links to as the other way on.
+const CONSOLE_PATH: &str = "/ui/";
 
 /// Uses an emailed link and stores the new password it was for, in one
 /// transaction, so the link is used only if the password change commits:
@@ -1072,7 +1203,7 @@ async fn use_link(
 ) -> Result<LinkUsed, OkfError> {
     let hashed = NewPassword::hash(password).await?;
     let now = app.clock().now();
-    let mut tx = app.pool().begin().await?;
+    let mut tx = app.accounts().executor().begin().await?;
     // The token's row stays locked until the commit, so of two concurrent
     // posts the second waits and then finds the link used.
     let user = email_tokens::redeem_in(&mut tx, token, purpose, now).await?;
@@ -1121,10 +1252,10 @@ fn reset_html(token: &str, error: Option<&str>) -> String {
 {error}        <form method="post" action="/account/reset" id="reset-form">
             <input type="hidden" name="token" value="{token}">
             <label>New password (at least 12 characters)
-                <input type="password" name="password" id="reset-password" autocomplete="new-password" minlength="12" required>
+                <input type="password" name="password" id="reset-password" data-reveal="new password" autocomplete="new-password" minlength="12" required>
             </label>
             <label>Confirm the password
-                <input type="password" name="confirm" id="reset-confirm" autocomplete="new-password" required>
+                <input type="password" name="confirm" id="reset-confirm" data-reveal="new password confirmation" autocomplete="new-password" required>
             </label>
             <button type="submit" id="reset-submit">Change password</button>
         </form>"#,
@@ -1136,12 +1267,15 @@ fn reset_html(token: &str, error: Option<&str>) -> String {
 /// The reset page with `status`.
 #[tracing::instrument(level = "trace", skip_all)]
 fn reset_response(status: StatusCode, token: &str, error: Option<&str>, brand: &Brand) -> Response {
-    pages::page(
+    pages::respond(
         status,
-        "Choose a new password",
-        &reset_html(token, error),
+        pages::document(
+            "Choose a new password",
+            &reset_html(token, error),
+            &[REVEAL_SCRIPT],
+            brand,
+        ),
         CONTENT_SECURITY_POLICY,
-        brand,
     )
 }
 
@@ -1149,7 +1283,14 @@ fn reset_response(status: StatusCode, token: &str, error: Option<&str>, brand: &
 #[tracing::instrument(level = "debug", skip_all)]
 async fn reset_page(State(app): State<Arc<App>>, Query(query): Query<TokenQuery>) -> Response {
     let brand = app.settings().brand();
-    match email_tokens::peek(app.pool(), &query.token, Purpose::Reset, app.clock().now()).await {
+    match email_tokens::peek(
+        app.accounts().executor(),
+        &query.token,
+        Purpose::Reset,
+        app.clock().now(),
+    )
+    .await
+    {
         Ok(_) => reset_response(StatusCode::OK, &query.token, None, &brand),
         Err(error) => link_error(error, &brand),
     }
@@ -1181,7 +1322,9 @@ async fn reset_post(
         );
     };
     let now = app.clock().now();
-    if let Err(error) = email_tokens::peek(app.pool(), &form.token, Purpose::Reset, now).await {
+    if let Err(error) =
+        email_tokens::peek(app.accounts().executor(), &form.token, Purpose::Reset, now).await
+    {
         return link_error(error, &brand);
     }
     if let Err(problem) = check_new_password(&form.password, &form.confirm) {
@@ -1271,21 +1414,39 @@ mod tests {
         use crate::telemetry::subscriber::capture::{attribute, Observer};
 
         const WRONG: &str = "zq-wrong-password-5d1c";
+        // Only this test sends this trace id.
+        const CALLER_TRACE: &str = "3c1d0e5a7b9f4a2d8e6f1b0c9d8a7e65";
+        // A second caller, whose spans the test must not count.
+        const OTHER_TRACE: &str = "9e2b4f6a1c3d4857a0b1c2d3e4f50617";
         let test = login_app().await;
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let mut browser = Browser::default();
         let observer = Observer::start("off", "debug", "off", LogFormat::Text);
 
+        // The sign-ins carry a `traceparent` of this test's own, and only the
+        // spans of requests that link to it are read back: spans another test
+        // exports at the same time are not this test's to count (issue #848).
+        browser.traceparent = Some(format!("00-{CALLER_TRACE}-b7ad6b7169203331-01"));
         let refused = post_sign_in(&mut browser, &test, "alice@example.com", WRONG).await;
         let signed_in = post_sign_in(&mut browser, &test, "alice@example.com", PASSWORD).await;
+        // Two more sign-ins under the same observer, from another caller:
+        // their `audit` and `start_in` spans are in the capture and must not
+        // be in the lists below.
+        browser.traceparent = Some(format!("00-{OTHER_TRACE}-b7ad6b7169203331-01"));
+        post_sign_in(&mut browser, &test, "alice@example.com", WRONG).await;
+        post_sign_in(&mut browser, &test, "alice@example.com", PASSWORD).await;
         let observed = observer.finish();
+        let decoys = observed.spans_of_requests_from(OTHER_TRACE);
+        let decoy_count = |name: &str| decoys.iter().filter(|span| span.name == name).count();
+        assert_eq!((decoy_count("audit"), decoy_count("start_in")), (1, 1));
+        let own_spans = observed.spans_of_requests_from(CALLER_TRACE);
 
         assert_eq!(refused.status, StatusCode::UNAUTHORIZED);
         assert_eq!(signed_in.status, StatusCode::SEE_OTHER);
         let pair = |name: &str| -> Vec<(Option<String>, Option<String>)> {
-            observed
-                .spans_named(name)
+            own_spans
                 .iter()
+                .filter(|span| span.name == name)
                 .map(|span| {
                     (
                         attribute(span, "method").map(ToString::to_string),
@@ -1297,7 +1458,7 @@ mod tests {
         let want = |outcome: &str| (Some("password".to_string()), Some(outcome.to_string()));
         assert_eq!(pair("audit"), [want("failed")]);
         assert_eq!(pair("start_in"), [want("ok")]);
-        let exported = observed.exported_text();
+        let exported = format!("{own_spans:?}");
         let line = signed_in.set_cookie(COOKIE).expect("a session cookie");
         let session_id = line
             .split(';')
@@ -1421,7 +1582,7 @@ mod tests {
         }
         // The store answers "nobody" too, never a database error, and the
         // check still spends the dummy hash (`Failed`, not an early return).
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         let found = users::find_by_email(pool, "alice@example.com\0").await;
         let checked = passwords::verify(pool, "\0", PASSWORD, Utc::now()).await;
 
@@ -1457,7 +1618,7 @@ mod tests {
             )
             .await;
         let issued = email_tokens::issue_for_email(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "alice@example.com\0",
             Purpose::Reset,
             Duration::from_secs(3600),
@@ -1469,7 +1630,7 @@ mod tests {
         assert_eq!(nul.status, StatusCode::OK);
         assert_eq!(nul.text(), unknown.text());
         assert!(matches!(issued, Ok(None)), "{issued:?}");
-        assert_eq!(queued_mail(test.app.pool()).await, 0);
+        assert_eq!(queued_mail(test.app.accounts().executor()).await, 0);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1519,7 +1680,7 @@ mod tests {
         .await;
         post_sign_in(&mut browser, &test, "alice@example.com", PASSWORD).await;
 
-        let events = sign_in_events::recent(test.app.pool(), "alice", 10)
+        let events = sign_in_events::recent(test.app.accounts().executor(), "alice", 10)
             .await
             .expect("events");
 
@@ -1595,7 +1756,7 @@ mod tests {
 
         assert_eq!(limited.status, StatusCode::TOO_MANY_REQUESTS);
         let series = "okf_ratelimit_rejections_total{limiter=\"sign_in_per_ip\"}";
-        assert_eq!(sample_of(&before, series), None, "{before}");
+        assert_eq!(sample_of(&before, series), Some(0.0), "{before}");
         assert_eq!(sample_of(&after, series), Some(1.0), "{after}");
     }
 
@@ -1695,7 +1856,7 @@ mod tests {
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         crate::invalidate::testing::applied(&test.app, async {
             settings::set(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 SettingKey::PasswordSignIn,
                 "false",
                 &AuditActor::cli(),
@@ -1848,10 +2009,40 @@ mod tests {
         app_with(&[("main", MAIN)], config).await
     }
 
+    /// The `Location` of a setup answered with a 303, and nothing else: a
+    /// setup that goes to this origin's own path must redirect, not show a page.
+    fn redirect_target(reply: &Reply) -> String {
+        assert_eq!(reply.status, StatusCode::SEE_OTHER, "{}", reply.text());
+        reply.location().to_string()
+    }
+
+    /// The welcome page a setup with an onboarding guide answers with: a 200
+    /// with no `Location`, no refresh and no form, whose `#setup-guide` link is
+    /// the (unescaped) guide URL and whose `#setup-console` link is the console.
+    fn welcome_guide(reply: &Reply) -> String {
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
+        assert_eq!(reply.location(), "", "a page, not a redirect");
+        let page = reply.text();
+        assert!(!page.contains("http-equiv"), "no refresh: {page}");
+        assert!(!page.contains("<form"), "no form: {page}");
+        assert!(page.contains("id=\"setup-welcome\""), "{page}");
+        assert!(page.contains("Your account is ready"), "{page}");
+        assert!(
+            page.contains("id=\"setup-console\" href=\"/ui/\""),
+            "{page}"
+        );
+        let marker = "id=\"setup-guide\" role=\"button\" href=\"";
+        let start = page.find(marker).expect("the guide link") + marker.len();
+        let end = start + page[start..].find('"').expect("closing quote");
+        page[start..end]
+            .replace("&quot;", "\"")
+            .replace("&amp;", "&")
+    }
+
     /// A fresh setup link for `user_id`.
     async fn setup_token(test: &TestApp, user_id: &str) -> String {
         email_tokens::issue(
-            test.app.pool(),
+            test.app.accounts().executor(),
             user_id,
             Purpose::Setup,
             Duration::from_secs(3600),
@@ -1879,15 +2070,19 @@ mod tests {
     fn after_setup_prefers_the_guide_but_keeps_an_oauth_continuation() {
         let oauth = "/oauth/authorize?client_id=x&state=y";
 
-        assert_eq!(after_setup("/ui/", Some(ONBOARDING)), ONBOARDING);
-        assert_eq!(after_setup("/ui/#/keys", Some(ONBOARDING)), ONBOARDING);
-        assert_eq!(after_setup(oauth, Some(ONBOARDING)), oauth);
-        assert_eq!(after_setup("/ui/", None), "/ui/");
-        assert_eq!(after_setup(oauth, None), oauth);
+        let guide = AfterSetup::Guide(ONBOARDING);
+        assert_eq!(after_setup("/ui/", Some(ONBOARDING)), guide);
+        assert_eq!(after_setup("/ui/#/keys", Some(ONBOARDING)), guide);
+        assert_eq!(
+            after_setup(oauth, Some(ONBOARDING)),
+            AfterSetup::Return(oauth)
+        );
+        assert_eq!(after_setup("/ui/", None), AfterSetup::Return("/ui/"));
+        assert_eq!(after_setup(oauth, None), AfterSetup::Return(oauth));
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn a_first_setup_redirects_to_the_onboarding_guide_and_still_signs_in() {
+    async fn a_first_setup_welcomes_the_person_before_the_onboarding_guide_and_still_signs_in() {
         let test = onboarding_app().await;
         let alice = user_with_password(&test, "alice", "alice@example.com", None).await;
         let token = setup_token(&test, &alice.id).await;
@@ -1905,11 +2100,44 @@ mod tests {
             .send(&test, "GET", "/api/v1/session", Payload::Empty)
             .await;
 
-        assert_eq!(done.status, StatusCode::SEE_OTHER);
-        assert_eq!(done.location(), ONBOARDING);
+        // A welcome page, not a 303: the browser would block a redirect to
+        // another origin after the form's POST (`form-action 'self'`).
+        assert_eq!(welcome_guide(&done), ONBOARDING);
+        assert!(done.text().contains("Thanks for joining"));
         assert!(done.set_cookie(COOKIE).is_some(), "{:?}", done.headers);
         assert_eq!(session.status, StatusCode::OK);
         assert_eq!(session.json()["user"], "alice");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_welcome_page_escapes_the_product_name_and_the_guide_url() {
+        let mut config = crate::http::api::testing::login_config();
+        config.auth.product_name = "<script>alert(1)</script> & Co".to_string();
+        config.auth.onboarding_url = Some("https://docs.example.com/s?a=1&b=\"2\"".to_string());
+        let test = app_with(&[("main", MAIN)], config).await;
+        let alice = user_with_password(&test, "alice", "alice@example.com", None).await;
+        let token = setup_token(&test, &alice.id).await;
+
+        let done = Browser::default()
+            .send(
+                &test,
+                "POST",
+                "/account/setup",
+                setup_form(&token, PASSWORD, None),
+            )
+            .await;
+
+        let page = done.text();
+        assert!(
+            page.contains("Thanks for joining &lt;script&gt;alert(1)&lt;/script&gt; &amp; Co."),
+            "{page}"
+        );
+        assert!(!page.contains("<script>alert(1)"), "{page}");
+        assert_eq!(
+            welcome_guide(&done),
+            "https://docs.example.com/s?a=1&b=\"2\""
+        );
+        assert!(page.contains("a=1&amp;b=&quot;2&quot;"), "{page}");
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1937,7 +2165,7 @@ mod tests {
     async fn a_hostile_return_to_on_setup_still_never_leaves_for_it() {
         let test = onboarding_app().await;
         let plain = login_app().await;
-        for (app, expected) in [(&test, ONBOARDING), (&plain, "/ui/")] {
+        for (app, guide) in [(&test, true), (&plain, false)] {
             let hostile_values = ["https://evil.example/", "//evil.example", "/\\evil.example"];
             for (n, hostile) in hostile_values.into_iter().enumerate() {
                 let name = format!("alice{n}");
@@ -1952,7 +2180,11 @@ mod tests {
                         setup_form(&token, PASSWORD, Some(hostile)),
                     )
                     .await;
-                assert_eq!(done.location(), expected, "{hostile}");
+                if guide {
+                    assert_eq!(welcome_guide(&done), ONBOARDING, "{hostile}");
+                } else {
+                    assert_eq!(redirect_target(&done), "/ui/", "{hostile}");
+                }
             }
         }
     }
@@ -1994,7 +2226,7 @@ mod tests {
         let test = onboarding_app().await;
         let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let reset = email_tokens::issue(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &alice.id,
             Purpose::Reset,
             Duration::from_secs(3600),
@@ -2034,7 +2266,7 @@ mod tests {
         let test = login_app().await;
         let alice = user_with_password(&test, "alice", "alice@example.com", None).await;
         let token = email_tokens::issue(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &alice.id,
             Purpose::Setup,
             Duration::from_secs(3600),
@@ -2076,15 +2308,17 @@ mod tests {
             page.headers["content-security-policy"],
             CONTENT_SECURITY_POLICY
         );
-        // Passkeys are on for this domain, so only their script loads.
-        assert_eq!(page.text().matches("<script").count(), 1);
+        // Passkeys are on for this domain: the reveal buttons' script and
+        // the passkey script load, and nothing else.
+        assert_eq!(page.text().matches("<script").count(), 2);
+        assert!(page.text().contains(REVEAL_SCRIPT));
         assert!(page.text().contains(PASSKEY_SCRIPT));
         assert_eq!(done.status, StatusCode::SEE_OTHER);
         assert_eq!(done.location(), "/ui/");
         assert_eq!(session.json()["user"], "alice");
         assert_eq!(again.status, StatusCode::GONE, "the link is single-use");
         assert!(again.text().contains(LINK_EXPIRED));
-        let events = sign_in_events::recent(test.app.pool(), "alice", 5)
+        let events = sign_in_events::recent(test.app.accounts().executor(), "alice", 5)
             .await
             .expect("events");
         assert!(matches!(
@@ -2099,11 +2333,11 @@ mod tests {
         let alice = user_with_password(&test, "alice", "alice@example.com", None).await;
         sqlx::query("UPDATE users SET display_name = $1 WHERE name = 'alice'")
             .bind(display_name)
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("display name");
         let token = email_tokens::issue(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &alice.id,
             Purpose::Setup,
             Duration::from_secs(3600),
@@ -2147,7 +2381,7 @@ mod tests {
         let test = login_app().await;
         let alice = user_with_password(&test, "alice", "alice@example.com", None).await;
         let token = email_tokens::issue(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &alice.id,
             Purpose::Setup,
             Duration::from_secs(3600),
@@ -2156,7 +2390,7 @@ mod tests {
         .await
         .expect("issue a setup token");
         sqlx::query("UPDATE users SET display_name = 'Alice Example' WHERE name = 'alice'")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("display name");
         let post = |password: &str, confirm: &str| {
@@ -2194,9 +2428,14 @@ mod tests {
             !mismatch.text().contains(PASSWORD),
             "never echoes a password"
         );
-        email_tokens::peek(test.app.pool(), &token, Purpose::Setup, Utc::now())
-            .await
-            .expect("the link still works");
+        email_tokens::peek(
+            test.app.accounts().executor(),
+            &token,
+            Purpose::Setup,
+            Utc::now(),
+        )
+        .await
+        .expect("the link still works");
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -2221,7 +2460,7 @@ mod tests {
         let alice = user_with_password(&test, "alice", "alice@example.com", None).await;
         // Issued two hours ago with a one-hour lifetime.
         let token = email_tokens::issue(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &alice.id,
             Purpose::Setup,
             Duration::from_secs(3600),
@@ -2259,7 +2498,7 @@ mod tests {
         let mut signed_in = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
         // Issued two hours ago with a one-hour lifetime.
         let token = email_tokens::issue(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &alice.id,
             Purpose::Reset,
             Duration::from_secs(3600),
@@ -2302,14 +2541,14 @@ mod tests {
         let known = Browser::default()
             .send(&test, "POST", "/signin/forgot", forgot("alice@example.com"))
             .await;
-        wait_for_mail(test.app.pool(), 1).await;
+        wait_for_mail(test.app.accounts().executor(), 1).await;
         tokio::time::sleep(Duration::from_millis(300)).await;
 
         assert_eq!(unknown.status, StatusCode::OK);
         assert_eq!(known.status, StatusCode::OK);
         assert_eq!(unknown.text(), known.text());
         assert!(known.text().contains(FORGOT_SENT));
-        assert_eq!(queued_mail(test.app.pool()).await, 1);
+        assert_eq!(queued_mail(test.app.accounts().executor()).await, 1);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -2331,10 +2570,10 @@ mod tests {
                 .await;
             assert_eq!(reply.status, StatusCode::OK);
         }
-        wait_for_mail(test.app.pool(), 3).await;
+        wait_for_mail(test.app.accounts().executor(), 3).await;
         tokio::time::sleep(Duration::from_millis(300)).await;
 
-        assert_eq!(queued_mail(test.app.pool()).await, 3);
+        assert_eq!(queued_mail(test.app.accounts().executor()).await, 3);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -2363,7 +2602,7 @@ mod tests {
         let mut first = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
         let mut second = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
         let token = email_tokens::issue(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &alice.id,
             Purpose::Reset,
             Duration::from_secs(3600),
@@ -2422,7 +2661,7 @@ mod tests {
         assert_eq!(old.status, StatusCode::UNAUTHORIZED);
         assert_eq!(new.status, StatusCode::SEE_OTHER);
         // The "a new password" notice went to alice.
-        assert_eq!(queued_mail(test.app.pool()).await, 1);
+        assert_eq!(queued_mail(test.app.accounts().executor()).await, 1);
     }
 
     /// Alice's sessions in the database, live or not.
@@ -2437,7 +2676,14 @@ mod tests {
     /// The password alice signs in with, checked: what `POST /signin`
     /// holds between the check and the session insert.
     async fn verified(test: &TestApp, password: &str) -> passwords::Verified {
-        match passwords::verify(test.app.pool(), "alice@example.com", password, Utc::now()).await {
+        match passwords::verify(
+            test.app.accounts().executor(),
+            "alice@example.com",
+            password,
+            Utc::now(),
+        )
+        .await
+        {
             Ok(SignInOutcome::Ok(verified)) => verified,
             other => panic!("the password was refused: {other:?}"),
         }
@@ -2448,7 +2694,7 @@ mod tests {
         let test = login_app().await;
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let checked = verified(&test, PASSWORD).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
 
         // The reset commits between the password check and the insert.
         passwords::reset(pool, &checked.user.id, "amber-quarry-signal-77", Utc::now())
@@ -2470,7 +2716,7 @@ mod tests {
         let test = login_app().await;
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let checked = verified(&test, PASSWORD).await;
-        let pool = test.app.pool().clone();
+        let pool = test.app.accounts().executor().clone();
         // Hold alice's row, so the reset and then the insert queue up behind
         // it in that order, whatever the scheduler does.
         let mut holder = pool.begin().await.expect("begin");
@@ -2514,7 +2760,7 @@ mod tests {
         let test = login_app().await;
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let checked = verified(&test, PASSWORD).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         start_session_with(&test.app, &checked.user, Some(&checked.stamp), None, "")
             .await
             .expect("the session starts while the password is current");
@@ -2542,7 +2788,7 @@ mod tests {
     async fn forgot_racing_an_email_change(first: First) -> (TestApp, Option<String>) {
         let test = login_app().await;
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
-        let pool = test.app.pool().clone();
+        let pool = test.app.accounts().executor().clone();
         let mut holder = pool.begin().await.expect("begin");
         sqlx::query("SELECT 1 FROM users WHERE name = 'alice' FOR UPDATE")
             .execute(&mut *holder)
@@ -2611,7 +2857,13 @@ mod tests {
         let (test, token) = forgot_racing_an_email_change(First::Forgot).await;
 
         let token = token.expect("issued while the email was still alice's");
-        let peeked = email_tokens::peek(test.app.pool(), &token, Purpose::Reset, Utc::now()).await;
+        let peeked = email_tokens::peek(
+            test.app.accounts().executor(),
+            &token,
+            Purpose::Reset,
+            Utc::now(),
+        )
+        .await;
 
         assert!(matches!(peeked, Err(OkfError::Gone { .. })), "{peeked:?}");
     }
@@ -2621,7 +2873,7 @@ mod tests {
         let (test, token) = forgot_racing_an_email_change(First::EmailChange).await;
 
         let live: i64 = sqlx::query_scalar("SELECT count(*) FROM email_tokens")
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("count the links");
 
@@ -2633,7 +2885,7 @@ mod tests {
     async fn a_reset_after_setup_ends_the_session_the_setup_started() {
         let test = login_app().await;
         let alice = user_with_password(&test, "alice", "alice@example.com", None).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         let token = email_tokens::issue(
             pool,
             &alice.id,
@@ -2687,7 +2939,7 @@ mod tests {
     async fn redemption_racing(rival: Rival) -> (TestApp, Result<(), OkfError>, String) {
         let test = login_app().await;
         let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
-        let pool = test.app.pool().clone();
+        let pool = test.app.accounts().executor().clone();
         let token = email_tokens::issue(
             &pool,
             &alice.id,
@@ -2759,7 +3011,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_redemption_racing_a_new_link_completes_without_a_deadlock() {
         let (test, redeemed, token) = redemption_racing(Rival::Issue).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
 
         // The new link replaced the one being redeemed, so it is gone and
         // the password is unchanged.
@@ -2779,7 +3031,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_redemption_racing_an_email_change_completes_without_a_deadlock() {
         let (test, redeemed, _) = redemption_racing(Rival::EmailChange).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
 
         // The change deleted the link, so the password is unchanged.
         assert!(
@@ -2805,7 +3057,7 @@ mod tests {
         let test = login_app().await;
         let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let mut signed_in = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         let token = email_tokens::issue(
             pool,
             &alice.id,
@@ -2859,7 +3111,7 @@ mod tests {
     async fn a_setup_that_fails_sets_nothing_and_keeps_the_link() {
         let test = login_app().await;
         let alice = user_with_password(&test, "alice", "alice@example.com", None).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         let token = email_tokens::issue(
             pool,
             &alice.id,
@@ -2914,7 +3166,7 @@ mod tests {
     async fn a_password_sign_in_whose_old_session_cannot_end_changes_nothing() {
         let test = login_app().await;
         let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         let mut browser = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
         let old = browser.cookie(COOKIE).expect("a session").to_string();
         fail_on(pool, FAIL_SESSION_DELETE).await;
@@ -2942,7 +3194,7 @@ mod tests {
         let test = login_app().await;
         let alice = user_with_password(&test, "alice", "alice@example.com", None).await;
         user_with_password(&test, "bob", "bob@example.com", Some(PASSWORD)).await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         let token = email_tokens::issue(
             pool,
             &alice.id,
@@ -2993,7 +3245,7 @@ mod tests {
     async fn a_password_sign_in_waiting_on_the_event_table_commits_nothing_until_it_answers() {
         let test = Arc::new(login_app().await);
         let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
-        let pool = test.app.pool().clone();
+        let pool = test.app.accounts().executor().clone();
         let mut holder = pool.begin().await.expect("begin");
         sqlx::query("LOCK TABLE sign_in_events IN ACCESS EXCLUSIVE MODE")
             .execute(&mut *holder)
@@ -3026,7 +3278,7 @@ mod tests {
     async fn a_reset_queues_its_notice_in_its_own_transaction() {
         let test = Arc::new(login_app().await);
         let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
-        let pool = test.app.pool().clone();
+        let pool = test.app.accounts().executor().clone();
         let token = email_tokens::issue(
             &pool,
             &alice.id,
@@ -3141,9 +3393,15 @@ mod tests {
                 (SettingKey::ProductName, "Acme Notes"),
                 (SettingKey::SupportContact, "https://example.com/help"),
             ] {
-                settings::set(test.app.pool(), key, value, &AuditActor::cli(), Utc::now())
-                    .await
-                    .unwrap();
+                settings::set(
+                    test.app.accounts().executor(),
+                    key,
+                    value,
+                    &AuditActor::cli(),
+                    Utc::now(),
+                )
+                .await
+                .unwrap();
             }
         })
         .await;
@@ -3212,6 +3470,32 @@ mod tests {
         assert!(html.contains(r#"id="signin-api-key""#));
     }
 
+    #[test]
+    fn the_setup_and_reset_forms_mark_each_password_input_for_a_reveal_button() {
+        let setup = setup_html(&SetupView {
+            user: "alice",
+            token: "t",
+            return_to: "/ui/",
+            error: None,
+            passkey: false,
+        });
+        let reset = reset_html("t", None);
+
+        for (html, marks) in [
+            (&setup, ["password", "password confirmation"]),
+            (&reset, ["new password", "new password confirmation"]),
+        ] {
+            for mark in marks {
+                let attribute = r#"type="password" name=""#;
+                assert!(html.contains(&format!(r#"data-reveal="{mark}""#)), "{html}");
+                assert!(html.contains(attribute), "{html}");
+            }
+            // The buttons come from the script: no markup, and no inline handler.
+            assert!(!html.contains("<button type=\"button\""), "{html}");
+            assert!(!html.contains("onclick"), "{html}");
+        }
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn the_sign_in_page_offers_the_code_path_for_an_authorize_return() {
         let test = crate::oauth::testing::oauth_app().await;
@@ -3242,5 +3526,113 @@ mod tests {
         assert!(!cross_site(&with("none")));
         assert!(cross_site(&with("same-site")));
         assert!(cross_site(&with("cross-site")));
+    }
+
+    /// `GET /signin` as `browser`.
+    async fn get_sign_in(browser: &mut Browser, test: &TestApp, query: &str) -> Reply {
+        browser
+            .send(test, "GET", &format!("/signin{query}"), Payload::Empty)
+            .await
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_signed_in_browser_is_sent_on_to_its_return_to_and_not_to_the_form() {
+        let test = login_app().await;
+        user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
+
+        let reader = get_sign_in(&mut browser, &test, "?return_to=/read/").await;
+        let reset = get_sign_in(&mut browser, &test, "?return_to=/ui/&notice=reset").await;
+        let bare = get_sign_in(&mut browser, &test, "").await;
+
+        assert_eq!(reader.status, StatusCode::SEE_OTHER);
+        assert_eq!(reader.location(), "/read/");
+        assert_eq!(reader.headers["cache-control"], "no-store");
+        assert!(reader.body.is_empty(), "no form in a redirect");
+        assert_eq!(reset.status, StatusCode::SEE_OTHER, "a notice is no reason");
+        assert_eq!(reset.location(), "/ui/");
+        assert_eq!(bare.location(), "/ui/", "the default return_to");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_signed_in_browser_is_never_sent_off_site() {
+        let test = login_app().await;
+        user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
+
+        for hostile in [
+            "https://evil.example/",
+            "//evil.example",
+            "/\\evil.example",
+            "javascript:alert(1)",
+            "%2F%2Fevil.example",
+            "/read/%0d%0aSet-Cookie:%20x=y",
+        ] {
+            let reply = get_sign_in(&mut browser, &test, &format!("?return_to={hostile}")).await;
+            assert_eq!(reply.status, StatusCode::SEE_OTHER, "{hostile:?}");
+            assert_eq!(reply.location(), "/ui/", "{hostile:?}");
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn no_live_session_still_gets_the_form() {
+        let test = login_app().await;
+        let pool = test.app.accounts().executor();
+        let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let bob = user_with_password(&test, "bob", "bob@example.com", Some(PASSWORD)).await;
+        let carol = user_with_password(&test, "carol", "carol@example.com", Some(PASSWORD)).await;
+        let mut idle = Browser::session_for(&test, "alice").await;
+        sqlx::query("UPDATE user_sessions SET last_seen_at = now() - interval '13 hours' WHERE user_id = $1")
+            .bind(&alice.id)
+            .execute(pool)
+            .await
+            .expect("age the session");
+        let mut expired = Browser::session_for(&test, "bob").await;
+        sqlx::query(
+            "UPDATE user_sessions SET expires_at = now() - interval '1 second' WHERE user_id = $1",
+        )
+        .bind(&bob.id)
+        .execute(pool)
+        .await
+        .expect("expire the session");
+        let mut revoked = Browser::session_for(&test, "carol").await;
+        user_sessions::revoke_all(pool, &carol.id, None)
+            .await
+            .expect("revoke");
+        let mut none = Browser::default();
+        let mut unknown = Browser::with_cookie(COOKIE, "not-a-session");
+
+        for (name, browser) in [
+            ("no cookie", &mut none),
+            ("an unknown cookie", &mut unknown),
+            ("an idle session", &mut idle),
+            ("an expired session", &mut expired),
+            ("a revoked session", &mut revoked),
+        ] {
+            let reply = get_sign_in(browser, &test, "?return_to=/read/").await;
+            assert_eq!(reply.status, StatusCode::OK, "{name}");
+            assert!(reply.text().contains(r#"id="signin-form""#), "{name}");
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_session_that_cannot_be_checked_still_gets_the_form() {
+        let test = login_app().await;
+        user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let pool = test.app.accounts().executor();
+        let mut browser = Browser::session_for(&test, "alice").await;
+        fail_on(pool, "BEFORE UPDATE ON user_sessions FOR EACH STATEMENT").await;
+
+        let broken = get_sign_in(&mut browser, &test, "?return_to=/read/").await;
+        allow(pool, "user_sessions").await;
+        let healed = get_sign_in(&mut browser, &test, "?return_to=/read/").await;
+
+        assert_eq!(
+            broken.status,
+            StatusCode::OK,
+            "no lock-out on a store error"
+        );
+        assert!(broken.text().contains(r#"id="signin-form""#));
+        assert_eq!(healed.status, StatusCode::SEE_OTHER);
     }
 }

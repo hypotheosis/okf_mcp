@@ -62,7 +62,7 @@ pub(crate) struct Keys {
 /// Creates [`Keys`] in the test database (keys load on their first use).
 pub(crate) async fn keys(test: &TestApp) -> Keys {
     let make = |name: &'static str, access: Access, catalog: &'static str| {
-        let pool = test.app.pool().clone();
+        let pool = test.app.accounts().executor().clone();
         async move {
             let grants = [catalog.to_owned()];
             let new = NewKey {
@@ -117,7 +117,7 @@ pub(crate) async fn every_catalog_admin(test: &TestApp) -> String {
         levels: &[],
     };
     let key = key_rows::create_with_id(
-        test.app.pool(),
+        test.app.accounts().executor(),
         &new,
         &crate::store::audit::AuditActor::cli(),
         Utc::now(),
@@ -126,6 +126,58 @@ pub(crate) async fn every_catalog_admin(test: &TestApp) -> String {
     .expect("create the every-catalog admin key")
     .key;
     key
+}
+
+/// Creates user `user` (once per test) and a key of it named `name` at
+/// `access` on `catalog`: a credential of someone other than
+/// [`crate::db::TEST_USER`], whose keys [`keys`] makes (issue #1344).
+///
+/// # Returns
+/// The key's secret.
+pub(crate) async fn key_of_user(
+    test: &TestApp,
+    user: &str,
+    name: &'static str,
+    access: Access,
+    catalog: &'static str,
+) -> String {
+    crate::db::another_user(test.app.accounts().executor(), user).await;
+    key_for_existing_user(test, user, name, access, catalog).await
+}
+
+/// A key `name` of an existing user `user`, at `access` on `catalog`.
+///
+/// # Returns
+/// The key's secret.
+pub(crate) async fn key_for_existing_user(
+    test: &TestApp,
+    user: &str,
+    name: &'static str,
+    access: Access,
+    catalog: &'static str,
+) -> String {
+    let grants = [catalog.to_owned()];
+    let new = NewKey {
+        name,
+        access,
+        maintenance_report: false,
+        grants: Grants::Catalogs(&grants),
+        default_catalog: Some(catalog),
+        actor: name,
+        user,
+        self_issued: false,
+        expires_at: None,
+        levels: &[],
+    };
+    key_rows::create_with_id(
+        test.app.accounts().executor(),
+        &new,
+        &crate::store::audit::AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .expect("create a key of the user")
+    .key
 }
 
 /// Sends one request through the whole router (auth included).
@@ -307,7 +359,7 @@ pub(crate) async fn user_with_password(
     email: &str,
     password: Option<&str>,
 ) -> UserAuth {
-    let pool = test.app.pool();
+    let pool = test.app.accounts().executor();
     users::create(
         pool,
         &users::NewUser {
@@ -403,6 +455,9 @@ pub(crate) struct Browser {
     pub csrf: Option<String>,
     /// A bearer key.
     pub bearer: Option<String>,
+    /// A `traceparent` header value sent on every request, so a test can find
+    /// the spans its own requests made among those of tests running beside it.
+    pub traceparent: Option<String>,
 }
 
 impl Browser {
@@ -422,6 +477,27 @@ impl Browser {
     /// A cookie's current value.
     pub(crate) fn cookie(&self, name: &str) -> Option<&str> {
         self.cookies.get(name).map(String::as_str)
+    }
+
+    /// Applies a reply's `Set-Cookie` lines to the jar, as a browser does
+    /// when the answer arrives. [`Self::send`] calls it for its own reply; a
+    /// test calls it to deliver a late answer (one whose request another
+    /// browser value sent earlier) after the jar has changed since.
+    pub(crate) fn apply_set_cookies(&mut self, headers: &axum::http::HeaderMap) {
+        for line in headers
+            .get_all("set-cookie")
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+        {
+            let pair = line.split(';').next().unwrap_or_default();
+            if let Some((name, value)) = pair.split_once('=') {
+                if value.is_empty() || line.contains("Max-Age=0;") {
+                    self.cookies.remove(name);
+                } else {
+                    self.cookies.insert(name.to_string(), value.to_string());
+                }
+            }
+        }
     }
 
     /// Sends one request and applies the reply's `Set-Cookie` lines.
@@ -459,6 +535,9 @@ impl Browser {
         if let Some(key) = &self.bearer {
             request = request.header("authorization", format!("Bearer {key}"));
         }
+        if let Some(traceparent) = &self.traceparent {
+            request = request.header("traceparent", traceparent);
+        }
         let request = match payload {
             Payload::Empty => request.body(Body::empty()),
             Payload::Json(json) => request
@@ -480,20 +559,7 @@ impl Browser {
             .expect("the router answers");
         let status = response.status();
         let headers = response.headers().clone();
-        for line in headers
-            .get_all("set-cookie")
-            .iter()
-            .filter_map(|value| value.to_str().ok())
-        {
-            let pair = line.split(';').next().unwrap_or_default();
-            if let Some((name, value)) = pair.split_once('=') {
-                if value.is_empty() || line.contains("Max-Age=0;") {
-                    self.cookies.remove(name);
-                } else {
-                    self.cookies.insert(name.to_string(), value.to_string());
-                }
-            }
-        }
+        self.apply_set_cookies(&headers);
         let body = axum::body::to_bytes(response.into_body(), usize::MAX)
             .await
             .expect("read the body")
@@ -513,9 +579,10 @@ impl Browser {
     /// # Panics
     /// If the password is refused.
     pub(crate) async fn signed_in(test: &TestApp, email: &str, password: &str) -> Self {
-        let outcome = passwords::verify(test.app.pool(), email, password, Utc::now())
-            .await
-            .expect("check the password");
+        let outcome =
+            passwords::verify(test.app.accounts().executor(), email, password, Utc::now())
+                .await
+                .expect("check the password");
         let passwords::SignInOutcome::Ok(passwords::Verified { user, .. }) = outcome else {
             panic!("the password for {email} was refused");
         };
@@ -530,10 +597,10 @@ impl Browser {
     pub(crate) async fn session_for(test: &TestApp, name: &str) -> Self {
         let id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
             .bind(name)
-            .fetch_one(test.app.pool())
+            .fetch_one(test.app.accounts().executor())
             .await
             .expect("the user exists");
-        let user = users::find_auth(test.app.pool(), &id)
+        let user = users::find_auth(test.app.accounts().executor(), &id)
             .await
             .expect("read the user")
             .expect("the user exists");
@@ -556,10 +623,11 @@ impl Browser {
 /// lock.
 pub(crate) async fn wait_for_lock_waiters(pool: &PgPool, want: i64) {
     for _ in 0..200 {
-        let waiting: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM pg_stat_activity \
-              WHERE datname = current_database() AND wait_event_type = 'Lock'",
-        )
+        let waiting: i64 = sqlx::query_scalar(concat!(
+            "SELECT count(*) FROM pg_stat_activity WHERE ",
+            crate::test_locks::own_databases!("datname"),
+            " AND wait_event_type = 'Lock'"
+        ))
         .fetch_one(pool)
         .await
         .expect("count the lock waiters");
@@ -571,9 +639,22 @@ pub(crate) async fn wait_for_lock_waiters(pool: &PgPool, want: i64) {
     panic!("{want} backends never waited on a lock");
 }
 
+/// The database a trigger on `table` belongs in: the store for a table of
+/// schema `catalog` (a database of its own in `OKF_TEST_STORE=separate`
+/// mode), else the account database `pool`.
+fn database_of(pool: &PgPool, table: &str) -> PgPool {
+    if table.contains(" catalog.") || table.starts_with("catalog.") {
+        crate::db::store_pool(pool)
+    } else {
+        pool.clone()
+    }
+}
+
 /// Makes every statement matching `event` (`BEFORE DELETE ON
-/// user_sessions`, ...) fail, until [`allow`] drops it.
+/// user_sessions`, ...) fail, until [`allow`] drops it. An event on a table
+/// of schema `catalog` is installed on the store.
 pub(crate) async fn fail_on(pool: &PgPool, event: &str) {
+    let pool = &database_of(pool, event);
     sqlx::query(
         "CREATE FUNCTION okf_test_fail() RETURNS trigger LANGUAGE plpgsql AS \
          $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$",
@@ -592,6 +673,7 @@ pub(crate) async fn fail_on(pool: &PgPool, event: &str) {
 
 /// Drops [`fail_on`]'s trigger.
 pub(crate) async fn allow(pool: &PgPool, table: &str) {
+    let pool = &database_of(pool, table);
     // `AssertSqlSafe`: `table` is a literal of the calling test.
     sqlx::query(sqlx::AssertSqlSafe(format!(
         "DROP TRIGGER okf_test_fail ON {table}"

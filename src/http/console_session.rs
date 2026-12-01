@@ -9,6 +9,7 @@
 //! was read at sign-in: the flag can change between the password check and
 //! the session's first request.
 
+use std::fmt::Write as _;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,10 +20,11 @@ use axum::http::{header, Extensions, HeaderMap, HeaderValue, Method};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
+use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
 use crate::app::App;
-use crate::auth::{authenticate, bearer, unauthorized, Principal};
+use crate::auth::{authenticate, credential, refuse, AuthFailure, Principal};
 use crate::config::AuthConfig;
 use crate::error::OkfError;
 use crate::http::requester::ClientIp;
@@ -38,6 +40,53 @@ pub const COOKIE: &str = "okf_session";
 /// The header a cookie-authenticated write must carry, equal to the
 /// session's CSRF token.
 pub const CSRF_HEADER: &str = "x-okf-csrf";
+
+/// The header that names, opaquely, the account an `/api/v1` answer was
+/// made for (a user for a session, the key for a bearer credential), so the
+/// mobile reader's worker never files one account's answers under another's.
+pub const ACCOUNT_HEADER: &str = "x-okf-account";
+
+/// Whose answer an `/api/v1` response is, for [`account_tag`]. A user id
+/// and a key id live in different namespaces, so each variant hashes under
+/// its own prefix and a key named like a user's id never shares its tag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Account<'a> {
+    /// A console session's user, by user id.
+    User(&'a str),
+    /// A bearer credential (API key or OAuth grant), by key id.
+    Key(&'a str),
+}
+
+/// An opaque, stable tag for `account`: 16 hex digits of SHA-256 of a
+/// prefixed id, so the header names no user and no key, and carries no
+/// secret (an id is never a credential).
+///
+/// # Arguments
+/// * `account` - the session's user or the bearer credential's key.
+///
+/// # Returns
+/// The header value.
+#[tracing::instrument(level = "trace", skip_all)]
+pub(crate) fn account_tag(account: Account<'_>) -> HeaderValue {
+    // `match` on the enum is exhaustive: a new kind of account must pick
+    // its own prefix.
+    let prefixed = match account {
+        Account::User(id) => format!("okf-account:user:{id}"),
+        Account::Key(id) => format!("okf-account:key:{id}"),
+    };
+    let digest = Sha256::digest(prefixed.as_bytes());
+    // The first 8 bytes as 16 lowercase hex digits, appended to one
+    // preallocated `String` (Python: `hexdigest()[:16]`).
+    let hex = digest
+        .iter()
+        .take(8)
+        .fold(String::with_capacity(16), |mut hex, byte| {
+            // `write!` into a `String` cannot fail; `let _` drops the `Ok`.
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        });
+    HeaderValue::from_str(&hex).expect("hex digits are a valid header value")
+}
 
 /// A cookie's `SameSite` attribute.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -361,7 +410,7 @@ pub(crate) async fn signed_in_user(
         return Ok(None);
     };
     let idle = app.settings().console_session_idle;
-    match user_sessions::touch(app.pool(), id, idle, app.clock().now()).await? {
+    match user_sessions::touch(app.accounts().executor(), id, idle, app.clock().now()).await? {
         Some(row) => session_user(app, &row.user_id).await,
         None => Ok(None),
     }
@@ -377,24 +426,12 @@ async fn session_principal(app: &App, user_id: &str) -> Result<Option<Principal>
     app.session_principal(user_id).await
 }
 
-/// [`unauthorized`], also clearing a session cookie that no longer works.
-#[cfg_attr(
-    dylint_lib = "hyp_tracing",
-    allow(
-        uninstrumented_fn,
-        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
-    )
-)]
-fn unauthorized_clearing(app: &App) -> Response {
-    let mut response = unauthorized(app);
-    append_all(response.headers_mut(), &clear_cookie(app));
-    response
-}
-
 /// axum middleware for `/api/v1`: a bearer credential, else a session
 /// cookie (with [`CSRF_HEADER`] on anything but GET, HEAD and OPTIONS).
 /// Inserts the `Arc<Principal>` and, for a cookie, the [`ConsoleSession`]
-/// into the request's extensions.
+/// into the request's extensions. Every answer the route gives carries
+/// [`ACCOUNT_HEADER`] (`account_tag`); the refusals this middleware gives
+/// itself (401, 403, 500) do not.
 ///
 /// # Arguments
 /// * `app` - the shared state (the layer's state).
@@ -402,7 +439,7 @@ fn unauthorized_clearing(app: &App) -> Response {
 /// * `next` - the rest of the stack.
 ///
 /// # Returns
-/// The route's response; 401 with the challenge (clearing a dead cookie);
+/// The route's response, with [`ACCOUNT_HEADER`]; 401 with the challenge (a dead session cookie is answered with the 401 alone, never cleared: see the comment at the first lookup);
 /// 403 for a cookie write without the CSRF token; 500 if a lookup fails.
 // Used as `axum::middleware::from_fn_with_state(app, require_principal)`;
 // axum fills each argument from the request (the extractor pattern).
@@ -415,12 +452,18 @@ pub async fn require_principal(
     // A bearer credential wins and the cookie is not read at all (spec
     // "Bearer and cookie"); a bad bearer is a 401 even beside a good cookie.
     // The borrowed token ends with this expression, before `request` changes.
-    let presented = match bearer(request.headers()) {
-        Some(token) => Some(authenticate(&app, token).await),
-        None => None,
+    let mut header_failure = AuthFailure::Missing;
+    let presented = match credential(request.headers()) {
+        Ok(token) => Some(authenticate(&app, token).await),
+        // No bearer credential: a cookie may still do. What is said about
+        // the header is kept for a 401 without one.
+        Err(failure) => {
+            header_failure = failure;
+            None
+        }
     };
     match presented {
-        Some(Ok(Some(principal))) => {
+        Some(Ok(Ok(principal))) => {
             split_event!(
                 debug,
                 {},
@@ -428,25 +471,39 @@ pub async fn require_principal(
                 "authenticated"
             );
             crate::auth::record_on_request_span(request.extensions(), &principal);
+            // Taken before `principal` moves into the extensions.
+            let tag = account_tag(Account::Key(&principal.key_id));
             request.extensions_mut().insert(principal);
             insert_client_ip(&app, &mut request);
-            return next.run(request).await;
+            let mut response = next.run(request).await;
+            response.headers_mut().insert(ACCOUNT_HEADER, tag);
+            return response;
         }
-        Some(Ok(None)) => return unauthorized(&app),
+        Some(Ok(Err(failure))) => return refuse(&app, request.extensions(), failure),
         // `AppError` logs it and answers 500 without detail.
         Some(Err(error)) => return AppError(error).into_response(),
         None => {}
     }
     // An owned copy: the request is changed below, which ends the borrow.
     let Some(id) = cookie(request.headers(), COOKIE).map(str::to_string) else {
-        return unauthorized(&app);
+        return refuse(&app, request.extensions(), header_failure);
     };
     let idle = app.settings().console_session_idle;
-    let row = match user_sessions::touch(app.pool(), &id, idle, app.clock().now()).await {
-        Ok(Some(row)) => row,
-        Ok(None) => return unauthorized_clearing(&app),
-        Err(error) => return AppError(error).into_response(),
-    };
+    let row =
+        match user_sessions::touch(app.accounts().executor(), &id, idle, app.clock().now()).await {
+            Ok(Some(row)) => row,
+            // No live session: a 401 and nothing else. It must not clear
+            // the cookie: this request may have been sent before the
+            // browser signed in again from another tab, and its answer can
+            // arrive after the new sign-in's `Set-Cookie`, which a clear
+            // would then remove (issue #1212). A cookie cannot be cleared
+            // "only if it still has this value", so the dead one is left
+            // for the next sign-in (same name and path: it overwrites) or
+            // its own `Max-Age`. It authenticates nothing (sessions are
+            // looked up by the hash of the id, and the row is gone).
+            Ok(None) => return refuse(&app, request.extensions(), AuthFailure::Unknown),
+            Err(error) => return AppError(error).into_response(),
+        };
     if !is_safe_method(request.method()) && !csrf_matches(request.headers(), &row.csrf) {
         return AppError(OkfError::Forbidden {
             reason: "a console write needs its session's X-OKF-CSRF header; reload the console"
@@ -456,7 +513,8 @@ pub async fn require_principal(
     }
     let principal = match session_principal(&app, &row.user_id).await {
         Ok(Some(principal)) => principal,
-        Ok(None) => return unauthorized_clearing(&app),
+        // The session's user is gone: the same 401, and no clear (above).
+        Ok(None) => return refuse(&app, request.extensions(), AuthFailure::Unknown),
         Err(error) => return AppError(error).into_response(),
     };
     split_event!(
@@ -466,6 +524,8 @@ pub async fn require_principal(
         "authenticated by a console session"
     );
     crate::auth::record_on_request_span(request.extensions(), &principal);
+    // The session's user is the account this answer is for.
+    let tag = account_tag(Account::User(&row.user_id));
     request.extensions_mut().insert(Arc::new(principal));
     request.extensions_mut().insert(ConsoleSession {
         id,
@@ -473,7 +533,9 @@ pub async fn require_principal(
         expires_at: row.expires_at,
     });
     insert_client_ip(&app, &mut request);
-    next.run(request).await
+    let mut response = next.run(request).await;
+    response.headers_mut().insert(ACCOUNT_HEADER, tag);
+    response
 }
 
 /// Starts a console session: a new random id (never the one the browser
@@ -538,7 +600,7 @@ pub async fn start_session_with(
         now: app.clock().now(),
         password,
     };
-    let session = user_sessions::start(app.pool(), &request).await?;
+    let session = user_sessions::start(app.accounts().executor(), &request).await?;
     Ok((session_cookie(app, &user.id, &session, absolute), session))
 }
 
@@ -751,6 +813,21 @@ mod tests {
         assert!(!printed.contains("csrf-token-secret"), "{printed}");
         assert!(printed.contains("<redacted>"), "{printed}");
     }
+
+    #[test]
+    fn account_tags_are_stable_opaque_and_distinct() {
+        let alice = account_tag(Account::User("user-alice"));
+        assert_eq!(alice, account_tag(Account::User("user-alice")));
+        assert_ne!(alice, account_tag(Account::User("user-bob")));
+        // A key named like a user's id is still another account.
+        assert_ne!(alice, account_tag(Account::Key("user-alice")));
+        let text = alice.to_str().expect("ascii");
+        assert_eq!(text.len(), 16);
+        assert!(text
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase()));
+        assert!(!text.contains("alice"));
+    }
 }
 
 #[cfg(test)]
@@ -758,7 +835,7 @@ mod http_tests {
     use axum::http::StatusCode;
     use chrono::Utc;
 
-    use super::COOKIE;
+    use super::{account_tag, Account, ACCOUNT_HEADER, COOKIE};
     use crate::http::api::testing::{
         keys, login_app, user_with_password, Browser, Payload, PASSWORD,
     };
@@ -775,7 +852,7 @@ mod http_tests {
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         crate::invalidate::testing::applied(&test.app, async {
             ceiling::entitle(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 &NewEntitlement {
                     user: "alice",
                     catalog: "main",
@@ -843,7 +920,7 @@ mod http_tests {
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let now = Utc::now();
         ceiling::entitle(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewEntitlement {
                 user: "alice",
                 catalog: "main",
@@ -855,7 +932,7 @@ mod http_tests {
         .await
         .expect("entitle main");
         ceiling::entitle(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewEntitlement {
                 user: "alice",
                 catalog: "other",
@@ -899,7 +976,7 @@ mod http_tests {
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         crate::invalidate::testing::applied(&test.app, async {
             users::set_admin(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 "alice",
                 AdminChange {
                     on: true,
@@ -942,7 +1019,7 @@ mod http_tests {
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         crate::invalidate::testing::applied(&test.app, async {
             users::set_admin(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 "alice",
                 AdminChange {
                     on: true,
@@ -956,16 +1033,21 @@ mod http_tests {
         })
         .await;
         let passwords::SignInOutcome::Ok(passwords::Verified { user: checked, .. }) =
-            passwords::verify(test.app.pool(), "alice@example.com", PASSWORD, Utc::now())
-                .await
-                .expect("check the password")
+            passwords::verify(
+                test.app.accounts().executor(),
+                "alice@example.com",
+                PASSWORD,
+                Utc::now(),
+            )
+            .await
+            .expect("check the password")
         else {
             panic!("the password was refused");
         };
         assert!(checked.is_admin, "admin when the password was checked");
         crate::invalidate::testing::applied(&test.app, async {
             users::set_admin(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 "alice",
                 AdminChange {
                     on: false,
@@ -1013,7 +1095,7 @@ mod http_tests {
             .json();
 
         users::set_admin(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "alice",
             AdminChange {
                 on: true,
@@ -1031,7 +1113,7 @@ mod http_tests {
         assert_eq!(before["access"], "read");
         // Decision 20: the change ended the session, at once, with no poll.
         assert_eq!(after.status, StatusCode::UNAUTHORIZED);
-        assert_eq!(browser.cookie(COOKIE), None);
+        assert!(after.set_cookie(COOKIE).is_none());
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1101,11 +1183,61 @@ mod http_tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
+    async fn api_answers_name_their_account_and_refusals_do_not() {
+        let test = login_app().await;
+        let keys = keys(&test).await;
+        let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
+
+        let by_session = browser
+            .send(&test, "GET", "/api/v1/session", Payload::Empty)
+            .await;
+        let csrf = browser.csrf.take();
+        let forbidden = browser
+            .send(&test, "DELETE", "/api/v1/session", Payload::Empty)
+            .await;
+        browser.csrf = csrf;
+        browser.bearer = Some(keys.read.clone());
+        let by_key = browser
+            .send(&test, "GET", "/api/v1/whoami", Payload::Empty)
+            .await;
+        browser.bearer = Some("okf_not-a-real-key".to_string());
+        let refused = browser
+            .send(&test, "GET", "/api/v1/whoami", Payload::Empty)
+            .await;
+
+        assert_eq!(by_session.status, StatusCode::OK);
+        assert_eq!(
+            by_session.headers.get(ACCOUNT_HEADER),
+            Some(&account_tag(Account::User(&alice.id))),
+            "a session's answer names its user"
+        );
+        assert_eq!(by_key.status, StatusCode::OK);
+        let key_id = by_key.json()["key_id"]
+            .as_str()
+            .expect("whoami names its key")
+            .to_string();
+        assert_eq!(
+            by_key.headers.get(ACCOUNT_HEADER),
+            Some(&account_tag(Account::Key(&key_id))),
+            "a key's answer names the key"
+        );
+        assert_ne!(
+            by_key.headers.get(ACCOUNT_HEADER),
+            by_session.headers.get(ACCOUNT_HEADER)
+        );
+        assert_eq!(forbidden.status, StatusCode::FORBIDDEN);
+        assert_eq!(forbidden.headers.get(ACCOUNT_HEADER), None);
+        assert_eq!(refused.status, StatusCode::UNAUTHORIZED);
+        assert_eq!(refused.headers.get(ACCOUNT_HEADER), None);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn a_cookie_never_reaches_mcp_or_the_archive_routes() {
         let test = login_app().await;
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         users::set_admin(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "alice",
             AdminChange {
                 on: true,
@@ -1148,7 +1280,7 @@ mod http_tests {
         let test = login_app().await;
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         ceiling::entitle(
-            test.app.pool(),
+            test.app.accounts().executor(),
             &NewEntitlement {
                 user: "alice",
                 catalog: "main",
@@ -1208,7 +1340,7 @@ mod http_tests {
             .send(&test, "GET", "/api/v1/session", Payload::Empty)
             .await;
 
-        user_sessions::revoke_all(test.app.pool(), &alice.id, None)
+        user_sessions::revoke_all(test.app.accounts().executor(), &alice.id, None)
             .await
             .expect("revoke");
         let after = browser
@@ -1217,18 +1349,19 @@ mod http_tests {
 
         assert_eq!(before.status, StatusCode::OK);
         assert_eq!(after.status, StatusCode::UNAUTHORIZED, "no poll needed");
-        assert!(after
-            .set_cookie(COOKIE)
-            .is_some_and(|line| line.contains("Max-Age=0;")));
+        assert!(
+            after.set_cookie(COOKIE).is_none(),
+            "a 401 does not clear the cookie (issue #1212)"
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn an_idle_or_expired_session_is_refused_and_its_cookie_cleared() {
+    async fn an_idle_or_expired_session_is_refused_and_its_cookie_left_alone() {
         let test = login_app().await;
         user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
         let mut idle = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
         sqlx::query("UPDATE user_sessions SET last_seen_at = now() - interval '13 hours'")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("age the session");
 
@@ -1238,7 +1371,7 @@ mod http_tests {
 
         let mut expired = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
         sqlx::query("UPDATE user_sessions SET expires_at = now() - interval '1 second'")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .expect("expire the session");
         let expired_reply = expired
@@ -1247,14 +1380,12 @@ mod http_tests {
 
         for reply in [idle_reply, expired_reply] {
             assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
-            assert!(reply
-                .set_cookie(COOKIE)
-                .is_some_and(|line| line.contains("Max-Age=0;")));
+            assert!(reply.set_cookie(COOKIE).is_none());
         }
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn an_unknown_cookie_is_a_401_that_clears_it() {
+    async fn an_unknown_cookie_is_a_401_that_leaves_it_alone() {
         let test = login_app().await;
         let mut browser = Browser::with_cookie(COOKIE, "not-a-session");
 
@@ -1266,13 +1397,84 @@ mod http_tests {
             .await;
 
         assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
-        assert!(reply.set_cookie(COOKIE).is_some());
+        assert!(reply.set_cookie(COOKIE).is_none());
         assert!(reply.headers.contains_key("www-authenticate"));
         assert_eq!(bare.status, StatusCode::UNAUTHORIZED);
-        assert!(
-            bare.set_cookie(COOKIE).is_none(),
-            "no cookie, nothing to clear"
-        );
+        assert!(bare.set_cookie(COOKIE).is_none());
+    }
+
+    /// Issue #1212: a request sent with the old session's cookie, answered
+    /// after the browser signed in again, must not remove the new cookie.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_late_401_for_the_old_session_leaves_the_new_sign_in_alone() {
+        // Arrange: tab A holds session 1; the request in flight carries its cookie.
+        let test = login_app().await;
+        user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::signed_in(&test, "alice@example.com", PASSWORD).await;
+        let old_id = browser.cookie(COOKIE).expect("a session").to_string();
+        let mut in_flight = Browser::with_cookie(COOKIE, &old_id);
+
+        // Act: a sign-in in the same browser (another tab) ends session 1
+        // and sets the new cookie; only then is the held request answered,
+        // and its answer reaches the browser's jar.
+        let sign_in = browser
+            .send(
+                &test,
+                "POST",
+                "/signin",
+                Payload::Form(vec![
+                    ("email", "alice@example.com".to_string()),
+                    ("password", PASSWORD.to_string()),
+                ]),
+            )
+            .await;
+        let new_id = browser.cookie(COOKIE).expect("the new session").to_string();
+        let late = in_flight
+            .send(&test, "GET", "/api/v1/session", Payload::Empty)
+            .await;
+        browser.apply_set_cookies(&late.headers);
+        let after = browser
+            .send(&test, "GET", "/api/v1/session", Payload::Empty)
+            .await;
+
+        // Assert: the late answer is a 401 without a clear, and the new
+        // session still authenticates.
+        assert!(sign_in.status.is_redirection(), "{}", sign_in.status);
+        assert_ne!(old_id, new_id, "the sign-in rotated the session");
+        assert_eq!(late.status, StatusCode::UNAUTHORIZED);
+        assert!(late.set_cookie(COOKIE).is_none());
+        assert_eq!(browser.cookie(COOKIE), Some(new_id.as_str()));
+        assert_eq!(after.status, StatusCode::OK);
+        assert_eq!(after.json()["user"], "alice");
+    }
+
+    /// A browser whose session ended and that signs in nowhere reads its
+    /// 401 as signed out and keeps being refused; the dead cookie opens
+    /// nothing, on a read or a write.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_dead_cookie_keeps_answering_401_and_opens_nothing() {
+        let test = login_app().await;
+        let alice = user_with_password(&test, "alice", "alice@example.com", Some(PASSWORD)).await;
+        let mut browser = Browser::session_for(&test, "alice").await;
+        user_sessions::revoke_all(test.app.accounts().executor(), &alice.id, None)
+            .await
+            .expect("revoke");
+
+        let read = browser
+            .send(&test, "GET", "/api/v1/session", Payload::Empty)
+            .await;
+        let write = browser
+            .send(&test, "DELETE", "/api/v1/session", Payload::Empty)
+            .await;
+        let again = browser
+            .send(&test, "GET", "/api/v1/whoami", Payload::Empty)
+            .await;
+
+        for reply in [read, write, again] {
+            assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
+            assert!(reply.headers.contains_key("www-authenticate"));
+        }
+        assert!(browser.cookie(COOKIE).is_some(), "left in place");
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1303,7 +1505,7 @@ mod http_tests {
         )
         .bind(first.id.as_bytes())
         .bind(&first.csrf)
-        .fetch_one(test.app.pool())
+        .fetch_one(test.app.accounts().executor())
         .await
         .expect("count");
         assert_eq!(stored, 0, "neither raw value is stored");
@@ -1335,7 +1537,7 @@ mod http_tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_user_is_read_from_the_database_on_first_use() {
         let test = login_app().await;
-        let pool = test.app.pool();
+        let pool = test.app.accounts().executor();
         // Created and entitled with no poll: the user cache reads bob on
         // his first request.
         users::create(

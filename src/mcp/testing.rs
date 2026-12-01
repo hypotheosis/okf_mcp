@@ -31,14 +31,431 @@ pub(crate) struct TestApp {
     // Keeps a test's local meter provider alive (dropping it shuts it down).
     _meter: Option<opentelemetry_sdk::metrics::SdkMeterProvider>,
     _db: TestDb,
+    // Ports held, never listened on, so a store pointed at one stays refused
+    // for the test's lifetime (see `make_unreachable`).
+    refusing: std::sync::Mutex<Vec<crate::test_net::Refused>>,
 }
 
 impl TestApp {
+    /// Runs the store cleanup once, so a deleted catalog's name and owner are
+    /// free again (they stay reserved until cleanup removes its registry row).
+    pub(crate) async fn settle_cleanups(&self) {
+        crate::store::cleanups::settle_for_tests(&self._db.pool).await;
+    }
+
     /// The test database's URL, for a command-line run against it.
     pub(crate) fn db_url(&self) -> &str {
         &self._db.url
     }
 }
+
+impl TestApp {
+    /// Makes an empty second database on the test's server, for a store
+    /// added through the API or the command line.
+    ///
+    /// # Arguments
+    /// * `suffix` - a short name for the database.
+    ///
+    /// # Returns
+    /// The server's host and port, and the database's name.
+    ///
+    /// # Panics
+    /// If the database cannot be made: a broken test setup.
+    pub(crate) async fn empty_store_database(&self, suffix: &str) -> (String, u16, String) {
+        let database = self._db.extra_store_database(suffix).await;
+        let options = self._db.pool.connect_options();
+        (options.get_host().to_string(), options.get_port(), database)
+    }
+
+    /// Registers a store of its own, a second database on the test's
+    /// server, and places the catalog `name` on it, holding `entries`: the
+    /// catalog is created through the app's registry, so its rows are on the
+    /// new store and its directory row names it. The default placement goes
+    /// back to `main` afterwards, so catalogs made later land there.
+    ///
+    /// # Arguments
+    /// * `store` - the new store's name (a slug).
+    /// * `name` - the catalog's name.
+    /// * `entries` - its files.
+    ///
+    /// # Returns
+    /// The store's name.
+    ///
+    /// # Panics
+    /// If the database, the registration or the import fails: a broken test
+    /// setup.
+    pub(crate) async fn catalog_on_new_store(
+        &self,
+        store: &str,
+        name: &str,
+        entries: &[(&str, &str)],
+    ) -> crate::stores::StoreName {
+        use crate::stores::StoreName;
+
+        let pool = self.app.accounts().executor();
+        let database = self._db.extra_store_database(&store.replace('-', "")).await;
+        let options = pool.connect_options();
+        sqlx::query(
+            "INSERT INTO stores (name, location_kind, host, port, database, \
+             credential_kind, credential_ref, created_at) \
+             VALUES ($1, 'host', $2, $3, $4, 'env', $5, now())",
+        )
+        .bind(store)
+        .bind(options.get_host())
+        .bind(i32::from(options.get_port()))
+        .bind(&database)
+        .bind(crate::db::pg::STORE_PASSWORD_VAR)
+        .execute(pool)
+        .await
+        .expect("register the store");
+        let store = StoreName::parse(store).expect("a valid store name");
+        crate::store::teams::set_store(
+            pool,
+            crate::db::TEST_TEAM,
+            Some(&store),
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("place the team on the store");
+        self.catalog_on_store(&store, name, entries).await;
+        store
+    }
+
+    /// Creates catalog `name` on `store` (registered by
+    /// [`TestApp::catalog_on_new_store`]) and imports `entries` into it.
+    ///
+    /// # Arguments
+    /// * `store` - the store.
+    /// * `name` - the catalog's name.
+    /// * `entries` - `(path, content)` pairs.
+    ///
+    /// # Panics
+    /// If the database or the import fails: a broken test setup.
+    pub(crate) async fn catalog_on_store(
+        &self,
+        store: &crate::stores::StoreName,
+        name: &str,
+        entries: &[(&str, &str)],
+    ) {
+        let pool = self.app.accounts().executor();
+        crate::store::teams::set_store(
+            pool,
+            crate::db::TEST_TEAM,
+            Some(store),
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("place the team on the store");
+        let new = catalogs::NewCatalog {
+            name,
+            display_name: &crate::labels::DisplayName::default(),
+            description: "",
+            owner_team: crate::db::TEST_TEAM,
+        };
+        catalogs::create_in(self.app.stores(), &new, &AuditActor::cli(), Utc::now())
+            .await
+            .expect("create the catalog on the store");
+        crate::store::teams::set_store(
+            pool,
+            crate::db::TEST_TEAM,
+            None,
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("place the team back on the default store");
+        let options = ImportOptions {
+            replace: false,
+            scope: ImportScope::Everything,
+            expect_generation: None,
+            expect_catalog_id: None,
+            actor: "tester",
+            audit: &AuditActor::cli(),
+            now: Utc::now(),
+        };
+        import(
+            &self.app.stores().get(store).await.expect("open the store"),
+            name,
+            files(entries),
+            &options,
+        )
+        .await
+        .expect("import the files");
+    }
+
+    /// Makes `store` really unreachable: its row now points at a port that
+    /// refuses every connect (held, never listened on), and its open pool is
+    /// dropped, so the next connect is refused. A new connection, not a flag: what an operator's outage
+    /// looks like to the registry.
+    ///
+    /// # Arguments
+    /// * `store` - a store registered by [`TestApp::catalog_on_new_store`].
+    ///
+    /// # Panics
+    /// If the row cannot be changed.
+    pub(crate) async fn make_unreachable(&self, store: &crate::stores::StoreName) {
+        // A port held but never listened on: every connect is refused.
+        let refusing = crate::test_net::Refused::new();
+        let closed = refusing.port();
+        self.refusing.lock().expect("refusing ports").push(refusing);
+        sqlx::query("UPDATE stores SET host = '127.0.0.1', port = $2 WHERE name = $1")
+            .bind(store.as_str())
+            .bind(i32::from(closed))
+            .execute(self.app.accounts().executor())
+            .await
+            .expect("repoint the store");
+        self.app.stores().forget(store).await;
+    }
+
+    /// Points `store` at a server that accepts connections and never answers,
+    /// and drops its pool: a connect hangs until the registry's own bound
+    /// ends it, as a store behind a dead network does. Every connection it
+    /// accepts is counted, so a test can tell how many times a call tried
+    /// to reach the store.
+    ///
+    /// # Arguments
+    /// * `store` - a store registered by [`TestApp::catalog_on_new_store`].
+    ///
+    /// # Returns
+    /// The server; dropping it closes the port.
+    ///
+    /// # Panics
+    /// If the port cannot be bound or the row cannot be changed.
+    pub(crate) async fn make_stalled(&self, store: &crate::stores::StoreName) -> StalledStore {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind a port");
+        let port = listener.local_addr().expect("its address").port();
+        let accepted = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counter = Arc::clone(&accepted);
+        let task = tokio::spawn(async move {
+            // Held, not dropped: a dropped socket would refuse, not stall.
+            let mut held = Vec::new();
+            while let Ok((socket, _)) = listener.accept().await {
+                counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                held.push(socket);
+            }
+        });
+        self.repoint(store, port).await;
+        StalledStore { accepted, task }
+    }
+
+    /// Puts a forwarding proxy in front of `store` and reopens its pool
+    /// through it, so the pool holds connections that [`StoreProxy::stop`]
+    /// can cut: an outage that begins after the pool was established.
+    ///
+    /// # Arguments
+    /// * `store` - a store registered by [`TestApp::catalog_on_new_store`].
+    ///
+    /// # Returns
+    /// The proxy.
+    ///
+    /// # Panics
+    /// If the port cannot be bound, the row cannot be read or changed, or
+    /// the store does not open through the proxy.
+    pub(crate) async fn front_with_a_proxy(&self, store: &crate::stores::StoreName) -> StoreProxy {
+        let (host, port): (String, i32) =
+            sqlx::query_as("SELECT host, port FROM stores WHERE name = $1")
+                .bind(store.as_str())
+                .fetch_one(self.app.accounts().executor())
+                .await
+                .expect("read the store's address");
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind a port");
+        let proxy_port = listener.local_addr().expect("its address").port();
+        let target = format!("{host}:{port}");
+        let task = tokio::spawn(async move {
+            // Dropping the set aborts every forwarding task, closing their sockets.
+            let mut forwards = tokio::task::JoinSet::new();
+            while let Ok((mut client, _)) = listener.accept().await {
+                let target = target.clone();
+                forwards.spawn(async move {
+                    if let Ok(mut upstream) = tokio::net::TcpStream::connect(target).await {
+                        let _ = tokio::io::copy_bidirectional(&mut client, &mut upstream).await;
+                    }
+                });
+            }
+        });
+        self.repoint(store, proxy_port).await;
+        // One idle connection through the proxy, so the pool exists.
+        let db = self
+            .app
+            .stores()
+            .get(store)
+            .await
+            .expect("open through the proxy");
+        drop(
+            db.pool()
+                .acquire()
+                .await
+                .expect("a connection through the proxy"),
+        );
+        StoreProxy { task }
+    }
+
+    /// Stores a document no workspace accepts (a path escaping the catalog)
+    /// in catalog `name` and moves its generation, so that generation's
+    /// snapshot fails to build: a listing leaves the catalog out. The
+    /// catalog must be on the account database's store, and not cached.
+    ///
+    /// # Arguments
+    /// * `name` - a catalog created by [`app_with`].
+    ///
+    /// # Panics
+    /// If the catalog does not exist or a statement fails.
+    pub(crate) async fn make_unbuildable(&self, name: &str) {
+        let id = self.app.catalog_row(name).await.unwrap().unwrap().id;
+        let store = crate::db::store_pool(self.app.accounts().executor());
+        sqlx::query(
+            "INSERT INTO catalog.documents (catalog_id, path, content, executable, revision, \
+                                    updated_at, updated_by) \
+             VALUES ($1, '../escape.md', '', false, 1, now(), 'test')",
+        )
+        .bind(id)
+        .execute(&store)
+        .await
+        .expect("store the bad document");
+        sqlx::query("UPDATE catalog.catalog_state SET generation = generation + 1 WHERE id = $1")
+            .bind(id)
+            .execute(&store)
+            .await
+            .expect("move the generation");
+    }
+
+    /// Takes `store`'s documents table away, so loading any catalog on it
+    /// fails with [`crate::error::OkfError::Database`]: an error that is not
+    /// the store being unavailable. Its pool stays open.
+    ///
+    /// # Arguments
+    /// * `store` - a store registered by [`TestApp::catalog_on_new_store`].
+    ///
+    /// # Panics
+    /// If the store cannot be opened or the statement fails.
+    pub(crate) async fn make_load_fail_database(&self, store: &crate::stores::StoreName) {
+        let db = self.app.stores().get(store).await.expect("open the store");
+        sqlx::query("ALTER TABLE catalog.documents RENAME TO documents_gone")
+            .execute(db.pool())
+            .await
+            .expect("rename the table");
+    }
+
+    /// Makes every read of `store`'s documents abort with a serialization
+    /// failure (SQLSTATE `40001`), so loading any catalog on it fails with
+    /// [`crate::error::OkfError::Busy`]. Its pool stays open.
+    ///
+    /// # Arguments
+    /// * `store` - a store registered by [`TestApp::catalog_on_new_store`].
+    ///
+    /// # Panics
+    /// If the store cannot be opened or a statement fails.
+    pub(crate) async fn make_load_fail_busy(&self, store: &crate::stores::StoreName) {
+        let db = self.app.stores().get(store).await.expect("open the store");
+        for statement in [
+            "ALTER TABLE catalog.documents RENAME TO documents_real",
+            "CREATE FUNCTION catalog.documents_aborted() \
+                 RETURNS SETOF catalog.documents_real LANGUAGE plpgsql AS $$ \
+                 BEGIN RAISE EXCEPTION 'aborted' USING ERRCODE = '40001'; END $$",
+            "CREATE VIEW catalog.documents AS SELECT * FROM catalog.documents_aborted()",
+        ] {
+            sqlx::query(statement)
+                .execute(db.pool())
+                .await
+                .expect("replace the table with an aborting view");
+        }
+    }
+
+    /// Points `store`'s row at `127.0.0.1:port` and drops its open pool.
+    async fn repoint(&self, store: &crate::stores::StoreName, port: u16) {
+        self.repoint_row(store, port).await;
+        self.app.stores().forget(store).await;
+    }
+
+    /// Points `store`'s row at `127.0.0.1:port` and nothing else: the pool
+    /// registry is not told, as when a store simply comes back.
+    pub(crate) async fn repoint_row(&self, store: &crate::stores::StoreName, port: u16) {
+        sqlx::query("UPDATE stores SET host = '127.0.0.1', port = $2 WHERE name = $1")
+            .bind(store.as_str())
+            .bind(i32::from(port))
+            .execute(self.app.accounts().executor())
+            .await
+            .expect("repoint the store");
+    }
+}
+
+/// A server that accepts connections and never answers
+/// ([`TestApp::make_stalled`]).
+pub(crate) struct StalledStore {
+    accepted: Arc<std::sync::atomic::AtomicUsize>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl StalledStore {
+    /// How many connections it has accepted so far.
+    pub(crate) fn accepted(&self) -> usize {
+        self.accepted.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+impl Drop for StalledStore {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+/// A forwarding proxy in front of a store ([`TestApp::front_with_a_proxy`]).
+pub(crate) struct StoreProxy {
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl StoreProxy {
+    /// Takes the store away: every open connection through the proxy is cut
+    /// and its port is closed, so a new connect is refused.
+    pub(crate) async fn stop(self) {
+        self.task.abort();
+        // Finished once the listener and the forwarding tasks are dropped.
+        let _ = self.task.await;
+    }
+}
+
+const PAGE_NOTE: &str = "---\ntype: Note\ntitle: Note\n---\nAlpha.\n";
+
+/// Issue #1072: the catalogs of a page that ends four ways. In the order of
+/// [`MIXED_PAGE`] (the order a test passes them to `listed_states`; the HTTP
+/// listing returns the same catalogs by name):
+/// `main` (healthy), `broken` (stored data that does not build), `busy` (its
+/// load is aborted for a lock conflict, a `Busy` error), `tail` (healthy) and
+/// `torn` (its store lost a table, a `Database` error). `busy` and `torn` are
+/// on stores of their own, so both load in the first wave, beside `main`.
+pub(crate) async fn mixed_page() -> TestApp {
+    let test = app_with(
+        &[
+            ("main", &[("note.md", PAGE_NOTE)]),
+            ("broken", &[("note.md", PAGE_NOTE)]),
+            ("tail", &[("note.md", PAGE_NOTE)]),
+        ],
+        Config::default(),
+    )
+    .await;
+    let busy = test
+        .catalog_on_new_store("store-busy", "busy", &[("note.md", PAGE_NOTE)])
+        .await;
+    let torn = test
+        .catalog_on_new_store("store-torn", "torn", &[("note.md", PAGE_NOTE)])
+        .await;
+    test.make_unbuildable("broken").await;
+    test.make_load_fail_busy(&busy).await;
+    test.make_load_fail_database(&torn).await;
+    // Nothing told the directory: as after a lost change feed, it reads the
+    // rows again.
+    test.app.apply_reconnect().await;
+    test
+}
+
+/// The page's catalogs, in page order.
+pub(crate) const MIXED_PAGE: [&str; 5] = ["main", "broken", "busy", "tail", "torn"];
 
 /// Creates each catalog, imports its files now, and loads the app with the
 /// system clock.
@@ -107,9 +524,14 @@ async fn seed(catalogs_and_files: &[(&str, &[(&str, &str)])], imported: DateTime
             audit: &AuditActor::cli(),
             now: imported,
         };
-        import(&db.pool, name, files(entries), &options)
-            .await
-            .expect("import the test files");
+        import(
+            &crate::stores::CatalogDb::main_in(&db.pool),
+            name,
+            files(entries),
+            &options,
+        )
+        .await
+        .expect("import the test files");
     }
     db
 }
@@ -162,6 +584,7 @@ pub(crate) async fn app_with_metrics(
         TestApp {
             app,
             _meter: Some(provider),
+            refusing: std::sync::Mutex::default(),
             _db: db,
         },
         registry,
@@ -295,6 +718,7 @@ pub(crate) async fn replica_pair_on(
         TestApp {
             app: first,
             _meter: None,
+            refusing: std::sync::Mutex::default(),
             _db: db,
         },
         second,
@@ -372,6 +796,7 @@ pub(crate) async fn app_on_redis_with(
         TestApp {
             app,
             _meter: None,
+            refusing: std::sync::Mutex::default(),
             _db: db,
         },
         redis,
@@ -407,6 +832,7 @@ async fn load(db: TestDb, config: Config, clock: Arc<dyn Clock>) -> TestApp {
     TestApp {
         app,
         _meter: None,
+        refusing: std::sync::Mutex::default(),
         _db: db,
     }
 }
@@ -489,7 +915,7 @@ pub(crate) fn principal(reach: &[&str], default: Option<&str>) -> Arc<Principal>
 /// If the store refuses it.
 pub(crate) async fn store_key(test: &TestApp, key_id: &str) {
     crate::store::keys::insert_legacy_test_key(
-        test.app.pool(),
+        test.app.accounts().executor(),
         key_id,
         Access::Admin,
         key_id,
@@ -567,7 +993,7 @@ pub(crate) async fn open_at(
         .unwrap()
         .expect("a loaded catalog");
     let principal = ctx.principal();
-    let mut tx = test.app.pool().begin().await.expect("begin");
+    let mut tx = test.app.main_db().await.begin().await.expect("begin");
     changesets::lock_catalog(&mut tx, state.id())
         .await
         .expect("lock the catalog");
@@ -590,7 +1016,7 @@ pub(crate) async fn open_at(
 /// # Panics
 /// If there is no such changeset or the store fails.
 pub(crate) async fn changeset_row(test: &TestApp, handle: &str) -> ChangesetRow {
-    changesets::by_handle(test.app.pool(), handle)
+    changesets::by_handle(test.app.main_db().await.executor(), handle)
         .await
         .expect("read the changeset")
         .expect("the changeset exists")
@@ -633,7 +1059,7 @@ pub(crate) async fn pending_entry(
         executable: false,
         replay: None,
     };
-    let mut tx = test.app.pool().begin().await.expect("begin");
+    let mut tx = test.app.main_db().await.begin().await.expect("begin");
     changesets::lock_catalog(&mut tx, changeset.catalog_id)
         .await
         .expect("lock the catalog");
@@ -681,7 +1107,7 @@ pub(crate) const SUSPENSION_NOTICE: &str = "Paused for billing.";
 /// # Panics
 /// If the team exists already or a store call fails.
 pub(crate) async fn suspend_catalogs(test: &TestApp, catalogs: &[&str]) {
-    let pool = test.app.pool();
+    let pool = test.app.accounts().executor();
     let now = Utc::now();
     let team = crate::store::teams::NewTeam {
         name: SUSPENDED_TEAM,
@@ -712,7 +1138,7 @@ pub(crate) async fn suspend_catalogs(test: &TestApp, catalogs: &[&str]) {
 pub(crate) async fn lift_suspension(test: &TestApp) {
     applied(&test.app, async {
         crate::store::teams::unsuspend(
-            test.app.pool(),
+            test.app.accounts().executor(),
             SUSPENDED_TEAM,
             &AuditActor::cli(),
             Utc::now(),
@@ -746,6 +1172,30 @@ pub(crate) async fn stored_secret(
     reach: &[&str],
     maintenance_report: bool,
 ) -> String {
+    stored_secret_of(
+        test,
+        crate::db::TEST_USER,
+        name,
+        access,
+        reach,
+        maintenance_report,
+    )
+    .await
+}
+
+/// [`stored_secret`] for the user `user`, which must exist
+/// ([`crate::db::another_user`] makes one).
+///
+/// # Panics
+/// If the store refuses the key.
+pub(crate) async fn stored_secret_of(
+    test: &TestApp,
+    user: &str,
+    name: &str,
+    access: Access,
+    reach: &[&str],
+    maintenance_report: bool,
+) -> String {
     let names: Vec<String> = reach.iter().map(|catalog| catalog.to_string()).collect();
     let new = crate::store::keys::NewKey {
         name,
@@ -758,13 +1208,13 @@ pub(crate) async fn stored_secret(
         },
         default_catalog: reach.first().copied(),
         actor: name,
-        user: crate::db::TEST_USER,
+        user,
         self_issued: false,
         expires_at: None,
         levels: &[],
     };
     let secret = crate::store::keys::create_with_id(
-        test.app.pool(),
+        test.app.accounts().executor(),
         &new,
         &crate::store::audit::AuditActor::cli(),
         Utc::now(),
@@ -800,7 +1250,7 @@ pub(crate) async fn cached_principal(test: &TestApp, secret: &str) -> Arc<Princi
 /// # Panics
 /// If the store refuses the user or the key.
 pub(crate) async fn staff_root(test: &TestApp) -> String {
-    let pool = test.app.pool();
+    let pool = test.app.accounts().executor();
     let new_user = crate::store::users::NewUser {
         name: "staff",
         display_name: &crate::labels::DisplayName::parse("Staff Member").unwrap(),
@@ -861,11 +1311,15 @@ pub(crate) async fn staff_key(
         expires_at: None,
         levels: &[],
     };
-    let secret =
-        crate::store::keys::create_with_id(test.app.pool(), &new, &AuditActor::cli(), Utc::now())
-            .await
-            .expect("create the staff key")
-            .key;
+    let secret = crate::store::keys::create_with_id(
+        test.app.accounts().executor(),
+        &new,
+        &AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .expect("create the staff key")
+    .key;
     secret
 }
 
@@ -878,7 +1332,7 @@ pub(crate) async fn require_unlock(test: &TestApp) {
     use crate::store::settings::{self, SettingKey};
     applied(&test.app, async {
         settings::set(
-            test.app.pool(),
+            test.app.accounts().executor(),
             SettingKey::RequireUnlock,
             "on",
             &AuditActor::cli(),
@@ -886,6 +1340,36 @@ pub(crate) async fn require_unlock(test: &TestApp) {
         )
         .await
         .expect("turn require_unlock on");
+    })
+    .await;
+}
+
+/// Turns the `separate_stores` setting on, as `settings set` does, and waits
+/// for the app to apply it.
+///
+/// # Panics
+/// If the setting cannot be written: a broken test setup.
+pub(crate) async fn enable_separate_stores(test: &TestApp) {
+    set_separate_stores(test, "on").await;
+}
+
+/// Sets the `separate_stores` setting to `value` (`on` or `off`) as `settings
+/// set` does, and waits for the app to apply it.
+///
+/// # Panics
+/// If the setting cannot be written: a broken test setup.
+pub(crate) async fn set_separate_stores(test: &TestApp, value: &str) {
+    use crate::store::settings::{self, SettingKey};
+    applied(&test.app, async {
+        settings::set(
+            test.app.accounts().executor(),
+            SettingKey::SeparateStores,
+            value,
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("set separate_stores");
     })
     .await;
 }
@@ -974,6 +1458,11 @@ impl McpProbe {
             request = request.header("mcp-session-id", session);
         }
         request.send().await.expect("the server answers")
+    }
+
+    /// The session's `Mcp-Session-Id`.
+    pub(crate) fn session(&self) -> &str {
+        &self.session
     }
 
     /// Calls a tool.

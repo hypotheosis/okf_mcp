@@ -117,7 +117,7 @@ pub(crate) async fn maintenance_claim(
     let state = ctx.one(Some(&params.catalog)).await?;
     ctx.require_maintenance_report(&state).await?;
     let mut result = runs::claim(
-        ctx.app().pool(),
+        &ctx.app().store_db(state.store()).await?,
         state.id(),
         &actor(ctx),
         &params.idempotency_key,
@@ -140,7 +140,7 @@ pub(crate) async fn maintenance_renew(
     let state = ctx.one(Some(&params.catalog)).await?;
     ctx.require_maintenance_report(&state).await?;
     let mut result = runs::renew(
-        ctx.app().pool(),
+        &ctx.app().store_db(state.store()).await?,
         state.id(),
         &actor(ctx),
         &params.work_id,
@@ -172,7 +172,8 @@ pub(crate) async fn maintenance_read_revision(
     // admitted once the request is valid. The other tools here claim,
     // renew, submit or close work and read none, so they admit nothing.
     ctx.admit(&state, AccessKind::Read).await?;
-    let mut result = evidence::read(ctx.app().pool(), state.id(), &pin).await?;
+    let mut result =
+        evidence::read(&ctx.app().store_db(state.store()).await?, state.id(), &pin).await?;
     super::pin_path(&mut result.pin);
     Ok(MaintenanceResult::new(state.name(), result))
 }
@@ -185,7 +186,7 @@ pub(crate) async fn maintenance_submit(
     let state = ctx.one(Some(&params.catalog)).await?;
     ctx.require_maintenance_report(&state).await?;
     let result = reports::submit(
-        ctx.app().pool(),
+        &ctx.app().store_db(state.store()).await?,
         state.id(),
         &actor(ctx),
         &params.work_id,
@@ -224,7 +225,7 @@ pub(crate) async fn maintenance_close(
     )
     .bind(state.id())
     .bind(&params.run_id)
-    .fetch_optional(ctx.app().pool())
+    .fetch_optional(ctx.app().store_db(state.store()).await?.executor())
     .await?;
     let owner = owner.ok_or_else(super::not_found)?;
     let own = owner == ctx.principal().key_id;
@@ -235,7 +236,7 @@ pub(crate) async fn maintenance_close(
     }
     // Own-run retries keep the same store payload even if ordinary access changes.
     let result = runs::close(
-        ctx.app().pool(),
+        &ctx.app().store_db(state.store()).await?,
         state.id(),
         &actor(ctx),
         &params.run_id,
@@ -413,10 +414,10 @@ mod suspension_tests {
         let staff = staff_root(&test).await;
         let runner = staff_key(&test, "runner", Access::Read, true).await;
         sqlx::query("UPDATE catalogs SET maintenance = false WHERE name = 'quiet'")
-            .execute(test.app.pool())
+            .execute(test.app.accounts().executor())
             .await
             .unwrap();
-        // `require_unlock` bumps the generation, so its poll loads both.
+        // `require_unlock` bumps the generation, so applying its change message loads both.
         require_unlock(&test).await;
 
         let locked = every_tool(&test, &staff, "pg").await;

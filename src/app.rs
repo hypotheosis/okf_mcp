@@ -31,12 +31,18 @@ use crate::oauth::OAuth;
 use crate::oidc::OidcProviders;
 use crate::overlay::Overlays;
 use crate::shared;
-use crate::store::audit::{self, AccessKind, AccessRecord};
+use crate::store::audit::{self, AccessKind, AccessRecord, ProvisionerUse};
 use crate::store::catalogs::{CatalogGeneration, CatalogRow};
+use crate::store::changesets::ChangesetKey;
 use crate::store::settings::{self, Settings};
 use crate::store::{catalogs, unlocks};
+use crate::stores::{AccountDb, CatalogDb, PoolSettings, StoreName, Stores};
 use crate::telemetry::metrics::{AnnouncementResult, Metrics, Outcome};
 use crate::telemetry::subscriber::split_event;
+
+/// How many background writes of provisioner uses may be pending at once;
+/// more are dropped, not queued ([`App::note_provisioner_use`]).
+pub const MAX_PENDING_PROVISIONER_WRITES: usize = 32;
 
 /// The longest a settings check may take. A check runs before every
 /// request whose settings expired, outside the routes' own timeouts, so a
@@ -63,7 +69,12 @@ struct LoadedSettings {
 /// The state every route and tool shares. Built once by [`App::load`] and
 /// shared as an `Arc<App>`.
 pub struct App {
-    pool: PgPool,
+    // The account database: users, teams, keys, sessions and the catalog
+    // registry.
+    accounts: AccountDb,
+    // Every catalog store's pool, opened on first use. Never the account
+    // pool, even for `main` (plan decision P1).
+    stores: Stores,
     config: Config,
     // `Arc<dyn Clock>`: any clock (the real one, or a fixed one in tests),
     // shared between threads. `dyn Clock` is a trait object: Python's duck
@@ -83,13 +94,14 @@ pub struct App {
     overlays: Overlays,
     // Each changeset's writers, queued in this process before they take a
     // pooled connection (`write::apply`).
-    write_queue: KeyedLocks,
+    write_queue: KeyedLocks<ChangesetKey>,
     // The in-process half of each catalog's publish lock (design
     // "Publish"), by catalog id: here rather than in `CatalogState`, so
     // every state of one catalog shares it (M18 Decision 4).
     publish_locks: KeyedLocks,
     // Each catalog's rebuild lock (`CatalogState::refresh`), by catalog id,
-    // for the same reason.
+    // for the same reason. Its holder may wait for a pooled connection, so
+    // nothing holding a connection waits for it (issue #671).
     rebuild_locks: KeyedLocks,
     // Catalog rows by name with their access facts (M18 Decision 6): what
     // "does this catalog exist" and every snapshot's freshness are read from.
@@ -113,7 +125,7 @@ pub struct App {
     // check serves every request that queued behind it.
     settings_rounds: AtomicU64,
     // How many times the settings were marked stale (a `Settings` message,
-    // a reconnect, an M16 announcement, the request's own write). They stay stale, for
+    // a reconnect, the request's own write). They stay stale, for
     // every caller, until a check that began after the last mark succeeds:
     // `satisfied_marks` is the count such a check saw when it began, and is
     // written only on success, so a failed or cancelled check satisfies
@@ -133,9 +145,6 @@ pub struct App {
     pub(crate) settings_checks: std::sync::atomic::AtomicUsize,
     #[cfg(test)]
     pub(crate) settings_loads: std::sync::atomic::AtomicUsize,
-    // Test counter: how many M16 announcements were applied.
-    #[cfg(test)]
-    pub(crate) m16_announcements: std::sync::atomic::AtomicUsize,
     // The last clock check (design "Time"); `None` until the first one, and
     // always without a `time_server`. Written by the check loop only.
     clock_status: RwLock<Option<ClockStatus>>,
@@ -158,6 +167,10 @@ pub struct App {
     // shutdown can wait for them; a `std` mutex, held only to spawn into it
     // or to take it out.
     access_writes: std::sync::Mutex<tokio::task::JoinSet<()>>,
+    // Permits for the background writes of provisioner uses: a flood that
+    // outruns the database drops its overflow instead of queueing tasks
+    // without bound ([`App::note_provisioner_use`]).
+    provisioner_writes: Arc<tokio::sync::Semaphore>,
     // The metric instruments (M15 Task 2); built on the global meter provider
     // unless a test supplies its own.
     metrics: Metrics,
@@ -166,6 +179,46 @@ pub struct App {
     // and persistence.
     #[cfg(test)]
     pub(crate) access_hold: Arc<tokio::sync::Mutex<()>>,
+    // Test hook: one exit hold and stopped flag per worker queue
+    // ([`WorkerProbes`]), so a test can check that `serve` waits for a worker.
+    #[cfg(test)]
+    pub(crate) worker_probes: WorkerProbes,
+}
+
+/// Test-only probe of one worker's task end (issues #773 and #1096).
+///
+/// `http::serve_with` wraps each worker's task so that, once the worker has
+/// stopped, it waits for `hold` and then sets `stopped`. A test holds
+/// `hold` to keep the worker's task alive, and reads `stopped` after
+/// `serve` returns.
+#[cfg(test)]
+#[derive(Debug, Default)]
+pub(crate) struct WorkerProbe {
+    /// The wrapper takes this lock after the worker stopped; the test
+    /// holds it to keep the task from ending.
+    pub(crate) hold: Arc<tokio::sync::Mutex<()>>,
+    /// Set by the wrapper as its last act.
+    pub(crate) stopped: std::sync::atomic::AtomicBool,
+}
+
+/// The [`WorkerProbe`] of each worker queue, made on first use.
+#[cfg(test)]
+#[derive(Debug, Default)]
+pub(crate) struct WorkerProbes(
+    std::sync::Mutex<std::collections::HashMap<&'static str, Arc<WorkerProbe>>>,
+);
+
+#[cfg(test)]
+impl WorkerProbes {
+    /// Returns the probe for `queue` (for example `send_mail`), making it
+    /// on first use; every call for one queue shares one probe.
+    pub(crate) fn probe(&self, queue: &'static str) -> Arc<WorkerProbe> {
+        let mut probes = self
+            .0
+            .lock()
+            .expect("the probe map's lock is never poisoned");
+        Arc::clone(probes.entry(queue).or_default())
+    }
 }
 
 impl App {
@@ -223,9 +276,15 @@ impl App {
         // `[redis]` set: connect now, so a bad URL or an unreachable Redis
         // refuses start-up. The URL comes from the named variable only.
         let redis = match &config.redis {
-            Some(table) => Some(
-                shared::Redis::connect(table, &|name| std::env::var(name).ok(), &metrics).await?,
-            ),
+            Some(table) => {
+                let redis =
+                    shared::Redis::connect(table, &|name| std::env::var(name).ok(), &metrics)
+                        .await?;
+                // Finds a Redis user that may not run the rate limiter's
+                // script now, not on the first request (issue #832).
+                shared::limits::check(&redis).await;
+                Some(redis)
+            }
             None => None,
         };
         // Boxed so this future holds a pointer, not the whole of the load's
@@ -267,8 +326,10 @@ impl App {
         .with_metrics(metrics.clone());
         // Shared with the credential cache, which resolves self-issued
         // credentials' ceilings against its rows (issue #728).
+        let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config));
         let directory = Arc::new(CatalogDirectory::new(
             pool.clone(),
+            stores.clone(),
             config.catalog_directory_entries,
             config.catalog_ttl,
             metrics.clone(),
@@ -319,13 +380,14 @@ impl App {
             }
         }
         let catalog_cache = CatalogCache::new(
-            pool.clone(),
+            stores.clone(),
             config.catalog_cache_bytes.as_u64(),
             metrics.clone(),
         );
         let sign_in_limits = SignInLimits::new(redis.as_ref());
         let app = Arc::new(Self {
-            pool,
+            accounts: AccountDb::new(pool.clone()),
+            stores,
             config,
             clock,
             credentials,
@@ -354,8 +416,6 @@ impl App {
             settings_checks: std::sync::atomic::AtomicUsize::new(0),
             #[cfg(test)]
             settings_loads: std::sync::atomic::AtomicUsize::new(0),
-            #[cfg(test)]
-            m16_announcements: std::sync::atomic::AtomicUsize::new(0),
             clock_status: RwLock::new(None),
             oauth,
             sign_in_limits,
@@ -364,9 +424,14 @@ impl App {
             passkeys,
             oidc,
             access_writes: std::sync::Mutex::new(tokio::task::JoinSet::new()),
+            provisioner_writes: Arc::new(tokio::sync::Semaphore::new(
+                MAX_PENDING_PROVISIONER_WRITES,
+            )),
             metrics,
             #[cfg(test)]
             access_hold: Arc::default(),
+            #[cfg(test)]
+            worker_probes: WorkerProbes::default(),
         });
         // `Arc::downgrade`: the gauges' callbacks live in the meter provider,
         // which outlives the app, so they hold a weak handle (no cycle).
@@ -385,7 +450,7 @@ impl App {
     /// * `admission` - how it was let in.
     #[tracing::instrument(level = "debug", skip_all)]
     pub fn note_access(&self, record: AccessRecord, kind: AccessKind, admission: Admission) {
-        let pool = self.pool.clone();
+        let pool = self.accounts.executor().clone();
         #[cfg(test)]
         let hold = Arc::clone(&self.access_hold);
         let mut writes = self
@@ -412,6 +477,44 @@ impl App {
                     { catalog = %record.catalog, ?kind, },
                     { %error, },
                     "recording an operator access failed"
+                );
+            }
+        });
+    }
+
+    /// Records one provisioner request (an email lookup, or a refusal) in
+    /// the background, off the request path. At most
+    /// [`MAX_PENDING_PROVISIONER_WRITES`] writes are pending: a flood that
+    /// outruns the database loses the overflow's counts (logged at debug)
+    /// rather than queueing tasks without bound. A failure is logged.
+    ///
+    /// # Arguments
+    /// * `usage` - the request, with the actor fixed at admission.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn note_provisioner_use(&self, usage: ProvisionerUse) {
+        let Ok(permit) = Arc::clone(&self.provisioner_writes).try_acquire_owned() else {
+            tracing::debug!("a provisioner use was not recorded: too many writes pending");
+            return;
+        };
+        let pool = self.accounts.executor().clone();
+        #[cfg(test)]
+        let hold = Arc::clone(&self.access_hold);
+        let mut writes = self
+            .access_writes
+            .lock()
+            .expect("access writes lock poisoned");
+        while writes.try_join_next().is_some() {}
+        writes.spawn(async move {
+            // The permit is released when the task ends, however it ends.
+            let _permit = permit;
+            #[cfg(test)]
+            let _held = hold.lock().await;
+            if let Err(error) = audit::record_provisioner_use(&pool, &usage).await {
+                split_event!(
+                    error,
+                    {},
+                    { %error, },
+                    "recording a provisioner use failed"
                 );
             }
         });
@@ -468,16 +571,74 @@ impl App {
         &self.metrics
     }
 
-    /// The database.
+    /// The account database: users, teams, keys, sessions and the catalog
+    /// registry.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
-        allow(
-            uninstrumented_fn,
-            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
-        )
+        allow(uninstrumented_fn, reason = "one-line accessor")
     )]
-    pub fn pool(&self) -> &PgPool {
-        &self.pool
+    pub fn accounts(&self) -> &AccountDb {
+        &self.accounts
+    }
+
+    /// The registry of catalog stores.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line accessor")
+    )]
+    pub fn stores(&self) -> &Stores {
+        &self.stores
+    }
+
+    /// The database holding `row`'s catalog data: its store, opened on first
+    /// use.
+    ///
+    /// # Arguments
+    /// * `row` - the catalog's directory row (`row.store`).
+    ///
+    /// # Returns
+    /// The store's handle.
+    ///
+    /// # Errors
+    /// As [`Stores::get`]: [`OkfError::StoreUnavailable`] when the store
+    /// cannot be reached.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub async fn catalog_db(&self, row: &CatalogRow) -> Result<CatalogDb, OkfError> {
+        self.stores.get(&row.store).await
+    }
+
+    /// The database of the store called `store`, for a caller that holds a
+    /// loaded catalog ([`crate::catalog::CatalogState::store`]) or a
+    /// changeset's catalog and not its directory row.
+    ///
+    /// # Arguments
+    /// * `store` - the store's name.
+    ///
+    /// # Returns
+    /// The store's handle.
+    ///
+    /// # Errors
+    /// As [`Stores::get`].
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub async fn store_db(&self, store: &StoreName) -> Result<CatalogDb, OkfError> {
+        self.stores.get(store).await
+    }
+
+    /// The `main` store's handle, for tests that import or read as another
+    /// replica or the command line would.
+    ///
+    /// # Returns
+    /// The handle.
+    #[cfg(test)]
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "a test helper")
+    )]
+    pub(crate) async fn main_db(&self) -> CatalogDb {
+        self.stores
+            .get(&StoreName::main())
+            .await
+            .expect("the main store opens")
     }
 
     /// The server's settings.
@@ -746,7 +907,7 @@ impl App {
     }
 
     /// Marks the settings stale and checks them at once: what a `Settings`
-    /// message, a reconnect and an M16 announcement do.
+    /// message and a reconnect do.
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn reload_settings(&self) {
         self.mark_settings_stale();
@@ -809,7 +970,7 @@ impl App {
             .expect("settings lock poisoned")
             .generation;
         let checking = async {
-            let generation = catalogs::admin_generation(&self.pool).await?;
+            let generation = catalogs::admin_generation(self.accounts.executor()).await?;
             if generation == loaded_generation {
                 return Ok(None);
             }
@@ -819,7 +980,7 @@ impl App {
             // `settings::load` falls back to the default.
             // The span and metric keep the key cache's name
             // (`okf.keycache.*`), which dashboards know them by.
-            let loaded = settings::load(&self.pool, &self.config.auth)
+            let loaded = settings::load(self.accounts.executor(), &self.config.auth)
                 .instrument(tracing::info_span!("okf.keycache.reload"))
                 .await;
             self.metrics.keycache_reload(if loaded.is_ok() {
@@ -925,7 +1086,7 @@ impl App {
     /// turn on one changeset hold no pooled connection.
     ///
     /// # Returns
-    /// The locks, keyed by changeset id.
+    /// The locks, keyed by [`ChangesetKey`] (store-local ids collide).
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -933,7 +1094,7 @@ impl App {
             reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
         )
     )]
-    pub fn write_queue(&self) -> &KeyedLocks {
+    pub fn write_queue(&self) -> &KeyedLocks<ChangesetKey> {
         &self.write_queue
     }
 
@@ -1082,26 +1243,6 @@ impl App {
         }
     }
 
-    /// M16 bridge (spec Decision 14): remove in the release after 0.23.
-    ///
-    /// After an administrative change this replica committed, tells
-    /// milestone 16 replicas to check `admin_generation` now
-    /// ([`shared::announce::publish_bridge`]); the change itself reached
-    /// every milestone 18 replica through the change feed. Best effort and
-    /// detached, like [`App::announce_catalog`]: a slow or failing Redis
-    /// never delays the caller's answer, and an M16 replica's own poll
-    /// covers a lost announcement (`invalidate` still bumps
-    /// `admin_generation`, which that poll reads). Does nothing without
-    /// `[redis]`.
-    #[tracing::instrument(level = "debug", skip_all)]
-    pub fn bridge_to_m16(&self) {
-        let Some(redis) = self.redis.clone() else {
-            return;
-        };
-        // M16 bridge (spec Decision 14): remove in the release after 0.23.
-        tokio::spawn(shared::announce::publish_bridge(redis).instrument(tracing::Span::current()));
-    }
-
     /// Tells the other replicas that a catalog's published generation moved
     /// (issue #659), after the write that moved it committed. Best effort and
     /// detached: the publish happens on its own task, so a slow or failing
@@ -1248,11 +1389,15 @@ impl App {
                 .await;
             }
             Invalidation::Settings => self.reload_settings().await,
+            // Every replica reopens the store's pool on its next use, with
+            // the row as it is now.
+            Invalidation::Store { name } => self.stores.forget(name).await,
             Invalidation::CatalogMeta { id, name } => {
                 self.forget_if_deleted(*id, name).await;
             }
             Invalidation::User { .. }
             | Invalidation::Team { .. }
+            | Invalidation::TeamCatalogs { .. }
             | Invalidation::Credential { .. } => {}
         }
     }
@@ -1277,8 +1422,10 @@ impl App {
             self.labels.apply(invalidation).await;
             // A mark, not a reload: the next request checks the settings
             // ([`App::fresh_settings`]) whatever their age.
-            if matches!(invalidation, crate::invalidate::Invalidation::Settings) {
-                self.mark_settings_stale();
+            match invalidation {
+                crate::invalidate::Invalidation::Settings => self.mark_settings_stale(),
+                crate::invalidate::Invalidation::Store { name } => self.stores.forget(name).await,
+                _ => {}
             }
         }
     }
@@ -1318,23 +1465,23 @@ impl App {
         self.catch_up_catalogs().await;
         self.credentials.mark_all_stale();
         self.labels.mark_all_stale();
+        // A `stores` change may have been missed: every pool reopens from
+        // its row on next use.
+        self.stores.forget_all().await;
         self.reload_settings().await;
     }
 
-    /// M16 bridge (spec Decision 14): remove in the release after 0.23.
+    /// What a store's change feed does when its connection was lost or a
+    /// payload could not be read: messages sent meanwhile are gone, so the
+    /// directory drops the rows of that store's catalogs and rereads them on
+    /// next use. Nothing else is touched: another store's catalogs, the
+    /// credentials, labels, settings and the pools stay as they are.
     ///
-    /// What an M16 replica's announcement means here: an older replica
-    /// changed something without sending change messages, so every cached
-    /// credential, user, label and catalog row (suspension, owner,
-    /// maintenance) is reread on its next use, and the settings are checked.
+    /// # Arguments
+    /// * `store` - the store whose feed was interrupted.
     #[tracing::instrument(level = "debug", skip_all)]
-    pub async fn apply_m16_announcement(&self) {
-        #[cfg(test)]
-        self.m16_announcements.fetch_add(1, Ordering::Relaxed);
-        self.credentials.mark_all_stale();
-        self.labels.mark_all_stale();
-        self.directory.mark_all_stale().await;
-        self.reload_settings().await;
+    pub async fn apply_store_reconnect(&self, store: &crate::stores::StoreName) {
+        self.directory.drop_store(store).await;
     }
 
     /// Makes every cached catalog revalidate on its next use: what the
@@ -1448,7 +1595,14 @@ mod tests {
             audit: &crate::store::audit::AuditActor::cli(),
             now: Utc::now(),
         };
-        import(pool, catalog, files, &options).await.unwrap();
+        import(
+            &crate::stores::CatalogDb::main_in(pool),
+            catalog,
+            files,
+            &options,
+        )
+        .await
+        .unwrap();
     }
 
     async fn new_key(pool: &PgPool, id: &str) -> String {
@@ -1503,7 +1657,7 @@ mod tests {
 
         // Written on the pool directly, as another replica would.
         import_files(&db.pool, "pg", &[("a.md", "# A\n")], false).await;
-        let generation = catalogs::list(&db.pool).await.unwrap()[0].generation;
+        let generation = catalogs::test_generation(&db.pool, "pg").await;
         assert!(generation > before);
         assert_eq!(
             app.catalog("pg")
@@ -1650,7 +1804,7 @@ mod tests {
 
         applied(
             invalidations_of(&db.pool, async {
-                catalogs::delete(&db.pool, "pg", false, &cli, Utc::now())
+                catalogs::delete_settled(&db.pool, "pg", false, &cli, Utc::now())
                     .await
                     .unwrap();
             })
@@ -1783,7 +1937,7 @@ mod tests {
         applied(&app, async {
             import_files(&db.pool, "pg", &[("a.md", "# A\n")], false).await;
             create(&db.pool, "work").await;
-            catalogs::delete(&db.pool, "gone", false, &AuditActor::cli(), Utc::now())
+            catalogs::delete_settled(&db.pool, "gone", false, &AuditActor::cli(), Utc::now())
                 .await
                 .unwrap();
         })
@@ -1884,7 +2038,7 @@ mod tests {
         assert_eq!(old.id(), first.id);
 
         applied(&app, async {
-            catalogs::delete(&db.pool, "pg", false, &AuditActor::cli(), Utc::now())
+            catalogs::delete_settled(&db.pool, "pg", false, &AuditActor::cli(), Utc::now())
                 .await
                 .unwrap();
             create(&db.pool, "pg").await;
@@ -1905,18 +2059,18 @@ mod tests {
         assert!(app.catalog("pg").await.unwrap().is_some());
 
         applied(&app, async {
-            catalogs::delete(&db.pool, "pg", false, &AuditActor::cli(), Utc::now())
+            catalogs::delete_settled(&db.pool, "pg", false, &AuditActor::cli(), Utc::now())
                 .await
                 .unwrap();
             let again = create(&db.pool, "pg").await;
             // A row no workspace accepts (a path escaping the catalog).
             sqlx::query(
-                "INSERT INTO documents (catalog_id, path, content, executable, revision, \
+                "INSERT INTO catalog.documents (catalog_id, path, content, executable, revision, \
                                         updated_at, updated_by) \
                  VALUES ($1, '../escape.md', '', false, 1, now(), 'test')",
             )
             .bind(again.id)
-            .execute(&db.pool)
+            .execute(&crate::db::store_pool(&db.pool))
             .await
             .unwrap();
         })
@@ -1926,53 +2080,6 @@ mod tests {
             app.catalog("pg").await.unwrap().is_none(),
             "the deleted catalog is not served"
         );
-    }
-
-    /// An app whose catalog rows and credentials live an hour (so only an
-    /// invalidation, never a TTL, can reread them), with `main` owned by
-    /// the test team and a writer key of the test user on it, warmed: its
-    /// principal assembled and `main`'s row cached.
-    async fn warmed_writer() -> (
-        crate::db::pg_support::TestDb,
-        Arc<App>,
-        Arc<crate::auth::Principal>,
-    ) {
-        let db = test_db().await;
-        create_catalog_main(&db.pool).await;
-        let names = ["main".to_string()];
-        let created = key_rows::create_with_id(
-            &db.pool,
-            &key_rows::NewKey {
-                name: "writer",
-                access: key_rows::Access::Write,
-                maintenance_report: false,
-                grants: key_rows::Grants::Catalogs(&names),
-                default_catalog: None,
-                actor: "writer",
-                user: crate::db::TEST_USER,
-                self_issued: false,
-                expires_at: None,
-                levels: &[],
-            },
-            &crate::store::audit::AuditActor::cli(),
-            Utc::now(),
-        )
-        .await
-        .unwrap();
-        let config = Config {
-            catalog_ttl: std::time::Duration::from_secs(3600),
-            credential_ttl: std::time::Duration::from_secs(3600),
-            ..Config::default()
-        };
-        let app = App::load(db.pool.clone(), config, Arc::new(SystemClock))
-            .await
-            .unwrap();
-        let writer = app.find_key(&created.key).await.unwrap().unwrap();
-        assert!(writer
-            .require_in(app.directory(), key_rows::Access::Read, "main")
-            .await
-            .is_ok());
-        (db, app, writer)
     }
 
     async fn create_catalog_main(pool: &PgPool) {
@@ -1991,9 +2098,9 @@ mod tests {
         .unwrap();
     }
 
-    /// Suspends the test team as a milestone 16 replica does: the row and
-    /// `admin_generation` in one transaction, and no change message.
-    async fn suspend_as_an_older_replica(pool: &PgPool) {
+    /// Suspends the test team with no change message: the row and
+    /// `admin_generation` in one transaction.
+    async fn suspend_silently(pool: &PgPool) {
         let mut tx = pool.begin().await.unwrap();
         sqlx::query(
             "UPDATE teams SET suspended_at = now(), suspension_notice = 'Paused.' WHERE name = $1",
@@ -2016,20 +2123,6 @@ mod tests {
                 .await,
             Err(OkfError::Suspended { .. })
         )
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn an_older_replicas_announcement_rereads_the_cached_catalog_rows() {
-        let (db, app, writer) = warmed_writer().await;
-        suspend_as_an_older_replica(&db.pool).await;
-        assert!(!suspended(&app, &writer).await, "the row is still cached");
-
-        app.apply_m16_announcement().await;
-
-        assert!(
-            suspended(&app, &writer).await,
-            "the next check reads it again"
-        );
     }
 
     /// The backstop for a message that never arrives (a listener that is up
@@ -2065,7 +2158,7 @@ mod tests {
             .execute(&db.pool)
             .await
             .unwrap();
-        suspend_as_an_older_replica(&db.pool).await;
+        suspend_silently(&db.pool).await;
         sqlx::query("UPDATE catalogs SET display_name = 'Renamed' WHERE name = 'main'")
             .execute(&db.pool)
             .await
@@ -2203,7 +2296,7 @@ mod tests {
         mark: impl FnOnce(&App),
     ) -> (usize, Vec<u32>, usize) {
         // The app's pool, closed: every check fails at once.
-        app.pool().close().await;
+        app.accounts().executor().close().await;
         mark(app);
         let checks_before = app.settings_checks.load(Ordering::Relaxed);
         // Hold the check's lock so all ten queue behind it first.
@@ -2619,7 +2712,13 @@ mod tests {
         let (test, registry) =
             crate::mcp::testing::app_with_metrics(&[("pg", &[])], Config::default()).await;
         // One connection held out of the pool, so `used` is not zero.
-        let _held = test.app.pool().acquire().await.expect("a connection");
+        let _held = test
+            .app
+            .accounts()
+            .executor()
+            .acquire()
+            .await
+            .expect("a connection");
 
         let text = crate::mcp::testing::render(&registry);
 
@@ -2632,7 +2731,11 @@ mod tests {
         };
         let (idle, used) = (sample("idle"), sample("used"));
         assert!(used >= 1.0, "{text}");
-        assert_eq!(idle + used, f64::from(test.app.pool().size()), "{text}");
+        assert_eq!(
+            idle + used,
+            f64::from(test.app.accounts().executor().size()),
+            "{text}"
+        );
     }
 
     #[tokio::test]
@@ -2681,9 +2784,16 @@ mod tests {
             .expect("the loop stops when cancelled");
             let observed = observer.finish();
 
-            let caller = &observed.spans_named("caller")[0];
+            let seen: Vec<_> = observed
+                .spans
+                .iter()
+                .map(|span| span.name.as_ref())
+                .collect();
+            let callers = observed.spans_named("caller");
+            assert_eq!(callers.len(), 1, "{filter}: captured {seen:?}");
+            let caller = callers[0];
             let checks = observed.spans_named("okf.clock.check");
-            assert_eq!(checks.len(), 1, "{filter}");
+            assert_eq!(checks.len(), 1, "{filter}: captured {seen:?}");
             assert_eq!(
                 checks[0].parent_span_id,
                 opentelemetry::trace::SpanId::INVALID

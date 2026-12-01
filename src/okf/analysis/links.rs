@@ -19,9 +19,9 @@ use regex::{Regex, RegexBuilder, RegexSet, RegexSetBuilder};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::okf::markdown::{find_links, split_frontmatter};
+use crate::okf::markdown::{doc_lines, find_links, split_frontmatter};
 use crate::okf::paths::{basename, dirname, join, normpath};
-use crate::okf::pystr::{ignorecase_literal, is_py_word, py_lstrip, py_strip, py_unquote};
+use crate::okf::pystr::{ignorecase_literal, is_py_word, py_strip, py_unquote};
 use crate::okf::snapshot::{DocKind, Snapshot, SnapshotDoc};
 
 /// Names shorter than this (in characters) are never matched as mentions.
@@ -538,14 +538,14 @@ static FOOTNOTE_LINE: LazyLock<Regex> =
 #[tracing::instrument(level = "trace", skip_all)]
 fn prose_lines(text: &str) -> Vec<(usize, String, &str)> {
     let (_, body, offset) = split_frontmatter(text);
-    let mut in_fence = false;
     let mut out = Vec::new();
-    for (index, line) in body.split('\n').enumerate() {
-        if py_lstrip(line).starts_with("```") {
-            in_fence = !in_fence;
-            continue;
-        }
-        if in_fence || FOOTNOTE_LINE.is_match(line) {
+    // Code blocks come from the whole body, so a tilde fence, an unclosed
+    // fence and an indented block are skipped like a backtick fence. `okf.py`
+    // tracks backtick fences only; the Rust side may diverge from the frozen
+    // `okf.py` (issue #1196).
+    for (index, doc) in doc_lines(body).enumerate() {
+        let line = doc.text;
+        if doc.in_code_block || FOOTNOTE_LINE.is_match(line) {
             continue;
         }
         let masked = CODE_SPAN.replace_all(line, " ");
@@ -695,6 +695,21 @@ mod tests {
         ]);
 
         // Only the link to the missing file is broken; the encoded one resolves.
+        assert_eq!(report.summary.broken, 1, "{report:?}");
+    }
+
+    #[test]
+    fn an_angle_bracket_link_is_checked_like_any_other() {
+        let report = report(&[
+            ("index.md", "# Sections\n\n* [Infra](infra/)\n"),
+            (
+                "infra/index.md",
+                "# Concepts\n\n* [A B](<a b.md>)\n* [Gone](<gone x.md> \"t\")\n",
+            ),
+            ("infra/a b.md", "---\ntype: Host\n---\n# A\n"),
+        ]);
+
+        // Only the link to the missing file is broken.
         assert_eq!(report.summary.broken, 1, "{report:?}");
     }
 
@@ -866,5 +881,29 @@ mod tests {
         // footnote are skipped, the empty last line stays.
         let numbered: Vec<(usize, &str)> = lines.iter().map(|(n, m, _)| (*n, m.as_str())).collect();
         assert_eq!(numbered, [(4, "a       h"), (9, "")]);
+    }
+
+    #[test]
+    fn prose_lines_skip_tilde_and_unclosed_fences() {
+        // `okf.py` tracks backtick fences only; a tilde fence or one that
+        // never closes also holds code (issue #1196).
+        let tilde = prose_lines("~~~\nsee [Time](time.md) here\n~~~\nprose\n");
+        let unclosed = prose_lines("prose\n```\nsee [Time](time.md) here");
+
+        let numbered = |lines: &[(usize, String, &str)]| -> Vec<usize> {
+            lines.iter().map(|(n, _, _)| *n).collect()
+        };
+        assert_eq!(numbered(&tilde), [4, 5]);
+        assert_eq!(numbered(&unclosed), [1]);
+    }
+
+    #[test]
+    fn prose_lines_skip_every_line_of_an_indented_block() {
+        // The first line of an indented block holds a link: pulldown-cmark's
+        // range for the block starts after the indent (issue #1196).
+        let lines = prose_lines("prose\n\n    see [Time](time.md) here\n    second\n\nafter");
+
+        let numbered: Vec<usize> = lines.iter().map(|(n, _, _)| *n).collect();
+        assert_eq!(numbered, [1, 2, 5, 6]);
     }
 }

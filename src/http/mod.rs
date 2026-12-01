@@ -12,6 +12,7 @@ pub mod limits;
 pub mod oidc;
 pub(crate) mod pages;
 pub mod passkeys;
+mod read;
 pub mod requester;
 pub mod sessions;
 pub mod signin;
@@ -22,7 +23,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::{MatchedPath, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::middleware;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -139,22 +140,28 @@ impl AppError {
         // No `_` arm: a new variant fails to compile here until it has a status.
         match &self.0 {
             OkfError::NotFound { .. }
+            | OkfError::RevisionNotFound { .. }
+            | OkfError::StoreNotFound
             | OkfError::CatalogNotSelected { .. }
             | OkfError::UnknownChangeset { .. }
             | OkfError::UnknownName { .. } => StatusCode::NOT_FOUND,
             OkfError::Forbidden { .. }
             | OkfError::Suspended { .. }
             | OkfError::UnlockRequired { .. }
+            | OkfError::ReauthStale { .. }
             | OkfError::MaintenanceOff { .. } => StatusCode::FORBIDDEN,
             OkfError::Unauthenticated { .. } => StatusCode::UNAUTHORIZED,
             OkfError::Gone { .. } => StatusCode::GONE,
-            OkfError::Refused { .. } | OkfError::Conflict { .. } | OkfError::StillLinked { .. } => {
-                StatusCode::CONFLICT
-            }
+            OkfError::Refused { .. }
+            | OkfError::Conflict { .. }
+            | OkfError::StillLinked { .. }
+            | OkfError::AlreadyExists { .. } => StatusCode::CONFLICT,
             OkfError::LintFailed { .. } | OkfError::LimitExceeded { .. } => {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
-            OkfError::Busy { .. } => StatusCode::SERVICE_UNAVAILABLE,
+            OkfError::Busy { .. } | OkfError::StoreUnavailable { .. } => {
+                StatusCode::SERVICE_UNAVAILABLE
+            }
             OkfError::InvalidPath { .. }
             | OkfError::FrontmatterParse { .. }
             | OkfError::SecretDetected { .. }
@@ -185,7 +192,14 @@ impl IntoResponse for AppError {
         } else {
             tracing::debug!(kind = self.0.kind(), "request refused");
         }
-        (self.status(), Json(self.0.to_json())).into_response()
+        let mut body = self.0.to_json();
+        if self.0.is_internal() {
+            // Left out when there is no valid trace (issue #1093).
+            if let Some(trace_id) = request_trace_id() {
+                body["trace_id"] = trace_id.into();
+            }
+        }
+        (self.status(), Json(body)).into_response()
     }
 }
 
@@ -204,6 +218,11 @@ struct Health {
     /// `"ok"` or `"unavailable"`; `null` without `[redis]`. It never changes
     /// the status, and it never names the Redis URL or host.
     redis: Option<&'static str>,
+    /// `"shared"` or `"degraded"`; `null` without `[redis]`. `"degraded"`
+    /// means the last shared rate-limit call failed (usually the Redis user's
+    /// ACL, issue #832), so each replica counts its own buckets. It never
+    /// changes the status.
+    rate_limits: Option<&'static str>,
 }
 
 /// `GET /healthz`: 200 while the database answers within
@@ -218,7 +237,7 @@ struct Health {
 /// The status and a [`Health`] body.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn healthz(State(app): State<Arc<App>>) -> Response {
-    let probe = sqlx::query("SELECT 1").execute(app.pool());
+    let probe = sqlx::query("SELECT 1").execute(app.accounts().executor());
     // `timeout` gives `Err` if the deadline passes first (waiting for a pool
     // connection included), else the query's own `Result`; only `Ok(Ok(_))`
     // means the database answered in time.
@@ -231,6 +250,13 @@ async fn healthz(State(app): State<Arc<App>>) -> Response {
         cached_catalogs: app.catalog_cache().cached(),
         clock: app.clock_status(),
         redis,
+        rate_limits: app.redis().map(|shared| {
+            if shared.limits_degraded() {
+                "degraded"
+            } else {
+                "shared"
+            }
+        }),
     };
     let status = if reachable {
         StatusCode::OK
@@ -275,7 +301,8 @@ async fn redis_health(app: &App) -> Option<&'static str> {
 /// top level, and the feedback form.
 #[derive(Debug, serde::Serialize)]
 struct ConsoleBrand {
-    /// `product_name`, `support_contact`, `feedback_url` and `docs_url`.
+    /// `product_name`, `support_contact`, `feedback_url`, `docs_url` and
+    /// `billing_url`.
     // `flatten`: the brand's fields sit beside `feedback_form`, not under
     // a `brand` key.
     #[serde(flatten)]
@@ -284,9 +311,10 @@ struct ConsoleBrand {
     feedback_form: Option<api::feedback::FeedbackForm>,
 }
 
-/// `GET /ui/brand.json`: the product name, support contact, feedback URL and
-/// documentation URL (`{"product_name": ..., "support_contact": ... or null,
-/// "feedback_url": ... or null, "docs_url": ... or null}`), plus
+/// `GET /ui/brand.json`: the product name, support contact, feedback URL,
+/// documentation URL and billing URL (`{"product_name": ...,
+/// "support_contact": ... or null, "feedback_url": ... or null, "docs_url":
+/// ... or null, "billing_url": ... or null}`), plus
 /// `feedback_form` (`{"disclosure", "max_message_chars", "kinds"}`, or
 /// `null` without a `[feedback]` table), for the console shell before
 /// anyone signs in. Public: the sign-in page shows the first two anyway,
@@ -431,6 +459,7 @@ pub fn router(app: Arc<App>, shutdown: &CancellationToken) -> Router {
         get(brand).layer(middleware::map_response(ui::security_headers)),
     );
     open.merge(ui::routes())
+        .merge(read::routes())
         .merge(brand)
         .merge(signin::routes(&app))
         // The API applies `require_principal` (a bearer credential or a
@@ -479,8 +508,38 @@ pub fn router(app: Arc<App>, shutdown: &CancellationToken) -> Router {
                 .make_span_with(request_span)
                 .on_response(record_response),
         )
+        // Outermost, so the fallback 404, a 405, an auth 401, a redirect, a
+        // timeout and a static file all carry it (issue #1115).
+        .layer(middleware::map_response(no_index))
         // Hands `app` to every handler that asks for `State<Arc<App>>`.
         .with_state(app)
+}
+
+/// The `X-Robots-Tag` value on every response: no page of this server
+/// belongs in a search index (issue #1115). A `robots.txt` `Disallow` is not
+/// used for this, since a crawler must fetch a page to see it is marked.
+pub const ROBOTS_TAG: &str = "noindex, nofollow";
+
+/// Adds `X-Robots-Tag: noindex, nofollow` to a response, whatever its status.
+///
+/// # Arguments
+/// * `response` - the response the router produced.
+///
+/// # Returns
+/// The same response with the header set.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "response mapper around every request: sets one header, no work worth a span"
+    )
+)]
+async fn no_index(mut response: Response) -> Response {
+    response.headers_mut().insert(
+        HeaderName::from_static("x-robots-tag"),
+        HeaderValue::from_static(ROBOTS_TAG),
+    );
+    response
 }
 
 /// Checks the settings before the request goes on ([`App::fresh_settings`]):
@@ -509,6 +568,34 @@ async fn check_settings(
 ) -> Response {
     app.fresh_settings().await;
     next.run(request).await
+}
+
+/// The request span's OpenTelemetry trace id: what an operator opens to find
+/// an internal failure, and what every 500 answer outside the MCP tools
+/// quotes (issues #1093 and #1104).
+///
+/// It reads the request span [`request_telemetry`] scoped, never
+/// `Span::current()`: a helper span a handler left current may carry no
+/// trace context. A response header can reuse it (issue #1105).
+///
+/// # Returns
+/// 32 lower-case hex digits, or `None` outside a routed request or when the
+/// request span has no valid trace context (telemetry off, or the span
+/// filtered out: its id would be all zeros, which names nothing).
+#[tracing::instrument(level = "trace", skip_all)]
+pub(crate) fn request_trace_id() -> Option<String> {
+    REQUEST_SPAN
+        .try_with(crate::telemetry::propagation::trace_id_of)
+        .ok()
+        .flatten()
+}
+
+tokio::task_local! {
+    /// The request span, for [`request_trace_id`], which has no
+    /// request to read [`RequestSpan`] from and cannot trust
+    /// `Span::current()`: a helper span a handler left current may exist for
+    /// one layer only and carry no trace context (issue #1093).
+    static REQUEST_SPAN: tracing::Span;
 }
 
 /// The request span `TraceLayer` opened, for code deeper in the stack that
@@ -593,6 +680,7 @@ fn request_span<B>(request: &axum::http::Request<B>) -> tracing::Span {
         http.response.status_code = tracing::field::Empty,
         enduser.id = tracing::field::Empty,
         okf.key.id = tracing::field::Empty,
+        okf.refusal = tracing::field::Empty,
     );
     if let Some(link) = crate::telemetry::propagation::link_from(request.headers()) {
         // The caller's trace is linked, never adopted (spec Decision 4).
@@ -633,6 +721,17 @@ fn record_response<B>(response: &Response<B>, latency: Duration, span: &tracing:
 
 /// The route health probes poll; its completion line is logged at DEBUG.
 const HEALTH_ROUTE: &str = "/healthz";
+
+/// The response header that names the request's trace (issue #1105).
+pub(crate) const TRACE_ID_HEADER: HeaderName = HeaderName::from_static("x-trace-id");
+
+/// A response extension (a typed per-response map) that marks a response as
+/// an embedded static file, so `request_telemetry` leaves `X-Trace-Id` off
+/// it: the bytes are the same for every request, and a cache or CDN that
+/// kept the header with the body would hand out the first caller's id to
+/// everyone after (issue #1105).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct StaticFile;
 
 /// A response extension (a typed per-response map) that `request_telemetry`
 /// sets on a health probe's response so [`record_response`], which sees the
@@ -680,7 +779,22 @@ async fn request_telemetry(
     // this future) still balances the counter.
     let _in_flight = app.metrics().http_in_flight(method, &route);
     let started = std::time::Instant::now();
-    let mut response = next.run(request).await;
+    let span = tracing::Span::current();
+    // `scope` makes the span reachable from `AppError::into_response`, which
+    // runs inside `next`.
+    let mut response = REQUEST_SPAN.scope(span.clone(), next.run(request)).await;
+    // The same id an internal error's body quotes, so a user can name any
+    // request, not only a failed one. Left off when the span has no valid
+    // trace context (never zeros) and off embedded static files.
+    if response.extensions().get::<StaticFile>().is_none() {
+        if let Some(trace_id) = crate::telemetry::propagation::trace_id_of(&span) {
+            // 32 hex digits are always a valid header value; `if let Ok`
+            // only avoids an `unwrap`.
+            if let Ok(value) = HeaderValue::from_str(&trace_id) {
+                response.headers_mut().insert(TRACE_ID_HEADER, value);
+            }
+        }
+    }
     app.metrics().http_request(
         method,
         &route,
@@ -747,6 +861,47 @@ pub async fn serve(
     shutdown: CancellationToken,
 ) -> std::io::Result<()> {
     serve_with(app, listener, shutdown, ServeOptions::default()).await
+}
+
+/// Test-only: wraps a worker's task so it ends only once the test lets go
+/// of the queue's [`crate::app::WorkerProbe`] hold, then sets its stopped
+/// flag (issues #773 and #1096). Without `cfg(test)` it returns `worker`
+/// unchanged (its only cost is one trace-level span at worker start).
+///
+/// # Arguments
+/// * `app` - the shared state, which holds the probes.
+/// * `queue` - the worker's queue, the probe's key.
+/// * `worker` - the worker's task.
+///
+/// # Returns
+/// The task the supervisor awaits.
+#[cfg(test)]
+#[tracing::instrument(level = "trace", skip_all)]
+fn probe_worker(
+    app: &App,
+    queue: &'static str,
+    worker: tokio::task::JoinHandle<()>,
+) -> tokio::task::JoinHandle<()> {
+    let probe = app.worker_probes.probe(queue);
+    tokio::spawn(async move {
+        let _ = worker.await;
+        drop(probe.hold.lock().await);
+        probe
+            .stopped
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+    })
+}
+
+/// The release build's [`probe_worker`]: returns `worker` as it is.
+#[cfg(not(test))]
+#[inline]
+#[tracing::instrument(level = "trace", skip_all)]
+fn probe_worker(
+    _app: &App,
+    _queue: &'static str,
+    worker: tokio::task::JoinHandle<()>,
+) -> tokio::task::JoinHandle<()> {
+    worker
 }
 
 /// Waits for a worker (mail or housekeeping) and enforces the shutdown
@@ -831,18 +986,7 @@ pub async fn serve_with(
     shutdown: CancellationToken,
     options: ServeOptions,
 ) -> std::io::Result<()> {
-    for warning in app.config().deprecation_warnings() {
-        tracing::warn!("{warning}");
-    }
     let router = router(Arc::clone(&app), &shutdown);
-    // M16 bridge (spec Decision 14): remove in the release after 0.23.
-    // Marks the credential caches and the catalog directory stale on every
-    // announcement from a milestone 16 replica; ends at once without
-    // `[redis]`.
-    let announcements = tokio::spawn(crate::shared::announce::listen(
-        Arc::clone(&app),
-        shutdown.clone(),
-    ));
     // Refreshes a catalog's snapshot on every catalog generation
     // announcement (issue #659); ends at once without `[redis]`.
     let catalog_announcements = tokio::spawn(crate::shared::announce::listen_catalogs(
@@ -854,12 +998,15 @@ pub async fn serve_with(
         Arc::clone(&app),
         shutdown.clone(),
     ));
+    // The same for each separate store's own feed: a listener per opened
+    // store (Task 17), stopped with the store's pool or the shutdown.
+    app.stores().follow(Arc::downgrade(&app), shutdown.clone());
     let clock_checker = tokio::spawn(Arc::clone(&app).check_clock_until(shutdown.clone()));
     // The workers' one pool, shared by every worker this process runs.
     // `bool::then` runs the closure only for `true`, giving an `Option`.
     let worker_pool = options
         .worker
-        .then(|| crate::mail::queue::WorkerPool::new(app.pool()));
+        .then(|| crate::mail::queue::WorkerPool::new(app.accounts().executor()));
     // Each worker runs under a supervisor that enforces
     // `worker_shutdown_grace` from the moment `shutdown` is cancelled,
     // concurrently with the HTTP drain and the other joins below.
@@ -867,13 +1014,21 @@ pub async fn serve_with(
     let supervisors = worker_pool.as_ref().map(|pool| {
         [
             tokio::spawn(supervise_worker(
-                crate::mail::queue::spawn_worker(Arc::clone(&app), pool, shutdown.clone()),
+                probe_worker(
+                    &app,
+                    crate::mail::queue::QUEUE,
+                    crate::mail::queue::spawn_worker(Arc::clone(&app), pool, shutdown.clone()),
+                ),
                 shutdown.clone(),
                 grace,
                 crate::mail::queue::QUEUE,
             )),
             tokio::spawn(supervise_worker(
-                crate::housekeeping::spawn_worker(Arc::clone(&app), pool, shutdown.clone()),
+                probe_worker(
+                    &app,
+                    crate::housekeeping::QUEUE,
+                    crate::housekeeping::spawn_worker(Arc::clone(&app), pool, shutdown.clone()),
+                ),
                 shutdown.clone(),
                 grace,
                 crate::housekeeping::QUEUE,
@@ -913,14 +1068,6 @@ pub async fn serve_with(
     // rmcp's sessions) before returning; cancelling twice is harmless.
     shutdown.cancel();
     // The loops return once `shutdown` is cancelled; a panic in one is logged.
-    if let Err(error) = announcements.await {
-        split_event!(
-            error,
-            {},
-            { %error, },
-            "the announcement subscriber panicked"
-        );
-    }
     if let Err(error) = catalog_announcements.await {
         split_event!(
             error,
@@ -958,6 +1105,13 @@ pub async fn serve_with(
     // The supervisors started their clocks when `shutdown` was cancelled,
     // so the grace did not wait for the drains above. Each ends once its
     // worker has finished or been aborted; after both, nothing uses the pool.
+    // Keep this await even though `worker_pool.close()` below also waits
+    // for every pooled connection to come back: closing the pool says
+    // nothing about the worker's task. Awaiting the supervisors guarantees
+    // each task has ended (its LISTEN connection dropped, no job running
+    // against the closing pool) and bounds a stuck one by the grace.
+    // `serve_returns_only_after_the_{mail,housekeeping}_worker_stopped`
+    // fail without it.
     // `into_iter().flatten()`: the `Option`'s array, or nothing.
     for supervisor in supervisors.into_iter().flatten() {
         if let Err(error) = supervisor.await {
@@ -993,6 +1147,8 @@ pub async fn serve_with(
     served
 }
 
+#[cfg(test)]
+mod open_routes_tests;
 #[cfg(test)]
 mod telemetry_tests;
 
@@ -1101,7 +1257,7 @@ mod tests {
             .with_span_events(tracing_subscriber::fmt::format::FmtSpan::NEW)
             .finish();
         // `set_default` installs it for this thread until the guard drops.
-        let guard = tracing::subscriber::set_default(subscriber);
+        let guard = crate::test_tracing::set_default(subscriber);
         // tracing caches whether each log callsite is enabled. Tests on
         // other threads, with no subscriber, can cache "disabled" for the
         // callsites these requests use while this one starts. So run the
@@ -1158,7 +1314,7 @@ mod tests {
 
     use crate::config::Config;
     use crate::error::LinkSource;
-    use crate::mcp::testing::{app_with, app_with_redis};
+    use crate::mcp::testing::{app_on_redis, app_with, app_with_redis};
 
     /// A response's body as JSON.
     async fn json_body(response: Response) -> serde_json::Value {
@@ -1268,6 +1424,26 @@ mod tests {
     }
 
     #[test]
+    fn store_unavailable_is_503_and_hides_the_store_name() {
+        let store = crate::stores::StoreName::parse("shared-1").unwrap();
+        let error = AppError(OkfError::store_unavailable(&store));
+
+        let status = error.status();
+        let body = error.0.to_json();
+
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(body["error"], "StoreUnavailable");
+        assert!(!error.0.is_internal());
+        assert!(!body.to_string().contains("shared-1"));
+        assert_eq!(
+            body["message"],
+            "the catalog's data is temporarily unavailable; retry later"
+        );
+        // The Display text (what a tool error shows) hides it too.
+        assert!(!error.0.to_string().contains("shared-1"));
+    }
+
+    #[test]
     fn an_unknown_user_or_team_is_a_404() {
         let error = AppError(OkfError::UnknownName {
             noun: "user",
@@ -1313,6 +1489,20 @@ mod tests {
         });
 
         assert_eq!(still_linked.status(), StatusCode::CONFLICT);
+    }
+
+    #[test]
+    fn a_taken_path_is_a_conflict_and_a_malformed_one_a_bad_request() {
+        let taken = AppError(OkfError::AlreadyExists {
+            path: "a.md".to_string(),
+        });
+        let malformed = AppError(OkfError::InvalidPath {
+            path: "../a.md".to_string(),
+            reason: "not a path inside the catalog".to_string(),
+        });
+
+        assert_eq!(taken.status(), StatusCode::CONFLICT);
+        assert_eq!(malformed.status(), StatusCode::BAD_REQUEST);
     }
 
     #[test]
@@ -1393,7 +1583,7 @@ mod tests {
         let before = product_name().await;
 
         settings::set(
-            test.app.pool(),
+            test.app.accounts().executor(),
             SettingKey::ProductName,
             "Acme Notes",
             &AuditActor::cli(),
@@ -1424,7 +1614,7 @@ mod tests {
         let (status, headers, before) = get_brand().await;
 
         settings::set(
-            test.app.pool(),
+            test.app.accounts().executor(),
             SettingKey::ProductName,
             "Acme Notes",
             &AuditActor::cli(),
@@ -1433,7 +1623,7 @@ mod tests {
         .await
         .unwrap();
         settings::set(
-            test.app.pool(),
+            test.app.accounts().executor(),
             SettingKey::SupportContact,
             "help@example.com",
             &AuditActor::cli(),
@@ -1443,7 +1633,7 @@ mod tests {
         .unwrap();
         crate::invalidate::testing::applied(&test.app, async {
             settings::set(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 SettingKey::FeedbackUrl,
                 "https://example.com/feedback",
                 &AuditActor::cli(),
@@ -1452,7 +1642,7 @@ mod tests {
             .await
             .unwrap();
             settings::set(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 SettingKey::DocsUrl,
                 "https://docs.example.com",
                 &AuditActor::cli(),
@@ -1460,9 +1650,18 @@ mod tests {
             )
             .await
             .unwrap();
+            settings::set(
+                test.app.accounts().executor(),
+                SettingKey::BillingUrl,
+                "https://billing.example.com/login",
+                &AuditActor::cli(),
+                chrono::Utc::now(),
+            )
+            .await
+            .unwrap();
             // Not in the brand: only the setup redirect reads it.
             settings::set(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 SettingKey::OnboardingUrl,
                 "https://docs.example.com/start/",
                 &AuditActor::cli(),
@@ -1487,6 +1686,7 @@ mod tests {
                 "support_contact": null,
                 "feedback_url": null,
                 "docs_url": null,
+                "billing_url": null,
                 "feedback_form": null
             })
         );
@@ -1497,6 +1697,7 @@ mod tests {
                 "support_contact": "help@example.com",
                 "feedback_url": "https://example.com/feedback",
                 "docs_url": "https://docs.example.com",
+                "billing_url": "https://billing.example.com/login",
                 "feedback_form": null
             })
         );
@@ -1546,10 +1747,15 @@ mod tests {
         let router = router(Arc::clone(&test.app), &CancellationToken::new());
         // Hold every pool connection, so the probe waits for one (sqlx's own
         // acquire timeout is 30 s).
-        let size = test.app.pool().options().get_max_connections();
+        let size = test
+            .app
+            .accounts()
+            .executor()
+            .options()
+            .get_max_connections();
         let mut held = Vec::new();
         for _ in 0..size {
-            held.push(test.app.pool().acquire().await.unwrap());
+            held.push(test.app.accounts().executor().acquire().await.unwrap());
         }
 
         let started = std::time::Instant::now();
@@ -1575,7 +1781,7 @@ mod tests {
     async fn healthz_reports_an_unreachable_database_as_503() {
         let test = app_with(&[("pg", &[])], Config::default()).await;
         let router = router(Arc::clone(&test.app), &CancellationToken::new());
-        test.app.pool().close().await;
+        test.app.accounts().executor().close().await;
 
         let request = Request::get("/healthz")
             .body(Body::empty())
@@ -1585,7 +1791,7 @@ mod tests {
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(
             json_body(response).await,
-            serde_json::json!({"database": "unreachable", "cached_catalogs": 0, "clock": null, "redis": null})
+            serde_json::json!({"database": "unreachable", "cached_catalogs": 0, "clock": null, "redis": null, "rate_limits": null})
         );
     }
 
@@ -1608,14 +1814,36 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn healthz_reports_redis_without_changing_its_status() {
-        let (test, redis) = app_with_redis(Config::default()).await;
+        let redis = crate::db::redis_support::TestRedis::start().await;
+        let (test, redis) = app_on_redis(Config::default(), redis.dedicated().await).await;
         healthz_follows_redis(test, redis).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn healthz_reports_a_degraded_rate_limiter_without_changing_its_status() {
+        let (test, _redis) = app_with_redis(Config::default()).await;
+        let router = router(Arc::clone(&test.app), &CancellationToken::new());
+        let get = || {
+            Request::get("/healthz")
+                .body(Body::empty())
+                .expect("request")
+        };
+        let shared = json_body(router.clone().oneshot(get()).await.unwrap()).await;
+        assert_eq!(shared["rate_limits"], "shared");
+
+        test.app.redis().expect("redis").set_limits_degraded(true);
+        let response = router.oneshot(get()).await.unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let degraded = json_body(response).await;
+        assert_eq!(degraded["rate_limits"], "degraded");
+        assert_eq!(degraded["redis"], "ok", "Redis itself answers");
     }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn healthz_reports_a_redis_cluster_without_changing_its_status() {
         let cluster = crate::db::redis_support::TestRedis::start_cluster().await;
-        let (test, redis) = crate::mcp::testing::app_on_redis(Config::default(), cluster).await;
+        let (test, redis) = app_on_redis(Config::default(), cluster.dedicated().await).await;
         healthz_follows_redis(test, redis).await;
     }
 
@@ -1640,10 +1868,7 @@ mod tests {
         assert_eq!(up["redis"], "ok");
         // The body never carries the Redis address.
         assert!(!up.to_string().contains("redis://"), "{up}");
-        if redis.stop().await.is_none() {
-            eprintln!("shared TEST_REDIS_URL: the outage half of this test is skipped");
-            return;
-        }
+        redis.stop().await;
         let response = tokio::time::timeout(wait, router.oneshot(get()))
             .await
             .expect("healthz answers while Redis is down")
@@ -1689,6 +1914,48 @@ mod tests {
             after["clock"],
             serde_json::json!({"ok": false, "checked_at": "2026-11-03T12:00:00Z"})
         );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn every_response_says_noindex_whatever_its_status() {
+        let test = app_with(
+            &[("main", &[])],
+            crate::store::oauth::testing::oauth_config("https://okf.example.com"),
+        )
+        .await;
+        let router = router(Arc::clone(&test.app), &CancellationToken::new());
+        let cases = [
+            ("GET", "/ui/", StatusCode::OK),
+            ("GET", "/signin", StatusCode::OK),
+            ("GET", "/oauth/authorize", StatusCode::BAD_REQUEST),
+            (
+                "GET",
+                "/.well-known/oauth-protected-resource",
+                StatusCode::OK,
+            ),
+            ("GET", "/mcp", StatusCode::UNAUTHORIZED),
+            ("GET", "/api/v1/whoami", StatusCode::UNAUTHORIZED),
+            ("GET", "/read", StatusCode::PERMANENT_REDIRECT),
+            ("GET", "/no/such/route", StatusCode::NOT_FOUND),
+            ("POST", "/healthz", StatusCode::METHOD_NOT_ALLOWED),
+        ];
+
+        for (method, uri, status) in cases {
+            let request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("host", "okf.example.com")
+                .body(Body::empty())
+                .expect("request");
+            let response = router.clone().oneshot(request).await.unwrap();
+
+            assert_eq!(response.status(), status, "{method} {uri}");
+            assert_eq!(
+                response.headers().get("x-robots-tag").map(|v| v.as_bytes()),
+                Some(&b"noindex, nofollow"[..]),
+                "{method} {uri}"
+            );
+        }
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1748,6 +2015,66 @@ mod tests {
         );
     }
 
+    /// `serve` returns only after the `queue` worker's task has finished.
+    /// The test holds the worker's end (`App::worker_probes`), so the
+    /// worker cannot finish until it lets go: `serve` must still be
+    /// waiting, and the worker's own flag must be set by the time it
+    /// returns (read right after, with no wait for anything to settle).
+    async fn assert_serve_waits_for_worker(queue: &'static str) {
+        let db = crate::db::test_db().await;
+        let app = App::load(
+            db.pool.clone(),
+            Config::default(),
+            Arc::new(crate::clock::SystemClock),
+        )
+        .await
+        .unwrap();
+        let probe = app.worker_probes.probe(queue);
+        let hold = Arc::clone(&probe.hold).lock_owned().await;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let shutdown = CancellationToken::new();
+        let mut served = tokio::spawn(serve(Arc::clone(&app), listener, shutdown.clone()));
+
+        shutdown.cancel();
+        // Everything `serve` does besides the held worker takes well under
+        // this; only the worker's wait keeps it from returning.
+        let early = tokio::time::timeout(std::time::Duration::from_secs(3), &mut served).await;
+        // Checked before `served` is awaited again: a finished handle must
+        // not be polled twice.
+        assert!(
+            early.is_err(),
+            "serve returned while the {queue} worker's task was held: {early:?}"
+        );
+        assert!(
+            !probe.stopped.load(std::sync::atomic::Ordering::SeqCst),
+            "the held {queue} worker finished"
+        );
+        drop(hold);
+        let returned = tokio::time::timeout(std::time::Duration::from_secs(20), served).await;
+        let stopped = probe.stopped.load(std::sync::atomic::Ordering::SeqCst);
+
+        assert!(
+            matches!(returned, Ok(Ok(Ok(())))),
+            "serve returns once the {queue} worker stops: {returned:?}"
+        );
+        assert!(
+            stopped,
+            "serve returned before the {queue} worker's task finished"
+        );
+    }
+
+    /// Issue #773: `serve` waits for the mail worker's task.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn serve_returns_only_after_the_mail_worker_stopped() {
+        assert_serve_waits_for_worker(crate::mail::queue::QUEUE).await;
+    }
+
+    /// Issue #1096: `serve` waits for the housekeeping worker's task.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn serve_returns_only_after_the_housekeeping_worker_stopped() {
+        assert_serve_waits_for_worker(crate::housekeeping::QUEUE).await;
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn serve_runs_the_mail_worker_on_its_own_connections_and_waits_for_it() {
         let db = crate::db::test_db().await;
@@ -1758,13 +2085,8 @@ mod tests {
             .connect_with(db.pool.connect_options().as_ref().clone())
             .await
             .unwrap();
-        // The deprecated `mail.worker = false` is ignored: the worker runs.
         let config = Config {
             database_max_connections: 1,
-            mail: crate::config::MailConfig {
-                worker: Some(false),
-                ..crate::config::MailConfig::default()
-            },
             ..Config::default()
         };
         let app = App::load(one, config, Arc::new(crate::clock::SystemClock))

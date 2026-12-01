@@ -14,8 +14,8 @@ use okf_mcp::store::users::{self, NewUser};
 
 use serde_json::json;
 
-use crate::harness::drive;
 use crate::support::server::{files, TestServer, OWNER};
+use crate::ui_e2e::harness::drive;
 
 /// Creates the user `alice`, a second one to reassign credentials to.
 async fn alice(server: &TestServer) {
@@ -865,7 +865,7 @@ async fn the_code_form_never_offers_every_expiry_before_the_limit_is_known() {
     let admin = server
         .key("console-admin", Access::Admin, &["main"], Some("main"))
         .await;
-    let offered = |ui: &crate::harness::Ui| {
+    let offered = |ui: &crate::ui_e2e::harness::Ui| {
         ui.eval(
             "() => [...document.querySelectorAll('#code-form select[name=expires_in] option')].map(o => o.value)",
             json!(null),
@@ -936,7 +936,7 @@ async fn a_failed_limit_read_keeps_the_code_form_closed_until_it_succeeds() {
         ui.open("/keys");
         ui.wait_visible("#code-new");
         ui.wait_text("#toasts", "limit list down");
-        let toasts = |ui: &crate::harness::Ui| {
+        let toasts = |ui: &crate::ui_e2e::harness::Ui| {
             ui.eval(
                 "() => document.querySelectorAll('#toasts .toast').length",
                 json!(null),
@@ -1009,7 +1009,7 @@ async fn a_pending_limit_read_does_not_open_the_code_form_over_a_newer_drawer() 
         ui.login(&admin);
         ui.eval(LIMIT_READS, json!(null));
         let row = "[data-test=key-console-admin]";
-        let held = |ui: &crate::harness::Ui| {
+        let held = |ui: &crate::ui_e2e::harness::Ui| {
             ui.eval("() => window.limitHeld.length", json!(null))
                 .as_u64()
                 .unwrap_or(0)
@@ -1136,7 +1136,7 @@ async fn the_console_colours_beat_picos_in_both_themes() {
         ui.login(&admin);
         ui.open("/keys");
         ui.wait_visible("#key-new");
-        let colour = |ui: &crate::harness::Ui| {
+        let colour = |ui: &crate::ui_e2e::harness::Ui| {
             ui.eval(
                 // Pico fades colours over .2s; no transition reads the end value.
                 "() => { const b = document.getElementById('key-new'); \
@@ -1226,7 +1226,6 @@ async fn a_failed_labels_read_still_draws_the_keys_by_slug() {
     bob_and_alices_laptop(&server).await;
     drive(server.base.clone(), move |ui| {
         ui.login(&admin);
-        ui.wait_visible("#app");
         ui.fail_next(
             "GET",
             "/api/v1/labels/named?users=alice",
@@ -1266,7 +1265,6 @@ async fn a_late_labels_answer_never_replaces_a_newer_one() {
     alice(&server).await;
     drive(server.base.clone(), move |ui| {
         ui.login(&admin);
-        ui.wait_visible("#app");
         // The first read of alice's label reaches the server now (her old
         // label), and its answer is held.
         ui.hold_answer("GET", "/api/v1/labels/named?users=alice", || {
@@ -1303,6 +1301,127 @@ async fn a_late_labels_answer_never_replaces_a_newer_one() {
             shown,
             json!("Alice Renamed"),
             "the late answer replaced the newer label"
+        );
+    })
+    .await;
+}
+
+/// Issue #1086: a revoke that finishes after the person left the Keys page
+/// and came back reloads the list shown now, so the revoked key leaves it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_revoke_that_finishes_after_navigating_away_updates_the_list_shown() {
+    let server = server().await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    server.key("victim", Access::Read, &["main"], None).await;
+    drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/keys");
+        ui.click("[data-test=key-victim]");
+        ui.wait_visible("#key-revoke");
+        ui.hold_next("POST", "/revoke");
+        ui.click("#key-revoke");
+        ui.click("#confirm-ok");
+        // Away from the page and back: the new page lists the key still.
+        ui.click("#drawer-close");
+        ui.open("/teams");
+        ui.wait_visible(&format!("[data-test=team-{OWNER}]"));
+        ui.open("/keys");
+        ui.wait_visible("[data-test=key-victim]");
+        ui.release_held();
+        ui.wait_hidden("[data-test=key-victim]");
+    })
+    .await;
+}
+
+/// Issue #1081: the keys page reads a page of keys, shows Load more while
+/// more follow, and a click appends the rest once, with no key twice.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_keys_page_loads_more_keys_a_page_at_a_time() {
+    // `bulk-000` to `bulk-119` sort before `console-root`: the first page
+    // ends at `bulk-099`, the second holds the other twenty and the root key.
+    let server = server().await;
+    let root = server
+        .key("console-root", Access::Admin, &[], Some("main"))
+        .await;
+    sqlx::query(
+        "INSERT INTO api_keys (name, sha256, access, all_catalogs, actor, created_at, user_id) \
+         SELECT 'bulk-' || lpad(n::text, 3, '0'), \
+                decode(md5(n::text) || md5('x' || n::text), 'hex'), 'read', true, 'bulk', now(), \
+                (SELECT id FROM users WHERE name = $1) \
+         FROM generate_series(0, 119) AS n",
+    )
+    .bind(OWNER)
+    .execute(&server.db.pool)
+    .await
+    .expect("insert keys");
+    drive(server.base.clone(), move |ui| {
+        let count = || {
+            ui.eval(
+                "() => document.querySelectorAll('span[data-test^=key-bulk-]').length",
+                json!(null),
+            )
+        };
+        ui.login(&root);
+        ui.open("/keys");
+        ui.wait_visible("[data-test=key-bulk-000]");
+        ui.wait_visible("#keys-more");
+        assert_eq!(count(), json!(100), "one page drawn");
+        assert!(!ui.present("[data-test=key-bulk-100]"));
+        assert!(!ui.present("[data-test=key-console-root]"));
+
+        ui.click("#keys-more");
+        ui.wait_visible("[data-test=key-console-root]");
+        ui.wait_hidden("#keys-more");
+        assert_eq!(count(), json!(120), "the rest appended once");
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelectorAll('[data-test=key-bulk-099]').length",
+                json!(null)
+            ),
+            json!(1)
+        );
+    })
+    .await;
+}
+
+/// Issue #1249: `GET /oauth/codes` answers a page of 100 at a time, and the
+/// console follows `next` to the end, so a code past the first page still
+/// shows. Seeds 101 live codes, one more than a page (the console uses the
+/// default page size), `bulk-000` the newest and `bulk-100` the oldest, which
+/// is alone on the second page.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_codes_table_shows_codes_past_the_first_page() {
+    let server = server().await;
+    let root = server
+        .key("console-root", Access::Admin, &[], Some("main"))
+        .await;
+    sqlx::query(
+        "INSERT INTO sign_in_codes (name, sha256, access, all_catalogs, actor, created_at, \
+                                    expires_at, user_id) \
+         SELECT 'bulk-' || lpad(n::text, 3, '0'), \
+                decode(md5(n::text) || md5('c' || n::text), 'hex'), 'read', true, 'bulk', \
+                now() - n * interval '1 second', now() + interval '1 hour', \
+                (SELECT id FROM users WHERE name = $1) \
+         FROM generate_series(0, 100) AS n",
+    )
+    .bind(OWNER)
+    .execute(&server.db.pool)
+    .await
+    .expect("insert codes");
+    drive(server.base.clone(), move |ui| {
+        ui.login(&root);
+        ui.open("/keys");
+        ui.wait_visible("[data-test=code-bulk-000]");
+        // The oldest code is on the second page: it shows only if the
+        // console asked for it with the first page's cursor.
+        ui.wait_visible("[data-test=code-bulk-100]");
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelectorAll('[data-test^=code-bulk-]').length",
+                json!(null)
+            ),
+            json!(101),
+            "every distinct code once"
         );
     })
     .await;

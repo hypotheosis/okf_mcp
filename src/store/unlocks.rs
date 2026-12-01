@@ -26,6 +26,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{PgConnection, PgExecutor, PgPool};
 
 use crate::clock::format_timestamp;
+use crate::closed_set;
 use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
 use crate::labels::catalog_label;
@@ -35,6 +36,7 @@ use crate::store::audit::{
     self, AccessKind, Action, AuditActor, Entry, FixedPerson, People, RowLock, Target,
 };
 use crate::store::catalogs::{self, is_valid_name};
+use crate::store::decode_column;
 use crate::store::settings::Brand;
 
 /// `unlock_max_hours` with no override.
@@ -72,17 +74,10 @@ pub enum Category {
     Other,
 }
 
-impl Category {
-    /// Every category, in the order forms list them.
-    pub const ALL: [Category; 6] = [
-        Category::Support,
-        Category::DeletionRequest,
-        Category::ExportRequest,
-        Category::SecurityInvestigation,
-        Category::Legal,
-        Category::Other,
-    ];
+// Every category, in the order forms list them.
+closed_set!(Category: Support, DeletionRequest, ExportRequest, SecurityInvestigation, Legal, Other);
 
+impl Category {
     /// The stored spelling.
     ///
     /// # Returns
@@ -326,14 +321,14 @@ impl UnlockRow {
             reason = "trivial accessor or conversion: maps a value, no I/O"
         )
     )]
-    fn into_record(self) -> UnlockRecord {
-        UnlockRecord {
+    fn into_record(self) -> Result<UnlockRecord, OkfError> {
+        Ok(UnlockRecord {
             id: self.id,
             catalog: self.catalog,
             owner_team: self.owner_team,
             user: self.user_name,
             person: self.person,
-            category: Category::parse(&self.category).expect("the schema checks unlocks.category"),
+            category: decode_column(Category::parse(&self.category), "unlocks.category")?,
             reason: self.reason,
             created_at: self.created_at,
             expires_at: self.expires_at,
@@ -341,7 +336,7 @@ impl UnlockRow {
             reads: self.reads,
             writes: self.writes,
             exports: self.exports,
-        }
+        })
     }
 }
 
@@ -450,6 +445,20 @@ pub async fn create(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<UnlockRecord, OkfError> {
+    audit::restart_on_owner_move(|| create_once(pool, new, policy, actor, now)).await
+}
+
+/// One attempt of [`create`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "unlocks.create_once"))]
+async fn create_once(
+    pool: &PgPool,
+    new: &NewUnlock<'_>,
+    policy: &UnlockPolicy,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<UnlockRecord, OkfError> {
     if new.hours == 0 || new.hours > policy.max_hours {
         return Err(hours_refused(policy));
     }
@@ -529,7 +538,7 @@ pub async fn create(
         };
         notify_owners(&mut tx, catalog.id, &notice).await?;
     }
-    invalidate(&mut tx, &[Invalidation::user(&user_id)]).await?;
+    invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     // Read before the commit: nothing that can fail runs after it.
     let record = find_in(&mut tx, id).await?;
     tx.commit().await?;
@@ -634,6 +643,19 @@ pub async fn end(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<UnlockRecord, OkfError> {
+    audit::restart_on_owner_move(|| end_once(pool, id, actor, now)).await
+}
+
+/// One attempt of [`end`]: restarted by
+/// [`audit::restart_on_owner_move`] when the catalog changed owner after its
+/// people were locked (issue #421).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "unlocks.end_once"))]
+async fn end_once(
+    pool: &PgPool,
+    id: i64,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<UnlockRecord, OkfError> {
     let not_found = || OkfError::NotFound {
         path: format!("unlocks/{id}"),
     };
@@ -700,7 +722,7 @@ pub async fn end(
         .iter()
         .map(|user_id| Invalidation::user(user_id))
         .collect();
-    invalidate(&mut tx, &invalidations).await?;
+    invalidate(&mut *tx, &invalidations).await?;
     let record = find_in(&mut tx, id).await?;
     tx.commit().await?;
     Ok(record)
@@ -742,10 +764,10 @@ pub async fn find_in(conn: &mut PgConnection, id: i64) -> Result<UnlockRecord, O
         .bind(id)
         .fetch_optional(&mut *conn)
         .await?
-        .map(UnlockRow::into_record)
         .ok_or_else(|| OkfError::NotFound {
             path: format!("unlocks/{id}"),
-        })
+        })?
+        .into_record()
 }
 
 /// One unlock.
@@ -795,7 +817,7 @@ pub async fn list(pool: &PgPool, filter: &UnlockFilter<'_>) -> Result<Vec<Unlock
     .bind(filter.live_at)
     .fetch_all(pool)
     .await?;
-    Ok(rows.into_iter().map(UnlockRow::into_record).collect())
+    rows.into_iter().map(UnlockRow::into_record).collect()
 }
 
 /// The unlocks in force at `now`, for the key cache: neither ended nor
@@ -1529,5 +1551,27 @@ mod tests {
         // the demotion then went through.
         assert!(unlocked.is_ok(), "{unlocked:?}");
         assert!(demoted.unwrap(), "staff was an admin before the demotion");
+    }
+
+    /// Issue #642: a stored category that is not a known spelling is a
+    /// database error from the readers, not a panic.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_corrupt_category_is_a_database_error() {
+        let db = test_db().await;
+        staff_and_main(&db.pool).await;
+        let made = create(&db.pool, &new(2), &policy(), &AuditActor::cli(), now())
+            .await
+            .unwrap();
+        crate::store::drop_check_constraints(&db.pool, "unlocks").await;
+        sqlx::query("UPDATE unlocks SET category = 'bogus-category'")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+
+        let found = find(&db.pool, made.id).await;
+        let listed = list(&db.pool, &UnlockFilter::default()).await;
+
+        crate::store::assert_decode_error(found, "unlocks.category", "bogus-category");
+        crate::store::assert_decode_error(listed, "unlocks.category", "bogus-category");
     }
 }

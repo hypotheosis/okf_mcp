@@ -23,20 +23,19 @@ use crate::error::OkfError;
 use crate::http::api::context;
 use crate::http::requester::Requester;
 use crate::http::AppError;
-use crate::labels::directory::Wanted;
 use crate::mcp::blocking;
 use crate::mcp::changesets::unified_diff;
 use crate::mcp::documents::{
-    get_concept, read_document, Concept, Document, GetConceptParams, InboundLink, OutboundLink,
-    ReadDocumentParams,
+    get_concept, read_document, text_field, Concept, Document, GetConceptParams, InboundLink,
+    OutboundLink, ReadDocumentParams,
 };
-use crate::mcp::history::{history, History, HistoryParams};
+use crate::mcp::history::{history, labelled, History, HistoryParams, Selection, RECENT_DEFAULT};
 use crate::okf::outline::Outline;
 use crate::okf::pystr::universal_newlines;
 use crate::okf::snapshot::DocKind;
 use crate::render::{to_html, Page};
 use crate::store::audit::AccessKind;
-use crate::store::history::{content_at, recent, RecentCursor};
+use crate::store::history::{content_at, recent_by, RecentCursor};
 use crate::store::keys::Access;
 
 /// This area's routes.
@@ -70,6 +69,8 @@ pub(crate) struct TreeDocument {
     pub kind: &'static str,
     /// Its title, if it has one.
     pub title: Option<String>,
+    /// Its frontmatter `description`, when that is a string.
+    pub description: Option<String>,
 }
 
 /// `GET /catalogs/{catalog}/tree`.
@@ -146,23 +147,30 @@ struct FullQuery {
     full: bool,
 }
 
-/// `?limit=` on the history route.
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
+/// `?limit=&before=&user=&since=` on the history route.
+#[derive(Debug, Clone, Default, Deserialize)]
 struct LimitQuery {
     /// At most this many revisions (as `history`: default 20, at most 200).
     limit: Option<u32>,
+    /// Only this person's revisions (as `history`'s `user`).
+    user: Option<String>,
+    /// Only revisions at or after this RFC 3339 time (as `history`'s `since`).
+    since: Option<String>,
+    /// Only revisions numbered below this (as `history`'s `before`): the previous page's `next`.
+    before: Option<i32>,
 }
 
-/// The page size of `recent-changes` when `limit` is left out.
-const RECENT_DEFAULT: u32 = 50;
-
-/// `?limit=&after=` on the recent-changes route.
+/// `?limit=&after=&user=&since=` on the recent-changes route.
 #[derive(Debug, Clone, Default, Deserialize)]
 struct RecentQuery {
     /// The page size, 1..=200 (default 50); outside it is a 409.
     limit: Option<u32>,
     /// The previous page's `next_after`; an unknown or malformed one is a 404.
     after: Option<String>,
+    /// Only this person's revisions: a user's id, or the `deleted:<id>` a revision shows for a deleted user.
+    user: Option<String>,
+    /// Only revisions at or after this RFC 3339 time; a bad one is a 409.
+    since: Option<String>,
 }
 
 /// One revision in `GET /catalogs/{catalog}/recent-changes`.
@@ -170,14 +178,27 @@ struct RecentQuery {
 pub(crate) struct RecentChange {
     /// `/`-prefixed path; a deleted document's too.
     pub path: String,
+    /// The document's title as the catalog has it now; `None` for a
+    /// deletion, a document gone since, or one without a title.
+    pub title: Option<String>,
+    /// Its frontmatter `description` now, when that is a string; `None` as
+    /// for `title`.
+    pub description: Option<String>,
     /// The path's revision number, 1 for the first.
     pub revision: i32,
     /// `create`, `update`, `delete` or `import`.
     pub op: String,
     /// Who published it.
     pub actor: String,
-    /// The actor's display label, when the directory knows one.
+    /// The label of the actor when the actor is itself a user (a console
+    /// session); `None` for a key or OAuth actor. The person behind any
+    /// credential is `user_label`.
     pub actor_label: Option<String>,
+    /// The person whose credential published it: their user id, or the
+    /// `deleted:<stored id>` of a deleted user; `None` when no person is recorded.
+    pub user: Option<String>,
+    /// The person's label; `None` with no `user`, or once that user is deleted.
+    pub user_label: Option<String>,
     /// The publish message (`import` for an import).
     pub message: String,
     /// When, as the `history` tool writes times.
@@ -196,40 +217,6 @@ pub(crate) struct RecentChanges {
     pub changes: Vec<RecentChange>,
     /// `after` for the next page; `None` on the last.
     pub next_after: Option<String>,
-}
-
-/// A recent-changes cursor as the API writes it: `<revision>:<path>`, the
-/// path as stored. The revision comes first because it holds no `:`.
-///
-/// # Arguments
-/// * `cursor` - the last row of a page.
-#[tracing::instrument(level = "trace", skip_all)]
-fn cursor_text(cursor: &RecentCursor) -> String {
-    format!("{}:{}", cursor.revision, cursor.path)
-}
-
-/// Reads a cursor [`cursor_text`] wrote.
-///
-/// # Arguments
-/// * `text` - the `after` parameter.
-///
-/// # Errors
-/// [`OkfError::NotFound`] for text that is not a cursor: like a cursor
-/// naming no revision, it continues nothing.
-#[tracing::instrument(level = "trace", skip_all)]
-fn parse_cursor(text: &str) -> Result<RecentCursor, OkfError> {
-    // `split_once` splits at the first `:`; a path may hold more.
-    text.split_once(':')
-        .and_then(|(revision, path)| {
-            let revision = revision.parse::<i32>().ok()?;
-            (!path.is_empty() && revision > 0).then(|| RecentCursor {
-                path: path.to_string(),
-                revision,
-            })
-        })
-        .ok_or_else(|| OkfError::NotFound {
-            path: format!("recent changes after {text}"),
-        })
 }
 
 /// The tree's name for a document kind, or `None` for a file the console
@@ -276,6 +263,7 @@ async fn tree(
                 path: format!("/{}", doc.path()),
                 kind: kind_name(doc.kind(), doc.path())?,
                 title: doc.title().map(str::to_string),
+                description: text_field(doc, "description"),
             })
         })
         .collect();
@@ -392,7 +380,7 @@ async fn links(
     }))
 }
 
-/// `GET /catalogs/{catalog}/history/{*path}?limit=`: the `history` tool.
+/// `GET /catalogs/{catalog}/history/{*path}?limit=&before=`: the `history` tool.
 ///
 /// # Errors
 /// As `history`: 404 for an unreached catalog or a path without revisions.
@@ -411,6 +399,9 @@ async fn revisions(
             path,
             catalog: Some(catalog),
             limit: query.limit,
+            user: query.user,
+            since: query.since,
+            before: query.before,
         },
     )
     .await?;
@@ -445,21 +436,34 @@ async fn revision(
             path,
             catalog: Some(catalog),
             limit: Some(1),
+            user: None,
+            since: None,
+            before: None,
         },
     )
     .await?;
     let state = ctx.one(Some(&found.catalog)).await?;
     let stored = found.path.trim_start_matches('/');
-    let current = content_at(app.pool(), state.id(), stored, revision)
-        .await?
-        .ok_or_else(|| OkfError::NotFound {
-            path: format!("{} (revision {revision})", found.path),
-        })?;
+    let current = content_at(
+        &app.store_db(state.store()).await?,
+        state.id(),
+        stored,
+        revision,
+    )
+    .await?
+    .ok_or_else(|| OkfError::NotFound {
+        path: format!("{} (revision {revision})", found.path),
+    })?;
     let previous = if revision > 1 {
         // `and_then`: a missing row or a deletion both mean "no text before".
-        content_at(app.pool(), state.id(), stored, revision - 1)
-            .await?
-            .and_then(|row| row.content)
+        content_at(
+            &app.store_db(state.store()).await?,
+            state.id(),
+            stored,
+            revision - 1,
+        )
+        .await?
+        .and_then(|row| row.content)
     } else {
         None
     };
@@ -554,32 +558,57 @@ async fn recent_changes(
     // The parameters are checked only once the catalog is admitted, so a
     // refusal never depends on them.
     // `transpose` turns Option<Result<..>> into Result<Option<..>> for `?`.
-    let after = query.after.as_deref().map(parse_cursor).transpose()?;
+    let after = query
+        .after
+        .as_deref()
+        .map(RecentCursor::parse)
+        .transpose()?;
     let limit = query.limit.unwrap_or(RECENT_DEFAULT);
-    let page = recent(app.pool(), state.id(), after.as_ref(), limit).await?;
-    let mut wanted = Wanted::default();
-    for row in &page.rows {
-        wanted.user(&row.actor);
-    }
-    let labels = ctx.labels_for(&wanted).await?;
-    let changes = page
-        .rows
+    let selection = Selection::of(&ctx, query.user.as_deref(), query.since.as_deref()).await?;
+    let page = recent_by(
+        &app.store_db(state.store()).await?,
+        state.id(),
+        after.as_ref(),
+        limit,
+        &selection.filter(),
+    )
+    .await?;
+    let (rows, labels, persons) = labelled(&ctx, page.rows).await?;
+    // Titles and descriptions come from the published snapshot, read now:
+    // the history rows hold no content.
+    let loaded = ctx.snapshot(&state);
+    let snapshot = loaded.snapshot();
+    let changes = rows
         .into_iter()
-        .map(|row| RecentChange {
-            path: format!("/{}", row.path),
-            revision: row.revision,
-            op: row.op,
-            actor_label: labels.actor(&row.actor).map(str::to_string),
-            actor: row.actor,
-            message: row.message,
-            at: format_timestamp(row.created_at),
+        .map(|row| {
+            let (user, user_label) = persons.show(row.user_id.as_deref(), &labels);
+            // A deletion names no document, even if one was created again
+            // at the path since.
+            let doc = if row.op == "delete" {
+                None
+            } else {
+                snapshot.get(&row.path)
+            };
+            RecentChange {
+                path: format!("/{}", row.path),
+                title: doc.and_then(|doc| doc.title().map(str::to_string)),
+                description: doc.and_then(|doc| text_field(doc, "description")),
+                revision: row.revision,
+                op: row.op,
+                actor_label: labels.actor(&row.actor).map(str::to_string),
+                actor: row.actor,
+                user,
+                user_label,
+                message: row.message,
+                at: format_timestamp(row.created_at),
+            }
         })
         .collect();
     Ok(Json(RecentChanges {
         catalog: state.name().to_string(),
         catalog_label: ctx.catalog_label(state.name()).await?,
         changes,
-        next_after: page.next.as_ref().map(cursor_text),
+        next_after: page.next.as_ref().map(RecentCursor::text),
     }))
 }
 
@@ -665,12 +694,58 @@ mod tests {
         assert_eq!(tree["catalog"], "main");
         assert_eq!(
             entry(&tree, "/systems/alpha.md"),
-            &json!({"path": "/systems/alpha.md", "kind": "concept", "title": "Alpha"})
+            &json!({"path": "/systems/alpha.md", "kind": "concept", "title": "Alpha", "description": null})
         );
         assert_eq!(entry(&tree, "/systems/index.md")["kind"], "index");
         assert_eq!(entry(&tree, "/log.md")["kind"], "log");
         assert_eq!(entry(&tree, "/AGENTS.md")["kind"], "machinery");
         assert_eq!(tree["documents"].as_array().map(Vec::len), Some(MAIN.len()));
+    }
+
+    #[tokio::test]
+    async fn the_tree_gives_each_document_its_description() {
+        let test = app_with(
+            &[
+                (
+                    "main",
+                    &[
+                        ("index.md", "---\ntitle: Main\ndescription: Everything we keep.\n---\n# Main\n"),
+                        ("systems/alpha.md", "---\ntype: system\ntitle: Alpha\ndescription: Runs the jobs.\n---\n# Alpha\n"),
+                        ("systems/beta.md", "---\ntype: system\ntitle: Beta\n---\n# Beta\n"),
+                        ("systems/gamma.md", "---\ntitle: Gamma\ndescription: [not, a, string]\n---\n# Gamma\n"),
+                    ],
+                ),
+                ("other", &[("index.md", "# Other\n")]),
+            ],
+            Config::default(),
+        )
+        .await;
+        let keys = keys(&test).await;
+
+        let (status, tree) = send(
+            &test,
+            "GET",
+            "/api/v1/catalogs/main/tree",
+            Some(&keys.read),
+            None,
+        )
+        .await;
+
+        assert_eq!(status.as_u16(), 200, "{tree}");
+        assert_eq!(
+            entry(&tree, "/index.md")["description"],
+            "Everything we keep."
+        );
+        assert_eq!(
+            entry(&tree, "/systems/alpha.md")["description"],
+            "Runs the jobs."
+        );
+        // No description, or one that is not a string: null.
+        assert_eq!(entry(&tree, "/systems/beta.md")["description"], Value::Null);
+        assert_eq!(
+            entry(&tree, "/systems/gamma.md")["description"],
+            Value::Null
+        );
     }
 
     #[tokio::test]
@@ -782,6 +857,55 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn history_pages_back_with_before_and_next() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let edited = edited_main();
+        let entries: Vec<(&str, &str)> = edited
+            .iter()
+            .map(|(path, text)| (*path, text.as_str()))
+            .collect();
+        let options = ImportOptions {
+            replace: true,
+            scope: ImportScope::Everything,
+            expect_generation: None,
+            expect_catalog_id: None,
+            actor: "editor",
+            audit: &crate::store::audit::AuditActor::cli(),
+            now: Utc::now(),
+        };
+        import(&test.app.main_db().await, "main", files(&entries), &options)
+            .await
+            .expect("import the edit");
+        let page = |query: &'static str| {
+            let uri = format!("/api/v1/catalogs/main/history/systems/alpha.md{query}");
+            let (test, read) = (&test, keys.read.clone());
+            async move { send(test, "GET", &uri, Some(&read), None).await }
+        };
+
+        let (_, newest) = page("?limit=1").await;
+        let (_, older) = page("?limit=1&before=2").await;
+        let (_, past) = page("?limit=1&before=1").await;
+        let (status, bad) = page("?before=soon").await;
+
+        let numbers = |body: &Value| -> Vec<i64> {
+            body["revisions"]
+                .as_array()
+                .expect("revisions")
+                .iter()
+                .filter_map(|row| row["revision"].as_i64())
+                .collect()
+        };
+        assert_eq!(numbers(&newest), [2]);
+        assert_eq!(newest["next"], 2);
+        assert_eq!(numbers(&older), [1]);
+        assert!(older["next"].is_null(), "{older}");
+        assert!(numbers(&past).is_empty());
+        assert!(past["next"].is_null(), "{past}");
+        assert!(status.is_client_error(), "{status} {bad}");
+    }
+
+    #[tokio::test]
     async fn history_lists_revisions_and_a_revision_diffs_against_the_one_before() {
         let test = app().await;
         let keys = keys(&test).await;
@@ -799,7 +923,7 @@ mod tests {
             audit: &crate::store::audit::AuditActor::cli(),
             now: Utc::now(),
         };
-        import(test.app.pool(), "main", files(&entries), &options)
+        import(&test.app.main_db().await, "main", files(&entries), &options)
             .await
             .expect("import the edit");
 
@@ -961,7 +1085,7 @@ mod tests {
             .parts();
         crate::invalidate::testing::applied(&test.app, async {
             crate::store::users::set_admin(
-                test.app.pool(),
+                test.app.accounts().executor(),
                 user,
                 AdminChange {
                     on: true,
@@ -1080,7 +1204,7 @@ mod tests {
             now: Utc::now(),
         };
         crate::invalidate::testing::applied(&test.app, async {
-            import(test.app.pool(), catalog, files(entries), &options)
+            import(&test.app.main_db().await, catalog, files(entries), &options)
                 .await
                 .expect("import");
         })
@@ -1138,6 +1262,7 @@ mod tests {
             publish(
                 &ctx,
                 PublishParams {
+                    override_lint: false,
                     message: message.to_string(),
                     changeset: opened.changeset,
                 },
@@ -1265,6 +1390,64 @@ mod tests {
         assert_eq!(removal.get("text"), Some(&Value::Null));
     }
 
+    /// Each change names its document as the catalog has it now: the title
+    /// and description of the current file, and null for a deletion or a
+    /// document that is gone since.
+    #[tokio::test]
+    async fn recent_changes_carry_titles_and_descriptions_from_the_snapshot() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let alpha = "---\ntype: system\ntitle: Alpha\ndescription: Runs the jobs.\n---\n# Alpha\n";
+        let entries: Vec<(&str, &str)> = MAIN
+            .iter()
+            .filter(|(path, _)| *path != "systems/beta.md")
+            .map(|(path, text)| {
+                if *path == "systems/alpha.md" {
+                    (*path, alpha)
+                } else {
+                    (*path, *text)
+                }
+            })
+            .collect();
+        publish(&test, "main", &entries, "editor").await;
+
+        let (status, page) = send(
+            &test,
+            "GET",
+            "/api/v1/catalogs/main/recent-changes",
+            Some(&keys.read),
+            None,
+        )
+        .await;
+
+        assert_eq!(status.as_u16(), 200, "{page}");
+        let change = |path: &str, revision: i64| -> Value {
+            page["changes"]
+                .as_array()
+                .expect("changes")
+                .iter()
+                .find(|change| change["path"] == path && change["revision"] == revision)
+                .cloned()
+                .unwrap_or_else(|| panic!("{path} revision {revision} in {page}"))
+        };
+        let edited = change("/systems/alpha.md", 2);
+        assert_eq!(edited["title"], "Alpha");
+        assert_eq!(edited["description"], "Runs the jobs.");
+        // An older revision of a file that still exists names it as it is now.
+        assert_eq!(
+            change("/systems/alpha.md", 1)["description"],
+            "Runs the jobs."
+        );
+        // The deletion, and the earlier revision of the deleted file: null.
+        for revision in [1, 2] {
+            let gone = change("/systems/beta.md", revision);
+            assert_eq!(gone["title"], Value::Null, "{gone}");
+            assert_eq!(gone["description"], Value::Null, "{gone}");
+        }
+        // A file with no title: null, not its path.
+        assert_eq!(change("/log.md", 1)["title"], Value::Null);
+    }
+
     #[tokio::test]
     async fn recent_changes_page_by_cursor_without_repeats_or_gaps() {
         let test = app().await;
@@ -1299,6 +1482,41 @@ mod tests {
 
         assert_eq!(paged, summary(&whole));
         assert_eq!(pages, paged.len().div_ceil(2));
+    }
+
+    #[tokio::test]
+    async fn recent_changes_and_history_take_user_and_since_and_show_the_person() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        three_rounds(&test, &keys).await;
+        let get = |uri: String| {
+            let test = &test;
+            let key = keys.read.clone();
+            async move { send(test, "GET", &uri, Some(&key), None).await }
+        };
+        let base = "/api/v1/catalogs/main/recent-changes";
+
+        let (_, all) = get(format!("{base}?limit=200")).await;
+        let (_, nobody) = get(format!("{base}?user=nobody-at-all")).await;
+        let (_, future) = get(format!("{base}?since=2999-01-01T00:00:00Z")).await;
+        let (_, past) = get(format!("{base}?since=2000-01-01T00:00:00Z&limit=200")).await;
+        let (bad, body) = get(format!("{base}?since=yesterday")).await;
+        let (hist_status, hist) =
+            get("/api/v1/catalogs/main/history/index.md?user=nobody".into()).await;
+
+        // The newest revision is gamma, published through the writer key,
+        // which the fixture gives to the test user.
+        let first = &all["changes"][0];
+        assert_eq!(first["path"], "/systems/gamma.md", "{first}");
+        assert_eq!(first["user"], crate::db::TEST_USER, "{first}");
+        assert!(first["user_label"].is_string(), "{first}");
+        assert!(nobody["changes"].as_array().unwrap().is_empty(), "{nobody}");
+        assert_eq!(nobody["next_after"], serde_json::Value::Null);
+        assert!(future["changes"].as_array().unwrap().is_empty());
+        assert_eq!(past["changes"], all["changes"]);
+        assert_eq!(bad.as_u16(), 409, "{body}");
+        assert_eq!(hist_status.as_u16(), 200, "{hist}");
+        assert!(hist["revisions"].as_array().unwrap().is_empty(), "{hist}");
     }
 
     /// Percent-encodes everything but unreserved characters, for a query value.
@@ -1415,7 +1633,7 @@ mod tests {
         // `staff` reaches every catalog as an admin, and `require_unlock`
         // makes it ask for an unlock first; `other` is not suspended.
         crate::store::users::set_admin(
-            test.app.pool(),
+            test.app.accounts().executor(),
             "staff",
             AdminChange {
                 on: true,

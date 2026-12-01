@@ -21,6 +21,15 @@ import { named } from '../core/labels.js';
 import { accountSections, loadAccount } from '../components/user-account.js';
 import { canAdministerPeople, keyUserChanged, refreshIdentity, refreshUnassigned } from '../core/shell.js';
 
+// The page now mounted, if any: a write that settles after the user left this
+// page and came back reloads the page shown now, not the one the write started
+// on (which is gone, so its list would keep showing the old rows).
+let mounted = null;
+
+function reloadMounted() {
+    return mounted?.main.isConnected ? mounted.load() : undefined;
+}
+
 const NEEDS_EVERY_CATALOG = 'Changing users needs an admin key that reaches every catalog.';
 
 export async function render(main, rest) {
@@ -77,6 +86,7 @@ export async function render(main, rest) {
     // Numbers the list's reads: a slower older read never draws over a
     // newer one, nor into another page once this one is left.
     const listReads = latest(main);
+    mounted = { main, load };
     await load();
 
     // The user drawer shown or loading ({name, ticket, last}), and the count
@@ -112,7 +122,7 @@ export async function render(main, rest) {
             } catch { return; /* toasted: an invalid or taken name */ }
             toast(`Created user ${name} and its personal team.`, 'ok');
             ticket.close();
-            if (main.isConnected) await load();
+            await reloadMounted();
         });
         ticket.open('New user', 'Creates its personal team of the same name.', form);
     }
@@ -136,10 +146,13 @@ export async function render(main, rest) {
     // that drawer's own ticket, even when it is not the drawer the write
     // started in (the user's drawer was closed and opened again meanwhile);
     // a drawer of another user is left alone. Every read takes the next
-    // number in `reads`, and only the newest one draws, so a read that
+    // number in `reads` (or arrives as `read`, taken by a write as it
+    // settled, see `settle`), and only the newest one draws, so a read that
     // started before the write never draws over the one after it.
-    async function openDetail(name, ticket = drawerTicket(main), { refusal = null, last = null } = {}) {
-        const read = ++reads;
+    async function openDetail(name, ticket = drawerTicket(main),
+                              { refusal = null, last = null, read = ++reads } = {}) {
+        // A redraw already overtaken (a newer write took a newer number).
+        if (read !== reads) return;
         shown = { name, ticket, last };
         let loaded;
         try {
@@ -154,6 +167,34 @@ export async function render(main, rest) {
         const { detail, personal, account, stale } = loaded;
         shown.last = { detail, personal, account };
         const { user, keys, codes } = detail;
+        // One of the user's lists (`keys` or `codes`): its first page, and a
+        // Load more for the pages after, each read with the list's own cursor
+        // (issue #1081). A page that arrives after the drawer was drawn again
+        // or closed is dropped; a write redraws the drawer from a first page.
+        const pagedItems = ({ list, rows, next, item }) => {
+            let cursor = next ?? null;
+            const seen = new Set(rows.map(row => row.id));
+            const ul = h('ul', { class: 'grant-list', id: `user-${list}` }, rows.length
+                ? rows.map(item) : h('li', { class: 'muted' }, 'None that this key manages.'));
+            const button = h('button', { type: 'button', id: `user-${list}-more`, class: 'secondary',
+                                         hidden: cursor === null }, 'Load more');
+            button.addEventListener('click', async () => {
+                // One continuation at a time: a second click would append it twice.
+                button.disabled = true;
+                try {
+                    const query = new URLSearchParams({ list, [`${list}_after`]: cursor });
+                    const page = await api.get(`/users/${enc(name)}?${query}`);
+                    if (read !== reads || !ticket.current()) return;
+                    const fresh = page[list].filter(row => !seen.has(row.id));
+                    for (const row of fresh) seen.add(row.id);
+                    ul.append(...fresh.map(item));
+                    cursor = page[`${list}_next`] ?? null;
+                } catch { /* toasted; the button stays for another try */ }
+                button.disabled = false;
+                button.hidden = cursor === null;
+            });
+            return h('div', {}, ul, button);
+        };
         const reason = deleteReason(personal);
         // The save of the display-name field below (a pending write like
         // the account actions, so a second click cannot send it twice).
@@ -172,19 +213,28 @@ export async function render(main, rest) {
                 } catch (error) {
                     refused = error.message;   // already toasted by api.js
                 }
+                // Numbered now, before the awaits below.
+                const read = settle();
                 // Every label on screen follows the new name.
                 await refreshIdentity().catch(() => {});
-                await changed(refused);
+                await changed(refused, read);
             });
         });
-        const changed = async refused => {
+        // As a write on this user settles: the number its redraw will carry,
+        // taken before any await (the identity and list reads below), or
+        // null when no drawer of this user is shown now. A later write, or
+        // a drawer opened meanwhile, takes a newer number, so this redraw
+        // is dropped when its list read answers late; a drawer of another
+        // user keeps its number.
+        const settle = () => (shown?.name === name && shown.ticket.current() ? ++reads : null);
+        const changed = async (refused, read = settle()) => {
             // An admin flag or session change of the signed-in user is
             // shell state (the Administer group, the session itself).
             if (name === store.session?.user) await refreshIdentity().catch(() => {});
-            if (main.isConnected) await load();
+            await reloadMounted();
             const view = shown;
-            if (view?.name === name && view.ticket.current()) {
-                await openDetail(name, view.ticket, { refusal: refused, last: view.last });
+            if (read !== null && view?.name === name && view.ticket.current()) {
+                await openDetail(name, view.ticket, { refusal: refused, last: view.last, read });
             }
         };
         // A pending write keyed by the user (core/pending.js), so a drawer
@@ -218,14 +268,12 @@ export async function render(main, rest) {
                     h('dt', {}, 'Created'), h('dd', {}, when(user.created_at))),
                 accountSections({ detail, account, manager, refusal, changed }),
                 h('h3', {}, 'Keys and grants'),
-                h('ul', { class: 'grant-list', id: 'user-keys' }, keys.length
-                    ? keys.map(key => h('li', {}, h('code', {}, key.name), ` ${key.kind}, ${key.access}`,
-                        key.revoked_at ? [' ', pill('revoked', 'error')] : null))
-                    : h('li', { class: 'muted' }, 'None that this key manages.')),
+                pagedItems({ list: 'keys', rows: keys, next: detail.keys_next,
+                    item: key => h('li', {}, h('code', {}, key.name), ` ${key.kind}, ${key.access}`,
+                        key.revoked_at ? [' ', pill('revoked', 'error')] : null) }),
                 h('h3', {}, 'Sign-in codes'),
-                h('ul', { class: 'grant-list', id: 'user-codes' }, codes.length
-                    ? codes.map(code => h('li', {}, h('code', {}, code.name), ' ', pill(code.state)))
-                    : h('li', { class: 'muted' }, 'None that this key manages.')),
+                pagedItems({ list: 'codes', rows: codes, next: detail.codes_next,
+                    item: code => h('li', {}, h('code', {}, code.name), ' ', pill(code.state)) }),
                 h('section', { class: 'danger-zone' },
                     h('h3', {}, 'Delete'),
                     remove,
@@ -247,13 +295,13 @@ export async function render(main, rest) {
             const view = shown;
             const redraw = view?.name === name && view.ticket.current()
                 ? openDetail(name, view.ticket, { refusal: error.message, last: view.last }) : null;
-            await Promise.allSettled([redraw, main.isConnected ? load() : null]);
+            await Promise.allSettled([redraw, reloadMounted()]);
             return;
         }
         toast(`Deleted user ${label}.`, 'ok');
         const view = shown;
         if (view?.name === name && view.ticket.current()) view.ticket.close();
-        if (main.isConnected) await load();
+        await reloadMounted();
     }
 }
 
@@ -282,6 +330,7 @@ async function renderUnassigned(main) {
     }
     const body = h('div', { id: 'unassigned' });
     main.append(body);
+    mounted = { main, load: draw };
     await draw();
 
     async function draw() {
@@ -322,7 +371,7 @@ async function renderUnassigned(main) {
                     try { await assign(name); } catch { return; /* toasted */ }
                     toast(`${done} ${labelOf(name)}.`, 'ok');
                     await refreshUnassigned();
-                    if (main.isConnected) await draw();
+                    await reloadMounted();
                 },
             }));
     }

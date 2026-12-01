@@ -4,16 +4,16 @@
 //! are generated here, never checked in.
 
 use std::io::Write;
+use std::time::{Duration, Instant};
 
 use rcgen::{BasicConstraints, CertificateParams, DnType, IsCa, Issuer, KeyPair};
 use sqlx::postgres::PgPoolOptions;
+use sqlx::{Connection, PgConnection};
 use testcontainers_modules::postgres::Postgres;
 use testcontainers_modules::testcontainers::{ContainerAsync, ContainerRequest, ImageExt};
 
-// Only the Postgres helper: `#[path]` compiles that one file as a module,
-// without the HTTP server helpers in `support/mod.rs`.
-#[path = "support/pg.rs"]
-mod pg;
+// The Postgres helper, from the shared `support` module (compiled once in `tests/it.rs`).
+use crate::support::pg;
 
 /// Installs the copied key and certificate as the `postgres` user's
 /// (Postgres refuses a key it does not own, and the copy is root's), then
@@ -113,6 +113,77 @@ async fn postgres_with_tls(certificate: &str, key: &str) -> (ContainerAsync<Post
     (container, port)
 }
 
+/// How long a started container may take to accept a TLS connection.
+const TLS_READY_DEADLINE: Duration = Duration::from_secs(30);
+
+/// How long one readiness probe may run, so a probe that hangs cannot use up
+/// the whole deadline.
+const TLS_PROBE_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The pause between readiness probes.
+const TLS_PROBE_PAUSE: Duration = Duration::from_millis(100);
+
+/// Waits until the server on `port` completes a TLS handshake and reports its
+/// session as encrypted, for at most `deadline`.
+///
+/// The container's "ready to accept connections" log line is not proof that
+/// a client's first connection works: Docker's published port can refuse or
+/// reset a connection for a moment after the start (#1213). The probe uses
+/// `sslmode=require`, which encrypts but does not verify the certificate, so
+/// it only waits for the server. It never judges the certificate: the test's
+/// own `verify-full` connection, made once afterwards, does that, and a
+/// certificate refusal is therefore never retried or swallowed.
+///
+/// # Arguments
+/// * `port` - the container's published Postgres port.
+/// * `deadline` - the most time to wait in all.
+///
+/// # Errors
+/// A message naming what was waited for, how long, how many probes ran and the
+/// last error, when no probe succeeded in time.
+async fn wait_until_accepting_tls(port: u16, deadline: Duration) -> Result<(), String> {
+    let url = format!("postgres://postgres:postgres@127.0.0.1:{port}/postgres?sslmode=require");
+    let started = Instant::now();
+    let mut probes = 0_u32;
+    let mut last_error = "no probe ran".to_string();
+    loop {
+        // No probe starts, and no pause runs, past the budget: each is capped
+        // at the time left, so the wait ends at the deadline plus scheduling
+        // slack only.
+        let remaining = deadline.saturating_sub(started.elapsed());
+        if remaining.is_zero() {
+            return Err(format!(
+                "the server on port {port} did not accept a TLS connection \
+                 (sslmode=require) within {deadline:?}; {probes} probe(s), last error: \
+                 {last_error}"
+            ));
+        }
+        probes += 1;
+        let probe = async {
+            let mut connection = PgConnection::connect(&url)
+                .await
+                .map_err(|error| format!("connect: {error}"))?;
+            let encrypted: bool =
+                sqlx::query_scalar("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()")
+                    .fetch_one(&mut connection)
+                    .await
+                    .map_err(|error| format!("read pg_stat_ssl: {error}"))?;
+            if encrypted {
+                Ok(())
+            } else {
+                Err("the session is not encrypted".to_string())
+            }
+        };
+        let probe_limit = TLS_PROBE_TIMEOUT.min(remaining);
+        last_error = match tokio::time::timeout(probe_limit, probe).await {
+            Ok(Ok(())) => return Ok(()),
+            Ok(Err(error)) => error,
+            Err(_) => format!("probe timed out after {probe_limit:?}"),
+        };
+        tokio::time::sleep(TLS_PROBE_PAUSE.min(deadline.saturating_sub(started.elapsed()))).await;
+    }
+}
+
 /// Writes `pem` to a temporary file, which is removed when the handle drops
 /// (Rust runs the cleanup in `Drop`, like a context manager's `__exit__`).
 fn pem_file(pem: &str) -> tempfile::NamedTempFile {
@@ -136,6 +207,9 @@ async fn verify_full_connects_encrypted_to_a_server_its_ca_signed() {
     let ca = new_ca("okf-mcp test CA");
     let (certificate, key) = server_certificate(&ca);
     let (_container, port) = postgres_with_tls(&certificate, &key).await;
+    wait_until_accepting_tls(port, TLS_READY_DEADLINE)
+        .await
+        .expect("the TLS server becomes ready");
     let root = pem_file(&ca.pem);
 
     let pool = PgPoolOptions::new()
@@ -158,6 +232,11 @@ async fn verify_full_refuses_a_server_another_ca_signed() {
     let stranger = new_ca("okf-mcp stranger CA");
     let (certificate, key) = server_certificate(&ca);
     let (_container, port) = postgres_with_tls(&certificate, &key).await;
+    // Wait for the server only (the probe does not check the certificate), so
+    // the refusal below is the certificate's, not a start-up race's.
+    wait_until_accepting_tls(port, TLS_READY_DEADLINE)
+        .await
+        .expect("the TLS server becomes ready");
     let root = pem_file(&stranger.pem);
 
     let refused = PgPoolOptions::new()
@@ -180,11 +259,13 @@ async fn verify_full_refuses_a_server_another_ca_signed() {
 /// A customized start (copied files, a command) that times out leaves no
 /// container behind: Docker created it and copied the files before the
 /// timeout fired, so without the cleanup it would leak.
+///
+/// The start's own failure only has to be a timeout of some stage: a loaded
+/// Docker can run a zero-length budget out during the pull, create or copy
+/// before the wait stage is reached (issue #481). What the test proves is the
+/// second assertion.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_timed_out_tls_start_leaves_no_container() {
-    use testcontainers_modules::testcontainers::core::error::WaitContainerError;
-    use testcontainers_modules::testcontainers::TestcontainersError;
-
     let ca = new_ca("okf-mcp timeout CA");
     let (certificate, key) = server_certificate(&ca);
     let label = pg::unique_start_label();
@@ -192,11 +273,186 @@ async fn a_timed_out_tls_start_leaves_no_container() {
 
     let started = pg::start_labelled(request, &label).await;
 
-    assert!(matches!(
-        started,
-        Err(TestcontainersError::WaitContainer(
-            WaitContainerError::StartupTimeout
-        ))
-    ));
+    // `.err()` keeps the error and drops the container, which has no `Debug`.
+    let error = started.err();
+    assert!(
+        error.as_ref().is_some_and(pg::is_timeout_class),
+        "the start did not fail with a timeout-class error: {error:?}"
+    );
     assert!(pg::labelled_containers(&label).await.unwrap().is_empty());
+}
+
+/// The zero-timeout test's predicate takes the timeouts a loaded start can
+/// end in and refuses everything else, so it cannot turn into "any error".
+#[test]
+fn only_timeout_class_errors_pass_the_zero_timeout_check() {
+    use testcontainers_modules::testcontainers::core::error::WaitContainerError;
+    use testcontainers_modules::testcontainers::TestcontainersError;
+
+    let timed_out = |message: &str| TestcontainersError::other(message.to_string());
+
+    assert!(pg::is_timeout_class(&TestcontainersError::WaitContainer(
+        WaitContainerError::StartupTimeout
+    )));
+    assert!(pg::is_timeout_class(&TestcontainersError::Io(
+        std::io::ErrorKind::TimedOut.into()
+    )));
+    assert!(pg::is_timeout_class(&timed_out(
+        "request timed out; removing its container also failed: gone"
+    )));
+    assert!(!pg::is_timeout_class(&TestcontainersError::Io(
+        std::io::ErrorKind::NotFound.into()
+    )));
+    assert!(!pg::is_timeout_class(&TestcontainersError::WaitContainer(
+        WaitContainerError::Unhealthy
+    )));
+    assert!(!pg::is_timeout_class(&timed_out("no such image")));
+}
+
+/// A start is retried only for a timeout or a Docker port refusal that clears
+/// on its own; a missing image or a bad request fails on the first attempt.
+#[test]
+fn only_transient_docker_start_errors_are_retried() {
+    use testcontainers_modules::testcontainers::TestcontainersError;
+
+    let other = |message: &str| TestcontainersError::other(message.to_string());
+
+    for transient in [
+        "driver failed programming external connectivity: listen tcp 0.0.0.0:32771: \
+         bind: address already in use",
+        "Bind for 0.0.0.0:32771 failed: port is already allocated",
+        "Error response from daemon: failed to program external connectivity on endpoint",
+        "failed to set up container networking: driver failed programming external \
+         connectivity on endpoint bold_lumiere",
+        "request timed out",
+    ] {
+        assert!(
+            pg::is_transient_start_error(&other(transient)),
+            "{transient}"
+        );
+    }
+    assert!(pg::is_transient_start_error(&TestcontainersError::Io(
+        std::io::ErrorKind::TimedOut.into()
+    )));
+    for permanent in [
+        "no such image: postgres:0",
+        "invalid reference format",
+        "denied",
+    ] {
+        assert!(
+            !pg::is_transient_start_error(&other(permanent)),
+            "{permanent}"
+        );
+    }
+    assert!(!pg::is_transient_start_error(&TestcontainersError::Io(
+        std::io::ErrorKind::NotFound.into()
+    )));
+}
+
+/// The retry pause doubles from 1 s, is capped at 8 s, gains at most a quarter
+/// of itself as jitter, stops after the last attempt and never takes a start's
+/// pauses past the budget.
+#[test]
+fn start_retry_pauses_double_cap_and_stay_within_the_budget() {
+    use std::time::Duration;
+
+    let secs = Duration::from_secs;
+    // Arrange: the nominal pauses, and the most jitter each may add.
+    let nominal = [1, 2, 4, 8, 8];
+    for seed in [0, 1, 7, u64::MAX, 0xDEAD_BEEF] {
+        let mut slept = Duration::ZERO;
+        for (index, base) in nominal.iter().enumerate() {
+            let attempt = u32::try_from(index).expect("small") + 1;
+            // Act
+            let pause = pg::retry_pause(attempt, seed, slept).expect("a retry is left");
+            // Assert
+            assert!(pause >= secs(*base), "attempt {attempt}: {pause:?}");
+            assert!(
+                pause <= secs(*base) + secs(*base) / 4,
+                "attempt {attempt}: {pause:?}"
+            );
+            slept += pause;
+        }
+        assert!(slept <= secs(30), "total {slept:?}");
+        // The sixth failure is the last attempt: no pause.
+        assert_eq!(pg::retry_pause(6, seed, slept), None);
+    }
+    // Different seeds give different jitter somewhere, the same seed the same.
+    assert_eq!(
+        pg::retry_pause(3, 5, Duration::ZERO),
+        pg::retry_pause(3, 5, Duration::ZERO)
+    );
+    assert!((0..64)
+        .any(|seed| pg::retry_pause(4, seed, Duration::ZERO)
+            != pg::retry_pause(4, 0, Duration::ZERO)));
+    // A pause that would pass the budget is refused.
+    assert_eq!(pg::retry_pause(2, 0, secs(29)), None);
+    assert!(pg::retry_pause(2, 0, secs(1)).is_some());
+}
+
+/// The readiness wait is bounded and says what it waited for: against a port
+/// nothing listens on it gives up at the deadline with a specific message
+/// instead of hanging or passing.
+#[tokio::test]
+async fn the_tls_readiness_wait_gives_up_with_a_specific_message() {
+    // Bind to get a free port, then close it so nothing listens there.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .expect("a free port")
+        .local_addr()
+        .expect("its address")
+        .port();
+    let started = Instant::now();
+
+    let error = wait_until_accepting_tls(port, Duration::from_millis(300))
+        .await
+        .expect_err("nothing listens, so the wait cannot succeed");
+
+    assert!(
+        started.elapsed() < Duration::from_millis(300) + WAIT_MARGIN,
+        "{error}"
+    );
+    assert!(
+        error.contains(&format!("port {port}"))
+            && error.contains("sslmode=require")
+            && error.contains("300ms")
+            && error.contains("last error: connect:"),
+        "the failure does not say what was waited for: {error}"
+    );
+}
+
+/// The most the wait may run past its deadline: scheduling slack only, since
+/// no probe or pause is allowed to start past the budget.
+const WAIT_MARGIN: Duration = Duration::from_millis(250);
+
+/// A probe that stalls (a server that accepts the connection and never
+/// answers the TLS request) must not stretch the wait past its deadline: the
+/// probe is cut at the time left, not at its own 5 s cap.
+#[tokio::test]
+async fn a_stalled_tls_probe_does_not_outlast_the_deadline() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a local listener");
+    let port = listener.local_addr().expect("its address").port();
+    // Accept and hold the connection open without a word. Keeping the stream
+    // alive in the task (not dropping it) is what makes the probe stall.
+    let holder = tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((stream, _)) = listener.accept().await {
+            held.push(stream);
+        }
+    });
+    let deadline = Duration::from_millis(400);
+    let started = Instant::now();
+
+    let error = wait_until_accepting_tls(port, deadline)
+        .await
+        .expect_err("a server that never answers cannot pass");
+    let elapsed = started.elapsed();
+    holder.abort();
+
+    assert!(
+        elapsed < deadline + WAIT_MARGIN,
+        "the wait ran {elapsed:?} for a {deadline:?} deadline: {error}"
+    );
+    assert!(error.contains("probe timed out"), "{error}");
 }

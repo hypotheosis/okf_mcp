@@ -21,8 +21,15 @@ const NOTE: &str = "---\ntype: Note\ntitle: Note\n---\nBody.\n";
 /// message, as the store's own writers do.
 async fn relabel(test: &TestApp, statements: &[&'static str]) {
     for statement in statements {
+        // A statement on schema `catalog` runs on the store, a database of
+        // its own in `OKF_TEST_STORE=separate` mode.
+        let pool = if statement.contains(" catalog.") {
+            crate::db::store_pool(test.app.accounts().executor())
+        } else {
+            test.app.accounts().executor().clone()
+        };
         sqlx::query(*statement)
-            .execute(test.app.pool())
+            .execute(&pool)
             .await
             .expect("relabel");
     }
@@ -90,7 +97,7 @@ async fn history_resolves_a_user_actor_to_a_label_and_others_to_null() {
         &[
             "INSERT INTO users (name, display_name, created_at) \
              VALUES ('tester', 'Alice Example', now())",
-            "UPDATE revisions SET actor = 'claude-code/x' WHERE path = 'b.md'",
+            "UPDATE catalog.revisions SET actor = 'claude-code/x' WHERE path = 'b.md'",
         ],
     )
     .await;
@@ -99,6 +106,9 @@ async fn history_resolves_a_user_actor_to_a_label_and_others_to_null() {
         path: path.to_string(),
         catalog: None,
         limit: None,
+        user: None,
+        since: None,
+        before: None,
     };
 
     let by_user = history(&ctx, params("a.md")).await.unwrap();

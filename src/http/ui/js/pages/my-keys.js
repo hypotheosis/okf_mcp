@@ -367,6 +367,11 @@ function showKey(main, key, reload, ticket = drawerTicket(main), refusal = null)
             });
             if (!revoked) return;
             toast(`Revoked ${key.name}.`, 'ok');
+            // A rename whose list read is still out holds the key as it was
+            // before the revoke: a newer number and no cached key keep it
+            // from drawing that active key over the revoked one.
+            renames.latest += 1;
+            renames.key = null;
             // A drawer opened again meanwhile still offers Revoke: close it.
             drawerOf(key.id)?.ticket.close();
             if (main.isConnected) await reload();

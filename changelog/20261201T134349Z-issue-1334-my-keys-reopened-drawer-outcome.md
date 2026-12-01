@@ -42,3 +42,10 @@ recorded in the #1271 changelog entry.
   page behaves the same whether or not the drawer was reopened. Reopening the
   key from the reloaded list (with Show revoked and expired keys) draws it
   revoked, without Revoke.
+- Review fix: a settled revoke also bumps the key's rename number and drops
+  its cached renamed key. Before, a rename whose list read was still out when
+  the key was revoked could, once that read answered, redraw the key's revoked
+  drawer from the PATCH's active key, with Rename and Revoke offered again.
+  `a_renames_late_list_read_never_redraws_a_revoked_key_as_active` holds that
+  read across the revoke and checks the revoked drawer keeps no controls; it
+  fails without the fix.

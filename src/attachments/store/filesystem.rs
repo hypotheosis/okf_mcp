@@ -9,6 +9,10 @@
 //! The filesystem cannot presign, and it has no versions: `delete_all_versions` deletes
 //! the file.
 
+// The device check and the directory syncs below use Unix file-system calls.
+#[cfg(not(unix))]
+compile_error!("the filesystem attachment backend supports Unix targets only");
+
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -99,11 +103,15 @@ impl FilesystemStore {
             std::fs::remove_file(&probe).ok();
         }
         let on_root = device(root).map_err(|_| unusable("cannot be inspected"))?;
-        let on_staging = device(&staging).map_err(|_| unusable("cannot be inspected"))?;
-        if on_root != on_staging {
-            return Err(AttachmentError::Unavailable(
-                "root and root/tmp are on different devices".to_string(),
-            ));
+        // A `rename` from the staging directory into the content tree fails with `EXDEV` when
+        // they are on different devices, so compare the root with both.
+        for dir in [&staging, &content] {
+            let on_dir = device(dir).map_err(|_| unusable("cannot be inspected"))?;
+            if on_dir != on_root {
+                return Err(AttachmentError::Unavailable(
+                    "root, root/tmp and root/{prefix} are on different devices".to_string(),
+                ));
+            }
         }
         Ok(Self {
             root: root.to_path_buf(),
@@ -142,11 +150,23 @@ impl FilesystemStore {
             let parent = target
                 .parent()
                 .ok_or_else(|| std::io::Error::other("key has no directory"))?;
+            // Find the first ancestor that already exists, before creating anything: every
+            // directory from `parent` up to it gains an entry, and each entry must be synced.
+            let mut first_existing = parent;
+            while !fs::try_exists(first_existing).await? {
+                first_existing = first_existing
+                    .parent()
+                    .ok_or_else(|| std::io::Error::other("key has no existing ancestor"))?;
+            }
             fs::create_dir_all(parent).await?;
             // `rename` replaces `target` atomically; both are on one filesystem.
             fs::rename(staging, target).await?;
-            // Persist the new directory entry.
-            fs::File::open(parent).await?.sync_all().await
+            // Persist the new entries, deepest first, so the object stays reachable after a
+            // power loss even when this call created `catalogs/<id>/sha256/`.
+            for dir in dirs_to_sync(parent, first_existing) {
+                fs::File::open(dir).await?.sync_all().await?;
+            }
+            Ok::<(), std::io::Error>(())
         }
         .await;
         if let Err(error) = result {
@@ -242,6 +262,11 @@ impl FilesystemStore {
     }
 
     /// Removes the files under `dir` last modified before `older_than`; returns how many.
+    ///
+    /// The age is the file's modification time, so a `put-*` staging file of an upload that
+    /// has stalled for longer than the sweep window is removed under it, and that upload
+    /// then fails at its `rename`. The sweep age therefore bounds how long an upload may
+    /// stall: choose it well above `transfer_timeout` (plan P8).
     #[tracing::instrument(level = "trace", skip_all)]
     async fn sweep_dir(dir: &Path, older_than: SystemTime) -> Result<u64, AttachmentError> {
         let mut entries = match fs::read_dir(dir).await {
@@ -266,6 +291,31 @@ impl FilesystemStore {
         }
         Ok(removed)
     }
+}
+
+/// The directories whose entries a new file at `parent/<name>` adds or changes: `parent`
+/// and each ancestor up to and including `first_existing`, deepest first.
+///
+/// # Arguments
+/// * `parent` - the directory the file is installed in.
+/// * `first_existing` - the nearest ancestor of `parent` (or `parent` itself) that existed
+///   before the install created the missing ones.
+///
+/// # Returns
+/// The directories to `fsync`.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "pure path walk")
+)]
+fn dirs_to_sync(parent: &Path, first_existing: &Path) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    for dir in parent.ancestors() {
+        dirs.push(dir.to_path_buf());
+        if dir == first_existing {
+            break;
+        }
+    }
+    dirs
 }
 
 /// The device a path is on (`st_dev`).
@@ -468,6 +518,50 @@ mod tests {
         assert!(error.to_string().contains("different devices"), "{error}");
         // The same device everywhere is accepted.
         FilesystemStore::open_with(dir.path(), "", |_| Ok(1)).expect("one device");
+    }
+
+    #[test]
+    fn a_content_directory_on_another_device_is_refused() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let content = dir.path().join("p");
+        // Only the content directory reports another device.
+        let split = |path: &Path| Ok(if path == content { 2 } else { 1 });
+        let error = FilesystemStore::open_with(dir.path(), "p", split).expect_err("split");
+        assert!(error.to_string().contains("different devices"), "{error}");
+    }
+
+    #[test]
+    fn every_new_directory_and_the_first_existing_one_are_synced() {
+        let root = Path::new("/r");
+        let parent = Path::new("/r/p/catalogs/7/sha256");
+        let dirs = dirs_to_sync(parent, root);
+        assert_eq!(
+            dirs,
+            [
+                "/r/p/catalogs/7/sha256",
+                "/r/p/catalogs/7",
+                "/r/p/catalogs",
+                "/r/p",
+                "/r"
+            ]
+            .map(PathBuf::from)
+        );
+        // When only the leaf is new, its parent is the first existing directory.
+        let dirs = dirs_to_sync(parent, Path::new("/r/p/catalogs/7"));
+        assert_eq!(dirs.len(), 2);
+        // An existing directory syncs only itself.
+        assert_eq!(dirs_to_sync(parent, parent), vec![parent.to_path_buf()]);
+    }
+
+    #[tokio::test]
+    async fn installing_under_new_directories_succeeds_and_is_reachable() {
+        let (_dir, store) = open("p");
+        let key = ObjectKey::blob("p", 9, &sha256(b"x"));
+        store
+            .put_stream(&key, chunked(b"x", 1), 10)
+            .await
+            .expect("puts under catalogs/9/sha256/");
+        assert_eq!(store.head(&key).await.expect("heads"), Some(1));
     }
 
     #[tokio::test]

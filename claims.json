@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3965,
+  "next_claim_seq": 3998,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "d7c862486ff622d55c8086e101a059af7e29caa014d6b74b3f56a03a4faa4f05"
+    "mac": "0d62b1053a09efc38a2a578ff58fa2ec6bf299e35cad2e69b1a7f6196b6d2d88"
   },
-  "next_evidence_seq": 6627,
+  "next_evidence_seq": 6666,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "51158d7d7b206189a3ec74e753cacda9eb20edef01d54c232790e0d57f7e7578"
+    "mac": "7aa73d101e13447de3a65b04e91852cd41c8d3d14c2c995a2b891c4ee9e57b58"
   },
   "claims": [
     {
@@ -72889,6 +72889,28 @@
             "by": "server",
             "mac": "5047e54c18a3bd3d477b5aee8df04bf1155b3d6f4a8ebaa2a2d14416ddb866e1"
           }
+        },
+        {
+          "id": "EVD-6664",
+          "kind": "inspection",
+          "locator": "src/stores/mod.rs:236-275 (AccountDb), 290-545 (CatalogDb) at 6daf18f0",
+          "summary": "Re-audit at head 6daf18f0 after this change shifted lines: AccountDb has new (249), begin (261), executor (271); CatalogDb has new (324), store (474), begin (502), executor (540), each over a PgPool. This change only extracted is_name_slug and edited StoreName::parse; neither type was touched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/mod.rs",
+              "lines": {
+                "start": 236,
+                "end": 275
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T22:01:45.296719783Z",
+          "seal": {
+            "by": "server",
+            "mac": "883b76dbc10f68e1296b8694a3c634a7cee7da2dc0bfbd639326b5ff4730936c"
+          }
         }
       ],
       "verdicts": [
@@ -72943,13 +72965,26 @@
             "by": "server",
             "mac": "11bf7ffe1495efddeeafa8ab3aea7d587074ca760f31226acd49e64edfdf2dc6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Interface unchanged at head; lines merely moved.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6664"
+          ],
+          "recorded_at": "2026-12-01T22:01:49.929496735Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2377ce03050f399467fd7bf643658269ecd2c1d11aeb0591e73c712d5fab72e"
+          }
         }
       ],
       "created_at": "2026-11-23T12:26:36.728383559Z",
-      "updated_at": "2026-11-26T13:20:59.097096663Z",
+      "updated_at": "2026-12-01T22:01:49.929496735Z",
       "seal": {
         "by": "server",
-        "mac": "4958164087ce8fafa104d384f9c16237792fa4471955c30ba4b4bb12f752afa2"
+        "mac": "723a7166284791b87e0a31aaec7a817444c3eb66ebf2d4a687096938fa28003b"
       }
     },
     {
@@ -330560,6 +330595,28 @@
             "by": "server",
             "mac": "b1bd7de87f6c0779689c1139cbd6ba13cd4c6c12a49c4d167c0f08d8b0f7d749"
           }
+        },
+        {
+          "id": "EVD-6665",
+          "kind": "test",
+          "locator": "src/error.rs:684-692; src/http/mod.rs test store_unavailable_is_503_and_hides_the_store_name (:1448); gate.sh narrow run (206 passed)",
+          "summary": "Re-audit at head 6daf18f0 after this change added AttachmentsUnavailable to the same empty arm: StoreUnavailable { .. } is still in the arm that adds no body field, its #[error] text is unchanged, and the existing http test for it still passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 684,
+                "end": 692
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T22:01:45.544795794Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8e9c583a45b980974b730a53b802fce91106526112e78c955b062301a9ee207"
+          }
         }
       ],
       "verdicts": [
@@ -330576,13 +330633,26 @@
             "by": "server",
             "mac": "cfb07c9c0473e3227d6ad6312ce2aad64fac6e02e9be96d6470cbedd8b4e8b20"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "StoreUnavailable still adds no body field and keeps its fixed message; test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6665"
+          ],
+          "recorded_at": "2026-12-01T22:01:50.166357473Z",
+          "seal": {
+            "by": "server",
+            "mac": "978b9e86991eb57bb4a2ffe03234d49928e59ce89645e85a8b41206ec96482b4"
+          }
         }
       ],
       "created_at": "2026-12-01T00:39:21.376888443Z",
-      "updated_at": "2026-12-01T00:42:32.660014343Z",
+      "updated_at": "2026-12-01T22:01:50.166357473Z",
       "seal": {
         "by": "server",
-        "mac": "4215e6a4d1e0229acb9f7751a0c29724c8432264150f5a7fbdc02c9fa929c46f"
+        "mac": "700faae8b6cb903c948af035456edfff42a0a45bfb762fca9b7ad67915a2c141"
       }
     },
     {
@@ -336861,6 +336931,2281 @@
       "seal": {
         "by": "server",
         "mac": "ffd10e142d3303b606016795f47100446ba2b3423d33c86dca65a96df94c7e6c"
+      }
+    },
+    {
+      "id": "CLM-3965",
+      "statement": "The change delivers Task 1 of the attachments plan: manifest and path types, bucket types, four OkfError variants and the [attachments] configuration.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1369 body, Task 1",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/",
+        "src/error.rs",
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6663",
+          "kind": "analysis",
+          "locator": "children of CLM-3965",
+          "summary": "Of the child claims, every functional, interface and test claim is supported; one documentation claim (CLM-3994, the changelog file name as the issue spells it) is refuted. The deviation is deliberate and recorded in the plan, so the substance of Task 1 is delivered.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-01T22:01:01.169383149Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca012e8fe7a925acd978729683dabad2895d781bbabf1c556007524af6167096"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "One child (CLM-3994, changelog file name differs from the issue's spelling) is refuted; all functional children are supported. Mechanical roll-up only: the deviation is deliberate and documented in the plan. Fix: add a line to the PR description (or comment on the issue) that the changelog name follows brief-common.md's m23-task-01 form, then re-audit CLM-3994 as accepted deviation or rename the file to the issue's pattern.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6663"
+          ],
+          "recorded_at": "2026-12-01T22:01:17.091356351Z",
+          "seal": {
+            "by": "server",
+            "mac": "164ee2bb75538b13c6b666ecac593fe4f696ec2cf233788b1a1b800503fad2d9"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:01:17.091356351Z",
+      "seal": {
+        "by": "server",
+        "mac": "cd9cb00d7e169bc4d7599638bc6edf862df6c85177aea00bbb52dd93b13d740d"
+      }
+    },
+    {
+      "id": "CLM-3966",
+      "statement": "AttachmentName::new NFC-normalizes its input with unicode-normalization, so composed and decomposed spellings give one equal name.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"NFC-normalize with `unicode-normalization`\"; PR body: \"AttachmentName::new NFC-normalizes\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6627",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:51 and test names_are_normalized_to_nfc (:456-461); gate.sh narrow --lib -- attachments (11 passed)",
+          "summary": "new() collects name.nfc() before every check; the test shows \"cafe\\u{301}.png\" and \"caf\\u{e9}.png\" give equal names stored as the composed form. Test passed in the narrow run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 48,
+                "end": 56
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:37.377747274Z",
+          "seal": {
+            "by": "server",
+            "mac": "71bab50908b988800ba9dade7eb3b9064b6417faf8f8fc57396983d696d801ee"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code normalizes before any check and the NFC test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6627"
+          ],
+          "recorded_at": "2026-12-01T22:00:48.777363705Z",
+          "seal": {
+            "by": "server",
+            "mac": "680f643d292c1fad8e4d7ef5aec83cb30f9d81cbcb8115049a680247b474bb0c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:48.777363705Z",
+      "seal": {
+        "by": "server",
+        "mac": "c5c34f2475ad31682c58ec759788eec54a7b5e378a22553b2efccde3547d90a0"
+      }
+    },
+    {
+      "id": "CLM-3967",
+      "statement": "AttachmentName::new refuses an empty name and a name longer than 255 bytes (bytes, not characters).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"refuse empty, more than 255 bytes\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6628",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:56-61; test md_dot_and_tombstone_suffix_names_are_refused (:427-453)",
+          "summary": "Empty check and normalized.len() > 255 (bytes). Test refuses \"\" and 256 'a', accepts 255 'a', and refuses 128 two-byte characters (256 bytes). Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 56,
+                "end": 61
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:37.739311266Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a070c83dd4e5127365ef783b3ad08a5ed9c6030e7655e8e60b2ae593402074a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Empty and byte-length checks present; boundary tests (255 ok, 256 bytes refused, multibyte) pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6628"
+          ],
+          "recorded_at": "2026-12-01T22:00:49.122448577Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c035c45d44c5fa961ca4d1c5e3a1c46dd36a2e6afe6e52864578f8de76c3464"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:49.122448577Z",
+      "seal": {
+        "by": "server",
+        "mac": "be848349b005954866e1cadf169c1a00c7fc39cd7e2e6865920bdeb5e9975c3a"
+      }
+    },
+    {
+      "id": "CLM-3968",
+      "statement": "AttachmentName::new refuses names containing control characters, '/' or '\\'.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"control characters, `/`, `\\\\`\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6629",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:62-67; test md_dot_and_tombstone_suffix_names_are_refused",
+          "summary": "char::is_control check and contains(['/','\\\\']) check; the test refuses \"a/b\", \"a\\\\b\", a tab and a NUL name. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 62,
+                "end": 67
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:38.094557777Z",
+          "seal": {
+            "by": "server",
+            "mac": "e981deba31976b0172c23337c559734bb542c0af96994498b2b43cd160ae6393"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both checks present and exercised by the refusal test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6629"
+          ],
+          "recorded_at": "2026-12-01T22:00:49.454374134Z",
+          "seal": {
+            "by": "server",
+            "mac": "67d1e5106b82aa167cb44967d4f740176c71dc9622f43445d5ca1bda040285cd"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:49.454374134Z",
+      "seal": {
+        "by": "server",
+        "mac": "27468eea6851d88faf7fa3d398452a66cdc1859c25ac04ffd3389cfc936e8f23"
+      }
+    },
+    {
+      "id": "CLM-3969",
+      "statement": "AttachmentName::new refuses the names '.' and '..'.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"`.`, `..`\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6630",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:68-70; test md_dot_and_tombstone_suffix_names_are_refused",
+          "summary": "Explicit == \".\" || == \"..\" refusal; the test asserts both are errors, and \".hidden\" is accepted. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 68,
+                "end": 70
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:38.428900135Z",
+          "seal": {
+            "by": "server",
+            "mac": "9db2e1d0da691a98ddffc5ebcfbf3a3bd1c65446d25d904a4454281b2702e0f4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Explicit refusal and test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6630"
+          ],
+          "recorded_at": "2026-12-01T22:00:49.815523408Z",
+          "seal": {
+            "by": "server",
+            "mac": "02239a2c2cc0966b0d7736858ad1677d99a296ba0c5fc42e0c284243278a74f7"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:49.815523408Z",
+      "seal": {
+        "by": "server",
+        "mac": "540ced86b13974dbc5317ff69ec7507fcde781408951d5420678ceea7b910ce5"
+      }
+    },
+    {
+      "id": "CLM-3970",
+      "statement": "AttachmentName::new refuses a name ending in '.md' (so an attachment is never mistaken for a concept).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"a trailing `.md`\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6631",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:71-73; test md_dot_and_tombstone_suffix_names_are_refused",
+          "summary": "ends_with(\".md\") refusal; the test refuses \"notes.md\" and accepts \"notes.md.txt\". Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 71,
+                "end": 73
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:38.772670639Z",
+          "seal": {
+            "by": "server",
+            "mac": "81d0179f75d274c62f406a6af8d24c8ed58f070ab2838d8de900fa02394ffc1a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Suffix refusal and test (notes.md refused, notes.md.txt accepted).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6631"
+          ],
+          "recorded_at": "2026-12-01T22:00:50.110031985Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f8af105db995451c1f5902f238391fe0570261e913504cb1863dad2a4e5f5d7"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:50.110031985Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f0d9d67639201c5dcc811d96b87743062a043eb07bc6c3e6b0f482b615da037"
+      }
+    },
+    {
+      "id": "CLM-3971",
+      "statement": "AttachmentName::new refuses a name ending in '.purged.json' (reserved for exported tombstones).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"a trailing `.purged.json`\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6632",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:74-76; test md_dot_and_tombstone_suffix_names_are_refused",
+          "summary": "ends_with(\".purged.json\") refusal; the test refuses \"x.purged.json\". Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 74,
+                "end": 76
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:39.136614823Z",
+          "seal": {
+            "by": "server",
+            "mac": "4d2dddb04916741a27ea6f723186dbabc84fdfe96211cfa022d80d749e5dcb6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Suffix refusal and test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6632"
+          ],
+          "recorded_at": "2026-12-01T22:00:50.397477767Z",
+          "seal": {
+            "by": "server",
+            "mac": "d28d7e075346813677231c5519a2a803a7b72bda313b2e0ac2011f7e6b629b79"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:50.397477767Z",
+      "seal": {
+        "by": "server",
+        "mac": "cfe3a9e3d12971b8dec7a30e754d0d0e97c109df56ea05ce2fa38e756f45125d"
+      }
+    },
+    {
+      "id": "CLM-3972",
+      "statement": "AttachmentName::new also applies the catalog's existing path rules: a name that okf::paths::normpath would change is refused.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1369 Task 1: \"`okf::paths::normpath` must leave it unchanged\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6633",
+          "kind": "inspection",
+          "locator": "src/attachments/manifest.rs:77-79",
+          "summary": "`if normpath(&normalized) != normalized` returns a refusal, normpath imported from crate::okf::paths (line 13). The hegel property (:407-424) additionally re-feeds accepted names through new() and expects equality.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 77,
+                "end": 79
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:39.523016577Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a64a29124d4af2c96fe2285a93d3996c3643ebc66cf9b4b518eddc8b36d382d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "normpath comparison is in new() (inspection; level 2).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6633"
+          ],
+          "recorded_at": "2026-12-01T22:00:50.687847173Z",
+          "seal": {
+            "by": "server",
+            "mac": "13333195bd0435e96be52d97a559ceaa36629e71b1432c3bdbe885e50a8afa92"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:50.687847173Z",
+      "seal": {
+        "by": "server",
+        "mac": "f186f44389143183015005ec97540347fd05f5af4d6bd718d0867a0906fb98e6"
+      }
+    },
+    {
+      "id": "CLM-3973",
+      "statement": "AttachmentPath::new requires concept_path to be a concept path (paths::is_concept) and returns an error otherwise.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"`AttachmentPath::new(concept_path, name)` requires `concept_path` to be a concept path (`paths::is_concept`)\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6634",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:226-245; test parse_recognizes_only_files_directories (:494-498)",
+          "summary": "new() requires is_concept(concept), a non-empty stem basename, normpath-stable text and no \"../\" prefix. The test refuses \"infra/readme.txt\", \"infra/index.md\", \"../x.md\" and \".md\". Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 226,
+                "end": 245
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:39.889842246Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ea7196d13cd1f0804e64c5d3b6a05986b63825f7399858d45947aa5b10b3dc9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "is_concept is required in new() and the test refuses non-concept inputs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6634"
+          ],
+          "recorded_at": "2026-12-01T22:00:50.960852972Z",
+          "seal": {
+            "by": "server",
+            "mac": "a630acd29a44789cbaeefbb5b47f9c4cbe6145d7d8fc7688e319e1f657bf771e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:50.960852972Z",
+      "seal": {
+        "by": "server",
+        "mac": "fb62734186c0f7dd4b9017fadf0a24225441250287426fb16ff521abbf431ed0"
+      }
+    },
+    {
+      "id": "CLM-3974",
+      "statement": "AttachmentPath::parse returns Some for a path whose parent directory's basename ends in '.files' with a non-empty stem (given a valid name and owning concept path) and None for every other path.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"`AttachmentPath::parse(path)` returns `Some` exactly when the parent directory's basename ends in `.files` and the stem is non-empty\"; PR body: \"`Some` only for `<concept stem>.files/<name>` paths whose stem is non-empty, whose name is valid and whose owning concept path is valid\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6635",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:257-270; tests parse_recognizes_only_files_directories (:464-499) and attachment_names_follow_the_rules (:407-424)",
+          "summary": "parse strips a leading '/', requires dirname to end in \".files\" with non-empty basename stem, then requires a valid, normalization-stable name and a valid owning concept. Test: accepts with and without leading '/', and returns None for 11 non-attachment shapes (\"infra/.files/a.png\", \".files/a.png\", \"a.files\", \"a.files/b.md\", \"a.files/deeper/b.png\", \"index.files/a.png\", \"../a.files/b.png\", ...). Hegel property round-trips accepted names. Passed. Note: parse is deliberately stricter than the issue's literal 'exactly when' (a.files/b.md and index.files/x are None); the PR body states the stricter rule.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 257,
+                "end": 270
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:40.242697635Z",
+          "seal": {
+            "by": "server",
+            "mac": "32d76f5009e33765f222e8448ac42ca10e8da771dc546ff89150d5a2811c99e4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and tests match the PR-body wording. The issue's literal 'exactly when parent ends in .files and stem non-empty' is slightly broader than the shipped rule (invalid names such as b.md, and reserved concept stems such as index, give None); this is a defensible, disclosed tightening, not a defect.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6635"
+          ],
+          "recorded_at": "2026-12-01T22:00:51.227711040Z",
+          "seal": {
+            "by": "server",
+            "mac": "1734151ae35710b9f65411c74184d864e96292b960a16e530e5d3b971e6bf578"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:51.227711040Z",
+      "seal": {
+        "by": "server",
+        "mac": "391b0b012d1f45968602e582b16c83725888d54cd54b25b633ef1592f2673951"
+      }
+    },
+    {
+      "id": "CLM-3975",
+      "statement": "Manifest (Live and Purged) round-trips through serde and rejects unknown fields.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"`Manifest` serde round-trips, rejects unknown fields\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6636",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:308-339; tests manifest_bytes_are_stable (:502-524), purged_manifest_round_trips (:527-549)",
+          "summary": "Manifest derives Serialize/Deserialize with deny_unknown_fields. Tests round-trip both Live and Purged through to_bytes/from_bytes and assert an extra \"extra\" key makes from_bytes fail. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 308,
+                "end": 339
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:40.587694875Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbccbd0e9eec83056773168e0698c85629a29d644467fd93a7a3f9c909e20401"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "deny_unknown_fields plus round-trip assertions; extra-key rejection is asserted for the Live variant only, but the attribute is container-level.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6636"
+          ],
+          "recorded_at": "2026-12-01T22:00:51.489777823Z",
+          "seal": {
+            "by": "server",
+            "mac": "036b4ae8e6a30c745944f12339bd78c97e69f4769c72e4a2a5ec184b2a8d6e65"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:51.489777823Z",
+      "seal": {
+        "by": "server",
+        "mac": "143c85c66d964290a2e69a71f3566003898ddae3593997fee49b9740222a7f29"
+      }
+    },
+    {
+      "id": "CLM-3976",
+      "statement": "Manifest serializes as compact JSON (no whitespace) with keys in sorted order, giving stable bytes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"serializes with sorted keys and no whitespace\"; PR body: \"`Manifest` serializes as compact JSON with sorted keys\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6637",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:502-512 and 537-540",
+          "summary": "Tests assert exact byte strings for Live and Purged: compact, alphabetically ordered keys (incarnation, media_type, sha256, size, uploaded_by; media_type, purged, sha256, size), no whitespace. Field declaration order (314-325, 327-338) is alphabetical. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 502,
+                "end": 512
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:40.946520613Z",
+          "seal": {
+            "by": "server",
+            "mac": "a46ef01bc8d1749ac62307302bfba524861b98cdbcd371da4fe2bdd1763f1dc2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exact-bytes assertions for both variants.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6637"
+          ],
+          "recorded_at": "2026-12-01T22:00:51.731136522Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c7bf0b77be5da0b0164ae17922ad0b0fbfb2c553af648125f7d9892fa15b92d"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:51.731136522Z",
+      "seal": {
+        "by": "server",
+        "mac": "5f0dccd714df98f04c8f9009826af66c6d6271658524e5cdea6220189d6d7dfe"
+      }
+    },
+    {
+      "id": "CLM-3977",
+      "statement": "Digest serializes as 64 lowercase hex characters and rejects uppercase or wrong-length input on deserialize.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"`Digest` serializes as 64 lowercase hex characters\"; PR body: \"`Digest` is 64 lowercase hex characters\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6638",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:143-166, 181-201; tests digest_is_64_lowercase_hex (:552-566), manifest_bytes_are_stable (:519-523)",
+          "summary": "Display writes {byte:02x}; Serialize uses collect_str; parse accepts only 64 chars of 0-9a-f. Tests: to_string() equals the lowercase hex, and \"\", \"abc\", 63, 65 chars and 'g'*64 are refused; an uppercase digest inside a manifest is refused. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 143,
+                "end": 166
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:41.341103728Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c93f807cd892527751c758e57c291699be8fef3c2ccc43e2c9de2b059d82596"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lowercase-only hex parse and Display; tests for bad lengths, non-hex and uppercase.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6638"
+          ],
+          "recorded_at": "2026-12-01T22:00:51.947078903Z",
+          "seal": {
+            "by": "server",
+            "mac": "15a8b7a9cfa3338648301b6db6d73f6eabe0b087b6bb642ee38fac771f9f8471"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:51.947078903Z",
+      "seal": {
+        "by": "server",
+        "mac": "6da9fae8013253b7ce4b5938876be90b4681a2f7ad6f649705e4574bee37326e"
+      }
+    },
+    {
+      "id": "CLM-3978",
+      "statement": "A Manifest is read as a tombstone (Purged) only when its `purged` field is true; `purged: false` is refused and a live manifest never reads as Purged.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"reads a tombstone only when `purged` is `true`\"; issue: \"`purged` must be `true` (checked on deserialize)\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6639",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:332-355; test purged_manifest_round_trips (:527-549)",
+          "summary": "Purged.purged uses deserialize_with = must_be_true, which errors on false. Test replaces \"true\" with \"false\" and expects from_bytes to fail; a Live manifest's bytes read back as Manifest::Live. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 332,
+                "end": 355
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:58:41.686744672Z",
+          "seal": {
+            "by": "server",
+            "mac": "e89779800a1093061f7e37bbf2931e7a5bd92048b6c952de4f146d751264a7d7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "must_be_true deserializer and the false-flip test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6639"
+          ],
+          "recorded_at": "2026-12-01T22:00:52.169158335Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a6fc88e129214d20c3a3213b069c7a0a850fc1045c77bef64d0eb86701b35d6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:52.169158335Z",
+      "seal": {
+        "by": "server",
+        "mac": "3320b37acf1e4001e3505d316ad71f1986b07f3aded84d49867b3fcf9c7d7175"
+      }
+    },
+    {
+      "id": "CLM-3979",
+      "statement": "OkfError::AttachmentTooLarge maps to HTTP 413.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`AttachmentTooLarge` (413)\"; issue: \"HTTP statuses ... in the existing `OkfError` conversions\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/http/mod.rs",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6640",
+          "kind": "test",
+          "locator": "src/http/mod.rs:162-164; test http::tests::attachment_errors_have_their_statuses (:1431-1445)",
+          "summary": "AppError::status maps AttachmentTooLarge to StatusCode::PAYLOAD_TOO_LARGE; the test asserts it. Passed in the narrow run (206 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 162,
+                "end": 165
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:08.625782325Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6d574eeed25db1b853978105a720032635c0e88a9828ccb9939f24945392b1f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mapping and test assertion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6640"
+          ],
+          "recorded_at": "2026-12-01T22:00:52.410768125Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2108c4fe2aac2148c4b97d5ea7c3b10f53bcace7d1601e5d4d1095a5792eba0"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:52.410768125Z",
+      "seal": {
+        "by": "server",
+        "mac": "08dfb88d2f5e27a2a4d5367e77b80444a0ea86589ccb32c5f14a37c0ca8565ec"
+      }
+    },
+    {
+      "id": "CLM-3980",
+      "statement": "OkfError::AttachmentQuotaExceeded maps to HTTP 413 and its JSON body carries `used` and `quota`.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`AttachmentQuotaExceeded` (413, body has `used` and `quota`)\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/http/mod.rs",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6641",
+          "kind": "test",
+          "locator": "src/http/mod.rs:162-164, src/error.rs:672-676; tests http::tests::attachment_errors_have_their_statuses and error::tests::attachment_errors_have_kinds_of_their_own_and_name_what_to_act_on",
+          "summary": "Status maps to PAYLOAD_TOO_LARGE (asserted at http/mod.rs:1441); to_json sets body[\"used\"] and body[\"quota\"] (asserted 900 and 800 at error.rs ~989-991). Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 672,
+                "end": 676
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:09.095121918Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e0263290a9c0d950f600fe2e6a8ec8e14be2715935ab3915322db17736af887"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Status and body fields both asserted by tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6641"
+          ],
+          "recorded_at": "2026-12-01T22:00:52.644595266Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f08cb9f841d283ed2c7c1a9746b5bc895a077d23fdcfb582fb499125bc98975"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:52.644595266Z",
+      "seal": {
+        "by": "server",
+        "mac": "20b2e41ad5b39d05fc5762da9825e17ebfedf0b4d833dbecf3dde700f5b6b5b5"
+      }
+    },
+    {
+      "id": "CLM-3981",
+      "statement": "OkfError::AttachmentPurged maps to HTTP 410.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`AttachmentPurged` (410)\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/http/mod.rs",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6642",
+          "kind": "test",
+          "locator": "src/http/mod.rs:165; test http::tests::attachment_errors_have_their_statuses (:1442)",
+          "summary": "AttachmentPurged maps to StatusCode::GONE; asserted by the test. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 165,
+                "end": 165
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:09.509535970Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1f6020ec41a4b49e5b92682f0772dbc7bf08f51f2e26a38e281de2f1b1375a2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mapping and test assertion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6642"
+          ],
+          "recorded_at": "2026-12-01T22:00:52.873986124Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0a40ca15c5ca8322a60c8f397389e6277db8aa85e627b656ce6665819a3ad10"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:52.873986124Z",
+      "seal": {
+        "by": "server",
+        "mac": "1266b0356dc1fb814474ccd6b0285230686c3871d0a16c59876d33e296c8ac9b"
+      }
+    },
+    {
+      "id": "CLM-3982",
+      "statement": "OkfError::AttachmentsUnavailable maps to HTTP 503; the bucket name is logged on the local side only and does not appear in the response body.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"`AttachmentsUnavailable` (503, the bucket name is logged locally and kept out of the response)\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/http/mod.rs",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6643",
+          "kind": "test",
+          "locator": "src/error.rs:442-465 (split_event! local half carries bucket), src/http/mod.rs:166-168; tests http::tests::attachment_errors_have_their_statuses (:1443-1444) and error::tests::attachment_errors_have_kinds_of_their_own_and_name_what_to_act_on",
+          "summary": "attachments_unavailable() logs the bucket only in the second (local) block of split_event!; AttachmentsUnavailable is in the no-extra-fields arm of to_json (error.rs:690-691) and its message never names a bucket. Tests assert 503 and that the serialized body does not contain the bucket name \"acme\". Passed. The local-only logging is by the split_event! macro's convention and was not exercised by a log-capture test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 453,
+                "end": 465
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:09.928848207Z",
+          "seal": {
+            "by": "server",
+            "mac": "19b05540eb4e9ae8c7bf6e4051a458b105f04756507904ed27a0c609f0b0f130"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "503 asserted, body asserted free of the bucket name, constructor puts the bucket only in the local log half. The log side itself has no capturing test; it rests on the existing split_event! convention.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6643"
+          ],
+          "recorded_at": "2026-12-01T22:00:53.105489393Z",
+          "seal": {
+            "by": "server",
+            "mac": "521dd8fa0d02bb98109e77dded3a2ee3307cb3ae9ea19383f482ae73ab2fc6b0"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:53.105489393Z",
+      "seal": {
+        "by": "server",
+        "mac": "488246681e23cc137cb9d90d2147dad273027a7165022f88a71d455e77125fd0"
+      }
+    },
+    {
+      "id": "CLM-3983",
+      "statement": "The four new OkfError variants have their own kind() names and flow through to_json (the MCP error payload), with the error message of AttachmentQuotaExceeded naming both used and quota.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"MCP error mapping in the existing `OkfError` conversions\"; \"AttachmentQuotaExceeded ... MCP error names both\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6644",
+          "kind": "test",
+          "locator": "src/error.rs:513-516 (kind), 611, 672-676, 690-691 (to_json); test attachment_errors_have_kinds_of_their_own_and_name_what_to_act_on (:976-1010)",
+          "summary": "kind() returns four distinct names; to_json adds max, used/quota and path; the quota message template contains {used} and {quota}. Test asserts the four kinds, the body fields, a message containing \"900\" and \"800\", the \"/notes/a.files/b.png\" path, and that none is_internal(). Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 513,
+                "end": 516
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:10.316836879Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cca0cf3ab746a321e3b46dba881318fb8068b2566b3a0871cb65f55bec31080"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "kind() and to_json arms exist and are asserted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6644"
+          ],
+          "recorded_at": "2026-12-01T22:00:53.328211258Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f12fa0e881ac85e2b69a60da7c2214fd864089fa4ea7a7b0891c02f9b33f301"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:53.328211258Z",
+      "seal": {
+        "by": "server",
+        "mac": "2c027c580df706b5836f44efafeb74dc9a513062c7a4a5f6f5eca3ef8d65b733"
+      }
+    },
+    {
+      "id": "CLM-3984",
+      "statement": "Config has an `attachments` field (AttachmentsConfig) whose defaults are enabled=false, max_file_size 50MiB, default_catalog_quota 1GiB, inline_max 256KiB, text_capture_max 1MiB, max_concurrent_transfers 16, transfer_timeout 5m, no token_signing_key_file.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Config (Task 1) key list; PR body: \"`[attachments]` config (`AttachmentsConfig`, `Config::attachments`) with defaults and validation\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6645",
+          "kind": "test",
+          "locator": "src/config.rs:1033-1048 (Default), 1236-1237 (Config::attachments); test config::tests::config_defaults_and_bounds (:1795-1811)",
+          "summary": "Default sets enabled=false, 50MiB, 1GiB, 256KiB, 1MiB, 16, 300s, None, None. The test asserts every one of those from Config::from_toml(\"\"). Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1033,
+                "end": 1048
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:10.670136980Z",
+          "seal": {
+            "by": "server",
+            "mac": "c565c79786534f1d7c11e92577956a9b3a429e071334b584b90af8fa71648eda"
+          }
+        },
+        {
+          "id": "EVD-6651",
+          "kind": "inspection",
+          "locator": "src/config.rs:1032-1055",
+          "summary": "impl Default for AttachmentsConfig sets enabled false, 50 MiB, 1 GiB, 256 KiB, 1 MiB, 16 transfers, 300 s, token_signing_key_file None, default_bucket None; Config::attachments (:1237) defaults through it (Config::default).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1032,
+                "end": 1055
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:51.228836239Z",
+          "seal": {
+            "by": "server",
+            "mac": "a89c703875c4a0e658c33b7838e303a9809a1a1132eba855043e83ec5c68b2a3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Default impl and the test assert every listed default.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6645",
+            "EVD-6651"
+          ],
+          "recorded_at": "2026-12-01T22:00:53.552693562Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcc90b94aac478890cf4928228d5af2f4baae505f54afe79d709a640aeee2654"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:53.552693562Z",
+      "seal": {
+        "by": "server",
+        "mac": "698cdff485a91bd3aa9074f7ad4c700f19dd77d47b19a3c8172fe9f64217993d"
+      }
+    },
+    {
+      "id": "CLM-3985",
+      "statement": "AttachmentsConfig validation refuses sizes that do not satisfy inline_max <= text_capture_max <= max_file_size.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1369 Validation (config): \"`inline_max <= text_capture_max <= max_file_size`\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6646",
+          "kind": "test",
+          "locator": "src/config.rs:1073-1082; test config_defaults_and_bounds (:1829-1850)",
+          "summary": "validate returns Err unless inline <= capture && capture <= file (and refuses zeros). Test: inline_max=2MiB (> capture 1MiB) errors, text_capture_max=60MiB (> max file 50MiB) errors, inline_max=1MiB equal bound is ok. Passed. Config::validate calls attachments.validate() (config.rs:1478).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1066,
+                "end": 1082
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:11.003080531Z",
+          "seal": {
+            "by": "server",
+            "mac": "151a8f5d40f071d38ac363ec18cc4209aa3940f311fbef92ac61de9571b8aacd"
+          }
+        },
+        {
+          "id": "EVD-6652",
+          "kind": "inspection",
+          "locator": "src/config.rs:1075-1089, 1478",
+          "summary": "validate refuses zero sizes, then `if !(inline <= capture && capture <= file)` returns an Err naming the ordering; Config::validate calls self.attachments.validate()? at :1478, so the check runs at load.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1075,
+                "end": 1089
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:51.613116424Z",
+          "seal": {
+            "by": "server",
+            "mac": "39ea030638fcf772e089cbfd56058b2455af96eb4fe289a96a539cadfc7c5db7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Check present and wired into Config::validate; test covers both violations and the equal bound.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6646",
+            "EVD-6652"
+          ],
+          "recorded_at": "2026-12-01T22:00:53.776686223Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ca2b4b0fcedd2fff1a9aaa24ad230aa1959d4db6236eb1a2407bb66ada24c56"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:53.776686223Z",
+      "seal": {
+        "by": "server",
+        "mac": "1bdbd4d61223cc864ee55fbe9eb4baace58594af6bf360a7539b8278bc839290"
+      }
+    },
+    {
+      "id": "CLM-3986",
+      "statement": "With attachments enabled, validation requires token_signing_key_file and [attachments.default_bucket].",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1369 Config: \"`token_signing_key_file` (path, required when enabled)\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6647",
+          "kind": "test",
+          "locator": "src/config.rs:1100-1112; test config_defaults_and_bounds (:1852-1855 no_key, no_bucket)",
+          "summary": "When enabled, a missing default_bucket or token_signing_key_file is an Err. The test builds an enabled config without the key and another without the bucket and asserts both fail validation. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1100,
+                "end": 1112
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:11.385570077Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b6adc6fd0961bfce00db79a1ff284135a181786ac8decd6d4d233f5a481b6a1"
+          }
+        },
+        {
+          "id": "EVD-6653",
+          "kind": "inspection",
+          "locator": "src/config.rs:1104-1113",
+          "summary": "`if self.enabled` returns Err when default_bucket is None or token_signing_key_file is None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1104,
+                "end": 1113
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:51.952239610Z",
+          "seal": {
+            "by": "server",
+            "mac": "de169c2d56a8c0c301efd77dc6a4b6d37716cbf079e2d9a8ab8b4d6dc87a6c74"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Enabled-only requirement in code and in test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6647",
+            "EVD-6653"
+          ],
+          "recorded_at": "2026-12-01T22:00:54.004626494Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1b620c53d762a817f1f6f5635c06e545c75dda45b982b65ee485d8ae88339b3"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:54.004626494Z",
+      "seal": {
+        "by": "server",
+        "mac": "52524bd11f699b926814d790e8aa5121e1870eccacb2ef017f55e812ea84a827"
+      }
+    },
+    {
+      "id": "CLM-3987",
+      "statement": "[attachments.default_bucket] deserializes into BucketRow with name defaulting to 'default', and BucketRow::validate enforces the backend shape: S3 has bucket and no root; filesystem has root, no bucket, and download = proxy (presign is refused).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1: \"`BucketRow::validate` enforces the backend shape (S3 has `bucket` and no `root`; filesystem has `root`, no `bucket`, and `download = proxy`)\"; PR body: \"`[attachments.default_bucket]` reads into `BucketRow`\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/buckets.rs",
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6648",
+          "kind": "test",
+          "locator": "src/attachments/buckets.rs:126-161 (serde default name = default, download = presign), 190-218 (validate); src/config.rs:1091-1098; tests buckets::tests::filesystem_default_bucket_must_proxy, backend_shape_rejects_mixed_rows, config::tests::filesystem_default_bucket_must_proxy, config_defaults_and_bounds",
+          "summary": "S3 needs a non-empty bucket and no root; filesystem needs root, no bucket and download=Proxy. Tests cover s3-with-root, s3-without-bucket, filesystem-without-root, filesystem-with-bucket and filesystem presign refused (implicit and explicit), proxy accepted; TOML table reads with name 'default' and credential 'default-chain'; a renamed bucket fails validate. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/buckets.rs",
+              "lines": {
+                "start": 190,
+                "end": 218
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:11.741609121Z",
+          "seal": {
+            "by": "server",
+            "mac": "4241104638c184ef27dcf472ce21d1e395a07123cc0fbbfebf664e544ca228b5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "validate matches the stated shape and tests cover every branch.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6648"
+          ],
+          "recorded_at": "2026-12-01T22:00:54.237945813Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e23ed5ea572eafd997aaff1710c6e488be370b9bc588d00d2cf05c7f411c8c0"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:54.237945813Z",
+      "seal": {
+        "by": "server",
+        "mac": "562467753e029acf2e303600f73b1a6a367f8af88b64689173271e82f756f996"
+      }
+    },
+    {
+      "id": "CLM-3988",
+      "statement": "BucketName::new and StoreName::parse share one rule, stores::is_name_slug (1-63 characters of [a-z0-9-]), and the store names StoreName::parse accepts are unchanged.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`StoreName::parse` and `BucketName::new` share one rule, `stores::is_name_slug`; the accepted store names are unchanged\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/stores/mod.rs",
+        "src/attachments/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6649",
+          "kind": "test",
+          "locator": "src/stores/mod.rs:124-142, 165-170; src/attachments/buckets.rs:39-49; test buckets::tests::bucket_names_follow_store_name_rules; gate.sh narrow --lib -- stores:: (206 passed, 0 failed)",
+          "summary": "is_name_slug is the old inline predicate extracted unchanged (non-empty, <=63, [a-z0-9-]); StoreName::parse and BucketName::new both call it. Test asserts both types accept the same good names and refuse the same bad ones; existing stores tests still pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/mod.rs",
+              "lines": {
+                "start": 124,
+                "end": 142
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:12.109711296Z",
+          "seal": {
+            "by": "server",
+            "mac": "f631ce48ecb20798ad8f19aa5801cd6074d8b9db3350f684c93fdfe9aa5bd57c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Shared helper is the extracted original predicate; parity test and the stores tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6649"
+          ],
+          "recorded_at": "2026-12-01T22:00:54.481099621Z",
+          "seal": {
+            "by": "server",
+            "mac": "64302f72549b78356497be078104e6110b0fa03a29a7dc8d491dff3a1793c885"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:54.481099621Z",
+      "seal": {
+        "by": "server",
+        "mac": "b9b30de69220026928acda08a5c426b567cfb35ec65ef1568ded43aaa72b2204"
+      }
+    },
+    {
+      "id": "CLM-3989",
+      "statement": "Cargo.toml adds uuid with features v4 and serde, the sqlx uuid feature, unicode-normalization, and the serde feature on url, each with an explanatory comment.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Dependencies: `uuid` (`v4`, `serde`), sqlx `uuid` feature, `unicode-normalization`, and `url`'s `serde` feature\"; issue: \"commented in `Cargo.toml` as the others are\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "Cargo.toml"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6650",
+          "kind": "inspection",
+          "locator": "Cargo.toml:205, 222-233",
+          "summary": "sqlx features include \"uuid\" (:205); unicode-normalization = \"0.1.24\" with a 2-line comment (:222-224); url with features [\"serde\"] and comment (:226-229); uuid 1.29.2 features [\"v4\",\"serde\"] with comment (:230-233). Cargo.lock updated (+6 lines).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "Cargo.toml",
+              "lines": {
+                "start": 222,
+                "end": 233
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:12.524172699Z",
+          "seal": {
+            "by": "server",
+            "mac": "0eec19b2e9d86048ddb92cfeb5661baaf46952d73ca16c5f4f3ff9ac00bdce4c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four dependency changes with comments.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6650"
+          ],
+          "recorded_at": "2026-12-01T22:00:54.722383069Z",
+          "seal": {
+            "by": "server",
+            "mac": "94b45ffbe3b8f0b7450872a3c09085718c24f43ad2e528830b8ac9aa04a0e073"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:54.722383069Z",
+      "seal": {
+        "by": "server",
+        "mac": "c7ec1e472f7b4949a690a06a4c2440505e727349542d33076de9d38df1f9e146"
+      }
+    },
+    {
+      "id": "CLM-3990",
+      "statement": "The nine tests named in Task 1 exist and pass: attachment_names_follow_the_rules (a hegel property that round-trips accepted names through AttachmentPath::parse(path())), md_dot_and_tombstone_suffix_names_are_refused, parse_recognizes_only_files_directories, manifest_bytes_are_stable, purged_manifest_round_trips, config_defaults_and_bounds, filesystem_default_bucket_must_proxy, bucket_names_follow_store_name_rules, uuid_columns_round_trip_through_sqlx.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1369 Task 1 Tests list and Validation: \"Every named test in the task text passes\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs",
+        "src/attachments/buckets.rs",
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6654",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- attachments (11 passed, 0 failed) and ... -- attachments config:: error:: http::tests::attachment stores:: (206 passed, 0 failed)",
+          "summary": "The run listed ok for attachment_names_follow_the_rules, md_dot_and_tombstone_suffix_names_are_refused, parse_recognizes_only_files_directories, manifest_bytes_are_stable, purged_manifest_round_trips, filesystem_default_bucket_must_proxy (buckets), bucket_names_follow_store_name_rules and uuid_columns_round_trip_through_sqlx; config_defaults_and_bounds and the config filesystem_default_bucket_must_proxy ran in the 206-test run (0 failed). attachment_names_follow_the_rules is a #[hegel::test] property (manifest.rs:407-424). Only one OKF_TEST_STORE mode was run (the harness default); the issue also asks for 'separate' mode, which I did not run (shared machine, narrow gate only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 407,
+                "end": 424
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:52.307176013Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a3514d3fd520af03564e6d33feca3743d302764572ade8c8117c74808c2354a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All nine named tests exist and passed in the default test mode. The issue's Validation also asks for OKF_TEST_STORE=separate; I did not run that mode (only the narrow gate was permitted), so that part is for the author's full gate run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6654"
+          ],
+          "recorded_at": "2026-12-01T22:00:54.953199965Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1ab75729af2feb02f0e7aa60e45bff583cd2c74efe7f434a17237bd0d1b5895"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:54.953199965Z",
+      "seal": {
+        "by": "server",
+        "mac": "6175361c0e0f84538d64bf98fd363d36a965f32d143e4991b0ddf9a09c1219cc"
+      }
+    },
+    {
+      "id": "CLM-3991",
+      "statement": "Nothing in the change is wired into a tool, route or migration: the only non-test users of the new module are the OkfError variant types and the Config field, and no migration file is added.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"Nothing is wired into a tool, route or migration yet.\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6655",
+          "kind": "analysis",
+          "locator": "git grep -i attachment -- migrations src/mcp src/http/api; git diff --name-only origin/milestone/1368-attachments...HEAD",
+          "summary": "No migration, MCP tool or API route mentions attachments (only an unrelated Content-Disposition 'attachment' string in src/http/api/audit.rs:257). The changed file list has no migrations/ or routing file; src/http/mod.rs changes only a status mapping and a test; users of crate::attachments outside the module are error.rs (the BucketName type and constructor), config.rs (the config field) and one http test.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "crate::attachments|attachments::",
+              "scope": [
+                "src"
+              ],
+              "hits": 5,
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:52.723639774Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6bbf817febd0b9ee84e59711d5de9a6c195c3c862eeefdf1eb8ddde7d346e37"
+          }
+        },
+        {
+          "id": "EVD-6656",
+          "kind": "analysis",
+          "locator": "git grep -i -E attachment -- migrations src/mcp",
+          "summary": "Zero hits for 'attachment' in the migrations directory and the MCP tool sources.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "attachment",
+              "case_insensitive": true,
+              "scope": [
+                "migrations",
+                "src/mcp"
+              ],
+              "hits": 0,
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:53.157955102Z",
+          "seal": {
+            "by": "server",
+            "mac": "76add44995123211e56165f42bf973387588d674120016cc0e58757090a2c49b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Searches show no migration or tool mention, and the diff touches no routing; the new module is used only as types in error and config.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6655",
+            "EVD-6656"
+          ],
+          "recorded_at": "2026-12-01T22:00:55.173414467Z",
+          "seal": {
+            "by": "server",
+            "mac": "aca935a88b81469a720f73c44880b84443fe70b18af0601e9746ca04fc740203"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:55.173414467Z",
+      "seal": {
+        "by": "server",
+        "mac": "aa569eef2d7f58dfc22b3d4301c64de99b61e45f902d35d227247e16743a54b1"
+      }
+    },
+    {
+      "id": "CLM-3992",
+      "statement": "With [attachments] absent or enabled = false, behaviour is unchanged: an empty config file validates with attachments off (config_defaults_and_bounds asserts Config::from_toml(\"\") validates), and a disabled table with defaults validates without a bucket or key.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"With `[attachments]` absent or `enabled = false` behaviour is unchanged.\"; Manual Test Plan: \"An empty config file still validates: `config_defaults_and_bounds` asserts `Config::from_toml(\\\"\\\")` is valid with attachments off.\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6657",
+          "kind": "test",
+          "locator": "src/config.rs:1795-1811 (config_defaults_and_bounds); gate.sh narrow --lib -- config:: (passed within 206)",
+          "summary": "The test builds Config::from_toml(\"\"), asserts attachments.enabled is false with every default, and asserts config.validate().is_ok() (\"absent means off and valid\"). AttachmentsConfig::validate only demands a bucket and key when enabled (:1104-1113), so a default (disabled) table is valid. Other config tests (e.g. an_empty_file_gives_the_defaults) kept passing. The only non-config code touched, StoreName::parse, accepts the same names (see its own claim).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1795,
+                "end": 1811
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:53.582079860Z",
+          "seal": {
+            "by": "server",
+            "mac": "13388da480a8659df1b9f60d9d0db75574266e50426ede92cf417f76204c87f5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts empty config validates with attachments off; all other config/stores tests in the 206-test run passed, and the only non-test semantic change outside new code is the behaviour-preserving is_name_slug extraction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6657"
+          ],
+          "recorded_at": "2026-12-01T22:00:55.406431464Z",
+          "seal": {
+            "by": "server",
+            "mac": "de8bb9ec80ea2863027bed89c77c0e10257888d0a02491e3bbf5933446535471"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:55.406431464Z",
+      "seal": {
+        "by": "server",
+        "mac": "2641d6ae80c5f1bd184be57ad5e9b934c262f8b6284f18d87365aef8330f9459"
+      }
+    },
+    {
+      "id": "CLM-3993",
+      "statement": "The changelog entry exists under changelog/ with the sections ## Added, ## Changed and ## Notes.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1369 Validation: \"A changelog entry ... with `## Added`, `## Changed` and `## Notes`\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "changelog/20261201T214340Z-m23-task-01-attachment-manifest.md"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6658",
+          "kind": "inspection",
+          "locator": "changelog/20261201T214340Z-m23-task-01-attachment-manifest.md:5,26,33",
+          "summary": "Headings '## Added' (5), '## Changed' (26) and '## Notes' (33) are present.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261201T214340Z-m23-task-01-attachment-manifest.md",
+              "lines": {
+                "start": 5,
+                "end": 36
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:53.964244845Z",
+          "seal": {
+            "by": "server",
+            "mac": "03e84b4f42f1a58ebb981d3bc11b5dd065021bf8d63bcee2f48ece745819ca7c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three headings present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6658"
+          ],
+          "recorded_at": "2026-12-01T22:00:55.625815822Z",
+          "seal": {
+            "by": "server",
+            "mac": "534930f448ca20f180302a3746aa832afdafd13c4e375343eb5f87a54b1d077a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:55.625815822Z",
+      "seal": {
+        "by": "server",
+        "mac": "8a78ce94bda93bf144efdb7fc54b8ee8f59ef0428dbdcd8c82311f4b04ca82fd"
+      }
+    },
+    {
+      "id": "CLM-3994",
+      "statement": "The changelog entry is named changelog/<UTC ts>-attachments-task-01-<slug>.md, as the issue's Validation section states.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1369 Validation: \"`changelog/<UTC ts>-attachments-task-01-<slug>.md`\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "changelog/20261201T214340Z-m23-task-01-attachment-manifest.md"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6659",
+          "kind": "inspection",
+          "locator": "ls changelog | tail; docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:49-50",
+          "summary": "The file is changelog/20261201T214340Z-m23-task-01-attachment-manifest.md, not '<UTC ts>-attachments-task-01-<slug>.md' as the issue states. The plan's Conventions bullet was corrected in this change (dated note at :50) because the agentic rules (brief-common.md) fix the m<N>-task-<NN> form and compact timestamp, so the deviation is deliberate and documented, but the issue text itself was not edited.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 49,
+                "end": 50
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:54.340199520Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9412eccb86d25976f9e41a9b66d188416dada86cad22113be54d1a3fd48e23d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The issue's Validation names the file attachments-task-01; the shipped file is m23-task-01 (the plan's Conventions were deliberately corrected to match the agentic rules). Low severity, documented in the plan and PR body. Fix: add one line to the PR description (or a comment on the issue) saying the changelog name follows brief-common.md's m23-task-01 form and not the issue's attachments-task-01 wording.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6659"
+          ],
+          "recorded_at": "2026-12-01T22:00:55.841700702Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4f46de98146f71bb7b6e72ef07d625f73482c3e6896f41d3225b0c245f5ea7d"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:55.841700702Z",
+      "seal": {
+        "by": "server",
+        "mac": "4764de08cea9daad5a9e8bd115a47b0384efabafdc83bb1f13c8b6fe5b3a6e74"
+      }
+    },
+    {
+      "id": "CLM-3995",
+      "statement": "The attachments plan is corrected in this change: the Conventions changelog name is m23-task-<NN> with a compact timestamp, a dated note under Task 1 records the shipped API and config shape, and a dated note under Task 13 says a tombstone path must have .purged.json stripped before AttachmentPath::parse.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Plan corrections: the Conventions changelog name (`m23-task-NN`, compact timestamp...), a note under Task 1 ..., and a note under Task 13 ...\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6660",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:49-50, 444, 872; gh issue view 1381 comments",
+          "summary": "The plan diff has three dated '> **Corrected (issue #1369, 2026-12-01).**' notes: Conventions changelog name and timestamp format (:49-50), the Task 1 shipped-API note (:444) and the Task 13 note about stripping .purged.json before AttachmentPath::parse (:872). Issue #1381 (Task 13) has a comment stating the same. Claim text matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 872,
+                "end": 872
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:54.702133776Z",
+          "seal": {
+            "by": "server",
+            "mac": "367cbcabf680f811c846563d287f3ed7af507e401832b85da36a1e3df0810367"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three notes exist and the #1381 comment exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6660"
+          ],
+          "recorded_at": "2026-12-01T22:00:56.069375592Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffcc81ca40cad972537ca046bd5bfa7003dad7881d5bede292cd14fa971a56bb"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:56.069375592Z",
+      "seal": {
+        "by": "server",
+        "mac": "73aea8ddd8ee65d488918a1a927c2c478d7de3e7d77c5d230c90bf6f347a358e"
+      }
+    },
+    {
+      "id": "CLM-3996",
+      "statement": "The Task 1 plan note describes the shipped code accurately: Config::attachments is a non-Option AttachmentsConfig, default_bucket and token_signing_key_file are Options required by validate when enabled, BucketRow::validate returns OkfError::Refused, AttachmentName::new refuses with OkfError::InvalidPath, and OkfError::attachments_unavailable(&bucket) exists.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Plan note \"Corrected (issue #1369, 2026-12-01)\" under Task 1",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "src/config.rs",
+        "src/attachments/buckets.rs",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6661",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:444 vs src/config.rs:1237,1075-1113, src/attachments/buckets.rs:126-161,190-218, src/attachments/manifest.rs:48-81,107-166,366-388, src/error.rs:455",
+          "summary": "Each point of the note matches the code: attachments is a plain AttachmentsConfig; default_bucket and token_signing_key_file are Option and required when enabled; BucketRow name/download/credential defaults; validate returns OkfError::Refused; AttachmentName::new returns InvalidPath; Digest::{parse,from_bytes,as_bytes}; Manifest::{to_bytes,from_bytes}; attachments_unavailable(&bucket).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 444,
+                "end": 444
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:55.156802013Z",
+          "seal": {
+            "by": "server",
+            "mac": "995da4deb6760858b6924da1ed949ce4cbddd3fa38d44d1f16ba7e18c57e5e6e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every statement in the note matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6661"
+          ],
+          "recorded_at": "2026-12-01T22:00:56.287116002Z",
+          "seal": {
+            "by": "server",
+            "mac": "be327ab04f0b8465646b477237462c2cef951645958fd029932fb86eb063bba4"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:56.287116002Z",
+      "seal": {
+        "by": "server",
+        "mac": "2df41cc56c44f652d76ce46c25d0d79b2c31188a4e9703fe9ec67f6697f0165d"
+      }
+    },
+    {
+      "id": "CLM-3997",
+      "statement": "The Manual Test Plan filter `attachments config:: error::` selects tests in src/attachments/, src/config.rs and src/error.rs and they all pass under tools/agentic/gate.sh narrow --lib.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Manual Test Plan: \"`tools/agentic/gate.sh narrow --lib -- attachments config:: error::` passes (the named Task 1 tests are in `src/attachments/` and `src/config.rs`)\"",
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/",
+        "src/config.rs",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1369"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6662",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- attachments config:: error:: http::tests::attachment stores::",
+          "summary": "Run on head 6daf18f0: 'test result: ok. 206 passed; 0 failed' (exit 0, 118 s); the plain 'attachments' filter alone ran 11 passed, 0 failed. The Manual Test Plan's exact filter is a subset of what ran. Of the named tests, error.rs holds the error test; the PR's parenthetical says the named tests are in src/attachments/ and src/config.rs, which is true of all nine.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 975,
+                "end": 1010
+              },
+              "commit": "6daf18f02e176c1a495be9b2dcca9e059cd7c37c"
+            }
+          },
+          "recorded_at": "2026-12-01T21:59:55.616108052Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5e3639c4eda19f50f120b7137f7e22cefae88ada834cf3b77f62ab021df43ae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Superset filter ran green: 206 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6662"
+          ],
+          "recorded_at": "2026-12-01T22:00:56.518253709Z",
+          "seal": {
+            "by": "server",
+            "mac": "457089e032d830cc89e352b43ea3bc696cc0bf2371273c7acdc8a3dcaa2c7da4"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:57:52.803769741Z",
+      "updated_at": "2026-12-01T22:00:56.518253709Z",
+      "seal": {
+        "by": "server",
+        "mac": "f18fd33afd471b135b72b0dc52c882b69c3e34e4655f7543fed6aed99221d5d0"
       }
     }
   ]

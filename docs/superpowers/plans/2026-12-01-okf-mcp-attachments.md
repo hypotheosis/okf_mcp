@@ -138,13 +138,14 @@ The spec is corrected for each in the commit that adds this plan (P6 and P7 in t
     - purge: the catalog advisory lock, the digest lock, then the document, revision and entry rows. It rewrites entry content only, never a `changesets` row (no `updated_at` bump), so it never waits on a changeset lock a stager holds. Its generation bump updates a non-key column of `catalog_state` (`FOR NO KEY UPDATE`), which does not conflict with a stager's `FOR KEY SHARE`;
     - publish: the catalog advisory lock and the changeset, then digest checks (Task 9) before it writes documents and revisions.
     So a stager waiting for a digest lock holds no row the purge needs, and the purge never needs the stager's changeset row: no cycle exists.
-- **P9 (new, review of PR #1365 round 11): catalogs that already hold `.files/` paths are never reinterpreted.** Today nothing reserves the namespace (`src/okf/paths.rs`), so a catalog may already hold an ordinary file such as `example.files/notes.txt`, or even a concept inside such a folder.
-  - Catalog migration 0009 adds `catalog_state.attachments_ready boolean NOT NULL DEFAULT true` and sets it to false for every catalog with a document (live or in history) or an open changeset entry whose path lies under a `.files/` folder.
-  - A path is classified as an attachment (`DocKind::Attachment`, P3's guard, the owning-concept rule) only when attachments are enabled **and** the catalog's `attachments_ready` is true. Otherwise every path behaves exactly as today, so legacy content keeps its kind and stays editable with the ordinary tools.
-  - In a catalog that is not ready, `attach`, `attach_inline`, `get_attachment` and `move_attachment` refuse with `OkfError::Refused` (not the bucket outage's `AttachmentsUnavailable`), naming the conflicting paths and saying to move them out of the `.files/` folders.
-  - Import follows the target catalog: a `--replace` import, or one into a ready catalog, applies Task 13's attachment rules (so the result is ready); a merge import into a catalog that is not ready keeps today's rules for every path.
-  - Publish sets `attachments_ready` to true, in its transaction, once the published catalog and its open changesets hold no `.files/` path. Nothing is converted automatically, and no content is ever read as a manifest.
-  - New catalogs start ready. With attachments disabled, nothing is classified, whatever the flag says.
+- **P9 (new, review of PR #1365 rounds 11 and 12): catalogs that already hold `.files/` paths are never reinterpreted.** Today nothing reserves the namespace (`src/okf/paths.rs`), so a catalog may already hold an ordinary file such as `example.files/notes.txt`, or even a concept inside such a folder.
+  - Catalog migration 0009 adds `catalog_state.attachments_ready_at timestamptz NULL`. NULL means not ready. Every existing catalog starts NULL, so the migration reads no paths.
+  - **Classification depends on readiness alone**, not on whether attachments are enabled. In a ready catalog, `.files/` paths are attachments (`DocKind::Attachment`), P3's guard applies and the owning-concept rule holds, even while attachments are disabled, because a ready catalog never accepts an ordinary write to a `.files/` path. In a catalog that is not ready, every path behaves exactly as today. On a server that has never enabled attachments, no catalog is ready, so behaviour is unchanged.
+  - **Becoming ready** happens only while attachments are enabled, under the catalog lock, in one store transaction. It requires that no current document and no open changeset entry has a path under a `.files/` folder, and then sets `attachments_ready_at = now`. Three things trigger the check: a catalog created while attachments are enabled (ready at creation), every publish, and the first attachment tool call in that catalog. A catalog never becomes un-ready, so disabling the feature later cannot let ordinary `.files/` content in.
+  - **Legacy revisions stay distinguishable by time.** A `.files/` revision with `created_at <= attachments_ready_at` predates readiness and is not a manifest. `HistoryRevert` (P3, Task 7) refuses to restore one, naming the revision. Readiness requires no live `.files/` path, so the publish that makes a catalog ready writes only deletions there.
+  - In a catalog that is not ready, `attach`, `attach_inline`, `get_attachment` and `move_attachment` first run the readiness check. If it fails, they refuse with `OkfError::Refused` (not the bucket outage's `AttachmentsUnavailable`), naming the conflicting paths and saying to move them out of the `.files/` folders.
+  - Import applies Task 13's attachment rules only when the target catalog is ready; otherwise it keeps today's rules for every path.
+  - Nothing is converted automatically, and no content is ever read as a manifest outside a ready catalog.
 
 - **P8 (new, review of PR #1365 round 4): crashed uploads are reclaimed per bucket by prefix.** A crashed process cannot abort its multipart upload, and incomplete parts are neither object versions nor visible to an object listing. Rather than recording upload ids durably, every bucket's `tmp/` prefix is swept by age (`AttachmentStore::sweep_tmp`): object versions, delete markers and incomplete multipart uploads started more than 24 hours ago. Uploads last at most `transfer_timeout` (5 minutes), so nothing live is that old. An operator may also add an `AbortIncompleteMultipartUpload` lifecycle rule; the docs recommend it but nothing relies on it.
 
@@ -383,14 +384,17 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 **Files:** create the four migration files above; modify `src/store/documents.rs` (`kind_name`), `src/okf/snapshot.rs` (`DocKind::Attachment`), `src/store/audit.rs`.
 
 - [ ] Add the SQL above, plus `0010` validating `documents_kind_check` in the catalog folder.
-- [ ] `DocKind::Attachment` is decided by `AttachmentPath::parse(path).is_some()`, ahead of the markdown checks, **only when attachments are enabled and the catalog's `attachments_ready` is true** (P9); otherwise the kind is decided as today. `kind_name` maps it to `"attachment"`.
-- [ ] Migration 0009 also adds `catalog_state.attachments_ready` and sets it from the existing paths (P9).
+- [ ] `DocKind::Attachment` is decided by `AttachmentPath::parse(path).is_some()`, ahead of the markdown checks, **only when the catalog's `attachments_ready_at` is set** (P9); otherwise the kind is decided as today. `kind_name` maps it to `"attachment"`.
+- [ ] Migration 0009 also adds `catalog_state.attachments_ready_at` (NULL for every existing catalog, P9).
 - [ ] Tests (P9):
-  - `a_catalog_with_legacy_files_paths_is_not_ready_after_migration` (a migration test with `example.files/notes.txt` and `example.files/inner.md` present beforehand);
-  - `legacy_files_content_keeps_its_kind_and_stays_editable` (with attachments enabled: `get_concept`, `edit_document` and `delete_concept` work on them as before);
+  - `existing_catalogs_are_not_ready_after_migration`;
+  - `legacy_files_content_keeps_its_kind_and_stays_editable` (with attachments enabled, `example.files/notes.txt` and `example.files/inner.md` in a catalog that is not ready: `get_concept`, `edit_document` and `delete_concept` work on them as before);
   - `attachment_tools_refuse_in_a_catalog_that_is_not_ready_naming_the_paths`;
   - `moving_the_legacy_content_out_makes_the_catalog_ready_at_publish`;
-  - `with_attachments_disabled_no_path_is_classified`.
+  - `a_legacy_revision_cannot_be_reverted_into_a_ready_catalog` (move `example.files/notes.txt` out, publish so the catalog is ready, then `revert` to the old revision: refused, naming the revision);
+  - `content_written_while_disabled_is_not_reinterpreted_when_enabled` (a server with attachments disabled creates a catalog and publishes `example.files/notes.txt`; attachments are then enabled: the catalog is not ready, the file keeps its kind, and the attachment tools refuse naming it);
+  - `a_ready_catalog_refuses_ordinary_files_writes_while_disabled` (the catalog became ready, attachments are then disabled: `edit_document` on a `.files/` path is still refused);
+  - `with_attachments_never_enabled_no_path_is_classified`.
   - Check every `match` on `DocKind`; the compiler lists them. In `src/http/api/browse.rs:236`, attachments get `"attachment"`.
   - Lint, sprawl, search and links skip `Attachment` documents as they skip non-markdown files. Add a test per analysis.
 - [ ] New audit actions:
@@ -605,7 +609,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - checks the owning-concept rule (P3) against the merged workspace it is about to publish: every live attachment path's `<dir>.md` must exist there, else the publish is refused (`OkfError::Refused`, naming each orphan and its missing concept) and nothing is written (review of PR #1365, round 3).
 - [ ] `Task::PruneAttachments`, per store, hourly:
   - removes P4 intents older than 24 hours;
-  - removes P5 unpublished blobs older than 24 hours that no open changeset entry names (match `convert_from(content,'UTF8')::jsonb->>'sha256'` on entries whose path matches `%.files/%`).
+  - removes P5 unpublished blobs older than 24 hours that no open changeset entry names. The reference scan casts only entries that must be manifests (review of PR #1365, round 12): it joins `catalog_state` with `attachments_ready_at IS NOT NULL` and keeps entries whose path matches `%.files/%` and whose `content IS NOT NULL` (a deletion has none) before `convert_from(content,'UTF8')::jsonb->>'sha256'`. In a ready catalog, P3's guard and P9's readiness check ensure that every such entry is a manifest. A catalog that is not ready has no blobs to sweep.
   - Each candidate is handled in its own store transaction under its digest lock (P6): re-check eligibility, delete every version of the object(s), delete the rows, commit. A failed delete rolls back, so the candidate is retried next slot.
   - Per bucket, not per store: `sweep_tmp(now - 24h)` on every bucket row (P8). This covers a P4 step 5 failure, a crash mid-stream (incomplete multipart uploads), and the `tmp/` objects of a catalog deleted mid-upload, without the intent row or any upload id being recorded.
 - [ ] **Objects go before a deleted catalog's rows** (review of PR #1365). `CleanupStores` (`src/store/cleanups.rs`) drops `catalog_state` and cascades, which would erase the object inventory while the objects remain. For kind `catalog`, before that delete:
@@ -629,6 +633,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `a_blob_staged_in_an_open_changeset_is_kept`;
   - `stale_intents_remove_tmp_and_unreferenced_blobs`;
   - `the_bucket_sweep_reclaims_a_crashed_multipart_upload` (MinIO);
+  - `the_sweep_ignores_legacy_non_json_files_entries` (catalog A is not ready and has an open entry `example.files/notes.txt` holding plain text; catalog B on the same store has an eligible unpublished blob: the sweep completes without a cast error and removes B's blob);
   - `a_younger_intent_protects_its_digest`;
   - `quota_override_is_admin_only_and_audited`;
   - `deleting_a_catalog_deletes_its_objects_then_its_rows`;

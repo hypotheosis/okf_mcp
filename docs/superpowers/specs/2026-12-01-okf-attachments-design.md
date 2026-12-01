@@ -66,7 +66,7 @@ This epic is done when:
    A purged attachment's manifest is
    `{"purged": true, "sha256": "<hex>", "size": ..., "media_type": ...}`.
 
-2. **A concept owns the attachments in its sibling `.files/` folder.** A catalog that already held ordinary files under a `.files/` folder before this feature keeps them as ordinary documents, and attachments stay unavailable in it until they are moved out (plan P9); nothing is reinterpreted.
+2. **A concept owns the attachments in its sibling `.files/` folder.** Existing catalogs start without attachments. A catalog becomes attachment-ready, once and for good, when attachments are enabled and it holds no ordinary file under a `.files/` folder. Until then its `.files/` content stays ordinary documents, and revisions from before readiness are never read as attachments (plan P9).
    `/infra/time-server.md` owns `/infra/time-server.files/<filename>`.
    Ownership is the path; there is no ownership table. Filenames are one
    path segment, NFC-normalized, at most 255 bytes, with no control

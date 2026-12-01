@@ -453,6 +453,35 @@ async fn with_separate_stores_on_the_page_says_so_and_the_add_form_is_enabled() 
     .await;
 }
 
+/// Issue #1303: an admin turns `separate_stores` on from the Settings page
+/// (not through a database helper) and the Stores page then offers the Add
+/// form. The password is nowhere on the page in that state.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn turning_separate_stores_on_in_settings_enables_the_add_form() {
+    let server = server().await;
+    // Registering a store also gives the harness its password to scan for.
+    register(&server, "acme").await;
+    let admin = server.key("console-admin", Access::Admin, &[], None).await;
+    let password = store_password();
+    drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.watch_page_load(&[]);
+        ui.click("a[data-nav=settings]");
+        ui.wait_text("[data-test=setting-source-separate_stores]", "default");
+        ui.select("[data-test=setting-input-separate_stores]", "true");
+        ui.click("[data-test=setting-save-separate_stores]");
+        ui.wait_text("[data-test=setting-source-separate_stores]", "override");
+        ui.click("a[data-nav=stores]");
+        ui.wait_visible("[data-test=store-name-acme]");
+        ui.wait_text("#store-gate-note", "Separate stores are enabled");
+        ui.wait_visible("#store-add-fields:not([disabled])");
+        ui.wait_visible("#store-add-form button[type=submit]:not([disabled])");
+        assert_no_credential(ui, &password, "the list after turning separate stores on");
+        ui.assert_no_console_errors();
+    })
+    .await;
+}
+
 /// Issue #1301: the pages besides Stores that render store-derived data (the
 /// Catalogs list and drawer, which name a catalog's store and where it is,
 /// and the Audit log, which records the store's addition and the catalog

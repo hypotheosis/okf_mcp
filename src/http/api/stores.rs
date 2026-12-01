@@ -798,6 +798,51 @@ mod tests {
         assert_eq!(create_status.as_u16(), 201, "{created}");
     }
 
+    /// Issue #1303: pinning a team to a registered store and unpinning it are
+    /// not adds, so both keep working with `separate_stores` off.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn pin_and_unpin_of_a_registered_store_work_with_the_setting_off() {
+        // Arrange: a registered store, with the setting at its default (off).
+        let test = app().await;
+        let root = every_catalog_admin(&test).await;
+        let store = test
+            .catalog_on_new_store("shared-1", "far", &[("index.md", "# Far\n")])
+            .await;
+        let (_, team) = send(&test, "GET", "/api/v1/teams", Some(&root), None).await;
+        let team_name = team["teams"][0]["name"]
+            .as_str()
+            .expect("a team")
+            .to_string();
+        let uri = format!("/api/v1/teams/{team_name}/store");
+        // The helper that made the store pinned and unpinned a team itself.
+        let pool = test.app.accounts().executor();
+        let pinned_before = entries(pool, "team.store_pinned").await.len();
+        let unpinned_before = entries(pool, "team.store_unpinned").await.len();
+
+        // Act
+        let (_, listed) = send(&test, "GET", "/api/v1/stores", Some(&root), None).await;
+        let (pin_status, pin) = send(
+            &test,
+            "PUT",
+            &uri,
+            Some(&root),
+            Some(json!({"store": store.to_string()})),
+        )
+        .await;
+        let (unpin_status, unpin) = send(&test, "DELETE", &uri, Some(&root), None).await;
+
+        // Assert
+        assert_eq!(listed["separate_stores"], false, "{listed}");
+        assert_eq!(pin_status.as_u16(), 200, "{pin}");
+        assert_eq!(pin["changed"], true, "{pin}");
+        assert_eq!(unpin_status.as_u16(), 200, "{unpin}");
+        assert_eq!(unpin["changed"], true, "{unpin}");
+        let pinned = entries(pool, "team.store_pinned").await.len();
+        let unpinned = entries(pool, "team.store_unpinned").await.len();
+        assert_eq!(pinned, pinned_before + 1);
+        assert_eq!(unpinned, unpinned_before + 1);
+    }
+
     #[tokio::test]
     async fn the_default_and_a_pin_are_set_and_audited_through_the_api() {
         let test = app().await;

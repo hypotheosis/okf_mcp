@@ -829,6 +829,7 @@ mod tests {
                 "audit_entries",
                 "audit_people",
                 "audit_teams",
+                "buckets",
                 "catalogs",
                 "cluster_stats",
                 "cluster_store_stats",
@@ -869,6 +870,9 @@ mod tests {
             catalog_tables,
             [
                 "_sqlx_migrations",
+                "attachment_blobs",
+                "attachment_text",
+                "attachment_uploads",
                 "catalog_audit_entries",
                 "catalog_state",
                 "changeset_entries",
@@ -3265,11 +3269,20 @@ mod tests {
             .await
             .unwrap();
         // And without what the later catalog migrations add to `revisions`
-        // (0003, 0005 and 0006), as an account database that has not run them.
+        // (0003, 0005 and 0006) and for attachments (0009), as an account
+        // database that has not run them.
         sqlx::raw_sql(
             "DROP INDEX catalog.revisions_catalog_user_recent; \
              DROP INDEX catalog.revisions_changeset_unset; \
-             ALTER TABLE catalog.revisions DROP COLUMN user_id",
+             ALTER TABLE catalog.revisions DROP COLUMN user_id; \
+             ALTER TABLE catalog.revisions DROP COLUMN attachment_manifest; \
+             ALTER TABLE catalog.changeset_entries DROP COLUMN attachment_manifest; \
+             ALTER TABLE catalog.catalog_state DROP COLUMN attachments_ready_at; \
+             DROP TABLE catalog.attachment_text, catalog.attachment_uploads, \
+                        catalog.attachment_blobs; \
+             ALTER TABLE catalog.documents DROP CONSTRAINT documents_kind_check; \
+             ALTER TABLE catalog.documents ADD CONSTRAINT documents_kind_check CHECK (kind = \
+                 ANY (ARRAY['concept'::text, 'index'::text, 'log'::text, 'machinery'::text]))",
         )
         .execute(pool)
         .await
@@ -4171,5 +4184,81 @@ mod tests {
                 ("audit_entries_target_shape".to_string(), true),
             ]
         );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn bucket_target_kind_is_accepted() {
+        let db = pg_support::TestDb::start_migrated().await;
+        let person: i64 = sqlx::query_scalar(
+            "INSERT INTO audit_people (user_id, name, display_name) \
+             VALUES (NULL, 'alice', '') RETURNING id",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+
+        let by_name = insert_audit(&db.pool, "bucket", Some("default"), None).await;
+        let nameless = insert_audit(&db.pool, "bucket", None, None).await;
+        let with_person = insert_audit(&db.pool, "bucket", Some("default"), Some(person)).await;
+        let unknown_kind = insert_audit(&db.pool, "volume", Some("x"), None).await;
+
+        assert!(by_name.is_ok());
+        assert_eq!(
+            broken(nameless).as_deref(),
+            Some("audit_entries_target_shape")
+        );
+        assert_eq!(
+            broken(with_person).as_deref(),
+            Some("audit_entries_target_shape")
+        );
+        assert_eq!(
+            broken(unknown_kind).as_deref(),
+            Some("audit_entries_target_kind_check")
+        );
+        // 0055 adds the checks NOT VALID and 0056 validates them.
+        let unvalidated: Vec<String> = sqlx::query_scalar(
+            "SELECT conname::text FROM pg_constraint WHERE conrelid = \
+             'audit_entries'::regclass AND NOT convalidated",
+        )
+        .fetch_all(&db.pool)
+        .await
+        .unwrap();
+        assert!(unvalidated.is_empty(), "{unvalidated:?}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn existing_catalogs_get_the_default_bucket() {
+        // Arrange: a database migrated up to 0053, with a catalog registered
+        // by the release before the attachments.
+        let db = pg_support::TestDb::start().await;
+        MIGRATOR.run_to(53, &db.pool).await.unwrap();
+        sqlx::query("INSERT INTO catalogs (name, created_at) VALUES ('legacy', now())")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+
+        // Act
+        migrate(&db.pool).await.unwrap();
+
+        // Assert: the row names the `default` bucket and has no quota
+        // override; no `buckets` row exists yet (startup seeds `default`),
+        // and no foreign key on `catalogs.bucket` says it must.
+        let row: (String, Option<i64>) =
+            sqlx::query_as("SELECT bucket, attachment_quota FROM catalogs WHERE name = 'legacy'")
+                .fetch_one(&db.pool)
+                .await
+                .unwrap();
+        assert_eq!(row, ("default".to_string(), None));
+        let buckets: i64 = sqlx::query_scalar("SELECT count(*) FROM buckets")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+        assert_eq!(buckets, 0);
+        let stores_bucket: Option<String> =
+            sqlx::query_scalar("SELECT bucket FROM stores WHERE name = 'main'")
+                .fetch_one(&db.pool)
+                .await
+                .unwrap();
+        assert_eq!(stores_bucket, None);
     }
 }

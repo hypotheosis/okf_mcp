@@ -315,6 +315,13 @@ actions! {
     SettingDefaultStoreChanged => "setting.default_store_changed",
     TeamStorePinned => "team.store_pinned",
     TeamStoreUnpinned => "team.store_unpinned",
+    BucketAdded => "bucket.added",
+    BucketChanged => "bucket.changed",
+    BucketRemoved => "bucket.removed",
+    StoreBucketChanged => "store.bucket_changed",
+    CatalogQuotaChanged => "catalog.quota_changed",
+    AttachmentAdminPurged => "attachment.admin_purged",
+    CatalogAttachmentPurged => "catalog.attachment_purged",
 }
 
 /// What an entry is about.
@@ -338,6 +345,8 @@ pub enum Target<'a> {
     Unlock(i64),
     /// A catalog store, by name.
     Store(&'a str),
+    /// An attachment bucket, by name.
+    Bucket(&'a str),
 }
 
 /// Where a target is stored: its kind, and at most one of a name, a team
@@ -383,6 +392,7 @@ impl<'a> Target<'a> {
             Target::Setting(key) => plain("setting", key.to_string()),
             Target::Unlock(id) => plain("unlock", id.to_string()),
             Target::Store(name) => plain("store", name.to_string()),
+            Target::Bucket(name) => plain("bucket", name.to_string()),
         }
     }
 }
@@ -550,14 +560,15 @@ async fn insert(
 impl Action {
     /// Whether an entry of this action is written inside a catalog store's
     /// transaction ([`record_catalog`], plan decision P4) rather than on the
-    /// account database ([`record`]). The six actions recorded where a
-    /// catalog's documents, changesets or maintenance runs change: the
-    /// entry then commits or rolls back with the change it records.
+    /// account database ([`record`]). The seven actions recorded where a
+    /// catalog's documents, changesets, maintenance runs or attachments
+    /// change: the entry then commits or rolls back with the change it
+    /// records.
     ///
     /// # Returns
     /// `true` for `catalog.published`, `catalog.imported`, `catalog.repaired`,
-    /// `catalog.reverted`, `catalog.changeset_discarded` and
-    /// `catalog.maintenance_run`.
+    /// `catalog.reverted`, `catalog.changeset_discarded`,
+    /// `catalog.maintenance_run` and `catalog.attachment_purged`.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -574,6 +585,7 @@ impl Action {
                 | Action::CatalogReverted
                 | Action::CatalogChangesetDiscarded
                 | Action::CatalogMaintenanceRun
+                | Action::CatalogAttachmentPurged
         )
     }
 }
@@ -617,11 +629,11 @@ impl ResolvedActor {
     }
 }
 
-/// One entry for a catalog store: the six actions of
+/// One entry for a catalog store: the seven actions of
 /// [`Action::is_catalog_event`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct CatalogEntry<'a> {
-    /// What happened; one of the six catalog events.
+    /// What happened; one of the seven catalog events.
     pub action: Action,
     /// The catalog's id.
     pub catalog_id: i64,
@@ -2613,7 +2625,7 @@ async fn store_rows(
     scope: &ViewScope<'_>,
     query: &AuditQuery<'_>,
 ) -> Result<Vec<ListedRow>, OkfError> {
-    // A store holds the six catalog events only: any other action's filter
+    // A store holds the seven catalog events only: any other action's filter
     // matches nothing there.
     if query
         .action
@@ -4350,6 +4362,42 @@ mod tests {
             .iter()
             .all(|action| Action::parse(action.as_str()) == Some(*action)));
         assert_eq!(Action::parse("user.unknown"), None);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_bucket_entry_is_recorded_by_name_and_the_purge_is_a_catalog_event() {
+        let db = test_db().await;
+        let mut tx = db.pool.begin().await.unwrap();
+
+        record(
+            &mut tx,
+            &AuditActor::cli(),
+            &Entry {
+                details: serde_json::json!({"backend": "s3"}),
+                ..entry(Action::BucketAdded, Target::Bucket("default"))
+            },
+            now(),
+        )
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
+
+        let recorded = testing::entries(&db.pool, "bucket.added").await;
+        assert_eq!(recorded.len(), 1);
+        assert_eq!(recorded[0].target_kind, "bucket");
+        assert_eq!(recorded[0].target.as_deref(), Some("default"));
+        // The other new actions are well-formed (the table's CHECK) and sit
+        // where their change is: `catalog.attachment_purged` on the store.
+        for action in [
+            Action::BucketChanged,
+            Action::BucketRemoved,
+            Action::StoreBucketChanged,
+            Action::CatalogQuotaChanged,
+            Action::AttachmentAdminPurged,
+        ] {
+            assert!(!action.is_catalog_event(), "{}", action.as_str());
+        }
+        assert!(Action::CatalogAttachmentPurged.is_catalog_event());
     }
 
     /// Records `team.suspended` on `team` (a personal team) as `actor`, the

@@ -37,6 +37,7 @@ use crate::okf::caller::Caller;
 use crate::telemetry::subscriber::split_event;
 use regex::Regex;
 
+use crate::attachments::manifest::AttachmentPath;
 use crate::error::OkfError;
 use crate::okf::analysis::links::MentionMatcher;
 use crate::okf::analysis::secrets::{scan_secrets, OKF_PY_PATH};
@@ -67,6 +68,11 @@ pub enum DocKind {
     Log,
     /// `AGENTS.md`, `CLAUDE.md` or `README.md`.
     Machinery,
+    /// An attachment manifest at `<concept stem>.files/<name>` in a catalog
+    /// that is ready for attachments (plan decision P9). Never a markdown
+    /// file, so the markdown listing never yields one; the analyses skip it
+    /// as they skip any non-markdown file.
+    Attachment,
 }
 
 impl DocKind {
@@ -79,6 +85,29 @@ impl DocKind {
             _ if is_concept(path) => DocKind::Concept,
             _ => DocKind::Machinery,
         }
+    }
+
+    /// The attachment kind of `path`, if the catalog classifies it as one
+    /// (plan decision P9).
+    ///
+    /// Classification depends on readiness alone: with `attachments_ready`
+    /// false (every catalog until it is marked ready, whatever the server's
+    /// configuration says) no path is an attachment and every file keeps the
+    /// kind it has today.
+    ///
+    /// # Arguments
+    /// * `path` - a catalog-relative path.
+    /// * `attachments_ready` - whether the catalog's `attachments_ready_at` is set.
+    ///
+    /// # Returns
+    /// `Some(DocKind::Attachment)` when the catalog is ready and
+    /// [`AttachmentPath::parse`] accepts `path`, else `None`.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn attachment(path: &str, attachments_ready: bool) -> Option<Self> {
+        // `then_some` is `Some(x)` when the bool is true, like a conditional
+        // expression; `&&` short-circuits, so a path is not parsed for a
+        // catalog that is not ready.
+        (attachments_ready && AttachmentPath::parse(path).is_some()).then_some(DocKind::Attachment)
     }
 }
 
@@ -295,11 +324,12 @@ impl SnapshotDoc {
     ///
     /// # Returns
     /// `true` for everything except the root `AGENTS.md`, `CLAUDE.md` and
-    /// `README.md` (`build_docs` skips them): the negation of
+    /// `README.md` (`build_docs` skips them) and attachment manifests, which
+    /// are not markdown and link to nothing: otherwise the negation of
     /// [`outside_link_graph`], so the snapshot and `rewrite_links` share one rule.
     #[tracing::instrument(level = "debug", skip_all)]
     pub fn in_link_graph(&self) -> bool {
-        !outside_link_graph(&self.path)
+        self.kind != DocKind::Attachment && !outside_link_graph(&self.path)
     }
 }
 
@@ -365,6 +395,23 @@ impl Snapshot {
             secrets,
             mention_matcher: OnceLock::new(),
         })
+    }
+
+    /// Re-labels the document at `path` as an attachment, as a snapshot of a
+    /// ready catalog would hold it, so a test can check that every analysis
+    /// skips it. The document keeps its text, links and frontmatter, which
+    /// would give findings if it were treated as a concept.
+    ///
+    /// # Panics
+    /// If the snapshot holds no document at `path`.
+    #[cfg(test)]
+    pub(crate) fn recast_as_attachment(mut self, path: &str) -> Self {
+        let index = self.by_path[path];
+        self.docs[index].kind = DocKind::Attachment;
+        self.docs[index].search = None;
+        // Backlinks were derived while the document was still markdown.
+        self.backlinks = backlinks_of(&self.docs);
+        self
     }
 
     /// The concepts `okf.py`'s link analysis sees (in the link graph, kind

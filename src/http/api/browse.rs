@@ -234,6 +234,7 @@ fn kind_name(kind: DocKind, path: &str) -> Option<&'static str> {
         DocKind::Log => Some("log"),
         // `bool::then_some(x)` is `Some(x)` when true, else `None`.
         DocKind::Machinery => (path == "AGENTS.md").then_some("machinery"),
+        DocKind::Attachment => Some("attachment"),
     }
 }
 

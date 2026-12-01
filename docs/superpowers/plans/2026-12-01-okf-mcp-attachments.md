@@ -502,6 +502,14 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `analyses_skip_attachment_documents`;
   - `bucket_target_kind_is_accepted`.
 
+> **Corrected (issue #1371, 2026-12-01).** Shipped differently from the text above:
+> - **Classification API.** `DocKind::attachment(path, attachments_ready) -> Option<DocKind>` (`src/okf/snapshot.rs`) is the one rule: `Some(Attachment)` only when the flag is true and `AttachmentPath::parse` accepts the path. `Derived::of_path(path, doc, attachments_ready)` (`src/store/documents.rs`) wraps it for the stored columns and falls back to `Derived::of(doc)`. `DocKind::of` is unchanged and still markdown-only.
+> - **Callers are not switched yet.** `Derived::of(snapshot.get(path))` is still what `store/publish.rs` (writing documents), `store/import.rs`, `store/catalogs.rs` (starter files) and `store/repair.rs` call. No catalog is ready until Task 7, so nothing changes for them. **Task 7 (the fresh readiness read), Task 9 (publish) and Task 13 (import) must switch their call to `Derived::of_path` with the readiness they read under their lock.**
+> - **A `Snapshot` never holds an attachment.** It lists markdown files only (`list_markdown`) and attachment names cannot end in `.md`, so `DocKind::Attachment` exists for `documents.kind` and for matches over `DocKind`. `SnapshotDoc::in_link_graph` is false for it, so links, backlinks and index drift skip one, and every other analysis already filters by `Concept`. `analyses_skip_attachment_documents` (`src/okf/analysis/attachment_tests.rs`) re-labels a markdown file with the test-only `Snapshot::recast_as_attachment`.
+> - **Audit.** The seven actions are in `src/store/audit.rs`, with `Target::Bucket(name)`. `catalog.attachment_purged` is added to `Action::is_catalog_event`, so it is recorded on the catalog's store with `record_catalog` (the six catalog events became seven); the other six are account-database actions. `docs/operations.md` still says "the six catalog events": **Task 17 must say seven and list `catalog.attachment_purged`, and document the new actions.**
+> - **Where the tests are.** `existing_catalogs_get_the_default_bucket` and `bucket_target_kind_is_accepted` are in `src/db.rs` (account migrations). The catalog-migration and classification tests are in `src/store/attachment_migration_tests.rs`. The test helper `undo_adoption` in `src/db.rs` also undoes 0009, as it does 0003, 0005 and 0006.
+> - **Migration numbers** were checked against the base: accounts 0054 to 0056 and catalog 0009 and 0010 are the next free numbers, as planned.
+
 ### Task 4: `AttachmentStore`, the memory fake and the filesystem backend
 
 **Files:** create `src/attachments/store.rs`, `src/attachments/store/memory.rs`, `src/attachments/store/filesystem.rs`, `src/attachments/store/conformance.rs`.

@@ -31,6 +31,9 @@ pub struct Finding {
 }
 
 #[cfg(test)]
+mod attachment_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

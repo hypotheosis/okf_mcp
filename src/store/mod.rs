@@ -4,6 +4,8 @@
 
 use crate::error::OkfError;
 
+#[cfg(test)]
+mod attachment_migration_tests;
 pub mod audit;
 pub mod catalogs;
 pub mod ceiling;

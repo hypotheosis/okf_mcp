@@ -220,7 +220,7 @@ fn index_drift(
     let mut drift = Vec::new();
     for doc in graph {
         let parent = match doc.kind() {
-            DocKind::Log | DocKind::Machinery => continue,
+            DocKind::Log | DocKind::Machinery | DocKind::Attachment => continue,
             _ if doc.path() == "index.md" => continue,
             DocKind::Index => dirname(dirname(doc.path())),
             DocKind::Concept => dirname(doc.path()),

@@ -428,7 +428,12 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - not behind `#[cfg(test)]`, so integration tests can use it.
 - [ ] `FilesystemStore { root }`:
   - writes to `root/tmp/` and renames, creating parent directories;
-  - `promote` copies (filesystem: hard-link, else copy) to the target when it is absent and leaves the source in place; the caller deletes the source after its commit (P4 step 5);
+  - **every final key is installed atomically, `promote` included** (review of PR #1365, round 20), so a crashed process never leaves a partial content object that a later upload would accept as present:
+    - `promote` first tries `std::fs::hard_link(source, target)`, which is atomic and fails with `AlreadyExists` when the target exists (kept as is: the existing-target contract);
+    - when a hard link is impossible (another filesystem, or `EPERM`), it copies into a fresh `root/tmp/promote-<uuid>`, calls `sync_all`, then `hard_link`s that file to the target (again atomic and no-replace) and removes the temp file. Any leftover temp file lies under `tmp/`, where `sweep_tmp` (P8) reclaims it;
+    - it then `sync_all`s the target's parent directory;
+    - it leaves the source in place; the caller deletes the source after its commit (P4 step 5);
+    - S3's `CopyObject` is atomic by itself (Task 5);
   - `presign_get` returns `None`;
   - refuses at construction a root that isn't an existing writable directory.
 - [ ] Shared conformance suite in `src/attachments/store/conformance.rs`: a macro instantiated for both backends here (and S3 in Task 5) covering:
@@ -437,6 +442,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `promote_is_idempotent`;
   - `promote_keeps_an_existing_target`;
   - `promote_leaves_the_source`;
+  - `an_interrupted_promote_copy_never_leaves_a_partial_target` (filesystem, with hard links disabled through a test hook: a fault after half the bytes are copied leaves the target absent; a retry promotes the full bytes, and their digest matches);
   - `delete_all_versions_removes_every_version`;
   - `head_of_missing_is_none`.
 

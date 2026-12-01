@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3998,
+  "next_claim_seq": 4001,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "0d62b1053a09efc38a2a578ff58fa2ec6bf299e35cad2e69b1a7f6196b6d2d88"
+    "mac": "b3e9501c2b2f6937784c7993806e0b9851525deeeec032c59c13f33670cb429f"
   },
-  "next_evidence_seq": 6666,
+  "next_evidence_seq": 6674,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "7aa73d101e13447de3a65b04e91852cd41c8d3d14c2c995a2b891c4ee9e57b58"
+    "mac": "ed025c1b996f2b65803d252af1db0489c671098c222766048610cc907c44c880"
   },
   "claims": [
     {
@@ -336965,6 +336965,18 @@
             "by": "server",
             "mac": "ca012e8fe7a925acd978729683dabad2895d781bbabf1c556007524af6167096"
           }
+        },
+        {
+          "id": "EVD-6673",
+          "kind": "analysis",
+          "locator": "children of CLM-3965 at c0842888",
+          "summary": "Re-roll-up after the review fixes: CLM-3973, 3974, 3990 and 3996 re-audited supported at HEAD; new children CLM-3998..4000 supported. CLM-3994 (changelog name vs the issue's spelling) is unchanged and still refuted; the file is still changelog/20261201T214340Z-m23-task-01-attachment-manifest.md.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-01T22:22:33.062954437Z",
+          "seal": {
+            "by": "server",
+            "mac": "be814f469804a22da46cc5dd3d57ac3ff1e8b7862df8277ff3f6e65e71e0d37b"
+          }
         }
       ],
       "verdicts": [
@@ -336980,13 +336992,26 @@
             "by": "server",
             "mac": "164ee2bb75538b13c6b666ecac593fe4f696ec2cf233788b1a1b800503fad2d9"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Unchanged mechanical roll-up: CLM-3994 (changelog name) is still refuted; all functional children are supported. Fix: state in the PR body that the changelog name follows brief-common.md m23-task-01, or rename to the issue's pattern.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6673"
+          ],
+          "recorded_at": "2026-12-01T22:22:47.214606116Z",
+          "seal": {
+            "by": "server",
+            "mac": "d89ca487140f31908b3d3b2862e6aa0202231425c5bf71af9b2abfe74e7628df"
+          }
         }
       ],
       "created_at": "2026-12-01T21:57:52.803769741Z",
-      "updated_at": "2026-12-01T22:01:17.091356351Z",
+      "updated_at": "2026-12-01T22:22:47.214606116Z",
       "seal": {
         "by": "server",
-        "mac": "cd9cb00d7e169bc4d7599638bc6edf862df6c85177aea00bbb52dd93b13d740d"
+        "mac": "19d8b2701065d0cafd8ba9191720dd1d4181b347b496a95cda25a7bac32ae0e2"
       }
     },
     {
@@ -337493,6 +337518,28 @@
             "by": "server",
             "mac": "7ea7196d13cd1f0804e64c5d3b6a05986b63825f7399858d45947aa5b10b3dc9"
           }
+        },
+        {
+          "id": "EVD-6666",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:203-216,241-264; tests repeated_leading_slashes_are_refused, parse_recognizes_only_files_directories; gate.sh narrow --lib -- attachments (12 passed) at c0842888",
+          "summary": "At HEAD, new takes catalog_relative(concept_path).unwrap_or(\"\"), then requires non-empty basename of stem, is_concept(concept), normpath(concept)==concept and no '../' prefix, else InvalidPath. is_concept is still required; the change only adds refusal of a repeated leading slash. The narrow gate ran 12 tests, 0 failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 241,
+                "end": 264
+              },
+              "commit": "c0842888c909ee16ba7239c7c2446d528bfeba9b"
+            }
+          },
+          "recorded_at": "2026-12-01T22:22:27.896787882Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea8293de30ed03745f47367f32a8ba4fb601cf25b9bd335bbf213e203373aee4"
+          }
         }
       ],
       "verdicts": [
@@ -337508,13 +337555,26 @@
             "by": "server",
             "mac": "a630acd29a44789cbaeefbb5b47f9c4cbe6145d7d8fc7688e319e1f657bf771e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At HEAD new still requires is_concept; the helper only adds a stricter slash rule. Tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6666"
+          ],
+          "recorded_at": "2026-12-01T22:22:45.623967082Z",
+          "seal": {
+            "by": "server",
+            "mac": "4dd74a296b4d7be2ef8b43345ade5eccb3236861ac9b81b5e9469c2f16918ae5"
+          }
         }
       ],
       "created_at": "2026-12-01T21:57:52.803769741Z",
-      "updated_at": "2026-12-01T22:00:50.960852972Z",
+      "updated_at": "2026-12-01T22:22:45.623967082Z",
       "seal": {
         "by": "server",
-        "mac": "fb62734186c0f7dd4b9017fadf0a24225441250287426fb16ff521abbf431ed0"
+        "mac": "ab551dab24ee33994630316e77b53e875b82eca0c2314371fff5d2d6aef1ea0d"
       }
     },
     {
@@ -337559,6 +337619,28 @@
             "by": "server",
             "mac": "32d76f5009e33765f222e8448ac42ca10e8da771dc546ff89150d5a2811c99e4"
           }
+        },
+        {
+          "id": "EVD-6667",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:272-286; tests parse_recognizes_only_files_directories, repeated_leading_slashes_are_refused, attachment_names_follow_the_rules; gate.sh narrow --lib -- attachments (12 passed) at c0842888",
+          "summary": "At HEAD, parse takes catalog_relative(path)? (None on a repeated leading slash), then the same checks as before: dirname ends in .files, non-empty stem basename, valid and normalization-stable name, valid owning concept via new. The only new None case is a repeated leading slash, which is not a catalog path, so it is within 'every other path'. The doc comment still states the rule (valid name and concept). Tests pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 272,
+                "end": 286
+              },
+              "commit": "c0842888c909ee16ba7239c7c2446d528bfeba9b"
+            }
+          },
+          "recorded_at": "2026-12-01T22:22:28.217313653Z",
+          "seal": {
+            "by": "server",
+            "mac": "9214c97e7f6b95778f3cbfa07f2d2758c040ae8276880348299d3c32365ef509"
+          }
         }
       ],
       "verdicts": [
@@ -337574,13 +337656,26 @@
             "by": "server",
             "mac": "1734151ae35710b9f65411c74184d864e96292b960a16e530e5d3b971e6bf578"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "parse keeps the rule and adds only a None for repeated leading slashes, a non-catalog path. Tests pass at HEAD. Same disclosed tightening as before.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6667"
+          ],
+          "recorded_at": "2026-12-01T22:22:45.862735018Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9f40514821a8fb860bdfc0fdca85b9035294a503e00b5a41c514a24ecf700c9"
+          }
         }
       ],
       "created_at": "2026-12-01T21:57:52.803769741Z",
-      "updated_at": "2026-12-01T22:00:51.227711040Z",
+      "updated_at": "2026-12-01T22:22:45.862735018Z",
       "seal": {
         "by": "server",
-        "mac": "391b0b012d1f45968602e582b16c83725888d54cd54b25b633ef1592f2673951"
+        "mac": "629a3ad78dab86e6ef64e1edac94e53328d605a61d6d7991f34c8644e9fc16ce"
       }
     },
     {
@@ -338692,6 +338787,28 @@
             "by": "server",
             "mac": "8a3514d3fd520af03564e6d33feca3743d302764572ade8c8117c74808c2354a"
           }
+        },
+        {
+          "id": "EVD-6668",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- attachments (12 passed, 0 failed) at c0842888; src/attachments/manifest.rs:422-459",
+          "summary": "Re-run at HEAD: attachment_names_follow_the_rules (widened hegel property, now also covering new/parse agreement and 0-3 leading slashes), md_dot_and_tombstone_suffix_names_are_refused, parse_recognizes_only_files_directories, manifest_bytes_are_stable, purged_manifest_round_trips, filesystem_default_bucket_must_proxy (buckets), bucket_names_follow_store_name_rules and uuid_columns_round_trip_through_sqlx all ok; the 12th and 13th-listed extras are digest, names_are_normalized_to_nfc, backend_shape and the new repeated_leading_slashes_are_refused. config_defaults_and_bounds is outside the filter and was passing at 6daf18f; src/config.rs is unchanged since. Only the default OKF_TEST_STORE mode was run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 422,
+                "end": 459
+              },
+              "commit": "c0842888c909ee16ba7239c7c2446d528bfeba9b"
+            }
+          },
+          "recorded_at": "2026-12-01T22:22:28.455650568Z",
+          "seal": {
+            "by": "server",
+            "mac": "22c7b854e6d1266e61fe9bf62383b9222e45227b02a98f2314f1470e541fe6b9"
+          }
         }
       ],
       "verdicts": [
@@ -338707,13 +338824,26 @@
             "by": "server",
             "mac": "a1ab75729af2feb02f0e7aa60e45bff583cd2c74efe7f434a17237bd0d1b5895"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The narrow gate at HEAD passes 12 tests including the named manifest and buckets tests; config_defaults_and_bounds is unchanged code from the earlier audit. OKF_TEST_STORE=separate still not run by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6668"
+          ],
+          "recorded_at": "2026-12-01T22:22:46.082088903Z",
+          "seal": {
+            "by": "server",
+            "mac": "eeefd1e7c08f2f1e9cfae0016bf80a66713e10f3d244ad6b14dcc2a52eb60f3e"
+          }
         }
       ],
       "created_at": "2026-12-01T21:57:52.803769741Z",
-      "updated_at": "2026-12-01T22:00:54.953199965Z",
+      "updated_at": "2026-12-01T22:22:46.082088903Z",
       "seal": {
         "by": "server",
-        "mac": "6175361c0e0f84538d64bf98fd363d36a965f32d143e4991b0ddf9a09c1219cc"
+        "mac": "cfb657b7b600df1dec5cb79366c5dc2904273dc32cde7b1e7838281748b49abd"
       }
     },
     {
@@ -339116,6 +339246,28 @@
             "by": "server",
             "mac": "995da4deb6760858b6924da1ed949ce4cbddd3fa38d44d1f16ba7e18c57e5e6e"
           }
+        },
+        {
+          "id": "EVD-6669",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:444 vs src/attachments/manifest.rs:272-286",
+          "summary": "The note gained one sentence: parse also requires a valid AttachmentName last segment and a valid owning concept, so a.files/b.md and index.files/x give None. parse (272-286) does this, and parse_recognizes_only_files_directories asserts those cases. The earlier points of the note are untouched (git diff 6daf18f..HEAD changes only manifest.rs, this line and claims.json).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 444,
+                "end": 444
+              },
+              "commit": "c0842888c909ee16ba7239c7c2446d528bfeba9b"
+            }
+          },
+          "recorded_at": "2026-12-01T22:22:28.683044406Z",
+          "seal": {
+            "by": "server",
+            "mac": "e573f4aae2ef8f9a340acf908157431f84ccb5d5b0b0b3d51c926306436a8775"
+          }
         }
       ],
       "verdicts": [
@@ -339131,13 +339283,26 @@
             "by": "server",
             "mac": "be327ab04f0b8465646b477237462c2cef951645958fd029932fb86eb063bba4"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The added sentence matches parse; the rest of the note is unchanged and still matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6669"
+          ],
+          "recorded_at": "2026-12-01T22:22:46.316265740Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca36b861b70861197dfbaba3507da5edbc087ccb95ca4b1bac9d138ceb1137b2"
+          }
         }
       ],
       "created_at": "2026-12-01T21:57:52.803769741Z",
-      "updated_at": "2026-12-01T22:00:56.287116002Z",
+      "updated_at": "2026-12-01T22:22:46.316265740Z",
       "seal": {
         "by": "server",
-        "mac": "2df41cc56c44f652d76ce46c25d0d79b2c31188a4e9703fe9ec67f6697f0165d"
+        "mac": "2ad0ec44191dcbc77df417fad179a9658cb3bb1eeb89082c2d6262977a62947a"
       }
     },
     {
@@ -339206,6 +339371,231 @@
       "seal": {
         "by": "server",
         "mac": "f18fd33afd471b135b72b0dc52c882b69c3e34e4655f7543fed6aed99221d5d0"
+      }
+    },
+    {
+      "id": "CLM-3998",
+      "statement": "AttachmentPath::new and AttachmentPath::parse each refuse a path with more than one leading slash (new returns InvalidPath, parse returns None), and both take the path through one shared helper, catalog_relative.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR #1389 review fix: repeated leading slashes",
+      "source_anchor": {
+        "path": "src/attachments/manifest.rs",
+        "lines": {
+          "start": 203,
+          "end": 216
+        },
+        "commit": "c0842888c909ee16ba7239c7c2446d528bfeba9b"
+      },
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369",
+        "review-fix"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6670",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:203-216 (catalog_relative), 241 (new), 272 (parse), 460-477 (repeated_leading_slashes_are_refused); gate narrow (12 passed)",
+          "summary": "catalog_relative strips one '/' and returns None if another '/' follows. new calls it with unwrap_or(\"\"), which fails validity (empty basename) so it returns InvalidPath; parse calls it with '?', returning None. Both are the only slash handling in each function (the earlier strip_prefix lines are replaced). The test asserts new errs for '//infra/a.md', '///a.md', '//a.md' and parse is None for the matching paths; it passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 203,
+                "end": 216
+              },
+              "commit": "c0842888c909ee16ba7239c7c2446d528bfeba9b"
+            }
+          },
+          "recorded_at": "2026-12-01T22:22:29.036511496Z",
+          "seal": {
+            "by": "server",
+            "mac": "63f7cc42828e9e02e924f7f5d7b12e418515c43afcee2c7a1f62e8ec78a8e317"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both functions route through catalog_relative and refuse repeated leading slashes; the test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6670"
+          ],
+          "recorded_at": "2026-12-01T22:22:46.557056215Z",
+          "seal": {
+            "by": "server",
+            "mac": "b925683639c52b5d31711ff8da6c3414f8cd63278fa3a4bd2a3d95352c6218ce"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T22:22:06.853810017Z",
+      "updated_at": "2026-12-01T22:22:46.557056215Z",
+      "seal": {
+        "by": "server",
+        "mac": "0c52d91e4d1c74365361072678ccbf1d37cda45b5e899457524f54f1ece89c17"
+      }
+    },
+    {
+      "id": "CLM-3999",
+      "statement": "For every input with 0 to 3 leading slashes, AttachmentPath::new on the concept path and AttachmentPath::parse on the attachment path built from it agree: new accepts exactly when parse returns Some, and they yield the same value (the hegel property attachment_names_follow_the_rules).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR #1389 review fix: new/parse agreement",
+      "source_anchor": {
+        "path": "src/attachments/manifest.rs",
+        "lines": {
+          "start": 422,
+          "end": 459
+        },
+        "commit": "c0842888c909ee16ba7239c7c2446d528bfeba9b"
+      },
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369",
+        "review-fix"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6671",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:422-459 (attachment_names_follow_the_rules); gate narrow (12 passed)",
+          "summary": "The property draws slashes in 0..=3 and a random stem, builds new(prefix+stem+'.md', name) and parse(prefix+stem+'.files/'+name), and asserts built.ok() == read; it then checks any accepted new() path has no leading '/', is normpath-stable and round-trips through parse. It passed in the gate run (hegel default case count). Evidence is randomized, not exhaustive.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 422,
+                "end": 459
+              },
+              "commit": "c0842888c909ee16ba7239c7c2446d528bfeba9b"
+            }
+          },
+          "recorded_at": "2026-12-01T22:22:29.276358197Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3f555f2bc59e46644fc28220cdfc9726816be23304b7b61f61a2ca216bddf4a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The property asserts agreement for 0-3 slashes and passes. It is randomized, so this is strong but not exhaustive evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6671"
+          ],
+          "recorded_at": "2026-12-01T22:22:46.773924369Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8bd769c5a10e2128d54cd5a71ae905c432995d22560f219325f4d6fc7e289a6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T22:22:06.853810017Z",
+      "updated_at": "2026-12-01T22:22:46.773924369Z",
+      "seal": {
+        "by": "server",
+        "mac": "53e76542a1be691d8326a9a3a8636b265d9e34aaf40d9c90f862cbd76c874cf7"
+      }
+    },
+    {
+      "id": "CLM-4000",
+      "statement": "The unit test repeated_leading_slashes_are_refused covers both functions: AttachmentPath::new refuses '//infra/a.md', '///a.md' and '//a.md', parse returns None for the matching '.files' paths, and a single leading slash is accepted and canonicalized.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR #1389 review fix: test",
+      "source_anchor": {
+        "path": "src/attachments/manifest.rs",
+        "lines": {
+          "start": 460,
+          "end": 477
+        },
+        "commit": "c0842888c909ee16ba7239c7c2446d528bfeba9b"
+      },
+      "derived_from": [
+        "CLM-3965"
+      ],
+      "artifacts": [
+        "src/attachments/manifest.rs"
+      ],
+      "tags": [
+        "from-issue:1369",
+        "review-fix"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6672",
+          "kind": "test",
+          "locator": "src/attachments/manifest.rs:460-477 repeated_leading_slashes_are_refused; gate narrow (ok)",
+          "summary": "The test loops three bad concept paths through new (is_err), three bad attachment paths through parse (None), then checks '/infra/a.md' gives concept 'infra/a.md' and round-trips via parse. The gate output lists it ok.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/manifest.rs",
+              "lines": {
+                "start": 460,
+                "end": 477
+              },
+              "commit": "c0842888c909ee16ba7239c7c2446d528bfeba9b"
+            }
+          },
+          "recorded_at": "2026-12-01T22:22:29.523975351Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc414e7f93d64037f21bba77cd62a54854a8933406fc41cedefdab10e60640cc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test body covers both functions as stated and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6672"
+          ],
+          "recorded_at": "2026-12-01T22:22:46.995391562Z",
+          "seal": {
+            "by": "server",
+            "mac": "9825f366ebf8f0cba707f4272fd0f47145599bc21acf33460b9ddf1897487af6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T22:22:06.853810017Z",
+      "updated_at": "2026-12-01T22:22:46.995391562Z",
+      "seal": {
+        "by": "server",
+        "mac": "02151403e5fb1afdaa5be42273013a7f49cda076c62b6f5422cfb4c3382874d8"
       }
     }
   ]

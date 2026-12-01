@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4019,
+  "next_claim_seq": 4039,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6f1f407250173a675b14b4b052e45f2b6c791af0d57e5f3e515b7a5b0611ea3f"
+    "mac": "c1411543bfc22b0891b27cd8dae88b957a5168e24656658d11e7fd2fa3de24d9"
   },
-  "next_evidence_seq": 6704,
+  "next_evidence_seq": 6726,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a27577c2a70f16b7b4198dc830e4f2524a4183e15a5cb92b0b5d1cad79527a54"
+    "mac": "f8f6fc1ad143aa97c6ec396c711ea62cab1149c843c36cde17d9576f32bf0496"
   },
   "claims": [
     {
@@ -341019,6 +341019,1358 @@
       "seal": {
         "by": "server",
         "mac": "e2991b74089f6d04f64b92b57059fa19075ab22fce6e7ac2491a2874df463a36"
+      }
+    },
+    {
+      "id": "CLM-4019",
+      "statement": "The change delivers Task 4 of the attachments plan: the AttachmentStore trait with BodyStream, TmpSweep and AttachmentError, ObjectKey, a MemoryStore fake, a FilesystemStore backend and a shared conformance suite.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1372 title and Task 4 section of docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/store.rs",
+        "src/attachments/store/memory.rs",
+        "src/attachments/store/filesystem.rs",
+        "src/attachments/store/conformance.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6725",
+          "kind": "analysis",
+          "locator": "children of CLM-4019",
+          "summary": "Children cover the trait and error types, ObjectKey, put_stream semantics, the memory fake, filesystem atomic install, promote, construction checks, the conformance macro, the named backend tests, the narrow test run, bounded memory, dependency, plan notes, changelog and the follow-up commit; all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T23:15:35.687178613Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c4b5406b9e7a70714043256987af4f6507bb520fe87b3fdd713080fd6909da6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6725"
+          ],
+          "recorded_at": "2026-12-01T23:15:39.511336422Z",
+          "seal": {
+            "by": "server",
+            "mac": "f92e03cb6b56afef1a802f6ebe793f45229d17219dff81e08ec07ddcd84b4303"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:39.511336422Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a6f752a8b6a2dcb9ef159a657d7a2b1d80ba86287880a644bdff36c3055e47d"
+      }
+    },
+    {
+      "id": "CLM-4020",
+      "statement": "The AttachmentStore trait (Send + Sync + Debug, async_trait) declares put_stream, promote, head, get_stream, delete_all_versions, presign_get and sweep_tmp with the signatures the plan gives, and BodyStream is Pin<Box<dyn Stream<Item = Result<Bytes, std::io::Error>> + Send>>.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1372: 'AttachmentStore, TmpSweep, AttachmentError (src/attachments/store.rs, Task 4)' code block",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6704",
+          "kind": "inspection",
+          "locator": "src/attachments/store.rs:318-389",
+          "summary": "Trait is #[async_trait] pub trait AttachmentStore: Send + Sync + Debug with the seven methods; signatures match the issue block; BodyStream alias at line 43 has the exact type.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store.rs",
+              "lines": {
+                "start": 318,
+                "end": 389
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:14:59.429471622Z",
+          "seal": {
+            "by": "server",
+            "mac": "38c7890385e7c42e3798dcb209e18809f024af2488c14793149e06fe0f901ff0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Signatures read against the issue block; all match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6704"
+          ],
+          "recorded_at": "2026-12-01T23:15:31.442439104Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4894d0fcb9fc46447a54608e5b832989d09967cfd9571b1a1164e5f50333441"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:31.442439104Z",
+      "seal": {
+        "by": "server",
+        "mac": "71264650dd3b20a03c91f2522ddf3e46d58d1ca1d1f315145365979a70a0c965"
+      }
+    },
+    {
+      "id": "CLM-4021",
+      "statement": "AttachmentError has the variants TooLarge { max }, NotFound and Unavailable(String), and AttachmentError::into_okf(&BucketName) maps TooLarge to OkfError::AttachmentTooLarge and NotFound and Unavailable to OkfError::AttachmentsUnavailable { bucket }, logging the detail at WARN.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1372: 'with AttachmentError::into_okf' and the AttachmentError code block",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6705",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- attachments::store (attachments::store::tests::into_okf_maps_each_variant ok)",
+          "summary": "Test asserts TooLarge{max:9} -> AttachmentTooLarge{max:9} and NotFound/Unavailable -> AttachmentsUnavailable{bucket} equal to the input bucket; into_okf logs via split_event!(warn ...).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store.rs",
+              "lines": {
+                "start": 224,
+                "end": 240
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:14:59.651692258Z",
+          "seal": {
+            "by": "server",
+            "mac": "d808c11f339f5587d7db97f851b388cdd7af4b149625595decb055f96cdeb665"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mapping test passes and code logs at WARN with bucket.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6705"
+          ],
+          "recorded_at": "2026-12-01T23:15:31.660147713Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb974dc353635f41decc27311cbf149f7146600d4b13a0bf98366899d01791fc"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:31.660147713Z",
+      "seal": {
+        "by": "server",
+        "mac": "f69312f985b946fcbdb9945d88e591f57fda3f0d7dc6e28e0bca7ce253639849"
+      }
+    },
+    {
+      "id": "CLM-4022",
+      "statement": "No AttachmentError variant's Display or Debug output holds more than its fields, and an I/O error contributes only its kind (never its message or path).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1372: 'a test that no variant's Display or Debug holds more than its fields'; PR draft: 'No AttachmentError variant's Display or Debug shows more than its fields; an I/O error contributes only its kind.'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6706",
+          "kind": "test",
+          "locator": "attachments::store::tests::errors_carry_only_their_fields (ok)",
+          "summary": "Test asserts exact Display and Debug strings of all three variants, and that from_io of an error with message '/secret/path' yields text without the path but with the kind. from_io formats only error.kind().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store.rs",
+              "lines": {
+                "start": 420,
+                "end": 435
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:14:59.870010530Z",
+          "seal": {
+            "by": "server",
+            "mac": "440efc2dfdad2052d62401f34cc92e4a25eaba980cd3dde179d087c73ee59542"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts exact Display/Debug and path redaction; passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6706"
+          ],
+          "recorded_at": "2026-12-01T23:15:31.875386112Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca698b83b454b916cd7f74c4bd58d433e0f58fad74b782e27080c437f2347de0"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:31.875386112Z",
+      "seal": {
+        "by": "server",
+        "mac": "7d88e6ea5fadba6c85499e2c97d74a3b171c9205ec551231bf5a934075291ea4"
+      }
+    },
+    {
+      "id": "CLM-4023",
+      "statement": "ObjectKey can be built only by ObjectKey::blob(prefix, catalog_id, &Digest) and ObjectKey::tmp(prefix, Uuid) (its field is private and no other constructor takes free text), and its Display gives the key.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1372: 'ObjectKey: built only by ObjectKey::blob(...) and ObjectKey::tmp(...) (P1); never built from user input; Display gives the key.'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6707",
+          "kind": "analysis",
+          "locator": "src/attachments/store.rs:78-166",
+          "summary": "ObjectKey(String) has a private field; constructors are blob(prefix, i64, &Digest) and tmp(prefix, Uuid); tmp_prefix returns a String and under() is private. Display writes the inner string. Test object_keys_follow_the_plan asserts formats.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store.rs",
+              "lines": {
+                "start": 78,
+                "end": 166
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:00.082921020Z",
+          "seal": {
+            "by": "server",
+            "mac": "855857ef3e4ccdfe5553e0af793fb0e24118185e812bf71f055033181b6b0ac8"
+          }
+        },
+        {
+          "id": "EVD-6708",
+          "kind": "analysis",
+          "locator": "git grep -n \"ObjectKey(\" in the three backend/test modules",
+          "summary": "Zero tuple-constructor uses of ObjectKey in the filesystem, memory and conformance modules; they only call blob, tmp and as_str.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "ObjectKey\\(",
+              "scope": [
+                "src/attachments/store/conformance.rs",
+                "src/attachments/store/filesystem.rs",
+                "src/attachments/store/memory.rs"
+              ],
+              "hits": 0,
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:00.300624709Z",
+          "seal": {
+            "by": "server",
+            "mac": "524cee372c0c3450367d4aa7e5b68ced6d63001c90e946ece5d0d1a44d0f9c74"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Private field, two typed constructors, zero tuple-constructor uses in backend modules.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6707",
+            "EVD-6708"
+          ],
+          "recorded_at": "2026-12-01T23:15:32.088863055Z",
+          "seal": {
+            "by": "server",
+            "mac": "6629a3169aa6302b50dbcc6a1dba8ef7215439fdf3d0b31abf2381316277a296"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:32.088863055Z",
+      "seal": {
+        "by": "server",
+        "mac": "e5e94b1c4a1d07f9addf1dc0d5444fc5760129ad0a8fd01bead0841c98eeeeb3"
+      }
+    },
+    {
+      "id": "CLM-4024",
+      "statement": "put_stream hashes the body with sha2::Sha256 as it writes, returns the digest and size, and fails with AttachmentError::TooLarge as soon as max is passed, leaving no object behind (the filesystem backend removes its partial file).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1372: 'put_stream: hashes with sha2::Sha256 as it writes; fails with AttachmentTooLarge as soon as max is passed, leaving no object behind'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store.rs",
+        "src/attachments/store/filesystem.rs",
+        "src/attachments/store/memory.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6709",
+          "kind": "test",
+          "locator": "conformance::put_over_max_leaves_nothing, put_then_get_round_trips, a_failing_body_leaves_nothing (both backends); filesystem::tests::a_failed_put_leaves_no_staging_file (all ok)",
+          "summary": "Round trip compares digest to an independent Sha256 and size; one byte over max gives TooLarge{max} and head is None; exactly max accepted; a failed put leaves no staging file. Filesystem put_stream removes staging on error (filesystem.rs:291-294).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 278,
+                "end": 297
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:00.517715006Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ecb23729b251e1816cab525495ba1f7147a47df479643eccafb0112075d9145"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests pass on both backends; code removes the staging file on error.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6709"
+          ],
+          "recorded_at": "2026-12-01T23:15:32.305076808Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4395cc567feebe5c8b3d28529cde269d2a9f43a476948d5a7c212a5448a93a9"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:32.305076808Z",
+      "seal": {
+        "by": "server",
+        "mac": "bab33c417dc291e94ff09b26e300f8d21594a37787cf5f61dad01f877bac4571"
+      }
+    },
+    {
+      "id": "CLM-4025",
+      "statement": "MemoryStore keeps a list of versions per key, returns https://memory.example.com/<key>?sig=test from presign_get, has fail_next(n) that fails the next n calls with Unavailable, and is not behind #[cfg(test)].",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1372: MemoryStore bullet list; PR draft: 'MemoryStore: a fake that models object versions, presigns to https://memory.example.com/<key>?sig=test, and has fail_next(n). It is not behind #[cfg(test)].'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/memory.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6710",
+          "kind": "test",
+          "locator": "attachments::store::memory::tests::{presign_names_the_memory_host, fail_next_fails_that_many_calls_then_recovers, every_put_adds_a_version_and_head_sees_the_latest} (ok)",
+          "summary": "Presign URL asserted exactly as https://memory.example.com/tmp/<uuid>?sig=test; fail_next(2) fails two calls then recovers; two puts to one key give 2 versions. Only mod tests is cfg(test).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/memory.rs",
+              "lines": {
+                "start": 30,
+                "end": 91
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:00.750713224Z",
+          "seal": {
+            "by": "server",
+            "mac": "704a4dd25bc568b4f12112cc004efe0e20acabe6375caafec6282f056d152d5b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Three dedicated tests pass; type not cfg(test).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6710"
+          ],
+          "recorded_at": "2026-12-01T23:15:32.520242588Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e71dde2a33d3c6fd41f4a5518968713b5db0de14c3859bc7008380e532082b0"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:32.520242588Z",
+      "seal": {
+        "by": "server",
+        "mac": "93e06623efb9c9781e44fed887d0c3c86d3407c3ec1106e2e901fe433a85a014"
+      }
+    },
+    {
+      "id": "CLM-4026",
+      "statement": "FilesystemStore writes every object (put_stream and promote) first under root/tmp/ and installs it at its final key with an atomic std rename after creating parent directories, so a crash never leaves a partial content object at a final key.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1372: 'writes to root/tmp/ and renames, creating parent directories; every final key is installed atomically, promote included'; PR draft: 'stages every file under root/tmp/ and installs it with an atomic rename (promote included)'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6711",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:121-153, 278-315",
+          "summary": "put_stream writes to root/tmp/put-<uuid> then install; promote copies to root/tmp/promote-<uuid> then install; install does create_dir_all(parent), rename, parent fsync. File::create is used only on staging paths (lines 162, 189).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 132,
+                "end": 153
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:00.970396211Z",
+          "seal": {
+            "by": "server",
+            "mac": "c7e85b09c27acd8b3cd48b8182af3dc8ac18d1ba9fa488e045d41679201dcc33"
+          }
+        },
+        {
+          "id": "EVD-6712",
+          "kind": "test",
+          "locator": "attachments::store::filesystem::tests::an_interrupted_promote_copy_never_leaves_a_partial_target (ok)",
+          "summary": "Interrupted copy leaves head(target)=None and one promote-* file in tmp/; retry produces the whole object. No test injects a fault in put_stream or between rename and fsync; put atomicity rests on code reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 459,
+                "end": 495
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:01.192517607Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac1611e03b4c32a48621d43d656f5c402b630cf1c49626efef25c494e9c09384"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only staging paths are written and install renames; the interrupted-promote test confirms the promote path. Put-path atomicity rests on code reading (no fault test).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6711",
+            "EVD-6712"
+          ],
+          "recorded_at": "2026-12-01T23:15:32.746760231Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ab2201895a47f31496a10bf97512164817df2ef6f4902d8176eb7f3382a2b6b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:32.746760231Z",
+      "seal": {
+        "by": "server",
+        "mac": "688861a48d4cb1bc7013c1d5d282bc47d4ed496f884c7b51edde7b80fd16a75c"
+      }
+    },
+    {
+      "id": "CLM-4027",
+      "statement": "FilesystemStore::promote returns Ok without writing when the target exists, otherwise copies the source into a fresh root/tmp/promote-<uuid> file, calls sync_all, renames it onto the target, syncs the target's parent directory, and leaves the source in place.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1372: promote sub-bullets (checks target first, copies to temp, sync_all, rename, sync_all the parent, leaves the source)",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6713",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:179-221, 299-315",
+          "summary": "promote returns Ok when try_exists(target); else copy_to_staging (File::create promote-<uuid>, 64 KiB loop, sync_all), then install (rename, parent fsync). Source never removed. promote_keeps_an_existing_target and promote_leaves_the_source pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 299,
+                "end": 315
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:01.411223320Z",
+          "seal": {
+            "by": "server",
+            "mac": "92dd410045be566a180a890d315ff140a71e4173fc5f03fe76793e77dc63918e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code sequence matches the claim step by step; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6713"
+          ],
+          "recorded_at": "2026-12-01T23:15:32.978696314Z",
+          "seal": {
+            "by": "server",
+            "mac": "39cb84890fa1597950465a7d9cdd1eed5bd2c73d3e39d356f5143db36f2a613e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:32.978696314Z",
+      "seal": {
+        "by": "server",
+        "mac": "a805036da89af1832d457c0fb486150f07c4750e3a23bef7bc2557d99ee0bdbe"
+      }
+    },
+    {
+      "id": "CLM-4028",
+      "statement": "FilesystemStore construction refuses a root that is not an existing writable directory, and a root whose tmp/ and content tree report different devices (the device check takes a test seam); presign_get returns None.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1372: 'the root must be one filesystem: construction refuses ... different devices'; 'presign_get returns None'; 'refuses at construction a root that isn't an existing writable directory'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6714",
+          "kind": "test",
+          "locator": "filesystem::tests::{construction_refuses_what_is_not_a_writable_directory, filesystem_store_refuses_a_root_spanning_two_devices, presign_is_none} (ok)",
+          "summary": "Missing dir and a regular file refused; split device probe refused with 'different devices', same device accepted; presign returns None. Writability is proven by a probe-file write (lines 92-95); no test covers a read-only directory.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 62,
+                "end": 109
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:01.625856497Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2b3fde601d96aeff737165b6d0245705b67488b7cea7ed9111c73e291f56fd9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests cover missing dir, file root, device split and presign None; the writable check is by code only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6714"
+          ],
+          "recorded_at": "2026-12-01T23:15:33.199647156Z",
+          "seal": {
+            "by": "server",
+            "mac": "4879a8c0128811cf4c9283933f41cedcdba27771a08312e611cecfe3f0eef04c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:33.199647156Z",
+      "seal": {
+        "by": "server",
+        "mac": "abd8928df1845694a76e68b647ac0d4611caf58b22aed5521f0d1ca85b38ff39"
+      }
+    },
+    {
+      "id": "CLM-4029",
+      "statement": "The conformance suite is a macro (attachment_store_conformance!) instantiated for both MemoryStore and FilesystemStore and containing put_then_get_round_trips, put_over_max_leaves_nothing, promote_is_idempotent, promote_keeps_an_existing_target, promote_leaves_the_source, delete_all_versions_removes_every_version and head_of_missing_is_none.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1372: 'Shared conformance suite in src/attachments/store/conformance.rs: a macro instantiated for both backends here'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/conformance.rs",
+        "src/attachments/store/memory.rs",
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6715",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- attachments::store (36 passed, 0 failed)",
+          "summary": "#[macro_export] macro_rules! attachment_store_conformance (conformance.rs:154-370) holds all seven named tests plus four extras; instantiated at memory.rs (mod tests) and filesystem.rs:394; both backends pass each.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/conformance.rs",
+              "lines": {
+                "start": 154,
+                "end": 370
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:01.839605891Z",
+          "seal": {
+            "by": "server",
+            "mac": "59b1f8fb379a6417ea5175584e1415b1d5beba41cb7942c067168a023377aa13"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Macro contains and both backends run all seven named tests, passing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6715"
+          ],
+          "recorded_at": "2026-12-01T23:15:33.434565161Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b825f76bd5fc3aa5bf045d7dcba8506865a4d300f115dedf4463a3f17837091"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:33.434565161Z",
+      "seal": {
+        "by": "server",
+        "mac": "22e42f938dbc93909489a613a687d758163efcd6eaa8ad89a500e69512a6af41"
+      }
+    },
+    {
+      "id": "CLM-4030",
+      "statement": "The test an_interrupted_promote_copy_never_leaves_a_partial_target injects a fault after half the bytes are copied, asserts the target is absent, then retries and asserts the promoted bytes are whole and their digest matches; the test filesystem_store_refuses_a_root_spanning_two_devices exercises the device check with supplied devices.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1372: conformance list items an_interrupted_promote_copy_never_leaves_a_partial_target and filesystem_store_refuses_a_root_spanning_two_devices",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6716",
+          "kind": "test",
+          "locator": "filesystem::tests::an_interrupted_promote_copy_never_leaves_a_partial_target and filesystem_store_refuses_a_root_spanning_two_devices (ok)",
+          "summary": "Fault hook after 100_000 of 200_000 bytes; promote errors, head(to)=None; retry then sha256(read) equals digest and length is 200_000. Device test uses a closure returning different devices.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 436,
+                "end": 495
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:02.055359092Z",
+          "seal": {
+            "by": "server",
+            "mac": "2da24cab65773f3e582b861ab096d7d9749a99c4a0c5df6d86433dd92387a6a6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read; both tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6716"
+          ],
+          "recorded_at": "2026-12-01T23:15:33.660363462Z",
+          "seal": {
+            "by": "server",
+            "mac": "959b3fc39e5e44389803f7b76905f7f6fc7978894e321c03f453193e57b5b6de"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:33.660363462Z",
+      "seal": {
+        "by": "server",
+        "mac": "1bab15f61a3a8880da21d0fb7e6f124e334339206b8941a40e4a58695380668b"
+      }
+    },
+    {
+      "id": "CLM-4031",
+      "statement": "Every named Task 4 test and all 36 tests under attachments::store pass under tools/agentic/gate.sh narrow --lib at head.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1372 Validation: 'Every named test in the task text passes'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6717",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- attachments::store",
+          "summary": "Ran on merge head ffe85227: 'test result: ok. 36 passed; 0 failed', gate exit 0. Default OKF_TEST_STORE mode only; same/separate modes via just test not run.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T23:15:02.269217926Z",
+          "seal": {
+            "by": "server",
+            "mac": "88c3f3ad198dc86bcb2b3a308329ae890d197ef42d84819d6f6f8dd1b35150fb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran the narrow gate at the merge head: 36 passed. same/separate store modes not run by this audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6717"
+          ],
+          "recorded_at": "2026-12-01T23:15:33.878290542Z",
+          "seal": {
+            "by": "server",
+            "mac": "4bf40581ba235f378aa6e48e889117faab655e09166da0bb735384d8ccc34811"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:33.878290542Z",
+      "seal": {
+        "by": "server",
+        "mac": "7920241baaf93859d19acfe82cc4763424aecaf606ca53cc6f8afe5613e7a5f8"
+      }
+    },
+    {
+      "id": "CLM-4032",
+      "statement": "The filesystem backend moves one 64 KiB chunk at a time in put_stream and get_stream and never holds a whole object in memory.",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "issue #1372: Conventions 'bounded memory'; PR draft: 'put_stream and get_stream move one chunk at a time on the filesystem backend'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6718",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:27-28, 157-177, 328-350",
+          "summary": "CHUNK = 64 KiB; write_body loops per chunk; get_stream uses stream::unfold reading one BytesMut::with_capacity(CHUNK) per step; copy_to_staging uses a 64 KiB buffer. Nothing collects a whole body.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 157,
+                "end": 177
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:02.494653545Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a62e1249eedf0ff36033b136676a61e6b6541e2c172555b78323c89a67d22d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All filesystem read/write/copy loops are chunked at 64 KiB.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6718"
+          ],
+          "recorded_at": "2026-12-01T23:15:34.107342064Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf345b1653aad11d041a3fb8f25f326a37f5b62531d719fc298efdc4bab7561a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:34.107342064Z",
+      "seal": {
+        "by": "server",
+        "mac": "3ec3765feb4c8c98af83c78beb775b414719e17a8dff841f6fdb5a7a466947ce"
+      }
+    },
+    {
+      "id": "CLM-4033",
+      "statement": "bytes is a direct dependency in Cargo.toml (and Cargo.lock lists it under okf_mcp).",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft: '`bytes` becomes a direct dependency.'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "Cargo.toml",
+        "Cargo.lock"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6719",
+          "kind": "inspection",
+          "locator": "Cargo.toml:95; git diff origin/milestone/1368-attachments..HEAD -- Cargo.lock",
+          "summary": "Cargo.toml has bytes = \"1.12.1\" under [dependencies]; Cargo.lock adds \"bytes\" to okf_mcp's dependency list.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "^bytes =",
+              "scope": [
+                "Cargo.toml"
+              ],
+              "hits": 1,
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:02.710696928Z",
+          "seal": {
+            "by": "server",
+            "mac": "98b44e7542b96375f4617954efbda5a5e5376fb60ab868db0e12b78dccef4818"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Cargo.toml line and lock entry present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6719"
+          ],
+          "recorded_at": "2026-12-01T23:15:34.331225387Z",
+          "seal": {
+            "by": "server",
+            "mac": "25eb18b4056ef84b77f06433e58ce7083f001862eab04c29e44f21d9a2a786eb"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:34.331225387Z",
+      "seal": {
+        "by": "server",
+        "mac": "4d5b03f3d962ef17c0b6f598d9f583cb97e6fae7f9201aa06a35c6781147942e"
+      }
+    },
+    {
+      "id": "CLM-4034",
+      "statement": "The plan carries a dated 'Corrected (issue #1372)' note under Task 4 and one under the dependency list, and no later task uses a symbol shape the notes changed (MemoryStore::new(prefix), FilesystemStore::new(root, prefix), the macro form).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1372 Validation: 'fix the plan in the same PR ... then grep later tasks for the changed symbol'; PR draft: 'The plan: a dated Corrected (issue #1372) note under Task 4 and one under the dependency list.'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6720",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:28, 554-559; grep MemoryStore|FilesystemStore::new",
+          "summary": "Two dated notes present. Later tasks mention MemoryStore only at line 809 (MemoryStore::fail_next, still valid) and 1063 (a list of names); none uses a unit-struct MemoryStore or old constructor shapes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 554,
+                "end": 559
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:02.935798275Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0b8f4c57742370d66658736d9b5a46109e13c39d040e169ebd91ac48720c5dd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both notes present and dated; no conflicting use in later tasks.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6720"
+          ],
+          "recorded_at": "2026-12-01T23:15:34.548070823Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a9e7d73e11dc614da64ac3ee0192c0ecc79945d8779c46bd58bced4697964e5"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:34.548070823Z",
+      "seal": {
+        "by": "server",
+        "mac": "a792765b0eda6daaea460eb93c7100b5af71c61fc6cc8793bf37cc1d334ed9b3"
+      }
+    },
+    {
+      "id": "CLM-4035",
+      "statement": "A changelog entry changelog/20261201T224715Z-m23-task-04-attachment-store.md exists with ## Added, ## Changed and ## Notes sections, named per the plan's Conventions (changelog/<UTC ts>-m23-task-<NN>-<slug>.md).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1372 Validation: 'A changelog entry changelog/<UTC ts>-attachments-task-04-<slug>.md with ## Added, ## Changed and ## Notes' (plan Conventions line 51 is authoritative)",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "changelog/20261201T224715Z-m23-task-04-attachment-store.md"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6721",
+          "kind": "inspection",
+          "locator": "changelog/20261201T224715Z-m23-task-04-attachment-store.md; plan line 51",
+          "summary": "File has ## Added, ## Changed, ## Notes. Name follows the plan's Conventions (m23-task-04-slug), not the issue's literal 'attachments-task-04'; the plan is stated authoritative.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261201T224715Z-m23-task-04-attachment-store.md",
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:03.150013351Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed5bf4a4e319db8ff96c9fabf69aa164fc2a8866a22af3cb71fdd5d89cc79cc5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Entry exists with the three sections and the plan-conventional name; the issue's literal name differs but the plan is authoritative.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6721"
+          ],
+          "recorded_at": "2026-12-01T23:15:34.778227850Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4a358fc7b0b40f0ecfcf615ad45b0c51f5a6516d3a087dc36724c4ab20f869d"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:34.778227850Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa1fd363b7b48934e0446905c78f0fdc1b54caa0dd9197216ac9d1154ddd9fc1"
+      }
+    },
+    {
+      "id": "CLM-4036",
+      "statement": "An interrupted promote copy leaves the target absent and a retry installs the full bytes; promote leaves an existing target alone and leaves the source in place.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR draft: 'promote leaves an existing target alone and leaves the source in place. An interrupted promote copy leaves the target absent; a retry installs the full bytes.'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6722",
+          "kind": "test",
+          "locator": "filesystem::tests::an_interrupted_promote_copy_never_leaves_a_partial_target; conformance::promote_keeps_an_existing_target; conformance::promote_leaves_the_source (both backends, ok)",
+          "summary": "Existing target still reads b\"original\" after promote; source head is Some(5) after promote; interrupted copy leaves target absent and the retry yields the full 200_000 bytes with matching digest.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/conformance.rs",
+              "lines": {
+                "start": 242,
+                "end": 277
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:03.365260731Z",
+          "seal": {
+            "by": "server",
+            "mac": "8fa1ad8351e9a2f95b395df6fc9194dc0436820c165d34d410b0f4aab984acfe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read and tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6722"
+          ],
+          "recorded_at": "2026-12-01T23:15:34.993385949Z",
+          "seal": {
+            "by": "server",
+            "mac": "6daf0b55555847a6b8007b2aee719ab6bd9ddd81177dc972c2615be493784267"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:34.993385949Z",
+      "seal": {
+        "by": "server",
+        "mac": "16bfe87f3c63082caadaa2517750d1d7c9b8cb79f4859376ce9dcb81ed93a643"
+      }
+    },
+    {
+      "id": "CLM-4037",
+      "statement": "FilesystemStore::new refuses a prefix that is not a plain relative path ('../outside', 'a/../b', 'a//b', './x', 'a\\\\b'), so a key can never leave the root.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR draft: 'construction refuses ... a prefix that leaves the root'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6723",
+          "kind": "test",
+          "locator": "filesystem::tests::construction_refuses_a_prefix_that_leaves_the_root (ok)",
+          "summary": "Asserts is_err for '../outside', 'a/../b', 'a//b', './x', 'a\\\\b', and Ok for '/a/b/'. Check at filesystem.rs:77-85 rejects empty, '.', '..' and backslash segments.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 424,
+                "end": 434
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:03.588104309Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b8e3f6028121e8e6496384fc4a0af8855af366405772b58db11b8023d9afcc7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts all five bad prefixes are refused; passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6723"
+          ],
+          "recorded_at": "2026-12-01T23:15:35.224536540Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ee1e76f84197d043ff365eb936783c8f6ae97c334ef93d61e7ae873c9c61399"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:35.224536540Z",
+      "seal": {
+        "by": "server",
+        "mac": "3051957c59f10a6caab762606ff02b3fedc77d3444947252055e1a0c5466abc6"
+      }
+    },
+    {
+      "id": "CLM-4038",
+      "statement": "The follow-up commit f8e851b1 changes no behavior: it adds two hyp_tracing lint exemptions (ObjectKey::under, MemoryStore::check_outage) and one doc-link path, and nothing else under src/attachments/store*.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "request to re-check what the later commit changed",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store.rs",
+        "src/attachments/store/memory.rs",
+        "src/attachments/store/conformance.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6724",
+          "kind": "inspection",
+          "locator": "git diff b16d02a8..HEAD -- src/attachments/store.rs src/attachments/store/",
+          "summary": "The only hunks under src/attachments/store* are a cfg_attr dylint allow on ObjectKey::under (store.rs:83), one on MemoryStore::check_outage (memory.rs:76), and the conformance.rs doc link now written crate::attachment_store_conformance!. No executable line changed; filesystem.rs is untouched. Narrow gate still 36 passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/memory.rs",
+              "lines": {
+                "start": 74,
+                "end": 90
+              },
+              "commit": "ffe852272d600fd68405224f3f1141679d029327"
+            }
+          },
+          "recorded_at": "2026-12-01T23:15:03.802475646Z",
+          "seal": {
+            "by": "server",
+            "mac": "2125b82c081eb8fd102128c1eba76819b62876689bdcf351a9d071ab775be9e4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff of the later commit shows only lint attributes and a doc-link path under the store modules.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6724"
+          ],
+          "recorded_at": "2026-12-01T23:15:35.452938141Z",
+          "seal": {
+            "by": "server",
+            "mac": "b12dc9c9f1807fff9f7ffd018cbbf67077aaa99caf04117c76ce1d5cf94bd88e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:14:18.734520016Z",
+      "updated_at": "2026-12-01T23:15:35.452938141Z",
+      "seal": {
+        "by": "server",
+        "mac": "4e4730c8e24680d167b4a82a65e4de8497022f9827df3a621b7605bf02c8d19d"
       }
     }
   ]

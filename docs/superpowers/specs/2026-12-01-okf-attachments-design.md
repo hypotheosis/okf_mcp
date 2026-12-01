@@ -73,7 +73,11 @@ This epic is done when:
    characters or `/`, not ending in `.md` or in `.purged.json` (reserved for
    exported tombstones, Decision 25), and also follow the existing path rules. An
    attachment cannot exist without its concept: staging one for a concept
-   that does not exist (in the catalog or the changeset) is refused.
+   that does not exist (in the catalog or the changeset) is refused. The same
+   rule is checked again at publish against the merged result, so two
+   changesets cannot together publish an attachment whose concept is gone.
+   Only attachment operations, concept move and delete, and `revert`
+   (restoring content verbatim from history) may write attachment paths.
 
 3. **Links are ordinary document links.** A concept links its own
    attachment relatively (`[diagram](time-server.files/diagram.png)`);

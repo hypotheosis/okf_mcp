@@ -106,7 +106,8 @@ The spec is corrected for each in the commit that adds this plan (P6 and P7 in t
   - A path whose directory ends in `.files` (an "attachment path") can be created, changed or deleted only by the attachment ops (Tasks 8-11, 14) and by `move_concept` / `delete_concept` (Task 11).
   - `edit_document`, `create_concept`, `replace_body` and the other write tools refuse such a path with `InvalidPath`. That stops anyone forging a manifest that names a digest they never uploaded.
   - A concept path inside a `.files/` directory is refused.
-  - An attachment path is valid only when its owning concept (`<dir>.md`) exists in the catalog or the changeset.
+  - An attachment path is valid only when its owning concept (`<dir>.md`) exists in the catalog or the changeset. This is checked when an edit is written (Task 7) and again against the merged workspace at publish, under the catalog lock (Task 9), so two changesets cannot together publish an orphan.
+  - **`revert` is trusted for attachment paths** (review of PR #1365, round 3). It writes content taken verbatim from a stored revision of the same path in the same catalog, so it can restore a live manifest or a purged tombstone without reopening arbitrary manifest editing. Blobs live as long as any revision names them (Decision 7), and purge tombstones every revision, so a restored live manifest always has its bytes.
 
 - **P4 (refines Decision 14): an intent row makes the upload crash-safe without listing the bucket.**
   - Before any bytes are written, `attachment_uploads (id uuid, catalog_id, changeset_id, created_at, sha256 NULL)` is inserted.
@@ -470,7 +471,7 @@ all -> 17 -> 18
 
 ### Task 7: write-path rules for attachment paths (P3)
 
-**Files:** modify `src/write.rs`, `src/okf/ops/mod.rs`, `src/okf/ops/content.rs`, `src/okf/paths.rs`.
+**Files:** modify `src/write.rs`, `src/okf/ops/mod.rs`, `src/okf/ops/content.rs`, `src/okf/paths.rs`, `src/mcp/changesets.rs` (revert).
 
 - [ ] **A transaction-aware staging boundary** (prerequisite for Task 8's atomic ingest, review of PR #1365). `apply_audited` begins its own store transaction (`src/write.rs:201`) and commits it (`:319`), so ingest cannot wrap it. Add `write::apply_staged(ctx, changeset, by, audit, op, hook: Option<StoreHook>)`, where
   ```rust
@@ -482,7 +483,8 @@ all -> 17 -> 18
   ```
   `apply_audited` becomes `apply_staged(.., None)`. The hook runs after the account transaction and locks are taken (the acquisition order at `src/write.rs:195` is unchanged), and takes no other connection.
 
-- [ ] `OpOutcome` gains `attachment_op: bool`, set only by the attachment ops. `write::apply` refuses with `InvalidPath` any touched attachment path when the op is not an attachment op, naming the attachment tools in the message.
+- [ ] `OpOutcome` gains `attachment_authority: AttachmentAuthority` (`None` by default; `Attachment` for the attachment ops and `move_concept` / `delete_concept`; `HistoryRevert` for `revert`). `write::apply` refuses with `InvalidPath` any touched attachment path when the authority is `None`, naming the attachment tools in the message.
+- [ ] Under `HistoryRevert`, every touched attachment path's new content must equal, byte for byte, the content of a stored revision of that same path (or be a deletion), which `revert` already reads from history. `revert` (`src/mcp/changesets.rs:1016`) sets the authority; add `src/mcp/changesets.rs` to this task's files.
 - [ ] `paths::new_concept_path` and every op that creates a concept refuse a path inside a `.files` directory.
 - [ ] Every attachment path that is **present in the post-op workspace** must have its owning concept there too. Attachment paths the op removed are exempt, so `delete_concept` and the old paths of `move_concept` pass. The check is in `write::apply`, so move and delete are held to it too (review of PR #1365).
 - [ ] Manifest content gets the existing secret rule, which is harmless JSON. The frontmatter rule doesn't apply, since the file isn't markdown.
@@ -492,14 +494,19 @@ all -> 17 -> 18
   - `an_attachment_without_its_concept_is_refused`;
   - `attachment_ops_may_write_attachment_paths`;
   - `delete_concept_with_attachments_passes_write_apply` and `move_concept_with_attachments_passes_write_apply`, both through `write::apply`, not only the pure ops;
+  - `revert_restores_an_attachment_revision` and `revert_restores_a_purged_tombstone`, through the real `revert` tool;
+  - `revert_authority_refuses_content_not_in_history` (an op with `HistoryRevert` writing a manifest no revision holds is refused);
   - `a_failing_store_hook_rolls_back_the_entries_and_audit` (a hook that inserts a row and then errors: neither the row, the entries nor the audit entry remain).
 
 ### Task 8: ingest, the upload route, `attach` and `attach_inline`
 
 **Files:** create `src/attachments/ingest.rs`, `src/http/attachments.rs`, `src/mcp/attachments.rs`; modify `src/http/mod.rs`, `src/mcp/mod.rs`, `src/mcp/reference.rs`, `src/app.rs`.
 
-- [ ] Ingest is shared by the upload route, `attach_inline` and import (Task 13):
-  - `ingest::stage(app, &Pinned, &AttachmentPath, Source, declared_type, by) -> StagedAttachment { path, sha256, size }`, where `Source` is `Stream(BodyStream, u64 max)` or `Bytes(Bytes)`;
+- [ ] Ingest is split into byte preparation and transaction-local finalization (review of PR #1365, round 3), so the upload route, `attach_inline` and import (Task 13) share it:
+  - `ingest::prepare(app, catalog: &CatalogRow, Source, changeset_id: Option<i64>) -> Prepared { intent: Uuid, sha256, size, text: Option<String>, media_type_sniffed }`: P4 steps 1-3 and text capture with the secret scan, outside any transaction. `Source` is `Stream(BodyStream, u64 max)` or `Bytes(Bytes)`.
+  - `ingest::finalize(conn: &mut PgConnection, catalog: &CatalogRow, store: &dyn AttachmentStore, prepared: &[Prepared], published_at: Option<DateTime<Utc>>)`: P4 step 4's database and object work for each prepared file, on the caller's transaction. It takes the digest locks in ascending digest order (no deadlock between two multi-file callers), upserts the blob rows (`published_at` set when given, never cleared), re-checks or re-copies each content object, inserts text and deletes the intents.
+  - `ingest::cleanup_tmp(store, &[Prepared])`: P4 step 5, after the caller's commit.
+  - `ingest::stage(app, &Pinned, &AttachmentPath, Source, declared_type, by) -> StagedAttachment { path, sha256, size }` is the single-file changeset path: `prepare`, then `write::apply_staged` with a `StoreHook` running `finalize(.., None)` and an op staging the manifest, then `cleanup_tmp`.
   - it follows P4: intent row, then `tmp`, then digest, then promote, then one store transaction that:
     1. upserts `attachment_blobs`;
     2. inserts `attachment_text` when captured;
@@ -548,7 +555,8 @@ all -> 17 -> 18
 - [ ] `publish`, inside its transaction after the catalog lock:
   - collects the digests named by the changeset's attachment manifests;
   - re-checks the quota against published bytes plus not-yet-published digests (`AttachmentQuotaExceeded`, nothing published);
-  - sets `published_at` on those `attachment_blobs` rows.
+  - sets `published_at` on those `attachment_blobs` rows;
+  - checks the owning-concept rule (P3) against the merged workspace it is about to publish: every live attachment path's `<dir>.md` must exist there, else the publish is refused (`OkfError::Refused`, naming each orphan and its missing concept) and nothing is written (review of PR #1365, round 3).
 - [ ] `Task::PruneAttachments`, per store, hourly:
   - removes P4 intents older than 24 hours;
   - removes P5 unpublished blobs older than 24 hours that no open changeset entry names (match `convert_from(content,'UTF8')::jsonb->>'sha256'` on entries whose path matches `%.files/%`).
@@ -567,6 +575,8 @@ all -> 17 -> 18
 - [ ] Tests:
   - `publish_marks_blobs_published`;
   - `two_changesets_cannot_exceed_the_quota_together`;
+  - `publish_refuses_an_attachment_whose_concept_another_changeset_deleted` (A stages an attachment, B deletes the concept and publishes, A's publish is refused);
+  - `publish_refuses_an_attachment_whose_concept_another_changeset_moved`;
   - `discarded_uploads_are_swept_after_a_day`;
   - `a_blob_staged_in_an_open_changeset_is_kept`;
   - `stale_intents_remove_tmp_and_unreferenced_blobs`;
@@ -653,9 +663,10 @@ all -> 17 -> 18
   - The blob is read on the blocking thread through `SyncIoBridge` over `get_stream` with the tar header size from the manifest; a size mismatch fails the export.
   - Purged attachments are written as their tombstone at `<path>.purged.json`.
 - [ ] Import:
-  - files under a `.files/` directory are ingested through `ingest::stage` (`Source::Bytes`) into the import's catalog;
-  - `<path>.purged.json` files are imported as tombstone manifests without bytes;
-  - the quota applies, and an import that would exceed it fails before any write.
+  - before the import transaction: every file under a `.files/` directory goes through `ingest::prepare` (`Source::Bytes`, no changeset), and the quota is checked against the prepared sizes (distinct digests only), failing before any database write;
+  - in `store::import::import`'s one catalog transaction (`src/store/import.rs:175-270`), which writes documents and revisions directly with no changeset: `ingest::finalize(.., Some(now))`, so imported blobs are published and counted at once and the sweep never sees them as staged; each attachment's manifest is written as the document at its path;
+  - `<path>.purged.json` files are imported as tombstone manifests at `<path>`, without bytes;
+  - after commit, `ingest::cleanup_tmp`. If the import fails, nothing is committed; its intents remain and the sweep (Task 9) removes their objects.
   - The whole-archive cap stays `max_import_bytes`; the docs (Task 17) say to raise it for catalogs with attachments.
 - [ ] Tests:
   - `export_contains_attachment_bytes_at_their_paths`;
@@ -663,6 +674,8 @@ all -> 17 -> 18
   - `a_live_and_a_purged_attachment_round_trip_together` (a concept with a live `report.txt` and a purged `notes.txt`: export, import, and both come back as they were; an archive holding `x.purged.json` with no tombstone shape is refused by import);
   - `export_import_round_trip_preserves_attachments_and_digests`;
   - `import_over_quota_writes_nothing`;
+  - `a_failed_multi_file_import_commits_nothing_and_its_objects_are_swept` (a fault on the third attachment's finalize);
+  - `imported_blobs_are_published_and_survive_the_sweep`;
   - `export_streams_without_holding_a_blob` (a 20 MiB blob with a peak-allocation guard, using the M18 test helper if one exists, else asserting the bridge is used via the fake store's read-chunk counter).
 
 ### Task 14: owner purge

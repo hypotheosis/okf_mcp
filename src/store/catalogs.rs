@@ -1928,7 +1928,7 @@ pub async fn page<'e>(
 /// One page of the catalogs a user's ceiling reaches, ordered by name
 /// (issue #728): those owned by one of `teams` with a `member_access` other
 /// than `none`, and those in `entitled`. Each team's catalogs are read from
-/// the `catalogs_member_reach` index (owner team, name) one page at a time,
+/// the `catalogs_member_reach_bytes` index (owner team, name) one page at a time,
 /// so the cost is bounded by the teams, the entitlements and the page,
 /// never by how many catalogs a team owns.
 ///
@@ -1941,7 +1941,9 @@ pub async fn page<'e>(
 /// * `limit` - the most rows to return.
 ///
 /// # Returns
-/// Up to `limit` rows, ordered by name.
+/// Up to `limit` rows, in byte order of the name (`COLLATE "C"`, whatever
+/// the database's collation: the directory merges this page with
+/// [`restricted_owned_page`] in Rust byte order, and the cursor is a name).
 ///
 /// # Errors
 /// [`OkfError::Database`].
@@ -1967,14 +1969,14 @@ pub async fn ceiling_page<'e>(
                   SELECT i.id FROM catalogs i \
                   WHERE i.owner_team_id = team.id AND i.member_access <> 'none' \
                     AND i.provisioned_at IS NOT NULL AND i.deleted_at IS NULL \
-                    AND ($3::text IS NULL OR i.name > $3) \
-                  ORDER BY i.name LIMIT $4) owned \
+                    AND ($3::text IS NULL OR i.name COLLATE \"C\" > $3) \
+                  ORDER BY i.name COLLATE \"C\" LIMIT $4) owned \
               UNION \
               (SELECT i.id FROM catalogs i \
                WHERE i.id = ANY($2) AND i.provisioned_at IS NOT NULL AND i.deleted_at IS NULL \
-                 AND ($3::text IS NULL OR i.name > $3) \
-               ORDER BY i.name LIMIT $4)) \
-          ORDER BY c.name LIMIT $4"
+                 AND ($3::text IS NULL OR i.name COLLATE \"C\" > $3) \
+               ORDER BY i.name COLLATE \"C\" LIMIT $4)) \
+          ORDER BY c.name COLLATE \"C\" LIMIT $4"
     ))
     .bind(teams)
     .bind(entitled)
@@ -2002,7 +2004,8 @@ pub async fn ceiling_page<'e>(
 /// * `limit` - the most rows to return.
 ///
 /// # Returns
-/// Up to `limit` rows, ordered by name.
+/// Up to `limit` rows, in byte order of the name (`COLLATE "C"`, as
+/// [`ceiling_page`] and the directory's merge of the two read it).
 ///
 /// # Errors
 /// [`OkfError::Database`].
@@ -2027,10 +2030,10 @@ pub async fn restricted_owned_page<'e>(
                   SELECT i.id FROM catalogs i \
                   WHERE i.owner_team_id = m.team_id AND i.member_access = 'none' \
                     AND i.provisioned_at IS NOT NULL AND i.deleted_at IS NULL \
-                    AND ($2::text IS NULL OR i.name > $2) \
-                  ORDER BY i.name LIMIT $3) owned \
+                    AND ($2::text IS NULL OR i.name COLLATE \"C\" > $2) \
+                  ORDER BY i.name COLLATE \"C\" LIMIT $3) owned \
               WHERE m.user_id = $1 AND m.role = 'owner') \
-          ORDER BY c.name LIMIT $3"
+          ORDER BY c.name COLLATE \"C\" LIMIT $3"
     ))
     .bind(user_id)
     .bind(after)

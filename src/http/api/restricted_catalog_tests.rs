@@ -328,6 +328,51 @@ async fn the_owner_listing_pages_without_repeating_or_skipping_a_restricted_cata
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_owner_listing_pages_in_byte_order_whatever_the_databases_collation() {
+    // Arrange: the column sorts as a locale that ignores punctuation does
+    // (`aa` before `a-b`), unlike byte order (`a-b` before `aa`): an ICU
+    // collation with shifted punctuation, which the test database can
+    // build whatever its own default is.
+    let world = world().await;
+    world.create("aa", Some("none")).await;
+    world.create("a-b", Some("none")).await;
+    let pool = world.test.app.accounts().executor();
+    sqlx::query(
+        "CREATE COLLATION punctuation_ignored (provider = icu, locale = 'und-u-ka-shifted')",
+    )
+    .execute(pool)
+    .await
+    .expect("create the collation");
+    sqlx::query("ALTER TABLE catalogs ALTER COLUMN name TYPE text COLLATE punctuation_ignored")
+        .execute(pool)
+        .await
+        .expect("change the column's collation");
+
+    // Act: one catalog per page.
+    let mut seen: Vec<String> = Vec::new();
+    let mut after = String::new();
+    for _ in 0..20 {
+        let uri = format!("/api/v1/catalogs?restricted=true&limit=1&after={after}");
+        let (status, body) = world.as_user("olive", "GET", &uri, None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        seen.extend(
+            body["catalogs"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| row["name"].as_str().unwrap().to_string()),
+        );
+        match body["next"].as_str() {
+            Some(next) => after = next.to_string(),
+            None => break,
+        }
+    }
+
+    // Assert: every catalog once, in byte order.
+    assert_eq!(seen, ["a-b", "aa", "docs", "shared"], "{seen:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_catalog_can_be_created_restricted_and_the_choice_is_validated_and_audited() {
     // Arrange
     let world = world().await;

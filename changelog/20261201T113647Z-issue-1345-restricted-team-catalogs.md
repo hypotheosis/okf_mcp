@@ -14,9 +14,15 @@
   generation or last change. They are never loaded and no other listing,
   key, grant or MCP tool offers them. The Catalogs page asks for it and
   shows a restricted marker; the drawer manages their sharing.
-- Migration 0053: the `catalogs_member_none` partial index (owner team, name)
-  where `member_access = 'none'`, built concurrently, which bounds that
-  listing's cost.
+- Migration 0053: the `catalogs_member_none` partial index (owner team, name
+  in byte order, `COLLATE "C"`) where `member_access = 'none'`, built
+  concurrently, which bounds that listing's cost.
+- The owner listing merges the reached and the restricted catalogs in byte
+  order. Both reads (`ceiling_page`, now served by
+  `catalogs_member_reach_bytes`, and `restricted_owned_page`) order and
+  page by name with `COLLATE "C"`, so a database collation that sorts a
+  hyphenated name differently (`aa` before `a-b`) can no longer drop a
+  catalog between pages.
 - Operations guide: "Restricted catalogs", with the access table and the
   documented exceptions.
 

@@ -202,7 +202,7 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 # `PGSSLROOTCERT`, which sqlx reads beneath the URL (M7). With a TLS backend
 # compiled in, sqlx's default `sslmode=prefer` also tries TLS, unverified, on
 # every connection that sets no mode (local runs, the CLI, the tests).
-sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "migrate", "macros", "json", "tls-rustls-ring-webpki"] }
+sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "migrate", "macros", "json", "uuid", "tls-rustls-ring-webpki"] }
 thiserror = "2.0.6"
 # The async runtime sqlx runs on, and the CLI's entry point.
 # `time`: `tokio::time::interval` for the poll loop (and `sleep` in tests);
@@ -219,10 +219,18 @@ tracing = "0.1.41"
 # `tracing` spans as OTLP spans. 0.34 is the release built on opentelemetry 0.33.
 tracing-opentelemetry = { version = "0.34.0", default-features = false }
 tracing-subscriber = { version = "0.3.19", features = ["fmt", "env-filter", "registry"] }
+# NFC normalization of attachment filenames (`src/attachments/manifest.rs`), so
+# the same name typed with composed or decomposed characters is one path.
+unicode-normalization = "0.1.24"
 # Parsing and checking OAuth URLs: CIMD client ids and redirect URIs
 # (`src/oauth/clients.rs`). Already in the tree through reqwest; pinned to
-# the same version so there is one copy.
-url = "2.5.8"
+# the same version so there is one copy. `serde`: a bucket's `endpoint` and
+# `public_endpoint` are read from the `[attachments.default_bucket]` table.
+url = { version = "2.5.8", features = ["serde"] }
+# Attachment incarnations, upload intents and purge ids (`src/attachments/`).
+# `v4`: random ids; `serde`: ids in manifests and job payloads. sqlx's own
+# `uuid` feature (above) lets it decode and bind `uuid` columns.
+uuid = { version = "1.29.2", features = ["v4", "serde"] }
 # `SecretString` holds the OTLP header values and the Sentry DSN until the exporters take them.
 secrecy = "0.10.3"
 # Passkeys (Task 8), pure RustCrypto. `conditional-ui` enables

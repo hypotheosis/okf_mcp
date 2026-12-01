@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3913,
+  "next_claim_seq": 3924,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ae6909534c7c24afadc7ca5f74fbeeaa763234e43b256eb2207c30404a98f081"
+    "mac": "58d6ae857b40f533de867721f14573634d6371469c6732dc6e4caad4a8a929d8"
   },
-  "next_evidence_seq": 6553,
+  "next_evidence_seq": 6566,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "3a1ad4346ec315abb1152dcd87296f0b257ccc0934f9c4a62f49a536e9598468"
+    "mac": "4c71e6f03dbe87d20c7dfbdc7529c1da65be02a911d266ef23b549ee8a491410"
   },
   "claims": [
     {
@@ -309317,7 +309317,9 @@
         "from-issue:1242"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1308: docs/operations.md no longer says the rule errs towards showing no person for an A to B to A key; it points to migration 0008, which gives those credits back. Replaced by a claim on the new text.",
+        "retired_at": "2026-12-01T02:56:15.711301679Z"
       },
       "evidence": [
         {
@@ -309363,6 +309365,28 @@
             "by": "server",
             "mac": "557d6899e800a25e74eb2f7db444e05497d2893f0dabd25821a271252044c63e"
           }
+        },
+        {
+          "id": "EVD-6564",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2432-2440 at b14e5394; git grep \"errs towards\" docs migrations changelog",
+          "summary": "This PR rewrote the docs bullet: it still says the test is by time alone and that A's earlier revisions are set back though credited rightly, but the words 'so the rule errs towards showing no person' were replaced by 'catalog migration 0008 gives those back'. The phrase now survives only in migrations/catalog/0007 header (line 17) and changelog/20261130T100027Z-issue-1242-recredit-0004-revisions.md:56. So the claim's 'docs/operations.md ... state ... errs towards showing no person' no longer holds as written; the change is intended (0008 corrects it).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2432,
+                "end": 2440
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:55:46.973021361Z",
+          "seal": {
+            "by": "server",
+            "mac": "55fc78adb5acdbdd971fef6244e97b5226bb53e4cfb524b6531097a8ed554f4e"
+          }
         }
       ],
       "verdicts": [
@@ -309391,13 +309415,26 @@
             "by": "server",
             "mac": "5a3ad893f939daac0ab6bf17251a13c5b414d0bf3bb08d39c0e92f31e4aab252"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Superseded by this diff: docs/operations.md no longer says the rule errs towards showing no person (it points to 0008 instead), so the claim's conjunction over docs, changelog and header no longer holds. The change is intended by issue #1308, so this is a stale claim, not a defect. Fix: retire CLM-3599 and add a replacement claim that docs/operations.md says the A to B to A revisions are set back by 0007 and given back by 0008, with the 0007 header and the old changelog entry unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6564"
+          ],
+          "recorded_at": "2026-12-01T02:55:50.656365532Z",
+          "seal": {
+            "by": "server",
+            "mac": "b822d0b4991907e41a5cb7937d5859d509dd1624c00d5be561df8b0abd6ffc30"
+          }
         }
       ],
       "created_at": "2026-11-30T10:18:15.872724029Z",
-      "updated_at": "2026-11-30T10:36:04.011240158Z",
+      "updated_at": "2026-12-01T02:56:15.711301679Z",
       "seal": {
         "by": "server",
-        "mac": "d0168b75ac45cbd675081bbe3edbb243c0d7e22362dd09c990fa274829095f49"
+        "mac": "9cd8862effd9b19e1b6cef6d80732767a8b74bb1e353ee30734ed0fb98b16c0b"
       }
     },
     {
@@ -332791,6 +332828,742 @@
       "seal": {
         "by": "server",
         "mac": "35b883ad9e71cf93a29c0d931e8739d42ed94b394048c7eb9dd40d6f1d49707f"
+      }
+    },
+    {
+      "id": "CLM-3913",
+      "statement": "Issue #1308 is resolved: a new migration re-credits A's correct revisions on an A->B->A key, with A->B->A and count-only-warning tests, without editing shipped migrations.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1308",
+      "derived_from": [],
+      "artifacts": [
+        "migrations/catalog/0008_revisions_user_restore_aba.sql",
+        "src/housekeeping/revision_users_restore_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6563",
+          "kind": "analysis",
+          "locator": "children of CLM-3913",
+          "summary": "Children cover the issue: new migration only (no shipped edits), recoverable-holder rule, erasure respected, A->B->A test, forgotten-user test, count-only warning test, docs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:54:39.576553146Z",
+          "seal": {
+            "by": "server",
+            "mac": "be8a719d7f966b225ed125f093478135c8867ac6624aa585706897d5f474bf86"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6563"
+          ],
+          "recorded_at": "2026-12-01T02:54:43.117115117Z",
+          "seal": {
+            "by": "server",
+            "mac": "81d03f04890353f5c954970974465d2a3a479b229ef418c36d23d99c386b4129"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:53:48.651665637Z",
+      "updated_at": "2026-12-01T02:54:43.117115117Z",
+      "seal": {
+        "by": "server",
+        "mac": "339af7d02522244dc3b7fe763614c076df942594537a6d289c804823e845095b"
+      }
+    },
+    {
+      "id": "CLM-3914",
+      "statement": "No migration file other than the new migrations/catalog/0008_revisions_user_restore_aba.sql is changed in origin/main..HEAD (0001 to 0007 are not modified).",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "PR body: \"Migrations 0001 to 0007 are not modified.\"; issue: do not edit shipped migrations (sqlx checksums)",
+      "derived_from": [
+        "CLM-3913"
+      ],
+      "artifacts": [
+        "migrations/catalog"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6553",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD --stat -- migrations",
+          "summary": "Only migrations/catalog/0008_revisions_user_restore_aba.sql appears (105 insertions, 0 deletions); no other migrations path changed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T02:54:12.540129456Z",
+          "seal": {
+            "by": "server",
+            "mac": "079fc88b805a24ba46466958380fa3bb4977f6eb6adf779eab3f6488ab133f4a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff stat of migrations shows only 0008 added.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6553"
+          ],
+          "recorded_at": "2026-12-01T02:54:32.736423627Z",
+          "seal": {
+            "by": "server",
+            "mac": "72919bf4dd66fa2b9498606b41e8ad97155aa832c0b56be27a250120c13cd89e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:53:48.651665637Z",
+      "updated_at": "2026-12-01T02:54:32.736423627Z",
+      "seal": {
+        "by": "server",
+        "mac": "a64720a1de36dd98ef8b6ca701b562660a1d5dfc827d596fb6b2c796f407e35f"
+      }
+    },
+    {
+      "id": "CLM-3915",
+      "statement": "0008 sets a null-person revision made before 0003 whose key has an assignment after it and at or before 0004's install time to the user who held the key at the revision's time (assignee of the last key.user_assigned entry at or before it), only when that is also the user who held the key when 0004 ran; the assignee id is read from audit_entries.target_person_id -> audit_people.user_id.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body Changes bullet 1 (0008 SQL)",
+      "derived_from": [
+        "CLM-3913"
+      ],
+      "artifacts": [
+        "migrations/catalog/0008_revisions_user_restore_aba.sql"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6554",
+          "kind": "inspection",
+          "locator": "migrations/catalog/0008_revisions_user_restore_aba.sql:67-99",
+          "summary": "assignments CTE joins audit_entries->audit_credentials and LEFT JOINs audit_people on target_person_id, taking p.user_id, for key.user_assigned at <= 0004's installed_on. UPDATE targets v.user_id IS NULL, created_at < 0003 install, created_at < latest.at (latest = last assignment <= 0004), held = last assignment at <= v.created_at, and requires held.user_id NOT NULL and = latest.user_id. Matches each element of the claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0008_revisions_user_restore_aba.sql",
+              "lines": {
+                "start": 67,
+                "end": 99
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:54:13.262335134Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e80db5132e3ff4b93a6f4a6e396fd24634872602335ff2bf867f4ee6173a87e"
+          }
+        },
+        {
+          "id": "EVD-6555",
+          "kind": "inspection",
+          "locator": "src/housekeeping/revision_users_restore_tests.rs:149-173",
+          "summary": "Test migration_0008_gives_back_only_what_0004_credited_rightly asserts after 0007+0008 that rev-aba-first (alice held it then and at 0004) is Some(alice), rev-aba-bob (bob held it) and rev-aba-none (no holder) stay None, rev-stable untouched, and a rerun is identical. Read, not executed by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_restore_tests.rs",
+              "lines": {
+                "start": 149,
+                "end": 173
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:54:14.217507855Z",
+          "seal": {
+            "by": "server",
+            "mac": "09afde911c33f290d98044b7a2e2d68c4952197dd17f1fe048fc560175a45c97"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL implements each condition; test asserts the outcome (read, not run by me).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6554",
+            "EVD-6555"
+          ],
+          "recorded_at": "2026-12-01T02:54:33.531387272Z",
+          "seal": {
+            "by": "server",
+            "mac": "31f2ffd7ee6688ac89bbced6d5c9bd2a474f844770cac4b07420bdf305d96aba"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:53:48.651665637Z",
+      "updated_at": "2026-12-01T02:54:33.531387272Z",
+      "seal": {
+        "by": "server",
+        "mac": "362bc393a3d1b60b8fd4291e87339d64834116cacfeb27e2c4fa55ce2ba141b5"
+      }
+    },
+    {
+      "id": "CLM-3916",
+      "statement": "0008 never credits a user whose audit identity was forgotten (forget_person nulls audit_people.user_id, so such an entry yields no id and its revisions stay null) nor a user absent from users.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"Erasure is respected: forget_person nulls audit_people.user_id on deletion, so an entry naming a forgotten user yields no id and its revisions stay null; a user absent from users is not credited.\"",
+      "derived_from": [
+        "CLM-3913"
+      ],
+      "artifacts": [
+        "migrations/catalog/0008_revisions_user_restore_aba.sql",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6556",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:1345-1366; migrations/catalog/0008_revisions_user_restore_aba.sql:71,94-96",
+          "summary": "forget_person sets audit_people.user_id = NULL and clears audit_credentials.credential_id/label for the user. 0008 LEFT JOINs audit_people (user_id then NULL), requires held.user_id IS NOT NULL, and EXISTS in public.users, so a forgotten or absent user is never credited.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 1345,
+                "end": 1366
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:54:15.070512158Z",
+          "seal": {
+            "by": "server",
+            "mac": "e671e0c6cdabdaa2edab7bf7bba6ec26c8d441ff27a185490a26c0dca96d55e5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "forget_person nulls audit_people.user_id; SQL requires non-null id and a users row.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6556"
+          ],
+          "recorded_at": "2026-12-01T02:54:34.859188812Z",
+          "seal": {
+            "by": "server",
+            "mac": "401e7b4a60a06b352c5b585cae04a14a1b493301369aac1151f6173060150fa2"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:53:48.651665637Z",
+      "updated_at": "2026-12-01T02:54:34.859188812Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa33e7b414388e5099690038c6900e8407f76577cf7401ef15aded6b62fb1333"
+      }
+    },
+    {
+      "id": "CLM-3917",
+      "statement": "0008 is a single UPDATE, a rerun changes nothing, it returns early unless the account tables (api_keys, audit tables, users) exist, and it emits a RAISE WARNING with only a count when it restores any row.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"0008 is one UPDATE, a rerun changes nothing, it only runs where the account tables exist, and it logs a count-only RAISE WARNING when it restores any row.\"",
+      "derived_from": [
+        "CLM-3913"
+      ],
+      "artifacts": [
+        "migrations/catalog/0008_revisions_user_restore_aba.sql"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6557",
+          "kind": "inspection",
+          "locator": "migrations/catalog/0008_revisions_user_restore_aba.sql:53-59,75-103",
+          "summary": "Early RETURN unless api_keys, audit_entries, audit_credentials, audit_people, users all exist (and 0003/0004 history rows); one UPDATE statement; UPDATE only touches r.user_id IS NULL so a rerun matches nothing; RAISE WARNING only if restored > 0, message interpolates only the count.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0008_revisions_user_restore_aba.sql",
+              "lines": {
+                "start": 53,
+                "end": 103
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:54:15.452151060Z",
+          "seal": {
+            "by": "server",
+            "mac": "66dbb45795ad606eb8b53134a1af955df7872b23b8ae0ced1d639a140f2cd38c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL structure shows each element.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6557"
+          ],
+          "recorded_at": "2026-12-01T02:54:35.826566701Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1e67fff6476c7fe0c09f42328c62695a1c8e58d05204904f39708cc4ae36a1f"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:53:48.651665637Z",
+      "updated_at": "2026-12-01T02:54:35.826566701Z",
+      "seal": {
+        "by": "server",
+        "mac": "66e5d36de8cd6f1ac51ecb93eb5593fd37cff3e1c7ed69441f97747dc8f9680f"
+      }
+    },
+    {
+      "id": "CLM-3918",
+      "statement": "A test shows 0007 clears A's early revisions on an A->B->A key (pinning 0007's real behaviour).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"0007 clears A's early revisions on an A->B->A key\"; issue: add the A to B to A test",
+      "derived_from": [
+        "CLM-3913"
+      ],
+      "artifacts": [
+        "src/housekeeping/revision_users_restore_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6558",
+          "kind": "inspection",
+          "locator": "src/housekeeping/revision_users_restore_tests.rs:81-147",
+          "summary": "Fixture builds key k-aba assigned alice(-30h), bob(-20h), alice(-5h) before 0004 with revisions at -40/-25/-10h all credited to alice; the test runs the real 0007 file and asserts rev-aba-first (alice's correct one) is None along with the other two, rev-stable unchanged. Asserts the real limit of 0007. Read, not executed by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_restore_tests.rs",
+              "lines": {
+                "start": 81,
+                "end": 147
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:54:15.876251355Z",
+          "seal": {
+            "by": "server",
+            "mac": "1254c55e9929a8d7a594fc54eb73f49fded2f513eceb2f87acec9f9416bef2a3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertion lists rev-aba-first as None after the real 0007.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6558"
+          ],
+          "recorded_at": "2026-12-01T02:54:36.518369094Z",
+          "seal": {
+            "by": "server",
+            "mac": "255e33bed8578bf6ff0aef4c08253c0a1a3c05f07cc77fb4db280729587df13c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:53:48.651665637Z",
+      "updated_at": "2026-12-01T02:54:36.518369094Z",
+      "seal": {
+        "by": "server",
+        "mac": "09b4cb4435a20360a24518affa3c49a328b21f4d3321fde773b1f0e4ca9293ee"
+      }
+    },
+    {
+      "id": "CLM-3919",
+      "statement": "A test shows 0008 restores only the revisions 0004 credited rightly and nothing else (bob-era and pre-holder revisions, A->B keys and revisions with a person stay unchanged).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"0008 restores only those 0004 credited rightly and nothing else\"",
+      "derived_from": [
+        "CLM-3913"
+      ],
+      "artifacts": [
+        "src/housekeeping/revision_users_restore_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6559",
+          "kind": "inspection",
+          "locator": "src/housekeeping/revision_users_restore_tests.rs:149-228",
+          "summary": "Test 1 asserts only rev-aba-first changes and reruns are stable; test 3 adds an A->B key (rev-ab stays None) and a post-0003 revision with a person (rev-pub stays bob) and asserts the single changed row is rev-aba-first. Read, not executed by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_restore_tests.rs",
+              "lines": {
+                "start": 149,
+                "end": 228
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:54:16.406212085Z",
+          "seal": {
+            "by": "server",
+            "mac": "a47db991dcd8ed7207dec7ffefbededa192cdf87870140f23ddc9ef740ec8a3e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two tests assert the exact set of changed rows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6559"
+          ],
+          "recorded_at": "2026-12-01T02:54:37.098798955Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1885a9cba938c27ac3036fa97cd197d5d9d63541682544388037cb8a2314a9a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:53:48.651665637Z",
+      "updated_at": "2026-12-01T02:54:37.098798955Z",
+      "seal": {
+        "by": "server",
+        "mac": "d78beb9effe324659c707dbf6b8c8fbdc440ce6f2f23dfef44bc1c29c97c5f08"
+      }
+    },
+    {
+      "id": "CLM-3920",
+      "statement": "A test shows a forgotten (deleted) user is not credited by 0008 while a live user's revision still is.",
+      "kind": "security",
+      "level": "artifact",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"a forgotten (deleted) user is not credited\"",
+      "derived_from": [
+        "CLM-3913"
+      ],
+      "artifacts": [
+        "src/housekeeping/revision_users_restore_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6560",
+          "kind": "inspection",
+          "locator": "src/housekeeping/revision_users_restore_tests.rs:230-291",
+          "summary": "Builds key k-erased carol,bob,carol with carol's revision; runs 0007, deletes carol via users::delete_on (which calls forget_person), runs 0008, asserts rev-erased stays None and rev-aba-first is still Some(alice). Caveat: carol's users row is also gone, so the test does not isolate the audit_people nulling from the users EXISTS guard; both guards exist in the SQL. Read, not executed by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_restore_tests.rs",
+              "lines": {
+                "start": 230,
+                "end": 291
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:54:16.954122001Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4d10a7cd92ec00c8a652334f8d0c4a8087fc799cc376f0c3f4885716f7ce834"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the erased user's revision stays null and a live user's is restored. Note: it does not isolate the audit_people nulling from the users-row guard.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6560"
+          ],
+          "recorded_at": "2026-12-01T02:54:37.880898540Z",
+          "seal": {
+            "by": "server",
+            "mac": "63e829a3ac7db2e3d6fbca2ef1c8f851a78c03775b00ab29c32bae3d4f3d19be"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:53:48.651665637Z",
+      "updated_at": "2026-12-01T02:54:37.880898540Z",
+      "seal": {
+        "by": "server",
+        "mac": "ec2fe6a5a08890326737a7c3a77eb38bb6d0f1aadbef53402d5ec51cc9ea194e"
+      }
+    },
+    {
+      "id": "CLM-3921",
+      "statement": "A test captures the notices of 0007 and 0008 and asserts each is one WARN line carrying the count, containing no key names, user names, user ids or emails, and absent on a rerun.",
+      "kind": "security",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"both migrations' captured notices are one WARN line each, carry a count and no key names, user names, ids or emails, and are absent on a rerun\"; issue: assert the warning carries a count and nothing else",
+      "derived_from": [
+        "CLM-3913"
+      ],
+      "artifacts": [
+        "src/housekeeping/revision_users_restore_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6561",
+          "kind": "inspection",
+          "locator": "src/housekeeping/revision_users_restore_tests.rs:45-63,293-335",
+          "summary": "notices() captures tracing output while running the migration and keeps lines containing sqlx::postgres::notice. Test asserts exactly 1 line each for 0007 (count 3) and 0008 (count 1), each containing WARN and ending with the exact message with the count, empty on rerun, and none contains the user names, key names, alice/bob ids, or '@'. Fixture revisions: 3 cleared, 1 restored, consistent with counts. Read, not executed by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/revision_users_restore_tests.rs",
+              "lines": {
+                "start": 293,
+                "end": 335
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:54:17.413919847Z",
+          "seal": {
+            "by": "server",
+            "mac": "1cfda19a1f486a9ac9e05b899dc832ff6007653da8208e4040e614e2754ce18d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts exact message with count, one WARN line, none on rerun, no identifiers.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6561"
+          ],
+          "recorded_at": "2026-12-01T02:54:38.300144992Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8ad1750905c089277515678bb095b56ed206e2a59e40ff1b106e1c1e1e36cf9"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:53:48.651665637Z",
+      "updated_at": "2026-12-01T02:54:38.300144992Z",
+      "seal": {
+        "by": "server",
+        "mac": "b5bfaf56202c161be6ab54f520bb7865869812421a99035f50f5c7016da8deb5"
+      }
+    },
+    {
+      "id": "CLM-3922",
+      "statement": "docs/operations.md and a changelog entry describe 0008.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"docs/operations.md and a changelog entry describe 0008.\"",
+      "derived_from": [
+        "CLM-3913"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261201T031500Z-issue-1308-restore-aba-credits.md"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6562",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2434-2475; changelog/20261201T031500Z-issue-1308-restore-aba-credits.md",
+          "summary": "operations.md gains a paragraph on 0008 (conditions, erasure, same warning text) and the changelog file is added in the diff (28 lines).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2434,
+                "end": 2475
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:54:17.824476437Z",
+          "seal": {
+            "by": "server",
+            "mac": "f973fb96c9b27b073813a0e21ea4d7493977b82276adc22a2b5457dd408c902b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs paragraph and changelog file present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6562"
+          ],
+          "recorded_at": "2026-12-01T02:54:38.907758813Z",
+          "seal": {
+            "by": "server",
+            "mac": "05d700a4a288650d4b0880ba27079595767a80849406bb6350d93f42903163df"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:53:48.651665637Z",
+      "updated_at": "2026-12-01T02:54:38.907758813Z",
+      "seal": {
+        "by": "server",
+        "mac": "d08822a929baf9afe463ab75c75779d43ad320f9eab4ad8b8aeb5155fa096184"
+      }
+    },
+    {
+      "id": "CLM-3923",
+      "statement": "docs/operations.md says migration 0007 sets back A's earlier revisions on a key that went A to B to A (credited rightly) and that catalog migration 0008 gives them back.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Replaces retired CLM-3599; issue https://github.com/hypotheosis/okf_mcp/issues/1308",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 2434,
+          "end": 2438
+        },
+        "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1308"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6565",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2434-2438 and 2458-2474",
+          "summary": "Line 2434-2437: the test is by time alone, a key that went from user A to B and back to A has A's earlier revisions set back though credited rightly (catalog migration 0008 gives those back). Lines 2458-2474: a paragraph says 0008 gives back a cleared revision when the same user held the key at the revision's time and when 0004 ran. The SQL of 0008 does this (see 0008.sql:67-99).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2434,
+                "end": 2474
+              },
+              "commit": "b14e5394595d9ef6e99d7359a8db9f8e41f6dafb"
+            }
+          },
+          "recorded_at": "2026-12-01T02:56:25.440205694Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1fba438b974a12e52ac6f35f417a6762187d5ff7e9edfd1e3915edef0453a84"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both statements are in the cited doc lines.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6565"
+          ],
+          "recorded_at": "2026-12-01T02:56:28.510830051Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbb7c4b90f73d7d9cfdb45e055924f212cb7b63e8d9019ed4532259d88ce59b0"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T02:56:21.821562793Z",
+      "updated_at": "2026-12-01T02:56:28.510830051Z",
+      "seal": {
+        "by": "server",
+        "mac": "3a7c2c7878d236f43a30850597e69a90f6d7600d887904cb16e8832a7f58c526"
       }
     }
   ]

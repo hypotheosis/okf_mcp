@@ -229,12 +229,13 @@ impl AttachmentPath {
         let valid = !basename(stem).is_empty()
             && is_concept(concept)
             && normpath(concept) == concept
+            && !concept.starts_with('/')
             && !concept.starts_with("../");
         if !valid {
             return Err(OkfError::InvalidPath {
                 path: concept_path.to_string(),
                 reason: "attachments belong to a concept: a normalized path ending in `.md`, \
-                         not a reserved file such as index.md"
+                         with at most one leading `/`, not a reserved file such as index.md"
                     .to_string(),
             });
         }
@@ -419,8 +420,29 @@ mod tests {
         assert!(!normalized.ends_with(".md") && !normalized.ends_with(".purged.json"));
         // Normalizing again changes nothing.
         assert_eq!(AttachmentName::new(normalized).unwrap(), name);
-        let path = AttachmentPath::new("notes/topic.md", name).unwrap();
+        let path = AttachmentPath::new("notes/topic.md", name.clone()).unwrap();
         assert_eq!(AttachmentPath::parse(&path.path()), Some(path));
+
+        // Whatever concept path is accepted is canonical and round-trips.
+        let slashes: usize = tc.draw(generators::integers::<usize>().max_value(3));
+        let concept: String = tc.draw(generators::text());
+        let concept = format!("{}{concept}", "/".repeat(slashes));
+        if let Ok(path) = AttachmentPath::new(&concept, name) {
+            assert!(!path.concept().starts_with('/'));
+            assert_eq!(normpath(path.concept()), path.concept());
+            assert_eq!(AttachmentPath::parse(&path.path()), Some(path));
+        }
+    }
+
+    #[test]
+    fn repeated_leading_slashes_are_refused() {
+        let name = AttachmentName::new("a.png").unwrap();
+        for bad in ["//infra/a.md", "///a.md", "//a.md"] {
+            assert!(AttachmentPath::new(bad, name.clone()).is_err(), "{bad}");
+        }
+        let one = AttachmentPath::new("/infra/a.md", name).unwrap();
+        assert_eq!(one.concept(), "infra/a.md");
+        assert_eq!(AttachmentPath::parse(&one.path()), Some(one));
     }
 
     #[test]

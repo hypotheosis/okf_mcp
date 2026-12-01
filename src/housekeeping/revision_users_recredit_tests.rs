@@ -19,11 +19,16 @@ use crate::store::revision_users::{self, backfill};
 use crate::store::users::{self, NewUser};
 
 /// The migration under test.
-const MIGRATION: &str = include_str!("../../migrations/catalog/0007_revisions_user_recredit.sql");
+pub(super) const MIGRATION: &str =
+    include_str!("../../migrations/catalog/0007_revisions_user_recredit.sql");
 
 /// Dates the history rows of 0003 (the column added) and 0004 (the
 /// backfill) in the store whose history `pool` reaches.
-async fn date_history(pool: &sqlx::PgPool, column_added: DateTime<Utc>, backfilled: DateTime<Utc>) {
+pub(super) async fn date_history(
+    pool: &sqlx::PgPool,
+    column_added: DateTime<Utc>,
+    backfilled: DateTime<Utc>,
+) {
     for (version, at) in [(3_i64, column_added), (4, backfilled)] {
         sqlx::query("UPDATE catalog._sqlx_migrations SET installed_on = $2 WHERE version = $1")
             .bind(version)
@@ -35,7 +40,7 @@ async fn date_history(pool: &sqlx::PgPool, column_added: DateTime<Utc>, backfill
 }
 
 /// Sets what 0004 (or a publish) wrote on revision `path`.
-async fn credit(db: &CatalogDb, path: &str, person: &str) {
+pub(super) async fn credit(db: &CatalogDb, path: &str, person: &str) {
     sqlx::query("UPDATE catalog.revisions SET user_id = $2 WHERE path = $1")
         .bind(path)
         .bind(person)
@@ -45,7 +50,7 @@ async fn credit(db: &CatalogDb, path: &str, person: &str) {
 }
 
 /// One revision `path` of `key`, made at `at` and credited to `person`.
-async fn revision_credited(
+pub(super) async fn revision_credited(
     db: &CatalogDb,
     catalog: i64,
     key: &str,
@@ -78,7 +83,7 @@ async fn to_set_back(pool: &sqlx::PgPool) -> i64 {
         .unwrap()
 }
 
-async fn run_migration(pool: &sqlx::PgPool) {
+pub(super) async fn run_migration(pool: &sqlx::PgPool) {
     sqlx::raw_sql(MIGRATION).execute(pool).await.unwrap();
 }
 

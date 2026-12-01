@@ -2434,7 +2434,8 @@ A revision is set back only if all of these hold:
   its owner after the revision was made, so that owner most likely had not
   held it then. The test is by time alone: a key that went from user A to
   user B and back to A also has A's earlier revisions set back, though they
-  were credited rightly, so the rule errs towards showing no person. An assignment
+  were credited rightly (catalog migration `0008` gives those back, see
+  below). An assignment
   made after `0004` ran does not count: `0004` credited the owner who held
   the key then, and the revision stays credited to them when the key is
   moved on. A key with no such entry (it was given its user before the audit
@@ -2453,6 +2454,24 @@ PostgreSQL warning, which the server logs at warn level (the default stderr
 filter shows it) as `migration 0007 set back the person of <n>
 revisions credited by 0004 before their key was assigned` (a count only, no
 user ids).
+
+**Giving back what `0007` took from a key that returned to its user.**
+Catalog migration `0008` (issue #1308) corrects that case. A revision `0007`
+cleared gets its person back when the key's `key.user_assigned` entries show
+the same user held the key when the revision was made (the assignee of the
+last entry at or before it) and when `0004` ran (the assignee of the last
+entry at or before `0004`'s time): `0004` then credited that user rightly. A
+revision made while another user held the key, or before anyone did, stays
+without a user. The assignee comes from the entry's `audit_people` row, so
+the migration never credits a user whose audit identity was forgotten
+(deleting a user clears it) or who no longer exists: those revisions stay
+without a user. A revision that is null for another reason and meets the same
+conditions is credited as well, since the audit log shows who held its key. It
+runs in the same places as `0007` (the `main` store), is one `UPDATE`, is safe
+on stores where `0007` already ran and when both run in one start, and a rerun
+changes nothing. It reports a count only, as a warning at warn level:
+`migration 0008 gave back the person of <n> revisions that 0007 set back
+although their key held the same user when they were made and when 0004 ran`.
 
 **Measure before upgrading.** This read-only query, run on the account
 database as a role that can read `public` and `catalog`, counts the

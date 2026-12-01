@@ -92,7 +92,7 @@
 
 ## Decisions taken while planning (2026-12-01)
 
-The spec is corrected for each in the commit that adds this plan.
+The spec is corrected for each in the commit that adds this plan (P6 and P7 in the commit answering review round 2).
 
 - **P1 (corrects Decision 5): object keys use the registry's catalog id.** There is no catalog UUID. `catalogs.id` is allocated by the registry, unique across stores and never reused, so the key is `{prefix}/catalogs/{catalog id}/sha256/{hex digest}`. Temporary objects are `{prefix}/tmp/{upload uuid}`.
 
@@ -113,11 +113,24 @@ The spec is corrected for each in the commit that adds this plan.
   - The handler then:
     1. streams to `tmp/{id}`;
     2. sets `sha256`;
-    3. promotes to the content key (copy if absent, then delete tmp);
-    4. in one store transaction, upserts `attachment_blobs` (`published_at` NULL), stages the manifest and deletes the intent row.
-  - Housekeeping (Task 9) finishes or removes intents older than 24 hours:
-    - it deletes `tmp/{id}`;
-    - it deletes the content object only if no `attachment_blobs` row and no younger intent names the digest.
+    3. copies `tmp/{id}` to the content key if that key is absent (an optimisation; step 4 is what guarantees the bytes);
+    4. in one store transaction, under the digest lock (P6): upserts `attachment_blobs` (`published_at` NULL), `HEAD`s the content key and copies `tmp/{id}` to it again if it is missing, stages the manifest, and deletes the intent row;
+    5. after commit: deletes **every version** of `tmp/{id}` (`delete_all_versions`; a plain `DeleteObject` in a versioned bucket only adds a delete marker and leaves the bytes). A failure here is logged; the sweep's tmp pass (Task 9) finds it by the `tmp/` prefix age, because the intent row is gone.
+  - Housekeeping (Task 9) finishes or removes intents older than 24 hours, each under its digest lock:
+    - it deletes every version of `tmp/{id}`;
+    - it deletes every version of the content object only if no `attachment_blobs` row names the digest.
+
+  > **Corrected (review of PR #1365, round 2).** Step 5 deletes every version of the temporary object, and step 4 re-checks the content object under the digest lock, so a concurrent sweep or purge can no longer leave a staged manifest without bytes.
+
+- **P6 (new, review of PR #1365 round 2): the digest lock guards every content object.** `attachments::lock_digest(tx, catalog_id, &Digest)` takes `pg_advisory_xact_lock(ATTACHMENT_LOCK_NAMESPACE, <first 4 bytes of the digest as i32 xor catalog id>)` on the catalog's store. A collision only serialises two unrelated digests. Every path that deletes a content object, or relies on one existing, holds this lock, and does its object operation while holding it:
+  - ingest step 4 (P4);
+  - the sweep of unpublished blobs and stale intents (Task 9);
+  - purge (Task 14);
+  - catalog cleanup (Task 9).
+
+  A deleter re-checks, under the lock, that no `attachment_blobs` row it is not deleting, and no younger intent, names the digest. It deletes the object, then the rows, and commits. An uploader of the same bytes waits for the lock, then sees the object missing and re-copies from its own `tmp/` object, which it deletes only after its commit. Holding a store connection during one S3 call is bounded by the S3 client's operation timeout (Task 5, 30 seconds) and waits on no pool, so it adds no wait cycle (catalog stores Task 11's acquisition-order rule).
+
+- **P7 (new, review of PR #1365 round 2): a referenced bucket's location is immutable.** `backend`, `bucket`, `prefix` and `root` cannot change while any catalog or store names the row: that would silently move every catalog's bytes out from under its inventory, the move v1 does not support. `endpoint`, `public_endpoint`, `region`, `force_path_style`, `download` and `credential` can change: they reach the same bytes differently. The same rule applies to startup's upsert of `default` from config: a location change to a referenced `default` refuses startup, naming the fields.
 
 - **P5 (refines Decision 20): staged bytes are swept by reference, not by age alone.** An `attachment_blobs` row with `published_at` NULL is removed, with its object and text, when it is older than 24 hours and no open changeset's entry manifest names its digest. `publish` sets `published_at` for each digest its manifests name, in its transaction, after re-checking the quota (spec Decision 21).
 
@@ -161,7 +174,8 @@ pub trait AttachmentStore: Send + Sync + std::fmt::Debug {
     /// Streams `body` to `key`, at most `max` bytes; returns the SHA-256 and size.
     async fn put_stream(&self, key: &ObjectKey, body: BodyStream, max: u64)
         -> Result<(Digest, u64), AttachmentError>;
-    /// Copies `from` to `to` unless `to` exists, then deletes `from`.
+    /// Copies `from` to `to` unless `to` exists. Leaves `from`: the caller deletes it after
+    /// its commit, with `delete_all_versions` (P4).
     async fn promote(&self, from: &ObjectKey, to: &ObjectKey) -> Result<(), AttachmentError>;
     async fn head(&self, key: &ObjectKey) -> Result<Option<u64>, AttachmentError>;
     async fn get_stream(&self, key: &ObjectKey) -> Result<BodyStream, AttachmentError>;
@@ -366,7 +380,7 @@ all -> 17 -> 18
   - not behind `#[cfg(test)]`, so integration tests can use it.
 - [ ] `FilesystemStore { root }`:
   - writes to `root/tmp/` and renames, creating parent directories;
-  - `promote` is a rename when the target is absent, else it removes the source;
+  - `promote` copies (filesystem: hard-link, else copy) to the target when it is absent and leaves the source in place; the caller deletes the source after its commit (P4 step 5);
   - `presign_get` returns `None`;
   - refuses at construction a root that isn't an existing writable directory.
 - [ ] Shared conformance suite in `src/attachments/store/conformance.rs`: a macro instantiated for both backends here (and S3 in Task 5) covering:
@@ -374,6 +388,7 @@ all -> 17 -> 18
   - `put_over_max_leaves_nothing`;
   - `promote_is_idempotent`;
   - `promote_keeps_an_existing_target`;
+  - `promote_leaves_the_source`;
   - `delete_all_versions_removes_every_version`;
   - `head_of_missing_is_none`.
 
@@ -389,7 +404,8 @@ all -> 17 -> 18
   - a second client for presigning when `public_endpoint` is set, so presigned URLs carry the public host.
 - [ ] Operations:
   - `put_stream`: multipart upload with 8 MiB parts (one `PutObject` when the body ends inside the first part), aborting on any error or overflow;
-  - `promote`: `HeadObject` on the target, then `CopyObject` if absent, then `DeleteObject` on the source;
+  - `promote`: `HeadObject` on the target, then `CopyObject` if absent; the source is left for the caller (P4);
+  - every S3 operation has a 30-second operation timeout (P6 relies on it);
   - `delete_all_versions`: `ListObjectVersions` with the key as prefix, filtered to the exact key, then `DeleteObjects` for every version and delete marker, paged.
   - `presign_get`: `GetObject` presigned for the given TTL with `response_content_disposition`.
 - [ ] Credentials, from `BucketRow::credential`:
@@ -409,6 +425,7 @@ all -> 17 -> 18
   - `presigned_get_downloads_with_attachment_disposition`;
   - `public_endpoint_is_the_presigned_host`;
   - `versioned_bucket_purge_leaves_no_version`;
+  - `versioned_bucket_ingest_leaves_no_tmp_version` (after an upload and a purge, `ListObjectVersions` under both the content key and `tmp/` is empty);
   - `env_credential_missing_variable_is_unavailable_without_values`;
   - `secrets_manager_credential_is_read_from_json` (mocked `SecretReader`);
   - `assume_role_reference_parses_external_id`;
@@ -418,7 +435,7 @@ all -> 17 -> 18
 
 **Files:** create `src/attachments/buckets.rs`, `src/store/buckets.rs`, `src/http/api/buckets.rs`, `src/cli/buckets.rs`; modify `src/app.rs`, `src/store/catalogs.rs` (create), `src/store/stores.rs`, `src/stores/placement.rs`, `src/invalidate.rs`, `src/http/api/mod.rs`, `src/cli.rs`, `src/cli/stores.rs`.
 
-- [ ] Startup: when attachments are enabled, upsert the `default` row from `[attachments.default_bucket]`, then refuse to start if any `catalogs.bucket` names no row, naming the buckets. With attachments disabled, nothing is read.
+- [ ] Startup: when attachments are enabled, upsert the `default` row from `[attachments.default_bucket]` (refusing to start on a location change to a referenced `default`, P7), then refuse to start if any `catalogs.bucket` names no row, naming the buckets. With attachments disabled, nothing is read.
 - [ ] `Buckets`:
   - a moka cache of rows and one cache of clients, one build per bucket at a time (as `Stores::get`);
   - `AttachmentsUnavailable` when a client can't be built;
@@ -433,6 +450,7 @@ all -> 17 -> 18
   - `PUT /api/v1/stores/{store}/bucket` (body `{bucket}` or `null`).
 - [ ] Rules for the admin surface:
   - adding or changing a bucket first builds its client and runs `head` on a probe key, refusing when unreachable;
+  - `PUT` refuses a change to `backend`, `bucket`, `prefix` or `root` while a catalog or store names the bucket (P7), naming the fields; the other fields may change;
   - `DELETE` is refused while a catalog or store names the bucket, or for `default`.
 - [ ] CLI: `okf-mcp buckets list|show|add|set|remove`, and `okf-mcp stores set-bucket <store> <bucket|--none>`. Update `tests/admin_parity.rs` if `buckets` falls in its scanned groups.
 - [ ] Audit: the new actions from Task 3, each in the change's transaction.
@@ -445,7 +463,10 @@ all -> 17 -> 18
   - `bucket_endpoints_refuse_non_admins_and_provisioners`;
   - `every_bucket_change_is_audited`;
   - `a_bucket_change_reaches_every_replica` (two-replica harness);
-  - `startup_refuses_a_catalog_naming_a_missing_bucket`.
+  - `startup_refuses_a_catalog_naming_a_missing_bucket`;
+  - `a_referenced_buckets_location_cannot_change` (API and CLI);
+  - `a_referenced_buckets_credential_and_download_mode_can_change`;
+  - `startup_refuses_a_location_change_to_a_referenced_default`.
 
 ### Task 7: write-path rules for attachment paths (P3)
 
@@ -485,7 +506,7 @@ all -> 17 -> 18
     3. stages the manifest with an attachment op;
     4. deletes the intent row.
 
-    These are one transaction: `write::apply_staged` (Task 7) with a `StoreHook` doing steps 1, 2 and 4, while the op does step 3.
+    These are one transaction: `write::apply_staged` (Task 7) with a `StoreHook` that takes the digest lock (P6), upserts the blob row, re-checks the content object (re-copying from `tmp/` if missing), inserts the text and deletes the intent, while the op stages the manifest. After commit, every version of `tmp/{id}` is deleted (P4 step 5).
 - [ ] Quota at staging:
   - `published bytes + size` (if the digest is not already counted) must not exceed `catalogs.attachment_quota`, else `default_catalog_quota`;
   - otherwise `AttachmentQuotaExceeded`, and the tmp object and intent are removed.
@@ -516,6 +537,7 @@ all -> 17 -> 18
   - `transfer_cap_answers_503`;
   - `attach_inline_rejects_both_or_neither`;
   - `tools_are_hidden_when_disabled`;
+  - `an_upload_racing_a_sweep_of_the_same_digest_keeps_its_bytes` (deterministic interleaving: the sweep holds the digest lock and deletes the object while the upload waits; the upload then re-copies, and the staged attachment downloads);
   - `ingest_writes_roll_back_together` (a fault in the hook after the blob upsert: no blob row, no text, no staged manifest, and the intent row remains for the sweep);
   - `a_crash_after_promote_is_finished_by_the_sweep` (drop the transaction via a fault hook, then run Task 9's sweep in the same test file once it exists: mark `#[ignore]` with the issue number until then).
 
@@ -530,11 +552,12 @@ all -> 17 -> 18
 - [ ] `Task::PruneAttachments`, per store, hourly:
   - removes P4 intents older than 24 hours;
   - removes P5 unpublished blobs older than 24 hours that no open changeset entry names (match `convert_from(content,'UTF8')::jsonb->>'sha256'` on entries whose path matches `%.files/%`).
-  - Deletes objects before rows, so a failed delete is retried next slot.
+  - Each candidate is handled in its own store transaction under its digest lock (P6): re-check eligibility, delete every version of the object(s), delete the rows, commit. A failed delete rolls back, so the candidate is retried next slot.
+  - Deletes `tmp/` objects older than 24 hours that no intent names (a P4 step 5 failure leaves one), listing only the `tmp/` prefix.
 - [ ] **Objects go before a deleted catalog's rows** (review of PR #1365). `CleanupStores` (`src/store/cleanups.rs`) drops `catalog_state` and cascades, which would erase the object inventory while the objects remain. For kind `catalog`, before that delete:
   1. read the bucket from the registry row (kept until the cleanup finishes, catalog stores P6);
-  2. in batches of 1000, delete the objects named by `attachment_blobs`, `attachment_purges` (Task 14) and `attachment_uploads` (`tmp/{id}`) with `delete_all_versions`, then those rows;
-  3. only when all three are empty, drop `catalog_state` as today.
+  2. in batches of 1000, each digest under its lock (P6), delete every version of the objects named by `attachment_blobs` (the content key) and `attachment_uploads` (both `tmp/{id}` and, when `sha256` is set, the content key: after a crash between promotion and staging the intent is the only record of that object), then those rows;
+  3. only when both are empty, drop `catalog_state` as today.
 
   If the bucket is unreachable, the row stays, `attempts` counts up, and the next run resumes where it stopped. The existing retry, give-up logging and "name reserved until done" behaviour then apply unchanged.
 - [ ] Quota override:
@@ -550,6 +573,7 @@ all -> 17 -> 18
   - `a_younger_intent_protects_its_digest`;
   - `quota_override_is_admin_only_and_audited`;
   - `deleting_a_catalog_deletes_its_objects_then_its_rows`;
+  - `deleting_a_catalog_right_after_a_crash_after_promote_removes_the_promoted_object` (no sweep run first);
   - `catalog_cleanup_survives_a_bucket_outage_and_resumes` (`MemoryStore::fail_next` during cleanup: rows and inventory kept, the next run finishes, and no object remains).
   - Un-ignore Task 8's crash test.
 
@@ -646,10 +670,10 @@ all -> 17 -> 18
 **Files:** create `src/attachments/purge.rs`; modify `src/mcp/attachments.rs`.
 
 - [ ] `purge::purge_in_catalog(app, catalog_row, &Digest, actor, reason: Option<&str>) -> PurgeReport { catalog, paths: Vec<(String, Vec<i32>)> }`:
-  1. in one store transaction under the catalog lock: rewrite every `revisions` row and current `documents` row whose manifest names the digest to the `Purged` manifest, and every open changeset entry too; delete the `attachment_blobs` row (its `attachment_text` row cascades);
-  2. after commit: `delete_all_versions` on the blob key;
-  3. bump the generation and send the catalog invalidation, as publish does.
-  - A failed object delete is logged and retried by the sweep: an object with no blob row is removed by `PruneAttachments` (extend Task 9's sweep to delete objects for digests recorded in a small `attachment_purges (catalog_id, sha256, created_at)` table until the delete succeeds; add the table in this task's catalog migration `0011`).
+  1. in one store transaction, under the catalog lock and then the digest lock (P6): rewrite every `revisions` row and current `documents` row whose manifest names the digest to the `Purged` manifest, and every open changeset entry too; delete the `attachment_blobs` row (its `attachment_text` row cascades); delete every version of the content object; commit;
+  2. bump the generation and send the catalog invalidation, as publish does.
+  - A failed object delete rolls the whole purge back; the caller sees the error and re-runs it (purge is idempotent). A commit that fails after the delete leaves live manifests without bytes (downloads 404 with an integrity log); re-running the purge completes it. Say so in the tool description.
+  - An upload of the same bytes during a purge waits on the digest lock. After the purge it is a new attachment and re-copies its bytes (P6); purging it is a new request.
 - [ ] `purge_attachment(catalog, path, sha256)`:
   - catalog owners only (the existing owner check used by catalog admin tools);
   - recorded as `catalog.attachment_purged` with the paths and revisions.
@@ -659,7 +683,8 @@ all -> 17 -> 18
   - `purge_deletes_text_and_blob`;
   - `revert_to_a_purged_revision_restores_the_tombstone`;
   - `purge_is_owner_only`;
-  - `a_failed_object_delete_is_retried_by_the_sweep`;
+  - `a_failed_object_delete_rolls_back_the_purge`;
+  - `an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new`;
   - `purge_frees_quota`.
 
 ### Task 15: admin purge for legal requests
@@ -754,11 +779,10 @@ all -> 17 -> 18
   - Decision 24: Task 17.
   - Decision 25: Task 13.
   - Decisions 26-27: Tasks 1, 6, 10 and 18.
-  - P2: Task 5. P3: Task 7.
+  - P2: Task 5. P3: Task 7. P6: Tasks 8, 9 and 14. P7: Task 6.
   - Spec testing section: Tasks 2, 4-15 and 18.
 - **Placeholders:**
   - two choices are left to task start, each with the decision to record: the NFC crate (Task 1) and the sniffing crate (Task 8);
-  - Task 14 adds `attachment_purges` and catalog migration `0011`, which the schema section above does not show; Task 14 owns it.
 - **Names:** these are spelled the same throughout:
   - `AttachmentName`, `AttachmentPath`, `Digest`, `Manifest::{Live, Purged}`, `ObjectKey`, `AttachmentStore`;
   - `MemoryStore`, `FilesystemStore`, `S3Store`;

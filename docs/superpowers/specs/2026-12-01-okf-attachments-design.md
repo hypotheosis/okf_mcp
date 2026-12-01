@@ -152,6 +152,10 @@ This epic is done when:
     `default` at startup, as the `main` store is. A deployment that
     configures nothing else uses only this bucket.
 
+    A referenced bucket's location (`backend`, `bucket`, `prefix`, `root`)
+    cannot change; its endpoints, region, download mode and credential can
+    (plan P7).
+
 11. **Bucket choice is an operator decision.** The CLI and operator API
     get `bucket add | list | show | set | remove` and `store set --bucket`.
     `remove` is refused while a catalog or store references the bucket.
@@ -266,7 +270,13 @@ This epic is done when:
 
 ### Purge
 
-22. **Owner purge.** `purge_attachment(catalog, path, sha256)`, catalog
+22. **Content objects are guarded by a per-digest lock** (plan P6).
+    Every step that creates, relies on or deletes a content object holds a
+    per-(catalog, digest) advisory lock on the catalog's store while it does
+    so, and re-checks references under it; temporary upload objects are
+    deleted with every version once their upload commits.
+
+    **Owner purge.** `purge_attachment(catalog, path, sha256)`, catalog
     owners only. It deletes the blob (every object version, when the
     bucket has versioning), its `attachment_text` row and its
     `attachment_blobs` row, and rewrites every revision and current

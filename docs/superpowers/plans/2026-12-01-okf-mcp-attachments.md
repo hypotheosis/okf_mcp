@@ -138,6 +138,14 @@ The spec is corrected for each in the commit that adds this plan (P6 and P7 in t
     - purge: the catalog advisory lock, the digest lock, then the document, revision and entry rows. It rewrites entry content only, never a `changesets` row (no `updated_at` bump), so it never waits on a changeset lock a stager holds. Its generation bump updates a non-key column of `catalog_state` (`FOR NO KEY UPDATE`), which does not conflict with a stager's `FOR KEY SHARE`;
     - publish: the catalog advisory lock and the changeset, then digest checks (Task 9) before it writes documents and revisions.
     So a stager waiting for a digest lock holds no row the purge needs, and the purge never needs the stager's changeset row: no cycle exists.
+- **P9 (new, review of PR #1365 round 11): catalogs that already hold `.files/` paths are never reinterpreted.** Today nothing reserves the namespace (`src/okf/paths.rs`), so a catalog may already hold an ordinary file such as `example.files/notes.txt`, or even a concept inside such a folder.
+  - Catalog migration 0009 adds `catalog_state.attachments_ready boolean NOT NULL DEFAULT true` and sets it to false for every catalog with a document (live or in history) or an open changeset entry whose path lies under a `.files/` folder.
+  - A path is classified as an attachment (`DocKind::Attachment`, P3's guard, the owning-concept rule) only when attachments are enabled **and** the catalog's `attachments_ready` is true. Otherwise every path behaves exactly as today, so legacy content keeps its kind and stays editable with the ordinary tools.
+  - In a catalog that is not ready, `attach`, `attach_inline`, `get_attachment` and `move_attachment` refuse with `OkfError::Refused` (not the bucket outage's `AttachmentsUnavailable`), naming the conflicting paths and saying to move them out of the `.files/` folders.
+  - Import follows the target catalog: a `--replace` import, or one into a ready catalog, applies Task 13's attachment rules (so the result is ready); a merge import into a catalog that is not ready keeps today's rules for every path.
+  - Publish sets `attachments_ready` to true, in its transaction, once the published catalog and its open changesets hold no `.files/` path. Nothing is converted automatically, and no content is ever read as a manifest.
+  - New catalogs start ready. With attachments disabled, nothing is classified, whatever the flag says.
+
 - **P8 (new, review of PR #1365 round 4): crashed uploads are reclaimed per bucket by prefix.** A crashed process cannot abort its multipart upload, and incomplete parts are neither object versions nor visible to an object listing. Rather than recording upload ids durably, every bucket's `tmp/` prefix is swept by age (`AttachmentStore::sweep_tmp`): object versions, delete markers and incomplete multipart uploads started more than 24 hours ago. Uploads last at most `transfer_timeout` (5 minutes), so nothing live is that old. An operator may also add an `AbortIncompleteMultipartUpload` lifecycle rule; the docs recommend it but nothing relies on it.
 
 - **P7 (new, review of PR #1365 round 2): a referenced bucket's location is immutable.** `backend`, `bucket`, `prefix` and `root` cannot change while any catalog or store names the row: that would silently move every catalog's bytes out from under its inventory, the move v1 does not support. `endpoint`, `public_endpoint`, `region`, `force_path_style`, `download` and `credential` can change: they reach the same bytes differently. The same rule applies to startup's upsert of `default` from config: a location change to a referenced `default` refuses startup, naming the fields.
@@ -306,13 +314,19 @@ Validation: the default bucket's backend shape (as the SQL check above), and `in
 ```
 1 -> 2, 3, 4 (parallel)
 4 -> 5
-3, 4 -> 6
-1, 6 -> 7 -> 8 -> 9, 10 (parallel)
-8 -> 11, 12 (parallel)
-10 -> 13
-10 -> 14 -> 15
+3, 5 -> 6
+1, 6 -> 7
+2, 7 -> 8
+8 -> 9, 10, 11, 12 (parallel)
+9, 10 -> 13
+9, 10 -> 14 -> 15
 10 -> 16
 all -> 17 -> 18
+```
+
+Every task's prerequisites are listed, so each PR can pass the gates on its own (review of PR #1365, round 11): Task 6 needs Task 5's S3 client, Task 8 mints Task 2's upload tokens, and Tasks 13 and 14 test Task 9's sweep and quota.
+
+```
 ```
 
 ---
@@ -369,7 +383,14 @@ all -> 17 -> 18
 **Files:** create the four migration files above; modify `src/store/documents.rs` (`kind_name`), `src/okf/snapshot.rs` (`DocKind::Attachment`), `src/store/audit.rs`.
 
 - [ ] Add the SQL above, plus `0010` validating `documents_kind_check` in the catalog folder.
-- [ ] `DocKind::Attachment` is decided by `AttachmentPath::parse(path).is_some()`, ahead of the markdown checks. `kind_name` maps it to `"attachment"`.
+- [ ] `DocKind::Attachment` is decided by `AttachmentPath::parse(path).is_some()`, ahead of the markdown checks, **only when attachments are enabled and the catalog's `attachments_ready` is true** (P9); otherwise the kind is decided as today. `kind_name` maps it to `"attachment"`.
+- [ ] Migration 0009 also adds `catalog_state.attachments_ready` and sets it from the existing paths (P9).
+- [ ] Tests (P9):
+  - `a_catalog_with_legacy_files_paths_is_not_ready_after_migration` (a migration test with `example.files/notes.txt` and `example.files/inner.md` present beforehand);
+  - `legacy_files_content_keeps_its_kind_and_stays_editable` (with attachments enabled: `get_concept`, `edit_document` and `delete_concept` work on them as before);
+  - `attachment_tools_refuse_in_a_catalog_that_is_not_ready_naming_the_paths`;
+  - `moving_the_legacy_content_out_makes_the_catalog_ready_at_publish`;
+  - `with_attachments_disabled_no_path_is_classified`.
   - Check every `match` on `DocKind`; the compiler lists them. In `src/http/api/browse.rs:236`, attachments get `"attachment"`.
   - Lint, sprawl, search and links skip `Attachment` documents as they skip non-markdown files. Add a test per analysis.
 - [ ] New audit actions:
@@ -847,7 +868,7 @@ all -> 17 -> 18
   - Decision 24: Task 17.
   - Decision 25: Task 13.
   - Decisions 26-27: Tasks 1, 6, 10 and 18.
-  - P2: Task 5. P3: Task 7. P6: Tasks 8, 9 and 14. P7: Task 6. P8: Tasks 4, 5 and 9.
+  - P2: Task 5. P3: Task 7. P6: Tasks 8, 9 and 14. P7: Task 6. P8: Tasks 4, 5 and 9. P9: Tasks 3, 7 and 9.
   - Spec testing section: Tasks 2, 4-15 and 18.
 - **Placeholders:**
   - two choices are left to task start, each with the decision to record: the NFC crate (Task 1) and the sniffing crate (Task 8);

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3870,
+  "next_claim_seq": 3871,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "9d6dade753d23c19acbaf507a4a293aa9d160c0abc7ac90650d01095f32e3a9a"
+    "mac": "ccc118f05ad956234effa04b6c60f1434bee98befacc33a9173edd69ada98d7f"
   },
-  "next_evidence_seq": 6453,
+  "next_evidence_seq": 6459,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4390f014fdca8ad871a2bb0d1c45e4d2eb882b566ae8b3610ae54cc7d807f322"
+    "mac": "4eb9999dab1e094c456f7f2cb495996096c7ce500b3bc2b1bee45ee02f0c5480"
   },
   "claims": [
     {
@@ -328414,7 +328414,9 @@
         "from-issue:1350"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Replaced after review: the per-tool table omitted repair_indexes (it takes a changeset and writes through write::apply). The replacement claim covers all 29 tools mechanically.",
+        "retired_at": "2026-12-01T00:12:28.331190282Z"
       },
       "evidence": [
         {
@@ -328456,10 +328458,10 @@
         }
       ],
       "created_at": "2026-12-01T00:01:28.005753913Z",
-      "updated_at": "2026-12-01T00:02:58.864610068Z",
+      "updated_at": "2026-12-01T00:12:28.331190282Z",
       "seal": {
         "by": "server",
-        "mac": "bc1da4f1f75b49156614d37e18b2fe5e557f19022db855efb8d5b9756d2f63ed"
+        "mac": "ee374628057a9a3c06aef9aa5e8f8c66d7d474f6fdfe2c198137465922393f05"
       }
     },
     {
@@ -328643,6 +328645,190 @@
       "seal": {
         "by": "server",
         "mac": "97eb166dce7ecc7c1fc235108809108187faf47acb196c5350f9495da4ea085f"
+      }
+    },
+    {
+      "id": "CLM-3870",
+      "statement": "The PR #1355 per-tool changeset-handle table lists exactly the tools that take a `changeset` handle (29 MCP tools: get_concept, read_document, search, cited_by, lint, links_report, sprawl, oldest, open_questions; edit_document, replace_body, set_frontmatter, stamp, review, question, unquestion, add_source, remove_source, log, index, create_concept, move_concept, split_concept, delete_concept, repair_indexes; revert, discard, pending_changes, publish; plus HTTP routes DELETE /changesets/{h}, GET /changesets/{h}/diff, POST /changesets/{h}/publish; list_changesets takes no handle), with correct access levels (read for the reads and pending_changes; write for the edits, revert, discard, publish, DELETE and the publish route).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR #1355 description, section \"Per-tool changeset-handle table\" (corrected after review omitted repair_indexes)",
+      "derived_from": [
+        "CLM-3853"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "src/mcp",
+        "src/http/api/changesets.rs",
+        "src/write.rs"
+      ],
+      "tags": [
+        "from-issue:1350"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6453",
+          "kind": "analysis",
+          "locator": "python over git-ls-files src/mcp: each #[tool(..)] fn's Parameters<T> struct checked for a `changeset:` field",
+          "summary": "47 #[tool] fns (48 grep hits, one is a doc comment in annotations.rs). Exactly 29 have a params struct with a changeset field; set equals the table's 29 names (symmetric difference empty). The 18 without (guide, history, list_catalogs, list_changesets, maintenance_*, open_changeset, recent_changes, send_feedback, whoami) are not in the table's handle rows; list_changesets has no handle.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "#\\[tool\\(",
+              "scope": [
+                "src/mcp"
+              ],
+              "hits": 48,
+              "commit": "d96d6310999052b38dec9fc909fbc4cd33591826"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:33.706740006Z",
+          "seal": {
+            "by": "server",
+            "mac": "6092a17130e067eebbdbbb2a4e3eb5f307b883df2abec12832036bdbac0551b9"
+          }
+        },
+        {
+          "id": "EVD-6454",
+          "kind": "analysis",
+          "locator": "docs/reference/tools.md: ## sections containing a `changeset` parameter row (python regex)",
+          "summary": "29 tool sections have a `changeset` parameter row; the set is identical to the code-derived set and to the table's 29 names, including repair_indexes.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "^\\| `changeset`",
+              "scope": [
+                "docs/reference/tools.md"
+              ],
+              "hits": 29,
+              "commit": "d96d6310999052b38dec9fc909fbc4cd33591826"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:34.206630165Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b9a4beece35d16613ad79cdd95bbf1360dbab269ea44ef6983873012c614b7d"
+          }
+        },
+        {
+          "id": "EVD-6455",
+          "kind": "inspection",
+          "locator": "src/http/api/changesets.rs:75-78",
+          "summary": "The only HTTP routes with a {handle} are /changesets/{handle} (delete), /diff (get), /publish (post); /changesets (list) has none. Other HTTP handlers (browse.rs, health.rs) pass changeset: None. The diff route is documented as pending_changes (read); publish_one calls publish and remove calls discard (write).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/changesets.rs",
+              "lines": {
+                "start": 75,
+                "end": 78
+              },
+              "commit": "d96d6310999052b38dec9fc909fbc4cd33591826"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:34.686812243Z",
+          "seal": {
+            "by": "server",
+            "mac": "55fb7ca12aaa3d7376598b0493a5498d5b7a5fa4da52bdffada87da05d7f08e1"
+          }
+        },
+        {
+          "id": "EVD-6456",
+          "kind": "inspection",
+          "locator": "src/write.rs:157; src/mcp/writes.rs:750-757",
+          "summary": "apply_audited resolves with ctx.changeset(changeset, Access::Write); write::apply delegates to it. repair_indexes calls apply(ctx, &params.changeset, ...) so it is write. All 16 edit tools (13 call sites in writes.rs, 3 in restructure.rs) go through apply, so they are write.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 146,
+                "end": 158
+              },
+              "commit": "d96d6310999052b38dec9fc909fbc4cd33591826"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:35.076991041Z",
+          "seal": {
+            "by": "server",
+            "mac": "822c0eed07d06eae1266ec500e1c40a88e8d2ca9cea53f0483ec2c7f83a6bd3d"
+          }
+        },
+        {
+          "id": "EVD-6457",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:978-986 (pin); src/mcp/documents.rs:452; src/mcp/reports.rs:366; src/mcp/cited_by.rs:124; src/mcp/search.rs:158",
+          "summary": "pin resolves the handle with Access::Read. It is used by read_set (get_concept, read_document), one_view (lint, links_report, sprawl, oldest, open_questions: 5 call sites), cited_by and search: all 9 read tools are read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 978,
+                "end": 986
+              },
+              "commit": "d96d6310999052b38dec9fc909fbc4cd33591826"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:35.433960582Z",
+          "seal": {
+            "by": "server",
+            "mac": "0787259b478a06bf939490c6ffa9aa89068ef7f127a83d797e5c0af2d2aef3fd"
+          }
+        },
+        {
+          "id": "EVD-6458",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:666 (publish), 895 (discard), 1033 (revert), 1124 (pending_changes)",
+          "summary": "publish, discard and revert call ctx.changeset(.., Access::Write); pending_changes calls ctx.changeset(.., Access::Read). Matches the table: revert/discard/publish write, pending_changes read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 1118,
+                "end": 1124
+              },
+              "commit": "d96d6310999052b38dec9fc909fbc4cd33591826"
+            }
+          },
+          "recorded_at": "2026-12-01T00:13:35.727627612Z",
+          "seal": {
+            "by": "server",
+            "mac": "906ec47966bec0cab9639a6d27d950e0236491f1e20635c161828cff1264df09"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Three independent enumerations (code params structs, docs/reference/tools.md changeset rows, HTTP routes with a path handle) give the same 29 tools and 3 routes, matching the table with an empty symmetric difference; repair_indexes is included. Access levels were traced to the resolver call (pin = Read; apply/apply_audited, publish, discard, revert = Write; pending_changes = Read; routes delegate to pending_changes-equivalent diff, publish and discard).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6453",
+            "EVD-6454",
+            "EVD-6455",
+            "EVD-6456",
+            "EVD-6457",
+            "EVD-6458"
+          ],
+          "recorded_at": "2026-12-01T00:13:38.965128840Z",
+          "seal": {
+            "by": "server",
+            "mac": "96907032db4b21880bdeb6443e6ba33662f04bec67e71b246f5e0c3cbb52360a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T00:13:19.750664776Z",
+      "updated_at": "2026-12-01T00:13:38.965128840Z",
+      "seal": {
+        "by": "server",
+        "mac": "1672fe8d3a73ec5769bc58baaa6b8d9ddfecdc2e44511b32666539cfae4323e8"
       }
     }
   ]

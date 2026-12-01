@@ -1,8 +1,8 @@
 # okf-mcp concept attachments: design
 
 Status: designed 2026-12-01; planned in `docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md`
-(planning decisions P1-P5 corrected Decisions 5, 14 and 20 and the component table below);
-epic and sub-issues to be filed.
+(planning decisions P1-P9 corrected Decisions 5, 14 and 20 and the component table below);
+epic #1368, sub-issues #1369-#1386.
 
 ## Goal
 

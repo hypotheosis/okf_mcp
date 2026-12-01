@@ -1755,7 +1755,10 @@ pub fn assert_no_credential(ui: &Ui, password: &str, state: &str) {
             );
         }
     }
-    for (place, shown) in [("the page", outside_locations), ("a toast", toasts.as_str())] {
+    for (place, shown) in [
+        ("the page", outside_locations),
+        ("a toast", toasts.as_str()),
+    ] {
         assert!(
             !shown.contains(password),
             "{state}: {place} shows the store password"

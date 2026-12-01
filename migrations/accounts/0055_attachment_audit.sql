@@ -3,7 +3,7 @@
 -- checks accept everything the old ones did (no stored row has the new
 -- kind), so each is added NOT VALID: the audit log is not scanned under the
 -- ACCESS EXCLUSIVE lock the DROP and ADD take on `audit_entries` (a moment).
--- 0056 validates them. The shape CHECK's text is 0038's with the 'store' arm
+-- 0056 validates them (and the constraints 0054 added NOT VALID). The shape CHECK's text is 0038's with the 'store' arm
 -- widened to 'bucket'. This file holds only these statements, so the lock is
 -- not held while any other table is waited for.
 ALTER TABLE audit_entries DROP CONSTRAINT audit_entries_target_kind_check;

@@ -7,6 +7,8 @@ Issue #1371, part of epic #1368 (concept attachments). Plan:
 
 - Account migrations 0054 to 0056: the `buckets` registry, `stores.bucket`,
   `catalogs.bucket` (default `default`) and `catalogs.attachment_quota`; the
+  foreign key and the CHECK on those existing tables are added NOT VALID in
+  0054 and validated in 0056; the
   audit `target_kind` `bucket`, added NOT VALID in 0055 and validated in 0056
   (the pattern of 0038 and 0039).
 - Catalog migrations 0009 and 0010: `attachment_blobs`, `attachment_text`

@@ -333,15 +333,20 @@ CREATE TABLE buckets (
         WHEN 's3' THEN bucket IS NOT NULL AND root IS NULL
         ELSE root IS NOT NULL AND bucket IS NULL AND download = 'proxy' END)
 );
-ALTER TABLE stores ADD COLUMN bucket text REFERENCES buckets (name);
+ALTER TABLE stores ADD COLUMN bucket text;
+ALTER TABLE stores ADD CONSTRAINT stores_bucket_fkey
+    FOREIGN KEY (bucket) REFERENCES buckets (name) NOT VALID;
 ALTER TABLE catalogs ADD COLUMN bucket text NOT NULL DEFAULT 'default';
-ALTER TABLE catalogs ADD COLUMN attachment_quota bigint CHECK (attachment_quota >= 0);
+ALTER TABLE catalogs ADD COLUMN attachment_quota bigint;
+ALTER TABLE catalogs ADD CONSTRAINT catalogs_attachment_quota_check
+    CHECK (attachment_quota >= 0) NOT VALID;
 -- No FK from catalogs.bucket: the `default` row is seeded at startup (Task 6),
 -- after migrations; startup refuses to serve if any catalogs.bucket names no row.
 
 -- migrations/accounts/0055_attachment_audit.sql (alone in its file, as 0038)
 -- target_kind gains 'bucket' (target_name = the bucket's name), NOT VALID.
--- migrations/accounts/0056_attachment_audit_validate.sql: VALIDATE both, as 0039.
+-- migrations/accounts/0056_attachment_audit_validate.sql: VALIDATE both audit checks, stores_bucket_fkey
+-- and catalogs_attachment_quota_check, as 0039.
 
 -- migrations/catalog/0009_attachments.sql
 ALTER TABLE catalog.documents DROP CONSTRAINT documents_kind_check;
@@ -516,6 +521,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 > - **A `Snapshot` never holds an attachment.** It lists markdown files only (`list_markdown`) and attachment names cannot end in `.md`, so `DocKind::Attachment` exists for `documents.kind` and for matches over `DocKind`. `SnapshotDoc::in_link_graph` is false for it, so links, backlinks and index drift skip one, and every other analysis already filters by `Concept`. `analyses_skip_attachment_documents` (`src/okf/analysis/attachment_tests.rs`) re-labels a markdown file with the test-only `Snapshot::recast_as_attachment`.
 > - **Audit.** The seven actions are in `src/store/audit.rs`, with `Target::Bucket(name)`. `catalog.attachment_purged` is added to `Action::is_catalog_event`, so it is recorded on the catalog's store with `record_catalog` (the six catalog events became seven); the other six are account-database actions. `docs/operations.md` still says "the six catalog events": **Task 17 must say seven and list `catalog.attachment_purged`, and document the new actions.**
 > - **Where the tests are.** `existing_catalogs_get_the_default_bucket` and `bucket_target_kind_is_accepted` are in `src/db.rs` (account migrations). The catalog-migration and classification tests are in `src/store/attachment_migration_tests.rs`. The test helper `undo_adoption` in `src/db.rs` also undoes 0009, as it does 0003, 0005 and 0006.
+> - **Constraints on existing tables are NOT VALID** (review of PR #1392, round 1). An inline CHECK or REFERENCES on a new column of `stores` or `catalogs` is validated under the lock of the ADD, so 0054 adds `stores_bucket_fkey` and `catalogs_attachment_quota_check` NOT VALID and 0056 validates them with the audit checks. Constraints on the new catalog tables need nothing: the tables are empty.
 > - **Migration numbers** were checked against the base: accounts 0054 to 0056 and catalog 0009 and 0010 are the next free numbers, as planned.
 
 ### Task 4: `AttachmentStore`, the memory fake and the filesystem backend

@@ -4215,15 +4215,34 @@ mod tests {
             broken(unknown_kind).as_deref(),
             Some("audit_entries_target_kind_check")
         );
-        // 0055 adds the checks NOT VALID and 0056 validates them.
+        // 0054 and 0055 add their constraints NOT VALID and 0056 validates them.
         let unvalidated: Vec<String> = sqlx::query_scalar(
-            "SELECT conname::text FROM pg_constraint WHERE conrelid = \
-             'audit_entries'::regclass AND NOT convalidated",
+            "SELECT conname::text FROM pg_constraint WHERE conrelid IN \
+             ('audit_entries'::regclass, 'stores'::regclass, 'catalogs'::regclass) \
+             AND NOT convalidated",
         )
         .fetch_all(&db.pool)
         .await
         .unwrap();
         assert!(unvalidated.is_empty(), "{unvalidated:?}");
+        let named: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_constraint WHERE conname IN \
+             ('stores_bucket_fkey', 'catalogs_attachment_quota_check') AND convalidated",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        assert_eq!(named, 2);
+        // The quota check still refuses a negative override.
+        let negative = sqlx::query(
+            "INSERT INTO catalogs (name, created_at, attachment_quota) VALUES ('neg', now(), -1)",
+        )
+        .execute(&db.pool)
+        .await;
+        assert_eq!(
+            broken(negative).as_deref(),
+            Some("catalogs_attachment_quota_check")
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]

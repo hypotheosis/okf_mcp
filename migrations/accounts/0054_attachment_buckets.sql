@@ -17,8 +17,13 @@
 --
 -- Locks: the new table is empty. `ADD COLUMN` with a constant default or no
 -- default is metadata-only on PostgreSQL 11 and later, so neither `stores`
--- nor `catalogs` is scanned or rewritten; the `stores.bucket` foreign key has
--- nothing to check (every value is NULL).
+-- nor `catalogs` is scanned or rewritten. A constraint added to a column of
+-- an existing table is not metadata-only: validating it scans the table under
+-- the lock the ADD takes. So the `stores.bucket` foreign key and the
+-- `catalogs.attachment_quota` CHECK are added NOT VALID here (no scan), and
+-- 0056 validates them in a transaction of its own (SHARE UPDATE EXCLUSIVE,
+-- and ROW SHARE on `buckets`), as 0036 to 0039 did. Both pass on every
+-- existing row: every `stores.bucket` and `attachment_quota` is NULL.
 CREATE TABLE buckets (
     name             text PRIMARY KEY CHECK (name ~ '^[a-z0-9-]{1,63}$'),
     backend          text NOT NULL CHECK (backend IN ('s3', 'filesystem')),
@@ -37,6 +42,10 @@ CREATE TABLE buckets (
         WHEN 's3' THEN bucket IS NOT NULL AND root IS NULL
         ELSE root IS NOT NULL AND bucket IS NULL AND download = 'proxy' END)
 );
-ALTER TABLE stores ADD COLUMN bucket text REFERENCES buckets (name);
+ALTER TABLE stores ADD COLUMN bucket text;
+ALTER TABLE stores ADD CONSTRAINT stores_bucket_fkey
+    FOREIGN KEY (bucket) REFERENCES buckets (name) NOT VALID;
 ALTER TABLE catalogs ADD COLUMN bucket text NOT NULL DEFAULT 'default';
-ALTER TABLE catalogs ADD COLUMN attachment_quota bigint CHECK (attachment_quota >= 0);
+ALTER TABLE catalogs ADD COLUMN attachment_quota bigint;
+ALTER TABLE catalogs ADD CONSTRAINT catalogs_attachment_quota_check
+    CHECK (attachment_quota >= 0) NOT VALID;

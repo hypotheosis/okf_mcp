@@ -513,7 +513,13 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 ### Task 7: write-path rules for attachment paths (P3)
 
-**Files:** modify `src/write.rs`, `src/okf/ops/mod.rs`, `src/okf/ops/content.rs`, `src/okf/paths.rs`, `src/mcp/changesets.rs` (revert).
+**Files:** modify `src/write.rs`, `src/okf/ops/mod.rs`, `src/okf/ops/content.rs`, `src/okf/paths.rs`, `src/okf/ops/moves.rs`, `src/okf/ops/delete.rs`, `src/mcp/changesets.rs` (revert).
+
+- [ ] **The minimum carrying behaviour lives here** (review of PR #1365, round 17), so this task's owning-concept check never strands a concept that has attachments. Today `delete_concept` removes only the concept (`src/okf/ops/delete.rs:93`) and `move_concept` renames only the concept (`src/okf/ops/moves.rs:105`). Here:
+  - `delete_concept` also deletes every path under the concept's `<stem>.files/`;
+  - `move_concept` also renames every `<stem>.files/<name>` to the new stem's `.files/<name>`, rewriting no content;
+  - both run with `AttachmentAuthority::Attachment`, and both only in a ready catalog (P9); elsewhere they behave as today.
+  Relinking inbound links to moved attachments, the delete warning for links to them, and `move_attachment` stay in Task 11.
 
 - [ ] **A transaction-aware staging boundary** (prerequisite for Task 8's atomic ingest, review of PR #1365). `apply_audited` begins its own store transaction (`src/write.rs:201`) and commits it (`:319`), so ingest cannot wrap it. Add `write::apply_staged(ctx, changeset, by, audit, op, hook: Option<StoreHook>)`, where
   ```rust
@@ -536,7 +542,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `create_concept_refuses_a_files_directory`;
   - `an_attachment_without_its_concept_is_refused`;
   - `attachment_ops_may_write_attachment_paths`;
-  - `delete_concept_with_attachments_passes_write_apply` and `move_concept_with_attachments_passes_write_apply`, both through `write::apply`, not only the pure ops;
+  - `delete_concept_with_attachments_passes_write_apply` and `move_concept_with_attachments_passes_write_apply`, both through `write::apply`, not only the pure ops, with the attachments seeded as manifest documents by a test fixture (no ingest exists yet);
   - `revert_restores_an_attachment_revision` and `revert_restores_a_purged_tombstone`, through the real `revert` tool;
   - `revert_authority_refuses_content_not_in_history` (an op with `HistoryRevert` writing a manifest no revision holds is refused);
   - P9, moved here from Task 3 (this task implements the guard, `HistoryRevert`, `try_mark_ready` and the fresh readiness read):
@@ -685,17 +691,13 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 **Files:** modify `src/okf/ops/moves.rs`, `src/okf/ops/delete.rs`, `src/okf/ops/split.rs` (doc only), `src/mcp/restructure.rs`, `src/mcp/attachments.rs`.
 
-- [ ] `move_concept`:
-  - moves `<stem>.files/*` to the new stem's `.files/`, rewriting no content (the manifests are unchanged);
-  - relinks inbound links to the moved attachment paths with the existing relink machinery, as it does for the concept.
-- [ ] `delete_concept`:
-  - deletes the concept's attachment paths;
-  - its inbound-link warning covers links to them.
+- [ ] `move_concept` (carrying the paths is Task 7's): relinks inbound links to the moved attachment paths with the existing relink machinery, as it does for the concept.
+- [ ] `delete_concept` (deleting the paths is Task 7's): its inbound-link warning covers links to them.
 - [ ] `split_concept` leaves attachments with the original concept. Say so in its tool description.
 - [ ] `move_attachment(changeset, from, to_concept, filename?)` moves one attachment to another concept's `.files/`, relinking inbound links. It is an attachment op (P3).
 - [ ] Tests:
-  - `moving_a_concept_moves_its_attachments_and_relinks`;
-  - `deleting_a_concept_deletes_its_attachments`;
+  - `moving_a_concept_relinks_links_to_its_attachments` (with real ingested attachments; the path carry itself is tested in Task 7);
+  - `deleting_a_concept_deletes_its_ingested_attachments` (end to end through the tools, the blob kept for history);
   - `delete_warns_about_links_to_its_attachments`;
   - `move_attachment_relinks`;
   - `revert_of_a_move_restores_attachment_paths`.

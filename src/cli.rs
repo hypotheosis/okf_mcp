@@ -189,6 +189,12 @@ pub enum CatalogCommand {
         /// default store (see `okf-mcp stores list`).
         #[arg(long, value_parser = parse_store_name)]
         store: Option<StoreName>,
+        /// What the owner team's members get through the team: `write`
+        /// (the default), `read` or `none`. `none` makes a restricted
+        /// catalog that members reach only through an entitlement
+        /// (`okf-mcp user entitle`).
+        #[arg(long, value_enum)]
+        member_access: Option<MemberAccess>,
     },
     /// Change an existing catalog's display name and/or description. A
     /// running server shows the new text at once (its change feed).
@@ -1407,6 +1413,7 @@ async fn run_catalog(
             description,
             owner,
             store,
+            member_access,
         } => {
             let display_name = DisplayName::parse(&display_name)?;
             let new = catalogs::NewCatalog {
@@ -1415,10 +1422,11 @@ async fn run_catalog(
                 description: &description,
                 owner_team: &owner,
             };
-            let catalog = catalogs::create_in_on(
+            let catalog = catalogs::create_in_with(
                 stores,
                 &new,
                 store.as_ref(),
+                member_access.unwrap_or(MemberAccess::Write),
                 &AuditActor::cli(),
                 clock.now(),
             )
@@ -2202,6 +2210,7 @@ mod tests {
                 cli(
                     Some(db.url.clone()),
                     Command::Catalog(CatalogCommand::Create {
+                        member_access: None,
                         name: name.to_string(),
                         display_name: String::new(),
                         description: String::new(),
@@ -2232,6 +2241,49 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
+    async fn catalog_create_takes_a_member_access_and_defaults_to_write() {
+        // Arrange
+        let db = crate::db::test_db().await;
+        let clock = fixed_now();
+        let create = |name: &str, member_access: Option<MemberAccess>| {
+            run(
+                cli(
+                    Some(db.url.clone()),
+                    Command::Catalog(CatalogCommand::Create {
+                        member_access,
+                        name: name.to_string(),
+                        display_name: String::new(),
+                        description: String::new(),
+                        owner: crate::db::TEST_TEAM.to_string(),
+                        store: None,
+                    }),
+                ),
+                Arc::clone(&clock),
+            )
+        };
+
+        // Act
+        create("quiet", Some(MemberAccess::None)).await.unwrap();
+        create("plain", None).await.unwrap();
+        let stored = |name: &'static str| {
+            let pool = db.pool.clone();
+            async move {
+                sqlx::query_scalar::<_, String>(
+                    "SELECT member_access FROM catalogs WHERE name = $1",
+                )
+                .bind(name)
+                .fetch_one(&pool)
+                .await
+                .unwrap()
+            }
+        };
+
+        // Assert
+        assert_eq!(stored("quiet").await, "none");
+        assert_eq!(stored("plain").await, "write");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn catalog_create_and_update_store_the_display_name() {
         // Arrange
         let db = crate::db::test_db().await;
@@ -2254,6 +2306,7 @@ mod tests {
         // Act and assert: create with a display name (trimmed), then change
         // each field alone, then refuse one over the limit.
         run_catalog_command(CatalogCommand::Create {
+            member_access: None,
             name: "pg".to_string(),
             display_name: " Work ".to_string(),
             description: "D".to_string(),
@@ -2297,6 +2350,7 @@ mod tests {
     async fn catalog_create_runs_against_the_database() {
         let db = crate::db::test_db().await;
         let create = CatalogCommand::Create {
+            member_access: None,
             name: "pg".to_string(),
             display_name: String::new(),
             description: String::new(),
@@ -3492,6 +3546,7 @@ mod tests {
         let db = crate::db::test_db().await;
         let clock = fixed_now();
         let create = CatalogCommand::Create {
+            member_access: None,
             name: "pg".to_string(),
             display_name: String::new(),
             description: String::new(),
@@ -3534,6 +3589,7 @@ mod tests {
         let db = crate::db::test_db().await;
         let clock = fixed_now();
         let create = CatalogCommand::Create {
+            member_access: None,
             name: "pg".to_string(),
             display_name: String::new(),
             description: String::new(),
@@ -3624,6 +3680,7 @@ mod tests {
         let db = crate::db::test_db().await;
         let clock = fixed_now();
         let create = CatalogCommand::Create {
+            member_access: None,
             name: "pg".to_string(),
             display_name: String::new(),
             description: String::new(),

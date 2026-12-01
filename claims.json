@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3939,
+  "next_claim_seq": 3965,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b7c7f9c6238f18b27fbb9a892d619a41c96243c943aa9f4d3e00486b08e3d5ff"
+    "mac": "d7c862486ff622d55c8086e101a059af7e29caa014d6b74b3f56a03a4faa4f05"
   },
-  "next_evidence_seq": 6600,
+  "next_evidence_seq": 6627,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "902ed19fc26bc292ab4faa00954f7bf35efbe419edccf5cb475d51190bfe5b34"
+    "mac": "51158d7d7b206189a3ec74e753cacda9eb20edef01d54c232790e0d57f7e7578"
   },
   "claims": [
     {
@@ -311215,7 +311215,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Point-in-time claim from issue 1249 about the length (15) of CONCURRENT_INDEXES; superseded by issue 1345, whose migration 0053 adds catalogs_member_none (length 16). Replaced by a claim that does not state the length.",
+        "retired_at": "2026-12-01T12:18:51.815970742Z"
       },
       "evidence": [
         {
@@ -311239,6 +311241,28 @@
             "by": "server",
             "mac": "c91bd21ae84dce138bacfd9b0d1c23ee97ae6dfaff3839c542391153d1f85969"
           }
+        },
+        {
+          "id": "EVD-6622",
+          "kind": "inspection",
+          "locator": "src/db.rs:75",
+          "summary": "At head CONCURRENT_INDEXES is declared [&str; 16] (this diff added catalogs_member_none), so the claim's 'length is 15' no longer holds; the three named indexes are still listed.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 75,
+                "end": 75
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:16:27.564822452Z",
+          "seal": {
+            "by": "server",
+            "mac": "fad882105fee956c87caa64a7d2f5fe3e03b8700a5ce5e6df785b59d53539d86"
+          }
         }
       ],
       "verdicts": [
@@ -311254,13 +311278,26 @@
             "by": "server",
             "mac": "74669771b61e92ce422dfadff4d86af09fbb1140c6aa1461ec65f11f76de2479"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The length parenthetical (15) was true for the PR that added it; this change makes it 16. Point-in-time claim, not a defect in the code. Fix: retire CLM-3622 with a reason (superseded by the 0053 change) and add a replacement claim that CONCURRENT_INDEXES lists sign_in_codes_page, api_keys_unassigned, sign_in_codes_unassigned and catalogs_member_none without stating the length.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6622"
+          ],
+          "recorded_at": "2026-12-01T12:16:31.869577949Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3f96a8bfa73a1fc0441db657555b6bb9d7494b471c793e28850d685abf7df76"
+          }
         }
       ],
       "created_at": "2026-11-30T12:04:59.781018697Z",
-      "updated_at": "2026-11-30T12:07:44.058403213Z",
+      "updated_at": "2026-12-01T12:18:51.815970742Z",
       "seal": {
         "by": "server",
-        "mac": "1de74a1c9e5f3f15b96fb0eb126c11f4f10435f4b6f3941a81369b26a2185700"
+        "mac": "904ee5ace547b55d1bcb00b51e370a435fcb03c382e0ce169994bf19c3e2dd6d"
       }
     },
     {
@@ -335133,6 +335170,1697 @@
       "seal": {
         "by": "server",
         "mac": "16dfdc964276bc6dcacd3736bfd5d4be76854a323a54202eda47fb52ed962791"
+      }
+    },
+    {
+      "id": "CLM-3939",
+      "statement": "Issue #1345 is delivered: restricted team catalogs (member_access none) are reached only by people the team's owners entitle, with owner sharing management and member_access at creation",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1345 plus later decisions Q1, Q2",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/catalogs.rs",
+        "src/cache/directory.rs",
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6621",
+          "kind": "analysis",
+          "locator": "children of CLM-3939",
+          "summary": "Children cover Q1 (owner view, content-free, key exclusion), Q2 (creation, validation, audit), both hardening fixes, migration and docs; all leaf claims are supported except the revert-check claim (not_enough_info, a PR-description statement only).",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T12:15:18.535905342Z",
+          "seal": {
+            "by": "server",
+            "mac": "14a5a23178085c05f6fc43a9dc3f13a79189fcbd31830883af59cee189fc64c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every requirement child is supported; the only non-supported leaf is a PR-description revert-check statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6621"
+          ],
+          "recorded_at": "2026-12-01T12:16:02.933325289Z",
+          "seal": {
+            "by": "server",
+            "mac": "8863b3ec692af3c91853e21c1ed3ae763d5788d40d41a0a83e5493aaac3bd81e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:02.933325289Z",
+      "seal": {
+        "by": "server",
+        "mac": "dfcab05af9157d7844a97f9cb4bcb31b5e103a6ade17a24f9c611f2bf2db4c7c"
+      }
+    },
+    {
+      "id": "CLM-3940",
+      "statement": "Q1: with ?restricted=true, a console session's owner of a shared team sees that team's member_access=none catalog it does not reach, in the catalog listing, with a restricted:true marker",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Decision Q1; PR body 'Q1, owner view'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs",
+        "src/http/api/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6600",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib restricted_catalog_tests (7 passed); an_owner_sees_a_restricted_catalog_marked_and_content_free_but_cannot_read_it",
+          "summary": "Olive (owner, no entitlement) lists docs only with ?restricted=true (docs_in==Some(true)); row has restricted marker via CatalogSummary::restricted. 7/7 tests pass at head 7e8d9fa2.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/restricted_catalog_tests.rs",
+              "lines": {
+                "start": 207,
+                "end": 250
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:14:33.233553146Z",
+          "seal": {
+            "by": "server",
+            "mac": "590f536e0a6682c8f6682ce92e4a57d9cd87a2303947633c26d5f99e84c22421"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Owner listing test shows docs with the marker only under ?restricted=true.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6600"
+          ],
+          "recorded_at": "2026-12-01T12:16:02.480554861Z",
+          "seal": {
+            "by": "server",
+            "mac": "f44b78e67631283efbd5e53398d8801f638fbfec14a386a1658cb177343c5fb6"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:02.480554861Z",
+      "seal": {
+        "by": "server",
+        "mac": "dbf96a234d2738c8c0104681ce371137e348ea082a4e509a1c2bfb8835608312"
+      }
+    },
+    {
+      "id": "CLM-3941",
+      "statement": "Q1: the owner view is in the server-side session listing path, appears for owners only (of shared, non-personal teams), carries a restricted marker, and the row is not readable",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Decision Q1",
+      "derived_from": [
+        "CLM-3940"
+      ],
+      "artifacts": [
+        "src/store/catalogs.rs",
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6601",
+          "kind": "inspection",
+          "locator": "src/cache/directory.rs:637-698 (managed_page); src/store/catalogs.rs:2009-2040 (restricted_owned_page)",
+          "summary": "managed_page lives in the directory behind the session listing, returns extras only for (Reach::Ceiling, Some(user_id)); restricted_owned_page selects member_access='none' catalogs of non-personal teams (personal_of IS NULL) where m.role='owner'; rows are marked in the restricted set and the handler never loads them. Content refusal is covered by the owner test (all content routes != 200).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 2009,
+                "end": 2040
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:14:33.543764336Z",
+          "seal": {
+            "by": "server",
+            "mac": "51580b3b08a40b1cace0ab875193b6f4b7126afc49f2e7c4e08084cb40918c7b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code restricts extras to console sessions and owners of non-personal teams, rows are marked and never loaded; test shows owner cannot read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6601"
+          ],
+          "recorded_at": "2026-12-01T12:15:55.092010412Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea935800a517dbd459ac974378b2ebb194b59de50e64a924bc06a344e0efd4ba"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:15:55.092010412Z",
+      "seal": {
+        "by": "server",
+        "mac": "f09d2a6138c6fce9d6b52f600b5d8c1e7745e55dcafe575c2c90f187ca29c334"
+      }
+    },
+    {
+      "id": "CLM-3942",
+      "statement": "Q1: an ordinary team member without an entitlement gets no row for the restricted catalog and cannot read, search, export or resolve it in MCP tools; an owner without an entitlement cannot read content, search or export it either",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Decision Q1; PR body 'content requests are refused as for a catalog that does not exist'",
+      "derived_from": [
+        "CLM-3940"
+      ],
+      "artifacts": [
+        "src/http/api/restricted_catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6602",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib restricted_catalog_tests (7 passed): only_an_entitled_member_lists_and_reads_a_restricted_catalog; an_owner_sees_a_restricted_catalog_marked_...",
+          "summary": "bob (member, no entitlement) and otto get no docs row in /catalogs, ?readable=true, ?restricted=true; tree answers 404 identical to a nonexistent catalog; export/search/documents/recent-changes are non-200; bob's search never contains docs. Olive (owner) gets non-200 on all five content routes and import. MCP content tools are key-based and resolved by Principal::reaches_row (src/mcp/context.rs:350), unchanged; MCP list excludes docs after revocation (revocation test). No direct test of MCP read/search tools on a restricted catalog.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/restricted_catalog_tests.rs",
+              "lines": {
+                "start": 153,
+                "end": 205
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:14:33.837342763Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf7e5062de87dece177534365b063a034e7db08eaa8ff89657c24f4dd5d621fe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts non-owner members and outsiders get no row, 404 identical to a missing catalog, and no content/search/export; owner also refused. MCP content tools have no direct test on a restricted catalog (they use the unchanged key reach check), noted in the evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6602"
+          ],
+          "recorded_at": "2026-12-01T12:15:55.475083597Z",
+          "seal": {
+            "by": "server",
+            "mac": "19a4a611826443754b2c4811531080aabb42c1f147217d8665fa04e754de1ee8"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:15:55.475083597Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd41ecef22834f4ed9058b49118e6adaeede122d8695cadde84e78316797b119"
+      }
+    },
+    {
+      "id": "CLM-3943",
+      "statement": "No listing other than GET /api/v1/catalogs?restricted=true (without readable) offers a restricted catalog the caller does not reach: managed_page has one caller, and the default, readable=true, key, grant and MCP listings do not include it",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: 'No other listing, key, grant, search or MCP tool offers it'",
+      "derived_from": [
+        "CLM-3940"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs",
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6603",
+          "kind": "analysis",
+          "locator": "git grep -n \"managed_page\" src (non-test); src/http/api/catalogs.rs:374-385",
+          "summary": "The only non-test caller of managed_page is list_catalogs under `query.restricted && !query.readable`; navigable_page, other API listings, MCP list and key listings never call it. The test asserts docs absent from default and readable listings for olive, and absent with restricted&readable.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "managed_page\\(",
+              "scope": [
+                "src"
+              ],
+              "hits": 2,
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:14:34.191006117Z",
+          "seal": {
+            "by": "server",
+            "mac": "aea4a67bc9b78318feec875de1a217a7c78ee32c522f1fd21eb620c93f86c983"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Search shows a single non-test caller of managed_page gated on restricted && !readable; test confirms default and readable listings omit docs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6603"
+          ],
+          "recorded_at": "2026-12-01T12:15:55.860654750Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6593fcf19f29560974f76530e60252ce07734456039a5679a7a3cbd73bf9b0d"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:15:55.860654750Z",
+      "seal": {
+        "by": "server",
+        "mac": "f51a15a6e40858d7e6081c833202ea1e8fafd2873ee07d0097b5402144a78e1c"
+      }
+    },
+    {
+      "id": "CLM-3944",
+      "statement": "The restricted listing never loads catalog content: a restricted row is built by CatalogSummary::restricted before any store load, with files 0, concepts 0, generation 0, no last_change and no store",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: 'zero counts and generation, no last change and no store, and is never loaded'",
+      "derived_from": [
+        "CLM-3940"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6604",
+          "kind": "test",
+          "locator": "src/http/api/catalogs.rs:402-412 + an_owner_sees_a_restricted_catalog_marked_and_content_free_but_cannot_read_it",
+          "summary": "The loop in list_catalogs does `continue` with CatalogSummary::restricted (files 0, concepts 0, generation 0, last_change None, store None) before any store load for names in the restricted set. Test asserts files==0, concepts==0, generation==0, last_change null.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 400,
+                "end": 412
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:14:34.509190717Z",
+          "seal": {
+            "by": "server",
+            "mac": "f823aff472780a85c91d03bf785fdfcd5bb0c6ec1fc0b9b4c8dcfdfec377a015"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The handler short-circuits restricted names before any load and the test asserts zero counts and generation and null last_change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6604"
+          ],
+          "recorded_at": "2026-12-01T12:15:56.333028469Z",
+          "seal": {
+            "by": "server",
+            "mac": "3736709136bcddc0662f0665bb40814dc3e4231608916694b98ddbc1a8736ad5"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:15:56.333028469Z",
+      "seal": {
+        "by": "server",
+        "mac": "42c684e1251699e2712e72f2ac3b4ae29f09f91a719cdaa19e72a8006eb0e1a2"
+      }
+    },
+    {
+      "id": "CLM-3945",
+      "statement": "A key (self-issued or otherwise) never receives the extra restricted rows, even with ?restricted=true",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: 'absent for keys'",
+      "derived_from": [
+        "CLM-3940"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6605",
+          "kind": "test",
+          "locator": "an_owner_sees_a_restricted_catalog_marked_and_content_free_but_cannot_read_it (key section); src/cache/directory.rs:643-652",
+          "summary": "managed_page returns the plain reachable page unless principal.reach is Ceiling with a user_id (keys have Reach::Catalogs/All). Test issues an owner's self-issued Write key and GET ?restricted=true: body lacks \"docs\". Admin-issued and grant paths share the same Reach logic but only the self-issued key is tested.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/directory.rs",
+              "lines": {
+                "start": 643,
+                "end": 653
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:14:34.913104291Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce8c94b6eec7600e5f929ed2c90528adc3897ff4a2671b342037f5fa02d99342"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "managed_page extras require Reach::Ceiling with a user id, which no key has; the test confirms a key with ?restricted=true gets no docs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6605"
+          ],
+          "recorded_at": "2026-12-01T12:15:56.813974949Z",
+          "seal": {
+            "by": "server",
+            "mac": "752f77b367e2ebc3f08883110b9668bfdcc8e8bf8da0ef0f5ce5a349e6361e09"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:15:56.813974949Z",
+      "seal": {
+        "by": "server",
+        "mac": "39f34a1c1b22a14398af8ea0516a7c2b9656a032e27f3aa1e797fdf45373728c"
+      }
+    },
+    {
+      "id": "CLM-3946",
+      "statement": "The owner listing pages by name without repeating or skipping a restricted catalog across pages",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'paging without repeats or gaps'",
+      "derived_from": [
+        "CLM-3940"
+      ],
+      "artifacts": [
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6606",
+          "kind": "test",
+          "locator": "the_owner_listing_pages_without_repeating_or_skipping_a_restricted_catalog (passed)",
+          "summary": "Test pages the owner listing and asserts sorted names with no repeat or gap; merge logic in managed_page cuts the merged rows at limit and bounds extras by the reachable page's next cursor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/restricted_catalog_tests.rs",
+              "lines": {
+                "start": 277,
+                "end": 330
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:14:35.317761727Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb29d0f4ba716082b72a850c8b1e0d43354f2f36f31fe3602cc96da8c323de16"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Paging test passes asserting ordering and no duplicates or gaps.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6606"
+          ],
+          "recorded_at": "2026-12-01T12:15:57.327548548Z",
+          "seal": {
+            "by": "server",
+            "mac": "5533079daa926e6b8d0d5afd29bfe48403c3ed7c73c80e160199c560d4ac86f7"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:15:57.327548548Z",
+      "seal": {
+        "by": "server",
+        "mac": "d6f32ab7dde7f6adf2729a282e1a42ae3bfa96a3b42f9280a120062246ee9632"
+      }
+    },
+    {
+      "id": "CLM-3947",
+      "statement": "Q2: POST /api/v1/catalogs, okf-mcp catalog create --member-access and the New catalog console form each accept an optional member_access (none, read, write), default write",
+      "kind": "interface",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Decision Q2; PR body 'Q2, member access at creation'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs",
+        "src/cli.rs",
+        "src/http/ui/js/pages/catalogs.js"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6607",
+          "kind": "test",
+          "locator": "a_catalog_can_be_created_restricted_...; cli::tests::catalog_create_takes_a_member_access_and_defaults_to_write (src/cli.rs:2243); tests/ui_e2e/catalogs.rs:1090 an_admin_creates_a_restricted_catalog_from_the_form",
+          "summary": "API test (passed) shows default row write and a none row; CLI test exists asserting none/write (not run by me: the lib filter run covered only restricted_catalog_tests); console select with read/none and body.member_access at catalogs.js:267,303; ui_e2e test exists (not run, needs the UI gate).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 2243,
+                "end": 2284
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:09.490739106Z",
+          "seal": {
+            "by": "server",
+            "mac": "3476ae7392ddc70f40217e7bdb4b7b6ca2fb21832e37cd81920656d17152b6dc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "API, CLI (code, test read) and console form accept it with default write. CLI and ui_e2e tests not run by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6607"
+          ],
+          "recorded_at": "2026-12-01T12:16:02.700337981Z",
+          "seal": {
+            "by": "server",
+            "mac": "c58106cca0d1478c3463159c8bf5c4ce90610c3621d359e234750dd79ec81c28"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:02.700337981Z",
+      "seal": {
+        "by": "server",
+        "mac": "e6cfb4e1b553e11b24a3b30ca3dafab967feb5584173a9df45eea240f533c7be"
+      }
+    },
+    {
+      "id": "CLM-3948",
+      "statement": "Creation validates member_access like the setter (400 for an unknown level) and refuses (403) a caller who may not set member access, writing nothing",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Decision Q2; PR body 'validated ... 400 ... 403'",
+      "derived_from": [
+        "CLM-3947"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6608",
+          "kind": "test",
+          "locator": "a_catalog_can_be_created_restricted_and_the_choice_is_validated_and_audited (passed); src/http/api/catalogs.rs:500-515",
+          "summary": "Unknown level \"owner\" -> 400; Admin-level key scoped to one catalog (not Reach::All, not provisioner) -> 403; count of catalogs named wrong/sneaky is 0. Code: may_set_member_access check (same function the setter uses) then MemberAccess::parse before create_in_with.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 495,
+                "end": 515
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:09.799165990Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f6eb78057a0e52ff061afaba108676ffa7a15928abedac10c7b489cc42ebb98"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "400 and 403 asserted, nothing written; the permission check is the setter's own function.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6608"
+          ],
+          "recorded_at": "2026-12-01T12:15:57.795567571Z",
+          "seal": {
+            "by": "server",
+            "mac": "75d17dfc8aabd67155b3eecaca3f881d74848ba07693fcc9f735b2e9b234c6a1"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:15:57.795567571Z",
+      "seal": {
+        "by": "server",
+        "mac": "673b34829089df8c4e904c09ffb4dcb729d8f9370e26e174621edca3dc066aba"
+      }
+    },
+    {
+      "id": "CLM-3949",
+      "statement": "The catalog row is inserted with the chosen member_access and catalog.created records member_access in details only when it is not the default write",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Decision Q2; PR body 'Audit: recorded as member_access in the catalog.created entry when it is not the default'",
+      "derived_from": [
+        "CLM-3947"
+      ],
+      "artifacts": [
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6609",
+          "kind": "test",
+          "locator": "src/store/catalogs.rs:392-420; a_catalog_can_be_created_restricted_... (passed)",
+          "summary": "Insert binds member_access as $8; details[\"member_access\"] set only when != Write. Test: an entry with member_access==\"none\" exists, and at least one catalog.created entry lacks the key. Both in one transaction with the insert (same register_with).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 392,
+                "end": 420
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:10.460929852Z",
+          "seal": {
+            "by": "server",
+            "mac": "1742d1f9eb72b4d9d8bc9340a265e347fcf51ab046262a6765260edbfb8ae9b9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code writes the key only for non-default and the test sees both entry shapes plus the stored row values.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6609"
+          ],
+          "recorded_at": "2026-12-01T12:15:58.391114119Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c4818707e401730d09377539dd633cb498cea9ece88a03f8e7a139f65922f84"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:15:58.391114119Z",
+      "seal": {
+        "by": "server",
+        "mac": "7574181b6f924dc3126f04d1f2d653a026b7919e312b36c784ef5f2ec8309a84"
+      }
+    },
+    {
+      "id": "CLM-3950",
+      "statement": "Uniform refusal: PATCH on a suspended team's catalog by a session that neither owns the team nor reaches the catalog gets the same refusal as any caller who may not edit it, while an owner of the team is still told it is suspended",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Decision (hardening fix 1); PR body 'Uniform refusal'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "src/http/api/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6610",
+          "kind": "test",
+          "locator": "a_suspended_teams_catalog_is_refused_alike_to_a_member_who_does_not_reach_it (passed); src/http/api/catalogs.rs:600-625",
+          "summary": "Member (mia, restricted, not reaching), stranger (otto) and unknown-catalog PATCH give the same status/error (403); owner olive gets 403 with error \"Suspended\". Code switched in_team (any member) to owns_team (teams::owned) while keeping reaches_row.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 600,
+                "end": 626
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:10.742919992Z",
+          "seal": {
+            "by": "server",
+            "mac": "437cbbf75fda9abdbc77c576342d933b00c1dd446f4acdb6e026dea07054f287"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test compares member, stranger and unknown catalog (identical) and owner (Suspended); code diff matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6610"
+          ],
+          "recorded_at": "2026-12-01T12:15:58.844512229Z",
+          "seal": {
+            "by": "server",
+            "mac": "178db5e17b794fb8cce8a4899a705bab3c8f233879133e16e95320527a0c539c"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:15:58.844512229Z",
+      "seal": {
+        "by": "server",
+        "mac": "3d9dc5e7cc00ac6ce84227c498248ee51a0decf2b8fd58d2fa9852cdc2628845"
+      }
+    },
+    {
+      "id": "CLM-3951",
+      "statement": "Default catalog: a self-issued key or grant no longer names a default catalog its user's ceiling does not reach (principal_of drops it)",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Decision (hardening fix 2); PR body 'Default catalog'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "src/auth.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6611",
+          "kind": "test",
+          "locator": "src/auth.rs:926-931; revoking_an_entitlement_takes_the_catalog_away_at_once_... (passed, whoami default_catalog null)",
+          "summary": "principal_of filters default_catalog by the capped levels for any self_issued record (key and grant paths both call principal_of via cache/credentials.rs:432). Test creates a self-issued key with default_catalog docs, revokes the entitlement, and asserts whoami default_catalog is null. Only a key is tested, not a grant; they share the function.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/auth.rs",
+              "lines": {
+                "start": 900,
+                "end": 933
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:11.019930474Z",
+          "seal": {
+            "by": "server",
+            "mac": "e80469b0e1d1e15acf0d602d2148cd1b96981b8875b7918ab3f7c60d8a8c991e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "principal_of drops the unreachable default for all self-issued credentials; test asserts whoami default null after revocation (key only; grant shares the function).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6611"
+          ],
+          "recorded_at": "2026-12-01T12:15:59.318481174Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bc4b4d5024efeade255c94f06e2282634255f61ff4ab4ba143b0a0f5ccad438"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:15:59.318481174Z",
+      "seal": {
+        "by": "server",
+        "mac": "46520e621c43a87eb0885f42e882372d452cab08a839a2dbc3ce746d677b12ca"
+      }
+    },
+    {
+      "id": "CLM-3952",
+      "statement": "Migration 0053 creates the catalogs_member_none partial index CONCURRENTLY (no-transaction migration) on catalogs (owner_team_id, name) WHERE member_access='none', and the name is in the CONCURRENT_INDEXES list (length 16)",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: 'Migration 0053 adds the catalogs_member_none partial index (built concurrently)'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "migrations/accounts/0053_catalogs_member_none.sql",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The index is now on name COLLATE \"C\"; replaced by the claim added for review 6131155225.",
+        "retired_at": "2026-12-01T12:27:23.056743567Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6612",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0053_catalogs_member_none.sql:1-10; src/db.rs:75-91",
+          "summary": "Migration starts with `-- no-transaction`, one CREATE INDEX CONCURRENTLY IF NOT EXISTS catalogs_member_none ON catalogs (owner_team_id, name) WHERE member_access='none' (same form as 0025); CONCURRENT_INDEXES is [&str;16] and ends with \"catalogs_member_none\". 0053 is the highest migration number.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0053_catalogs_member_none.sql",
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:11.339402198Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4adbc720df42e0c35820fa0e4861742981068656b45b380f32e1f05096c14f2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Migration and list entry read as claimed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6612"
+          ],
+          "recorded_at": "2026-12-01T12:15:59.733991716Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b0b429c886da79ee96456f545cd070b2893e3138ce3efd572650b3652ed3561"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:27:23.056743567Z",
+      "seal": {
+        "by": "server",
+        "mac": "02d81588bf24efe2191174ee7d0bccf95264cd72014485233d8313b99c134f82"
+      }
+    },
+    {
+      "id": "CLM-3953",
+      "statement": "docs/operations.md section 'Restricted catalogs' documents the access table and the exceptions: admin-issued keys keep stored levels, sign-in-code grants uncapped, admin users, the maintenance runner, owner/admin audit visibility",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Decision: document the exceptions; PR body 'Docs'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6613",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3904-3962",
+          "summary": "Section 'Restricted catalogs' has the who/listing/content/write table and bullet exceptions: admin-issued keys, sign-in-code grants never capped, admin users, maintenance runner, owners and admins see audit entries; plus the owner view and PATCH-suspended paragraph. Code basis for two: principal_of caps only self_issued records (auth.rs:911); maintenance_off check at auth.rs:658.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3904,
+                "end": 3962
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:11.666987676Z",
+          "seal": {
+            "by": "server",
+            "mac": "d671ed1402e8ffee8b8980524a3ac2e482c93363ed30037c044bdab871bc17cd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All five exceptions and the access table are present in the section.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6613"
+          ],
+          "recorded_at": "2026-12-01T12:16:00.204406148Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec0807e773530177c5405b45dbb933081dc6546f5c6a281c33bf19d98e843010"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:00.204406148Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa88d59d534e89e5a081ee81678ba354925487dea9a63c1c6e4c54423cc0f9bf"
+      }
+    },
+    {
+      "id": "CLM-3954",
+      "statement": "docs/operations.md matches the code: the CLI and console tables list --member-access, the audit action table lists member_access on catalog.created, and the access-table rows (owner without entitlement absent except console listing) are accurate",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body 'CLI and console tables; audit action table; changelog'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261201T113647Z-issue-1345-restricted-team-catalogs.md"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6614",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2218,2762,2908,3920-3926",
+          "summary": "CLI table row lists [--member-access none|read|write]; console table row maps it to New catalog > Team member access (label matches catalogs.js:286); catalog.created row lists member_access (none or read) matching code; access-table owner row matches the owner test. Owners-see-audit-entries statement not independently exercised by me (redaction exists at store/audit.rs but member_access is not in the owner-removed list).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2905,
+                "end": 2910
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:12.178293477Z",
+          "seal": {
+            "by": "server",
+            "mac": "73ae3350f245bdf5f02a83579a3b7be6803ecacf7a9705f483e1005b7274da48"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "CLI, console and audit-table rows match the code and tests; the owners-see-audit statement was not independently exercised (noted).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6614"
+          ],
+          "recorded_at": "2026-12-01T12:16:00.505204462Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5fd62cd6e406415cce8179e7ed44cf2862c79b205ea25ee6ec3eeab6e7da736"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:00.505204462Z",
+      "seal": {
+        "by": "server",
+        "mac": "6f5fee0ea9acad5d144337e8501a967ecfc54d9929d480dc2ebad1c56b4742c0"
+      }
+    },
+    {
+      "id": "CLM-3955",
+      "statement": "PR body: an admin-issued key keeps its stored level whatever the user's entitlements (admin-issued key characterization test exists and passes)",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Tests: 'admin-issued key characterization'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "src/http/api/restricted_catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6615",
+          "kind": "test",
+          "locator": "an_admin_issued_key_keeps_its_stored_level_whatever_the_users_entitlements (passed)",
+          "summary": "Test asserts the admin-issued key reads docs (200) and after the user's entitlement is removed still does while the user's session gets 404.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/restricted_catalog_tests.rs",
+              "lines": {
+                "start": 505,
+                "end": 527
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:12.594691760Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d33294534e8441723f8370b4e7ede39b7d992ff8877832b6dc9aa59deed2c22"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes asserting the characterization.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6615"
+          ],
+          "recorded_at": "2026-12-01T12:16:00.817392829Z",
+          "seal": {
+            "by": "server",
+            "mac": "08105c588e2fe8ac3cb2afecee789ea452eaf9ca1328363d54ff8dfb2e2ad1e0"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:00.817392829Z",
+      "seal": {
+        "by": "server",
+        "mac": "f5dcb5da90b4b12c0e7387bc9fefb07c95656788ab66749166d6ff3426711b9b"
+      }
+    },
+    {
+      "id": "CLM-3956",
+      "statement": "PR body: revoking an entitlement removes the catalog at once from the member's session, self-issued key and MCP catalog list, and an owner can re-grant",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Tests: 'revocation and re-grant with a self-issued key and the MCP catalog list'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "src/http/api/restricted_catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6616",
+          "kind": "test",
+          "locator": "revoking_an_entitlement_takes_the_catalog_away_at_once_and_an_owner_can_grant_it (passed)",
+          "summary": "After the owner DELETEs mia's entitlement: session list lacks docs, session tree 404, key tree 404, whoami default null, MCP catalogs::list lacks docs; test continues with a re-grant by the owner.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/restricted_catalog_tests.rs",
+              "lines": {
+                "start": 401,
+                "end": 504
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:12.918906720Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5eb05b2b890717d9c50c6a1c2853d16bdb5f8b823fa0f73dbf0215fb62f07ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts session, key and MCP list all lose docs after revoke.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6616"
+          ],
+          "recorded_at": "2026-12-01T12:16:01.170584204Z",
+          "seal": {
+            "by": "server",
+            "mac": "de73d9b448e2f079b94aa405fd5b6798f348a16a5c5f154c6fa7c13223c5420b"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:01.170584204Z",
+      "seal": {
+        "by": "server",
+        "mac": "7650f5435ea4a42898620b6eeb47be71e66a3218b85d591d0a9f9e7b331f4a69"
+      }
+    },
+    {
+      "id": "CLM-3957",
+      "statement": "PR body: a CLI test covers --member-access and two console tests cover the owner marker/entitle flow and admin creating a restricted catalog from the form",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Tests: 'A CLI test for --member-access; two console tests'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "src/cli.rs",
+        "tests/ui_e2e/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6617",
+          "kind": "inspection",
+          "locator": "src/cli.rs:2243; tests/ui_e2e/catalogs.rs:1036,1090",
+          "summary": "The three tests exist with those names and bodies (CLI create with member_access none/default; owner marker and entitle flow; admin creates restricted from the form). Existence confirmed by reading; the ui_e2e tests were not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/catalogs.rs",
+              "lines": {
+                "start": 1036,
+                "end": 1130
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:13.237219708Z",
+          "seal": {
+            "by": "server",
+            "mac": "041ba36c55402a641eaffe31a271218170ccd5d0409546d18bb13595dbff80ac"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three tests exist and match the description (ui_e2e not run by me; the author's test-ui run covers them).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6617"
+          ],
+          "recorded_at": "2026-12-01T12:16:01.408175709Z",
+          "seal": {
+            "by": "server",
+            "mac": "55736f227f8ffcc9562a73a661686371936f59eb7d7471b9e192d73473ab12a4"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:01.408175709Z",
+      "seal": {
+        "by": "server",
+        "mac": "e540d81369a1accf6acc0ad098366e181fae2f3cb8312abe908bd8aff36753e1"
+      }
+    },
+    {
+      "id": "CLM-3958",
+      "statement": "PR body: revert-checks - the uniform-refusal test fails without the fix, and the default-catalog assertion fails without the change in principal_of",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Tests: 'Revert-checks'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "src/http/api/restricted_catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6618",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- src/http/api/catalogs.rs src/auth.rs",
+          "summary": "Reasoning only: pre-change code used team membership (in_team) so a restricted-member would have got Suspended, differing from the stranger; and the default_catalog line is new, so whoami would still name docs. Both assertions would plausibly fail on the old code, but I did not run the reverts (no source edits permitted).",
+          "stance": "neutral",
+          "recorded_at": "2026-12-01T12:15:13.530332738Z",
+          "seal": {
+            "by": "server",
+            "mac": "721332e1b2eb0636f3e95d282c85cf77014c4425c9489de127c67219dcc51f1e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The revert-checks were not repeatable without editing source; only reasoning that the tests would fail on the old code.  Fix: either drop the 'Revert-checks' bullet from the PR body or have the author paste the failing output of the two tests run against the reverted hunks (src/http/api/catalogs.rs refuse_suspended_owner and src/auth.rs principal_of).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-01T12:16:01.637950465Z",
+          "seal": {
+            "by": "server",
+            "mac": "588f0510f99730c4b31e855cf1771d700219d84c6a896cedb1657965da528c2e"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:01.637950465Z",
+      "seal": {
+        "by": "server",
+        "mac": "dd87f3ed59fc432b160d3bd2c1dbcc43a61a34c37ac76dcfbc0758f1505f2c43"
+      }
+    },
+    {
+      "id": "CLM-3959",
+      "statement": "PR body: the Catalogs page asks for ?restricted=true, shows a restricted marker, and the drawer manages member access and entitlements",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'The Catalogs page asks for it, shows a restricted marker, and the drawer manages member access and entitlements'",
+      "derived_from": [
+        "CLM-3939"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/catalogs.js"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6619",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/catalogs.js:55-61,168,201,267-303",
+          "summary": "Both list fetches use restricted=true, a restricted pill is rendered, and the existing drawer (member access and entitlements; unchanged, used by tests at ui_e2e 992 and 1036) opens for the row. Drawer for restricted rows only exercised by the unrun ui_e2e test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/catalogs.js",
+              "lines": {
+                "start": 52,
+                "end": 62
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:13.839068263Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ab69344d5e8b912854524ce23129f2c653122832be0838e9ab02cbeb45ab411"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "catalogs.js requests restricted=true, renders the pill, and reuses the drawer; drawer-on-restricted-row is exercised by the ui_e2e test only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6619"
+          ],
+          "recorded_at": "2026-12-01T12:16:01.906534662Z",
+          "seal": {
+            "by": "server",
+            "mac": "d27f45930374a4bd71b2f78067b8b6dd8b7ae463f9bc60059e4095f4492fa5ab"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:01.906534662Z",
+      "seal": {
+        "by": "server",
+        "mac": "ec720a9f843c0a3539c989fd0fbdb8b8d1f5353e86231e6affee922b27b28a24"
+      }
+    },
+    {
+      "id": "CLM-3960",
+      "statement": "PR body: a restricted row is attributed to shared teams the user owns only: personal teams' catalogs and teams the user only belongs to are never added",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "docs/operations.md Restricted catalogs section",
+      "derived_from": [
+        "CLM-3940"
+      ],
+      "artifacts": [
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6620",
+          "kind": "test",
+          "locator": "src/store/catalogs.rs:2025-2035; only_an_entitled_member_... (bob, a member, never gets the row under ?restricted=true)",
+          "summary": "SQL requires t.personal_of IS NULL and m.role='owner'. A member-only user (bob) gets no restricted row in the test. No test covers a personal team's restricted catalog (exclusion rests on the SQL predicate).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 2020,
+                "end": 2036
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:15:14.129227607Z",
+          "seal": {
+            "by": "server",
+            "mac": "c22b92fcd0cbb08c957b9aee29dab7dafeebd45e8b49b97539de22220dcf88f6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL predicate excludes personal teams and non-owner roles; member-only exclusion is tested, personal-team exclusion is untested.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6620"
+          ],
+          "recorded_at": "2026-12-01T12:16:02.248910628Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c1093e5dbdae341dba999915d5b073be743ea5256772740598c0c461530dbdd"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:13:55.254890673Z",
+      "updated_at": "2026-12-01T12:16:02.248910628Z",
+      "seal": {
+        "by": "server",
+        "mac": "a60176f320beee1971af1040fc9d524cf979f86171fac80895d75e1e4425720b"
+      }
+    },
+    {
+      "id": "CLM-3961",
+      "statement": "CONCURRENT_INDEXES in src/db.rs lists sign_in_codes_page, api_keys_unassigned, sign_in_codes_unassigned and catalogs_member_none.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "src/db.rs",
+        "lines": {
+          "start": 72,
+          "end": 92
+        },
+        "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6623",
+          "kind": "inspection",
+          "locator": "src/db.rs:75-91",
+          "summary": "CONCURRENT_INDEXES contains sign_in_codes_page, api_keys_unassigned, sign_in_codes_unassigned and catalogs_member_none.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 75,
+                "end": 91
+              },
+              "commit": "7e8d9fa29450d6e91618a1a34eadcebf90f04180"
+            }
+          },
+          "recorded_at": "2026-12-01T12:19:02.899734097Z",
+          "seal": {
+            "by": "server",
+            "mac": "4500a4eab4fd1e25f0b68c20135f4931f9a840ef41e7b9fc29bc9e72a29b845f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four names appear in the array at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6623"
+          ],
+          "recorded_at": "2026-12-01T12:19:07.061223722Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f51aa6a8baee6831540e2323cd23b72dcc5943d1e647d2d6db03798309f49e7"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:18:52.084837079Z",
+      "updated_at": "2026-12-01T12:19:07.061223722Z",
+      "seal": {
+        "by": "server",
+        "mac": "e720d20950a6ce13c1a76a1496a78b7873da230dcf772fb82601b704daaaa4af"
+      }
+    },
+    {
+      "id": "CLM-3962",
+      "statement": "ceiling_page and restricted_owned_page order by name and compare the cursor (name > after) with COLLATE \"C\" in every inner and outer clause, so their order equals the byte order the directory's managed_page merge sorts and cuts in",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "Review 6131155225 comment 4753998085",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/catalogs.rs",
+        "src/cache/directory.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6624",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:1951-2060",
+          "summary": "ceiling_page: inner LATERAL, UNION arm and outer each use ORDER BY name COLLATE \"C\"; both `name > $3` comparisons are COLLATE \"C\". restricted_owned_page: inner `i.name COLLATE \"C\" > $2`, inner ORDER BY and outer ORDER BY all COLLATE \"C\". No uncollated ORDER BY or cursor comparison in either. directory.rs managed_page merges with rows.sort_by(name.cmp) (Rust byte order) and filters `name <= bound` byte-wise.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 1951,
+                "end": 2060
+              },
+              "commit": "05a06e95253768c8c7f53c390d98b8eafdd2139e"
+            }
+          },
+          "recorded_at": "2026-12-01T12:27:54.240456032Z",
+          "seal": {
+            "by": "server",
+            "mac": "1002c6dfd6318f698848c05e6900abfdfdbe7c38fadd56f57bf3b21ec813da1b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every ORDER BY and cursor comparison in both functions (inner, union arm, outer) is COLLATE \"C\"; the Rust merge uses byte-order cmp.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6624"
+          ],
+          "recorded_at": "2026-12-01T12:28:00.267780601Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4fddb5c7e5a9f1d01327aea768e5773f8c7be3be939df5ca3520e8fd353e50a"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:27:22.795137011Z",
+      "updated_at": "2026-12-01T12:28:00.267780601Z",
+      "seal": {
+        "by": "server",
+        "mac": "639e73a0015a6a08a0e52fab8169839250c9b0566b0e754b2da605d7d1a6696f"
+      }
+    },
+    {
+      "id": "CLM-3963",
+      "statement": "Migration 0053 creates catalogs_member_none on catalogs (owner_team_id, name COLLATE \"C\") WHERE member_access='none', CONCURRENTLY in a no-transaction migration, and the name is in CONCURRENT_INDEXES (length 16); it supersedes CLM-3952's index definition",
+      "kind": "non_functional",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "Review 6131155225 comment 4753998085",
+      "derived_from": [],
+      "artifacts": [
+        "migrations/accounts/0053_catalogs_member_none.sql",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6625",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0053_catalogs_member_none.sql; src/db.rs:75-92",
+          "summary": "Migration starts with `-- no-transaction` and is a single CREATE INDEX CONCURRENTLY IF NOT EXISTS catalogs_member_none ON catalogs (owner_team_id, name COLLATE \"C\") WHERE member_access = 'none'. db.rs CONCURRENT_INDEXES is [&str; 16] and lists catalogs_member_none last. CLM-3952 described the index as (owner_team_id, name) without COLLATE, so this definition supersedes it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0053_catalogs_member_none.sql",
+              "commit": "05a06e95253768c8c7f53c390d98b8eafdd2139e"
+            }
+          },
+          "recorded_at": "2026-12-01T12:27:54.471564571Z",
+          "seal": {
+            "by": "server",
+            "mac": "e401672994201b3dcb0b69a2108966ae3a43969859a56b8483f82a93e239ee9b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Migration text and CONCURRENT_INDEXES (16 entries, includes the name) match; the COLLATE \"C\" column differs from CLM-3952's definition.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6625"
+          ],
+          "recorded_at": "2026-12-01T12:28:00.501902712Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb6296954d60a56e99000e815615752938f7f17a2c125a3459be73a84b3c49d8"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:27:22.795137011Z",
+      "updated_at": "2026-12-01T12:28:00.501902712Z",
+      "seal": {
+        "by": "server",
+        "mac": "1969428b64de2ab0a4027a09aa279536660c7d2149445cc6a97d12cff1e8f464"
+      }
+    },
+    {
+      "id": "CLM-3964",
+      "statement": "The test the_owner_listing_pages_in_byte_order_whatever_the_databases_collation, with the name column set to an ICU collation that orders aa before a-b, lists a-b, aa, docs and shared once each at limit=1, and without the COLLATE \"C\" change it dropped aa",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "Review 6131155225 comment 4753998085",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/restricted_catalog_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1345"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6626",
+          "kind": "test",
+          "locator": "src/http/api/restricted_catalog_tests.rs:330-373; target/i1345-logs/coll-after.log, coll-before.log",
+          "summary": "Test creates ICU collation 'und-u-ka-shifted' (punctuation ignored, aa sorts before a-b), ALTERs catalogs.name to it, pages restricted=true at limit=1, and asserts seen == [a-b, aa, docs, shared] (each once, byte order). coll-after.log: 8 passed incl. this test. coll-before.log: failed with left [a-b, docs, shared] vs right [a-b, aa, docs, shared], i.e. aa dropped.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/restricted_catalog_tests.rs",
+              "lines": {
+                "start": 330,
+                "end": 373
+              },
+              "commit": "05a06e95253768c8c7f53c390d98b8eafdd2139e"
+            }
+          },
+          "recorded_at": "2026-12-01T12:27:54.687846798Z",
+          "seal": {
+            "by": "server",
+            "mac": "14b1bff5d1c09dec8160e494e9e470fb0444e90a9a3982dcb1b3744b906dc2ed"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test sets an ICU shifted-punctuation collation on the column and asserts the four names once each in byte order; passes with the fix, and the quoted before-fix failure shows aa dropped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6626"
+          ],
+          "recorded_at": "2026-12-01T12:28:00.719190574Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f7c78ef5582f390766536e86bb1c272db822f9fc1435c3e4a505f6befa38802"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T12:27:22.795137011Z",
+      "updated_at": "2026-12-01T12:28:00.719190574Z",
+      "seal": {
+        "by": "server",
+        "mac": "ffd10e142d3303b606016795f47100446ba2b3423d33c86dca65a96df94c7e6c"
       }
     }
   ]

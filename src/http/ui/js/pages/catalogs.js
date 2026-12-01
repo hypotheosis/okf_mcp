@@ -52,6 +52,13 @@ export async function render(main) {
                   ? [' ', h('span', { dataset: { test: `catalog-suspended-${row.name}` },
                                      title: row.suspended.notice ?? `Team ${row.suspended.team} is suspended.` },
                             pill('suspended', 'error'))]
+                  : null,
+              // Listed for its owner to manage who it is shared with; its
+              // contents need an entitlement (issue #1345).
+              row.restricted
+                  ? [' ', h('span', { dataset: { test: `catalog-restricted-${row.name}` },
+                                     title: 'Restricted: team members reach it only through an entitlement, and so do you. Open it to manage who it is shared with.' },
+                            pill('restricted'))]
                   : null) },
         { key: 'description', label: 'Description',
           render: row => row.description || h('span', { class: 'muted' }, '-') },
@@ -67,11 +74,15 @@ export async function render(main) {
               ? h('span', { class: 'mono', title: storeLocation(row.store),
                             dataset: { test: `catalog-store-${row.name}` } }, row.store.name)
               : h('span', { class: 'muted' }, '-') }] : []),
-        { key: 'concepts', label: 'Concepts', sort: row => row.concepts, class: 'num' },
-        { key: 'files', label: 'Files', sort: row => row.files, class: 'num' },
-        { key: 'generation', label: 'Generation', sort: row => row.generation, class: 'num' },
+        // A restricted catalog's counts are contents the caller may not read.
+        { key: 'concepts', label: 'Concepts', sort: row => row.concepts, class: 'num',
+          render: row => row.restricted ? '-' : String(row.concepts) },
+        { key: 'files', label: 'Files', sort: row => row.files, class: 'num',
+          render: row => row.restricted ? '-' : String(row.files) },
+        { key: 'generation', label: 'Generation', sort: row => row.generation, class: 'num',
+          render: row => row.restricted ? '-' : String(row.generation) },
         { key: 'last_change', label: 'Last change', sort: row => row.last_change ?? '',
-          render: row => ago(row.last_change) },
+          render: row => row.restricted ? '-' : ago(row.last_change) },
     ];
     // The store filter (admins): narrows the rows drawn to one store. Its
     // options are the stores of the rows loaded, rebuilt after every draw
@@ -154,7 +165,7 @@ export async function render(main) {
             : Promise.resolve([]);
         let answer, teamKinds;
         try {
-            [answer, teamKinds] = await Promise.all([api.get('/catalogs'), kinds]);
+            [answer, teamKinds] = await Promise.all([api.get('/catalogs?restricted=true'), kinds]);
         } catch {
             // Toasted. The rows drawn keep their cursor, marked out of date.
             if (mine !== loads || !main.isConnected) return;
@@ -187,7 +198,7 @@ export async function render(main) {
         showMore();
         let page;
         try {
-            page = await api.get(`/catalogs?${new URLSearchParams({ after: cursor })}`);
+            page = await api.get(`/catalogs?${new URLSearchParams({ restricted: 'true', after: cursor })}`);
         } catch {
             if (mine !== loads || !main.isConnected) return;
             continuing = null;
@@ -253,6 +264,10 @@ export async function render(main) {
         const chosen = h('select', { name: 'store', id: 'catalog-create-store' },
             h('option', { value: '' }, 'Default'),
             stores.map(s => h('option', { value: s.name }, s.name)));
+        const access = h('select', { name: 'member_access', id: 'catalog-create-member-access' },
+            h('option', { value: '' }, 'Read and write (default)'),
+            h('option', { value: 'read' }, 'Read only'),
+            h('option', { value: 'none' }, 'Restricted (entitlements only)'));
         const syncDefault = () => {
             const name = placed(owner.value);
             chosen.options[0].textContent = name ? `Default (${name})` : 'Default';
@@ -268,6 +283,8 @@ export async function render(main) {
                              placeholder: 'lowercase letters, digits and -' })),
             h('label', {}, 'Description', h('textarea', { name: 'description', rows: '3' })),
             h('label', {}, 'Owner team', owner),
+            h('label', {}, 'Team member access', access,
+                h('small', { class: 'muted' }, 'What the owner team\'s members get through the team. Restricted: only people you entitle reach it.')),
             h('label', {}, 'Store', chosen,
                 h('small', { class: 'muted' }, storesFailed
                     ? 'The stores could not be listed; the catalog goes on the default store.'
@@ -282,6 +299,8 @@ export async function render(main) {
                            owner: String(data.get('owner') ?? '') };
             // Left out when "Default" is chosen, so the server places it.
             if (data.get('store')) body.store = String(data.get('store'));
+            // Left out for the default, which the server applies.
+            if (data.get('member_access')) body.member_access = String(data.get('member_access'));
             // Disabled until the POST settles; the reload that follows is a
             // read, and a second create may start while it runs.
             const created = await once(WRITE_CREATE, async () => {
@@ -744,6 +763,7 @@ function storeSection(row) {
 }
 
 function subtitle(row) {
+    if (row.restricted) return 'restricted - its contents need an entitlement; you manage who it is shared with';
     return `generation ${row.generation} - ${count(row.concepts, 'concept')}, ${count(row.files, 'file')}`;
 }
 
@@ -783,7 +803,7 @@ async function maySetTeamAccess(row) {
 async function listedCatalog(name) {
     let cursor = null;
     do {
-        const page = await api.get(cursor === null ? '/catalogs' : `/catalogs?${new URLSearchParams({ after: cursor })}`);
+        const page = await api.get(`/catalogs?${new URLSearchParams(cursor === null ? { restricted: 'true' } : { restricted: 'true', after: cursor })}`);
         const found = page.catalogs.find(catalog => catalog.name === name);
         if (found) return found;
         // A cursor that does not move would never end: stop at it.

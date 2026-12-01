@@ -231,8 +231,47 @@ pub async fn create_in_on(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<Catalog, OkfError> {
+    create_in_with(stores, new, requested, MemberAccess::Write, actor, now).await
+}
+
+/// [`create_in_on`] with the catalog's member access chosen at creation
+/// (issue #1345): the row is inserted with `member_access`, so a restricted
+/// catalog (`none`) is never visible to its team's members, not even for the
+/// moment between creating it and restricting it. The `catalog.created`
+/// entry records a `member_access` other than the default (`write`).
+///
+/// # Arguments
+/// * `stores` - the registry of stores.
+/// * `new` - the catalog to create.
+/// * `requested` - the store to put it on, or `None` for placement.
+/// * `member_access` - what its team's members get through the team.
+/// * `actor` - who, for the audit log.
+/// * `now` - the creation time (server clock).
+///
+/// # Returns
+/// The new row.
+///
+/// # Errors
+/// As [`create_in_on`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.create_in_with"))]
+pub async fn create_in_with(
+    stores: &Stores,
+    new: &NewCatalog<'_>,
+    requested: Option<&StoreName>,
+    member_access: MemberAccess,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Catalog, OkfError> {
     let accounts = stores.accounts();
-    let (catalog, store) = register(accounts.executor(), new, requested, actor, now).await?;
+    let (catalog, store) = register_with(
+        accounts.executor(),
+        new,
+        requested,
+        member_access,
+        actor,
+        now,
+    )
+    .await?;
     let db = stores.get(&store).await?;
     finish_create(&db, catalog, actor, now).await
 }
@@ -274,11 +313,29 @@ async fn finish_create(
 /// # Errors
 /// As `create`, less the abort of step 2; also [`OkfError::UnknownName`]
 /// for a `requested` store with no row.
+#[cfg(test)]
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.register"))]
 pub(crate) async fn register(
     pool: &PgPool,
     new: &NewCatalog<'_>,
     requested: Option<&StoreName>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(Catalog, StoreName), OkfError> {
+    register_with(pool, new, requested, MemberAccess::Write, actor, now).await
+}
+
+/// [`register`] with the member access the row is inserted with (issue
+/// #1345).
+///
+/// # Errors
+/// As [`register`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.register_with"))]
+async fn register_with(
+    pool: &PgPool,
+    new: &NewCatalog<'_>,
+    requested: Option<&StoreName>,
+    member_access: MemberAccess,
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<(Catalog, StoreName), OkfError> {
@@ -333,6 +390,12 @@ pub(crate) async fn register(
             )
         }
     };
+    // The default is not recorded, so an entry reads as it always has; a
+    // restricted or read-only creation says so in the same entry.
+    let mut details = details;
+    if member_access != MemberAccess::Write {
+        details["member_access"] = serde_json::json!(member_access.as_str());
+    }
     // `RETURNING` cannot run the owner subquery of `select_catalogs!` on the
     // new row, but the owner's name is the one just resolved: hand it back
     // as `$5`. `provisioned_at` is written as NULL (not left to its column
@@ -340,8 +403,8 @@ pub(crate) async fn register(
     // catalog until step 3.
     let inserted = sqlx::query_as::<_, Catalog>(
         "INSERT INTO catalogs (name, description, created_at, owner_team_id, display_name, \
-                               store, provisioned_at) \
-         VALUES ($1, $2, $3, $4, $6, $7, NULL) \
+                               store, provisioned_at, member_access) \
+         VALUES ($1, $2, $3, $4, $6, $7, NULL, $8) \
          RETURNING id, name, display_name, description, 0::bigint AS generation, created_at, \
                    $5::text AS owner_team, store",
     )
@@ -352,6 +415,7 @@ pub(crate) async fn register(
     .bind(owner_team)
     .bind(display_name.as_str())
     .bind(store.as_str())
+    .bind(member_access.as_str())
     // `&mut *tx` borrows the transaction's connection: the query runs inside it.
     .fetch_one(&mut *tx)
     .await;
@@ -1864,7 +1928,7 @@ pub async fn page<'e>(
 /// One page of the catalogs a user's ceiling reaches, ordered by name
 /// (issue #728): those owned by one of `teams` with a `member_access` other
 /// than `none`, and those in `entitled`. Each team's catalogs are read from
-/// the `catalogs_member_reach` index (owner team, name) one page at a time,
+/// the `catalogs_member_reach_bytes` index (owner team, name) one page at a time,
 /// so the cost is bounded by the teams, the entitlements and the page,
 /// never by how many catalogs a team owns.
 ///
@@ -1877,7 +1941,9 @@ pub async fn page<'e>(
 /// * `limit` - the most rows to return.
 ///
 /// # Returns
-/// Up to `limit` rows, ordered by name.
+/// Up to `limit` rows, in byte order of the name (`COLLATE "C"`, whatever
+/// the database's collation: the directory merges this page with
+/// [`restricted_owned_page`] in Rust byte order, and the cursor is a name).
 ///
 /// # Errors
 /// [`OkfError::Database`].
@@ -1903,17 +1969,73 @@ pub async fn ceiling_page<'e>(
                   SELECT i.id FROM catalogs i \
                   WHERE i.owner_team_id = team.id AND i.member_access <> 'none' \
                     AND i.provisioned_at IS NOT NULL AND i.deleted_at IS NULL \
-                    AND ($3::text IS NULL OR i.name > $3) \
-                  ORDER BY i.name LIMIT $4) owned \
+                    AND ($3::text IS NULL OR i.name COLLATE \"C\" > $3) \
+                  ORDER BY i.name COLLATE \"C\" LIMIT $4) owned \
               UNION \
               (SELECT i.id FROM catalogs i \
                WHERE i.id = ANY($2) AND i.provisioned_at IS NOT NULL AND i.deleted_at IS NULL \
-                 AND ($3::text IS NULL OR i.name > $3) \
-               ORDER BY i.name LIMIT $4)) \
-          ORDER BY c.name LIMIT $4"
+                 AND ($3::text IS NULL OR i.name COLLATE \"C\" > $3) \
+               ORDER BY i.name COLLATE \"C\" LIMIT $4)) \
+          ORDER BY c.name COLLATE \"C\" LIMIT $4"
     ))
     .bind(teams)
     .bind(entitled)
+    .bind(after)
+    .bind(limit)
+    .fetch_all(executor)
+    .await?;
+    rows.into_iter().map(CatalogRow::try_from).collect()
+}
+
+/// One page of the catalogs a user owns through a shared team that give the
+/// team's members nothing (`member_access = 'none'`), ordered by name (issue
+/// #1345): the restricted catalogs an owner of their team may manage the
+/// sharing of, whether or not the owner may read them. A personal team's
+/// catalogs are left out (its owner has no sharing controls), and so is a
+/// team the user is only a member of. Read from the
+/// `catalogs_member_none` index (owner team, name), so the cost is bounded by
+/// the teams the user owns and the page.
+///
+/// # Arguments
+/// * `executor` - a pool, connection or transaction.
+/// * `user_id` - the user's `users.id`.
+/// * `after` - the last name of the previous page (exclusive); `None` for
+///   the first page.
+/// * `limit` - the most rows to return.
+///
+/// # Returns
+/// Up to `limit` rows, in byte order of the name (`COLLATE "C"`, as
+/// [`ceiling_page`] and the directory's merge of the two read it).
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.restricted_owned_page"))]
+pub async fn restricted_owned_page<'e>(
+    executor: impl PgExecutor<'e>,
+    user_id: &str,
+    after: Option<&str>,
+    limit: i64,
+) -> Result<Vec<CatalogRow>, OkfError> {
+    if after.is_some_and(|name| name.contains('\0')) {
+        return Ok(Vec::new());
+    }
+    // `LATERAL` runs the inner query once per owned team, each an index range
+    // scan that stops after `limit` rows.
+    let rows = sqlx::query_as::<_, CatalogRowColumns>(concat!(
+        select_catalog_rows!(),
+        " WHERE c.provisioned_at IS NOT NULL AND c.deleted_at IS NULL AND c.id IN ( \
+              SELECT owned.id FROM team_members m \
+              JOIN teams t ON t.id = m.team_id AND t.personal_of IS NULL \
+              CROSS JOIN LATERAL ( \
+                  SELECT i.id FROM catalogs i \
+                  WHERE i.owner_team_id = m.team_id AND i.member_access = 'none' \
+                    AND i.provisioned_at IS NOT NULL AND i.deleted_at IS NULL \
+                    AND ($2::text IS NULL OR i.name COLLATE \"C\" > $2) \
+                  ORDER BY i.name COLLATE \"C\" LIMIT $3) owned \
+              WHERE m.user_id = $1 AND m.role = 'owner') \
+          ORDER BY c.name COLLATE \"C\" LIMIT $3"
+    ))
+    .bind(user_id)
     .bind(after)
     .bind(limit)
     .fetch_all(executor)

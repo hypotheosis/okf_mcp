@@ -923,6 +923,12 @@ pub(crate) fn principal_of(
         // Its highest level left, for display; `Read` when nothing is left
         // (it then reaches no catalog at all).
         principal.access = levels.values().copied().max().unwrap_or(Access::Read);
+        // A default catalog the ceiling no longer reaches is dropped, so the
+        // credential does not keep naming a catalog it lost (issue #1345).
+        principal.default_catalog = principal
+            .default_catalog
+            .take()
+            .filter(|default| levels.contains_key(default));
         principal.reach = Reach::Catalogs(levels);
     }
     principal

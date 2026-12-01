@@ -59,6 +59,8 @@ mod people;
 mod provisioner_tests;
 #[cfg(test)]
 mod readable_listing_tests;
+#[cfg(test)]
+mod restricted_catalog_tests;
 mod search;
 mod settings;
 mod stores;
@@ -478,6 +480,12 @@ pub(crate) struct PageQuery {
     /// administrative pages need to find a locked catalog to unlock.
     #[serde(default)]
     readable: bool,
+    /// `?restricted=true` (issue #1345): `GET /catalogs` also lists the
+    /// restricted catalogs of the shared teams a console session's user owns,
+    /// marked `restricted`, so an owner can manage their sharing. Ignored
+    /// with `readable`, by every other listing, and for a key.
+    #[serde(default)]
+    restricted: bool,
 }
 
 /// One page of the catalogs `principal` reaches, for `query`.

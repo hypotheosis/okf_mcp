@@ -4,7 +4,7 @@
 //! mounted again under `/api/v1` with the same handlers, body cap and
 //! deadline as `/catalogs/{name}/export|import`.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use super::{navigable_page, owner_session, require_every_catalog, PageQuery};
 use crate::app::App;
 use crate::auth::{CredentialKind, Principal};
+use crate::cache::directory::page_size;
 use crate::catalog::CatalogState;
 use crate::clock::format_timestamp;
 use crate::error::OkfError;
@@ -31,6 +32,7 @@ use crate::store::audit::AuditActor;
 use crate::store::catalogs::{self as catalog_rows, CatalogRow, MaintenanceChange, Switch};
 use crate::store::ceiling::{self, MemberAccess};
 use crate::store::keys::Access;
+use crate::store::teams;
 use crate::stores::StoreName;
 use crate::telemetry::subscriber::split_event;
 
@@ -106,9 +108,53 @@ pub(crate) struct CatalogSummary {
     /// `GET /stores` ([`may_see_stores`]); never a credential detail.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub store: Option<StorePlace>,
+    /// Set (`true`) only for a catalog the caller owns through a shared team
+    /// but may not read (`?restricted=true`, issue #1345): its counts are
+    /// zero and its generation is 0, because they are contents, and the
+    /// controls for its sharing are the only thing to open. Absent otherwise.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub restricted: bool,
 }
 
 impl CatalogSummary {
+    /// The summary of a restricted catalog the caller owns but may not read:
+    /// the same fields as [`CatalogSummary::of`] from the directory row, with
+    /// no content-derived value.
+    ///
+    /// # Arguments
+    /// * `row` - its directory row.
+    /// * `principal` - the caller (its suspension is shown to team members).
+    /// * `labels` - the label directory, for the owner team's label.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    fn restricted(row: &CatalogRow, principal: &Principal, labels: &Labels) -> Self {
+        Self {
+            name: row.name.clone(),
+            label: catalog_label(&row.display_name, &row.description),
+            display_name: row.display_name.clone(),
+            description: row.description.clone(),
+            owner_team_label: row
+                .owner_team
+                .as_deref()
+                .and_then(|team| labels.team(team))
+                .map(str::to_string),
+            owner_team: row.owner_team.clone(),
+            files: 0,
+            concepts: 0,
+            generation: 0,
+            last_change: None,
+            suspended: principal.suspension(row).map(SuspensionInfo::from),
+            maintenance: Switch::from(!row.maintenance_off),
+            store: None,
+            restricted: true,
+        }
+    }
+
     /// The summary of one listed catalog, as `principal` sees it.
     ///
     /// # Arguments
@@ -157,6 +203,7 @@ impl CatalogSummary {
             suspended: principal.suspension(row).map(SuspensionInfo::from),
             maintenance: Switch::from(!row.maintenance_off),
             store: places.and_then(|places| places.get(row.store.as_str()).cloned()),
+            restricted: false,
         }
     }
 }
@@ -221,6 +268,12 @@ struct NewCatalog {
     /// default store. Only an admin that reaches every catalog may name one.
     #[serde(default)]
     store: Option<StoreName>,
+    /// What its team's members get through the team: `none`, `read` or
+    /// `write` (the default when left out), as `PUT .../member-access`
+    /// takes it (issue #1345). `none` makes a restricted catalog: members
+    /// reach it only through an entitlement.
+    #[serde(default)]
+    member_access: Option<String>,
 }
 
 /// `PATCH /catalogs/{catalog}`'s body: the fields to change, at least one.
@@ -315,7 +368,21 @@ async fn list_catalogs(
     // The call's context remembers which stores are down, so a store that
     // fails once costs this request one bound, not one per catalog on it.
     let ctx = context(&app, Arc::clone(&principal), requester);
-    let page = navigable_page(&app, &principal, &query).await?;
+    // `?restricted=true` (issue #1345, the Catalogs page): also the
+    // restricted catalogs of the shared teams a session's user owns, which
+    // it may manage the sharing of but not read. Never with `readable`.
+    let (page, restricted) = if query.restricted && !query.readable {
+        let managed = app
+            .directory()
+            .managed_page(&principal, query.after.as_deref(), page_size(query.limit))
+            .await?;
+        (managed.page, managed.restricted)
+    } else {
+        (
+            navigable_page(&app, &principal, &query).await?,
+            HashSet::new(),
+        )
+    };
     let mut wanted = Wanted::default();
     for row in &page.items {
         if let Some(team) = row.owner_team.as_deref() {
@@ -335,6 +402,12 @@ async fn list_catalogs(
     // concurrently, and the results come back in page order.
     let mut loadable = Vec::with_capacity(page.items.len());
     for row in &page.items {
+        // A restricted catalog is never loaded: its counts and generation
+        // are contents, and the caller may not read them.
+        if restricted.contains(&row.name) {
+            catalogs.push(CatalogSummary::restricted(row, &principal, &labels));
+            continue;
+        }
         if unavailable.contains(&row.name) {
             ctx.mark_down(row);
             continue;
@@ -360,6 +433,8 @@ async fn list_catalogs(
             Err(error) => return Err(error.into()),
         }
     }
+    // Restricted ones were pushed first, as the loop met them.
+    catalogs.sort_by(|left, right| left.name.cmp(&right.name));
     unavailable.sort();
     // The store of each catalog left out, for a caller who may see stores.
     // Every id in `unavailable` is a row of this page.
@@ -394,11 +469,13 @@ async fn list_catalogs(
 /// was chosen, and whether it overrode a pin (issue #1032).
 ///
 /// # Errors
-/// 403 for any other key, and for a provisioner key that names a `store`
+/// 403 for any other key, for a caller that may not set member access and
+/// names a `member_access`, and for a provisioner key that names a `store`
 /// (placement stays an operator decision; nothing is written); 404
 /// ([`OkfError::UnknownName`]) for an unknown owner or an unknown `store`
 /// (as `PUT /settings/default_store` answers; nothing is written); 409 ([`OkfError::Refused`]) for an invalid or taken name; 422 for a
 /// body without `owner`, or a refused `display_name` ([`OkfError::LimitExceeded`]);
+/// 400 for a `member_access` that is not `none`, `read` or `write`;
 /// 500 for a database failure.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn create_catalog(
@@ -416,9 +493,26 @@ async fn create_catalog(
         .into());
     }
     // Validated before the store sees it: a refused name is a 422 that
-    // writes nothing.
+    // writes nothing. So is a member access that is not a level, as
+    // `PUT .../member-access` refuses it, and one chosen by a caller who may
+    // not set member access.
     let display_name = DisplayName::parse(&new.display_name)?;
-    let row = catalog_rows::create_in_on(
+    let member_access = match new.member_access.as_deref() {
+        None => MemberAccess::Write,
+        Some(given) => {
+            if !ceiling::may_set_member_access(&principal, &new.name) {
+                return Err(OkfError::Forbidden {
+                    reason: ADMIN_ONLY.to_string(),
+                }
+                .into());
+            }
+            MemberAccess::parse(given).ok_or_else(|| OkfError::InvalidPath {
+                path: "member_access".to_string(),
+                reason: format!("must be none, read or write, not {given:?}"),
+            })?
+        }
+    };
+    let row = catalog_rows::create_in_with(
         app.stores(),
         &catalog_rows::NewCatalog {
             name: &new.name,
@@ -427,6 +521,7 @@ async fn create_catalog(
             owner_team: &new.owner,
         },
         new.store.as_ref(),
+        member_access,
         &actor,
         app.clock().now(),
     )
@@ -480,6 +575,7 @@ async fn create_catalog(
         // `catalogs.maintenance` defaults to true and `create` never sets it.
         maintenance: Switch::On,
         store,
+        restricted: false,
     };
     Ok((StatusCode::CREATED, Json(summary)))
 }
@@ -489,8 +585,9 @@ async fn create_catalog(
 /// store does not check suspension).
 ///
 /// The suspension is told only to a session that reaches the catalog or
-/// belongs to its team, so a session cannot probe which other catalogs are
-/// suspended. Anyone else goes on to the store, which refuses a non-owner.
+/// owns its team, so every other session gets the refusal a catalog it may
+/// not edit always gets. Anyone else goes on to the store, which refuses a
+/// non-owner.
 ///
 /// # Arguments
 /// * `app` - the application, for the catalog's row and the team labels.
@@ -512,11 +609,16 @@ async fn refuse_suspended_owner(
     let Some(suspended) = principal.suspension(&row) else {
         return Ok(());
     };
-    let in_team = match principal.user.as_deref() {
-        Some(user) => app.labels().teams_of(user).await?.contains(&suspended.team),
+    // An owner of the team is told even when the catalog is restricted from
+    // them: the store would let them edit it, were it not suspended.
+    let owns_team = match principal.user_id.as_deref() {
+        Some(user_id) => teams::owned(app.accounts().executor(), user_id)
+            .await?
+            .iter()
+            .any(|owned| owned.name == suspended.team),
         None => false,
     };
-    if in_team || principal.reaches_row(&row) {
+    if owns_team || principal.reaches_row(&row) {
         principal.check_not_suspended(&row)
     } else {
         Ok(())

@@ -2215,7 +2215,7 @@ replica that took the request.
 | `okf-mcp team delete NAME` | Deletes a shared team that owns no catalog; its memberships go with it |
 | `okf-mcp team suspend NAME [--notice TEXT]` | Suspends the team: its catalogs refuse every non-admin credential except export (see [Suspending a team](#suspending-a-team)). Prints `suspended team NAME`. Repeating it replaces the notice (none when `--notice` is left out) and keeps the first suspension time |
 | `okf-mcp team unsuspend NAME` | Lifts the suspension. Prints `lifted the suspension of team NAME`; no change when the team is active |
-| `okf-mcp catalog create NAME --owner TEAM [--display-name TEXT] [--description TEXT] [--store STORE]` | `--owner` is required. `--store` puts the catalog on that store instead of the owner team's pin or the default store (see [Placement](#placement)); an unknown store is refused and nothing is written |
+| `okf-mcp catalog create NAME --owner TEAM [--display-name TEXT] [--description TEXT] [--store STORE] [--member-access none\|read\|write]` | `--owner` is required. `--member-access` sets what the owner team's members get through the team when the catalog is created (`write` when left out); `none` creates a restricted catalog (see [Restricted catalogs](#restricted-catalogs)). `--store` puts the catalog on that store instead of the owner team's pin or the default store (see [Placement](#placement)); an unknown store is refused and nothing is written |
 | `okf-mcp catalog update NAME [--display-name TEXT] [--description TEXT]` | At least one flag is required; prints one `updated catalog NAME <field>: "old" -> "new"` line per flag given |
 | `okf-mcp catalog repair-indexes [NAME...] [--missing-only] [--dry-run] [--actor ACTOR]` | Adds the root `index.md`, `log.md`, folder indexes and listings the named catalogs are missing, rewrites old raw (unencoded) concept and folder listings, and publishes them at once. `--missing-only` keeps only catalogs without a root `index.md` (every such catalog when none is named); `--dry-run` writes nothing. Prints, per catalog, its summary, the files written and a note per created file and `TODO` placeholder, then `repaired N of M catalog(s)`. It visits every store and repairs each catalog on the store that holds it. A failing catalog or store does not stop the others; the command then exits non-zero naming it. Revisions record `ACTOR` (default `okf-mcp/repair-indexes`) and the message `repair indexes` |
 | `okf-mcp catalog set-owner NAME --team TEAM` | Moves a catalog to another team, or gives a legacy catalog its first owner. Prints `catalog C: owner OLD -> NEW` (`(none)` for a legacy catalog) |
@@ -2759,6 +2759,7 @@ the test checks the flag exists.
 | `okf-mcp team suspend` | `PUT /api/v1/teams/{name}/suspension` | Teams → team → Suspension → Suspend |
 | `okf-mcp team unsuspend` | `PUT /api/v1/teams/{name}/suspension` | Teams → team → Suspension → Lift suspension |
 | `okf-mcp catalog create --store` | `POST /api/v1/catalogs` | Catalogs → New catalog → Store |
+| `okf-mcp catalog create --member-access` | `POST /api/v1/catalogs` (`member_access`) | Catalogs → New catalog → Team member access |
 | `okf-mcp catalog set-owner` | `PUT /api/v1/catalogs/{catalog}/owner` | Catalogs → catalog → Change owner (Assign when unassigned); Users → What is unassigned |
 | `okf-mcp key create --provisioner` | `POST /api/v1/keys` | API keys > New key > Provisioner |
 | `okf-mcp key assign` | `PUT /api/v1/keys/{id}/user` | API keys → key or grant → Assign / Change user; Users → What is unassigned |
@@ -2904,7 +2905,7 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | `team.display_name_changed` | A shared team's display name changes, by an admin, a provisioner or an owner of the team. A personal team is refused (its label follows its user); the same text again, and a refused change, record nothing | `length` (in characters; never the text) |
 | `team.unsuspended` | A suspension is lifted (`team unsuspend`, the same `PUT`). Lifting an active team's suspension records nothing | none |
 | **Catalogs** | | |
-| `catalog.created` | A catalog is created (`catalog create`, `POST /api/v1/catalogs`) | `store` (where it was placed), `explicit` (an admin chose the store), and, when explicit, `overrode_pin` (the owner team is pinned to a different store); all three are removed for owners, who are never told a catalog's store |
+| `catalog.created` | A catalog is created (`catalog create`, `POST /api/v1/catalogs`) | `store` (where it was placed), `explicit` (an admin chose the store), and, when explicit, `overrode_pin` (the owner team is pinned to a different store); all three are removed for owners, who are never told a catalog's store. `member_access` (`none` or `read`) when the catalog was created with something other than the default `write`; owners see it |
 | `catalog.owner_changed` | A catalog gets another owner team (`catalog set-owner`, `PUT /api/v1/catalogs/{catalog}/owner`); the entry belongs to both teams. Giving it to the team that owns it records nothing | `from` (the old team's audit id, `null` for a catalog that had no owner), `to` |
 | `catalog.description_changed` | A catalog's description changes (`catalog update`, `PATCH /api/v1/catalogs/{catalog}`). The same text again records nothing | `length` (in characters; never the text) |
 | `catalog.display_name_changed` | A catalog's display name changes, by an admin on the catalog or an owner of its team. The same text again, and a refused change, record nothing | `length` (in characters; never the text) |
@@ -3899,6 +3900,66 @@ member access, and Entitlements). The rules:
   change is audited (`catalog.member_access_changed`,
   `user.entitlement_set`, `user.entitlement_removed`) with the owner as
   actor.
+
+### Restricted catalogs
+
+A catalog whose member access is `none` is **restricted** (issue #1345): the
+team that owns it gives its members nothing, so only the people the team's
+owners **entitle** reach it, each at `read` or `write`. It reuses the ceiling
+above, with no second access list. Set it when the catalog is created
+(`okf-mcp catalog create --member-access none`, `POST /api/v1/catalogs` with
+`"member_access": "none"`, or the New catalog form), or later with
+`catalog set-member-access`. At creation the choice is validated as the
+setter validates it (`none`, `read` or `write`; anything else is a 400) and
+only a caller who may set member access may make it (a provisioner or an
+admin that reaches every catalog); the default stays `write`. The row is
+inserted restricted, so members never see it between its creation and a
+later change. The choice is recorded in the `catalog.created` entry as
+`member_access` (omitted for the default), which is one entry for one act; a
+later change is a `catalog.member_access_changed` entry.
+
+What each person gets from a restricted catalog `C` of team `T`:
+
+| Who | Listing (`GET /catalogs`, MCP `list_catalogs`, search, labels) | Content (read, export, search, MCP tools) | Write |
+|---|---|---|---|
+| A member of `T` with an entitlement at `read` | Listed | Yes | No |
+| A member of `T` with an entitlement at `write` | Listed | Yes | Yes |
+| A member of `T` with no entitlement | Absent | Refused as a catalog that does not exist | Same |
+| An owner of `T` with no entitlement | Absent from every listing but the console's own (below) | Refused as a catalog that does not exist | Same |
+| Someone outside `T` | Absent | Refused as a catalog that does not exist | Same |
+
+Because the user is the unit of access, each credential is also capped by its
+own level. Self-issued keys and grants are capped by the user's ceiling, so
+they follow an entitlement the moment it is granted or removed, and a key
+whose default catalog the ceiling no longer reaches stops naming it. The
+exceptions, which are the issue's to keep and are unchanged:
+
+- **Admin-issued keys** keep the levels they were stored with. Removing
+  someone's entitlement does not shorten a key an admin issued them; revoke
+  that key too.
+- **Grants from sign-in codes** are never capped.
+- **Admin users** reach every catalog in the console, restricted or not, and
+  see what the audit log shows an operator.
+- **The maintenance runner** (a reporting key) reads catalogs its grants
+  name, unless the catalog's owners turned maintenance off.
+- **Owners and admins see the audit entries** about a restricted catalog and
+  its entitlements, as for any catalog of the team.
+
+**What an owner sees.** An owner of a shared team who is not entitled would
+otherwise have no way to open the catalog's sharing controls, so the console
+asks for `GET /api/v1/catalogs?restricted=true`. For a console session only,
+that listing adds the restricted catalogs of the shared teams the session's
+user owns and does not reach, each with `restricted: true`, zero counts, no
+generation or last change, and no store. They are never loaded, so no content
+is read for them, and no other listing, `readable=true`, key, grant or MCP
+tool offers them; the owner's content requests are refused as for a catalog
+that does not exist. The owner opens the drawer and manages Team member
+access and Entitlements, as above. Personal teams' catalogs and teams the user
+only belongs to are never added.
+
+A PATCH of a suspended team's catalog by someone who neither owns the team
+nor reaches the catalog gets the refusal any other caller who may not edit it
+gets; an owner of the team is still told it is suspended.
 
 ### Rollout
 

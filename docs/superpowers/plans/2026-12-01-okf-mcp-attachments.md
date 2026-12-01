@@ -116,8 +116,9 @@ The spec is corrected for each in the commit that adds this plan (P6 and P7 in t
     1. streams to `tmp/{id}`;
     2. sets `sha256`;
     3. (removed in review of PR #1365, round 6: no promotion outside the transaction);
-    4. in one store transaction: takes `catalog_state` `FOR KEY SHARE` (refusing `CATALOG_GONE` if it is gone), then the digest lock (P6), then `SELECT .. FOR UPDATE` on its intent row (refusing if catalog cleanup already removed it, before any object is written); only then promotes `tmp/{id}` to the content key if it is absent, upserts `attachment_blobs` (`published_at` NULL), stages the manifest, and deletes the intent row. The content object is therefore only ever created while the intent row naming it is locked and the catalog row cannot be deleted, so either the blob row or the intent survives as its inventory;
-    5. after commit: deletes **every version** of `tmp/{id}` (`delete_all_versions`; a plain `DeleteObject` in a versioned bucket only adds a delete marker and leaves the bytes). A failure here is logged; the sweep's tmp pass (Task 9) finds it by the `tmp/` prefix age, because the intent row is gone.
+    4. in one store transaction: takes `catalog_state` `FOR KEY SHARE` (refusing `CATALOG_GONE` if it is gone), then the digest lock (P6), then `SELECT .. FOR UPDATE` on its intent row (refusing if catalog cleanup already removed it, before any object is written); only then promotes `tmp/{id}` to the content key if it is absent, upserts `attachment_blobs` (`published_at` NULL), stages the manifest, and sets the intent's `finalized_at` (clearing `captured_text`) instead of deleting it. The content object is therefore only ever created while the intent row naming it is locked and the catalog row cannot be deleted, so either the blob row or the intent survives as its inventory;
+    5. after commit: deletes **every version** of `tmp/{id}` (`delete_all_versions`; a plain `DeleteObject` in a versioned bucket only adds a delete marker and leaves the bytes), **then** deletes the finalized intent row. A failure is logged and leaves the row.
+  - **A finalized intent is the inventory of its temporary copy** (review of PR #1365, round 23). Until every version of `tmp/{id}` is gone, the row keeps the catalog, the digest and the key, so nothing holds the bytes without a record. Housekeeping retries finalized intents every run, not after 24 hours: it deletes the tmp versions, then the row, and never touches the content key. Purge (Task 14) deletes, under the digest lock, the tmp versions of every intent in the catalog naming the digest (finalized or not), then those rows, so a purge leaves no temporary copy behind.
   - Housekeeping (Task 9) finishes or removes intents older than 24 hours, each under its digest lock:
     - it deletes every version of `tmp/{id}`;
     - it deletes every version of the content object only if no `attachment_blobs` row names the digest.
@@ -132,7 +133,7 @@ The spec is corrected for each in the commit that adds this plan (P6 and P7 in t
   - purge (Task 14);
   - catalog cleanup (Task 9).
 
-  A deleter re-checks, under the lock, that no `attachment_blobs` row it is not deleting, and no younger intent, names the digest. It deletes the object, then the rows, and commits. An uploader of the same bytes waits for the lock, then sees the object missing and re-copies from its own `tmp/` object, which it deletes only after its commit. Holding a store connection during one S3 call is bounded by the S3 client's operation timeout (Task 5, 30 seconds) and waits on no pool, so it adds no wait cycle (catalog stores Task 11's acquisition-order rule).
+  A deleter re-checks, under the lock, that no `attachment_blobs` row it is not deleting, and no younger unfinalized intent (a finalized one inventories only its tmp copy, P4), names the digest. It deletes the object, then the rows, and commits. An uploader of the same bytes waits for the lock, then sees the object missing and re-copies from its own `tmp/` object, which it deletes only after its commit. Holding a store connection during one S3 call is bounded by the S3 client's operation timeout (Task 5, 30 seconds) and waits on no pool, so it adds no wait cycle (catalog stores Task 11's acquisition-order rule).
 
   - **One lock order for staging and purge** (review of PR #1365, round 10). Every transaction that takes a digest lock takes it before any changeset entry, document or revision row lock, and never locks a `changesets` row after it:
     - staging (`write::apply_staged`): `catalog_state` `FOR KEY SHARE` (`lock_catalog`), the `changesets` row (`changesets::lock`), then the `StoreHook` with its digest locks, **then** the entry upserts. The hook therefore runs before `upsert_entry` (`src/write.rs:285`), not after it;
@@ -302,6 +303,9 @@ CREATE TABLE catalog.attachment_uploads (
     -- attachment_text (review of PR #1365, round 8).
     captured_text text,
     media_type_sniffed text,
+    -- Set by finalize; the row then only inventories tmp/{id} until its
+    -- versions are deleted (P4 step 5, review of PR #1365 round 23).
+    finalized_at timestamptz,
     created_at   timestamptz NOT NULL
 );
 CREATE INDEX attachment_uploads_created ON catalog.attachment_uploads (created_at);
@@ -577,8 +581,8 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 - [ ] Ingest is split into byte preparation and transaction-local finalization (review of PR #1365, round 3), so the upload route, `attach_inline` and import (Task 13) share it:
   - `ingest::prepare(app, catalog: &CatalogRow, Source, changeset_id: Option<i64>) -> Prepared { intent: Uuid, sha256, size, has_text: bool, media_type_sniffed }`: P4 steps 1-2 and text capture with the secret scan, outside any transaction. Captured text is written to the intent row's `captured_text` with `sha256`, never kept in `Prepared`, so preparing many files holds no text in memory (review of PR #1365, round 8); capture itself still buffers at most `text_capture_max` for one file at a time. `Source` is `Stream(BodyStream, u64 max)` or `Bytes(Bytes)`.
-  - `ingest::finalize(conn: &mut PgConnection, catalog: &CatalogRow, store: &dyn AttachmentStore, prepared: &[Prepared], published_at: Option<DateTime<Utc>>)`: P4 step 4's database and object work for each prepared file, on the caller's transaction. It takes `catalog_state` `FOR KEY SHARE`, then the digest locks through `lock_digests` (sorted, deduplicated lock keys, P6; no deadlock between two multi-file callers, even across catalogs), then each intent `FOR UPDATE` (a missing intent refuses the whole call before any object is written), then promotes each content object if absent, upserts the blob rows (`published_at` set when given, never cleared), moves text with `INSERT INTO attachment_text .. SELECT captured_text FROM attachment_uploads` (no round trip through the process) and deletes the intents.
-  - `ingest::cleanup_tmp(store, &[Prepared])`: P4 step 5, after the caller's commit.
+  - `ingest::finalize(conn: &mut PgConnection, catalog: &CatalogRow, store: &dyn AttachmentStore, prepared: &[Prepared], published_at: Option<DateTime<Utc>>)`: P4 step 4's database and object work for each prepared file, on the caller's transaction. It takes `catalog_state` `FOR KEY SHARE`, then the digest locks through `lock_digests` (sorted, deduplicated lock keys, P6; no deadlock between two multi-file callers, even across catalogs), then each intent `FOR UPDATE` (a missing intent refuses the whole call before any object is written), then promotes each content object if absent, upserts the blob rows (`published_at` set when given, never cleared), moves text with `INSERT INTO attachment_text .. SELECT captured_text FROM attachment_uploads` (no round trip through the process) and marks the intents finalized (P4 step 4).
+  - `ingest::cleanup_tmp(conn, store, &[Prepared])`: P4 step 5 after the caller's commit: each temporary copy's versions, then its finalized intent row.
   - `ingest::stage(app, &Pinned, &AttachmentPath, Source, declared_type: Option<&str>, by)` (the upload route passes `grant.media_type`) `-> StagedAttachment { path, sha256, size }` is the single-file changeset path: `prepare`, then `write::apply_staged` with a `StoreHook` running `finalize(.., None)` and an op staging the manifest, then `cleanup_tmp`.
   - it follows P4: intent row, then `tmp`, then digest, then one store transaction that promotes and:
     1. upserts `attachment_blobs`;
@@ -586,7 +590,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
     3. stages the manifest with an attachment op;
     4. deletes the intent row.
 
-    These are one transaction: `write::apply_staged` (Task 7) with a `StoreHook` that takes the digest lock (P6), locks the intent, promotes the content object if absent, upserts the blob row, inserts the text and deletes the intent, while the op stages the manifest. After commit, every version of `tmp/{id}` is deleted (P4 step 5).
+    These are one transaction: `write::apply_staged` (Task 7) with a `StoreHook` that takes the digest lock (P6), locks the intent, promotes the content object if absent, upserts the blob row, inserts the text and marks the intent finalized, while the op stages the manifest. After commit, every version of `tmp/{id}` is deleted and then the intent row (P4 step 5).
 - [ ] Quota at staging:
   - `published bytes + size` (if the digest is not already counted) must not exceed `catalogs.attachment_quota`, else `default_catalog_quota`;
   - otherwise `AttachmentQuotaExceeded`, and the tmp object and intent are removed.
@@ -661,6 +665,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `discarded_uploads_are_swept_after_a_day`;
   - `a_blob_staged_in_an_open_changeset_is_kept`;
   - `stale_intents_remove_tmp_and_unreferenced_blobs`;
+  - `finalized_intents_are_retried_every_run_and_never_touch_the_content_key`;
   - `the_bucket_sweep_reclaims_a_crashed_multipart_upload` (MinIO);
   - `moving_the_legacy_content_out_makes_the_catalog_ready_at_publish` (moved from Task 3; publish runs `try_mark_ready` after its commit);
   - `the_sweep_ignores_legacy_non_json_files_entries` (catalog A is not ready and has an open entry `example.files/notes.txt` holding plain text; catalog B on the same store has an eligible unpublished blob: the sweep completes without a cast error and removes B's blob);
@@ -776,7 +781,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 **Files:** create `src/attachments/purge.rs`; modify `src/mcp/attachments.rs`.
 
 - [ ] `purge::purge_in_catalog(app, catalog_row, &Digest, actor, reason: Option<&str>) -> PurgeReport { catalog, paths: Vec<(String, Vec<i32>)> }`:
-  1. in one store transaction, under the catalog lock and then the digest lock (P6): rewrite every `revisions` row and current `documents` row whose manifest names the digest to the `Purged` manifest, and every open changeset entry too; delete the `attachment_blobs` row (its `attachment_text` row cascades); bump the generation and enqueue the durable invalidation in this same transaction, as publish does before its store commit (`src/store/publish.rs:279-344`); delete every version of the content object; commit;
+  1. in one store transaction, under the catalog lock and then the digest lock (P6): rewrite every `revisions` row and current `documents` row whose manifest names the digest to the `Purged` manifest, and every open changeset entry too; delete the `attachment_blobs` row (its `attachment_text` row cascades); delete every version of `tmp/{id}` for every `attachment_uploads` row in the catalog naming the digest, then those rows (P4); bump the generation and enqueue the durable invalidation in this same transaction, as publish does before its store commit (`src/store/publish.rs:279-344`); delete every version of the content object; commit;
   2. after commit, refresh this replica's state as publish does (`refreshed_if_moved`). A crash before this point is harmless: other replicas and restarts already see the new generation.
   - A failed object delete rolls the whole purge back; the caller sees the error and re-runs it (purge is idempotent). A commit that fails after the delete leaves live manifests without bytes (downloads 404 with an integrity log); re-running the purge completes it. Say so in the tool description.
   - An upload of the same bytes during a purge waits on the digest lock. After the purge it is a new attachment and re-copies its bytes (P6); purging it is a new request.
@@ -792,6 +797,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `a_failed_object_delete_rolls_back_the_purge`;
   - `an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new`;
   - `purge_frees_quota`;
+  - `a_purge_after_failed_tmp_cleanup_removes_the_temporary_copy` (fault on P4 step 5 after commit, then purge the digest: no version remains under the content key **or** `tmp/{id}`, and the intent row is gone);
   - `a_purge_on_a_versioned_bucket_leaves_no_content_version` (MinIO with versioning: `ListObjectVersions` under the content key is empty);
   - `an_upload_replacing_a_staged_attachment_while_its_digest_is_purged_does_not_deadlock` (deterministic, both interleavings: the upload stages a new digest over an entry naming the purged one; both complete without a PostgreSQL deadlock error, and the entry ends as the new live manifest or a tombstone, never a manifest without a blob);
   - `a_committed_purge_never_leaves_the_old_generation_visible` (fault after commit, before the local refresh: a fresh `CatalogState` load and another replica both see the tombstone).

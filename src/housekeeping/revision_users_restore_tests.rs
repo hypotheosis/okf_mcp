@@ -6,7 +6,7 @@
 //! The migrations' files run by hand against a store whose history rows for
 //! 0003 and 0004 the tests date, as in `revision_users_recredit_tests`.
 
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use tracing::instrument::WithSubscriber;
 
 use super::revision_users_recredit_tests::{
@@ -332,4 +332,118 @@ async fn the_warnings_carry_a_count_and_nothing_else() {
         }
         assert!(!line.contains('@'), "{line}");
     }
+}
+
+/// The statement inside 0008's `DO` block (its two history times as
+/// literals), for `EXPLAIN`.
+fn restore_statement(column_added: DateTime<Utc>, backfilled: DateTime<Utc>) -> String {
+    let from = RESTORE
+        .find("WITH candidate_keys")
+        .expect("the statement starts");
+    let to = RESTORE.find("GET DIAGNOSTICS").expect("the statement ends");
+    RESTORE[from..to]
+        .replace(
+            "column_added",
+            &format!("'{}'::timestamptz", column_added.to_rfc3339()),
+        )
+        .replace(
+            "backfilled",
+            &format!("'{}'::timestamptz", backfilled.to_rfc3339()),
+        )
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn migration_0008_looks_assignments_up_by_index_and_scales_per_key() {
+    // Arrange: 300 keys that went alice, bob, alice, each with 10 revisions
+    // (3 made while alice held the key the first time, 7 while bob did),
+    // built set-based.
+    let fixture = fixture().await;
+    let pool = &fixture.db.pool;
+    let column_added = Utc::now() - Duration::hours(1);
+    let backfilled = column_added + Duration::minutes(1);
+    sqlx::query("INSERT INTO audit_credentials (credential_id) SELECT 'bulk-' || g FROM generate_series(1, 300) g")
+        .execute(pool)
+        .await
+        .unwrap();
+    for (hours, user) in [
+        (30, &fixture.alice),
+        (20, &fixture.bob),
+        (5, &fixture.alice),
+    ] {
+        sqlx::query(
+            "INSERT INTO audit_entries (at, action, source, actor_label, actor_operator, \
+                 target_kind, target_credential_ref, target_person_id) \
+             SELECT $1, 'key.user_assigned', 'cli', 'cli', false, 'key', c.id, audit_person($2) \
+               FROM audit_credentials c WHERE c.credential_id LIKE 'bulk-%'",
+        )
+        .bind(column_added - Duration::hours(hours))
+        .bind(user)
+        .execute(pool)
+        .await
+        .unwrap();
+    }
+    sqlx::query(
+        "INSERT INTO catalog.changesets (catalog_id, key_id, actor, state, created_at, updated_at) \
+         SELECT $1, 'bulk-' || g, 'a', 'published', now(), now() FROM generate_series(1, 300) g",
+    )
+    .bind(fixture.catalog)
+    .execute(fixture.main.executor())
+    .await
+    .unwrap();
+    for (count, hours) in [(3, 25), (7, 10)] {
+        sqlx::query(
+            "INSERT INTO catalog.revisions (catalog_id, path, revision, op, executable, actor, \
+                 changeset_id, message, created_at) \
+             SELECT $1, 'bulk-' || cs.key_id || '-' || $4::text || '-' || g, 1, 'create', false, \
+                    'a', cs.id, 'm', $3 \
+               FROM catalog.changesets cs, generate_series(1, $2::int) g \
+              WHERE cs.key_id LIKE 'bulk-%'",
+        )
+        .bind(fixture.catalog)
+        .bind(count)
+        .bind(column_added - Duration::hours(hours))
+        .bind(hours)
+        .execute(fixture.main.executor())
+        .await
+        .unwrap();
+    }
+    sqlx::query("ANALYZE").execute(pool).await.unwrap();
+
+    // Act: the plan with sequential scans off (the index must be able to
+    // serve every lookup), then the migration.
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    // `AssertSqlSafe`: the text is the migration's own file with two times.
+    let plan: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "EXPLAIN {}",
+        restore_statement(column_added, backfilled)
+    )))
+    .fetch_all(&mut *tx)
+    .await
+    .unwrap();
+    tx.rollback().await.unwrap();
+    let plan = plan.join("\n");
+    run_restore(pool).await;
+
+    // Assert: assignments are read through `audit_entries_key_assigned`, the
+    // last assignment of each key is looked up once (a materialized CTE of one row per key), and the 900
+    // revisions made while alice held the key are alice's.
+    assert!(plan.contains("audit_entries_key_assigned"), "{plan}");
+    assert!(plan.contains("CTE latest"), "{plan}");
+    assert!(!plan.contains("Seq Scan on audit_entries"), "{plan}");
+    assert!(
+        !plan.contains("Bitmap Heap Scan on audit_entries"),
+        "{plan}"
+    );
+    let restored: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM catalog.revisions WHERE path LIKE 'bulk-%' AND user_id = $1",
+    )
+    .bind(&fixture.alice)
+    .fetch_one(fixture.main.executor())
+    .await
+    .unwrap();
+    assert_eq!(restored, 900);
 }

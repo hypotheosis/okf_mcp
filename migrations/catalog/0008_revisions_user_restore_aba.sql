@@ -64,34 +64,54 @@ BEGIN
     IF column_added IS NULL OR backfilled IS NULL THEN
         RETURN;
     END IF;
-    WITH assignments AS (
-        SELECT c.credential_id AS key_id, e.at, e.id, p.user_id
-          FROM public.audit_entries e
-          JOIN public.audit_credentials c ON c.id = e.target_credential_ref
-          LEFT JOIN public.audit_people p ON p.id = e.target_person_id
-         WHERE e.action = 'key.user_assigned'
-           AND e.at <= backfilled
+    -- No scan of the whole assignment history, and none repeated per
+    -- revision. `latest` is materialized on purpose: it looks each candidate
+    -- key's last assignment up once, an index probe per key on
+    -- `audit_entries_key_assigned` (accounts migration 0046:
+    -- `target_credential_ref`, `at`, where the action is
+    -- `key.user_assigned`), and holds one row per key. `held` probes the
+    -- same index once per revision that can still qualify.
+    WITH candidate_keys AS (
+        SELECT DISTINCT cs.key_id
+          FROM catalog.revisions v
+          JOIN catalog.changesets cs ON cs.id = v.changeset_id
+         WHERE v.user_id IS NULL
+           AND v.created_at < column_added
+    ),
+    latest AS MATERIALIZED (
+        SELECT k.key_id, c.id AS credential_ref, l.at, l.user_id
+          FROM candidate_keys k
+          JOIN public.audit_credentials c ON c.credential_id = k.key_id
+          CROSS JOIN LATERAL (
+              SELECT e.at, p.user_id
+                FROM public.audit_entries e
+                LEFT JOIN public.audit_people p ON p.id = e.target_person_id
+               WHERE e.target_credential_ref = c.id
+                 AND e.action = 'key.user_assigned'
+                 AND e.at <= backfilled
+               ORDER BY e.at DESC, e.id DESC LIMIT 1
+          ) l
+         WHERE l.user_id IS NOT NULL
     )
     UPDATE catalog.revisions r
        SET user_id = due.user_id
       FROM (
           SELECT v.catalog_id, v.path, v.revision, held.user_id
-            FROM catalog.revisions v
-            JOIN catalog.changesets cs ON cs.id = v.changeset_id
+            FROM latest
+            JOIN catalog.changesets cs ON cs.key_id = latest.key_id
+            JOIN catalog.revisions v ON v.changeset_id = cs.id
             CROSS JOIN LATERAL (
-                SELECT a.at, a.user_id FROM assignments a
-                 WHERE a.key_id = cs.key_id
-                 ORDER BY a.at DESC, a.id DESC LIMIT 1
-            ) latest
-            CROSS JOIN LATERAL (
-                SELECT a.user_id FROM assignments a
-                 WHERE a.key_id = cs.key_id AND a.at <= v.created_at
-                 ORDER BY a.at DESC, a.id DESC LIMIT 1
+                SELECT p.user_id
+                  FROM public.audit_entries e
+                  LEFT JOIN public.audit_people p ON p.id = e.target_person_id
+                 WHERE e.target_credential_ref = latest.credential_ref
+                   AND e.action = 'key.user_assigned'
+                   AND e.at <= v.created_at
+                 ORDER BY e.at DESC, e.id DESC LIMIT 1
             ) held
            WHERE v.user_id IS NULL
              AND v.created_at < column_added
              AND v.created_at < latest.at
-             AND held.user_id IS NOT NULL
              AND held.user_id = latest.user_id
              AND EXISTS (SELECT 1 FROM public.users u WHERE u.id = held.user_id)
       ) due

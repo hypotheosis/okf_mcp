@@ -26,3 +26,15 @@
 ## Notes
 - A revision that is null for another reason and meets 0008's conditions is
   credited too; the audit log shows who held its key.
+
+## Review round 1 (PR #1360)
+- 0008's lookups no longer read a CTE of the whole assignment history once
+  per revision. `latest` (the last assignment of each candidate key, one index
+  probe per key on `audit_entries_key_assigned`) is a `MATERIALIZED` CTE with
+  one row per key, and `held` (the holder at the revision's time) probes the
+  same index per revision that can still qualify. Semantics are unchanged.
+- Added `migration_0008_looks_assignments_up_by_index_and_scales_per_key`: 300
+  keys, 3 assignments and 10 revisions each, built set-based; it asserts the
+  plan uses `audit_entries_key_assigned` (sequential scans off), reads
+  assignments through no whole-history scan, and that 900 revisions are given
+  back.

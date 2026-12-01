@@ -30,6 +30,7 @@ pub mod catalog;
 pub mod cli;
 pub mod clock;
 pub mod clock_check;
+mod closed_set;
 pub mod config;
 pub mod db;
 pub mod error;

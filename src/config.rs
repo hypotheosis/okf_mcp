@@ -18,9 +18,9 @@ use serde::{Deserialize, Deserializer};
 
 use crate::store::{catalogs, settings};
 
+use crate::closed_set;
 use crate::error::OkfError;
 use crate::telemetry::config::TelemetryConfig;
-use crate::telemetry::metrics::closed_set;
 
 /// The default import limit: 64 MiB, uncompressed.
 pub const DEFAULT_MAX_IMPORT_BYTES: u64 = 64 * 1024 * 1024;

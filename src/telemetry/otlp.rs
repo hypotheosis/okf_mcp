@@ -22,7 +22,7 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 
 use super::config::OtlpConfig;
-use super::metrics::closed_set;
+use crate::closed_set;
 use crate::error::OkfError;
 
 /// How long one export request may take (the client's and the exporter's
@@ -76,22 +76,6 @@ impl Signal {
     pub fn label(self) -> &'static str {
         self.path()
     }
-
-    /// This signal's position in [`Signal::ALL`].
-    #[cfg_attr(
-        dylint_lib = "hyp_tracing",
-        allow(
-            uninstrumented_fn,
-            reason = "exporter or its start-up helper: a span here feeds back into the exporter, or runs before the subscriber exists"
-        )
-    )]
-    fn index(self) -> usize {
-        match self {
-            Signal::Traces => 0,
-            Signal::Logs => 1,
-            Signal::Metrics => 2,
-        }
-    }
 }
 
 /// Why an export failed (a closed set, safe as a metric label).
@@ -124,23 +108,6 @@ impl FailureReason {
             FailureReason::Transport => "transport",
             FailureReason::Rejected => "rejected",
             FailureReason::Other => "other",
-        }
-    }
-
-    /// This reason's position in [`FailureReason::ALL`].
-    #[cfg_attr(
-        dylint_lib = "hyp_tracing",
-        allow(
-            uninstrumented_fn,
-            reason = "exporter or its start-up helper: a span here feeds back into the exporter, or runs before the subscriber exists"
-        )
-    )]
-    fn index(self) -> usize {
-        match self {
-            FailureReason::Timeout => 0,
-            FailureReason::Transport => 1,
-            FailureReason::Rejected => 2,
-            FailureReason::Other => 3,
         }
     }
 
@@ -178,7 +145,7 @@ impl FailureReason {
 /// counting exporter. Task 2 renders them on `/metrics`.
 #[derive(Debug, Default)]
 pub struct ExportFailures {
-    counts: [[AtomicU64; 4]; 3],
+    counts: [[AtomicU64; FailureReason::COUNT]; Signal::COUNT],
 }
 
 impl ExportFailures {

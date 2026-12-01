@@ -15,6 +15,7 @@ use opentelemetry::KeyValue;
 use super::otlp::{ExportFailures, FailureReason, Signal};
 use crate::app::App;
 use crate::cache::bounded::{CacheName, CacheSize, Eviction, Lookup};
+use crate::closed_set;
 use crate::config::MailProvider;
 use crate::housekeeping::Task;
 use crate::invalidate::Invalidation;
@@ -26,36 +27,6 @@ use crate::store::sign_in_events::{Method, Outcome as SignInOutcome};
 pub const SECONDS_BUCKETS: [f64; 14] = [
     0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 60.0,
 ];
-
-/// Gives a fieldless enum an `ALL` constant listing every variant, from the
-/// one list that also feeds an exhaustive `match`: a variant added to the enum
-/// but not to the list fails to compile ("non-exhaustive patterns"), so
-/// `ALL` cannot miss one. [`Metrics::new`] walks these lists to pre-register
-/// every series of a closed-set counter at 0.
-///
-/// ```ignore
-/// closed_set!(Outcome: Ok, Error);
-/// ```
-macro_rules! closed_set {
-    (@unit $variant:ident) => {
-        ()
-    };
-    ($ty:ident: $($variant:ident),+ $(,)?) => {
-        impl $ty {
-            /// Every variant, in declaration order.
-            pub const ALL: [Self; <[()]>::len(&[$(closed_set!(@unit $variant)),+])] =
-                [$(Self::$variant),+];
-        }
-
-        // Never called: its `match` must name every variant, so the list
-        // above is the whole enum. (Rust novices: a `match` without a `_`
-        // arm must cover every variant, or it does not compile.)
-        const _: fn($ty) = |variant| match variant {
-            $($ty::$variant => ()),+
-        };
-    };
-}
-pub(crate) use closed_set;
 
 /// What an operation ended as: a closed set, so a label never grows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1162,23 +1133,13 @@ impl MailStatus {
     pub fn parse(text: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|status| status.as_str() == text)
     }
-
-    /// The slot this status keeps its count in.
-    const fn slot(self) -> usize {
-        match self {
-            Self::Pending => 0,
-            Self::Sending => 1,
-            Self::Retrying => 2,
-            Self::Failed => 3,
-        }
-    }
 }
 
 /// The mail queue's depth by status, as the last `cluster_stats` row read
 /// held it. A scrape reads these numbers; it never queries Postgres.
 #[derive(Debug, Default)]
 struct MailQueueDepth {
-    counts: [AtomicI64; MailStatus::ALL.len()],
+    counts: [AtomicI64; MailStatus::COUNT],
 }
 
 impl MailQueueDepth {
@@ -1198,7 +1159,7 @@ impl MailQueueDepth {
             .with_callback(move |observer| {
                 for status in MailStatus::ALL {
                     observer.observe(
-                        read.counts[status.slot()].load(Ordering::Relaxed),
+                        read.counts[status.index()].load(Ordering::Relaxed),
                         &[KeyValue::new("status", status.as_str())],
                     );
                 }
@@ -1320,7 +1281,7 @@ impl Metrics {
                 .filter(|(counted, _)| *counted == status)
                 .map(|(_, jobs)| *jobs)
                 .sum();
-            self.inner.mail_queue_depth.counts[status.slot()].store(jobs, Ordering::Relaxed);
+            self.inner.mail_queue_depth.counts[status.index()].store(jobs, Ordering::Relaxed);
         }
     }
 

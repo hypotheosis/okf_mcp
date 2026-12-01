@@ -8,9 +8,9 @@ use std::net::IpAddr;
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
 
+use crate::closed_set;
 use crate::error::OkfError;
 use crate::store::decode_column;
-use crate::telemetry::metrics::closed_set;
 use crate::telemetry::subscriber::split_event;
 
 /// How someone tried to sign in.

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 3993,
+  "next_claim_seq": 3995,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ef5ca7e1471f28477a03c7be85e25d45743d2f6f887436618aff1a9dff59fae9"
+    "mac": "a3a5f249f8f02722304e6af5bf64544e4380cdb2846c943b1539ef2e6b193165"
   },
-  "next_evidence_seq": 6802,
+  "next_evidence_seq": 6853,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "42360fff597c3fac7fd955cf8f1a4f097c2f8c5a9a1393451541228107739d90"
+    "mac": "619332200a5d5e6fce9c8a9b6fa5fbe203cbed53ab270264c422fd5808c88c14"
   },
   "claims": [
     {
@@ -337652,6 +337652,62 @@
             "by": "server",
             "mac": "8307030141d336f56bdb4581861814191a9fb4d6f7f6d32d0a6634e83a713a78"
           }
+        },
+        {
+          "id": "EVD-6815",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:371-384",
+          "summary": "once 371-373, return 374, toast 375, invalidation 379-381, close 383, reload 384",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 371,
+                "end": 384
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:40.308267185Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbe64730d9289ff53591e0161263b874d7c6cac3633032f55f1b2808046aa90b"
+          }
+        },
+        {
+          "id": "EVD-6816",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:724-771",
+          "summary": "held revoke, reopen, release, wait_hidden at 757",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 724,
+                "end": 771
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:42.040709522Z",
+          "seal": {
+            "by": "server",
+            "mac": "7806b47a32a2873fe1f653631e421de4c6d36fe41995aa07244e89ffe1ee6527"
+          }
+        },
+        {
+          "id": "EVD-6817",
+          "kind": "log",
+          "locator": "target/i1334-logs/review4-narrow-module.log (exit 0)",
+          "summary": "auditor's gate.sh narrow --test it ui_e2e::self_service:: at f2033451: 29 passed, 0 failed, no FLAKY",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:52:43.737751404Z",
+          "seal": {
+            "by": "server",
+            "mac": "f265423f41de87d0cf97e6f232f5002ef9f9809950e38d66f441818c9c0eeb70"
+          }
         }
       ],
       "verdicts": [
@@ -337701,13 +337757,28 @@
             "by": "server",
             "mac": "10ab8d441cc49d16f7b8af84a0df308d92329dd364f2403a90054b225b58b227"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. At HEAD f2033451 the revoke settle still closes the drawer showing the key: my-keys.js:383, after the toast (375) and the invalidation (379-381). A refused revoke returns at 374. The rename cache clear (357) does not touch the revoke path. The revoke journey (self_service.rs:724-771, wait_hidden at 757) passed at HEAD. The wait_hidden caveat is unchanged.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6815",
+            "EVD-6816",
+            "EVD-6817"
+          ],
+          "recorded_at": "2026-12-01T21:52:45.381565692Z",
+          "seal": {
+            "by": "server",
+            "mac": "0028c7df24afc6f5fb3408d41cff06871bab0bdfe559ce24300d950b4131e181"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T20:01:06.596426566Z",
+      "updated_at": "2026-12-01T21:52:45.381565692Z",
       "seal": {
         "by": "server",
-        "mac": "ee6e9af4def6f3b34662499d5a8deaa58963748b6088edb3606bfc22a665ed37"
+        "mac": "8bdeab115e991fe5684c15c3008bc95a0b61f260fc08c516c55e87a993901f37"
       }
     },
     {
@@ -337847,6 +337918,62 @@
             "by": "server",
             "mac": "b77506e7163733b26bd79d4a042399e904563a0fe5bea0fd735c634cb2615089"
           }
+        },
+        {
+          "id": "EVD-6818",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:344-360",
+          "summary": "number 348, cache 351, reload 353, clear 357, view 358, redraw 359",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 344,
+                "end": 360
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:47.021945977Z",
+          "seal": {
+            "by": "server",
+            "mac": "b415b56259782bf984097bb44d4fb88448776f0343c57a18ff73b07dc831e272"
+          }
+        },
+        {
+          "id": "EVD-6819",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:668-722",
+          "summary": "title 'desk' 704, input value 707-714 in the reopened drawer",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 668,
+                "end": 722
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:48.765093816Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7c121b7e743246f4b1cbb4124602a33470bb308f5aa4e21110bd26c40d28625"
+          }
+        },
+        {
+          "id": "EVD-6820",
+          "kind": "log",
+          "locator": "target/i1334-logs/review4-narrow-module.log (exit 0)",
+          "summary": "auditor's gate.sh narrow --test it ui_e2e::self_service:: at f2033451: 29 passed, 0 failed, no FLAKY",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:52:50.487873285Z",
+          "seal": {
+            "by": "server",
+            "mac": "c7b88b6a17d7a49028c67b156e18abc977a6214a23b15f882b649c920b0f7ca5"
+          }
         }
       ],
       "verdicts": [
@@ -337880,13 +338007,28 @@
             "by": "server",
             "mac": "06b98ce5040e9fb03a321ce304a7c01460a279499e1930dff8ab8caff1bf3734"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. A settled rename still redraws the drawer showing the key with the renamed key: showKey(view.main, updated, ...) at my-keys.js:359. That needs mine === renames.latest, no revoke and a drawer. The new clear (357) runs before it but changes only renames.key, not `updated` or the numbering. a_rename_runs_once_and_settles_in_a_reopened_drawer (self_service.rs:668-722) passed at HEAD.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6818",
+            "EVD-6819",
+            "EVD-6820"
+          ],
+          "recorded_at": "2026-12-01T21:52:52.111320024Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ed3d0d683da1db9245d011fd5c23b7fe9c3be44bac517b5d698ea7a15623f3e"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T20:01:13.030011790Z",
+      "updated_at": "2026-12-01T21:52:52.111320024Z",
       "seal": {
         "by": "server",
-        "mac": "f98274806440822d8cb85ebbfc27010dd4f1d53be265fe32f69a0f154ef224c2"
+        "mac": "4e820a6664e975e495a97966cc2f18f8c71281b6ae855805ccbc207c04884c20"
       }
     },
     {
@@ -338126,6 +338268,84 @@
             "by": "server",
             "mac": "a4043091d3fcfde024d55198ed7802a6c3bd503cc67f093cc12d44d236bf8759"
           }
+        },
+        {
+          "id": "EVD-6821",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:324-331",
+          "summary": "refused() and shown()",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 324,
+                "end": 331
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:53.745477795Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e37da4164f1f1e57dc55c6c3b25e6276b441e9d531514c5bda79c154c631c29"
+          }
+        },
+        {
+          "id": "EVD-6822",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:371-374",
+          "summary": "revoke refusal returns before the invalidation",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 371,
+                "end": 374
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:55.493260314Z",
+          "seal": {
+            "by": "server",
+            "mac": "eaa3171090b955f25c38b7ea78cd837718cd264a03cf60fcae2ab9e95f6cc980"
+          }
+        },
+        {
+          "id": "EVD-6823",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:969-1011",
+          "summary": "held refused rename across a reopen: reason, typed value, title",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 969,
+                "end": 1011
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:57.195697692Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d45c56681b1b1c72bdc213a19e2e78ad6cd4cf4375abb3f395f66e708950896"
+          }
+        },
+        {
+          "id": "EVD-6824",
+          "kind": "log",
+          "locator": "target/i1334-logs/review4-narrow-module.log (exit 0)",
+          "summary": "auditor's gate.sh narrow --test it ui_e2e::self_service:: at f2033451: 29 passed, 0 failed, no FLAKY",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:52:58.895053879Z",
+          "seal": {
+            "by": "server",
+            "mac": "efa0233c925f96353e98e331849c4b04feae55d42b05102a7ebb53712852ff2e"
+          }
         }
       ],
       "verdicts": [
@@ -338176,13 +338396,29 @@
             "by": "server",
             "mac": "e2b56a69b1134715ec74e638fc671e7a6e34f31ca956bf156f1891a872d35f67"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. refused() (my-keys.js:324-331) still redraws the drawer showing the key with the reason and the typed name. It now redraws from view.key once the rename's read has answered, and from the snapshot only while the read is out. Either way the reason and typed name are drawn. A refused revoke returns at 374. The refusal-after-reopen journey moved to self_service.rs:969-1011 and passed at HEAD.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6821",
+            "EVD-6822",
+            "EVD-6823",
+            "EVD-6824"
+          ],
+          "recorded_at": "2026-12-01T21:53:00.486803339Z",
+          "seal": {
+            "by": "server",
+            "mac": "e34a9280934968958eeb8b99ab6347f5a6d212256725b95093ab75f696a91b6a"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T20:01:21.134101434Z",
+      "updated_at": "2026-12-01T21:53:00.486803339Z",
       "seal": {
         "by": "server",
-        "mac": "a314128bc49fb193ea404812a3206d912d5f7af3823e63132c8a0d050df576a7"
+        "mac": "adf7790aa689674a6b5f537935968109517f63df1909c46c46f06dada2baa44a"
       }
     },
     {
@@ -338418,6 +338654,72 @@
             "by": "server",
             "mac": "e5d01f124ffc3b2bb98242540a0c8739dad056001d21f2ea58b88257d850c550"
           }
+        },
+        {
+          "id": "EVD-6825",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:53-67",
+          "summary": "shownKey 55, drawerOf 65-67; keyRenames comment reworded at 60-61",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 53,
+                "end": 67
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:02.167846586Z",
+          "seal": {
+            "by": "server",
+            "mac": "54cb836784102578c47e80ea56e1bf88d9f153f792dc60b898c0e60bc267c65d"
+          }
+        },
+        {
+          "id": "EVD-6826",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:299-302",
+          "summary": "showKey sets shownKey first, then keyRenames by key id",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 299,
+                "end": 302
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:03.860081936Z",
+          "seal": {
+            "by": "server",
+            "mac": "f67bb66971ce2145f5f823bc82ea98cbbfa36f09f9e01f83eca7a665448dfd5c"
+          }
+        },
+        {
+          "id": "EVD-6827",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:324-384",
+          "summary": "drawerOf(key.id) at 325, 358, 383",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 324,
+                "end": 384
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:05.557488301Z",
+          "seal": {
+            "by": "server",
+            "mac": "2db2405bf24a35f851ecb252066e278d6d75c27610b655cf82b3f92109792243"
+          }
         }
       ],
       "verdicts": [
@@ -338466,13 +338768,28 @@
             "by": "server",
             "mac": "f4536fc4808717b766db21327a064cc9ad52ee2959ff035cb3cdbfbec05b3384"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. shownKey and drawerOf are unchanged (my-keys.js:53-67). f2033451 rewords only the keyRenames comment at 60-61, with the same line count. showKey sets shownKey first (300). refused (325), the rename (358) and the revoke (383) all go through drawerOf(key.id).",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6825",
+            "EVD-6826",
+            "EVD-6827"
+          ],
+          "recorded_at": "2026-12-01T21:53:07.156925210Z",
+          "seal": {
+            "by": "server",
+            "mac": "73941928453f72b8dfb0698110d8d99a904ee2d5d4a8841811d19e45055e5846"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T20:20:11.206460870Z",
+      "updated_at": "2026-12-01T21:53:07.156925210Z",
       "seal": {
         "by": "server",
-        "mac": "8cb0cc6a5e8e8fb0b7b3836b102eacab2d64cb9cbf4e295a42dda6cf04863f0f"
+        "mac": "4355eecce6a7ee480e3160acb99862f33c1b32bae5ef7ec87c88ba13065a85d7"
       }
     },
     {
@@ -338666,6 +338983,62 @@
             "by": "server",
             "mac": "2f976ae3e927abfc4d997b753ebca3f3d54d268c98af2a47b47dc9d4a5721570"
           }
+        },
+        {
+          "id": "EVD-6830",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/self_service.rs:668-771",
+          "summary": "rename and revoke journeys",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 668,
+                "end": 771
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:13.752029964Z",
+          "seal": {
+            "by": "server",
+            "mac": "21573689a8d49cb2d37c5ee4cf5c52d263e01bce6a616d5536cd101ee75d7cad"
+          }
+        },
+        {
+          "id": "EVD-6831",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/self_service.rs:969-1011",
+          "summary": "refusal-after-reopen journey",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 969,
+                "end": 1011
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:15.483238130Z",
+          "seal": {
+            "by": "server",
+            "mac": "14db79a2025370de13060187230921290dba427d97381ad8ab69e43252172c0f"
+          }
+        },
+        {
+          "id": "EVD-6832",
+          "kind": "log",
+          "locator": "target/i1334-logs/review4-narrow-module.log (exit 0)",
+          "summary": "auditor's gate.sh narrow --test it ui_e2e::self_service:: at f2033451: 29 passed, 0 failed, no FLAKY",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:53:17.231670616Z",
+          "seal": {
+            "by": "server",
+            "mac": "36f00acfa9e20e9a48e906eefd79bb3fbff0bde02fdb0a17ec9a4aef727c97d4"
+          }
         }
       ],
       "verdicts": [
@@ -338712,13 +339085,28 @@
             "by": "server",
             "mac": "d0bccc9aaf74f344cf81650b82007f4eecf9c8c98f3785781477e52665dee74d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Both issue journeys are present and unchanged: (a) at self_service.rs:724-771 and (b) moved to 969-1011 by the journey f2033451 added at 872-921. All 29 self_service:: tests passed at HEAD. The wait_hidden weak spot remains.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6830",
+            "EVD-6831",
+            "EVD-6832"
+          ],
+          "recorded_at": "2026-12-01T21:53:18.894957396Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6aea141ac76d97d4c39fbfff2b23f6448addcfaaaf50effdecfea1189bae023"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T20:01:34.532691258Z",
+      "updated_at": "2026-12-01T21:53:18.894957396Z",
       "seal": {
         "by": "server",
-        "mac": "640ead7bf962b5a511d6f47b90c7176e569d2d2a1ed05f79fc082a4ad9015068"
+        "mac": "465e4627926788153e2602eea67cde28bb2ecb2bf6b263d667d59de729a18451"
       }
     },
     {
@@ -338778,6 +339166,50 @@
             "by": "server",
             "mac": "5c428e564bba1880c43490cfecbbe8dd6bfbff98caf1fadf5ad5e99fdb080cb9"
           }
+        },
+        {
+          "id": "EVD-6828",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:57-62",
+          "summary": "keyRenames per key id; comment names latest, key, revoked",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 57,
+                "end": 62
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:08.775749461Z",
+          "seal": {
+            "by": "server",
+            "mac": "7905e105d51fa02a72dddd536cda5e08145a5b7557ed5adbd0ad36541a34068e"
+          }
+        },
+        {
+          "id": "EVD-6829",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:299-302,357",
+          "summary": "entry looked up by key.id; clear on that entry only",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 299,
+                "end": 302
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:10.498589263Z",
+          "seal": {
+            "by": "server",
+            "mac": "be99997d0cd97784b3e22adb0f81363a4c316b4f9029a2657e7dfe226e33be77"
+          }
         }
       ],
       "verdicts": [
@@ -338794,13 +339226,27 @@
             "by": "server",
             "mac": "dccd6b07367af20145ae4ca7318a1972f7ae0c7f5f739565439d6a766e02e96a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. keyRenames is still a Map keyed by key id (my-keys.js:62, 301-302). The new clear (357) touches only that key's entry. It compares by identity, so another key's cache, numbering or flag is never affected. f2033451 changed only the comment above it (57-61), with the same line count.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6828",
+            "EVD-6829"
+          ],
+          "recorded_at": "2026-12-01T21:53:12.118126940Z",
+          "seal": {
+            "by": "server",
+            "mac": "e31b8914a4a289fc8da1d9da30bede17c98772208d72ae95752b641d13053b3e"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T19:25:38.402447047Z",
+      "updated_at": "2026-12-01T21:53:12.118126940Z",
       "seal": {
         "by": "server",
-        "mac": "c6bf2f77df77e3a2f7b328f86f065e90bdd02ad84cc3299bd00d4b6ad865c0af"
+        "mac": "f5e098146411bac628b8a4f9dd9707fb0b32e8b83a477ba10704e669d2a60be8"
       }
     },
     {
@@ -338940,6 +339386,40 @@
             "by": "server",
             "mac": "8227b479eb34c452b3324a6df272d4d0c5e941870fef5f6e6e6357a2021bd2fb"
           }
+        },
+        {
+          "id": "EVD-6833",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:375-384",
+          "summary": "toast, invalidation, close 383, reload 384",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 375,
+                "end": 384
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:20.559734216Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a24d061bcd536f897d61d3cc1d2d95af02ae854978510b87825005b8a634a17"
+          }
+        },
+        {
+          "id": "EVD-6834",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src/http/ui/js/pages/my-keys.js (revoke hunk)",
+          "summary": "- ticket.close(); + drawerOf(key.id)?.ticket.close();",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:53:22.359138903Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a910b66264f3e1f22ba4f23e90aba2846e36814415059b238ef3ff92cec4dda"
+          }
         }
       ],
       "verdicts": [
@@ -338985,13 +339465,27 @@
             "by": "server",
             "mac": "3d2c0a375e63f40061543447f0817eaea0d8f5798544b03715d9b3491d9dfc33"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. The revoke still closes drawerOf(key.id)?.ticket.close() (my-keys.js:383) where origin/main had ticket.close(). The unreopened case behaves as before. f2033451 did not touch the revoke handler; it only moved it down 4 lines.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6833",
+            "EVD-6834"
+          ],
+          "recorded_at": "2026-12-01T21:53:24.011972694Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b8b8c971c265f0b070eb0e7e420a1946d570490e2638ecdb83c332f245e76af"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T20:01:39.790759491Z",
+      "updated_at": "2026-12-01T21:53:24.011972694Z",
       "seal": {
         "by": "server",
-        "mac": "880034b838272bec4973c2a34b9c9476eda2ee74e267597dc26ac2887405901a"
+        "mac": "f0489056d915001b8e8dfe9b539ed6690ff46b11f56e51289d66ca9ce06acc4b"
       }
     },
     {
@@ -339085,6 +339579,84 @@
             "by": "server",
             "mac": "3dac3f47aa689027e9b99ad732e7de141a88eced1534fce3a469b3e0a55a36cc"
           }
+        },
+        {
+          "id": "EVD-6835",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:299-302",
+          "summary": "signature and keyRenames lookup",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 299,
+                "end": 302
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:25.719768919Z",
+          "seal": {
+            "by": "server",
+            "mac": "62f22c216e0065dba9db6c226bdaf789432ddae9e4d8318653631efbd9658536"
+          }
+        },
+        {
+          "id": "EVD-6836",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:92,328,359",
+          "summary": "the three callers pass no renames",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 359,
+                "end": 359
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:27.459222909Z",
+          "seal": {
+            "by": "server",
+            "mac": "fce86f49322abf726f9a6df99252d6a47474164fed37f4ccaafce97a9dc93aea"
+          }
+        },
+        {
+          "id": "EVD-6837",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:1013-1060",
+          "summary": "the snapshot still bridges a read that is out",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 1013,
+                "end": 1060
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:29.253154195Z",
+          "seal": {
+            "by": "server",
+            "mac": "66108784afd1944a840e84c054f5efe5991e11187f32215c363e41a52a01d389"
+          }
+        },
+        {
+          "id": "EVD-6838",
+          "kind": "log",
+          "locator": "target/i1334-logs/review4-narrow-module.log (exit 0)",
+          "summary": "auditor's gate.sh narrow --test it ui_e2e::self_service:: at f2033451: 29 passed, 0 failed, no FLAKY",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:53:30.969068415Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0134f808805b496e6d0f0615a313f1a6c9c049268626d67189ce14b27a2ec10"
+          }
         }
       ],
       "verdicts": [
@@ -339115,13 +339687,29 @@
             "by": "server",
             "mac": "b19ebc5cfe2abddea8505ac57bd2439836f36b81b0d8d603770fb45e54c38cbf"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. showKey's signature is unchanged: (main, key, reload, ticket, refusal) (my-keys.js:299). Its callers pass no renames: the row click (92), refused (328) and the rename redraw (359). The numbering and the cache come from keyRenames.get(key.id) (301-302). The cache bridging a pending read is now limited to that read's lifetime (357). The statement holds, and the bridge where it is needed still holds: a refusal during an outstanding read draws the snapshot. That is held by an_older_renames_late_list_read_never_erases_a_newer_refusal (self_service.rs:1013-1060, title 'desk' at 1044), which passed at HEAD.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6835",
+            "EVD-6836",
+            "EVD-6837",
+            "EVD-6838"
+          ],
+          "recorded_at": "2026-12-01T21:53:32.609926175Z",
+          "seal": {
+            "by": "server",
+            "mac": "d94b2e23294fe00d59e40c1144a579555b000978690afe8c1916f4d6e7795743"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T20:01:44.648590245Z",
+      "updated_at": "2026-12-01T21:53:32.609926175Z",
       "seal": {
         "by": "server",
-        "mac": "af875563a343e89507663b87fcddcfabd47b19cd72954a7b82bff05f75817435"
+        "mac": "53c36ab2afd7e62587502484daa06a99de6741b8dd04e3e694cdb4a1e68c790a"
       }
     },
     {
@@ -340256,6 +340844,50 @@
             "by": "server",
             "mac": "74d9ee5b0e91da505dd520164e0f3dfa91f77769aabb73b6516002852eb0a531"
           }
+        },
+        {
+          "id": "EVD-6839",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:353-359",
+          "summary": "reload gated on main.isConnected; clear 357 runs either way; redraw to view.main 359",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 353,
+                "end": 359
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:34.371035746Z",
+          "seal": {
+            "by": "server",
+            "mac": "504802bc055de675cea0289f1acb00afb927902e62cdebed1c1d92cff07ea550"
+          }
+        },
+        {
+          "id": "EVD-6840",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:384",
+          "summary": "revoke: if (main.isConnected) await reload()",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 384,
+                "end": 384
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:35.945645193Z",
+          "seal": {
+            "by": "server",
+            "mac": "827c25b1c541ba72508702d8815bf306d3ee4da952bfa00d7c692010e5c4b1df"
+          }
         }
       ],
       "verdicts": [
@@ -340300,13 +340932,27 @@
             "by": "server",
             "mac": "e75c9058cb0b4d19a70d1e43df8d161327b1c60cc57d2145d00fd3d9b1e2bd42"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Ours. Still gated on the starting page instance: `if (main.isConnected) await reload()` (my-keys.js:353 for a rename, 384 for a revoke), while the redraw goes to view.main (359). f2033451 adds one effect here: with main disconnected no read is made, yet the snapshot is dropped at 357, so on the new page instance a refusal draws the drawer's own key (view.key). No journey navigates away during a held write. The new journey navigates away only after its write and read settled, and none was run for this. Fix: reload through view.reload when main is disconnected, or add a journey that navigates away and back during a held write and checks the table, or state the limit in the changelog.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6839",
+            "EVD-6840"
+          ],
+          "recorded_at": "2026-12-01T21:53:37.481638862Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb94d57488d3ace9b7a205945323c05fe37597fbf44ff5fd4a4062d17729f577"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T20:01:49.544018705Z",
+      "updated_at": "2026-12-01T21:53:37.481638862Z",
       "seal": {
         "by": "server",
-        "mac": "b87c7d8cfc586a5e7f5bd1750cdb2868b1dc4fede5d971e6394212ae766886d3"
+        "mac": "10fa7ae1a507380ea7cb87d6a7a3ddbcbb0fdaeecf6072ad03830b3fb12699ee"
       }
     },
     {
@@ -341313,6 +341959,106 @@
             "by": "server",
             "mac": "773022b3c668efc4215131ff369d3a6a16bbda989ecb1e5360ba8a1fc0d960f6"
           }
+        },
+        {
+          "id": "EVD-6841",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:371-384",
+          "summary": "revoke settle: invalidation 379-381, close 383",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 371,
+                "end": 384
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:39.173039809Z",
+          "seal": {
+            "by": "server",
+            "mac": "96e865ae61e4a5c436c13f3da9d71eeef9e965d105b3dc6d2c0ca2b58e82696e"
+          }
+        },
+        {
+          "id": "EVD-6842",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:344-360",
+          "summary": "cache guard 351, clear 357 (only nulls), redraw guard 359",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 344,
+                "end": 360
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:40.745875825Z",
+          "seal": {
+            "by": "server",
+            "mac": "356691ed84e1cedf2ecdf397f632ded09a41cb4d21f9823a0e539982282e24f5"
+          }
+        },
+        {
+          "id": "EVD-6843",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:773-816",
+          "summary": "late list read held across the revoke",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 773,
+                "end": 816
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:42.353655018Z",
+          "seal": {
+            "by": "server",
+            "mac": "9035d402348dbfc9d6dbc891f21f3eaf1c65266d388edbbd6047154bf349571f"
+          }
+        },
+        {
+          "id": "EVD-6844",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:818-870",
+          "summary": "PATCH answer held across the revoke",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 818,
+                "end": 870
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:43.962200317Z",
+          "seal": {
+            "by": "server",
+            "mac": "49887535795dde20b50d68f2484f22d05cbb69229f32fdf1e5cdfc29bde92026"
+          }
+        },
+        {
+          "id": "EVD-6845",
+          "kind": "log",
+          "locator": "target/i1334-logs/review4-narrow-module.log (exit 0)",
+          "summary": "auditor's gate.sh narrow --test it ui_e2e::self_service:: at f2033451: 29 passed, 0 failed, no FLAKY",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:53:45.559616100Z",
+          "seal": {
+            "by": "server",
+            "mac": "fac96b895a3d2a110ce8aedaa3de4d2addeb836580d792f7717f0e42acfd4f8d"
+          }
         }
       ],
       "verdicts": [
@@ -341355,13 +342101,30 @@
             "by": "server",
             "mac": "2c6c4bcdd1a59fe695478cd4c793bd335f05c213929b418313d0566e72242bf2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Unchanged in substance at HEAD f2033451. The revoke sets renames.latest += 1, renames.key = null and renames.revoked = true (my-keys.js:379-381), then closes the drawer showing the key (383). The rename caches only if not revoked (351) and redraws only if mine === latest && !revoked && view (359). The new clear (357) can only set renames.key to null, so it cannot put an active key back. Both ordering journeys (self_service.rs:773-816, 818-870) passed at HEAD. The limits recorded at 6f04e7d8 stand: no journey for the cache guard alone, and a revoke made outside this page is out of scope.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6841",
+            "EVD-6842",
+            "EVD-6843",
+            "EVD-6844",
+            "EVD-6845"
+          ],
+          "recorded_at": "2026-12-01T21:53:47.279328805Z",
+          "seal": {
+            "by": "server",
+            "mac": "890840498236b26cefcba77f3b5364cdfbc716bd6bbaaad9232cd72a434a293d"
+          }
         }
       ],
       "created_at": "2026-12-01T19:50:40.463247588Z",
-      "updated_at": "2026-12-01T20:00:46.562957838Z",
+      "updated_at": "2026-12-01T21:53:47.279328805Z",
       "seal": {
         "by": "server",
-        "mac": "1717780157ae7d8d50e0247c258086b9422067190ff472e5e64618d6179fc88e"
+        "mac": "ee8a2cbf5cd4ee9814eafcbc0ebd7444454a33ee5c790d60258df4f61c4a3340"
       }
     },
     {
@@ -341545,6 +342308,62 @@
             "by": "server",
             "mac": "7ded92d2b6fe4c53adaf2243341c4ceac2e55e3b00f3bee86c764ff486322157"
           }
+        },
+        {
+          "id": "EVD-6846",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:376-381",
+          "summary": "bump 379, cache cleared 380, flag 381",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 376,
+                "end": 381
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:48.703521091Z",
+          "seal": {
+            "by": "server",
+            "mac": "829a458bebfb97d37b9b9905d231b5de8aa7e4334c1cb576d61e086fc3cffee0"
+          }
+        },
+        {
+          "id": "EVD-6847",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:773-816",
+          "summary": "journey unchanged; assertions 801-808",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 773,
+                "end": 816
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:50.291587513Z",
+          "seal": {
+            "by": "server",
+            "mac": "61bf9a3f056aecd4b463615c96565ed34ed0a208b2083da66b2205dee2a4ddb1"
+          }
+        },
+        {
+          "id": "EVD-6848",
+          "kind": "log",
+          "locator": "target/i1334-logs/review4-narrow-module.log (exit 0)",
+          "summary": "auditor's gate.sh narrow --test it ui_e2e::self_service:: at f2033451: 29 passed, 0 failed, no FLAKY",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:53:51.885770371Z",
+          "seal": {
+            "by": "server",
+            "mac": "51783dde90faecd6420946141cd78a79d032409cea723f89d2bd048999250283"
+          }
         }
       ],
       "verdicts": [
@@ -341580,13 +342399,28 @@
             "by": "server",
             "mac": "ae1752f6c6056f66532ed5895f475ce4684db4bcda2a812a8fb5cb1cb2ad8312"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. 5774d26b's bump is unchanged at HEAD (my-keys.js:379-380). a_renames_late_list_read_never_redraws_a_revoked_key_as_active (self_service.rs:773-816) is unchanged and passed at HEAD. As recorded before, at HEAD the flag (381, 359) also blocks this ordering, so the journey no longer isolates the bump.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6846",
+            "EVD-6847",
+            "EVD-6848"
+          ],
+          "recorded_at": "2026-12-01T21:53:53.598302126Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3aca22b481c700c3687da6ac2161ea4f512114c2ab15f75789e83d9e94f46e8"
+          }
         }
       ],
       "created_at": "2026-12-01T19:50:54.977828190Z",
-      "updated_at": "2026-12-01T20:01:57.642574725Z",
+      "updated_at": "2026-12-01T21:53:53.598302126Z",
       "seal": {
         "by": "server",
-        "mac": "733b2440f16d819759daf726b44a1d11c4ead5184316c5e4f1ab9aefa22d19ce"
+        "mac": "a6ea64690976a5b2d645f1b926030d2cc052fff26c375cc2ce74ada75db32cd0"
       }
     },
     {
@@ -341704,6 +342538,84 @@
             "by": "server",
             "mac": "9e3f6d38965e0a0671f8fac87f959c3aed365f11f7945240f1953ef359836dd9"
           }
+        },
+        {
+          "id": "EVD-6849",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:351-359",
+          "summary": "cache guard 351, clear 357, redraw guard 359",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 351,
+                "end": 359
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:55.321537849Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b3bf9e149c89e70993042e2ebfa722c9c691906f9ab566af163d97dbcede2f7"
+          }
+        },
+        {
+          "id": "EVD-6850",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:381",
+          "summary": "renames.revoked = true",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 381,
+                "end": 381
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:56.951112406Z",
+          "seal": {
+            "by": "server",
+            "mac": "9507c68f87b32893b67d84652586f6f337a4c1bd0c80a39fc267e817f02d0051"
+          }
+        },
+        {
+          "id": "EVD-6851",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:818-870",
+          "summary": "journey unchanged",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 818,
+                "end": 870
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:53:58.567210451Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c09d2d6203a998be9c606027d8658691b054bf52722b6a22ce38b3193dd1eae"
+          }
+        },
+        {
+          "id": "EVD-6852",
+          "kind": "log",
+          "locator": "target/i1334-logs/review4-narrow-module.log (exit 0)",
+          "summary": "auditor's gate.sh narrow --test it ui_e2e::self_service:: at f2033451: 29 passed, 0 failed, no FLAKY",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:54:00.128337706Z",
+          "seal": {
+            "by": "server",
+            "mac": "87a369dbb83cdc863330fe71ecd550d241be6dbebb432d33e677dd09bc558856"
+          }
         }
       ],
       "verdicts": [
@@ -341724,13 +342636,350 @@
             "by": "server",
             "mac": "ba53a95513bd56e2dff8d1b05877e880e33315fcfb323e63fcb5035f08ff6c90"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Ours. 6f04e7d8's flag guards are unchanged at HEAD: renames.revoked = true (my-keys.js:381), the cache guard (351) and the redraw guard (359). a_rename_answered_after_a_revoke_never_redraws_the_key_as_active (self_service.rs:818-870) is unchanged and passed at HEAD. The round-1 fail and pass logs (review1-narrow-nofix3.log, review1-narrow-fix3.log) still apply, because f2033451 added only the clear at 357. The clear can only null renames.key and does not affect the redraw guard this journey checks.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6849",
+            "EVD-6850",
+            "EVD-6851",
+            "EVD-6852"
+          ],
+          "recorded_at": "2026-12-01T21:54:01.880761939Z",
+          "seal": {
+            "by": "server",
+            "mac": "30c0cc611d31e8b823be1f821c807dbc2d7fce3e7aff87419d7c1c34ed2d040a"
+          }
         }
       ],
       "created_at": "2026-12-01T20:00:48.320389860Z",
-      "updated_at": "2026-12-01T20:01:00.233101935Z",
+      "updated_at": "2026-12-01T21:54:01.880761939Z",
       "seal": {
         "by": "server",
-        "mac": "f23a66ce8721d0d376847fe0d157a5e7168e273943bd627c6037686799a704a8"
+        "mac": "fa74566dcdc5d7de4f8487444db4205966bb1aaa2d41f5223e97ac8ebf777483"
+      }
+    },
+    {
+      "id": "CLM-3993",
+      "statement": "A rename's cached key is dropped once its list read answers, so a refusal never redraws it over a newer key.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source": "PR #1366 review round 2 (brooke-reviews); fixed by commit f2033451",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6802",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:344-360",
+          "summary": "mine 348, cache 351, toast 352, `if (main.isConnected) await reload()` 353, `if (renames.key === updated) renames.key = null` 357, redraw 359",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 344,
+                "end": 360
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:12.635723695Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b3abcb3fd9248c1b44cc4389accd1388bbf646a9e14f9bfa5cf0379d1ede018"
+          }
+        },
+        {
+          "id": "EVD-6803",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:324-329",
+          "summary": "refused(): showKey(view.main, renames.key ?? view.key, ...) only for a drawer showing the key",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 324,
+                "end": 329
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:14.475063672Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4ce1f0937d707c39ae0ad4c40b5b7a1916f7c0790c2e0756b15eb7f1d098440"
+          }
+        },
+        {
+          "id": "EVD-6804",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:872-921 a_refusal_after_a_rename_elsewhere_keeps_the_newer_name",
+          "summary": "rename to desk and wait for its row (the read answered); rename elsewhere to workstation; nav away and back (module state kept); open workstation; refused rename; title must stay workstation (910-914)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 872,
+                "end": 921
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:16.271875903Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e124eef588b0cf2e340bee0f90cea1d84f87a6c3199b57a6b5f224e8f3a22ce"
+          }
+        },
+        {
+          "id": "EVD-6805",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:1013-1060 an_older_renames_late_list_read_never_erases_a_newer_refusal",
+          "summary": "counter-evidence check, bridge still needed: read held, refusal during it, release; title 'desk' (1044) and typed 'shelf' (1046-1053) need the snapshot",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 1013,
+                "end": 1060
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:18.074067170Z",
+          "seal": {
+            "by": "server",
+            "mac": "387e7796328e869c1d338e206a6d27305f040f32d67c7e4dd380f2b39e8a43bf"
+          }
+        },
+        {
+          "id": "EVD-6806",
+          "kind": "log",
+          "locator": "target/i1334-logs/review2-narrow-fix.log",
+          "summary": "requester's run with the fix: 29 passed, including a_refusal_after_a_rename_elsewhere... and an_older_renames_late_list_read_never_erases_a_newer_refusal ... ok; gate exit 0",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:52:19.871602466Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3dce0bb4d9ec8902a1edb4c4b88d24b9019e23bda3cd9f52f606173c546eee5"
+          }
+        },
+        {
+          "id": "EVD-6807",
+          "kind": "log",
+          "locator": "target/i1334-logs/review4-narrow-module.log (exit 0)",
+          "summary": "auditor's gate.sh narrow --test it ui_e2e::self_service:: at f2033451: 29 passed, 0 failed, no FLAKY",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:52:21.531136938Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e1a333af72901ba04bdb79fd5b831080d544148c48bd6b3c7816283ff01c87f"
+          }
+        },
+        {
+          "id": "EVD-6808",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/paged.js:49-72 load()",
+          "summary": "limit: load() never throws; it resolves without drawing when the read fails (55-61) or is overtaken (63), so the snapshot can be dropped before the rows hold the rename; refused() then draws the key the drawer already shows",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/paged.js",
+              "lines": {
+                "start": 49,
+                "end": 72
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:23.166787865Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0126e71ef8ae310235ca68a7c18bc998ae5f90b3c0e948fec975a5ec4142a07"
+          }
+        },
+        {
+          "id": "EVD-6809",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:353-357",
+          "summary": "limit: the clear runs even when main is disconnected and no read was made; and before the drop (read still out) a drawer opened from a newer list could still get the older snapshot on a refusal",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 353,
+                "end": 357
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:24.870849004Z",
+          "seal": {
+            "by": "server",
+            "mac": "1763768daae50bd91fb78239ca448358dc981f83cbf9493b6848a5a2a3c10101"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. Once a rename's list read has answered, its cached key is gone, so a refusal cannot draw it again. After await reload() (my-keys.js:353), the rename runs `if (renames.key === updated) renames.key = null` (357). The comparison is by identity, so it drops only its own snapshot, and a newer rename's snapshot stays. refused() draws `renames.key ?? view.key` (328), so it then draws the key the drawer already shows, and that key comes from the list or from the rename's own redraw (359). Counter-evidence: the bridge still holds where it is needed. (1) A refusal between a rename's PATCH and its read draws the cached key. The journey an_older_renames_late_list_read_never_erases_a_newer_refusal (self_service.rs:1013-1060) holds the read, gets a refusal, then releases. Title 'desk' at 1044 requires the snapshot, because the refusal's bump skips the rename's own redraw. It passed at HEAD. (2) Two renames with reads out: R1's clear sees renames.key === u2 and keeps it. If R2's read answers first, it clears u2 and redraws u2, and R1's late read then draws nothing (mine < latest). Not exercised by a journey. (3) After a revoke, renames.key is null and the clear is a no-op. Residual window, before the drop, so outside the claim's 'once': while a read is still out, a drawer opened from a newer list (another load that answered first, for example after navigating away and back) that shows the key renamed elsewhere would still get the older snapshot on a refusal. The comment at 354 says the rows hold the rename once the read has answered, but load() also resolves without drawing when the read fails or is overtaken (core/paged.js:55-63). It also resolves without reading at all when main is disconnected (353). In those cases the snapshot is dropped early. Effect: the refusal draws view.key, the key that drawer shows, so it never regresses the drawer, though the drawer may show a stale row's name. That is the stale-list limit the PR already states.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6802",
+            "EVD-6803",
+            "EVD-6804",
+            "EVD-6805",
+            "EVD-6806",
+            "EVD-6807",
+            "EVD-6808",
+            "EVD-6809"
+          ],
+          "recorded_at": "2026-12-01T21:52:26.507864027Z",
+          "seal": {
+            "by": "server",
+            "mac": "14f7a80d2f9fd949e7a70fe5385c0805c00dde3a148ceb4c85a622b82d55d6aa"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:52:10.987132120Z",
+      "updated_at": "2026-12-01T21:52:26.507864027Z",
+      "seal": {
+        "by": "server",
+        "mac": "7b234198ca1d8602044c24b9109bcaa61923dd26e723833e409f3d3e224d1311"
+      }
+    },
+    {
+      "id": "CLM-3994",
+      "statement": "a_refusal_after_a_rename_elsewhere_keeps_the_newer_name fails without the fix and passes with it",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1366 review round 2, commit f2033451; changelog 20261201T134349Z-issue-1334-my-keys-reopened-drawer-outcome.md lines 57-62",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6810",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:872-921",
+          "summary": "journey; final assert_eq on #drawer-title == workstation at 910-914",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 872,
+                "end": 921
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:29.785115575Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f6bfb1fe2b8dc388af22fbe27af8455a60abafbbe967b2928d9b053b3d38ee5"
+          }
+        },
+        {
+          "id": "EVD-6811",
+          "kind": "log",
+          "locator": "target/i1334-logs/review2-narrow-fix.log",
+          "summary": "with the fix: a_refusal_after_a_rename_elsewhere_keeps_the_newer_name ... ok; 29 passed; gate exit 0",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:52:31.596167588Z",
+          "seal": {
+            "by": "server",
+            "mac": "281fa056c60ea37066bf29ee36701148798e263ac50df4bc991f653037f96121"
+          }
+        },
+        {
+          "id": "EVD-6812",
+          "kind": "log",
+          "locator": "target/i1334-logs/review2-narrow-nofix.log:6,12-15,25,28",
+          "summary": "without the fix (per the requester, 1d668c32's my-keys.js): FAILED; panicked at self_service.rs:910:9; left 'desk', right 'workstation'; gate exit 101",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:52:33.374442129Z",
+          "seal": {
+            "by": "server",
+            "mac": "2908e49cfb93cf36fbfae62e424c5dab3274136e2d4f686162142097a36b8d49"
+          }
+        },
+        {
+          "id": "EVD-6813",
+          "kind": "log",
+          "locator": "target/i1334-logs/review4-narrow-module.log (exit 0)",
+          "summary": "auditor's gate.sh narrow --test it ui_e2e::self_service:: at f2033451: 29 passed, 0 failed, no FLAKY",
+          "stance": "supports",
+          "recorded_at": "2026-12-01T21:52:35.170579427Z",
+          "seal": {
+            "by": "server",
+            "mac": "495582fe99233417e6ff7785601427e511315d157bb17a8fc12211287e6407d2"
+          }
+        },
+        {
+          "id": "EVD-6814",
+          "kind": "inspection",
+          "locator": "git show f2033451 -- src; git diff 1d668c32 HEAD --stat -- src",
+          "summary": "under src only my-keys.js changes (6+, 2-): the keyRenames comment at 60-61 is reworded and `if (renames.key === updated) renames.key = null;` with a 3-line comment is added at 354-357; the merge c0147870 changed nothing under src/http/ui or tests/ui_e2e",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 337,
+                "end": 360
+              },
+              "commit": "f2033451ab2ac102d42dc702dd9c1b0e389aa78d"
+            }
+          },
+          "recorded_at": "2026-12-01T21:52:36.955949968Z",
+          "seal": {
+            "by": "server",
+            "mac": "83ef48127b05585819cba6a45e5d80c44d2c6a35b5efd7cfcd91130f197accec"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ours. With the fix it passed at HEAD f2033451 twice: in review2-narrow-fix.log (29 passed) and in the auditor's re-run, review4-narrow-module.log (29 passed). Without the fix, review2-narrow-nofix.log shows it FAILED at self_service.rs:910:9. That is the assert_eq on #drawer-title: left 'desk', right 'workstation', gate exit 101. The log does not record which my-keys.js was in place. The requester says 1d668c32's. git diff 1d668c32 HEAD -- src touches only my-keys.js (6+, 2-), all of it f2033451's, so that file is HEAD minus the fix. By inspection, without the clear at 357 renames.key stays 'desk' after the first rename's read. Navigating via nav links keeps the module state, so the refusal draws 'desk' (328). That is exactly the failure, at the final assertion, so it fails for the right reason. The journey waits for the 'desk' row (892) before closing, so the read had answered before the rename elsewhere.",
+          "auditor": "claims-auditor (zidane subagent)",
+          "evidence_ids": [
+            "EVD-6810",
+            "EVD-6811",
+            "EVD-6812",
+            "EVD-6813",
+            "EVD-6814"
+          ],
+          "recorded_at": "2026-12-01T21:52:38.586876036Z",
+          "seal": {
+            "by": "server",
+            "mac": "393c127e7f2b177898aef51d7634a832987a8b95d7a2740921b6886c79b93407"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T21:52:28.126218368Z",
+      "updated_at": "2026-12-01T21:52:38.586876036Z",
+      "seal": {
+        "by": "server",
+        "mac": "5881c3185c41ef1330f446c268c1fd5f4b87d172d670e473c3cfa174388c3efe"
       }
     }
   ]

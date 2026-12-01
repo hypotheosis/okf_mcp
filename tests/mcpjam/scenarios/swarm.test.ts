@@ -6,7 +6,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CatalogAdmin } from "../src/admin.js";
 import { target } from "../src/harness.js";
 import { fixtureSeeds, KeyAdmin, runSwarm, type Hooks, type Options } from "../src/swarm.js";
-import { checkForeignRead, main, OUT_OF_REACH, parseArgs, realHooks } from "../src/swarm-cli.js";
+import {
+    checkForeignRead,
+    type Clock,
+    main,
+    OUT_OF_REACH,
+    parseArgs,
+    readOwnSeed,
+    realHooks,
+    VISIBILITY_WINDOW_MS,
+} from "../src/swarm-cli.js";
 
 const PREFIX = "mcpjam-run1";
 const API = "http://okf-swarm-test.invalid/api/v1";
@@ -587,6 +596,107 @@ describe("checkForeignRead", () => {
             );
         },
     );
+});
+
+// Brooke on #806: a fresh key's first read may hit a replica that has not seen
+// the seeding publish yet; NotFound is retried within a window, nothing else is.
+describe("readOwnSeed", () => {
+    function fakeClock(): Clock & { slept: number } {
+        let t = 0;
+        const clock = {
+            slept: 0,
+            now: () => t,
+            sleep: async (ms: number) => {
+                t += ms;
+                clock.slept += ms;
+            },
+        };
+        return clock;
+    }
+    const missing = { ok: false as const, error: { error: "NotFound", message: "no" } };
+
+    test("retries a stale read until the seed shows up", async () => {
+        const clock = fakeClock();
+        const answers = [missing, missing, { ok: true as const, data: {} }];
+        let reads = 0;
+        await readOwnSeed(1, async () => answers[reads++] ?? missing, clock);
+        expect(reads).toBe(3);
+        expect(clock.slept).toBeGreaterThan(0);
+    });
+
+    test("gives up once the window has passed", async () => {
+        const clock = fakeClock();
+        await expect(readOwnSeed(1, async () => missing, clock)).rejects.toThrow(
+            /cannot read \/infra\/ntp\.md \(NotFound\)/,
+        );
+        expect(clock.now()).toBeGreaterThanOrEqual(VISIBILITY_WINDOW_MS);
+    });
+
+    test("fails at once on any other error", async () => {
+        const clock = fakeClock();
+        let reads = 0;
+        const denied = { ok: false as const, error: { error: OUT_OF_REACH, message: "no" } };
+        await expect(
+            readOwnSeed(1, async () => {
+                reads++;
+                return denied;
+            }, clock),
+        ).rejects.toThrow(/CatalogNotSelected/);
+        expect(reads).toBe(1);
+    });
+});
+
+// Brooke on #806: a request that never answers must not hold back Ctrl-C or the
+// teardown. Each admin request has a deadline; cleanup has its own.
+describe("stalled requests", () => {
+    /** Wraps the fake so the Nth catalog create never answers until its signal aborts. */
+    function stallCatalogCreate(nth: number): void {
+        let creates = 0;
+        const inner = api.fetch;
+        vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
+            const isCreate = init?.method === "POST" && String(input).endsWith("/catalogs");
+            if (isCreate && ++creates === nth) {
+                api.calls.push("POST /catalogs (stalled)");
+                return new Promise<Response>((_, reject) => {
+                    const signal = init?.signal;
+                    if (signal == null) return;
+                    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+                });
+            }
+            return inner(input, init);
+        });
+    }
+
+    test("a create past its deadline fails the run, and the confirmed catalog is deleted", async () => {
+        stallCatalogCreate(2);
+        const catalogs = new CatalogAdmin(API, ADMIN_KEY, PREFIX, { deadlineMs: 50 });
+        const keys = new KeyAdmin(API, ADMIN_KEY, PREFIX, { deadlineMs: 50 });
+        await expect(runSwarm(options(), catalogs, keys, hooks())).rejects.toThrow();
+        expect(teardownCalls()).toEqual([`DELETE /catalogs/${PREFIX}-1`]);
+        // The stalled one may or may not exist: reported, never deleted.
+        expect(lines.join("\n")).toContain(`unresolved: catalog ${PREFIX}-2`);
+    });
+
+    test("Ctrl-C during a stalled create still tears down, though the signal stays aborted", async () => {
+        stallCatalogCreate(2);
+        const abort = new AbortController();
+        const catalogs = new CatalogAdmin(API, ADMIN_KEY, PREFIX, { signal: abort.signal });
+        const keys = new KeyAdmin(API, ADMIN_KEY, PREFIX, { signal: abort.signal });
+        const run = runSwarm(options({ signal: abort.signal }), catalogs, keys, hooks());
+        setTimeout(() => abort.abort(), 20);
+        await expect(run).rejects.toThrow();
+        expect(teardownCalls()).toEqual([`DELETE /catalogs/${PREFIX}-1`]);
+    });
+
+    test("Ctrl-C during a stalled seed stops waiting and tears everything down", async () => {
+        const abort = new AbortController();
+        const { catalogs, keys } = clients();
+        const stalled = hooks({ seed: () => new Promise<void>(() => {}) });
+        const run = runSwarm(options({ signal: abort.signal }), catalogs, keys, stalled);
+        setTimeout(() => abort.abort(), 20);
+        await expect(run).rejects.toThrow(/interrupted/);
+        expect(teardownCalls()).toEqual([`DELETE /catalogs/${PREFIX}-1`, `DELETE /catalogs/${PREFIX}-2`]);
+    });
 });
 
 // The real thing: provisioning against the suite's server. Needs the admin key

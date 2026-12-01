@@ -9,7 +9,7 @@
 // The admin key is used for setup and teardown only and is never handed out.
 // Each session key reaches exactly one catalog (with it as its default). Key
 // secrets live only in memory, in `KeyAdmin`; nothing here logs or returns one.
-import { CatalogAdmin, isRecord, readJson } from "./admin.js";
+import { CatalogAdmin, isRecord, readJson, requestSignal, type RequestBounds } from "./admin.js";
 import { SCENARIOS, type Seed } from "./scenarios.js";
 
 /** One provisioned session: what a human or a follow-up needs to wire it up. */
@@ -54,6 +54,7 @@ export class KeyAdmin {
         private readonly apiBase: string,
         private readonly adminKey: string,
         readonly prefix: string,
+        private readonly bounds: RequestBounds = {},
     ) {}
 
     /**
@@ -71,6 +72,7 @@ export class KeyAdmin {
         try {
             response = await fetch(`${this.apiBase}/keys`, {
                 method: "POST",
+                signal: requestSignal(this.bounds, this.bounds.signal),
                 headers: {
                     Authorization: `Bearer ${this.adminKey}`,
                     "Content-Type": "application/json",
@@ -142,8 +144,10 @@ export class KeyAdmin {
 
     private async revokeOne(id: string, name: string, kept: string[]): Promise<void> {
         try {
+            // Cleanup: its own deadline, never the run's cancellation.
             const response = await fetch(`${this.apiBase}/keys/${encodeURIComponent(id)}/revoke`, {
                 method: "POST",
+                signal: requestSignal(this.bounds),
                 headers: { Authorization: `Bearer ${this.adminKey}` },
             });
             // 404: gone already, which is what the teardown wants.
@@ -286,6 +290,9 @@ export async function runSwarm(
     const checkpoint = (): void => {
         if (options.signal?.aborted === true) throw new Error("interrupted");
     };
+    // The MCP hooks carry no signal of their own: a Ctrl-C stops waiting on
+    // them, so a stalled seed or verify cannot hold the teardown back.
+    const step = <T>(work: Promise<T>): Promise<T> => untilAborted(work, options.signal);
 
     try {
         const owner = await catalogs.owner();
@@ -296,7 +303,7 @@ export async function runSwarm(
         }
         for (const { catalog } of names) {
             checkpoint();
-            await hooks.seed(catalog);
+            await step(hooks.seed(catalog));
         }
         sessions = [];
         for (const { index, catalog, keyName } of names) {
@@ -307,12 +314,12 @@ export async function runSwarm(
         for (const session of sessions) {
             checkpoint();
             const others = sessions.filter((s) => s !== session).map((s) => s.catalog);
-            await hooks.verify(session, keys.secretOf(session.keyId), others);
+            await step(hooks.verify(session, keys.secretOf(session.keyId), others));
         }
         for (const s of sessions) {
             hooks.log(`session ${s.index}: catalog ${s.catalog}, key ${s.keyName} (id ${s.keyId}), ${s.mcpUrl}`);
         }
-        await hooks.onReady?.(sessions, options.signal);
+        if (hooks.onReady !== undefined) await step(hooks.onReady(sessions, options.signal));
         checkpoint();
     } catch (error) {
         const left = await teardown().catch((e: unknown) => [`teardown failed: ${String(e)}`]);
@@ -336,4 +343,32 @@ export async function runSwarm(
     }
     hooks.log(`torn down: ${sessions.length} keys revoked, ${sessions.length} catalogs deleted`);
     return sessions;
+}
+
+/**
+ * Waits for `work`, or rejects with "interrupted" as soon as `signal` aborts.
+ * The work itself is not cancelled; the caller stops waiting on it.
+ *
+ * @param work - the step to wait for.
+ * @param signal - the run's cancellation, if any.
+ * @returns what `work` resolves to.
+ * @throws what `work` throws, or "interrupted".
+ */
+export function untilAborted<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+    if (signal === undefined) return work;
+    if (signal.aborted) return Promise.reject(new Error("interrupted"));
+    return new Promise<T>((resolve, reject) => {
+        const onAbort = (): void => reject(new Error("interrupted"));
+        signal.addEventListener("abort", onAbort, { once: true });
+        work.then(
+            (value) => {
+                signal.removeEventListener("abort", onAbort);
+                resolve(value);
+            },
+            (error: unknown) => {
+                signal.removeEventListener("abort", onAbort);
+                reject(error);
+            },
+        );
+    });
 }

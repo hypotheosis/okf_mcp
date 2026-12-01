@@ -139,9 +139,15 @@ What it does, in order:
 3. Creates N write keys (`POST /api/v1/keys`), each reaching only its own
    catalog, with it as the default.
 4. Verifies each key: it reads `/infra/ntp.md` in its own catalog and cannot
-   read another session's catalog.
+   read another session's catalog. A `NotFound` on its own read is retried for
+   up to 5 s, because a replica may not have seen the seeding publish yet ("Reads
+   after a publish", above). A foreign read passes only when the server refuses it
+   with `CatalogNotSelected`; any other error fails verification as unproven.
 5. Tears down, always (success, failure, Ctrl-C): revokes the keys, then deletes
-   the catalogs. Only what this run created is touched (`src/admin.ts` and the
+   the catalogs. Every admin request has a 30 s deadline that covers reading its
+   answer. Ctrl-C cancels a pending setup request and stops waiting on seeding or
+   verification. Teardown requests ignore Ctrl-C and get their own deadline, so a
+   stalled request cannot stop teardown from trying every resource. Only what this run created is touched (`src/admin.ts` and the
    same guard in `src/swarm.ts`). A failure at any step tears down whatever
    exists and stops. A step that fails per resource (a rejected request, an
    HTTP error) does not stop the others, and every leftover is named in the output.

@@ -85,8 +85,9 @@ export function realHooks(url: string, adminKey: string, log: (line: string) => 
         async verify(session: SessionInfo, secret: string, others: string[]) {
             const own = await OkfSession.open(targetFor(url, secret), session.catalog);
             try {
-                const ntp = await own.attempt("get_concept", { path: "/infra/ntp.md" });
-                if (!ntp.ok) throw new Error(`session ${session.index}: its key cannot read /infra/ntp.md`);
+                await readOwnSeed(session.index, () =>
+                    own.attempt("get_concept", { path: "/infra/ntp.md" }),
+                );
                 for (const other of others) {
                     const foreign = await own.attempt("get_concept", {
                         path: "/infra/ntp.md",
@@ -99,6 +100,50 @@ export function realHooks(url: string, adminKey: string, log: (line: string) => 
             }
         },
     };
+}
+
+/** How long a session key may keep missing its own seed after the publish. */
+export const VISIBILITY_WINDOW_MS = 5_000;
+/** The pause between two reads of the own seed. */
+export const VISIBILITY_STEP_MS = 250;
+
+/** Waiting, injectable so tests need no real time. */
+export interface Clock {
+    now(): number;
+    sleep(ms: number): Promise<void>;
+}
+
+const realClock: Clock = {
+    now: () => Date.now(),
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
+/**
+ * Reads a session's own seed until it is visible. On a server with several
+ * replicas, the key's first read can land on a replica that has not yet seen
+ * the seeding publish (README, "Reads after a publish"), so a `NotFound` is
+ * retried within `VISIBILITY_WINDOW_MS`. Any other error fails at once.
+ *
+ * @param index - the session.
+ * @param read - one read of `/infra/ntp.md` with the session's key.
+ * @param clock - time, for tests.
+ * @throws when the seed is still missing after the window, or on any other error.
+ */
+export async function readOwnSeed(
+    index: number,
+    read: () => Promise<Outcome>,
+    clock: Clock = realClock,
+): Promise<void> {
+    const until = clock.now() + VISIBILITY_WINDOW_MS;
+    for (;;) {
+        const outcome = await read();
+        if (outcome.ok) return;
+        const kind = outcome.error.error;
+        if (kind !== "NotFound" || clock.now() >= until) {
+            throw new Error(`session ${index}: its key cannot read /infra/ntp.md (${kind})`);
+        }
+        await clock.sleep(VISIBILITY_STEP_MS);
+    }
 }
 
 /** The error okf-mcp answers for a catalog outside the key's reach (`src/error.rs`). */
@@ -150,8 +195,8 @@ export async function main(argv: string[], log: (line: string) => void): Promise
             process.env.OKF_MCP_API_URL ?? (url === "" ? "" : `${new URL(url).origin}/api/v1`);
         await runSwarm(
             { prefix, sessions: args.sessions, mcpUrl: url, keep: args.keep, dryRun: args.dryRun, signal: abort.signal },
-            new CatalogAdmin(apiBase, adminKey, prefix),
-            new KeyAdmin(apiBase, adminKey, prefix),
+            new CatalogAdmin(apiBase, adminKey, prefix, { signal: abort.signal }),
+            new KeyAdmin(apiBase, adminKey, prefix, { signal: abort.signal }),
             realHooks(url, adminKey, log),
         );
         return 0;

@@ -8,6 +8,31 @@
 /** Why a catalog could not be created. */
 export type CreateRefusal = "forbidden";
 
+/** How long one admin request may take, reading its answer included, by default. */
+export const REQUEST_DEADLINE_MS = 30_000;
+
+/** Bounds on an admin client's requests. */
+export interface RequestBounds {
+    /** Cancels setup requests (Ctrl-C). Cleanup requests ignore it. */
+    signal?: AbortSignal;
+    /** Each request's deadline, reading its answer included. */
+    deadlineMs?: number;
+}
+
+/**
+ * The signal for one admin request: its own deadline, plus the run's
+ * cancellation for setup. Cleanup passes no `cancel`, so a Ctrl-C never stops
+ * a teardown, and each teardown request still has a deadline of its own.
+ *
+ * @param bounds - the client's bounds.
+ * @param cancel - the run's cancellation, for setup requests only.
+ * @returns a signal that aborts at the deadline or on `cancel`.
+ */
+export function requestSignal(bounds: RequestBounds, cancel?: AbortSignal): AbortSignal {
+    const deadline = AbortSignal.timeout(bounds.deadlineMs ?? REQUEST_DEADLINE_MS);
+    return cancel === undefined ? deadline : AbortSignal.any([deadline, cancel]);
+}
+
 /** Creates and deletes this run's temporary catalogs, and nothing else. */
 export class CatalogAdmin {
     /** The catalogs this instance created and has not deleted yet. */
@@ -25,11 +50,12 @@ export class CatalogAdmin {
         private readonly apiBase: string,
         private readonly key: string,
         readonly prefix: string,
+        private readonly bounds: RequestBounds = {},
     ) {}
 
     /** The key's user: its personal team (same name) owns the catalogs. */
     async owner(): Promise<string> {
-        const response = await this.request("GET", "/me");
+        const response = await this.request("GET", "/me", undefined, this.bounds.signal);
         if (!response.ok) throw await failure("GET /me", response);
         const body = await readJson(response);
         const user = isRecord(body) ? body.user : undefined;
@@ -49,11 +75,16 @@ export class CatalogAdmin {
         this.assertPrefixed(name);
         let response: Response;
         try {
-            response = await this.request("POST", "/catalogs", {
-                name,
-                owner,
-                description: "Temporary catalog of an mcpjam scenario run; deleted when the run ends.",
-            });
+            response = await this.request(
+                "POST",
+                "/catalogs",
+                {
+                    name,
+                    owner,
+                    description: "Temporary catalog of an mcpjam scenario run; deleted when the run ends.",
+                },
+                this.bounds.signal,
+            );
         } catch (error) {
             // No answer: the catalog may or may not exist. Not ours to delete.
             this.unresolved.set(name, String(error));
@@ -130,9 +161,17 @@ export class CatalogAdmin {
         }
     }
 
-    private request(method: string, path: string, body?: unknown): Promise<Response> {
+    // Every request is bounded: setup ones (`cancel` given) also stop on Ctrl-C.
+    // The signal covers reading the body too, so a stalled answer times out.
+    private request(
+        method: string,
+        path: string,
+        body?: unknown,
+        cancel?: AbortSignal,
+    ): Promise<Response> {
         return fetch(`${this.apiBase}${path}`, {
             method,
+            signal: requestSignal(this.bounds, cancel),
             headers: {
                 Authorization: `Bearer ${this.key}`,
                 ...(body === undefined ? {} : { "Content-Type": "application/json" }),

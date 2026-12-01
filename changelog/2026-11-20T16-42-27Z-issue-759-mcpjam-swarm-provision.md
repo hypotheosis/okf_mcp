@@ -22,6 +22,18 @@
   internal or argument error, fails verification as unproven, so `--keep` and the
   ready hook never follow an inconclusive check (Brooke on #806). Tests cover the
   refusal, a successful foreign read and four other error kinds.
+- Each admin request (`CatalogAdmin`, `KeyAdmin`) has a deadline, `REQUEST_DEADLINE_MS`
+  (30 s), that covers reading the answer. Setup requests also stop on Ctrl-C. Cleanup
+  requests ignore Ctrl-C and get their own deadline, so a stalled request cannot block
+  teardown, and the remaining resources are still attempted. `untilAborted` stops
+  waiting on the seed, verify and ready hooks on Ctrl-C (Brooke on #806).
+- The key's read of its own seed retries `NotFound` within `VISIBILITY_WINDOW_MS`
+  (5 s), because a replica can miss the seeding publish briefly (`readOwnSeed`).
+  Foreign reads stay strict.
+- Tests: a stale own read that becomes visible, the window running out, a
+  non-NotFound error failing at once, a create past its deadline, Ctrl-C during a
+  stalled create, and Ctrl-C during a stalled seed. Each test checks that the
+  confirmed catalogs are deleted.
 
 ## Changed
 

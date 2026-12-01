@@ -385,7 +385,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `verify_download(token, now) -> Result<DownloadGrant, TokenRejected>`.
 - [ ] Grants:
   - `UploadGrant { user: String, catalog_id: i64, changeset_id: i64, concept: String, name: AttachmentName, max: u64, media_type: Option<String> }`: `media_type` is the type declared to `attach`, signed into the token so the stateless PUT can recover it (review of PR #1365, round 6). The generated curl command needs no `Content-Type`; a request header is ignored;
-  - `DownloadGrant { user: String, catalog_id: i64, sha256: Digest, name: AttachmentName, media_type: String }`.
+  - `DownloadGrant { user: String, catalog_id: i64, sha256: Digest, incarnation: Uuid, name: AttachmentName, media_type: String }`: proxy redemption (Task 10) answers 410 unless the digest's `attachment_blobs` row still has that `incarnation`, so a token minted before a purge never serves bytes uploaded again afterwards (review of PR #1365, round 27). Presigned S3 URLs keep their documented 5-minute window.
 - [ ] Failure handling: every failure is one `TokenRejected`. The reason is logged at DEBUG, never the token.
 - [ ] Tests (hegel):
   - `tokens_round_trip_before_expiry` (including `media_type` `Some` and `None`);
@@ -701,14 +701,14 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 - [ ] `get_attachment(path, catalog?, revision?, changeset?, inline?)`:
   - reads the manifest (current, at `revision`, or staged in `changeset`) and checks read access;
-  - for a `Purged` manifest, returns `AttachmentPurged`;
+  - for a `Purged` manifest, or a `Live` one whose incarnation no longer matches the blob row (a stale copy, Task 9), returns `AttachmentPurged`;
   - otherwise returns `{path, sha256, size, media_type, download_url, expires_at}`;
   - with `inline: true`, returns `text` for a captured text attachment of at most `inline_max`, else an error saying why and pointing to `download_url`.
 - [ ] URL choice by the catalog's bucket `download`:
   - `presign`: `presign_get` with `DOWNLOAD_LIFETIME` and `attachment; filename*=UTF-8''<percent-encoded name>`. Access is checked when the URL is minted only; S3 redeems it without the server, so a revocation takes effect for presigned URLs within `DOWNLOAD_LIFETIME` (5 minutes). This window is the documented contract (spec Decisions 13 and 16, review of PR #1365);
   - `proxy`: a `GET /attachments/download/{token}` URL on the server's `public_url`.
 - [ ] `GET /attachments/download/{token}`:
-  - verifies the token and re-checks read access;
+  - verifies the token, re-checks read access, and answers 410 unless the digest's blob row still has the grant's `incarnation`;
   - streams `get_stream` with `Content-Type` (the manifest's), `Content-Length`, `Content-Disposition: attachment; ...`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cache-Control: private, no-store`;
   - is under the transfer semaphore and timeout.
   - Missing object: 404, logged as an integrity error with the bucket and catalog id.
@@ -722,6 +722,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `a_revision_download_returns_the_old_bytes`;
   - `a_staged_attachment_is_downloadable_by_its_changesets_owner`;
   - `purged_is_410_and_tool_error`;
+  - `a_proxy_token_minted_before_purge_and_reupload_is_410` (mint, purge, upload the same bytes again, redeem the old token: 410, never the new incarnation's bytes);
   - `inline_returns_text_and_refuses_binary`;
   - `get_concept_lists_attachments`;
   - `an_unreachable_bucket_is_unavailable_and_concepts_still_read`.
@@ -799,7 +800,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 **Files:** create `src/attachments/purge.rs`; modify `src/mcp/attachments.rs`.
 
 - [ ] `purge::purge_in_catalog(app, catalog_row, &Digest, actor, reason: Option<&str>) -> PurgeReport { catalog, paths: Vec<(String, Vec<i32>)> }`:
-  1. in one store transaction, under the catalog lock and then the digest lock (P6): rewrite every `revisions` row and current `documents` row whose manifest names the digest to the `Purged` manifest, and every open changeset entry too; delete the `attachment_blobs` row (its `attachment_text` row cascades); delete every version of `tmp/{id}` for every `attachment_uploads` row in the catalog naming the digest, then those rows (P4). A catalog that has only intents for the digest (no blob row, no manifest) is purged the same way: the content object and the temporary copies are deleted, the report lists no paths, and the receipt is still written. An upload whose intent existed when the purge committed fails at finalize (its intent is gone, P4 step 4) and must be started again; bump the generation and enqueue the durable invalidation in this same transaction, as publish does before its store commit (`src/store/publish.rs:279-344`); delete every version of the content object; commit;
+  1. in one store transaction, under the catalog lock and then the digest lock (P6): rewrite every `revisions` row and current `documents` row whose manifest names the digest to the `Purged` manifest, and every open changeset entry too; delete the `attachment_blobs` row (its `attachment_text` row cascades); delete every version of `tmp/{id}` for every `attachment_uploads` row in the catalog naming the digest, then those rows (P4). A catalog that has only intents for the digest (no blob row, no manifest) is purged the same way: the content object and the temporary copies are deleted, the report lists no paths, and the receipt is still written. **The purge boundary is the digest known at purge time** (review of PR #1365, round 27). An upload whose intent already named the digest when the purge committed fails at finalize, because its intent is gone (P4 step 4), and must be started again. An upload still streaming then has `sha256` NULL, so its intent is not selected: when its digest is set after the purge commits, it is a new upload of those bytes, like one started afterwards, and it gets a new incarnation. Purging it takes a new request. The tool descriptions and the docs (Task 17) say so; bump the generation and enqueue the durable invalidation in this same transaction, as publish does before its store commit (`src/store/publish.rs:279-344`); delete every version of the content object; commit;
   2. after commit, refresh this replica's state as publish does (`refreshed_if_moved`). A crash before this point is harmless: other replicas and restarts already see the new generation.
   - A failed object delete rolls the whole purge back; the caller sees the error and re-runs it (purge is idempotent). A commit that fails after the delete leaves live manifests without bytes (downloads 404 with an integrity log); re-running the purge completes it. Say so in the tool description.
   - An upload of the same bytes during a purge waits on the digest lock. After the purge it is a new attachment and re-copies its bytes (P6); purging it is a new request.
@@ -813,8 +814,9 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `revert_to_a_purged_revision_restores_the_tombstone`;
   - `purge_is_owner_only`;
   - `a_failed_object_delete_rolls_back_the_purge`;
-  - `an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new` (an upload whose intent is created after the purge commits; one whose intent predates it is refused at finalize, tested as `an_upload_in_flight_across_a_purge_must_restart`);
-  - `an_upload_in_flight_across_a_purge_must_restart`;
+  - `an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new` (an upload whose intent is created after the purge commits);
+  - `an_upload_whose_digest_was_known_at_purge_must_restart` (the intent names the digest before the purge commits: finalize refuses);
+  - `an_upload_still_streaming_across_a_purge_is_kept_as_new` (deterministic: preparation pauses before setting `sha256`, the purge commits, preparation resumes and finalizes: the upload stages with a new incarnation, and the purge's report does not list it);
   - `purge_frees_quota`;
   - `a_purge_after_failed_tmp_cleanup_removes_the_temporary_copy` (fault on P4 step 5 after commit, then purge the digest: no version remains under the content key **or** `tmp/{id}`, and the intent row is gone);
   - `a_purge_on_a_versioned_bucket_leaves_no_content_version` (MinIO with versioning: `ListObjectVersions` under the content key is empty);

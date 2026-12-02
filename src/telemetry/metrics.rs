@@ -1744,8 +1744,9 @@ mod tests {
             assert_eq!(found, wanted, "{family}\n{text}");
             total += wanted.len();
         }
-        // 167 series from issue #1153, and `okf_oauth_refreshes_total`'s 4.
-        assert_eq!(total, 171);
+        // 167 series from issue #1153, `okf_oauth_refreshes_total`'s 4, and
+        // the `bucket` invalidation kind in the two counters keyed by kind.
+        assert_eq!(total, 173);
     }
 
     /// A counter built without a pre-registered series fails here: a new one

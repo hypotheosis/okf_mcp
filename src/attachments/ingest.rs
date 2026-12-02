@@ -686,17 +686,20 @@ const TEXT_FLOOR_CHARS: i64 = 1024;
 /// # Errors
 /// [`OkfError::Database`], for any failure other than the size cap.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ingest.move_text"))]
-async fn move_text<C>(conn: &mut C, intent: Uuid) -> Result<(), OkfError>
+pub(crate) async fn move_text<C>(conn: &mut C, intent: Uuid) -> Result<(), OkfError>
 where
     C: Send,
     for<'c> &'c mut C: sqlx::PgExecutor<'c>,
 {
     // `$2` is how many characters to keep; `i32::MAX` keeps them all.
     let mut keep = i64::from(i32::MAX);
+    // One savepoint serves every attempt: `ROLLBACK TO` undoes the failed
+    // insert but keeps the savepoint, so retrying inside it leaves nothing
+    // open once the single `RELEASE` below runs.
+    sqlx::query("SAVEPOINT attachment_text_insert")
+        .execute(&mut *conn)
+        .await?;
     loop {
-        sqlx::query("SAVEPOINT attachment_text_insert")
-            .execute(&mut *conn)
-            .await?;
         let inserted = sqlx::query(
             "INSERT INTO attachment_text (catalog_id, sha256, text) \
              SELECT catalog_id, sha256, left(captured_text, $2) FROM attachment_uploads \

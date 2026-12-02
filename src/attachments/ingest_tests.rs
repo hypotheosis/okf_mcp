@@ -639,3 +639,47 @@ async fn text_whose_tsvector_is_too_long_is_staged_with_a_searchable_prefix() {
         "{inline:?}"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn moving_oversized_text_leaves_no_savepoint_open() {
+    let fx = fixture(|_| {}).await;
+    let catalog_id = fx.catalog_id().await;
+    let text = high_vocabulary_text(HIGH_VOCABULARY_WORDS);
+    let digest = vec![7u8; 32];
+    let intent = uuid::Uuid::new_v4();
+    let mut tx = fx.pool().begin().await.unwrap();
+    sqlx::query(
+        "INSERT INTO attachment_blobs (catalog_id, sha256, size, created_at, incarnation) \
+         VALUES ($1, $2, 1, now(), $3)",
+    )
+    .bind(catalog_id)
+    .bind(&digest)
+    .bind(uuid::Uuid::new_v4())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO attachment_uploads (id, catalog_id, sha256, captured_text, created_at) \
+         VALUES ($1, $2, $3, $4, now())",
+    )
+    .bind(intent)
+    .bind(catalog_id)
+    .bind(&digest)
+    .bind(&text)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+
+    ingest::move_text(&mut *tx, intent).await.unwrap();
+
+    let stored: i64 = sqlx::query_scalar("SELECT count(*) FROM attachment_text")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(stored, 1, "the oversized text was stored as a prefix");
+    // Every savepoint `move_text` opened is released: naming it again fails.
+    let leftover = sqlx::query("RELEASE SAVEPOINT attachment_text_insert")
+        .execute(&mut *tx)
+        .await;
+    assert!(leftover.is_err(), "a savepoint was left open");
+}

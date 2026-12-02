@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4227,
+  "next_claim_seq": 4240,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "3b4107b1b80b76741f5d48eef55e26222cd4bfae64353cc35eb180917dd428a7"
+    "mac": "647db5c06aac83caa8aa83909aeb5fbba30c5133ce9720fbf9557ae175f682e5"
   },
-  "next_evidence_seq": 7037,
+  "next_evidence_seq": 7050,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "21f158077ed92a717a8576eaa96912c48d23b2d0fdb37eaf48c102315aff612b"
+    "mac": "fc7e8e3d178eb7a4bb1338046b836a9481dc79d7e64fef424ca129937d14562e"
   },
   "claims": [
     {
@@ -358415,6 +358415,839 @@
       "seal": {
         "by": "server",
         "mac": "bb06269dad166f7a6974f7c30bf20bb07b923b8d60f77d9fe1ec497204d61542"
+      }
+    },
+    {
+      "id": "CLM-4227",
+      "statement": "Issue #1378 (M23.10, plan Task 10) is delivered: get_attachment, GET /attachments/download/{token} and the get_concept attachments listing, with the tests the issue names.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1378",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/attachments.rs",
+        "src/mcp/attachments.rs",
+        "src/attachments/download.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7037",
+          "kind": "test",
+          "locator": "src/attachments/download_tests.rs (28 tests); the six gates in target/i1378-logs",
+          "summary": "The route, the tool and the listing exist with tests for both modes, headers, access loss, incarnation, revisions, staged and purged files, readiness, inline text, deadlines and the folder index; the sub-claims carry the detail.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/download_tests.rs",
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:10.431441748Z",
+          "seal": {
+            "by": "server",
+            "mac": "392009267adb7082bc5696927cc2d2a4f74c2e832056a17e7e4f8726c7bb0948"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7037"
+          ],
+          "recorded_at": "2026-12-02T10:07:28.893435598Z",
+          "seal": {
+            "by": "server",
+            "mac": "4193908a004e83eb46a32bc80fcd737471af2b0da8003a54a18733b552bc9e00"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:33.930552674Z",
+      "updated_at": "2026-12-02T10:07:28.893435598Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd33406bf558f77c1e6354fd8e7d13aac1b60bc0b40ef0986c5f8f6890464c0f"
+      }
+    },
+    {
+      "id": "CLM-4228",
+      "statement": "The download route verifies the token (signature, purpose, expiry) before it reads the store, the database or the bucket.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7038",
+          "kind": "test",
+          "locator": "download_tests::bad_download_tokens_get_one_401",
+          "summary": "download() verifies the token first and returns the one 401 for garbage, tampered and wrong-purpose tokens before touching the store; the test checks all three answer identically.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 495,
+                "end": 520
+              },
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:10.661180586Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c59fe7d6f14b4e04ead834eb88aff7a44d606d63218c55a4fe82ccc26ed1cda"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7038"
+          ],
+          "recorded_at": "2026-12-02T10:07:29.115788003Z",
+          "seal": {
+            "by": "server",
+            "mac": "c9ddd525feb20388514e16490a09544b315fc77bbbb41f97c1a1fd3214498832"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:29.115788003Z",
+      "seal": {
+        "by": "server",
+        "mac": "a82e9ef3be7685387ea225303b8507d4a2bdb1c03043ecbb2a87a594aebc8722"
+      }
+    },
+    {
+      "id": "CLM-4229",
+      "statement": "On redemption the route re-checks, as the token's user, that read access to the catalog still holds, and answers every access failure (bad token, lost user, lost access, suspended team) with one 401 body.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7039",
+          "kind": "test",
+          "locator": "download_tests::lost_read_access_rejects_a_download_token; a_suspended_teams_token_is_rejected",
+          "summary": "recheck_read runs as the token's user before the permit; lost access and a suspended team both answer the one 401 (tests revert-checked by removing the recheck).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 325,
+                "end": 365
+              },
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:10.906617113Z",
+          "seal": {
+            "by": "server",
+            "mac": "e017639abbfeb981657348e53637804ae95ffe32300099ae0713912ed3c35a0c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7039"
+          ],
+          "recorded_at": "2026-12-02T10:07:29.336274518Z",
+          "seal": {
+            "by": "server",
+            "mac": "49df5c3f787e9693e2a139dcf24bc2fdf2423939267026ddea91b8b748b1c7bd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:29.336274518Z",
+      "seal": {
+        "by": "server",
+        "mac": "3a4acfc9dcdb7ffddaa8ae68f5c65e9eef47df7892ff48d08ef5ef5092170acf"
+      }
+    },
+    {
+      "id": "CLM-4230",
+      "statement": "get_attachment requires Read access to the catalog before it returns a link; a user without read access gets no presigned or proxy URL.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7040",
+          "kind": "test",
+          "locator": "download_tests::presign_checks_access_at_mint",
+          "summary": "get_attachment admits Read in manifest_in_view before minting; a suspended team gets an error and no URL in presign mode.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:11.144041865Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd0030b7eee59a002c4fd9382322ea196b9d1ed205fd4d1764a26d21cb7605c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7040"
+          ],
+          "recorded_at": "2026-12-02T10:07:29.557195884Z",
+          "seal": {
+            "by": "server",
+            "mac": "b392e0871ba12a3eba4de7e39ef6dbfa5c03bd8a3289dd9f9711403c178c64d4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:29.557195884Z",
+      "seal": {
+        "by": "server",
+        "mac": "2d79213c0f9ac3afd91c66174c071f29243a483f51bb2c59c093e1328a58f849"
+      }
+    },
+    {
+      "id": "CLM-4231",
+      "statement": "A download response carries Content-Disposition attachment with filename*, X-Content-Type-Options nosniff, Content-Security-Policy default-src 'none'; sandbox, and Cache-Control private, no-store.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7041",
+          "kind": "test",
+          "locator": "download_tests::proxy_mode_streams_with_safe_headers; a_stored_html_file_is_served_as_an_inert_download",
+          "summary": "The response sets Content-Disposition attachment with filename*, nosniff, CSP default-src 'none'; sandbox and Cache-Control private, no-store; changing nosniff failed 2 tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 530,
+                "end": 575
+              },
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:11.376644169Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1ea0c0447b510a8d3c24aba4392d57050a1dd0681b81cc02bc6b051cade60cc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7041"
+          ],
+          "recorded_at": "2026-12-02T10:07:29.776702153Z",
+          "seal": {
+            "by": "server",
+            "mac": "7488f45e836910bfce4a6f7f9d01c05c1e4621b5fa9941496d6ca6518e08a4ce"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:29.776702153Z",
+      "seal": {
+        "by": "server",
+        "mac": "062c5d098292d7b6ee07a210b9366aaa22266ed958da9b96e82c6a9cf86c1c1e"
+      }
+    },
+    {
+      "id": "CLM-4232",
+      "statement": "The presign revocation window (DOWNLOAD_LIFETIME, five minutes) is documented in the tool reference for get_attachment, and the revoked-access test runs in proxy mode only.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7042",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md get_attachment",
+          "summary": "The get_attachment entry states that bucket-served downloads leave lost access usable for at most five minutes; the access-loss test runs in proxy mode only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 234,
+                "end": 240
+              },
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:11.609217382Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6976074deb0738cbdd7dfaac95478c5db9b549a4858895a2646cf51015b39b1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7042"
+          ],
+          "recorded_at": "2026-12-02T10:07:29.997429849Z",
+          "seal": {
+            "by": "server",
+            "mac": "86de16c59cd8d5274cb5f5c7184fec8e9406cbe57055aa9a9e86f2b1dc3c27b7"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:29.997429849Z",
+      "seal": {
+        "by": "server",
+        "mac": "7ec7234886b325f8ecbe1b70088c99fcda2491e433abd763692eb2fb6bbb93f3"
+      }
+    },
+    {
+      "id": "CLM-4233",
+      "statement": "A proxy token whose incarnation no longer matches the digest's blob row answers 410 and never serves the new incarnation's bytes; get_attachment returns AttachmentPurged for the same stale manifest.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs",
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7043",
+          "kind": "test",
+          "locator": "download_tests::a_proxy_token_for_a_replaced_incarnation_is_410; purged_is_410_and_tool_error",
+          "summary": "open_object compares the blob row's incarnation with the grant's and answers 410; get_attachment returns AttachmentPurged for the stale manifest; removing the comparison failed 1 test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 455,
+                "end": 495
+              },
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:11.837366150Z",
+          "seal": {
+            "by": "server",
+            "mac": "a29ec9a6f170daaa5c7456b0310b88b0636dbf562af8214d2e2c94670d1ee032"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7043"
+          ],
+          "recorded_at": "2026-12-02T10:07:30.222914102Z",
+          "seal": {
+            "by": "server",
+            "mac": "d485978f6c6127ba7449fab106214b63cf8335c2c5aa987ef642fcea0b2cf834"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:30.222914102Z",
+      "seal": {
+        "by": "server",
+        "mac": "bc5693f6df7134b9d98d414b47316ab478e3a342bb8ec83a1cce9dfa8072331d"
+      }
+    },
+    {
+      "id": "CLM-4234",
+      "statement": "get_concept gains attachments [{path, size, media_type, purged}] with no URLs, read from the store with the pinned changeset's entries over it, and left out when empty.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7044",
+          "kind": "test",
+          "locator": "download_tests::get_concept_lists_attachments",
+          "summary": "Concept.attachments is built from manifests_under with the changeset's entries laid over, carries no URL and is skipped when empty.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:12.079589440Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8d8931598973bdc1f1c8795e0a0013fd3009241b7bd240c73820ed33f5e4360"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7044"
+          ],
+          "recorded_at": "2026-12-02T10:07:30.443692258Z",
+          "seal": {
+            "by": "server",
+            "mac": "7730e838480af87a4e08066c9a0bcb05182bf39d3dd18ddeb8d672f9e2faa469"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:30.443692258Z",
+      "seal": {
+        "by": "server",
+        "mac": "b296e82ad3ca3352f58718244ed65ecd3e06053608fded8aa64dee173ad92c9b"
+      }
+    },
+    {
+      "id": "CLM-4235",
+      "statement": "With attachments disabled, or enabled but the catalog not ready, get_concept lists no attachments, while get_attachment refuses in a not-ready catalog as attach does.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7045",
+          "kind": "test",
+          "locator": "download_tests::get_concept_ignores_files_folders_in_a_catalog_that_is_not_ready",
+          "summary": "attachments_of returns early without a key or a ready catalog, so a not-ready catalog lists nothing; get_attachment calls ensure_ready first.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:12.299848413Z",
+          "seal": {
+            "by": "server",
+            "mac": "cab743690d2b0ef5f0d92e6d41cf27772a5cbc8840fa654087b51413106e1071"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7045"
+          ],
+          "recorded_at": "2026-12-02T10:07:30.666989598Z",
+          "seal": {
+            "by": "server",
+            "mac": "47453014d31646861f0632502aea0a3a2c3e0fce9b86c1135c3b7591c0360e02"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:30.666989598Z",
+      "seal": {
+        "by": "server",
+        "mac": "d911b239effbc8b5a0a096cbc80d21b1561f0c0552608dfd373c3aa6b2dcd87f"
+      }
+    },
+    {
+      "id": "CLM-4236",
+      "statement": "A download whose client stops reading its response frees its transfer permit at transfer_timeout, so with max_concurrent_transfers = 1 a second download succeeds afterwards; the deadline runs in a spawned task, not in the body's poller.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7046",
+          "kind": "test",
+          "locator": "download_tests::a_client_that_stops_reading_loses_its_slot_at_the_deadline",
+          "summary": "With one permit and a 300 ms timeout an unread 250,000-byte response frees the permit at the deadline and a second download returns 200; revert-checked.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 370,
+                "end": 430
+              },
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:12.545631582Z",
+          "seal": {
+            "by": "server",
+            "mac": "216f181586b2d23c746183be6c591dcc1a3046175e9869a44f0e49f8ad9766c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7046"
+          ],
+          "recorded_at": "2026-12-02T10:07:30.887843105Z",
+          "seal": {
+            "by": "server",
+            "mac": "26a1d3ad199ab83d10777a68aada4795a025c38abd92ab314a8de04715b3d6aa"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:30.887843105Z",
+      "seal": {
+        "by": "server",
+        "mac": "845a8b0c35a5f0e52585d46a6b2bed015f626b567d054e309291774bf2a2e734"
+      }
+    },
+    {
+      "id": "CLM-4237",
+      "statement": "attachments_under reads a byte-order range (path COLLATE \"C\" from the prefix to its computed upper bound) that the partial index documents_live_path_bytes serves, treats % and _ literally, and the single-manifest read uses exact path equality.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/store/documents.rs",
+        "migrations/catalog/0016_documents_path_bytes_index.sql"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7047",
+          "kind": "test",
+          "locator": "download_tests::the_folder_read_uses_the_byte_order_index; a_folder_read_is_a_literal_byte_range",
+          "summary": "EXPLAIN with enable_seqscan off names documents_live_path_bytes and has no Sort (fails without COLLATE C); % and _ stay literal; live_content_at reads path = $2.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/documents.rs",
+              "lines": {
+                "start": 100,
+                "end": 160
+              },
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:12.785571548Z",
+          "seal": {
+            "by": "server",
+            "mac": "dde5f28ddc2dc0932ce25e2ff98d30977c4ff188c7539178c36b51e6768580de"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7047"
+          ],
+          "recorded_at": "2026-12-02T10:07:31.106505939Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b473a583136d9c0537b89723b22cd003491ce6028c329237e6efff6a4003788"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:31.106505939Z",
+      "seal": {
+        "by": "server",
+        "mac": "c4f47e6f42b9c2d7727340b2a7cec207b9298e4f78ba43a16f3ea497729ff857"
+      }
+    },
+    {
+      "id": "CLM-4238",
+      "statement": "A download whose blob-row read (or any step between permit and first byte) hangs answers 503 at transfer_timeout and frees its transfer permit, because open_object runs under timeout_at(deadline); the upload route already bounds everything after its permit with timeout(transfer_timeout).",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7048",
+          "kind": "test",
+          "locator": "download_tests::a_stuck_blob_read_answers_503_at_the_deadline_and_frees_the_slot",
+          "summary": "With an ACCESS EXCLUSIVE lock on attachment_blobs held elsewhere the download answers 503 within 3 s and the permit is free while the lock is held; without the timeout the test hangs. The upload handler's permit is followed only by a sync path build and ingest::stage inside tokio::time::timeout.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 455,
+                "end": 560
+              },
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:13.029813269Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5727d0ab1c0942609cdb0e7058e2e1ea2de3587d801b36a64bd912d7d6582ee"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7048"
+          ],
+          "recorded_at": "2026-12-02T10:07:31.326870523Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5f2d2ed017b2785dcad22ac0931c55b166032e6205a7866b37744aa2183be6a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:31.326870523Z",
+      "seal": {
+        "by": "server",
+        "mac": "13b21f91e7473feba692df96ce220cceaf7a2dedf72e74f7eca2711218a17e10"
+      }
+    },
+    {
+      "id": "CLM-4239",
+      "statement": "get_attachment with inline: true returns the text without download_url and expires_at when the server has no public_url, and without inline refuses with a message that tells the operator to configure public_url.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4227"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1378"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7049",
+          "kind": "test",
+          "locator": "download_tests::without_a_public_url_inline_still_returns_the_text_and_a_plain_read_names_the_fix",
+          "summary": "With public_url = None an inline read returns the text and no download_url or expires_at (absent from the JSON); a plain read is refused with a message naming public_url and not suggesting inline; reverting the Refused arm fails the test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 670,
+                "end": 710
+              },
+              "commit": "f0ecc2e51300fdb70fdccd07ceac6c48889c8743"
+            }
+          },
+          "recorded_at": "2026-12-02T10:07:13.270025896Z",
+          "seal": {
+            "by": "server",
+            "mac": "45efe4791f85edf845f030ffa1c6e8aaa2ade75beffadf57237a27799a05af1f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7049"
+          ],
+          "recorded_at": "2026-12-02T10:07:31.546577392Z",
+          "seal": {
+            "by": "server",
+            "mac": "70a811bf2aeab1121a26fafd1e8fb18cd79f42cfa35a19805a5cbca1ae363028"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:06:45.108080809Z",
+      "updated_at": "2026-12-02T10:07:31.546577392Z",
+      "seal": {
+        "by": "server",
+        "mac": "ce056dc6744c3ffd8b73764d11cb03534117a3bba381967d80d436effc6f4440"
       }
     }
   ]

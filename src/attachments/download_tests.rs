@@ -674,3 +674,12 @@ async fn a_download_holds_its_transfer_slot_until_the_body_ends() {
     assert_eq!(held, 0);
     assert_eq!(freed, 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn get_concept_ignores_files_folders_in_a_catalog_that_is_not_ready() {
+    let fx = fixture_with(&[("a.files/legacy.txt", "ordinary")], |_| {}).await;
+
+    let concept = get_concept(&fx.ctx, concept_params(None)).await.unwrap();
+
+    assert!(concept.attachments.is_empty());
+}

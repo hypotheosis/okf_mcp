@@ -374,7 +374,7 @@ fn concept(
 ///
 /// # Returns
 /// One entry per attachment under the concept's `.files/` folder, in path
-/// order; empty when attachments are not enabled. A document whose content is
+/// order; empty when attachments are not enabled or the catalog is not ready. A document whose content is
 /// not a manifest is left out.
 ///
 /// # Errors
@@ -393,6 +393,10 @@ async fn attachments_of(
         return Ok(Vec::new());
     }
     let db = ctx.app().store_db(state.store()).await?;
+    // Before the first attachment call a `.files/` document is ordinary content.
+    if !crate::store::changesets::attachments_ready(db.executor(), state.id()).await? {
+        return Ok(Vec::new());
+    }
     let pinned = pinned.filter(|pinned| pinned.state.id() == state.id());
     let found = manifests_under(
         &db,

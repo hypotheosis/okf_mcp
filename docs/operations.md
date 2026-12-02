@@ -2378,9 +2378,9 @@ objects first.
 
 An admin sets a catalog's attachment quota with `okf-mcp catalog quota <name>
 <size>` (or `--default` to clear the override) or `PUT
-/api/v1/catalogs/{catalog}/attachment-quota` with `{"bytes": <n>|null}`. Both
-need an admin credential that reaches every catalog, and are recorded as
-`catalog.quota_changed`. A publish refuses to take a catalog past its quota.
+/api/v1/catalogs/{catalog}/attachment-quota` with `{"bytes": <n>|null}`. The API
+needs an admin key that reaches every catalog; the command needs access to the
+account database. Both are recorded as `catalog.quota_changed`. A publish refuses to take a catalog past its quota.
 
 ### Backfilling revision users
 

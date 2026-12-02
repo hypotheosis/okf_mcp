@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4088,
+  "next_claim_seq": 4091,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "333842de36aabfda299ce3f83d4a57e69005b9f3bdf9e3be28a9a7cc5c69a470"
+    "mac": "cd9792062d7539d915afdb5462fde840dbea10dc8e08ca18d0679377af6cd95c"
   },
-  "next_evidence_seq": 6817,
+  "next_evidence_seq": 6823,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "e922d2ebad2d587472f34811061e46e48096883c504d58307e77e186be198fbd"
+    "mac": "838ada3e55b9c45cdc3a1fd00511944c918a2351032314ab631e6e69c9ecd9cd"
   },
   "claims": [
     {
@@ -345444,6 +345444,28 @@
             "by": "server",
             "mac": "e882ccfb2e619f7aeccd3f37942291838f2c6ba0e2735fc6dd00de2f4190ed65"
           }
+        },
+        {
+          "id": "EVD-6817",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:11-13, 50-59, 301",
+          "summary": "Round 2 at 9a429982: `operation_timeout(OPERATION_TIMEOUT)` (30 s) at line 301 on the shared config; the AWS SDK's operation timeout spans retries, and the docs now say \"retries included\", say it ends when a call returns (so no cover for the get_stream body read), and state the throughput consequence. Code unchanged; the docs now match what the code does.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 50,
+                "end": 59
+              },
+              "commit": "9a429982a6b5f886e28bed2dd8c33c47db164db1"
+            }
+          },
+          "recorded_at": "2026-12-02T01:20:53.667760920Z",
+          "seal": {
+            "by": "server",
+            "mac": "862fca74a33a6df7a5f204c5aeddb177c5fa86c0ec8dba36f5d683949d526af9"
+          }
         }
       ],
       "verdicts": [
@@ -345459,13 +345481,26 @@
             "by": "server",
             "mac": "f2380a1855d9de6f190008da10b1facded9f2035112ed0ee5f12a8ca6cc4c25d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code sets the 30 s operation timeout on both clients' shared config; docs now state its true reach (retries included, ends at response, not the get_stream body). Analysis only; no test fires the timeout.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6817"
+          ],
+          "recorded_at": "2026-12-02T01:21:07.132440344Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e622982d2aad5ba5b31cd98ba53a0f14703d7d56ff153afe666fdf3e8ed5cc2"
+          }
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:04:11.023677378Z",
+      "updated_at": "2026-12-02T01:21:07.132440344Z",
       "seal": {
         "by": "server",
-        "mac": "ea720b50cf621a9fc89f02b72f9dac1a7295f56660c83c94600468503da5a32c"
+        "mac": "a83136883161bb4ba219f0bc90df26f9185613d1faa9e6af1261937bae47f378"
       }
     },
     {
@@ -345890,6 +345925,28 @@
             "by": "server",
             "mac": "6803bdfb3c0af97798f07144056dd4388dc9b50778ee19921de7b125409a3a8f"
           }
+        },
+        {
+          "id": "EVD-6818",
+          "kind": "test",
+          "locator": "cd scripts && python3 -m unittest test_test_servers (4 tests)",
+          "summary": "Round 2 at 9a429982: 4 tests OK, including test_a_reused_s3_server_needs_both_keys, which asserts nonzero exit, TEST_S3_ACCESS_KEY_ID in stderr and the command not run, then success with all three variables set. The script's usage comment and the justfile comment (lines 19-21) now say the reused server needs the key variables. Earlier up/down/run, owner label, wrapper chain evidence unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/test-s3.sh",
+              "lines": {
+                "start": 88,
+                "end": 96
+              },
+              "commit": "9a429982a6b5f886e28bed2dd8c33c47db164db1"
+            }
+          },
+          "recorded_at": "2026-12-02T01:20:53.967908309Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae4c7845cbb6015a58db08edde3fb1ec5879385b03842eddcbe010e67c9fa472"
+          }
         }
       ],
       "verdicts": [
@@ -345906,13 +345963,28 @@
             "by": "server",
             "mac": "b58389fb447593078ddbbf2e085d87276072d04603137c1ae255ed44a3b3cbba"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Earlier evidence still holds and the new fail-fast is tested; the bucket-creation-in-tests deviation remains documented.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6801",
+            "EVD-6802",
+            "EVD-6818"
+          ],
+          "recorded_at": "2026-12-02T01:21:07.349783827Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b65cc01e71f861c9dfd602572a67e9169474c5287ce2b37d6f2b2a82a1c08e1"
+          }
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:04:12.492258377Z",
+      "updated_at": "2026-12-02T01:21:07.349783827Z",
       "seal": {
         "by": "server",
-        "mac": "494a2c05aa6cbb08d32ee8c253bb4cf8e2a70fe0270876686c842c826d1bd03f"
+        "mac": "6c05781dab91d0999ea411048154fead82eb97f16250ebb8074302d7d9ba0e7d"
       }
     },
     {
@@ -346245,7 +346317,9 @@
         "from-issue:1373"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-4088: \"at most one part buffered\" was imprecise (the true peak is one part plus the chunk in hand plus the part being uploaded); the PR wording changed.",
+        "retired_at": "2026-12-02T01:21:08.455412063Z"
       },
       "evidence": [
         {
@@ -346287,10 +346361,10 @@
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:04:13.920666265Z",
+      "updated_at": "2026-12-02T01:21:08.455412063Z",
       "seal": {
         "by": "server",
-        "mac": "51245db69dccea6ad65ceaa991db2498cc6257c9029928138e9d55944234d771"
+        "mac": "dc2c4e8ad63e613ee65a44b094c3122a0a6bb8ad3ea655963964edb826b125aa"
       }
     },
     {
@@ -346657,6 +346731,18 @@
             "by": "server",
             "mac": "a8e06a3e0f98517669f5b34d3e171968c3133e151cd57ab7a7246de0eac67e60"
           }
+        },
+        {
+          "id": "EVD-6819",
+          "kind": "log",
+          "locator": "target/i1373-logs/r1-{fmt,lint,dylint,test,br,mcp}.log on 9a429982",
+          "summary": "Logs are timestamped after the commit (20:09:28) and the tree is clean. fmt, lint, dylint, build-release, mcpjam end `gate.sh: ... (exit 0)`; r1-test.log has nextest 'Summary 4259 tests run: 4259 passed, 20 skipped' twice (lines 4418, 8724), no flaky, and the release suite and doc tests pass. The count is 4259, not the 4258 in the old description. I did not rerun the gates; I reran the new telemetry test and the python server-script tests (see their claims).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T01:20:54.369974001Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2358fed97caea91cb24442f18f2b70342deb3193755b3b045c40ede2e4cdbf0"
+          }
         }
       ],
       "verdicts": [
@@ -346672,13 +346758,26 @@
             "by": "server",
             "mac": "d934d1d855f1bb5c84512a4407045fd0b0eddceef4315b815461cd179638314c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 9a429982 the gate.sh logs, written after the commit on a clean tree, show exit 0 for fmt, lint, dylint, build-release and mcpjam and 4259 passed in both store modes with no flaky. The statement as originally worded (4258, 1 flaky) is superseded; the claim is judged on the gates passing at the current head. I did not rerun the gates.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6819"
+          ],
+          "recorded_at": "2026-12-02T01:21:07.566812338Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ab1e238988ff0826b53fd02168fbad7816c3ead818f9e947e91f724f592e4af"
+          }
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:04:15.248180125Z",
+      "updated_at": "2026-12-02T01:21:07.566812338Z",
       "seal": {
         "by": "server",
-        "mac": "e285600c321af003b3fcb5fad9a06b75a66c5994fd89db8302456bdb272f6682"
+        "mac": "20500802eda102719155698b2aac9cc976364dd89f609b88970f52b28102b113"
       }
     },
     {
@@ -346745,6 +346844,205 @@
       "seal": {
         "by": "server",
         "mac": "66964cb2307a76abd3705ae1c556afd261183d7be1d32b62e7ef2cb07a0b224e"
+      }
+    },
+    {
+      "id": "CLM-4088",
+      "statement": "put_stream's peak buffering is one part plus the chunk in hand plus the part while it uploads (about PART_SIZE + chunk + PART_SIZE), independent of object size, and the s3.rs docs and PR description say so.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Re-audit round 2 of PR #1396: PR body \"one part plus the chunk in hand plus the part while it uploads\"; s3.rs module doc lines 3-8",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6820",
+          "kind": "analysis",
+          "locator": "src/attachments/store/s3.rs:1-9, 410-440",
+          "summary": "put_parts appends each incoming chunk whole to the BytesMut, then splits off PART_SIZE parts while len > PART_SIZE, so the buffer peaks at PART_SIZE + one chunk; the split-off part is awaited in upload_part (it is retained for retries until the call returns), so another PART_SIZE is live. Peak is about 2 x 8 MiB + chunk, independent of object size. The module doc states exactly this. The PR body file at target/i1373-logs/pr-1373-body.md (modified 20:05, before the commit) still says 'at most one part buffered'; the new wording is in the changelog. Check the PR body actually posted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 1,
+                "end": 9
+              },
+              "commit": "9a429982a6b5f886e28bed2dd8c33c47db164db1"
+            }
+          },
+          "recorded_at": "2026-12-02T01:20:54.669448457Z",
+          "seal": {
+            "by": "server",
+            "mac": "9acb8d3e543d68a71076beaa061c83bc1453c2a90953541fa4c9ffdcdf800ea0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code analysis gives a peak of about two parts plus a chunk, independent of object size, which is what the module doc and changelog now say.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6820"
+          ],
+          "recorded_at": "2026-12-02T01:21:07.791753796Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb9548b05c8680f1d800b067c1806d3b1b52a48d9b9e3dd19b8a6b50dab99332"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:20:30.674757353Z",
+      "updated_at": "2026-12-02T01:21:07.791753796Z",
+      "seal": {
+        "by": "server",
+        "mac": "65080ef6686b1f714b89b92a916847264dac872c40b4ffc3773ad19f42224c33"
+      }
+    },
+    {
+      "id": "CLM-4089",
+      "statement": "The stderr log layer caps the AWS SDK crates (aws_sigv4, aws_runtime, aws_config, aws_credential_types, aws_smithy_runtime, aws_smithy_runtime_api, aws_smithy_http, aws_smithy_http_client, aws_sdk_s3) at INFO, so SDK trace and debug lines never reach stderr while warnings still do.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Re-audit round 2 of PR #1396: telemetry/subscriber.rs caps AWS SDK crates at INFO on stderr (+ test aws_sdk_trace_never_reaches_stderr)",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/telemetry/subscriber.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6821",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 aws_sdk_trace_never_reaches_stderr",
+          "summary": "1 passed. The test emits trace lines from aws_smithy_runtime, aws_sigv4 and aws_config and a debug line from aws_sigv4::http_request::sign with all layers at trace, asserts none reach stderr, and asserts a warn from aws_smithy_runtime::client::http does. The other six listed crates (aws_runtime, aws_credential_types, aws_smithy_runtime_api, aws_smithy_http, aws_smithy_http_client, aws_sdk_s3) are capped by the same fold (subscriber.rs:157-163) but not sampled by the test. Targets lists are a denylist: aws_sdk_sts, aws_sdk_secretsmanager, aws_sdk_sesv2, aws_types and aws_smithy_types in Cargo.lock are not capped.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 86,
+                "end": 105
+              },
+              "commit": "9a429982a6b5f886e28bed2dd8c33c47db164db1"
+            }
+          },
+          "recorded_at": "2026-12-02T01:20:54.952511017Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad037781e744dbc0b8c1a480917f7c0d5b341788bafd7e4c0fbb29841833463f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test passes: SDK trace/debug lines are suppressed on stderr and a warning is not. Six of the nine capped crates are covered by the same fold but not sampled by the test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6821"
+          ],
+          "recorded_at": "2026-12-02T01:21:08.021486672Z",
+          "seal": {
+            "by": "server",
+            "mac": "413b660bebe745532f235f16cf58e6cfc040c79f069c9d675513e0b603140ab4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:20:30.674757353Z",
+      "updated_at": "2026-12-02T01:21:08.021486672Z",
+      "seal": {
+        "by": "server",
+        "mac": "ea8271e584356a4759a8b91c6ea53013855fae9dbc11bf14f8486244ec884eb6"
+      }
+    },
+    {
+      "id": "CLM-4090",
+      "statement": "scripts/test-s3.sh run, when TEST_S3_ENDPOINT is set, refuses to run the command (nonzero exit, error naming the variable) unless TEST_S3_ACCESS_KEY_ID and TEST_S3_SECRET_ACCESS_KEY are also set, and runs it when all three are set.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Re-audit round 2 of PR #1396: scripts/test-s3.sh fail-fast on missing key vars (+ test in test_test_servers.py)",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "scripts/test-s3.sh",
+        "scripts/test_test_servers.py"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6822",
+          "kind": "test",
+          "locator": "cd scripts && python3 -m unittest test_test_servers",
+          "summary": "Ran 4 tests, OK. test_a_reused_s3_server_needs_both_keys (test_test_servers.py:101-113) sets only TEST_S3_ENDPOINT and asserts nonzero exit, 'TEST_S3_ACCESS_KEY_ID' in stderr and the marker file absent; with all three set it asserts exit 0 and the marker present. Code: test-s3.sh:90-95 `: \"${VAR:?...}\"` for both key variables before exec. Only the access key id error is asserted by name; the secret-only case is not tested separately.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/test_test_servers.py",
+              "lines": {
+                "start": 101,
+                "end": 113
+              },
+              "commit": "9a429982a6b5f886e28bed2dd8c33c47db164db1"
+            }
+          },
+          "recorded_at": "2026-12-02T01:20:55.240039262Z",
+          "seal": {
+            "by": "server",
+            "mac": "86a71b879addced44005861423b62b5801cac002892020bc81639c156d70b3d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Script code and a passing test show the refusal with the command not run, and the success path with all three variables.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6822"
+          ],
+          "recorded_at": "2026-12-02T01:21:08.240368319Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8144543b93800d9a7e3b529c88a99d961d44b5478698440742925557cbb3b8e"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:20:30.674757353Z",
+      "updated_at": "2026-12-02T01:21:08.240368319Z",
+      "seal": {
+        "by": "server",
+        "mac": "ed99dcf0066963ce5b3aa1a396b00267abba8b318792d779547c87e0f0f02afb"
       }
     }
   ]

@@ -665,14 +665,6 @@ const PROGRAM_LIMIT_EXCEEDED: &str = "54000";
 /// up on search coverage and stores an empty text.
 const TEXT_FLOOR_CHARS: i64 = 1024;
 
-/// Whether `error` is PostgreSQL refusing a `tsvector` over its size cap.
-fn is_tsvector_too_long(error: &sqlx::Error) -> bool {
-    error
-        .as_database_error()
-        .and_then(|db_error| db_error.code())
-        .is_some_and(|code| code == PROGRAM_LIMIT_EXCEEDED)
-}
-
 /// Moves one intent's captured text into `attachment_text`, inside the
 /// database: the text never passes through this process.
 ///
@@ -722,7 +714,13 @@ where
                     .await?;
                 return Ok(());
             }
-            Err(error) if keep > 0 && is_tsvector_too_long(&error) => {
+            Err(error)
+                if keep > 0
+                    && error
+                        .as_database_error()
+                        .and_then(|db_error| db_error.code())
+                        .is_some_and(|code| code == PROGRAM_LIMIT_EXCEEDED) =>
+            {
                 sqlx::query("ROLLBACK TO SAVEPOINT attachment_text_insert")
                     .execute(&mut *conn)
                     .await?;

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4119,
+  "next_claim_seq": 4120,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b32e8abb3fe6c6ecae778db072002a776eb8dd00f089bd39541e2f0e6b609f4d"
+    "mac": "47a93066fbfac193850be6c78bdb0b8a3bb423f582feea60a668d1bd1ad6594a"
   },
-  "next_evidence_seq": 6870,
+  "next_evidence_seq": 6871,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "ab76ccd668f8be4358c955eb1db98d07e291ec227f73bbf1962989a46e09299f"
+    "mac": "8ac3991ed064cfdfd8edd3f2405a8bf0c75aafeae88e0a232965960f492e0ce3"
   },
   "claims": [
     {
@@ -349082,7 +349082,9 @@
         "pr-statement"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "A statement about the pull request itself; restated as a product claim (CLM-4119).",
+        "retired_at": "2026-12-02T02:55:49.940191642Z"
       },
       "evidence": [
         {
@@ -349124,10 +349126,10 @@
         }
       ],
       "created_at": "2026-12-02T02:29:11.388405885Z",
-      "updated_at": "2026-12-02T02:31:18.032445105Z",
+      "updated_at": "2026-12-02T02:55:49.940191642Z",
       "seal": {
         "by": "server",
-        "mac": "3e2306a0cb8deaf5b4c85db0b46f299a81389519bb45bc1f0030333f9811d7f6"
+        "mac": "921cbab28c2506f5131dbf526b479fb3b087b45aceb97e2ebb3544e25bae19d6"
       }
     },
     {
@@ -349148,7 +349150,9 @@
         "pr-statement"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR wording that was changed after the audit; the product behaviour is covered by the leak tests of CLM-4103.",
+        "retired_at": "2026-12-02T02:55:50.161130741Z"
       },
       "evidence": [
         {
@@ -349190,10 +349194,10 @@
         }
       ],
       "created_at": "2026-12-02T02:29:11.388405885Z",
-      "updated_at": "2026-12-02T02:31:18.248260631Z",
+      "updated_at": "2026-12-02T02:55:50.161130741Z",
       "seal": {
         "by": "server",
-        "mac": "f4e400e2383e194dcb2f68a9fa0e96ecdec50d8e2b76d375e840a947db2ae17e"
+        "mac": "8a3ca2b9fd9ed45ffe2feb27ef9582ea53d994966bbedf76fc97f53d3fb0ae65"
       }
     },
     {
@@ -349281,7 +349285,9 @@
         "pr-statement"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "A statement about the pull request's own diff at a past head; the metrics test it names is covered by CLM-4117.",
+        "retired_at": "2026-12-02T02:55:50.377509857Z"
       },
       "evidence": [
         {
@@ -349323,10 +349329,10 @@
         }
       ],
       "created_at": "2026-12-02T02:29:11.388405885Z",
-      "updated_at": "2026-12-02T02:31:18.692678924Z",
+      "updated_at": "2026-12-02T02:55:50.377509857Z",
       "seal": {
         "by": "server",
-        "mac": "0d5931771c270cc6ffeabb71d762620cba87ae624ec228b910095657e2388af5"
+        "mac": "b2a6b491e69ce138c237ebf41605740938de0972c714844f6a72969d3ef8c38a"
       }
     },
     {
@@ -349344,7 +349350,9 @@
         "pr-statement"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "A gate result at a past head of the pull request; the gate logs and CI are the record.",
+        "retired_at": "2026-12-02T02:55:50.599161169Z"
       },
       "evidence": [
         {
@@ -349401,10 +349409,10 @@
         }
       ],
       "created_at": "2026-12-02T02:29:11.388405885Z",
-      "updated_at": "2026-12-02T02:33:49.478794913Z",
+      "updated_at": "2026-12-02T02:55:50.599161169Z",
       "seal": {
         "by": "server",
-        "mac": "3b323c6e00e97e5f881f50fd344b102badabe206914b3be45cfe118118a81149"
+        "mac": "6958d1d3d2ab5c32061a70b45329e76fb03c5a6aef7b359fb55c35c6e4d44962"
       }
     },
     {
@@ -349422,7 +349430,9 @@
         "pr-statement"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "A test count at a past head of the pull request (superseded: 4287 passed, no flaky retries); the gate logs are the record.",
+        "retired_at": "2026-12-02T02:55:50.820250579Z"
       },
       "evidence": [
         {
@@ -349454,10 +349464,10 @@
         }
       ],
       "created_at": "2026-12-02T02:29:11.388405885Z",
-      "updated_at": "2026-12-02T02:31:19.139887019Z",
+      "updated_at": "2026-12-02T02:55:50.820250579Z",
       "seal": {
         "by": "server",
-        "mac": "899404a1c7a8ade81aa9eac8734682c0c395de2cd8f68bb51ebe752d9e49f00c"
+        "mac": "5fcb5027781dfd87fe8cc45e109fd02dcdd172bbe1db9d697577c373c0440539"
       }
     },
     {
@@ -349478,7 +349488,9 @@
         "pr-statement"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR wording about later tasks and S3 HEAD; the S3 limit is recorded in the plan's Corrected note.",
+        "retired_at": "2026-12-02T02:55:51.045918863Z"
       },
       "evidence": [
         {
@@ -349520,10 +349532,10 @@
         }
       ],
       "created_at": "2026-12-02T02:29:11.388405885Z",
-      "updated_at": "2026-12-02T02:31:19.363167866Z",
+      "updated_at": "2026-12-02T02:55:51.045918863Z",
       "seal": {
         "by": "server",
-        "mac": "d62d923e6663265a5e7dd6aadebacc3d1d061353a9454fcefb4a1973fd33f973"
+        "mac": "1904084b450618c7f253cb06436f73d9cb7a04f153cfde06b92bd0e2af97cba9"
       }
     },
     {
@@ -349662,6 +349674,61 @@
       "seal": {
         "by": "server",
         "mac": "92619e302c928b72dd6f284fa31b6605266b52f42fef04b137cb5733565db698"
+      }
+    },
+    {
+      "id": "CLM-4119",
+      "statement": "With [attachments] absent or disabled, App::load seeds no bucket row and reads no bucket (prepare_buckets runs only when attachments are enabled), and the registry is built empty.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source": "issue #1374 (restates CLM-4110)",
+      "source_anchor": {
+        "path": "src/app.rs",
+        "lines": {
+          "start": 330,
+          "end": 346
+        },
+        "commit": "19769df75f3cf026fe69f3cf75fb2ef2bd6f80ea"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6870",
+          "kind": "test",
+          "locator": "src/app.rs prepare_buckets call under config.attachments.enabled; startup_refuses_a_catalog_naming_a_missing_bucket (disabled load is Ok); r2-test.log 4287 passed",
+          "summary": "prepare_buckets runs only when attachments are enabled; the disabled load succeeds in the test and the whole suite (attachments off by default) passes in both store modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 330,
+                "end": 346
+              },
+              "commit": "19769df75f3cf026fe69f3cf75fb2ef2bd6f80ea"
+            }
+          },
+          "recorded_at": "2026-12-02T02:55:55.171370568Z",
+          "seal": {
+            "by": "server",
+            "mac": "4fe2221dfce35af90450ccf05a1abbd3aee047dd9491e2a5a05c40969447d9f5"
+          }
+        }
+      ],
+      "verdicts": [],
+      "created_at": "2026-12-02T02:55:51.269201630Z",
+      "updated_at": "2026-12-02T02:55:55.171370568Z",
+      "seal": {
+        "by": "server",
+        "mac": "893b6e43076ff3bb155984789e32f158063660c4b8c703845f49084b948a4d41"
       }
     }
   ]

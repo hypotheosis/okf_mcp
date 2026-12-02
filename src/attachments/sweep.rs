@@ -182,7 +182,10 @@ pub async fn bucket_of(
 /// # Errors
 /// [`OkfError::AttachmentsUnavailable`] when the bucket fails.
 #[tracing::instrument(level = "debug", skip_all)]
-async fn delete_objects(bucket: &BucketHandle, keys: &[ObjectKey]) -> Result<(), OkfError> {
+pub(crate) async fn delete_objects(
+    bucket: &BucketHandle,
+    keys: &[ObjectKey],
+) -> Result<(), OkfError> {
     for key in keys {
         bucket
             .store

@@ -304,8 +304,15 @@ pub struct Prepared {
 pub struct Finalized { pub sha256: Digest, pub size: u64, pub incarnation: Uuid }
 
 // src/attachments/purge.rs (Task 14; Task 15 adds `receipt`)
-pub struct PurgeArgs<'a> { pub actor: &'a str, pub reason: Option<&'a str> }
-pub struct PurgeReport { pub catalog: String, pub paths: Vec<(String, Vec<i32>)> }
+pub struct PurgeArgs<'a> { pub actor: &'a AuditActor, pub reason: Option<&'a str>, pub owner: Option<&'a str> }
+pub struct PurgedPath { pub path: String, pub revisions: Vec<i32> /* first 100 */, pub revision_count: u64 }
+pub struct PurgeReport { pub catalog: String, pub paths: Vec<PurgedPath> /* first 1000 */, pub rewritten: u64, pub truncated: bool }
+// > **Corrected (issue #1382, 2026-12-02).** `actor` is the `AuditActor` the audit entry needs, not a
+// > string; `owner` is `Some(users.id)` for the owner tool (checked under the owner membership lock inside
+// > the purge) and `None` for Task 15's admin purge; `paths` is a bounded `Vec<PurgedPath>` (capped at 1000 paths with 100 revisions each, plus exact `revision_count`, `rewritten` and `truncated`, because a history is unbounded; serialized, with a
+// > JSON schema, so the tool can return it). `purge_in_catalog` is `pub async fn(app, &CatalogRow,
+// > &Digest, &PurgeArgs) -> Result<PurgeReport, OkfError>`; `commit_purge` is its crate-private
+// > commit-without-refresh half.
 
 // src/error.rs (Task 1): new OkfError variants
 AttachmentTooLarge { max: u64 }                   // 413
@@ -1065,9 +1072,19 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
     - `a_staged_manifest_whose_blob_was_purged_downloads_as_410` (also when the bytes were re-uploaded since: the stale incarnation does not match);
     - `a_proxy_token_minted_before_purge_and_reupload_is_410` (mint, purge, upload the same bytes again, redeem the old token: 410, never the new incarnation's bytes).
 
+> **Corrected (issue #1382, 2026-12-02).** Shipped in `src/attachments/purge.rs`. Differences from the text above:
+> `PurgeArgs.actor` is `&AuditActor` and `PurgeArgs` has `owner: Option<&str>` (see the shared types); the
+> account transaction (`lock_people`, owner check, `resolve_actor`) comes first, under `app.publish_lock`, as
+> `publish` does, then the store transaction (catalog lock, `changesets::lock_catalog`, digest lock). The
+> `purge_attachment` tool checks that `path` has held `sha256` (else `NotFound`), pre-checks ownership, and
+> the core checks it again under lock. The object deletes run before the commit, so a failed delete rolls
+> everything back. The tests that need a real MinIO (`a_purge_on_a_versioned_bucket_leaves_no_content_version`)
+> are covered by the S3 conformance suite's `delete_all_versions` test and the in-memory store's version
+> model, not by a purge-level MinIO test. Written in this task, with test seams (`purge::Pause` on the purge side, `ingest::Fault` on the stager side): `an_upload_still_streaming_across_a_purge_is_kept_as_new`; two `replacement_staging_and_a_purge_paused_at_their_locks_both_complete_*` tests (purge first, stager first; each bounded by a timeout, the result a live manifest of the new digest); `a_finalized_intent_whose_tmp_cleanup_failed_is_removed_by_a_purge` (cleanup failure injected through the in-memory store); and `many_intents_are_purged_in_batches_with_their_temporary_objects`. The purge keeps its intent inventory in a transaction-local table (the boundary is the digest known at purge time, kept in the database, never re-queried by digest), and walks manifests, intents and object deletes in keyset batches of 500. Differences in naming: `purge_deletes_text_and_blob` is asserted inside `purge_tombstones_every_revision_and_open_changeset`; `a_committed_purge_never_leaves_the_old_generation_visible` is `a_committed_purge_has_bumped_the_generation_with_the_tombstones` (no fresh-state load); `an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new` is the streaming test. Genuinely deferred (follow-up #1495): the MinIO versioned-bucket test (the S3 conformance suite's `delete_all_versions` test and the in-memory store's version model cover it) and the two stale-move races (the existing Task 9 and 10 tests cover the stale-incarnation paths with `drop_blob`). Task 15's migration is catalog 0017.
+
 ### Task 15: admin purge for legal requests
 
-**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`, `migrations/accounts/0058_attachment_admin_purges.sql`, `migrations/catalog/0016_attachment_purge_receipts.sql`; modify `src/housekeeping.rs`, `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
+**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`, `migrations/accounts/0058_attachment_admin_purges.sql`, `migrations/catalog/0017_attachment_purge_receipts.sql`; modify `src/housekeeping.rs`, `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
 
 - [ ] `POST /api/v1/admin/attachments/purge` takes `{reason, catalog?, path?, sha256?}`: either `catalog` and `path`, or `sha256` alone. It is for admin users only, and is refused for provisioners and team-scoped credentials.
   - **Digest across the server:** every catalog on every store is examined through `Stores::all`, `attachment_blobs` and `attachment_uploads`, and each catalog holding the digest in either is purged with `purge_in_catalog`.

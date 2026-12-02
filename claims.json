@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "b32e8abb3fe6c6ecae778db072002a776eb8dd00f089bd39541e2f0e6b609f4d"
   },
-  "next_evidence_seq": 6868,
+  "next_evidence_seq": 6870,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "351ae2c2b8383a577c12704f97f28fe6c5b5eadff86687942e22b4ff1789b3ec"
+    "mac": "ab76ccd668f8be4358c955eb1db98d07e291ec227f73bbf1962989a46e09299f"
   },
   "claims": [
     {
@@ -348519,6 +348519,28 @@
             "by": "server",
             "mac": "747860e74a9c8faa418c94356f98683943524810a9d6bb7788a35166cec971ea"
           }
+        },
+        {
+          "id": "EVD-6869",
+          "kind": "test",
+          "locator": "src/store/buckets.rs replace/add; tests adding_an_unreachable_bucket_is_refused, an_unchanged_put_does_not_probe",
+          "summary": "Add probes before the transaction; PUT probes after the unlocked unchanged and location checks and before any write, so nothing is written to an unreachable bucket; refusal text names no host, directory or credential.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 600,
+                "end": 700
+              },
+              "commit": "eb85427f6bd55241a028472cab954ce8f299c761"
+            }
+          },
+          "recorded_at": "2026-12-02T02:49:53.269985639Z",
+          "seal": {
+            "by": "server",
+            "mac": "786ca7b242b0a008b1f68ad37dc4d9a335e7cf239a08a3adbd7cc975d4f5e8b7"
+          }
         }
       ],
       "verdicts": [
@@ -348534,13 +348556,26 @@
             "by": "server",
             "mac": "97b71fad84439f6de09820453e467ea44cddf79afdd3b7bb3079473a4b57ae13"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at the review-fix head; probe still precedes every write.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6869"
+          ],
+          "recorded_at": "2026-12-02T02:49:58.240387942Z",
+          "seal": {
+            "by": "server",
+            "mac": "415d3fd7c07962a944d41e8fbbd83cd9603d7c72e66b2242c2c91a9ee4eebff9"
+          }
         }
       ],
       "created_at": "2026-12-02T02:29:11.388405885Z",
-      "updated_at": "2026-12-02T02:31:16.505723247Z",
+      "updated_at": "2026-12-02T02:49:58.240387942Z",
       "seal": {
         "by": "server",
-        "mac": "c14494278e406b302f9e43fba95ebb03ae222f1b1c269d160e965f02d75171e4"
+        "mac": "e063c4713d7f7ec0cc5894fb201fb48e990d4f426117e164ea85a2037585a5f9"
       }
     },
     {
@@ -348595,6 +348630,28 @@
             "by": "server",
             "mac": "f5aae62970bb7c685ab9442ce17562b60061f218481d5a2e7c0c3f50419e6223"
           }
+        },
+        {
+          "id": "EVD-6868",
+          "kind": "test",
+          "locator": "src/store/buckets.rs replace and refuse_location_change; tests a_referenced_buckets_location_cannot_change, an_in_use_bucket_with_an_unreachable_new_root_gets_the_location_message; target/i1374-logs/r2-test.log",
+          "summary": "PUT refuses a location change to a referenced bucket naming the fields, now before the probe and again under the row lock; full gate passes (4287 passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 600,
+                "end": 700
+              },
+              "commit": "eb85427f6bd55241a028472cab954ce8f299c761"
+            }
+          },
+          "recorded_at": "2026-12-02T02:49:53.032784385Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1daa48ebe843f92279bba54abefd900a0dd76de59732dee4859238ef51e56be"
+          }
         }
       ],
       "verdicts": [
@@ -348610,13 +348667,26 @@
             "by": "server",
             "mac": "dd223d80bf3a1bd8694e7f1ba83309008b6a3166bb0753e9600cbd78809bea46"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at the review-fix head; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6868"
+          ],
+          "recorded_at": "2026-12-02T02:49:58.018597079Z",
+          "seal": {
+            "by": "server",
+            "mac": "381c1d0e6f4c2f344bb6f336ec31999044792d4cd59c4e99cb89d08e2d6a0c2a"
+          }
         }
       ],
       "created_at": "2026-12-02T02:29:11.388405885Z",
-      "updated_at": "2026-12-02T02:31:16.718636561Z",
+      "updated_at": "2026-12-02T02:49:58.018597079Z",
       "seal": {
         "by": "server",
-        "mac": "78da40fbd4b86d4fc032642769c820fef996683b134c7be6e52e15b62bab8476"
+        "mac": "85e638a2595db6e57fb294e77b43c4fe89f83f8bfb060a960f87b1d7fe098772"
       }
     },
     {
@@ -349143,7 +349213,9 @@
         "pr-statement"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "The recursion_limit raise was replaced by Box::pin of the buckets CLI arm after review; the statement no longer describes the PR.",
+        "retired_at": "2026-12-02T02:49:53.487001443Z"
       },
       "evidence": [
         {
@@ -349185,10 +349257,10 @@
         }
       ],
       "created_at": "2026-12-02T02:29:11.388405885Z",
-      "updated_at": "2026-12-02T02:31:18.471014975Z",
+      "updated_at": "2026-12-02T02:49:53.487001443Z",
       "seal": {
         "by": "server",
-        "mac": "01973fd014eae0f0cf77156065c8d8ab63d260c13899021f04a6e7876ba990e0"
+        "mac": "2ea11533976c2b4b90a65e5d09195d4c54e3fd6b996669be88fdef3bb055e6c2"
       }
     },
     {

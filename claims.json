@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4240,
+  "next_claim_seq": 4255,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "647db5c06aac83caa8aa83909aeb5fbba30c5133ce9720fbf9557ae175f682e5"
+    "mac": "acad4a9cac4f1114e7878d617eb13d72041ca27435d0ab724783123a1b47a748"
   },
-  "next_evidence_seq": 7050,
+  "next_evidence_seq": 7069,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "fc7e8e3d178eb7a4bb1338046b836a9481dc79d7e64fef424ca129937d14562e"
+    "mac": "35dc038c316cf0448012226a3532d543287859c2ad46e05d13da7d146f82743d"
   },
   "claims": [
     {
@@ -350708,6 +350708,28 @@
             "by": "server",
             "mac": "6dff30f3c24a0d48d3fab1331f2bcec43bf763bee2a476270d61230851079dd9"
           }
+        },
+        {
+          "id": "EVD-7068",
+          "kind": "inspection",
+          "locator": "src/okf/ops/moves.rs:284-310 (carry_attachments); src/okf/ops/delete.rs:178-194 (delete_attachments)",
+          "summary": "At head, carry_attachments renames each file under the old .files folder to the same name under the new stem without rewriting content and sets AttachmentAuthority::Attachment only when there are files; delete_attachments removes each path under the folder and sets the authority only when the list is non-empty; both return early (no files, authority None) in a not-ready catalog. The PR changed only the return type and the caller (a Vec of moves), not these semantics.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/moves.rs",
+              "lines": {
+                "start": 284,
+                "end": 310
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:59:35.648463775Z",
+          "seal": {
+            "by": "server",
+            "mac": "4652dc73acbe51a3dd684243f274e6841bf23b01ce5e58220e6663c6fab5d311"
+          }
         }
       ],
       "verdicts": [
@@ -350736,13 +350758,26 @@
             "by": "server",
             "mac": "7bd4ffdb078fd23750ff598aaa82eca00414bad12b5ce6284a080c441229b3b8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after its anchors changed in this PR's diff: the carry and delete semantics and authority grant are unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7068"
+          ],
+          "recorded_at": "2026-12-02T10:59:38.215379353Z",
+          "seal": {
+            "by": "server",
+            "mac": "387f85ba736fab7d120966ef9ba59626a8e5a8ae54d47a6d2eff53beaca5b3fc"
+          }
         }
       ],
       "created_at": "2026-12-02T03:50:20.051899553Z",
-      "updated_at": "2026-12-02T04:01:36.837382674Z",
+      "updated_at": "2026-12-02T10:59:38.215379353Z",
       "seal": {
         "by": "server",
-        "mac": "41a1d138209b65aea9bee39a2e0f91223d11e192065877a46887ee4fe8eeda36"
+        "mac": "9d231490e693ff94997b783eb655f731767d3b4f58b7999f3341d0da65f76d35"
       }
     },
     {
@@ -359248,6 +359283,1045 @@
       "seal": {
         "by": "server",
         "mac": "ce056dc6744c3ffd8b73764d11cb03534117a3bba381967d80d436effc6f4440"
+      }
+    },
+    {
+      "id": "CLM-4240",
+      "statement": "Issue #1379 (M23.11, plan Task 11) is delivered: move_concept and delete_concept handle links to attachments, split_concept leaves attachments with the original, move_attachment exists, and the six named tests are in the change.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1379",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/ops/moves.rs",
+        "src/okf/ops/delete.rs",
+        "src/mcp/attachments.rs",
+        "src/mcp/restructure.rs"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7067",
+          "kind": "analysis",
+          "locator": "children of CLM-4240",
+          "summary": "Children cover each Task 11 bullet: move_concept relink, delete_concept link warning and attachment delete, split description, move_attachment (with its refusals, readiness check and hiding), replay acceptance, tool count and docs, the six named tests, unchanged not-ready behavior and the changelog/plan note. All active children are supported; the two PR-history children were retired.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T10:59:05.121161243Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b85f761b73bb0743497b9a18a9e8eedfca6ea025fc0cc75948a310d37ad0703"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every active child supported; together they cover the Task 11 requirements and six named tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7067"
+          ],
+          "recorded_at": "2026-12-02T10:59:09.104678954Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c325fb91c4c9684f01ab8a2f8e015d0ffe1ea152a2282706db615f1adaf8e28"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:59:09.104678954Z",
+      "seal": {
+        "by": "server",
+        "mac": "a6084b09f285802f0c0acb9f6320bc72ecaaccbd4c9a996a95c073676386d18f"
+      }
+    },
+    {
+      "id": "CLM-4241",
+      "statement": "move_concept in a ready catalog relinks every inbound link to each carried attachment together with the links to the concept, in one pass (relink::rewrite_links_many), keeping each link's style (absolute stays absolute, relative stays relative), and records replay ops for index.md and log.md edits.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1379 Task 11: move_concept relinks inbound links to the moved attachment paths; PR body: \"`move_concept` relinks links to the concept's attachments in one pass (`relink::rewrite_links_many`), keeping each link's style; index.md and log.md edits replay at publish.\"",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/okf/ops/moves.rs",
+        "src/okf/ops/relink.rs",
+        "src/okf/ops/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7050",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- attachments::restructure_tests (12 passed): moving_a_concept_relinks_links_to_its_attachments, src/attachments/restructure_tests.rs:186",
+          "summary": "End-to-end through move_concept with real ingested attachments: asserts manifest deleted at old path and staged at new, moved concept, hub.md (absolute and relative styles kept) and log.md all rewritten, publish passes, file reads from the new path, no new blob/object.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/restructure_tests.rs",
+              "lines": {
+                "start": 185,
+                "end": 238
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:10.871753313Z",
+          "seal": {
+            "by": "server",
+            "mac": "52a6cf9801c65cb018ef09edbe6a99ecbe697f911d1343e0a05819da3f7f13c0"
+          }
+        },
+        {
+          "id": "EVD-7051",
+          "kind": "inspection",
+          "locator": "src/okf/ops/moves.rs:142-156; src/okf/ops/mod.rs record_rewrites_many",
+          "summary": "move_concept builds one Redirect for the concept plus one per carried attachment and calls rewrite_links_many once, then record_rewrites_many records one Relink replay op per redirect that changed an index.md or log.md. Unit tests rewrite_links_many_equals_the_redirects_applied_one_after_another and a_move_replays_its_attachment_relinks_onto_a_log_entry_published_meanwhile pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/moves.rs",
+              "lines": {
+                "start": 139,
+                "end": 158
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:11.140333924Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bfbe3368cbf2f1cab261320f6c5e076357246d148a20cd7865a1ed7528a1933"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "End-to-end test and code reading show one rewrite_links_many pass with a redirect per carried attachment, style kept, replay ops recorded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7050",
+            "EVD-7051"
+          ],
+          "recorded_at": "2026-12-02T10:58:58.100821547Z",
+          "seal": {
+            "by": "server",
+            "mac": "02c7eb76132fa5617f198b95ca331b1a17b41750fd6ac336bc98113b78530560"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:58:58.100821547Z",
+      "seal": {
+        "by": "server",
+        "mac": "e72846cd937a7cf5e7e2437758f0f28e1d537bf8015ef17dd411c71d06bf089b"
+      }
+    },
+    {
+      "id": "CLM-4242",
+      "statement": "delete_concept in a ready catalog refuses with StillLinked when a document other than the concept itself and log files links to one of its attachments, unlinks such links in log files, and deletes the attachments' manifests while leaving blob rows and objects in place.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"`delete_concept`: a link to one of its attachments from any document other than the concept itself and log files blocks the delete (`StillLinked`); links from log files are unlinked; the manifests are deleted, the blobs stay for history.\"",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/okf/ops/delete.rs"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7052",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- attachments::restructure_tests (12 passed) and okf::ops::delete (17 passed): delete_warns_about_links_to_its_attachments, deleting_a_concept_deletes_its_ingested_attachments",
+          "summary": "delete_warns_about_links_to_its_attachments asserts StillLinked for /infra/ntp.md with two links from /hub.md only (concept's own and log links excluded) and nothing staged. deleting_a_concept_deletes_its_ingested_attachments asserts manifests staged as deletions, log link becomes plain text, publish ok, earlier revision still reads, blob row and object counts unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/restructure_tests.rs",
+              "lines": {
+                "start": 275,
+                "end": 371
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:11.384516415Z",
+          "seal": {
+            "by": "server",
+            "mac": "615839d18d4d5d6ef856bf192c10f0a579749f71fc241839be31e2be9dfec2c0"
+          }
+        },
+        {
+          "id": "EVD-7053",
+          "kind": "inspection",
+          "locator": "src/okf/ops/delete.rs:72-140",
+          "summary": "links_into is run per attachment excluding the concept itself; log.md links are partitioned out and unlinked via unlink_logs, others join the StillLinked list; delete_attachments removes only workspace files (manifests), no blob or store call.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/delete.rs",
+              "lines": {
+                "start": 83,
+                "end": 140
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:11.619941243Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f8cef6d5c47c4927a08409bbd699c14860a43bb7fb3d1e510b20fd6378cf020"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests assert StillLinked on non-log, non-self links, log unlinking, manifest deletion and unchanged blob/object counts; code agrees.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7052",
+            "EVD-7053"
+          ],
+          "recorded_at": "2026-12-02T10:58:58.334169596Z",
+          "seal": {
+            "by": "server",
+            "mac": "e96ac90e57518af4dbd884341ff7b3869424aae9b88496e8314a9e7731f97907"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:58:58.334169596Z",
+      "seal": {
+        "by": "server",
+        "mac": "5202695677ae1db0f2e6830a828237814534763a9a1eb2d4202b3544f71bf7b7"
+      }
+    },
+    {
+      "id": "CLM-4243",
+      "statement": "split_concept writes no attachment path (attachments stay with the original concept) and its tool description says so.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1379 Task 11: split_concept leaves attachments with the original concept. Say so in its tool description. PR body: \"`split_concept` leaves attachments with the original; the tool description says so.\"",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/mcp/restructure.rs",
+        "src/okf/ops/split.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7054",
+          "kind": "test",
+          "locator": "attachments::restructure_tests::split_concept_leaves_attachments_with_the_original (passed), src/attachments/restructure_tests.rs:553",
+          "summary": "After split, staged entries contain no .files path, the new concept still links /infra/ntp.files/pic.txt and the file reads after publish.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/restructure_tests.rs",
+              "lines": {
+                "start": 552,
+                "end": 592
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:11.900229522Z",
+          "seal": {
+            "by": "server",
+            "mac": "d276551bbbf7c848809fc97da65a811dc8b507f0556cc49f1224466a7ba9dd4d"
+          }
+        },
+        {
+          "id": "EVD-7055",
+          "kind": "inspection",
+          "locator": "src/mcp/restructure.rs:222; docs/reference/tools.md split_concept section",
+          "summary": "split_concept tool description now says \"Attached files stay with the original concept; move_attachment moves one to the new concept.\" and the regenerated reference carries it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/restructure.rs",
+              "lines": {
+                "start": 216,
+                "end": 224
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:12.170373391Z",
+          "seal": {
+            "by": "server",
+            "mac": "c592e8b769df62019e8910dc0ed673a0bea1c99ca4b6eeeaf0ea4893e4510694"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test shows no .files path staged by split; tool description carries the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7054",
+            "EVD-7055"
+          ],
+          "recorded_at": "2026-12-02T10:58:58.563716446Z",
+          "seal": {
+            "by": "server",
+            "mac": "756f97e21bb271fd46b254d3129d1f61b829f8aa0e76a83754187afb77989425"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:58:58.563716446Z",
+      "seal": {
+        "by": "server",
+        "mac": "702c10563ab5a23dd5f2d6906fece7ea3bee09c336a95e4da637f15a223f0866"
+      }
+    },
+    {
+      "id": "CLM-4244",
+      "statement": "move_attachment(changeset, from, to_concept, filename?) renames the manifest untouched to the target concept's .files folder (same bytes, no blob added or orphaned), relinks every inbound link, and grants AttachmentAuthority::Attachment.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1379 Task 11: move_attachment moves one attachment to another concept's .files/, relinking inbound links. It is an attachment op (P3).",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/okf/ops/moves.rs",
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7056",
+          "kind": "test",
+          "locator": "attachments::restructure_tests::move_attachment_relinks (passed); okf::ops::moves unit tests (21 passed) incl. move_attachment_moves_the_manifest_and_relinks",
+          "summary": "Tool-level test: old manifest staged as deletion, new path touched, concept (relative), hub (both styles) and log relinked, publish ok, file reads at new path, blob row count unchanged. Unit test shows manifest content identical after rename and AttachmentAuthority::Attachment.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/restructure_tests.rs",
+              "lines": {
+                "start": 394,
+                "end": 448
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:12.421553976Z",
+          "seal": {
+            "by": "server",
+            "mac": "e97044ee9c03c6545de111f4fdc89a79b03d15013e2a0fb00099038b2a990d9f"
+          }
+        },
+        {
+          "id": "EVD-7057",
+          "kind": "inspection",
+          "locator": "src/okf/ops/moves.rs:190-262",
+          "summary": "move_attachment calls workspace.rename(old,new) (no content rewrite), then rewrite_links, and sets attachment_authority Attachment.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/moves.rs",
+              "lines": {
+                "start": 190,
+                "end": 262
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:12.655779479Z",
+          "seal": {
+            "by": "server",
+            "mac": "9feb81cac2cc6ccf43ffbe0947d402b9b58a3f09e6f61a8bf027657673603bd7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes and the op renames the manifest without content rewrite and sets Attachment authority.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7056",
+            "EVD-7057"
+          ],
+          "recorded_at": "2026-12-02T10:58:58.789575755Z",
+          "seal": {
+            "by": "server",
+            "mac": "2439a4e9d9c213eb0acc2471b8d9e78a12610140a3e145a1a22cf471e7a47814"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:58:58.789575755Z",
+      "seal": {
+        "by": "server",
+        "mac": "2dfd6b4138ccafa254e437f468ff481cb84ced8f906fa8caa74387f867117d99"
+      }
+    },
+    {
+      "id": "CLM-4245",
+      "statement": "move_attachment refuses, before writing anything, a missing source (NotFound), a source that is not an attachment path (InvalidPath), a missing target concept (NotFound), a target inside a .files tree (InvalidPath), a filename that is not one segment (InvalidPath), the same path (Refused), and any existing file at the target (Refused, never replacing).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"It refuses a missing or non-attachment source, a target outside a concept or inside a `.files` tree, a bad name, the same path, and any existing file at the target.\"",
+      "derived_from": [
+        "CLM-4244"
+      ],
+      "artifacts": [
+        "src/okf/ops/moves.rs",
+        "src/attachments/restructure_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7058",
+          "kind": "test",
+          "locator": "attachments::restructure_tests::move_attachment_refuses_bad_targets_and_writes_nothing (passed); okf::ops::moves::tests::move_attachment_refuses_before_it_writes, move_attachment_never_replaces_a_file (passed)",
+          "summary": "Table of seven cases asserts each error kind (existing target Refused, self Refused, target in .files InvalidPath, missing concept NotFound, missing attachment NotFound, non-attachment source InvalidPath, multi-segment name InvalidPath) and that staged entries are unchanged afterwards; unit tests check file contents unchanged and an existing target is not overwritten.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/restructure_tests.rs",
+              "lines": {
+                "start": 471,
+                "end": 517
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:34.801389516Z",
+          "seal": {
+            "by": "server",
+            "mac": "4580f755bb4ed4f8bc6c87c6744b0ee13a591db3f0bc7cef74849d675ba5fd2c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each listed refusal is asserted by kind in the table test, with staged state unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7058"
+          ],
+          "recorded_at": "2026-12-02T10:58:59.025201630Z",
+          "seal": {
+            "by": "server",
+            "mac": "d888c4f7ab5b0899b609fee83793403869e4d3e58963e6114dc99a54d54fb7b1"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:58:59.025201630Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a26492057b834c442ef924271db3da0b521981b076cb9d338b4cda8db06035c"
+      }
+    },
+    {
+      "id": "CLM-4246",
+      "statement": "In a catalog that is not ready for attachments, the move_attachment tool first runs the same readiness check as attach (ingest::ensure_ready via begin) and refuses with Refused naming the blocking paths, staging nothing (P9).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1379 Task 11: In a catalog that is not ready, it first runs the readiness check and refuses as `attach` does (P9).",
+      "derived_from": [
+        "CLM-4244"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs",
+        "src/attachments/restructure_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7059",
+          "kind": "test",
+          "locator": "attachments::restructure_tests::move_attachment_refuses_in_a_catalog_that_is_not_ready (passed), src/attachments/restructure_tests.rs:451",
+          "summary": "With ordinary content at a.files/legacy.txt the tool returns Refused whose message names a.files/legacy.txt, and nothing is staged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/restructure_tests.rs",
+              "lines": {
+                "start": 450,
+                "end": 469
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:35.043635408Z",
+          "seal": {
+            "by": "server",
+            "mac": "346371f049450f465867878b736abcb3958027d96ea6415f629fbfce91eb1b32"
+          }
+        },
+        {
+          "id": "EVD-7060",
+          "kind": "inspection",
+          "locator": "src/mcp/attachments.rs:757 (begin) and :192-197",
+          "summary": "move_attachment tool calls begin(ctx,&changeset), the same helper attach and attach_inline call at :244 and :334, which runs ingest::ensure_ready before apply.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 746,
+                "end": 762
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:35.386621845Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf0768ec5d5cdab44e13a32e039da8a5efaa6215e5c701c17c1ecd2171b1434f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts Refused naming the blocker with nothing staged, and the tool shares begin with attach.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7059",
+            "EVD-7060"
+          ],
+          "recorded_at": "2026-12-02T10:58:59.244416783Z",
+          "seal": {
+            "by": "server",
+            "mac": "209cb4ead0936a48466404f52fa9148f73b51c47b4590cff515192de58afa6c1"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:58:59.244416783Z",
+      "seal": {
+        "by": "server",
+        "mac": "1a7b744203cf79eaa02548850fc0722f29ec4f02fe1a58162ca3b66a5ab0cdbe"
+      }
+    },
+    {
+      "id": "CLM-4247",
+      "statement": "move_attachment is in attachments::TOOLS, so OkfServer::new removes its route when [attachments] is disabled.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"It is hidden when `[attachments]` is disabled.\"",
+      "derived_from": [
+        "CLM-4244"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7061",
+          "kind": "inspection",
+          "locator": "src/mcp/attachments.rs TOOLS (4 names) ; src/mcp/mod.rs:328-332",
+          "summary": "TOOLS now lists move_attachment, and OkfServer::new calls remove_route for every name in TOOLS when attachments.enabled is false. No dedicated disabled-catalog test for move_attachment was found; the existing TOOLS-driven mechanism covers it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 327,
+                "end": 333
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:35.709195182Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e7606301168d221125c4b1733f873647c7e4a92958a26d26bc7e484dd5037c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "TOOLS includes the name and the server removes every TOOLS route when disabled; verified by reading, no dedicated test (a weakness, not a refutation).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7061"
+          ],
+          "recorded_at": "2026-12-02T10:58:59.480617189Z",
+          "seal": {
+            "by": "server",
+            "mac": "93a1835311906a811b513f4c458243cfc654c336c57981420f1ace8a4b4eb846"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:58:59.480617189Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e528ab09121d6c30cbfb363bfa7b513b13a8f6dafb227f911cbb6308b559752"
+      }
+    },
+    {
+      "id": "CLM-4248",
+      "statement": "The replay of stored Relink and Unlink ops accepts a source path that is a concept or any path in a .files tree (replayable_source), and still refuses others as Refused.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"Replay of stored `Relink` and `Unlink` ops accepts attachment paths.\"",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/okf/ops/replay.rs"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7062",
+          "kind": "inspection",
+          "locator": "src/okf/ops/replay.rs:313,356,926-928; okf::ops::replay tests (50 passed)",
+          "summary": "Both the Unlink and Relink arms now test replayable_source (is_concept || in_files_tree) instead of is_concept; error text updated. End to end, a_move_replays_its_attachment_relinks_onto_a_log_entry_published_meanwhile (Relink) and deleting_a_concept_deletes_its_ingested_attachments (Unlink on log.md) publish through replay. The existing refusal tests still pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/replay.rs",
+              "lines": {
+                "start": 919,
+                "end": 929
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:36.070135538Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6d8902e5c8ac2a9c7c9fc7e488558970a59e32ff2f98f96d5da248bc993a909"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both arms use replayable_source; end-to-end publish tests exercise Relink and Unlink replay on log.md with attachment paths; no dedicated replay unit test with an attachment path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7062"
+          ],
+          "recorded_at": "2026-12-02T10:58:59.707691332Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3ca0015fde1e7f586cd41626e6c4d3555e21b57fa0227a23515748776edc943"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:58:59.707691332Z",
+      "seal": {
+        "by": "server",
+        "mac": "f981eeddd06f3dbc01a312ea0c411f1f2d3b1caa9292cb1fd74c6764fc6c22a4"
+      }
+    },
+    {
+      "id": "CLM-4249",
+      "statement": "The registered tool count is 51 as asserted in mcp::reference and mcp::annotations, move_attachment is classified in STAGED_DESTRUCTIVE and has an OPENINGS entry, docs/reference/tools.md has a move_attachment section, and src/investigator/contract_tools.json is unchanged and lists no restructure or attachment tool.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Tool count 51 (reference, annotations, OPENINGS); `docs/reference/tools.md` regenerated; `contract_tools.json` unchanged because no investigator tool schema changed.\"",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/mcp/reference.rs",
+        "src/mcp/annotations.rs",
+        "src/mcp/openings_tests.rs",
+        "docs/reference/tools.md",
+        "src/investigator/contract_tools.json"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7063",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- mcp::reference (4 passed), mcp::annotations (7 passed), mcp::openings_tests (4 passed)",
+          "summary": "Count assertions of 51, the classified-exactly-once test, the OPENINGS test and the reference page test (page has a ## move_attachment heading, via docs/reference/tools.md:495) pass. contract_tools.json is not in the diff and lists only investigator tools (get_concept, history, maintenance_*, search).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 168,
+                "end": 174
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:36.406925585Z",
+          "seal": {
+            "by": "server",
+            "mac": "933123802e0388d1e225d5c90f35034a36b2e3208932e6645c34da66ead85f5b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Count, classification, openings and reference tests pass at head; contract file untouched and holds no affected tool.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7063"
+          ],
+          "recorded_at": "2026-12-02T10:58:59.932336889Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a58f7887652c61690609cdb09d13e5d68333614a6653bdba54f76009553fdd2"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:58:59.932336889Z",
+      "seal": {
+        "by": "server",
+        "mac": "dd93ebbfcbdd363785e87b476800db7020f8db5b0dbdad3d9e46e696148eb72e"
+      }
+    },
+    {
+      "id": "CLM-4250",
+      "statement": "The six tests the issue names exist and assert what their names say, and pass: moving_a_concept_relinks_links_to_its_attachments, deleting_a_concept_deletes_its_ingested_attachments, delete_warns_about_links_to_its_attachments, move_attachment_relinks, move_attachment_refuses_in_a_catalog_that_is_not_ready, revert_of_a_move_restores_attachment_paths.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1379 Task 11 Tests list",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/attachments/restructure_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7064",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- attachments::restructure_tests: 12 passed, 0 failed (includes all six)",
+          "summary": "All six named tests exist in src/attachments/restructure_tests.rs (lines 186, 276, 351, 395, 451, 595) and passed; assertions read: relink in moved concept/hub/log; delete staging and kept blobs; StillLinked with links; move relinks; not-ready Refused naming blocker; revert of concept and manifest to revision 1 publishes and file reads back. Run in default store mode only; the same/separate modes were not rerun.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/restructure_tests.rs",
+              "lines": {
+                "start": 594,
+                "end": 626
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:36.759287988Z",
+          "seal": {
+            "by": "server",
+            "mac": "76dceacf603df2758ba9b96e4ca51bd1bcb6e26daa11496b9bb51163271ef528"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All six exist, assertions match names, and pass at head in default store mode.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7064"
+          ],
+          "recorded_at": "2026-12-02T10:59:00.175312342Z",
+          "seal": {
+            "by": "server",
+            "mac": "62c0ec3397b5d914ebe4a38621a9f6b4977694b6bba27d7272f770d719a612a0"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:59:00.175312342Z",
+      "seal": {
+        "by": "server",
+        "mac": "5310f4bde2dc3ff5f2211ce3ac90a002c5dd15174a03e773556354fc7cc02b2d"
+      }
+    },
+    {
+      "id": "CLM-4251",
+      "statement": "With attachments absent or disabled, or the catalog not ready, move_concept, delete_concept and split_concept behave as before: attachments_of, carry_attachments and move_attachment are gated on workspace.attachments_ready(), and rewrite_links_many with one redirect equals rewrite_links.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Plan Conventions: behaviour preserved when [attachments] is absent or disabled; changelog Notes: \"Behaviour is unchanged when `[attachments]` is absent or disabled, or the catalog is not ready\"",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/okf/ops/moves.rs",
+        "src/okf/ops/delete.rs",
+        "src/okf/ops/relink.rs"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7065",
+          "kind": "test",
+          "locator": "src/okf/ops/delete.rs:158-166 (attachments_of), moves.rs:190-200 (move_attachment readiness), okf::ops::delete::tests::a_catalog_that_is_not_ready_ignores_a_files_folder_as_before and okf::ops::relink::tests::rewrite_links_many_equals_the_redirects_applied_one_after_another (passed)",
+          "summary": "attachments_of returns empty unless workspace.attachments_ready(); carry_attachments already returns empty then; move_attachment errors Refused when not ready; the not-ready delete test shows the files folder untouched and authority None; the relink equivalence test and rewrite_links being a one-redirect wrapper show no change to ordinary relinks.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/delete.rs",
+              "lines": {
+                "start": 151,
+                "end": 166
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:37.079187261Z",
+          "seal": {
+            "by": "server",
+            "mac": "58643d3b804184209a7d82de0478188ce36ef965340dd5dfa71178da56494e12"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All new attachment behavior is gated on attachments_ready; the one non-gated change (rewrite_links_many) is shown equivalent by test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7065"
+          ],
+          "recorded_at": "2026-12-02T10:59:00.395826979Z",
+          "seal": {
+            "by": "server",
+            "mac": "320503ca9ca2115a79fd29db6b2d2e4dad8bdf74e6abaaa99e1602136728e364"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:59:00.395826979Z",
+      "seal": {
+        "by": "server",
+        "mac": "d8aa8b03a51e1a081e2bb5cec75ed86f168db8799f40c15504a2b0925333abab"
+      }
+    },
+    {
+      "id": "CLM-4252",
+      "statement": "A changelog entry changelog/20261202T104329Z-m23-task-11-restructure-move-attachment.md exists with ## Added, ## Changed and ## Notes, named per the plan's Conventions (m23-task-<NN>), and the plan's Task 11 carries a dated '> **Corrected (issue #1379' note.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1379 Validation; plan Conventions",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "changelog/20261202T104329Z-m23-task-11-restructure-move-attachment.md",
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1379"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7066",
+          "kind": "inspection",
+          "locator": "changelog/20261202T104329Z-m23-task-11-restructure-move-attachment.md:3,22,35; docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:51,961",
+          "summary": "The changelog has Added, Changed and Notes headings and the m23-task-11 name that plan line 51 prescribes; plan line 961 is the dated Corrected (issue #1379, 2026-12-02) note. The issue text's attachments-task-11 name is the superseded form (plan line 52).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 960,
+                "end": 962
+              },
+              "commit": "f36f8d35d21cfc1fe0a6f81ab85e751dd54bc8ac"
+            }
+          },
+          "recorded_at": "2026-12-02T10:58:37.328374247Z",
+          "seal": {
+            "by": "server",
+            "mac": "c64a8c111efbab6fa8c7a71ade3cd5a6661df3de704984c8db7f466d67809898"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Entry and plan note exist as described.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7066"
+          ],
+          "recorded_at": "2026-12-02T10:59:00.617607198Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b0e93e573ac9220bf268be2c0b39f649404223049d47efd659e7bb5e01d4dac"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:59:00.617607198Z",
+      "seal": {
+        "by": "server",
+        "mac": "336f76452ccb96aeab0323f429be127bf993beb67b0a41060c61ca2606b3b69f"
+      }
+    },
+    {
+      "id": "CLM-4253",
+      "statement": "PR statement: \"`gate.sh fmt`, `lint`, `test` pass; `test` ran 4454 tests in `OKF_TEST_STORE=same` and 4454 in `separate`, all passed, no FLAKY lines.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1379",
+        "pr-history"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-history claim, not a property of the code (gate results and test counts)",
+        "retired_at": "2026-12-02T10:59:00.861544914Z"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:59:00.861544914Z",
+      "seal": {
+        "by": "server",
+        "mac": "74a5f712db98dc41317b676372c48dba74f47df9af9a387b1065619e99b6ff6d"
+      }
+    },
+    {
+      "id": "CLM-4254",
+      "statement": "PR statement: \"`dylint`, `mcpjam`, `build-release`: see the PR comment for their results.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1379",
+        "pr-history"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-history claim, not a property of the code (pointer to a PR comment)",
+        "retired_at": "2026-12-02T10:59:01.223807018Z"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-02T10:57:48.868132003Z",
+      "updated_at": "2026-12-02T10:59:01.223807018Z",
+      "seal": {
+        "by": "server",
+        "mac": "3f4b517391d2b28844333e79343fb5ced582c3e2b390e8aef5b015156692b124"
       }
     }
   ]

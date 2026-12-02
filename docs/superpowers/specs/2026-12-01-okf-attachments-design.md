@@ -2,7 +2,8 @@
 
 Status: designed 2026-12-01; planned in `docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md`
 (planning decisions P1-P9 corrected Decisions 5, 14 and 20 and the component table below);
-epic #1368, sub-issues #1369-#1386.
+epic #1368, sub-issues #1369-#1386; documented in `docs/operations.md`
+("Attachments") and `docs/reference/tools.md` (issue #1385).
 
 ## Goal
 

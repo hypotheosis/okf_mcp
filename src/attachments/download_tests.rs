@@ -707,6 +707,37 @@ async fn a_client_that_stops_reading_loses_its_slot_at_the_deadline() {
     drop(response);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stuck_blob_read_answers_503_at_the_deadline_and_frees_the_slot() {
+    let fx = fixture(|config| {
+        config.attachments.max_concurrent_transfers = 1;
+        config.attachments.transfer_timeout = std::time::Duration::from_millis(300);
+    })
+    .await;
+    publish_file(&fx, "notes.txt", b"hello\n", None).await;
+    let link = read(&fx, params("a.files/notes.txt")).await;
+    let transfers = Arc::clone(fx.test.app.transfers());
+    // Another connection holds the blob table, so the incarnation read waits.
+    let pool = fx.pool();
+    let mut blocker = pool.begin().await.expect("a transaction");
+    sqlx::query("LOCK TABLE catalog.attachment_blobs IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *blocker)
+        .await
+        .expect("the lock");
+
+    let started = std::time::Instant::now();
+    let stuck = fetch(&fx, path_of(&link)).await;
+    let waited = started.elapsed();
+    // Read while the blocker is still held.
+    let free = transfers.available_permits();
+    blocker.rollback().await.expect("released");
+
+    assert_eq!(stuck.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert!(waited < std::time::Duration::from_secs(3), "{waited:?}");
+    assert_eq!(free, 1);
+    assert_eq!(fetch(&fx, path_of(&link)).await.status, StatusCode::OK);
+}
+
 /// Waits up to five seconds for `transfers` to have `want` free slots.
 async fn timeout_permits(transfers: &tokio::sync::Semaphore, want: usize) {
     tokio::time::timeout(std::time::Duration::from_secs(5), async {

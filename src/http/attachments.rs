@@ -451,6 +451,59 @@ fn object_missing(bucket: &BucketHandle, catalog_id: i64) -> Response {
         .into_response()
 }
 
+/// Everything a download does between the permit and the first byte: the
+/// store, the blob row's incarnation, the bucket and the object's stream.
+///
+/// # Arguments
+/// * `app` - the shared state.
+/// * `catalog` - the catalog row the token was checked against.
+/// * `grant` - the verified token's contents.
+///
+/// # Returns
+/// The object's stream and its size.
+///
+/// # Errors
+/// The response to send instead: 410 for purged bytes, 404 for a lost
+/// object, and the store's or bucket's own refusal.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn open_object(
+    app: &Arc<App>,
+    catalog: &crate::store::catalogs::CatalogRow,
+    grant: &DownloadGrant,
+) -> Result<(BodyStream, u64), Box<Response>> {
+    let purged = || {
+        Box::new(
+            AppError(OkfError::AttachmentPurged {
+                path: grant.name.as_str().to_string(),
+            })
+            .into_response(),
+        )
+    };
+    let db = app
+        .store_db(&catalog.store)
+        .await
+        .map_err(|error| Box::new(refusal(error)))?;
+    // 410 unless the bytes the token was minted for are still the catalog's:
+    // a purge deletes the row, and a later upload of the same bytes starts a
+    // new incarnation, which this token must never serve.
+    let stored = match blob(&db, grant.catalog_id, &grant.sha256).await {
+        Ok(Some(stored)) if stored.incarnation == grant.incarnation => stored,
+        Ok(_) => return Err(purged()),
+        Err(error) => return Err(Box::new(refusal(error))),
+    };
+    let bucket = BucketHandle::open(app, catalog)
+        .await
+        .map_err(|error| Box::new(AppError(error).into_response()))?;
+    let object = ObjectKey::blob(&bucket.prefix, grant.catalog_id, &grant.sha256);
+    match bucket.store.get_stream(&object).await {
+        Ok(stream) => Ok((stream, stored.size)),
+        Err(AttachmentError::NotFound) => Err(Box::new(object_missing(&bucket, grant.catalog_id))),
+        Err(error) => Err(Box::new(
+            AppError(error.into_okf(&bucket.name)).into_response(),
+        )),
+    }
+}
+
 /// `GET /attachments/download/{token}`: streams the attachment the token
 /// names.
 ///
@@ -487,33 +540,13 @@ async fn download(State(app): State<Arc<App>>, Path(token): Path<String>) -> Res
         return busy();
     };
     let deadline = Instant::now() + app.config().attachments.transfer_timeout;
-    let purged = || {
-        AppError(OkfError::AttachmentPurged {
-            path: grant.name.as_str().to_string(),
-        })
-        .into_response()
-    };
-    let db = match app.store_db(&catalog.store).await {
-        Ok(db) => db,
-        Err(error) => return refusal(error),
-    };
-    // 410 unless the bytes the token was minted for are still the catalog's:
-    // a purge deletes the row, and a later upload of the same bytes starts a
-    // new incarnation, which this token must never serve.
-    let stored = match blob(&db, grant.catalog_id, &grant.sha256).await {
-        Ok(Some(stored)) if stored.incarnation == grant.incarnation => stored,
-        Ok(_) => return purged(),
-        Err(error) => return refusal(error),
-    };
-    let bucket = match BucketHandle::open(&app, &catalog).await {
-        Ok(bucket) => bucket,
-        Err(error) => return AppError(error).into_response(),
-    };
-    let object = ObjectKey::blob(&bucket.prefix, grant.catalog_id, &grant.sha256);
-    let stream = match tokio::time::timeout_at(deadline, bucket.store.get_stream(&object)).await {
-        Ok(Ok(stream)) => stream,
-        Ok(Err(AttachmentError::NotFound)) => return object_missing(&bucket, grant.catalog_id),
-        Ok(Err(error)) => return AppError(error.into_okf(&bucket.name)).into_response(),
+    // The whole preparation (blob row, store, bucket, open) is bounded by the
+    // deadline, so a stuck database or bucket cannot hold the permit. `permit`
+    // is not moved in: it drops with this function on every early return.
+    let prepared = tokio::time::timeout_at(deadline, open_object(&app, &catalog, &grant)).await;
+    let (stream, size) = match prepared {
+        Ok(Ok(opened)) => opened,
+        Ok(Err(response)) => return *response,
         Err(_elapsed) => return busy(),
     };
     let mut response = Response::new(bounded_body(stream, deadline, permit));
@@ -525,7 +558,7 @@ async fn download(State(app): State<Arc<App>>, Path(token): Path<String>) -> Res
         HeaderValue::from_str(&grant.media_type)
             .unwrap_or(HeaderValue::from_static(FALLBACK_MEDIA_TYPE)),
     );
-    headers.insert(header::CONTENT_LENGTH, HeaderValue::from(stored.size));
+    headers.insert(header::CONTENT_LENGTH, HeaderValue::from(size));
     headers.insert(
         header::CONTENT_DISPOSITION,
         HeaderValue::from_str(&content_disposition(&grant.name))

@@ -16,6 +16,9 @@ const META = [
     /^\/api\/v1\/catalogs\/[^/]+\/(tree|recent-changes)$/,
     /^\/api\/v1\/catalogs\/[^/]+\/links\//,
 ];
+// An attachment's route answers with a redirect to a short-lived download
+// link, and the bytes are never the worker's to keep.
+const ATTACHMENT = /^\/api\/v1\/catalogs\/[^/]+\/attachments\//;
 const CATALOG = /^\/api\/v1\/catalogs\/([^/]+)\//;
 const OWNER_KEY = READ_CACHES.ownerKey;
 
@@ -120,6 +123,13 @@ self.addEventListener('fetch', event => {
     if (url.origin !== self.location.origin) return;
     if (request.mode === 'navigate' && url.pathname.startsWith('/read/')) {
         event.respondWith(fromShell(new Request('/read/'), request));
+    } else if (ATTACHMENT.test(url.pathname)) {
+        // Never cached and never touched: no respondWith, so the browser makes
+        // the request itself and follows the redirect (an image or a download
+        // link may point at another origin, which the worker could not hand
+        // back). Every request therefore reaches the server, which checks the
+        // user's read access each time.
+        return;
     } else if (CONTENT.test(url.pathname)) {
         event.respondWith(networkFirst(request, READ_CACHES.content, true));
     } else if (META.some(pattern => pattern.test(url.pathname))) {

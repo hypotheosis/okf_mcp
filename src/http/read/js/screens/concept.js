@@ -1,6 +1,7 @@
 // A concept: breadcrumbs, its title, a meta row (type, up to three tags, the
 // last edit, reading time), its description as a lede, "On this page", the
-// body in the serif reading type, and what links to it, one row per
+// body in the serif reading type, its attachments (screens/attachments.js),
+// and what links to it, one row per
 // document. The reader always reads the whole body (?full=true): the
 // server's outline limit is meant for agents.
 import { h, fill } from '/ui/js/core/dom.js';
@@ -12,6 +13,7 @@ import { icon } from '../icons.js';
 import { sections, titleHeading } from '../outline.js';
 import { backlinkNote, dedupeBacklinks } from '../backlinks.js';
 import { fileName, readingMinutes } from '../text.js';
+import { attachmentsSection } from './attachments.js';
 
 const MAX_TAGS = 3;
 
@@ -125,6 +127,7 @@ export async function render(view, ctx) {
         lede(description, 'concept-lede'),
         onThisPage(catalog, path, sections(headings, concept.title)),
         article,
+        attachmentsSection(catalog, concept.attachments),
         linkedFrom(catalog, links, ctx.label()));
     scrollTo(section);
     // The edit line, when the history answers, on this screen only.

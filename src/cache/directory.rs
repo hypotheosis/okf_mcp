@@ -985,7 +985,8 @@ impl CatalogDirectory {
             }
             Invalidation::Credential { .. }
             | Invalidation::Settings
-            | Invalidation::Store { .. } => {}
+            | Invalidation::Store { .. }
+            | Invalidation::Bucket { .. } => {}
         }
     }
 
@@ -1076,6 +1077,7 @@ mod tests {
     fn row(id: i64, generation: i64) -> Option<Arc<CatalogRow>> {
         Some(Arc::new(CatalogRow {
             store: crate::stores::StoreName::main(),
+            bucket: crate::attachments::buckets::BucketName::default_bucket(),
             id,
             name: "pg".to_owned(),
             display_name: String::new(),

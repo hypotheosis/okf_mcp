@@ -334,7 +334,8 @@ impl Credentials {
             Invalidation::Catalog { .. }
             | Invalidation::TeamCatalogs { .. }
             | Invalidation::Settings
-            | Invalidation::Store { .. } => {}
+            | Invalidation::Store { .. }
+            | Invalidation::Bucket { .. } => {}
         }
     }
 

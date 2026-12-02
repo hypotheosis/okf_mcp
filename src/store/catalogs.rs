@@ -7,6 +7,7 @@ use chrono::{DateTime, Utc};
 // transaction. Functions generic over it work inside or outside a transaction.
 use sqlx::{PgConnection, PgExecutor, PgPool};
 
+use crate::attachments::buckets::BucketName;
 use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
 use crate::labels::DisplayName;
@@ -401,10 +402,19 @@ async fn register_with(
     // as `$5`. `provisioned_at` is written as NULL (not left to its column
     // default, which is `now()` for release-1 replicas): this row is not a
     // catalog until step 3.
+    // Like the store, the bucket is decided once, here. Its row is locked
+    // `FOR SHARE` until the commit, so it cannot be removed (or have its
+    // location changed) before this catalog's row names it.
+    let bucket = placement::bucket_for(&mut tx, &store).await?;
+    crate::store::buckets::lock_for_catalog(&mut tx, &bucket).await?;
+    // Like `member_access`, the default is not recorded.
+    if bucket != BucketName::default_bucket() {
+        details["bucket"] = serde_json::json!(bucket.as_str());
+    }
     let inserted = sqlx::query_as::<_, Catalog>(
         "INSERT INTO catalogs (name, description, created_at, owner_team_id, display_name, \
-                               store, provisioned_at, member_access) \
-         VALUES ($1, $2, $3, $4, $6, $7, NULL, $8) \
+                               store, provisioned_at, member_access, bucket) \
+         VALUES ($1, $2, $3, $4, $6, $7, NULL, $8, $9) \
          RETURNING id, name, display_name, description, 0::bigint AS generation, created_at, \
                    $5::text AS owner_team, store",
     )
@@ -416,6 +426,7 @@ async fn register_with(
     .bind(display_name.as_str())
     .bind(store.as_str())
     .bind(member_access.as_str())
+    .bind(bucket.as_str())
     // `&mut *tx` borrows the transaction's connection: the query runs inside it.
     .fetch_one(&mut *tx)
     .await;
@@ -1637,12 +1648,16 @@ pub struct CatalogRow {
     /// The store holding its documents, history and changesets
     /// (`catalogs.store`).
     pub store: StoreName,
+    /// The bucket holding its attachments' bytes (`catalogs.bucket`), fixed
+    /// when the catalog is created.
+    pub bucket: BucketName,
 }
 
 /// [`CatalogRow`] as the query returns it: the suspension as two columns.
 #[derive(sqlx::FromRow)]
 struct CatalogRowColumns {
     store: String,
+    bucket: String,
     id: i64,
     name: String,
     display_name: String,
@@ -1700,8 +1715,11 @@ impl TryFrom<CatalogRowColumns> for CatalogRow {
         // hand-edited row is an error, not a guess.
         let store =
             crate::store::decode_column(StoreName::parse(&columns.store).ok(), "catalogs.store")?;
+        let bucket =
+            crate::store::decode_column(BucketName::new(&columns.bucket).ok(), "catalogs.bucket")?;
         Ok(Self {
             store,
+            bucket,
             id: columns.id,
             name: columns.name,
             display_name: columns.display_name,
@@ -1725,8 +1743,8 @@ impl TryFrom<CatalogRowColumns> for CatalogRow {
 // check reads about the catalog it acts on (M18 spec Decision 9).
 macro_rules! select_catalog_rows {
     () => {
-        "SELECT c.store, c.id, c.name, c.display_name, c.description, 0::bigint AS generation, \
-                t.name AS owner_team, c.owner_team_id, \
+        "SELECT c.store, c.bucket, c.id, c.name, c.display_name, c.description, \
+                0::bigint AS generation, t.name AS owner_team, c.owner_team_id, \
                 (t.suspended_at IS NOT NULL) AS suspended, t.suspension_notice, \
                 t.display_name AS team_display_name, \
                 (t.personal_of IS NOT NULL) AS team_personal, \

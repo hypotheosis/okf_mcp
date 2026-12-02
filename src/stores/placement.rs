@@ -9,6 +9,7 @@
 use sqlx::PgConnection;
 
 use super::StoreName;
+use crate::attachments::buckets::BucketName;
 use crate::error::OkfError;
 use crate::store::decode_column;
 
@@ -34,6 +35,38 @@ pub async fn choose(conn: &mut PgConnection, owner_team: &str) -> Result<StoreNa
     match pinned(conn, owner_team).await? {
         Some(store) => Ok(store),
         None => default_store(conn).await,
+    }
+}
+
+/// The bucket a catalog created on `store` uses: the store's own `bucket`, else
+/// `default`. Like the store, it is decided once, when the catalog is created,
+/// and recorded on the catalog's row (`catalogs.bucket`): changing a store's
+/// bucket later moves no existing catalog.
+///
+/// # Arguments
+/// * `conn` - the account database; a creating transaction passes its own
+///   connection so the choice and the insert see one snapshot of the rows.
+/// * `store` - the store the catalog is placed on.
+///
+/// # Returns
+/// The bucket's name.
+///
+/// # Errors
+/// [`OkfError::Database`], or a `ColumnDecode` for a stored name that is not a
+/// valid bucket name.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "placement.bucket_for"))]
+pub async fn bucket_for(
+    conn: &mut PgConnection,
+    store: &StoreName,
+) -> Result<BucketName, OkfError> {
+    let named: Option<String> = sqlx::query_scalar("SELECT bucket FROM stores WHERE name = $1")
+        .bind(store.as_str())
+        .fetch_optional(conn)
+        .await?
+        .flatten();
+    match named {
+        None => Ok(BucketName::default_bucket()),
+        Some(name) => decode_column(BucketName::new(&name).ok(), "stores.bucket"),
     }
 }
 

@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "22e85dd71b34de654baa59d8e7f6d985942a3965adf1fbcd4be03534dd0fafdd"
   },
-  "next_evidence_seq": 7111,
+  "next_evidence_seq": 7113,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "0387c822020f39853c1c2507ca76515ac3f90a0833eec636c1a7a38a08192550"
+    "mac": "344a53437887eb397fe586326bd9bb1e9b3dc1a8b1af7201b36676e6f1cf9856"
   },
   "claims": [
     {
@@ -362653,6 +362653,24 @@
             "by": "server",
             "mac": "f1debda603fe9b9a34eb55d5b14bc55ded68042827a3b43cbe46bf2c8a0ccf6d"
           }
+        },
+        {
+          "id": "EVD-7111",
+          "kind": "test",
+          "locator": "cargo test --lib attachments::purge_tests::an_upload_still_streaming_across_a_purge_is_kept_as_new (ok); src/attachments/purge.rs delete_rows",
+          "summary": "The test pauses the purge after intent inventory, lets a streaming upload record its digest, resumes the purge, and asserts the intent and tmp object survive and the upload finalizes as a new blob. Reverting delete_rows to a delete by digest fails it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_tests.rs",
+              "commit": "b4e34370c7ec426a19fe4f10c795816ae2a4ed11"
+            }
+          },
+          "recorded_at": "2026-12-02T13:21:37.914209328Z",
+          "seal": {
+            "by": "server",
+            "mac": "99f164bfa2fb43e7f862617208d4bf79887d71f9e082a984e0cc7bb4a9ceaa04"
+          }
         }
       ],
       "verdicts": [
@@ -362669,13 +362687,26 @@
             "by": "server",
             "mac": "a9b03943668eb923375745f3eb65cf566c822898fa771e1f3d16107f3b2b1628"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "A deterministic test now covers the streaming half, and it fails when the fix is reverted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7111"
+          ],
+          "recorded_at": "2026-12-02T13:21:43.503925059Z",
+          "seal": {
+            "by": "server",
+            "mac": "59925f8b1714c8b6fa1a2fc78421d37ef692bf36292648b88acb633a1a85bf03"
+          }
         }
       ],
       "created_at": "2026-12-02T13:08:14.064541023Z",
-      "updated_at": "2026-12-02T13:10:04.274935778Z",
+      "updated_at": "2026-12-02T13:21:43.503925059Z",
       "seal": {
         "by": "server",
-        "mac": "b34dab800b37a524ff2d9171a6f50af0e46861823cef5c066334a8d204d4194d"
+        "mac": "2cce313140cd2d3d9b86cd296c8e391cfffee5d19b9f13f17afa414b1f0f81b7"
       }
     },
     {
@@ -362786,6 +362817,24 @@
             "by": "server",
             "mac": "fe061efc2b61143a63d87834fe0774377df821033a0c5ad5b8847523a5ddbbad"
           }
+        },
+        {
+          "id": "EVD-7112",
+          "kind": "test",
+          "locator": "cargo test --lib attachments::purge_tests::a_long_history_is_purged_in_batches_and_reported_in_bounded_form (ok); src/attachments/purge.rs rewrite_manifests, Collector",
+          "summary": "Each table is walked in keyset batches of 500 rows, so manifest memory is bounded by the batch; the report lists at most 1000 paths with 100 revisions each plus exact counts, and the audit entry 100 paths with 20 revisions. A 1300-revision history is fully tombstoned with a 100-entry sample; lifting the cap fails the test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "commit": "b4e34370c7ec426a19fe4f10c795816ae2a4ed11"
+            }
+          },
+          "recorded_at": "2026-12-02T13:21:38.160171553Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d3ca4f288c3f9332d292389a5f4b43ad963922a7befd1396797392c64aa7de7"
+          }
         }
       ],
       "verdicts": [
@@ -362801,13 +362850,26 @@
             "by": "server",
             "mac": "29fd83c4817b8682eada9e3e0af5da1308206053b9151e95fac19952ed708575"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "After round 1 the rewrite is batched and the report bounded, with a test over a 1300-revision history.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7112"
+          ],
+          "recorded_at": "2026-12-02T13:21:43.737102072Z",
+          "seal": {
+            "by": "server",
+            "mac": "27230a5ae160ca09dc1ca78b8b04a304d58d3ad79e85e1dc2ab14148c93b54f3"
+          }
         }
       ],
       "created_at": "2026-12-02T13:08:14.064541023Z",
-      "updated_at": "2026-12-02T13:10:04.989272791Z",
+      "updated_at": "2026-12-02T13:21:43.737102072Z",
       "seal": {
         "by": "server",
-        "mac": "2884076fd2b73ae791df0fe87938377c023b76e71984c8f5f014f58f47444156"
+        "mac": "d50fcc7c8bc8b8fcb96d7ab64e0c306fc1555c6c70375e09f102fda46062d6d4"
       }
     },
     {

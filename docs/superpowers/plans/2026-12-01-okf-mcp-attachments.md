@@ -1190,6 +1190,13 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   6. stop MinIO: attachment calls are `AttachmentsUnavailable`, and concept reads and writes keep working.
 - [ ] Milestone changelog summarising the epic.
 
+> **Corrected (issue #1386, 2026-12-02).** What shipped, in `tests/attachments.rs` (a module of `tests/it.rs`, one test, `attachments::attachments_work_end_to_end_across_two_buckets_and_survive_a_lost_one`; it returns with a note when `TEST_S3_ENDPOINT` and the key variables are unset, as the S3 backend's tests do):
+> - **Buckets.** Two versioned buckets of the shared MinIO with names of this run's own, as the `default` bucket (configuration) and `acme` (`POST /api/v1/buckets`, then `PUT /api/v1/stores/store-a/bucket`). Team A is the personal team of user `alice`, pinned to the store `store-a`; team B is `bob` on `main`. Each team has its catalog and an empty one to import into, so the operator's purge covers four catalogs, not two, and mails four owners.
+> - **Proxy mode.** `default` cannot be replaced through `PUT /api/v1/buckets/default` (the configuration owns it), so team A's bucket is switched through the API and team B's by restarting the server with `download = "proxy"`; `public_url` is a fixed placeholder and the test sends each link's path to the server's real address.
+> - **Step 6.** MinIO is never stopped. Team A's bucket endpoint is a forwarding proxy (`StoreProxy`) that the test stops, and the server restarts first so nothing is cached. A link is signed without asking the bucket and an inline read comes from the text captured at upload, so the call that meets the outage is the download (503, `AttachmentsUnavailable`) and `attach_inline`; concept reads and writes of team A and the attachment calls of team B carry on.
+> - **Keys.** The two owners' keys name their own catalogs: a key granted every catalog reaches other teams' catalogs too.
+> - **Known limit kept.** The test asserts the proxy-mode 410 after the operator's purge and that no object version remains in either bucket; it does not assert that an already-issued presigned URL fails (issue #1504).
+
 ## Self-review
 
 - **Spec coverage:**

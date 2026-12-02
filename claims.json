@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4402,
+  "next_claim_seq": 4420,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "8b8ff56d62597f79230a4716c9cef3742e0d7fca6ddea42ce503af67b76bc090"
+    "mac": "177a7dae120ce697ed6718ea67737127764fe902e5205ab8436a2ce2c91657ca"
   },
-  "next_evidence_seq": 7268,
+  "next_evidence_seq": 7290,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "f73a84e00ebd66ec50f8d668cbbe1402e7258ff5f61bb40ca73ea6d62c5639b9"
+    "mac": "dc74d587c9fbafd3457dccdde537c2f8e3b7121fe9dccf3c71e96af339bb6260"
   },
   "claims": [
     {
@@ -371771,6 +371771,1243 @@
       "seal": {
         "by": "server",
         "mac": "cf1133589614174950e633292fe664891787f475ba60499a56829a33a889827c"
+      }
+    },
+    {
+      "id": "CLM-4402",
+      "statement": "Issue #1386 is delivered: an end-to-end attachments test against MinIO, a milestone changelog for epic #1368 and a task changelog, with no version bump",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1386 (M23.18: End-to-end test and milestone changelog)",
+      "derived_from": [],
+      "artifacts": [
+        "tests/attachments.rs",
+        "changelog/20261202T192236Z-m23-milestone-attachments.md",
+        "changelog/20261202T193000Z-m23-task-18-end-to-end-test.md"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Describes delivery of this PR (issue #1386); a historical audit of the PR, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:46.647850919Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7285",
+          "kind": "analysis",
+          "locator": "children of CLM-4402",
+          "summary": "The test children cover requirements 1-6, the changelog children check migration numbers, config keys, tool count and open follow-ups, and the constraint child shows no src/Cargo/migration change (so no version bump). Task changelog changelog/20261202T193000Z-m23-task-18-end-to-end-test.md exists and its content matches the test (read by the auditor).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T19:43:54.879481811Z",
+          "seal": {
+            "by": "server",
+            "mac": "44c9151565ac110b27f2cb90b2d2c9b30b9b288cab7822fa9906939428b58b3c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7285"
+          ],
+          "recorded_at": "2026-12-02T19:44:03.736614115Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd0695009a25d2ac94ee137f0c3eee6bdcc15c43f71b3fee72eeb56e8bdd1e25"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:46:46.647850919Z",
+      "seal": {
+        "by": "server",
+        "mac": "32eb6909cace971d9c30205bd68399097aaed40b5e650b4bded3c782147a5485"
+      }
+    },
+    {
+      "id": "CLM-4403",
+      "statement": "tests/attachments.rs holds one test, attachments_work_end_to_end_across_two_buckets_and_survive_a_lost_one, registered as a module of tests/it.rs",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"`tests/attachments.rs`, registered in `tests/it.rs`: one test, `attachments_work_end_to_end_across_two_buckets_and_survive_a_lost_one`.\"",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "tests/attachments.rs",
+        "tests/it.rs"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Historical audit of this PR: the test file and its registration in tests/it.rs, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:46.883713224Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7268",
+          "kind": "inspection",
+          "locator": "tests/attachments.rs:1023-1027; tests/it.rs:20-21",
+          "summary": "The only #[tokio::test] fn is attachments_work_end_to_end_across_two_buckets_and_survive_a_lost_one; it.rs declares mod attachments via #[path].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 1022,
+                "end": 1027
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:11.764620401Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ed87a502860bf7ed10fdee6e23bee45e7ef3a6b0a4ea98b8ff7187ea30ca653"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One test fn, module registered in it.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7268"
+          ],
+          "recorded_at": "2026-12-02T19:43:37.164308268Z",
+          "seal": {
+            "by": "server",
+            "mac": "20fa0db966482df7ae17a7c707bc2f92e989e0b30cefe4084b4510115db38461"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:46:46.883713224Z",
+      "seal": {
+        "by": "server",
+        "mac": "4432c533ce810cd69b2206bf9a5c6afbdabee3f62025b469ce258fae76b19c7c"
+      }
+    },
+    {
+      "id": "CLM-4404",
+      "statement": "The test uses two versioned MinIO buckets (default, acme), pins team A's store store-a to acme, and creates a catalog for each of teams A and B (team B on default)",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirements 1 and 2; PR body: \"Two versioned buckets ... team A (user alice, store store-a pinned to acme) and team B (bob, bucket default)\"",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "tests/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Historical audit of this PR: describes how the new test is set up, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:47.117827591Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7269",
+          "kind": "inspection",
+          "locator": "tests/attachments.rs:134-160,550-625",
+          "summary": "Buckets are created with versioning Enabled; acme registered via POST /api/v1/buckets, store-a pinned with PUT /api/v1/stores/store-a/bucket {\"bucket\":\"acme\"}, recorded bucket asserted == \"acme\"; per-team catalogs and copies built in the loop at 578.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 548,
+                "end": 625
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:12.005105862Z",
+          "seal": {
+            "by": "server",
+            "mac": "19d27498596171857b7e483c8f4968041077af6a5c9e69d17b4a9be8bce4dbb6"
+          }
+        },
+        {
+          "id": "EVD-7270",
+          "kind": "log",
+          "locator": "target/i1386-logs/test.log:4309 and :8909",
+          "summary": "PASS okf_mcp::it attachments::attachments_work_end_to_end_across_two_buckets_and_survive_a_lost_one in both store-mode runs (5.97s, 6.87s); not rerun by the auditor (needs the MinIO harness).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T19:43:12.237006735Z",
+          "seal": {
+            "by": "server",
+            "mac": "4855b914617ce64a52f37fa5aaaa87397edb9ef16a82d82126de332db0ddfedc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Setup code does exactly this, and the gate log shows the test passing in both store modes (not rerun here: needs the MinIO harness).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7269",
+            "EVD-7270"
+          ],
+          "recorded_at": "2026-12-02T19:43:37.398451540Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ccb4dcbfb65770ae6541d387ddbc38349665b8d649a53fb147073f5ef1355f7"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:46:47.117827591Z",
+      "seal": {
+        "by": "server",
+        "mac": "fb095f8a286a9072e9152ee7c8d18b8f63dce0850bda74e5049c74d843a0fefc"
+      }
+    },
+    {
+      "id": "CLM-4405",
+      "statement": "For each team's catalog the test attaches a file with a real reqwest PUT, calls attach_inline, publishes, searches with attachments:true, and calls get_attachment",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 3",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "tests/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Phrased about the test; replaced by CLM-4416, phrased as product behaviour.",
+        "retired_at": "2026-12-02T19:51:19.510606376Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7271",
+          "kind": "inspection",
+          "locator": "tests/attachments.rs:700-770,820-840",
+          "summary": "attach returns an upload url, uploaded with reqwest::Client::new().put(...).body(shared_bytes()); attach_inline called at ~737; search called with \"attachments\": true at 828 and hits asserted; get_attachment link checked in presign and proxy form (765); attach_and_publish is run per team at 1046.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 700,
+                "end": 840
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:12.475674488Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c4e0768175b8391c554e0b024d26454061347c4a3bbad85a010e09dee818502"
+          }
+        },
+        {
+          "id": "EVD-7282",
+          "kind": "log",
+          "locator": "target/i1386-logs/test.log:4309 and :8909",
+          "summary": "The end-to-end test PASSed in both store-mode gate runs; not rerun by the auditor (needs the MinIO harness).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T19:43:54.163203228Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b05cbc1684b5e444ed56b67ec939d89f0a7369da624c97c9876ab103e256837"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every listed step is present with assertions; test passed in gate runs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7271",
+            "EVD-7282"
+          ],
+          "recorded_at": "2026-12-02T19:44:03.032148297Z",
+          "seal": {
+            "by": "server",
+            "mac": "3198eb1dbf5845f2792ea4ae3102a89578449433295e00e4d155041b51f68464"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:51:19.510606376Z",
+      "seal": {
+        "by": "server",
+        "mac": "64adefd83e95ab2cb25707da7a570973e46cbf39833d954fa5cbbd9cf5ff393f"
+      }
+    },
+    {
+      "id": "CLM-4406",
+      "statement": "The test asserts every object of team A's catalogs is in bucket acme and none in default, and the reverse for team B",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 4",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "tests/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Phrased about the test; replaced by CLM-4417, phrased as product behaviour.",
+        "retired_at": "2026-12-02T19:51:19.753363268Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7272",
+          "kind": "inspection",
+          "locator": "tests/attachments.rs:953-964",
+          "summary": "For each team, lists every object key in the team's bucket (not a sample), requires at least 4, and asserts the set of catalog ids parsed from the keys equals exactly that team's catalogs; with buckets distinct per team this means no other team's catalog and, by symmetry across both teams, none in the other bucket. Called at line 1127 after attach and before purge.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 953,
+                "end": 964
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:12.712237141Z",
+          "seal": {
+            "by": "server",
+            "mac": "584e67b71b55b0d743db45f79bbd7e1a2d8915a9d155b0d36e9eaaa9292160cf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exact-set equality of catalog ids per bucket is stronger than the requirement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7272"
+          ],
+          "recorded_at": "2026-12-02T19:43:37.757242903Z",
+          "seal": {
+            "by": "server",
+            "mac": "b324530b781cf790453351b43258c311fbed4ba8e4e8ed88c18fe2651a1b1592"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:51:19.753363268Z",
+      "seal": {
+        "by": "server",
+        "mac": "1a4d2a49a13d3a4b2bb225dd69d2d3841811f90a97e40978c6242240331c69f5"
+      }
+    },
+    {
+      "id": "CLM-4407",
+      "statement": "The test performs an admin purge by digest of a file attached in both teams' catalogs and asserts all catalogs are tombstoned, each owner is mailed, and no object version of the digest remains in either bucket",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 5; PR body: \"Operator purge by digest: four catalogs tombstoned, two mails per owner, a proxy link issued earlier answers 410, no object version of the digest remains in either bucket.\"",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "tests/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Phrased about the test; replaced by CLM-4418, phrased as product behaviour.",
+        "retired_at": "2026-12-02T19:51:19.992251315Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7273",
+          "kind": "inspection",
+          "locator": "tests/attachments.rs:1149-1203",
+          "summary": "POST /api/v1/attachments/purge with the digest: completed==true, catalog_count==4; get_attachment on all four paths answers AttachmentPurged; pre-issued proxy links answer 410; versions() of both buckets contain no key ending in the digest; purge mail count grew by 4, 2 per team address, all containing the reason.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 1149,
+                "end": 1203
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:12.949908660Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7b3788abde3698d829f5b23b3daf9ce3d612c8887594a6c8138b52533974bb6"
+          }
+        },
+        {
+          "id": "EVD-7283",
+          "kind": "log",
+          "locator": "target/i1386-logs/test.log:4309 and :8909",
+          "summary": "The end-to-end test PASSed in both store-mode gate runs; not rerun by the auditor (needs the MinIO harness).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T19:43:54.399390520Z",
+          "seal": {
+            "by": "server",
+            "mac": "11d112c357e6888c7f9cf05029cd74c8cca5b3c50204a41b1d2caa3005b4a8cf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Asserted as claimed (4 catalogs, 4 mails, 2 per owner, 410, empty version listing).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7273",
+            "EVD-7283"
+          ],
+          "recorded_at": "2026-12-02T19:44:03.270586528Z",
+          "seal": {
+            "by": "server",
+            "mac": "db91c52911b8e81c0700d5628d42ec80acc6a2f1b6a875ef507fc6af6cbd0982"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:51:19.992251315Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d2c98b4bef37d5a5c947bf1a73c55589edde536298cff9d62449c221f8603b3"
+      }
+    },
+    {
+      "id": "CLM-4408",
+      "statement": "The test simulates the bucket outage without stopping MinIO (a StoreProxy in front of team A's bucket endpoint is stopped) and asserts attachment calls answer AttachmentsUnavailable while concept reads and writes keep working",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 6; PR body: \"Outage: the test stops a forwarding proxy in front of team A's bucket endpoint (MinIO itself is never stopped) ... 503 AttachmentsUnavailable, attach_inline is refused with the same kind, concept reads and publish still work, and team B's attachments work.\"",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "tests/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Phrased about the test; replaced by CLM-4419, phrased as product behaviour.",
+        "retired_at": "2026-12-02T19:51:20.240332516Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7274",
+          "kind": "inspection",
+          "locator": "tests/attachments.rs:1205-1262,1264-1285",
+          "summary": "proxy.stop() (StoreProxy) after a server restart; download of A's file is 503 with error AttachmentsUnavailable; attach_inline on alpha errors with kind AttachmentsUnavailable; get_concept on alpha lists the attachment and an edit_document publish succeeds; team B download 200 and attach_inline works. No code stops MinIO. Caveat: get_attachment itself is not asserted to fail (a link is signed without the bucket), the download is; the plan's wording is corrected in the plan note and task changelog.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 1205,
+                "end": 1285
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:13.189537997Z",
+          "seal": {
+            "by": "server",
+            "mac": "36327f4c477e44edae0d40c8664d3c1f9d99dc5585983b49cbcfdaac5257d75d"
+          }
+        },
+        {
+          "id": "EVD-7284",
+          "kind": "log",
+          "locator": "target/i1386-logs/test.log:4309 and :8909",
+          "summary": "The end-to-end test PASSed in both store-mode gate runs; not rerun by the auditor (needs the MinIO harness).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T19:43:54.641764603Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ac760dbbe49916ffb441a483c340c105c35391c44b8ce064baf118c14ac8f94"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Outage simulated by stopping a proxy; AttachmentsUnavailable and continued concept reads/writes asserted. The deviation (download, not get_attachment, meets the outage) is disclosed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7274",
+            "EVD-7284"
+          ],
+          "recorded_at": "2026-12-02T19:44:03.499362190Z",
+          "seal": {
+            "by": "server",
+            "mac": "928fe2bb2c68876d59526939515c76c2e6c1d1616972e77aa58aa2bf0ee936e2"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:51:20.240332516Z",
+      "seal": {
+        "by": "server",
+        "mac": "0932f563f51770e87e73686a0a58318f3868bab658c7ba5a4a558cfb5fd16b3d"
+      }
+    },
+    {
+      "id": "CLM-4409",
+      "statement": "The test skips with a note when the TEST_S3_* variables are unset",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"It skips with a note when `TEST_S3_*` is unset.\"",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "tests/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Historical audit of this PR: the new test's skip convention, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:47.353523634Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7275",
+          "kind": "inspection",
+          "locator": "tests/attachments.rs:95-118",
+          "summary": "The harness reads TEST_S3_ENDPOINT, _ACCESS_KEY_ID, _SECRET_ACCESS_KEY; if any is unset it prints \"skipping an S3 test: ...\" and returns None, and scenario returns.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 95,
+                "end": 118
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:13.431389364Z",
+          "seal": {
+            "by": "server",
+            "mac": "a360dcf78406eb16f8199bc81de229cafb83023c2cbf2823672c4639f2fb034c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Skip path is present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7275"
+          ],
+          "recorded_at": "2026-12-02T19:43:38.234154537Z",
+          "seal": {
+            "by": "server",
+            "mac": "24706c66f4280d3b543892ad1a805482b4502e573975c243a9e7737dfbbdeab5"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:46:47.353523634Z",
+      "seal": {
+        "by": "server",
+        "mac": "f9303567763fbee755d1a545aa766fc00088079d6d9af31c33c755ef95204e5b"
+      }
+    },
+    {
+      "id": "CLM-4410",
+      "statement": "The milestone changelog's migration ranges (account 0054 to 0058, catalog 0009 to 0017) match the migrations directories and their described contents",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1386: check the changelog's migration numbers against the repo; changelog line 25-26",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "changelog/20261202T192236Z-m23-milestone-attachments.md",
+        "migrations/accounts",
+        "migrations/catalog"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Historical audit of this PR: content of the milestone changelog, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:47.582340630Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7276",
+          "kind": "inspection",
+          "locator": "ls migrations/accounts migrations/catalog; migrations/accounts/0054..0058, migrations/catalog/0009..0017",
+          "summary": "Account files 0054-0058 are attachment_buckets (buckets, stores.bucket), attachment_catalogs (catalogs.bucket, attachment_quota), attachment_audit (target_kind), attachment_validate, attachment_admin_purges; 0053 precedes them. Catalog 0009-0017 are ready, entry flag, revision flag, kind, tables (blobs, text+gin tsv, uploads), uploads_changeset, validate, path_bytes index, purge_receipts. Constraints are NOT VALID then validated in 0057/0015. Each described item matches; no later files exist.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T192236Z-m23-milestone-attachments.md",
+              "lines": {
+                "start": 25,
+                "end": 26
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:13.672867710Z",
+          "seal": {
+            "by": "server",
+            "mac": "edeb35a8130f49e09b6f5356a184207a515778714215bdfd4e78b7793aa4e3df"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Numbers and contents match the directories.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7276"
+          ],
+          "recorded_at": "2026-12-02T19:43:38.468335980Z",
+          "seal": {
+            "by": "server",
+            "mac": "133a56b4fe52a5c1cc31155ec0d1675b66ad105c03666a1b3d281ed6c40dbd9b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:46:47.582340630Z",
+      "seal": {
+        "by": "server",
+        "mac": "2b83085b0ba2f1fd8ef02a292307bbd531a94d7b2f287e5c0f513e2fb00431ee"
+      }
+    },
+    {
+      "id": "CLM-4411",
+      "statement": "The milestone changelog's [attachments] config keys and defaults match AttachmentsConfig in src/config.rs",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1386: check the changelog's config keys against the repo; changelog line 24",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "changelog/20261202T192236Z-m23-milestone-attachments.md",
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Historical audit of this PR: content of the milestone changelog, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:47.816554468Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7277",
+          "kind": "inspection",
+          "locator": "src/config.rs:1004-1052",
+          "summary": "Fields and defaults: enabled false, max_file_size 50MiB, default_catalog_quota 1GiB, inline_max 256KiB, text_capture_max 1MiB, max_concurrent_transfers 16, transfer_timeout 300s, token_signing_key_file, default_bucket: exactly the nine keys in the changelog. docs/operations.md:490 confirms links need public_url.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1004,
+                "end": 1052
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:13.914585436Z",
+          "seal": {
+            "by": "server",
+            "mac": "46fe3d55cfa36e619e2c48091c8d0b7bbe0534ee58978abdf4af9998ec7ae62c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Keys and defaults match the struct.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7277"
+          ],
+          "recorded_at": "2026-12-02T19:43:38.702535293Z",
+          "seal": {
+            "by": "server",
+            "mac": "be5d92ecdba6b7ec4d77fd2b0aafd10e257307f45099f8ff664c669602976bf8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:46:47.816554468Z",
+      "seal": {
+        "by": "server",
+        "mac": "e33ba92ae8852aad9526f20990b8930426503c0aea41a802ae7a8992cc124b90"
+      }
+    },
+    {
+      "id": "CLM-4412",
+      "statement": "The milestone changelog's tool count (52 tools in all) matches docs/reference/tools.md, and the five attachment tools it names exist there",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1386: check the changelog's tool count against docs/reference/tools.md; changelog line 7",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "changelog/20261202T192236Z-m23-milestone-attachments.md",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Historical audit of this PR: content of the milestone changelog, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:48.050272473Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7278",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:71-126 (awk count of table rows)",
+          "summary": "The tool table has 52 rows; attach, attach_inline, get_attachment, move_attachment, purge_attachment are all present. src/mcp/mod.rs:329 hides them when attachments.enabled is false.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 71,
+                "end": 126
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:14.153158309Z",
+          "seal": {
+            "by": "server",
+            "mac": "633deef43bb340398c309d5b912cc7b622783cba145614bdfa26ef081d20baf8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "52 rows counted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7278"
+          ],
+          "recorded_at": "2026-12-02T19:43:38.942409581Z",
+          "seal": {
+            "by": "server",
+            "mac": "32ee918f4f8e8c854db7674a4cd64ee7deb015437a0a2df10584ab1e5d4a2d6e"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:46:48.050272473Z",
+      "seal": {
+        "by": "server",
+        "mac": "2758194d40e663e867cffac23b699c53d7b70b053cd7c150916d302b2391048a"
+      }
+    },
+    {
+      "id": "CLM-4413",
+      "statement": "Every follow-up issue number listed in the milestone changelog is open on the tracker",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "Issue #1386: only follow-ups still open; changelog lines 30-35 ('each checked open on 2026-12-02')",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "changelog/20261202T192236Z-m23-milestone-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Historical audit of this PR: the open-issue list in the changelog is a point-in-time fact, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:48.286014267Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7281",
+          "kind": "log",
+          "locator": "gh issue view N --repo OWNER/REPO --json state, for N in 1484 1489 1490 1495 1500 1503 1504 1394 1395 1482 1488 1497 1478 1390 1481 1476 1499",
+          "summary": "All 17 issue numbers listed in the changelog returned state OPEN when queried on 2026-12-02 (the epic itself is also open).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T19:43:18.030373890Z",
+          "seal": {
+            "by": "server",
+            "mac": "deb75818fa94e4826535e013458846139a136ae4227ff752f480ee3dcc9f03e5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 17 open.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7281"
+          ],
+          "recorded_at": "2026-12-02T19:43:39.181716147Z",
+          "seal": {
+            "by": "server",
+            "mac": "0dc859dfa6cc6ccb0aa91ffc179eabb8cb79729df9c526ae977699148e78aafb"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:46:48.286014267Z",
+      "seal": {
+        "by": "server",
+        "mac": "a9ee22e735a3220066c07dca2af7947d4358a4759664c287467ec71f2fa3ebc9"
+      }
+    },
+    {
+      "id": "CLM-4414",
+      "statement": "The change touches no file under src/, Cargo or migrations and bumps no version (so build-release was not needed)",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1386: no version bump; PR body: \"build-release not run: no change under src/, Cargo or migrations.\"",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "Cargo.toml",
+        "src",
+        "migrations"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Historical audit of this PR: its diff scope, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:48.520720116Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7279",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/milestone/1368-attachments..HEAD",
+          "summary": "Five files changed: two changelog files, the plan doc, tests/attachments.rs, tests/it.rs. Nothing under src/, migrations/, Cargo.toml or Cargo.lock.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T19:43:14.416699124Z",
+          "seal": {
+            "by": "server",
+            "mac": "3607ae748557aedc891d68ea9fb187effc1a538f77a40852d02e44f678511893"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff stat shows no such files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7279"
+          ],
+          "recorded_at": "2026-12-02T19:43:39.423760235Z",
+          "seal": {
+            "by": "server",
+            "mac": "c19ec96111ffb09b76805dcb78134ac27ecc753bfdd1c5cb627f69379e3f5330"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:46:48.520720116Z",
+      "seal": {
+        "by": "server",
+        "mac": "2447866d98eeeac8ecfdb795d23d1b0e8efec7ad09db960cf1c874192f0793f8"
+      }
+    },
+    {
+      "id": "CLM-4415",
+      "statement": "The plan's Task 18 section carries a dated 'Corrected (issue #1386)' note, and Task 18 is the last task in the plan",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Plan Task 18 carries a dated `Corrected (issue #1386)` note. Task 18 is the last task, so no later task names the changed symbols.\"",
+      "derived_from": [
+        "CLM-4402"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Historical audit of this PR: the plan edit it makes, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:48.757696255Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7280",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:1180,1193",
+          "summary": "Task 18 (line 1180) is the last \"### Task\" heading (grep tail: 15,16,17,18); the \"Corrected (issue #1386, 2026-12-02)\" note follows at 1193.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 1180,
+                "end": 1199
+              },
+              "commit": "cc644cfcbefb1cac84950c04ca9445778abaaddd"
+            }
+          },
+          "recorded_at": "2026-12-02T19:43:14.663728394Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e67a64501be1261e031b741d7bd56816888ed5f0428a321ea08249502b44097"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both parts confirmed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7280"
+          ],
+          "recorded_at": "2026-12-02T19:43:39.669412500Z",
+          "seal": {
+            "by": "server",
+            "mac": "3196e1914374c441ec0ffb0d6f5a41bdf3d76c34394bf8dd5327de7026aebbd1"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:42:41.079733479Z",
+      "updated_at": "2026-12-02T19:46:48.757696255Z",
+      "seal": {
+        "by": "server",
+        "mac": "87d7363ebbbba847cc407e65866161d5d9aa4282e2e106642481ccf8c3900289"
+      }
+    },
+    {
+      "id": "CLM-4416",
+      "statement": "For each catalog, a file attached with a real upload and a small file attached inline can be published, found by search with attachments enabled, and fetched through get_attachment",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 3",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7286",
+          "kind": "test",
+          "locator": "tests/attachments.rs: attach_and_publish, search_attachments, download_both; attachments::attachments_work_end_to_end_across_two_buckets_and_survive_a_lost_one",
+          "summary": "The e2e test uploads a file by PUT and an inline file in each team's catalog, publishes, searches with attachments enabled and fetches both through get_attachment (presign and proxy). It passed in both store modes (target/i1386-logs/test.log:4309 and :8909).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 704,
+                "end": 850
+              },
+              "commit": "d0ecd9d9da312318e55a0601069957482c7e6e39"
+            }
+          },
+          "recorded_at": "2026-12-02T19:51:08.179110683Z",
+          "seal": {
+            "by": "server",
+            "mac": "93d11cc14fbacef67c914ba24c60372708990ef4140b8ee3ab15e3b19d68891f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The e2e test exercises the flow and passed in both store modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7286"
+          ],
+          "recorded_at": "2026-12-02T19:51:18.559291515Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f2bb3ffd42e0cdbac5127ed96713cb52eda85dc893fd1e00eb546a364f214e6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:50:54.094703339Z",
+      "updated_at": "2026-12-02T19:51:18.559291515Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b52413529e4027994058a8b82af4f64222231dbee1229fde66c5b6b625eb06c"
+      }
+    },
+    {
+      "id": "CLM-4417",
+      "statement": "Each team's attachment objects are stored only in the bucket of that team's store; none appear in another team's bucket",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 4",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7287",
+          "kind": "test",
+          "locator": "tests/attachments.rs: assert_placement; attachments::attachments_work_end_to_end_across_two_buckets_and_survive_a_lost_one",
+          "summary": "The e2e test lists every object key in each bucket and requires that the acme bucket holds exactly team A's catalog ids and the default bucket exactly team B's. It passed in both store modes (test.log:4309, :8909).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 953,
+                "end": 968
+              },
+              "commit": "d0ecd9d9da312318e55a0601069957482c7e6e39"
+            }
+          },
+          "recorded_at": "2026-12-02T19:51:08.427109274Z",
+          "seal": {
+            "by": "server",
+            "mac": "3190e5abe855cef553b2d6c2dd6b8168568edc3a1388401a1d2dd88af940a6b0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Full key listings of both buckets match the owning team's catalogs; test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7287"
+          ],
+          "recorded_at": "2026-12-02T19:51:18.794695898Z",
+          "seal": {
+            "by": "server",
+            "mac": "f95316a6a096927e38e9608263a2b12ef11dd3ad7a7b889efe6d8f0a0cc1c141"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:50:54.094703339Z",
+      "updated_at": "2026-12-02T19:51:18.794695898Z",
+      "seal": {
+        "by": "server",
+        "mac": "3260ed404e2d32c0ed0b164b17b71cc20c9538007cd6403f5b0a000497c0225e"
+      }
+    },
+    {
+      "id": "CLM-4418",
+      "statement": "An operator purge by digest tombstones the file in every catalog that holds it, queues a mail to the owner of each affected catalog, answers 410 on download links issued earlier in proxy mode, and leaves no object version of the digest in any bucket",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 5",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/admin_purge.rs"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7288",
+          "kind": "test",
+          "locator": "tests/attachments.rs:1140-1205 (admin purge phase of the scenario)",
+          "summary": "The e2e test purges a digest attached in all four catalogs through the admin route, then requires AttachmentPurged on each, the mail rows queued per catalog owner (2 per address), a 410 on a proxy link issued before the purge, and no object version or delete marker of the digest in either bucket. It passed in both store modes (test.log:4309, :8909).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 1140,
+                "end": 1205
+              },
+              "commit": "d0ecd9d9da312318e55a0601069957482c7e6e39"
+            }
+          },
+          "recorded_at": "2026-12-02T19:51:08.677683485Z",
+          "seal": {
+            "by": "server",
+            "mac": "1770f2bea1a880c3a0bcda829e533d3fae501d8b801c0cb5830cc28e9ebc4e18"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The e2e test asserts tombstones, mails, 410 and no versions; passed in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7288"
+          ],
+          "recorded_at": "2026-12-02T19:51:19.031808289Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ee9e24556a2690ddf98a51746d39593bd4a09665e81f951f71f12a46fb004e8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:50:54.094703339Z",
+      "updated_at": "2026-12-02T19:51:19.031808289Z",
+      "seal": {
+        "by": "server",
+        "mac": "cf6c20f4e7c14f637040e7b5837c4d4f82fda440703209b1c7edbad86c4e2867"
+      }
+    },
+    {
+      "id": "CLM-4419",
+      "statement": "When a store's bucket is unreachable, downloads and inline attaches for its catalogs fail with AttachmentsUnavailable while concept reads and writes continue and other teams' attachments keep working",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 6",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7289",
+          "kind": "test",
+          "locator": "tests/attachments.rs:1205-1290 (outage phase of the scenario)",
+          "summary": "The e2e test stops the forwarding proxy in front of team A's bucket and restarts the server; the download answers 503 AttachmentsUnavailable, attach_inline is refused with the same kind, team A's concept reads and a publish still work, and team B's attachments still work. It passed in both store modes (test.log:4309, :8909).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 1205,
+                "end": 1290
+              },
+              "commit": "d0ecd9d9da312318e55a0601069957482c7e6e39"
+            }
+          },
+          "recorded_at": "2026-12-02T19:51:08.920849087Z",
+          "seal": {
+            "by": "server",
+            "mac": "dab8d61513b263e843fc42989de8228720d0c195cda913adced10a811e134382"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The e2e test asserts the outage behaviour; passed in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7289"
+          ],
+          "recorded_at": "2026-12-02T19:51:19.275815195Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a357b13a859b5054970491d5848e4f55611dad238239732be7ef680c68678c4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:50:54.094703339Z",
+      "updated_at": "2026-12-02T19:51:29.265523334Z",
+      "seal": {
+        "by": "server",
+        "mac": "28c6781581507f65bafbe0f7f7257f7df74b6cd6877b29ac69c8fffbdd147dfa"
       }
     }
   ]

@@ -17,6 +17,8 @@
 #![recursion_limit = "256"]
 #[path = "admin_parity.rs"]
 mod admin_parity;
+#[path = "attachments.rs"]
+mod attachments;
 #[path = "grafana_dashboard.rs"]
 mod grafana_dashboard;
 #[path = "investigator.rs"]

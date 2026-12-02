@@ -371791,7 +371791,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Describes delivery of this PR (issue #1386); a historical audit of the PR, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:46.647850919Z"
       },
       "evidence": [
         {
@@ -371823,10 +371825,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:44:03.736614115Z",
+      "updated_at": "2026-12-02T19:46:46.647850919Z",
       "seal": {
         "by": "server",
-        "mac": "850a8d71b5688e3bbee677a3edfa6f7b2b341e73edc1191f517c6d227fc72052"
+        "mac": "32eb6909cace971d9c30205bd68399097aaed40b5e650b4bded3c782147a5485"
       }
     },
     {
@@ -371848,7 +371850,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical audit of this PR: the test file and its registration in tests/it.rs, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:46.883713224Z"
       },
       "evidence": [
         {
@@ -371890,10 +371894,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:43:37.164308268Z",
+      "updated_at": "2026-12-02T19:46:46.883713224Z",
       "seal": {
         "by": "server",
-        "mac": "7330f49e04b08dfa0ab322918cf49c479511e1184f2d6c89e0ae1a57c18b733b"
+        "mac": "4432c533ce810cd69b2206bf9a5c6afbdabee3f62025b469ce258fae76b19c7c"
       }
     },
     {
@@ -371914,7 +371918,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical audit of this PR: describes how the new test is set up, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:47.117827591Z"
       },
       "evidence": [
         {
@@ -371969,10 +371975,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:43:37.398451540Z",
+      "updated_at": "2026-12-02T19:46:47.117827591Z",
       "seal": {
         "by": "server",
-        "mac": "4b0e17b53b67b1d197cf5a2301db70d6d1742de1a19369963e05989c66ce6813"
+        "mac": "fb095f8a286a9072e9152ee7c8d18b8f63dce0850bda74e5049c74d843a0fefc"
       }
     },
     {
@@ -372296,7 +372302,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical audit of this PR: the new test's skip convention, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:47.353523634Z"
       },
       "evidence": [
         {
@@ -372338,10 +372346,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:43:38.234154537Z",
+      "updated_at": "2026-12-02T19:46:47.353523634Z",
       "seal": {
         "by": "server",
-        "mac": "fc5b5f4020a688098e118e9b6f75672e0b92d5ae0bb4720995cce3d3f39ac533"
+        "mac": "f9303567763fbee755d1a545aa766fc00088079d6d9af31c33c755ef95204e5b"
       }
     },
     {
@@ -372364,7 +372372,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical audit of this PR: content of the milestone changelog, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:47.582340630Z"
       },
       "evidence": [
         {
@@ -372406,10 +372416,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:43:38.468335980Z",
+      "updated_at": "2026-12-02T19:46:47.582340630Z",
       "seal": {
         "by": "server",
-        "mac": "e9c73d4945e7675e4aa88f915046dd930ec9521e1692d6fe7213894f0dadbd20"
+        "mac": "2b83085b0ba2f1fd8ef02a292307bbd531a94d7b2f287e5c0f513e2fb00431ee"
       }
     },
     {
@@ -372431,7 +372441,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical audit of this PR: content of the milestone changelog, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:47.816554468Z"
       },
       "evidence": [
         {
@@ -372473,10 +372485,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:43:38.702535293Z",
+      "updated_at": "2026-12-02T19:46:47.816554468Z",
       "seal": {
         "by": "server",
-        "mac": "bb3b5f84c6ca441ec5384776b0560a36007db99a65407a504b4e3bb6845bda5f"
+        "mac": "e33ba92ae8852aad9526f20990b8930426503c0aea41a802ae7a8992cc124b90"
       }
     },
     {
@@ -372498,7 +372510,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical audit of this PR: content of the milestone changelog, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:48.050272473Z"
       },
       "evidence": [
         {
@@ -372540,10 +372554,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:43:38.942409581Z",
+      "updated_at": "2026-12-02T19:46:48.050272473Z",
       "seal": {
         "by": "server",
-        "mac": "fc4c618aa08d8d9cb54b8171d93176eb97e3dcfee6396337848fa427a06c111e"
+        "mac": "2758194d40e663e867cffac23b699c53d7b70b053cd7c150916d302b2391048a"
       }
     },
     {
@@ -372564,7 +372578,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical audit of this PR: the open-issue list in the changelog is a point-in-time fact, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:48.286014267Z"
       },
       "evidence": [
         {
@@ -372596,10 +372612,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:43:39.181716147Z",
+      "updated_at": "2026-12-02T19:46:48.286014267Z",
       "seal": {
         "by": "server",
-        "mac": "1cdf5723ea321be2e9e3b66cda09034ed8f189bd177c4e214101b4a1ccde3706"
+        "mac": "a9ee22e735a3220066c07dca2af7947d4358a4759664c287467ec71f2fa3ebc9"
       }
     },
     {
@@ -372622,7 +372638,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical audit of this PR: its diff scope, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:48.520720116Z"
       },
       "evidence": [
         {
@@ -372654,10 +372672,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:43:39.423760235Z",
+      "updated_at": "2026-12-02T19:46:48.520720116Z",
       "seal": {
         "by": "server",
-        "mac": "bc9b2cf4f32c66e3807d0e9f1a31479dc7125855c4015f97c8aa698d170e2aa9"
+        "mac": "2447866d98eeeac8ecfdb795d23d1b0e8efec7ad09db960cf1c874192f0793f8"
       }
     },
     {
@@ -372678,7 +372696,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical audit of this PR: the plan edit it makes, not product behaviour.",
+        "retired_at": "2026-12-02T19:46:48.757696255Z"
       },
       "evidence": [
         {
@@ -372720,10 +372740,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:43:39.669412500Z",
+      "updated_at": "2026-12-02T19:46:48.757696255Z",
       "seal": {
         "by": "server",
-        "mac": "d7c454749361f5c7a75245964718291b26dc05d19bd51951f760b822cb674ba1"
+        "mac": "87d7363ebbbba847cc407e65866161d5d9aa4282e2e106642481ccf8c3900289"
       }
     }
   ]

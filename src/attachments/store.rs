@@ -319,8 +319,9 @@ impl BodyHasher {
 pub trait AttachmentStore: Send + Sync + std::fmt::Debug {
     /// Streams `body` to `key`, at most `max` bytes; returns the SHA-256 and size.
     ///
-    /// The object appears at `key` only once it is complete. A body over `max`, or a
-    /// stream that fails, leaves no object (or partial file) behind.
+    /// The object appears at `key` only once it is complete. A body over `max`, a stream
+    /// that fails, or a store failure while installing leaves no object (or partial file)
+    /// behind, on a best-effort basis for the removal after a late install failure.
     ///
     /// # Errors
     /// [`AttachmentError::TooLarge`] when the body passes `max`;
@@ -334,6 +335,9 @@ pub trait AttachmentStore: Send + Sync + std::fmt::Debug {
 
     /// Copies `from` to `to` unless `to` exists. Leaves `from`: the caller deletes it after
     /// its commit, with `delete_all_versions` (plan P4). Promoting twice is harmless.
+    ///
+    /// A failed promote may leave a complete `to` in place (it can be shared content, so it
+    /// is never removed); the retry finds it and returns `Ok`. It never leaves a partial one.
     ///
     /// # Errors
     /// [`AttachmentError::NotFound`] when `to` is absent and `from` is too;

@@ -43,6 +43,9 @@ pub struct FilesystemStore {
     /// Test seam: stop a `promote` copy after this many bytes, as a crash would.
     #[cfg(test)]
     promote_fault_after: std::sync::Mutex<Option<u64>>,
+    /// Test seam: make the next `install` fail after its `rename`, as a directory sync can.
+    #[cfg(test)]
+    sync_fault: std::sync::atomic::AtomicBool,
 }
 
 impl FilesystemStore {
@@ -60,8 +63,8 @@ impl FilesystemStore {
     ///
     /// # Errors
     /// [`AttachmentError::Unavailable`] when `root` is not an existing writable directory,
-    /// when `prefix` is not a plain relative path, or when `root/tmp/` is on another device
-    /// than `root`, so a `rename` between them could fail.
+    /// when `prefix` is not a plain relative path, or when `root/tmp/` or `root/{prefix}` is on
+    /// another device than `root`, so a `rename` between them could fail.
     #[tracing::instrument(level = "debug", skip_all)]
     pub fn new(root: &Path, prefix: &str) -> Result<Self, AttachmentError> {
         Self::open_with(root, prefix, device_of)
@@ -118,6 +121,8 @@ impl FilesystemStore {
             tmp_objects: PathBuf::from(tmp_prefix),
             #[cfg(test)]
             promote_fault_after: std::sync::Mutex::new(None),
+            #[cfg(test)]
+            sync_fault: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -144,8 +149,18 @@ impl FilesystemStore {
 
     /// Moves the finished staging file `staging` to `target`, creating its directories,
     /// and makes the move durable. Removes `staging` when anything fails.
+    ///
+    /// If the `rename` succeeded and a later directory sync fails, the object already sits at
+    /// `target`. With `discard_on_failure` it is removed too (best effort), so a failed
+    /// `put_stream` leaves no object; `promote` passes `false` because its target may be
+    /// shared content, which a retry then finds and accepts.
     #[tracing::instrument(level = "trace", skip_all)]
-    async fn install(staging: &Path, target: &Path) -> Result<(), AttachmentError> {
+    async fn install(
+        &self,
+        staging: &Path,
+        target: &Path,
+        discard_on_failure: bool,
+    ) -> Result<(), AttachmentError> {
         let result = async {
             let parent = target
                 .parent()
@@ -161,6 +176,13 @@ impl FilesystemStore {
             fs::create_dir_all(parent).await?;
             // `rename` replaces `target` atomically; both are on one filesystem.
             fs::rename(staging, target).await?;
+            #[cfg(test)]
+            if self
+                .sync_fault
+                .swap(false, std::sync::atomic::Ordering::SeqCst)
+            {
+                return Err(std::io::Error::other("injected sync failure"));
+            }
             // Persist the new entries, deepest first, so the object stays reachable after a
             // power loss even when this call created `catalogs/<id>/sha256/`.
             for dir in dirs_to_sync(parent, first_existing) {
@@ -172,6 +194,9 @@ impl FilesystemStore {
         if let Err(error) = result {
             // Best effort: a file that stays is swept by `sweep_tmp`.
             fs::remove_file(staging).await.ok();
+            if discard_on_failure {
+                fs::remove_file(target).await.ok();
+            }
             return Err(AttachmentError::from_io(&error));
         }
         Ok(())
@@ -340,7 +365,7 @@ impl AttachmentStore for FilesystemStore {
         let staging = self.staging_path("put");
         match Self::write_body(&staging, body, max).await {
             Ok(outcome) => {
-                Self::install(&staging, &self.path_of(key)).await?;
+                self.install(&staging, &self.path_of(key), true).await?;
                 Ok(outcome)
             }
             Err(error) => {
@@ -366,7 +391,7 @@ impl AttachmentStore for FilesystemStore {
         // A failed copy leaves its partial staging file, as a crash would; `sweep_tmp`
         // reclaims it. The target is never touched until the copy is whole and synced.
         self.copy_to_staging(&self.path_of(from), &staging).await?;
-        Self::install(&staging, &target).await
+        self.install(&staging, &target, false).await
     }
 
     #[tracing::instrument(level = "debug", skip_all)]
@@ -562,6 +587,46 @@ mod tests {
             .await
             .expect("puts under catalogs/9/sha256/");
         assert_eq!(store.head(&key).await.expect("heads"), Some(1));
+    }
+
+    #[tokio::test]
+    async fn a_put_whose_directory_sync_fails_leaves_no_object() {
+        let (dir, store) = open("p");
+        let key = ObjectKey::tmp("p", Uuid::new_v4());
+        store
+            .sync_fault
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let error = store
+            .put_stream(&key, chunked(b"data", 2), 100)
+            .await
+            .expect_err("the sync fails");
+        assert!(
+            matches!(error, AttachmentError::Unavailable(_)),
+            "{error:?}"
+        );
+        assert_eq!(store.head(&key).await.expect("heads"), None);
+        assert_eq!(staging_files(&dir, "put-"), 0);
+    }
+
+    #[tokio::test]
+    async fn a_promote_whose_directory_sync_fails_may_leave_the_target_and_a_retry_accepts_it() {
+        let (_dir, store) = open("p");
+        let from = ObjectKey::tmp("p", Uuid::new_v4());
+        let (digest, _) = store
+            .put_stream(&from, chunked(b"shared", 3), 100)
+            .await
+            .expect("puts");
+        let to = ObjectKey::blob("p", 1, &digest);
+        store
+            .sync_fault
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        store.promote(&from, &to).await.expect_err("the sync fails");
+        // The complete object stays: it may be shared content, so promote never removes it.
+        assert_eq!(store.head(&to).await.expect("heads"), Some(6));
+        store
+            .promote(&from, &to)
+            .await
+            .expect("a retry sees the target");
     }
 
     #[tokio::test]

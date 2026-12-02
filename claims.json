@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4254,
+  "next_claim_seq": 4291,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "8503f2b16ee5b90df2d456b9cfb3462beadbb2daea87105854fe00fbd30eb5db"
+    "mac": "b4cf4529d469fa25569b444ce59739ab40a80aa7c264f6e84b43903b12c59a89"
   },
-  "next_evidence_seq": 7064,
+  "next_evidence_seq": 7106,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "3c6db295ef452a329d17a85ba3b0902b5e60b291364652a5a4b52739d6a56c77"
+    "mac": "ee8c033105fccdb312cff644599881eb5d40afa7c8686119c36e9fa59b488e4f"
   },
   "claims": [
     {
@@ -20362,7 +20362,9 @@
         "area:readme-b"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "superseded: the route has no DefaultBodyLimit and the handler counts the body (CLM-4267)",
+        "retired_at": "2026-12-02T12:10:25.943804742Z"
       },
       "evidence": [
         {
@@ -20404,10 +20406,10 @@
         }
       ],
       "created_at": "2026-11-21T19:07:17.608189865Z",
-      "updated_at": "2026-11-21T19:10:10.459688791Z",
+      "updated_at": "2026-12-02T12:10:25.943804742Z",
       "seal": {
         "by": "server",
-        "mac": "2b5c6b6df6e0780de3cc38be348b5f2ad01653d691905517332174fcfb0c6363"
+        "mac": "a7b6ed22b06b43ccfe37950edbc7e8ca7505f1d40b93bd1e36a8d21ee1594e79"
       }
     },
     {
@@ -73942,6 +73944,28 @@
             "by": "server",
             "mac": "f25c06a54faedbfff0c3d52fb75e8a3069b029b58b8f73d39c3b1016f6fec6a5"
           }
+        },
+        {
+          "id": "EVD-7102",
+          "kind": "inspection",
+          "locator": "src/store/import.rs:169-235",
+          "summary": "import and import_with still take &CatalogDb; the transaction starts at db.begin() (line 233).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/import.rs",
+              "lines": {
+                "start": 169,
+                "end": 235
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:24.581102608Z",
+          "seal": {
+            "by": "server",
+            "mac": "e860dd5def04328a678b7989db30254e9313a331be158711eae06cb67144cf3c"
+          }
         }
       ],
       "verdicts": [
@@ -73985,13 +74009,26 @@
             "by": "server",
             "mac": "5f8e241621fe977a63f92bb80ef2a9a975ed8eab468eed8f41aa745416703bda"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at the merged head: still takes &CatalogDb.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7102"
+          ],
+          "recorded_at": "2026-12-02T12:11:29.171101333Z",
+          "seal": {
+            "by": "server",
+            "mac": "67606fffba85a07930708fe502e943807a70fdbd2f9b623e4a00b2aa4c6099b8"
+          }
         }
       ],
       "created_at": "2026-11-23T13:17:22.860036306Z",
-      "updated_at": "2026-11-26T13:07:44.560383456Z",
+      "updated_at": "2026-12-02T12:11:29.171101333Z",
       "seal": {
         "by": "server",
-        "mac": "3e57808d2b4319570bda64dabcda16f03e542159e0f0263bb6829a8f8649cacf"
+        "mac": "87b88e253e4e043bc82da754c445b358c61da7e7966297d7c9e89d38c67af2ca"
       }
     },
     {
@@ -75059,6 +75096,28 @@
             "by": "server",
             "mac": "291d01bfd06f5e5303c761dc531ccd97c5d4801d1585a1e09536b028d9ab6503"
           }
+        },
+        {
+          "id": "EVD-7104",
+          "kind": "inspection",
+          "locator": "src/store/export.rs:100-110",
+          "summary": "export and export_with take &CatalogDb; history is unchanged by this PR.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 100,
+                "end": 110
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:25.289326069Z",
+          "seal": {
+            "by": "server",
+            "mac": "326f04ff2d19c8a74bd10daa7942da12f37b972a1a4fa1690ff55f87f58166a5"
+          }
         }
       ],
       "verdicts": [
@@ -75102,13 +75161,26 @@
             "by": "server",
             "mac": "57b10b56973cc1fb356d994e2df31ca9a7a7552e5d2bdc0b57e010718959482d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: export takes &CatalogDb.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7104"
+          ],
+          "recorded_at": "2026-12-02T12:11:29.730832105Z",
+          "seal": {
+            "by": "server",
+            "mac": "62acb51e164a8d55d4c6b3194319b55e16e343079ae21b27bf983e61867f408b"
+          }
         }
       ],
       "created_at": "2026-11-23T13:52:22.270219644Z",
-      "updated_at": "2026-11-26T13:07:44.746772148Z",
+      "updated_at": "2026-12-02T12:11:29.730832105Z",
       "seal": {
         "by": "server",
-        "mac": "dbfbb39c54aa4793aec51551b353d0d2a16efc5b09432ce08b8e6480f898c4ee"
+        "mac": "afa8ff82a8a442c49e886bb883eb34ae0935a98141bd409f1cf93744081003ee"
       }
     },
     {
@@ -166621,6 +166693,28 @@
             "by": "server",
             "mac": "0aaf72b49876a2358e4bd0200bb84e4b9337fc30d104e2a78b82e27ffff40af6"
           }
+        },
+        {
+          "id": "EVD-7103",
+          "kind": "inspection",
+          "locator": "src/store/export.rs:150-190",
+          "summary": "Export reads its generation and rows in one REPEATABLE READ, READ ONLY snapshot transaction; the change added the readiness read to the same query.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 150,
+                "end": 190
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:24.925655731Z",
+          "seal": {
+            "by": "server",
+            "mac": "115448f054977a40282f3d8899c1ab89dcb244f71e5d6ad29b67d464baaab9a5"
+          }
         }
       ],
       "verdicts": [
@@ -166636,13 +166730,26 @@
             "by": "server",
             "mac": "992e976d4299a4916558130b17b7da022e3d8bd65848cbb82d96f39c6a0161c3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: export still uses one snapshot transaction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7103"
+          ],
+          "recorded_at": "2026-12-02T12:11:29.457739293Z",
+          "seal": {
+            "by": "server",
+            "mac": "68c72b2eb560248eb05cdb7e69d6260ce505c3aa5df07e5a231cf9fcfab470c8"
+          }
         }
       ],
       "created_at": "2026-11-26T13:08:02.610003045Z",
-      "updated_at": "2026-11-26T13:08:21.567045573Z",
+      "updated_at": "2026-12-02T12:11:29.457739293Z",
       "seal": {
         "by": "server",
-        "mac": "d85f951cc154c25ca6676eae1f0337a0b69ffeb0f151ab7ed2d37e17603045dc"
+        "mac": "0d2f641ab9fe31d3671199541170e7b38d251880e6e140680c40c606532a6fcf"
       }
     },
     {
@@ -354353,6 +354460,28 @@
             "by": "server",
             "mac": "ba3fbe5485195592a06a96d438b7ef0d6bc80cfab452dfe50e6d8bf3f8e3af7b"
           }
+        },
+        {
+          "id": "EVD-7105",
+          "kind": "inspection",
+          "locator": "Cargo.toml:224-229",
+          "summary": "tokio-util is declared with features [\"io\",\"io-util\"], so the io feature the claim names is still enabled.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "Cargo.toml",
+              "lines": {
+                "start": 224,
+                "end": 229
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:25.618569816Z",
+          "seal": {
+            "by": "server",
+            "mac": "86f55c24d024ef606a4025780eb45c0ada7e408142d94a85ba52ef9e09d84344"
+          }
         }
       ],
       "verdicts": [
@@ -354368,13 +354497,26 @@
             "by": "server",
             "mac": "86a0d3127d42c91082aa8c5c9324c957b3c69273c381b488839ea868f0d3901f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: tokio-util still has the io feature.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7105"
+          ],
+          "recorded_at": "2026-12-02T12:11:29.996805570Z",
+          "seal": {
+            "by": "server",
+            "mac": "54fcd1b773e467a2c38d339780ade50972895e08b351af8f0a3980ebd7913ba5"
+          }
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T05:40:56.844909869Z",
+      "updated_at": "2026-12-02T12:11:29.996805570Z",
       "seal": {
         "by": "server",
-        "mac": "737c483605aae3ca99e9764973d64b0696c1657551e6f1b3b2d6ae3193d4b2cf"
+        "mac": "f66d96f37b9f70870ac89fb3e8b3d6f73194cce812d007c443e9c4be7ff4b70e"
       }
     },
     {
@@ -360172,6 +360314,2702 @@
       "seal": {
         "by": "server",
         "mac": "a9bedd39bc8a9682b2213ba9cf690e81ed65b80ccefd5f09cde33a33ce83e0a6"
+      }
+    },
+    {
+      "id": "CLM-4254",
+      "statement": "Issue #1381 (M23.13, plan Task 13) is delivered: export and import carry real attachment bytes, with the safeguards the plan names.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1381",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/import.rs",
+        "src/store/export.rs",
+        "src/store/import.rs",
+        "src/archive.rs",
+        "src/http/archives.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7101",
+          "kind": "analysis",
+          "locator": "children of CLM-4254",
+          "summary": "All 36 child claims CLM-4255 to CLM-4290 are supported. Caveats: CLM-4262 and CLM-4270 rest on code reading only; CLM-4277 rests on code reading (its test is non-deterministic); the HTTP export streaming has no dedicated test; cited tests were read, not run.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T12:10:24.215667371Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f425afaf0f837b1e1b35d7a286214e83377d10b87182db49543496b886a9f6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 36 children are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7101"
+          ],
+          "recorded_at": "2026-12-02T12:11:28.887181417Z",
+          "seal": {
+            "by": "server",
+            "mac": "6488b6387b37793e4267cd847a0ad4d6a1d752c2ead90b8e49032c26deafbce7"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:28.887181417Z",
+      "seal": {
+        "by": "server",
+        "mac": "f594aed8654a68cede8d69af03f669893a6daa3cda185cd8c08507aaa864fa52"
+      }
+    },
+    {
+      "id": "CLM-4255",
+      "statement": "In a catalog that is ready for attachments, export writes each live attachment at its own path with the blob's bytes and each purged attachment as its tombstone manifest at `<path>.purged.json`.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 13: \"Export writes each live attachment at its path with the blob's bytes.\" and \"Purged attachments are written as their tombstone at `<path>.purged.json`.\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 990,
+          "end": 992
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/store/export.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7064",
+          "kind": "inspection",
+          "locator": "src/store/export.rs:271-296 (plan_files), 211-232 (writer)",
+          "summary": "plan_files gives a live manifest of a ready catalog Plan::Blob (an ExportContent::Reader of the blob at row.path) and a purged manifest Plan::Tombstone at \"<path>.purged.json\"; the writer maps each plan to an ExportFile.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 271,
+                "end": 296
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:49.654924620Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf13964ab02caaded55a842e27ece46b52f5cd1a5d8ab1ce091d903a4d30918c"
+          }
+        },
+        {
+          "id": "EVD-7065",
+          "kind": "test",
+          "locator": "src/attachments/import_tests.rs an_export_holds_the_bytes_and_a_round_trip_keeps_the_digests (:545); an_export_of_a_purged_attachment_is_its_tombstone_bytes (:576)",
+          "summary": "The first imports a 300000-byte attachment, exports, re-reads the archive and asserts the spooled entry equals the bytes; the second asserts the exported .purged.json equals the seeded tombstone JSON. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 543,
+                "end": 591
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:49.952304872Z",
+          "seal": {
+            "by": "server",
+            "mac": "54be94535026ab5d1701571471f00d75dfb616a4f04fa2e4fe7a26aebb69c1a0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "plan_files plans blob and tombstone entries; two tests assert the round trip bytes and the tombstone bytes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7064",
+            "EVD-7065"
+          ],
+          "recorded_at": "2026-12-02T12:11:17.925909536Z",
+          "seal": {
+            "by": "server",
+            "mac": "97caabf5f754a01f46fdc0085c32f25a73a31b2554becae4744750586751a0f9"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:17.925909536Z",
+      "seal": {
+        "by": "server",
+        "mac": "b68a80d03be0686fc829669d07466425e554c574cfe682d3bcd90c31d6f5cec1"
+      }
+    },
+    {
+      "id": "CLM-4256",
+      "statement": "Export reads each blob lazily on the blocking writer thread through SyncIoBridge, so at most one blob stream is open at a time and no blob is collected into memory.",
+      "kind": "non_functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "plan Task 13: \"The blob is read on the blocking thread through `SyncIoBridge` over `get_stream`\"; PR: \"streams each live blob through `SyncIoBridge` (one blob open at a time)\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 991,
+          "end": 991
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/store/export.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7066",
+          "kind": "inspection",
+          "locator": "src/store/export.rs:309-375 (BlobReader), 207-233 (lazy iterator)",
+          "summary": "The ExportFile iterator is lazy; each Plan::Blob builds a BlobReader that opens get_stream through block_on and wraps it in SyncIoBridge on first read; write_tarball consumes one file at a time and drops its reader, so one blob stream is open at once.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 309,
+                "end": 375
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:50.244088466Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b6fd0b85f85d0099dc5461bb0215adb550c47a22840ee9f73a71ad82149c502"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lazy BlobReader over SyncIoBridge; one file consumed at a time.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7066"
+          ],
+          "recorded_at": "2026-12-02T12:11:18.298565468Z",
+          "seal": {
+            "by": "server",
+            "mac": "990de3adb94c417192996a3f80d2876ffd71a662aa99061897d421eeb263a3ba"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:18.298565468Z",
+      "seal": {
+        "by": "server",
+        "mac": "693404c78cf8cdf4a2c385a2d49e0af3e744d2d01ce511147d0eced0ffc84f49"
+      }
+    },
+    {
+      "id": "CLM-4257",
+      "statement": "A source whose length differs from the size named in the tar header (an attachment whose bytes are shorter or longer than its manifest's size) fails the export write instead of producing a corrupt archive.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 13: \"with the tar header size from the manifest; a size mismatch fails the export.\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 991,
+          "end": 991
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/archive.rs",
+        "src/store/export.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7067",
+          "kind": "test",
+          "locator": "src/archive.rs a_reader_of_the_wrong_size_fails_the_write_instead_of_corrupting_it (:1033); Exact at :561-612",
+          "summary": "Exact fails with UnexpectedEof on a short source and InvalidData on a longer one; the test asserts write_tarball errs for both. write_tarball wraps ExportContent::Reader in Exact::new(read, size) with the manifest's size. Read, not run. No test drives a bucket/manifest mismatch through export_with.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/archive.rs",
+              "lines": {
+                "start": 1032,
+                "end": 1047
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:50.525367289Z",
+          "seal": {
+            "by": "server",
+            "mac": "bfa23edc4ca84b8ead615da3105af04dd52b83695c3db50de99007e66049b4f2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exact fails on short and long sources; test asserts both.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7067"
+          ],
+          "recorded_at": "2026-12-02T12:11:18.667909672Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7672ec2dc361ef8213e3b77db9032daa3dfc45197c2ccb2ddf7112bf4fedc62"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:18.667909672Z",
+      "seal": {
+        "by": "server",
+        "mac": "75644df17489ae49b715ecef7e04e4be58d8f3d98a264e8387bb82bb09d5bc1e"
+      }
+    },
+    {
+      "id": "CLM-4258",
+      "statement": "ExportFile.content is the enum ExportContent with variants Bytes(&[u8]) and Reader { size, read: Box<dyn Read + Send> }.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "plan Task 13: \"`ExportFile.content` becomes an enum: `Bytes(&[u8])` or `Reader { size, read: Box<dyn Read + Send> }`.\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 988,
+          "end": 988
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/archive.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7068",
+          "kind": "inspection",
+          "locator": "src/archive.rs:68-85",
+          "summary": "pub enum ExportContent<'a> { Bytes(&'a [u8]), Reader { size: u64, read: Box<dyn Read + Send + 'a> } }; ExportFile.content has that type. The 'a lifetime is the only difference from the plan text and is in its Corrected note.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/archive.rs",
+              "lines": {
+                "start": 68,
+                "end": 85
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:50.788536334Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef72230f6cb0b75d35293c19ea2699c73a4200be92e0eba65b1979fcfc32328e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The enum matches the plan apart from the documented lifetime.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7068"
+          ],
+          "recorded_at": "2026-12-02T12:11:19.024100801Z",
+          "seal": {
+            "by": "server",
+            "mac": "b909edb99c568bf91b9a699bf3ba9c20aac5adc80a6898db450e9744a2369ac0"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:19.024100801Z",
+      "seal": {
+        "by": "server",
+        "mac": "8cc963a2e93aee80c3fcc548bd44c278052951751275f3810234cc9d35f027bf"
+      }
+    },
+    {
+      "id": "CLM-4259",
+      "statement": "Export reads the catalog's attachment readiness inside its own REPEATABLE READ snapshot, in the same query as the generation, and decides per row from that value whether a `.files/` document is an attachment.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "plan Task 13 Corrected (issue #1381) note: \"The readiness is read in the export's own `REPEATABLE READ` snapshot, with the generation and the rows.\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 989,
+          "end": 989
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/store/export.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7069",
+          "kind": "inspection",
+          "locator": "src/store/export.rs:160-188",
+          "summary": "After SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY (first statement), one query reads (generation, attachments_ready_at IS NOT NULL) from catalog_state, then documents::published; plan_files(&rows, ready) uses that value, so readiness, generation and rows share one snapshot.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 160,
+                "end": 188
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:51.043955101Z",
+          "seal": {
+            "by": "server",
+            "mac": "d69ff551434af9f413a3df56bb08917b15a5cdf006306dd2fdd198580564a0f6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Readiness, generation and rows come from one REPEATABLE READ snapshot.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7069"
+          ],
+          "recorded_at": "2026-12-02T12:11:19.354771812Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec3e650c25ef0b1e252533ca98b853decaa9c7a8eab92b619d0fd47843d91055"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:19.354771812Z",
+      "seal": {
+        "by": "server",
+        "mac": "16cfdfb077bcb0d2486d8552bc76c2685e143ce15cd16cb4d20d543e73846109"
+      }
+    },
+    {
+      "id": "CLM-4260",
+      "statement": "Import checks every file under a `.files/` folder before any attachment byte is prepared: a tombstone has `.purged.json` stripped before AttachmentPath::parse, and any path that does not parse, or whose tombstone is not a purged manifest, is refused with ImportRefused.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "plan Task 13: \"every file under a `.files/` directory, and every `.purged.json` tombstone, must parse as an `AttachmentPath`\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 994,
+          "end": 995
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7070",
+          "kind": "test",
+          "locator": "src/attachments/import.rs:429-488 (classify), :531-595 (import_archive order); test invalid_attachment_names_and_tombstones_are_all_listed (import_tests.rs:267)",
+          "summary": "classify runs before prepare_all. Each in-memory file under a .files/ tree must end .purged.json, strip it, AttachmentPath::parse the stem and be a Manifest::Purged; each spooled path must parse and round-trip; all problems are collected into one ImportRefused. The test refuses four bad entries with zero blobs and objects. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 429,
+                "end": 488
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:51.322152299Z",
+          "seal": {
+            "by": "server",
+            "mac": "f92083c9c9d458628ff5cdec3add614398b1023a72072a3827cb588d6c78e137"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "classify validates before prepare_all; test refuses four bad entries with nothing stored.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7070"
+          ],
+          "recorded_at": "2026-12-02T12:11:19.683454243Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f9865a45ca738fcc789796e3a9572169dc1119f494db710b222237fde852673"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:19.683454243Z",
+      "seal": {
+        "by": "server",
+        "mac": "389290b9976f44746c5e9989a2184f77afe0da4da6985281fa4bbc2a85227b76"
+      }
+    },
+    {
+      "id": "CLM-4261",
+      "statement": "An archive attachment or tombstone whose owning concept is not among the archive's documents is refused with every orphan named, before any intent, blob row or object is created.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "plan Task 13: \"Refuse with every orphan named, before preparing anything.\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 994,
+          "end": 994
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7071",
+          "kind": "test",
+          "locator": "src/attachments/import_tests.rs an_attachment_whose_concept_is_missing_is_refused_before_any_byte_is_stored (:242-264); orphans() src/attachments/import.rs:384-401",
+          "summary": "classify calls orphans over the archive documents, live paths and tombstones and returns every orphan in one ImportRefused before prepare_all. The test (an orphan blob and an orphan tombstone) asserts both named, and zero attachment_blobs, upload intents and objects. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 241,
+                "end": 264
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:51.578076628Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8c9d2b1fd4736803a97a3247cf32ec81eef3d4d6908f60eaad5c598bf29d1be"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "orphans() runs in classify; test asserts all orphans named and nothing stored.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7071"
+          ],
+          "recorded_at": "2026-12-02T12:11:19.983296769Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4b006688236a3b7cc81fb3d90f1cb513c9a9ba4b6759745d2f1a96b44289541"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:19.983296769Z",
+      "seal": {
+        "by": "server",
+        "mac": "4b83d176bd99782dccd96701c50761bb4d66741ffff741910934ef6aab348410"
+      }
+    },
+    {
+      "id": "CLM-4262",
+      "statement": "Inside the import transaction, after the catalog lock, the orphan check runs again on the final document set (the files the import will hold).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "plan Task 13: \"Inside the transaction, the same check runs again on the final document set\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 994,
+          "end": 994
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs",
+        "src/store/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7072",
+          "kind": "analysis",
+          "locator": "src/attachments/import.rs:194-204 (commit); src/store/import.rs:262-272",
+          "summary": "AttachmentImport::commit is called in import_with after lock_by_name and after existing_rows and the scope step produce the final files, and runs orphans(files, live, tombstones) again, returning ImportRefused. No test makes the early and in-transaction checks differ, so only code reading supports it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 194,
+                "end": 204
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:51.844413648Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ac2154003c054a715cf80def80cb59d1687d763a857ca74750987e57d0ffe55"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows the second orphan check after the catalog lock; no discriminating test exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7072"
+          ],
+          "recorded_at": "2026-12-02T12:11:20.272404501Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e02c1dd3ecedc724f05c98bdfbca4e2cbf4868a6348209c2dc90cf3c6733d7d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:20.272404501Z",
+      "seal": {
+        "by": "server",
+        "mac": "66090df4d1465552e268e3025d9c52646c19ad1408d7281b2b3f69071677ab3c"
+      }
+    },
+    {
+      "id": "CLM-4263",
+      "statement": "read_tarball_spooled copies each entry under a `.files/` folder that is not a `.purged.json` tombstone into an anonymous temporary file (tempfile_in the spool directory) and keeps concept documents and tombstones in memory.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 13: \"attachment entries are spooled to disk, not held in memory\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 996,
+          "end": 996
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/archive.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7073",
+          "kind": "test",
+          "locator": "src/archive.rs read_tarball_spools_attachment_entries; spool_entry :284-296; is_spooled_path :278",
+          "summary": "spool_entry uses tempfile::tempfile_in(dir) (unnamed file) and io::copy; is_spooled_path is in_files_tree and not ending .purged.json. The test spools a 20 MiB a.files/big.bin and asserts only the concept and the tombstone stay in memory and the spooled bytes equal the source. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/archive.rs",
+              "lines": {
+                "start": 955,
+                "end": 983
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:52.180637079Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab104ebe5d8a8328e9e1c74c7c30af46a74c056796831837ea406d2b9fad1a59"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "spool_entry uses an anonymous tempfile; test asserts only concept and tombstone stay in memory.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7073"
+          ],
+          "recorded_at": "2026-12-02T12:11:20.557994915Z",
+          "seal": {
+            "by": "server",
+            "mac": "269ffcb4c337a9b5fa6049386563a9778bef20b7693369c62a12b8613fb0b7ba"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:20.557994915Z",
+      "seal": {
+        "by": "server",
+        "mac": "800cf45f39eee74fd0596c176661bf1277921f8343c234484e31077c212df394"
+      }
+    },
+    {
+      "id": "CLM-4264",
+      "statement": "Spooled attachment entries still count toward the max_import_bytes cap on the uncompressed archive.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 13: \"`max_import_bytes` still caps the whole archive\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 996,
+          "end": 996
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/archive.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7074",
+          "kind": "test",
+          "locator": "src/archive.rs a_spooled_entry_still_counts_toward_the_cap; Capped wraps the gzip reader at :258-262",
+          "summary": "The Capped reader wraps the decompressed stream before entries are read, so spooling reads through it; the test spools a 4096-byte a.files entry with max 1024 and asserts ImportRefused naming max_import_bytes. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/archive.rs",
+              "lines": {
+                "start": 994,
+                "end": 1003
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:52.477150106Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd3fb223374498c808aac35c2c5fdb6472a7a65509f09966a7739bc9e05c7d7e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Capped wraps the stream; test refuses an oversized spooled entry.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7074"
+          ],
+          "recorded_at": "2026-12-02T12:11:20.827990311Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7d0b19b9ab1422dcef48f13e17b612dedf852a82ca91de9465cceb128d5afb4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:20.827990311Z",
+      "seal": {
+        "by": "server",
+        "mac": "b482115b4ae3d7bcdd7a884363e6e33b323cc9e03e65446a94916a56ed28dcc7"
+      }
+    },
+    {
+      "id": "CLM-4265",
+      "statement": "The HTTP import handler streams the request body into an anonymous temporary file in the spool directory and hands that file, rewound, to read_tarball_spooled on a blocking thread, instead of collecting the body in memory.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 13: \"the compressed request body is spooled too\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 998,
+          "end": 998
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/http/archives.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7075",
+          "kind": "test",
+          "locator": "src/http/archives.rs:548-572 (upload), :681-725 (spool_body); test http_import_streams_the_body_to_disk (:1709)",
+          "summary": "spool_body creates tempfile_in(spool_dir), writes each chunk of the body stream, rewinds and returns the File; the handler passes BufReader(file) to read_tarball_spooled on a blocking thread. The test sends a 3 MiB incompressible attachment in 64 KiB chunks, expects 200, one blob and an empty spool dir. Read, not run (the test does not use the plan's 30 MiB size).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/archives.rs",
+              "lines": {
+                "start": 548,
+                "end": 572
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:52.773394002Z",
+          "seal": {
+            "by": "server",
+            "mac": "166a382446c8a9693a02c2528a42a61abc483cc94d846fde6bb1b818c59fbbfb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "spool_body writes chunks to a tempfile and the handler reads it back; test covers it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7075"
+          ],
+          "recorded_at": "2026-12-02T12:11:21.076741951Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fecda22830e1f253fa05ba8e409f5d9566b598ac1f4b77a79b12655d78d51ed"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:21.076741951Z",
+      "seal": {
+        "by": "server",
+        "mac": "c98f7f2d95176c6fa66ae1af95f92de3c08bd22dbc7367310f41b440c7b9432c"
+      }
+    },
+    {
+      "id": "CLM-4266",
+      "statement": "The HTTP import answers 413 with a JSON PayloadTooLarge body as soon as the streamed byte count passes the body limit, having read no more than that limit plus one chunk.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 13: \"answering 413 as soon as the count passes ... having spooled no more than the cap plus one chunk\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 998,
+          "end": 998
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/http/archives.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7076",
+          "kind": "test",
+          "locator": "src/http/archives.rs:700-735 (len > limit check, upload_too_large); test http_import_past_the_cap_is_413_after_reading_no_more_than_the_cap_and_a_chunk (:1737)",
+          "summary": "spool_body adds each chunk to len and returns upload_too_large (413 JSON PayloadTooLarge) as soon as len exceeds body_limit(max_import_bytes), so at most the limit plus the crossing chunk is pulled. The test streams 2 MiB in 16 KiB chunks against a 64 KiB cap, asserts 413 and pulled*chunk <= limit + 2*chunk (one chunk looser than the claim) and zero blob rows. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/archives.rs",
+              "lines": {
+                "start": 700,
+                "end": 735
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:53.050432155Z",
+          "seal": {
+            "by": "server",
+            "mac": "378527765a0784648153426f931cfe5968fcefe24d913abce6fcf06705bb4000"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "spool_body refuses as soon as len passes the limit; test bounds reads (one chunk looser than claimed, still within limit plus chunk semantics).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7076"
+          ],
+          "recorded_at": "2026-12-02T12:11:21.341437490Z",
+          "seal": {
+            "by": "server",
+            "mac": "7efae9c23f3fb071c829fc69442cf5300526cfbe0721ac24a37d92e496969eef"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:21.341437490Z",
+      "seal": {
+        "by": "server",
+        "mac": "7be588eb8ada0885efae83f462e6c437582aebe5b3a2c61501f30624172ef28c"
+      }
+    },
+    {
+      "id": "CLM-4267",
+      "statement": "The import route carries no DefaultBodyLimit layer.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR: \"no `DefaultBodyLimit` on the route\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/http/archives.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7077",
+          "kind": "analysis",
+          "locator": "git grep -nE \"DefaultBodyLimit|RequestBodyLimit\" src/http/archives.rs",
+          "summary": "import_route is `post(import_catalog)` with no layer; src/http/archives.rs has no DefaultBodyLimit use apart from comments.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/archives.rs",
+              "lines": {
+                "start": 112,
+                "end": 115
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:53.372725528Z",
+          "seal": {
+            "by": "server",
+            "mac": "98ed7ce08a6ea6c2564a0edb772f67b119aaa1380615e89e41916e1aadd23c9e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The route has no body-limit layer; search found none.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7077"
+          ],
+          "recorded_at": "2026-12-02T12:11:21.605629967Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3ef7d294c5b5e4bc004ab5a35ebe57d01547d19ffe2468f07098fb8817e9f81"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:21.605629967Z",
+      "seal": {
+        "by": "server",
+        "mac": "185f2cfcac3841abb3c653a463cf0a8ecafaa4de87293cf3c6f8bc5d0fc50047"
+      }
+    },
+    {
+      "id": "CLM-4268",
+      "statement": "Each spooled attachment is passed to ingest::prepare as Source::File(file, len) with Target { changeset_id: None, path }, one at a time, before the import transaction.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "plan Task 13 Corrected (issue #1376): \"Call `ingest::prepare(app, &catalog_row, Source::File(file, len), &Target { changeset_id: None, path })`\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1001,
+          "end": 1001
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7078",
+          "kind": "inspection",
+          "locator": "src/attachments/import.rs:646-666",
+          "summary": "prepare_all loops over the classified spooled files sequentially and awaits ingest::prepare(app, row, Source::File(spooled.file, spooled.len), &Target { changeset_id: None, path: &path }), before import_with (before the transaction); on error it discards the already prepared copies.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 646,
+                "end": 666
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:53.691286613Z",
+          "seal": {
+            "by": "server",
+            "mac": "367b92643c4bfb0e3677eaf0ce8ff4ba1fc46fb169b14f22a81fdaef7595739b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "prepare_all calls prepare with the stated source and target before the transaction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7078"
+          ],
+          "recorded_at": "2026-12-02T12:11:21.896440277Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b876fdfbfdb6b7ab948dd6772be02097cb3fcfa41cfbd5d0b5e0b355afdcaa6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:21.896440277Z",
+      "seal": {
+        "by": "server",
+        "mac": "eaaf3bbef0e0af304f39fd9ca6aa7e3846efb04d619b1dcbcbb142d23d7499bb"
+      }
+    },
+    {
+      "id": "CLM-4269",
+      "statement": "The early quota check, against the prepared sizes of distinct digests, refuses an over-quota import before the import transaction writes anything, and the prepared temporary copies and intents are removed.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 13: \"the quota is checked against the prepared sizes (distinct digests only), failing before any database write\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1000,
+          "end": 1000
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7079",
+          "kind": "test",
+          "locator": "src/attachments/import.rs:667-687 (early check); test a_catalog_past_its_quota_refuses_the_import_and_keeps_nothing (import_tests.rs:315)",
+          "summary": "prepare_all reads the quota, calls check_distinct_quota (published bytes plus distinct uncounted digests) on a pool connection, and on failure calls discard_all (cleanup_tmp). The test sets a 5-byte quota, imports a 21-byte attachment and asserts AttachmentQuotaExceeded with zero blobs, intents and objects. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 667,
+                "end": 687
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:54.012555641Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb4366e986c939111d8458f7f045ce539286197711ed3ba68b62e8c12cca48d6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Early distinct-digest quota check discards copies; test asserts nothing is kept.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7079"
+          ],
+          "recorded_at": "2026-12-02T12:11:22.214807436Z",
+          "seal": {
+            "by": "server",
+            "mac": "36dc94f300ba7cd4ce6549792a86a789f4fd3854be919c5956b5fd48cc82a1fa"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:22.214807436Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd495e09f5fcca685dc8a7e583286ee8fbfd83b53406d5d723c28b7da727a897"
+      }
+    },
+    {
+      "id": "CLM-4270",
+      "statement": "Inside the import transaction and under the catalog lock the quota is checked again (published bytes in attachment_blobs plus the distinct new digests), and going over rolls the import back.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "plan Task 13: \"then the quota again, inside that transaction and under the catalog lock ... Over quota rolls the import back.\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1004,
+          "end": 1004
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs",
+        "src/store/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7080",
+          "kind": "inspection",
+          "locator": "src/attachments/import.rs:205-211 (commit), src/store/import.rs:235-271; check_distinct_quota :327-371",
+          "summary": "import_with takes the catalog advisory lock then calls attach.commit, which re-reads the quota and runs check_distinct_quota on the transaction connection before finalize; an excess returns AttachmentQuotaExceeded and drops the transaction. Code reading only: every quota test fails at the early check, so none isolates the in-transaction check.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 205,
+                "end": 211
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:54.355838777Z",
+          "seal": {
+            "by": "server",
+            "mac": "40e4fa379153e7582e9f3d01bbd5f93537505c0713e1f33f02612969110dbf2a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows the in-transaction quota re-check; no test isolates it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7080"
+          ],
+          "recorded_at": "2026-12-02T12:11:22.521636757Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3c74ce8d59c196ec8bad40132eea5591f88093d30ce157542d986048b967123"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:22.521636757Z",
+      "seal": {
+        "by": "server",
+        "mac": "6466525b25ebcf8c7879a16c6856c1011bf7f07b8c93ad9ef2130f25659ea29a"
+      }
+    },
+    {
+      "id": "CLM-4271",
+      "statement": "Inside the import transaction, ingest::finalize is called with Finalizing { catalog_id, bucket, now, published_at: Some(now) } so imported blobs are published at once, and the manifests carry the incarnation finalize returned (never one from the archive).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 13 Corrected (issue #1376): \"`ingest::finalize(.., Some(now))`, so imported blobs are published and counted at once ... carrying the incarnation `finalize` returned\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1002,
+          "end": 1002
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs",
+        "src/store/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7081",
+          "kind": "test",
+          "locator": "src/attachments/import.rs:212-229, 242-274; tests an_attachment_in_an_archive_becomes_a_blob_and_a_manifest, importing_the_same_bytes_twice_stores_one_blob, imported_blobs_are_published_and_survive_the_sweep",
+          "summary": "commit builds Finalizing { catalog_id, bucket, now, published_at: Some(now) } and calls ingest::finalize; manifests() takes the incarnation from the Finalized result. Tests assert the blob row has published_at set, the manifest revision has attachment_manifest true, a second identical import is unchanged and a sweep leaves the published blob. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 212,
+                "end": 229
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:54.670965935Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9cf35d3f510233d0f4dfe217fc370ebef543a75d045117a54f93f1c6d988538"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "finalize is called with published_at Some(now) and manifests use its incarnation; tests assert published blobs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7081"
+          ],
+          "recorded_at": "2026-12-02T12:11:22.835384903Z",
+          "seal": {
+            "by": "server",
+            "mac": "7108fdc07763804a98510187ab493cf8e61432949afcca91cd1c9f7f5e8fbb3e"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:22.835384903Z",
+      "seal": {
+        "by": "server",
+        "mac": "f49ac232091cd8ad74cea7d8ef06387a0ed5f6f8297b49271bd7bfb45646cdc4"
+      }
+    },
+    {
+      "id": "CLM-4272",
+      "statement": "ingest::cleanup_tmp is called after the import commits, and a failed import commits nothing and leaves its intents for the sweep.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 13: \"after commit, `ingest::cleanup_tmp`. If the import fails, nothing is committed; its intents remain and the sweep removes their objects.\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1006,
+          "end": 1006
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7082",
+          "kind": "test",
+          "locator": "src/attachments/import.rs:582-595 (cleanup_tmp only when the import returned Ok); tests a_failure_inside_the_transaction_writes_no_document_and_keeps_the_intents, a_failed_multi_file_import_commits_nothing_and_its_objects_are_swept",
+          "summary": "import_archive runs ingest::cleanup_tmp only after import_with returned Ok. The fault tests inject an error after finalize and assert live paths and generation unchanged, zero blobs, upload intents present, and (multi-file) that a sweep removes all stale intents and objects. The fault fires after every file is finalized, as the plan note admits. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 582,
+                "end": 595
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:08:54.979461501Z",
+          "seal": {
+            "by": "server",
+            "mac": "71026126208c20ebc90008d4cd442a3342ecaad527905986d15d2da5740aff0f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "cleanup_tmp only on success; fault tests show nothing committed and intents kept for the sweep.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7082"
+          ],
+          "recorded_at": "2026-12-02T12:11:23.133244349Z",
+          "seal": {
+            "by": "server",
+            "mac": "f07a523e55dbef734045093c7fbae53fb76c38ab864ddfb66414ce8f6da04291"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:23.133244349Z",
+      "seal": {
+        "by": "server",
+        "mac": "25469b9b481e1625942f9ae24bd0045ea9bc55b1086cec3d6f9a48c4f63e349f"
+      }
+    },
+    {
+      "id": "CLM-4273",
+      "statement": "A `<path>.purged.json` file in an archive is imported as a purged-tombstone manifest document at `<path>` without any bytes: no prepare, no finalize, no blob row.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 13: \"`<path>.purged.json` files are imported as tombstone manifests at `<path>`, without bytes\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1005,
+          "end": 1005
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs",
+        "src/store/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7083",
+          "kind": "test",
+          "locator": "src/attachments/import.rs:259-273; test a_tombstone_and_a_live_name_round_trip (import_tests.rs:184)",
+          "summary": "Tombstones are mapped to manifest documents at the stem path with no prepare or finalize; the test imports a tombstone and a live name and checks a manifest, with no blob row for the tombstone. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 259,
+                "end": 273
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:06.091557093Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6956075cfeef34c84bde31948f6ed0243b6f98de0ab5b48d590c21754f2c6c2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tombstones map to manifests without bytes; test covers it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7083"
+          ],
+          "recorded_at": "2026-12-02T12:11:23.504529414Z",
+          "seal": {
+            "by": "server",
+            "mac": "f16592aad4ac4ec7bdbbf7b3fc8dfc048618639bf88f33e628aeb31ec7db1ec2"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:23.504529414Z",
+      "seal": {
+        "by": "server",
+        "mac": "62d4c685fdedc0b46db4503241ee858af0d371f6bc1a8251ec8ee172b1e6223e"
+      }
+    },
+    {
+      "id": "CLM-4274",
+      "statement": "Import re-reads the catalog's attachment readiness inside its transaction under catalog_state FOR KEY SHARE, and a mismatch with the readiness the archive was classified under (when the import touches a `.files/` path) is refused with the \"attachment mode changed during the import; run it again\" Refused and writes nothing.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "plan P9 and Task 13 note: \"takes `catalog_state` `FOR KEY SHARE` ... re-reads `attachments_ready_at` there. If the value differs ... `Conflict`\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1003,
+          "end": 1003
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs",
+        "src/store/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7084",
+          "kind": "test",
+          "locator": "src/attachments/import.rs:177-193, 285-311 (read_ready_locked, FOR KEY SHARE); test a_readiness_change_during_the_import_is_refused (import_tests.rs:406)",
+          "summary": "commit re-reads attachments_ready_at under FOR KEY SHARE and refuses with the \"attachment mode changed during the import; run it again\" message on mismatch; the test flips readiness between classify and commit and asserts the refusal and no writes. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 177,
+                "end": 193
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:06.527240182Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2c944fcb4e5f88002b907e5b3c3041a2d03645c8a3dd3fc898460a6170ef7ed"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "FOR KEY SHARE re-read with a refusal on mismatch; test covers it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7084"
+          ],
+          "recorded_at": "2026-12-02T12:11:23.838586002Z",
+          "seal": {
+            "by": "server",
+            "mac": "498dc947bb1daef39be1a85094aebf744bc5674a49bd349dc15d15c707cef994"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:23.838586002Z",
+      "seal": {
+        "by": "server",
+        "mac": "445708996c5424fd6a086722cf3220d15ae65d70444cdf3e60e66edf078c7b4b"
+      }
+    },
+    {
+      "id": "CLM-4275",
+      "statement": "An import that holds the readiness row makes a concurrent readiness transition wait, and the transition then sees the ordinary `.files/` document the import wrote and leaves the catalog not ready.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "plan Task 13 test an_import_racing_the_readiness_transition",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1020,
+          "end": 1020
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7085",
+          "kind": "test",
+          "locator": "src/attachments/import_tests.rs an_import_holding_the_readiness_row_makes_the_transition_wait (:736)",
+          "summary": "The test holds the import's readiness lock, starts the transition, asserts it blocks until the import commits, then that the catalog stays not ready with the .files document ordinary. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 735,
+                "end": 795
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:06.939778645Z",
+          "seal": {
+            "by": "server",
+            "mac": "318a8cf9f2af4b0c36486d6eaf49eae8bd6ccefa096d958124ae2aa8bcc2c6e5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test holds the readiness row and shows the transition waits.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7085"
+          ],
+          "recorded_at": "2026-12-02T12:11:24.158564389Z",
+          "seal": {
+            "by": "server",
+            "mac": "dfbfa89dc1687cc2cc7cfa68dcc8dc6ff2ee732e73b0bb50bf7675a9e2367e8f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:24.158564389Z",
+      "seal": {
+        "by": "server",
+        "mac": "6874dc62a83dfc8d1b2336085c0ece70b9225d411a3f57202ed1aac50412265e"
+      }
+    },
+    {
+      "id": "CLM-4276",
+      "statement": "store::import documents use Derived::of_path(path, doc, ready) with the readiness read under the lock, and manifests are written with Derived::of_path(path, None, true) on revisions flagged attachment_manifest; no import call site of Derived::of remains.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1381 comments (Task 3 and Task 7 heads-up): `store/import.rs` must switch `Derived::of` to `Derived::of_path` with the readiness it re-reads under `catalog_state` `FOR KEY SHARE`.",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1003,
+          "end": 1003
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/store/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7086",
+          "kind": "inspection",
+          "locator": "src/store/import.rs:300-345",
+          "summary": "Documents derive with Derived::of_path(path, doc, ready) using the locked readiness; manifests use of_path(None, true) with attachment_manifest set; no Derived::of call remains in the import path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/import.rs",
+              "lines": {
+                "start": 300,
+                "end": 345
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:07.332172077Z",
+          "seal": {
+            "by": "server",
+            "mac": "f83058b8be528f1294dcfc448394063dd931fc4cbe82ade376048a787fda96b6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "store/import.rs uses of_path with locked readiness; manifests use of_path(None, true).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7086"
+          ],
+          "recorded_at": "2026-12-02T12:11:24.492339935Z",
+          "seal": {
+            "by": "server",
+            "mac": "cee16143a4c0ae55ffaf11959c7162d41f8a97d3ad12f954b534a8771fcd5f6b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:24.492339935Z",
+      "seal": {
+        "by": "server",
+        "mac": "3d87d6ae50f7cec1b7e61fef4ed322906670577c17a06fcee6423874bc73b06c"
+      }
+    },
+    {
+      "id": "CLM-4277",
+      "statement": "The digest advisory locks an import's finalize takes are acquired in sorted key order, so two catalog imports of the same digests with inverted lock keys do not deadlock.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "plan Task 13 test two_catalog_imports_with_inverted_lock_keys_do_not_deadlock and P6",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1021,
+          "end": 1021
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/mod.rs",
+        "src/attachments/ingest.rs",
+        "src/attachments/import_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7087",
+          "kind": "analysis",
+          "locator": "src/attachments/mod.rs:83-107 (lock_digests); test two_catalog_imports_with_inverted_lock_keys... (import_tests.rs:831)",
+          "summary": "lock_digests sorts the keys before taking pg_advisory_xact_lock, which gives a global order. The inverted-keys test is non-deterministic (it passes without the sort some of the time), so it is neutral; the verdict rests on code reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/mod.rs",
+              "lines": {
+                "start": 83,
+                "end": 107
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:07.732461128Z",
+          "seal": {
+            "by": "server",
+            "mac": "f92893f1de09e68f09c42d0fe662008d1c412a0c2753bdd98c3e86a6e7feb2a6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "lock_digests sorts keys; the test is non-deterministic so this rests on code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7087"
+          ],
+          "recorded_at": "2026-12-02T12:11:24.876961867Z",
+          "seal": {
+            "by": "server",
+            "mac": "346161231ce9b28d7319a7c155cc577eb2e3df5ba17d6a94693ccb3877091a2b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:24.876961867Z",
+      "seal": {
+        "by": "server",
+        "mac": "73e613c86430890d190c3f8eba0b5396b28f23b90e39a7a7f1bbc0eaf54269f1"
+      }
+    },
+    {
+      "id": "CLM-4278",
+      "statement": "With [attachments] absent or disabled, an import into a catalog that is not ready treats an archive's `.files/` files as ordinary documents (today's rules), and export of a not-ready catalog writes every document as an ordinary file.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR: \"Behaviour is unchanged when `[attachments]` is absent or disabled.\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1004,
+          "end": 1004
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs",
+        "src/store/export.rs",
+        "src/store/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7088",
+          "kind": "test",
+          "locator": "src/attachments/import_tests.rs without_attachments_enabled_an_archive_imports_as_it_always_did (:461); an_export_of_a_not_ready_catalog (export tests)",
+          "summary": "With attachments off the import path skips classify and import_archive and uses the plain store::import rules; plan_files treats every row as an ordinary file when ready is false. The named test has no .files entry, so the not-ready .files behaviour rests on code reading. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 461,
+                "end": 475
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:08.122229617Z",
+          "seal": {
+            "by": "server",
+            "mac": "92e097ec28eb88498385a1953e79e688350bbdd40c77c2df22e54300cc062642"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Disabled or not-ready paths use ordinary rules; the named test has no .files entry so part rests on code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7088"
+          ],
+          "recorded_at": "2026-12-02T12:11:25.162850182Z",
+          "seal": {
+            "by": "server",
+            "mac": "2003540834d071e8a437b33bde785dcc7c6b0a954611980fc146b35c6da9be7c"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:25.162850182Z",
+      "seal": {
+        "by": "server",
+        "mac": "3124b4d7b8ebac09ba8d581020ceb4d74f9b53e3691ea0755f5f1b6c0c0de1f8"
+      }
+    },
+    {
+      "id": "CLM-4279",
+      "statement": "A machinery-scope import ignores every attachment entry in the archive.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "changelog: \"for a machinery-scope import (attachments are dropped)\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7089",
+          "kind": "test",
+          "locator": "src/attachments/import_tests.rs a_machinery_import_ignores_attachments (:476)",
+          "summary": "Imports an archive with an attachment at machinery scope and asserts no blob or manifest is created. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 476,
+                "end": 500
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:08.506174197Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7647ed723572bca32e658160dfc9352f95ec2abc2db8826d0429010473a2876"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts machinery imports drop attachments.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7089"
+          ],
+          "recorded_at": "2026-12-02T12:11:25.464165376Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7988420cf7ede8ec1cb6fc4319db53b746d06df24280fe12bc7a9b9525e2b00"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:25.464165376Z",
+      "seal": {
+        "by": "server",
+        "mac": "400e670f9c1c2eefb639dcdb2773fd0c578aaad3725e8f2c561fa15af28e3117"
+      }
+    },
+    {
+      "id": "CLM-4280",
+      "statement": "The command-line import and export use attachment bytes when [attachments] is enabled: import goes through import_archive when the archive carries attachments, export through export_with with a Buckets registry.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR: \"CLI import/export use bytes when attachments are enabled\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7090",
+          "kind": "inspection",
+          "locator": "src/cli.rs:1339-1381 (import), 1387-1409 (export), 1485-1500 (read_source)",
+          "summary": "The CLI import reads the archive through read_tarball_spooled and calls import_archive when attachments are enabled and the archive has attachments; export calls export_with with a Buckets registry. Directory-source import of .files/ files gives a misleading \"not an attachment path\" refusal (observation, not part of the claim).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 1339,
+                "end": 1409
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:08.862308048Z",
+          "seal": {
+            "by": "server",
+            "mac": "d68c83a06a34495aa8f531cfc5da56b8bc6bebaeaa4675ab69fc32bc76f18315"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "CLI import and export use import_archive and export_with when enabled.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7090"
+          ],
+          "recorded_at": "2026-12-02T12:11:25.750414863Z",
+          "seal": {
+            "by": "server",
+            "mac": "1de2f7d8aa832bb53cc18be0f034109cd25b6d302397b3ade2a21e310bda5ae9"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:25.750414863Z",
+      "seal": {
+        "by": "server",
+        "mac": "4e62c41c11d1fd61afda860d64aaa715ae6f0ecb5e91a9c9f5ac9d00eac5cd8a"
+      }
+    },
+    {
+      "id": "CLM-4281",
+      "statement": "[config] import_spool_dir is an optional path whose default (None) resolves through Config::spool_dir to the OS temporary directory, and tokio-util has the io-util feature in Cargo.toml.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "plan Task 13: \"`src/config.rs` (`import_spool_dir`), `Cargo.toml` (`tokio-util` `io-util`)\"",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 986,
+          "end": 986
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/config.rs",
+        "Cargo.toml"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7091",
+          "kind": "inspection",
+          "locator": "src/config.rs:1138,1257,1316-1328; Cargo.toml:228",
+          "summary": "import_spool_dir is Option<PathBuf> defaulting None; Config::spool_dir falls back to std::env::temp_dir; Cargo.toml tokio-util features are [\"io\",\"io-util\"].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1316,
+                "end": 1328
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:09.289988597Z",
+          "seal": {
+            "by": "server",
+            "mac": "75bea61c12c8205709d8f9e0160b798f478bf741f2f73c9ed52f5d40eb10d34e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Config default and tokio-util features match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7091"
+          ],
+          "recorded_at": "2026-12-02T12:11:26.072423591Z",
+          "seal": {
+            "by": "server",
+            "mac": "c7ac9b9cc23acd17c5a3b9f5823911f44d3a86c0456e8e0807b6320c8b29d058"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:26.072423591Z",
+      "seal": {
+        "by": "server",
+        "mac": "38842e7907a58035dd07c9e9f2c1b4cf0b0a1b87eb69eb02c034e4d74880fcd9"
+      }
+    },
+    {
+      "id": "CLM-4282",
+      "statement": "README.md and docs/operations.md say the over-cap import 413 is the JSON {\"error\": \"PayloadTooLarge\", ...}, answered as soon as the count passes the cap while the body streams to a temporary file in import_spool_dir.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"README.md (413 body, spool dir)\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "README.md",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7092",
+          "kind": "inspection",
+          "locator": "README.md:429-433; docs/operations.md:133",
+          "summary": "README states the 413 JSON PayloadTooLarge answered as soon as the count passes the cap plus slack; the operations import_spool_dir row describes the temp-file spooling. Matches upload_too_large and spool_body.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 429,
+                "end": 433
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:09.750769311Z",
+          "seal": {
+            "by": "server",
+            "mac": "b489c9e2ed3316d1156e8acfad1c29c80c7b2fac16e43c6678af155dbf8a8069"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "README and operations text match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7092"
+          ],
+          "recorded_at": "2026-12-02T12:11:26.390725279Z",
+          "seal": {
+            "by": "server",
+            "mac": "039a241d6a802af70488ac07f928a6c82613d40f45f3dadf4bf0ea50ca0dd613"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:26.390725279Z",
+      "seal": {
+        "by": "server",
+        "mac": "f6b8d5fac79e6a6009059c0e27b7a80573c404d54c36eda8f24b25d7e6b84be4"
+      }
+    },
+    {
+      "id": "CLM-4283",
+      "statement": "The PR description's statement that the import answers 413 PayloadTooLarge once the count passes max_import_bytes plus the gzip slack (cap/1000 + 64 KiB) matches the code's threshold.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR: \"413 `PayloadTooLarge` once the count passes `max_import_bytes` plus the gzip slack\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/http/archives.rs"
+      ],
+      "tags": [
+        "from-issue:1381",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7093",
+          "kind": "analysis",
+          "locator": "src/http/archives.rs:136-141 (body_limit)",
+          "summary": "body_limit(max) = max + max/1000 + 64 KiB, and spool_body refuses when len exceeds it; this is the threshold the PR text names.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/archives.rs",
+              "lines": {
+                "start": 136,
+                "end": 141
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:10.204585850Z",
+          "seal": {
+            "by": "server",
+            "mac": "85b96f443f153efadda296160cbc2869a4b562cafe93aa1abce24b34a05b4fb0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "body_limit equals cap plus cap/1000 plus 64 KiB, as the PR says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7093"
+          ],
+          "recorded_at": "2026-12-02T12:11:26.677447309Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d6922a91018c0ea7e20e90e4375e6710e69e247260863db0856b3a1ff958966"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:26.677447309Z",
+      "seal": {
+        "by": "server",
+        "mac": "835de9544805022e27ce07923fe74bf09b7ba86be1c96a7d4fd17625c06a40ad"
+      }
+    },
+    {
+      "id": "CLM-4284",
+      "statement": "The plan carries four Corrected (issue #1381, 2026-12-02) notes in Task 13 (ExportFile and export_with; spooling through SpooledArchive; the body threshold and JSON 413; the import_archive/import_with/AttachmentImport structure) and a note on the test list; no later task (14 to 18) mentions the changed symbols.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"A grep of the plan for the changed symbols found no later task that uses them\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1381",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7094",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:984-1025",
+          "summary": "Task 13 holds the Corrected (issue #1381, 2026-12-02) notes and the test-list note; a search of Tasks 14 to 18 for the changed symbols finds none.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 984,
+                "end": 1025
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:10.625196193Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8bf3359ae13ee43e0cf42fb6f24e4a8adf403ccc79fdec51028dcc379fc071e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Plan notes exist and later tasks do not use the symbols.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7094"
+          ],
+          "recorded_at": "2026-12-02T12:11:26.964239480Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddcdaac6a2789f807a26e723dda923b27668100d48e82062c6df7b890e2a770a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:26.964239480Z",
+      "seal": {
+        "by": "server",
+        "mac": "bea1783c0926ae7c257ec9fc5bf87a70e8a8b537c85406faf2348837b7343d05"
+      }
+    },
+    {
+      "id": "CLM-4285",
+      "statement": "The test names the PR lists as differing from the plan (a_catalog_past_its_quota_refuses_the_import_and_keeps_nothing, two_hundred_text_attachments_import_and_land_in_the_search_table, an_export_holds_the_bytes_and_a_round_trip_keeps_the_digests, an_attachment_whose_concept_is_missing_is_refused_before_any_byte_is_stored) exist, and import_tests.rs holds 21 tests, archive.rs six new tests and http/archives.rs two, as the changelog says.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"Test names that differ from the plan's list\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import_tests.rs",
+        "src/archive.rs",
+        "src/http/archives.rs"
+      ],
+      "tags": [
+        "from-issue:1381",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7095",
+          "kind": "analysis",
+          "locator": "git grep -nE \"fn (a_catalog_past_its_quota_refuses_the_import_and_keeps_nothing|two_hundred_text_attachments_import_and_land_in_the_search_table|an_export_holds_the_bytes_and_a_round_trip_keeps_the_digests|an_attachment_whose_concept_is_missing_is_refused_before_any_byte_is_stored)\" src",
+          "summary": "All four named test functions exist in src/attachments/import_tests.rs; the file has 21 tests, archive.rs and http/archives.rs hold the counts the changelog gives.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn (a_catalog_past_its_quota_refuses_the_import_and_keeps_nothing|two_hundred_text_attachments_import_and_land_in_the_search_table|an_export_holds_the_bytes_and_a_round_trip_keeps_the_digests|an_attachment_whose_concept_is_missing_is_refused_before_any_byte_is_stored)",
+              "scope": [
+                "src"
+              ],
+              "hits": 4,
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:11.082379579Z",
+          "seal": {
+            "by": "server",
+            "mac": "cea12ebfa9ea07b1dc0b614463e88f6a0685acd7639bf48baf10eccf50581105"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The search found all four named tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7095"
+          ],
+          "recorded_at": "2026-12-02T12:11:27.237421912Z",
+          "seal": {
+            "by": "server",
+            "mac": "28149e76f14086c32d0b9dabb62d3013ad461d008e9466df6ae795ac8742a28d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:27.237421912Z",
+      "seal": {
+        "by": "server",
+        "mac": "80cee89a71bbf2786d57722f8efa190bc549e9926b8b2d80ebee891274aa60f1"
+      }
+    },
+    {
+      "id": "CLM-4286",
+      "statement": "No export path holds a whole attachment file in memory: the plan's bounded-memory convention holds for the HTTP and command-line export of a catalog with attachments (the HTTP export writes an anonymous temp file and streams it with a Content-Length).",
+      "kind": "non_functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "plan Conventions, Bounded memory",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 49,
+          "end": 49
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/http/archives.rs",
+        "src/cli.rs",
+        "src/store/export.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7096",
+          "kind": "analysis",
+          "locator": "src/http/archives.rs:426-447 (spool_file, rewind_with_len, ReaderStream); src/store/export.rs lazy BlobReader",
+          "summary": "HTTP export writes the tarball to an anonymous temp file, rewinds with its length and streams it with Content-Length; the CLI export streams through the same lazy readers. No dedicated test exercises the new HTTP streaming path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/archives.rs",
+              "lines": {
+                "start": 336,
+                "end": 447
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:11.459329104Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ee9e9f880e604e4869bea02e6e7c44c9caced20e349a2ae5f1b2e3edf420801"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "HTTP export spools to a temp file and streams it; no dedicated test for the streaming path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7096"
+          ],
+          "recorded_at": "2026-12-02T12:11:27.517835940Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddc3443e750c5a6b9ea49b6e055c62e307f527f34de9f0c5e31fc7182cda4024"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:27.517835940Z",
+      "seal": {
+        "by": "server",
+        "mac": "87b4f83a9eac42849e115d000f7045c7f5eb3314621976469d47e4e25fe5821f"
+      }
+    },
+    {
+      "id": "CLM-4287",
+      "statement": "With [attachments] enabled, importing an archive that carries `.files/` entries into a not-ready catalog first runs the readiness transition (ingest::ensure_ready), which converts the catalog or refuses with the transition's own message; with [attachments] absent or disabled the import behaves as before.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"With attachments enabled, an archive that carries `.files/` entries first runs the readiness transition on a not-ready catalog (`ingest::ensure_ready`...), which converts it or refuses with the transition's own message.\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7097",
+          "kind": "test",
+          "locator": "src/attachments/import.rs:560-566 (ensure_ready); test without_attachments_enabled_an_archive_imports_as_it_always_did (:461)",
+          "summary": "import_archive calls ingest::ensure_ready on a not-ready catalog when the archive carries .files entries; with attachments disabled the plain import runs. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 560,
+                "end": 566
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:11.869776286Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d6636bc798a01f6beae0a7358df2fdcc415a66fa52c90e1ceda664f37730671"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "ensure_ready is called for a not-ready catalog with .files entries when enabled.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7097"
+          ],
+          "recorded_at": "2026-12-02T12:11:27.779385884Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f0e08d53a84c461eb7319c93e6006bcdee33aaacd7734a7de5c46f6cd070ab8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:27.779385884Z",
+      "seal": {
+        "by": "server",
+        "mac": "475dccce7710bf07057e2aae85a07012dfdab5f7e14866eae42cd028d3b01700"
+      }
+    },
+    {
+      "id": "CLM-4288",
+      "statement": "The changelog Notes say that with [attachments] disabled an archive's `.files/` entries import as ordinary documents, and that with attachments enabled a not-ready catalog first runs ingest::ensure_ready; both match the code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md Notes",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md",
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7098",
+          "kind": "inspection",
+          "locator": "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md:47-62 vs src/attachments/import.rs:560-566",
+          "summary": "The Notes say disabled attachments import .files as ordinary documents and enabled ones run ingest::ensure_ready; both match the code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md",
+              "lines": {
+                "start": 47,
+                "end": 62
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:12.298147588Z",
+          "seal": {
+            "by": "server",
+            "mac": "d160e4001a7ecc566e4c1a4935213818d7553419bcf55264bacb2f461a16449c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog Notes match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7098"
+          ],
+          "recorded_at": "2026-12-02T12:11:28.030757846Z",
+          "seal": {
+            "by": "server",
+            "mac": "764675f37003cdf403303d5ef35ac388a370eaccf45f556065fcd2d876188c65"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:28.030757846Z",
+      "seal": {
+        "by": "server",
+        "mac": "1fa9062f16d5e7a0b82e68c43eb738f00877c0ed966c731751e22a6733e73283"
+      }
+    },
+    {
+      "id": "CLM-4289",
+      "statement": "docs/operations.md says of import_spool_dir that the request body and attachment bytes do not use memory while concept documents are held in memory up to max_import_bytes; this matches read_tarball_spooled.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "docs/operations.md import_spool_dir row",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 133,
+          "end": 133
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/archive.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7099",
+          "kind": "analysis",
+          "locator": "docs/operations.md:133 vs src/archive.rs:243-296",
+          "summary": "read_tarball_spooled spools only .files non-tombstone entries to disk and keeps documents in memory under the max_import_bytes cap; the row says exactly that.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 133,
+                "end": 133
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:12.683271544Z",
+          "seal": {
+            "by": "server",
+            "mac": "3df2707f75867ee9cea18b68c8aed5a3e0f3b05dba1dfbf765d0b666c7812b44"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "operations.md row matches read_tarball_spooled.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7099"
+          ],
+          "recorded_at": "2026-12-02T12:11:28.305400235Z",
+          "seal": {
+            "by": "server",
+            "mac": "02a82c689592f49bf982c901544d4de79da2b8e11d4991e8465a11a32daa58a0"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:28.305400235Z",
+      "seal": {
+        "by": "server",
+        "mac": "b14b95cd5183825caa836ca7936b95dffc10578d1c26b42546d786e28884118e"
+      }
+    },
+    {
+      "id": "CLM-4290",
+      "statement": "The plan's Corrected (issue #1381) note says a not-ready catalog exports `.files/` documents as ordinary files and that export_with(.., None) on a ready catalog holding live attachments is refused; both match export_with.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "plan Task 13 Corrected (issue #1381) note",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 989,
+          "end": 989
+        },
+        "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+      },
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "src/store/export.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7100",
+          "kind": "analysis",
+          "locator": "plan line 989 vs src/store/export.rs:100-190",
+          "summary": "export_with with no registry on a ready catalog holding live attachments is refused, and a not-ready catalog yields plan_files with ready=false so .files documents are ordinary; both match the note.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 989,
+                "end": 989
+              },
+              "commit": "7a32f8cde54f57c25e2dc49bf8cbca21b3b9984e"
+            }
+          },
+          "recorded_at": "2026-12-02T12:10:13.103454705Z",
+          "seal": {
+            "by": "server",
+            "mac": "5647a013189092e7a1acdf87a7adf7e24f671f2038cae5981372487a92c6a155"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The Corrected note matches export_with.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7100"
+          ],
+          "recorded_at": "2026-12-02T12:11:28.582519667Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccf14735db098e6be987151547b5bf52c68e14b12f33c733cc590f5a9e905008"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:08:03.569982118Z",
+      "updated_at": "2026-12-02T12:11:28.582519667Z",
+      "seal": {
+        "by": "server",
+        "mac": "20584f96b25034b92f2c0d4d648e4c0209ee51eb5f5c20ecee1e30598c520406"
       }
     }
   ]

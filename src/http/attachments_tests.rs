@@ -164,6 +164,34 @@ async fn lost_write_access_rejects_a_valid_token() {
     assert_eq!(fx.objects(), 0);
 }
 
+/// A user whose team access to the catalog drops to read-only (not
+/// suspended): a token minted while it could write is refused, which only the
+/// write-level re-check can do.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_user_who_can_only_read_is_refused_a_valid_token() {
+    let fx = fixture(|_| {}).await;
+    let uri = link(&fx, "notes.txt").await;
+    let pool = fx.test.app.accounts().executor();
+    crate::invalidate::testing::applied(&fx.test.app, async {
+        crate::store::ceiling::set_member_access(
+            pool,
+            "pg",
+            crate::store::ceiling::MemberAccess::Read,
+            &crate::store::audit::AuditActor::cli(),
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("make the catalog read-only for its team");
+    })
+    .await;
+
+    let reply = put_bytes(&fx, &uri, b"hello").await;
+
+    assert_eq!(reply.status, StatusCode::UNAUTHORIZED, "{}", reply.json);
+    assert_eq!(fx.count("attachment_uploads").await, 0);
+    assert_eq!(fx.objects(), 0);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn closed_changeset_is_409() {
     let fx = fixture(|_| {}).await;
@@ -221,4 +249,39 @@ fn a_database_outage_keeps_its_status_and_a_vanished_catalog_is_the_one_401() {
         outage.status()
     );
     assert_eq!(gone.status(), StatusCode::UNAUTHORIZED);
+}
+
+/// A body that sends one chunk and then never finishes.
+fn stalled_body() -> Body {
+    use futures_util::StreamExt;
+    Body::from_stream(
+        futures_util::stream::once(async { Ok::<_, std::io::Error>(Bytes::from_static(b"start")) })
+            .chain(futures_util::stream::pending()),
+    )
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stalled_upload_times_out_frees_its_slot_and_commits_nothing() {
+    let fx = fixture(|config| {
+        config.attachments.max_concurrent_transfers = 1;
+        config.attachments.transfer_timeout = std::time::Duration::from_millis(300);
+    })
+    .await;
+    let uri = link(&fx, "notes.txt").await;
+    let before = fx.entries().await;
+
+    let stalled = put(&fx, &uri, stalled_body(), None).await;
+
+    assert_eq!(stalled.status, StatusCode::SERVICE_UNAVAILABLE, "{}", stalled.json);
+    assert_eq!(stalled.retry_after.as_deref(), Some("5"));
+    assert_eq!(fx.count("attachment_blobs").await, 0);
+    assert_eq!(fx.count("attachment_text").await, 0);
+    assert_eq!(fx.entries().await, before, "a manifest was staged");
+    assert_eq!(fx.test.app.transfers().available_permits(), 1);
+
+    // The sweep owns the abandoned intent and temporary copy, so the retry
+    // here only has to show the slot is free and the link still works.
+    let retry = put_bytes(&fx, &uri, b"hello again\n").await;
+    assert_eq!(retry.status, StatusCode::CREATED, "{}", retry.json);
+    assert_eq!(fx.count("attachment_blobs").await, 1);
 }

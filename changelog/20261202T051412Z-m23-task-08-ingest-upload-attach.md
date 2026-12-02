@@ -26,7 +26,10 @@
   attachments are enabled and classed as staged destructive tools.
 - `App::attachment_key()` and `App::transfers()` (the signing key and the
   transfer-cap semaphore).
-- Tests: `src/attachments/ingest_tests.rs`, `src/http/attachments_tests.rs`, the
+- Tests: `src/attachments/ingest_tests.rs`, `src/http/attachments_tests.rs`
+  (including a stalled-body test that proves `transfer_timeout` answers 503,
+  frees the transfer permit and stages nothing, and a read-only-member test
+  that proves the write-level re-check), the
   route's entry in the open-routes guard, and S3 helpers shared from
   `src/attachments/store/s3.rs`.
 - Dependencies: `infer` (media type sniffing); `tokio-util` gains the `io`

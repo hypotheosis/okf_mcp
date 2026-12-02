@@ -602,7 +602,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - a second client for presigning when `public_endpoint` is set, so presigned URLs carry the public host.
 - [ ] Operations:
   - `put_stream`: multipart upload with 8 MiB parts (one `PutObject` when the body ends inside the first part), aborting on any error, overflow or cancellation (a drop guard spawns the abort when the request future is dropped). A process crash cannot abort, so `sweep_tmp` (P8) reclaims what is left;
-  - `sweep_tmp`: `ListObjectVersions` and `ListMultipartUploads` under `{prefix}/tmp/`, paged; deletes versions and markers and aborts uploads initiated before the cutoff. MinIO, Garage and SeaweedFS all implement both calls; the conformance suite checks each one CI runs (MinIO), and the docs (Task 17) name the calls a backend must support;
+  - `sweep_tmp`: `ListObjectVersions` under `{prefix}/tmp/` and `ListMultipartUploads` (filtered to that prefix client-side, see the note below), paged; deletes versions and markers and aborts uploads initiated before the cutoff. MinIO, Garage and SeaweedFS all implement both calls; the conformance suite checks each one CI runs (MinIO), and the docs (Task 17) name the calls a backend must support;
   - `promote`: `HeadObject` on the target, then `CopyObject` if absent; the source is left for the caller (P4);
   - every S3 operation has a 30-second operation timeout (P6 relies on it);
   - `delete_all_versions`: `ListObjectVersions` with the key as prefix, filtered to the exact key, then `DeleteObjects` for every version and delete marker, paged.
@@ -610,7 +610,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 - [ ] Credentials, from `BucketRow::credential`:
   - `default-chain`: the shared `aws-config` chain;
   - `env:<PREFIX>`: static credentials from `<PREFIX>_ACCESS_KEY_ID` and `<PREFIX>_SECRET_ACCESS_KEY`, read at client build. A missing variable is `AttachmentsUnavailable`, logged with the variable name only;
-  - `secrets-manager:<arn>`: JSON `{access_key_id, secret_access_key}` through the existing `SecretReader` (make it and its real implementation `pub(crate)`);
+  - `secrets-manager:<arn>`: JSON `{access_key_id, secret_access_key}` through the existing `SecretReader` (make it `pub(crate)`, with a constructor for the real reader; see the note below);
   - `assume-role:<arn>[,<external id>]`: `aws_config::sts::AssumeRoleProvider` over the default chain, session name `okf-mcp-attachments`.
 - [ ] Credential safety: no credential is ever in an error's `Display` or `Debug`. Mirror the `CredentialError` pattern.
 - [ ] `scripts/test-s3.sh`:

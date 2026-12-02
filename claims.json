@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4278,
+  "next_claim_seq": 4296,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "2868789426855b6b0b86de7311f3386b9f8dabafc5317cf4d8f6c596111ed817"
+    "mac": "22e85dd71b34de654baa59d8e7f6d985942a3965adf1fbcd4be03534dd0fafdd"
   },
-  "next_evidence_seq": 7088,
+  "next_evidence_seq": 7111,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6ec382c0e36444e0da9e1912e986135f9e9642d72087b903103bc6c32766a525"
+    "mac": "0387c822020f39853c1c2507ca76515ac3f90a0833eec636c1a7a38a08192550"
   },
   "claims": [
     {
@@ -355100,7 +355100,9 @@
         "from-issue:1376"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Stale count of STAGED_DESTRUCTIVE tools (15 since #1379). The classification is enforced by the every_tool_is_classified_exactly_once test, so a fixed-count claim only goes stale.",
+        "retired_at": "2026-12-02T13:11:26.761741124Z"
       },
       "evidence": [
         {
@@ -355124,6 +355126,28 @@
             "by": "server",
             "mac": "2fc64a753ab2edd36360dbdf89ded90f11267bf28616173ca5cf1b970185b8e9"
           }
+        },
+        {
+          "id": "EVD-7110",
+          "kind": "inspection",
+          "locator": "src/mcp/annotations.rs:59-75 at 0d28b49a",
+          "summary": "STAGED_DESTRUCTIVE lists 15 tools at head, because move_attachment was added by #1379 (not by this diff); the claim says 14 in all and omits it.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 59,
+                "end": 75
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:10:48.347066436Z",
+          "seal": {
+            "by": "server",
+            "mac": "79ea6598c639bd31e954004590d4826f58802434af3a3da8885d1fa0e699631a"
+          }
         }
       ],
       "verdicts": [
@@ -355139,13 +355163,26 @@
             "by": "server",
             "mac": "f3279e516f272152711714dd7b33acd585ef4a55e25a4d546f851caa61ea1d08"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "STAGED_DESTRUCTIVE has 15 tools at head (move_attachment added by #1379), not 14; pre-existing drift, not this diff. Fix: retire this claim and re-add it with 15 tools including move_attachment.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7110"
+          ],
+          "recorded_at": "2026-12-02T13:10:53.783432495Z",
+          "seal": {
+            "by": "server",
+            "mac": "fbd0e67ead5f074a4471c605b63ee65bdde233e0de8590720abd9468ae93e035"
+          }
         }
       ],
       "created_at": "2026-12-02T05:47:37.877100370Z",
-      "updated_at": "2026-12-02T05:47:56.728511611Z",
+      "updated_at": "2026-12-02T13:11:26.761741124Z",
       "seal": {
         "by": "server",
-        "mac": "3a3a5ff505efac96889eba29c80ad9b0b2520222f9c3bb5add095ad0fae62379"
+        "mac": "2d4b142f3e6f8b379a3d29b8e0080b0b54692e0c029b6feea09835734f48cf5f"
       }
     },
     {
@@ -355164,7 +355201,9 @@
         "from-issue:1376"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Stale count of destructive tools; purge_attachment (this PR) and move_attachment (#1379) changed it. The list is enforced by the every_tool_is_classified_exactly_once test, so a fixed-count claim only goes stale.",
+        "retired_at": "2026-12-02T13:11:26.390636790Z"
       },
       "evidence": [
         {
@@ -355188,6 +355227,28 @@
             "by": "server",
             "mac": "183b4b8beb0ba86c4f2b22a53ddd1e26ebe4d712e8adbf1fcc4415013d1400ea"
           }
+        },
+        {
+          "id": "EVD-7109",
+          "kind": "inspection",
+          "locator": "src/mcp/annotations.rs:59-90 at 0d28b49a",
+          "summary": "At head STAGED_DESTRUCTIVE has 15 tools (move_attachment was added by #1379), and DESTRUCTIVE now also contains purge_attachment (this diff), so the set of destructiveHint-true tools is 15 staged + publish, discard, delete_concept, maintenance_close, purge_attachment + send_feedback, not the 14 + 5 the claim names.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 59,
+                "end": 90
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:10:48.059611643Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a0811e39255e9013aa4527203c14f815e3e121fa6915c738711fdfe9e977ae7"
+          }
         }
       ],
       "verdicts": [
@@ -355203,13 +355264,26 @@
             "by": "server",
             "mac": "d45de94b3824444c76ecf237a742912f606b3ab68bf592a41196bc8f4f45961f"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The statement no longer matches head: purge_attachment (this diff) is destructive and not in the list, and move_attachment (from #1379) makes 15 staged tools. Fix: retire this claim and add one that lists the destructive tools as STAGED_DESTRUCTIVE (15 tools incl. move_attachment), publish, discard, delete_concept, maintenance_close, purge_attachment and send_feedback.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7109"
+          ],
+          "recorded_at": "2026-12-02T13:10:53.468887586Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f4cc09d97636c67fe740d4ab965ce2805855858e4281c12dacabe090d31ca3b"
+          }
         }
       ],
       "created_at": "2026-12-02T05:47:37.877100370Z",
-      "updated_at": "2026-12-02T05:47:57.094784606Z",
+      "updated_at": "2026-12-02T13:11:26.390636790Z",
       "seal": {
         "by": "server",
-        "mac": "52cf2312575afc4027469041eaf61a3f9b143056653b879d2ff4523a94367031"
+        "mac": "0a4b3b70c03f6e0359f9f60f0828c89ebdfc440c491de0a341736d1b10b2ca3a"
       }
     },
     {
@@ -361653,6 +361727,1247 @@
       "seal": {
         "by": "server",
         "mac": "de24e5f2dac886007d683ff4f5447f3c4eacd0d5a4d0dc1e9cc0db5bf1d39751"
+      }
+    },
+    {
+      "id": "CLM-4278",
+      "statement": "Issue #1382 is delivered: an owner of a catalog's team can purge one digest's bytes with the purge_attachment tool, backed by a reusable purge_in_catalog core.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1382 (M23.14 Owner purge, plan Task 14)",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/purge.rs",
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7108",
+          "kind": "analysis",
+          "locator": "children of CLM-4278",
+          "summary": "Children cover the owner guard, refusals writing nothing, object-delete-before-commit, in-place revision rewrite, lock order, idempotence, audit/generation, tool surface and no migration; all behavioural children are supported except the streaming-boundary half (not_enough_info) and doc-comment inaccuracies (refuted, integrity 1).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T13:09:25.169858268Z",
+          "seal": {
+            "by": "server",
+            "mac": "74721dbb066db37b810f36ddb3b45481f075c77a37d68c9c6b1f29b58f45432b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "All behavioural children are supported except the streaming-boundary half (no test) and two inaccurate doc comments (CLM-4294, integrity 1). Fix: add the streaming-boundary test and correct the two doc comments in src/attachments/purge.rs, then re-roll this verdict.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7108"
+          ],
+          "recorded_at": "2026-12-02T13:10:06.000344660Z",
+          "seal": {
+            "by": "server",
+            "mac": "8607351345168a61ca2be1a7097aa358a26810b58e263a122c68acbbb0d1fb67"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:06.000344660Z",
+      "seal": {
+        "by": "server",
+        "mac": "2b769d8eadc36bc842e282d26bead4c2d0997ce51c969621e565aaeb25b99e5b"
+      }
+    },
+    {
+      "id": "CLM-4279",
+      "statement": "The purge owner check runs inside the account transaction: check_owner (membership FOR SHARE lock plus the catalog's owner_team_id re-check) executes after lock_people and before the store transaction is begun, so a non-owner is refused before any catalog manifest, revision, entry, blob row, intent or object is read or written.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"owner only (pre-check, then re-checked under the membership lock)\"; \"the account transaction (people, owner membership, actor)\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7088",
+          "kind": "inspection",
+          "locator": "src/attachments/purge.rs:194-202",
+          "summary": "commit_purge begins the account transaction, calls lock_people then check_owner (when args.owner is Some), then resolve_actor, and only afterwards db.begin() opens the store transaction. check_owner takes lock_owner (FOR SHARE of the membership row) and a FOR SHARE on the catalogs row, refusing with Forbidden if the team differs. Nothing in the store (documents, revisions, entries, blobs, intents, objects) is touched before it. Pre-account reads are only listed_state, BucketHandle::open and store_db (registry/bucket config).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 186,
+                "end": 205
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:53.264217273Z",
+          "seal": {
+            "by": "server",
+            "mac": "c62834bb8a12e5c8d6d19e6cc9e13ea33155c70cd7d8f4313188f0fd1a1041b6"
+          }
+        },
+        {
+          "id": "EVD-7089",
+          "kind": "test",
+          "locator": "cargo test --lib attachments::purge_tests (12 passed); a_user_who_does_not_own_the_catalog_is_refused_and_nothing_is_written",
+          "summary": "The test calls purge_in_catalog with owner Some(bob's id) (bob not an owner), asserts OkfError::Forbidden and that the snapshot (manifests, generation, audit count, row and object counts) is identical afterwards. Reran on head: 12 passed, 0 failed. Gap: the tool-level pre-check for a write-capable non-owner is not exercised (only a read-only key is), and a revert-check was not rerun by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_tests.rs",
+              "lines": {
+                "start": 282,
+                "end": 326
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:53.563157394Z",
+          "seal": {
+            "by": "server",
+            "mac": "1318c7905ebaeb1f7f8c36c00b0a365bbf9749cb849acb6100602c6dfcde3b34"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "check_owner runs on the account transaction after lock_people and before db.begin(); the store is untouched before it, and the non-owner test shows Forbidden with an unchanged snapshot.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7088",
+            "EVD-7089"
+          ],
+          "recorded_at": "2026-12-02T13:10:00.289631145Z",
+          "seal": {
+            "by": "server",
+            "mac": "4047e470a849b9d2d96769e910302fce262d5636eae34cd44bdd80f53cd24dd6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:00.289631145Z",
+      "seal": {
+        "by": "server",
+        "mac": "bf1e657a25cfab62771d5e1922c7def7accb4cc0e21a6ba56dc7eb8250e75bc8"
+      }
+    },
+    {
+      "id": "CLM-4280",
+      "statement": "Every purge refusal path writes nothing: a bad digest, a non-attachment path, a read-only key, a user who does not own the catalog, and a path that never held the digest each leave manifests, generation, audit entries, blob/text/intent rows and objects unchanged.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "changelog: \"a 'refusal writes nothing' snapshot for every refusal\"; issue Task 14",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs",
+        "src/mcp/attachments.rs",
+        "src/attachments/purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7090",
+          "kind": "test",
+          "locator": "cargo test --lib attachments::purge_tests (12 passed): a_bad_digest_a_bad_path_and_a_mismatch_..., a_user_who_does_not_own_the_catalog_...",
+          "summary": "snapshot() compares manifest rows in documents/revisions/entries, generation, audit count, blob/text/upload row counts and object count. It is asserted unchanged after: non-owner via the core (Forbidden), read-only key via the tool (Forbidden), bad digest (error), non-attachment path (InvalidPath) and a digest the path never held (NotFound). Code path: the tool's refusals all precede purge_in_catalog; admit() only records usage accounting, not catalog data.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_tests.rs",
+              "lines": {
+                "start": 328,
+                "end": 360
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:53.796721692Z",
+          "seal": {
+            "by": "server",
+            "mac": "87c435379c42359301f5662e484b1648776f9660c48c8575c878c15cac9345bf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Snapshot-equality assertions cover each refusal kind (non-owner, read key, bad digest, bad path, mismatch); all 12 tests pass on head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7090"
+          ],
+          "recorded_at": "2026-12-02T13:10:00.650670972Z",
+          "seal": {
+            "by": "server",
+            "mac": "41f70a876ac461b596dc44f5342b2400528551c75a1d1f2acf8a6c8e91e3862a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:00.650670972Z",
+      "seal": {
+        "by": "server",
+        "mac": "6e84b30620880011c6a006b7d4f1f098bf472b713b4145e84ba1f622c56f7c8f"
+      }
+    },
+    {
+      "id": "CLM-4281",
+      "statement": "purge_in_catalog deletes the content object and each intent's tmp object before tx.commit(), and a failed delete returns the error with the store and account transactions rolled back (no row changed), so re-running completes the purge.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"Objects (content and each intent's tmp/) are deleted before the commit, so a failed delete rolls everything back and the purge is simply re-run.\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7091",
+          "kind": "inspection",
+          "locator": "src/attachments/purge.rs:255-264",
+          "summary": "Keys are the tmp key of every selected intent plus the blob key; delete_objects (delete_all_versions per key) runs at line 260 before tx.commit() (262) and account_tx.commit() (263); the transactions are not committed on the error path, so sqlx rolls both back on drop.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 252,
+                "end": 264
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:54.044236163Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddadd5a51d7754f8462f3c96e2143c7fdc2b94cfc3af1132a4c52021c850be2c"
+          }
+        },
+        {
+          "id": "EVD-7092",
+          "kind": "test",
+          "locator": "cargo test --lib attachments::purge_tests::a_failed_object_delete_rolls_the_purge_back (ok)",
+          "summary": "memory.fail_next(1) makes the delete fail; the purge returns Err, snapshot equals the pre-purge snapshot, and a re-run succeeds with one path and zero blob rows. Also an_upload_whose_digest_was_known_at_purge_must_restart shows the tmp object is deleted (objects == 0).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_tests.rs",
+              "lines": {
+                "start": 361,
+                "end": 381
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:54.292157775Z",
+          "seal": {
+            "by": "server",
+            "mac": "06eaa58fc0432656c8cb346640464456b6acb56fb15bfcf5b606e15983937bfd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "delete_objects precedes both commits in code, and the fault-injection test shows full rollback and a successful re-run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7091",
+            "EVD-7092"
+          ],
+          "recorded_at": "2026-12-02T13:10:01.025039535Z",
+          "seal": {
+            "by": "server",
+            "mac": "02de8002924bf15b590ab834786f0660fc868ecd102c225c23af00857952fda6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:01.025039535Z",
+      "seal": {
+        "by": "server",
+        "mac": "34881f69ccb71742c9c554f70d17d9c09634962115009dd1b482f1df7c66e7b0"
+      }
+    },
+    {
+      "id": "CLM-4282",
+      "statement": "The purge rewrites documents, revisions and open changeset entries whose manifest names the digest into a Purged tombstone in place, updating only the content column so attachment_manifest flags and revision numbers are kept, and it leaves manifests of other digests and already-purged rows untouched.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"rewrites every document, revision and open changeset entry that names the digest into a Purged tombstone (flags and revision numbers kept, so reverting to a purged revision restores the tombstone)\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7093",
+          "kind": "inspection",
+          "locator": "src/attachments/purge.rs:318-339, 366-456",
+          "summary": "tombstone_of returns Some only for a Manifest::Live whose sha256 equals the digest (a Purged, other-digest or unparseable content gives None, so skipped). The three UPDATEs set only content, keyed by (catalog_id,path), (catalog_id,path,revision) and (changeset_id,path); the selects filter on attachment_manifest and open changesets and use FOR UPDATE on rows, never the changesets row. Revisions are rewritten in place, flags and revision numbers untouched. The tombstone keeps media_type, size and sha256.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 366,
+                "end": 456
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:54.529244376Z",
+          "seal": {
+            "by": "server",
+            "mac": "868cf515a6ebfe7814a31c87c60d07cee75496e2dfa8b1fd4b50672102b215db"
+          }
+        },
+        {
+          "id": "EVD-7094",
+          "kind": "test",
+          "locator": "cargo test --lib attachments::purge_tests::purge_tombstones_every_revision_and_open_changeset (ok)",
+          "summary": "After the purge: revision 1 of pic.txt and the open changeset entry of copy.txt are tombstones, the current document holding OTHER bytes is untouched, OTHER's blob and text rows stay (1 each), and the report lists revisions [1] for pic.txt. No test asserts the attachment_manifest flag value after rewrite; that is by code inspection (UPDATE sets content only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_tests.rs",
+              "lines": {
+                "start": 170,
+                "end": 218
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:54.798403222Z",
+          "seal": {
+            "by": "server",
+            "mac": "924ca59c8836838afea9ba736ca0c0ca072eb8a33a15b7238a46961aac1f2329"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "UPDATEs set content only (flags and revision numbers untouched); tombstone_of filters by digest; the test shows revision and entry tombstoned and other-digest document untouched.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7093",
+            "EVD-7094"
+          ],
+          "recorded_at": "2026-12-02T13:10:01.402398309Z",
+          "seal": {
+            "by": "server",
+            "mac": "29fd766ff7db2d112237e6dcc1bf564f6be79f811dc123c7c577c6cfc8896dac"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:01.402398309Z",
+      "seal": {
+        "by": "server",
+        "mac": "c5b16688f3d1c98424fd9c029d9319183943c552400101c3f1820f996ede8850"
+      }
+    },
+    {
+      "id": "CLM-4283",
+      "statement": "Reverting to a purged revision restores the tombstone, and the restored attachment then answers AttachmentPurged.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"so reverting to a purged revision restores the tombstone\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7095",
+          "kind": "test",
+          "locator": "cargo test --lib attachments::purge_tests::reverting_to_a_purged_revision_restores_the_tombstone (ok)",
+          "summary": "Purges, stages a revert to revision 1, publishes; the current manifest is_purged and get_attachment returns OkfError::AttachmentPurged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_tests.rs",
+              "lines": {
+                "start": 243,
+                "end": 280
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:55.096812361Z",
+          "seal": {
+            "by": "server",
+            "mac": "116c987f9d95d281f9519ed78f6418980fc2ea1a2f87f02e424f6ddc00135647"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test reverts to the purged revision, publishes, and observes a tombstone and AttachmentPurged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7095"
+          ],
+          "recorded_at": "2026-12-02T13:10:01.755628475Z",
+          "seal": {
+            "by": "server",
+            "mac": "476bdb42a451697901e1fa480721bda2fdfe8e4897bfc9d4246b8485c3becb0d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:01.755628475Z",
+      "seal": {
+        "by": "server",
+        "mac": "14f459a45dab4aa44daa766146b8928d7adbb4b57c4def36b40345c4129c8662"
+      }
+    },
+    {
+      "id": "CLM-4284",
+      "statement": "The purge takes locks in the publish order: in-process publish lock, then the account transaction (lock_people, owner membership, resolve_actor), then in the store transaction catalogs::lock, changesets::lock_catalog and the digest lock; it never locks a changesets row.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "PR body: \"one store transaction under the publish lock, the account transaction (...), the catalog lock, changesets::lock_catalog and the digest lock\"; \"The purge never locks a changesets row\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs",
+        "src/store/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7096",
+          "kind": "analysis",
+          "locator": "src/attachments/purge.rs:144,194-205 vs src/store/publish.rs:239-249",
+          "summary": "purge: app.publish_lock (144), accounts begin, lock_people, owner check, resolve_actor, db.begin, catalogs::lock, changesets::lock_catalog, lock_digest. publish: accounts begin (239), lock_people (244), resolve_actor (246), db.begin (247), catalogs::lock (248), changesets::lock_catalog (249). Same order; the purge's extra digest lock comes last, as the staging path takes digest locks after the catalog locks. Purge SQL only locks documents, revisions, entry rows (FOR UPDATE OF e) and intent rows; no changesets row lock. No deadlock test was written (plan note admits it).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 194,
+                "end": 213
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:55.342365844Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c15da823e790a9f7e3c31aa3a02ba7cbdd495316255f3ac35eba815c29277ce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Side-by-side reading shows the same order as publish and no changesets row lock. Analysis only; no concurrent interleaving test exists (deferred).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7096"
+          ],
+          "recorded_at": "2026-12-02T13:10:02.113471020Z",
+          "seal": {
+            "by": "server",
+            "mac": "7744ef88ff0aaa871f44b606b1f02a5e58f22d57006ca1302e9ca228d1790037"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:02.113471020Z",
+      "seal": {
+        "by": "server",
+        "mac": "3ed73d30434b7dd9d334aeb96eaaa8f65c3c4febca87c1e80b5560492110a904"
+      }
+    },
+    {
+      "id": "CLM-4285",
+      "statement": "Purge is idempotent: a repeat purge of the same digest succeeds, reports no paths, and changes no manifest, generation, audit entry, row count or object.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "changelog and purge.rs docs: \"it is idempotent\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7097",
+          "kind": "test",
+          "locator": "cargo test --lib attachments::purge_tests::a_repeat_purge_is_idempotent_and_reports_nothing (ok)",
+          "summary": "Second purge returns Ok with an empty paths report and the full snapshot (manifests, generation, audit count, row and object counts) is equal to the one after the first. Code: bump/audit only when paths, blob rows or intents are non-empty (purge.rs:229).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_tests.rs",
+              "lines": {
+                "start": 220,
+                "end": 241
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:55.618404367Z",
+          "seal": {
+            "by": "server",
+            "mac": "8754e42c6bd0b9413b8ea4194d8f27ddd3225b68960b8ddd7f5385edfa4dbdf1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Repeat test returns an empty report and an identical snapshot.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7097"
+          ],
+          "recorded_at": "2026-12-02T13:10:02.495200692Z",
+          "seal": {
+            "by": "server",
+            "mac": "05f5941f1147e35701fe78aa24ace23d1b1061e91057df78771000d3e2364079"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:02.495200692Z",
+      "seal": {
+        "by": "server",
+        "mac": "a74c3509647f9a1eed4e4207052b4346d7c0603477cd7973ab4d5cc9a9e884b2"
+      }
+    },
+    {
+      "id": "CLM-4286",
+      "statement": "In the same store transaction the purge deletes the attachment_blobs row (text cascades) and every attachment_uploads row naming the digest, bumps the catalog generation, writes a catalog.attachment_purged audit entry (sha256, paths, path_count, reason) and queues the catalog invalidation; with no changeset.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"deletes the blob row (text cascades) and the intents naming the digest, bumps the generation, writes the audit entry and queues the invalidation\"; \"acts at once, with no changeset, and is recorded as catalog.attachment_purged\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7098",
+          "kind": "test",
+          "locator": "cargo test --lib attachments::purge_tests::{purge_is_recorded_in_the_audit_log_with_its_reason, a_committed_purge_has_bumped_the_generation_with_the_tombstones, purge_tombstones_every_revision_and_open_changeset} (ok)",
+          "summary": "Audit row catalog.attachment_purged has sha256, reason, path_count 1; the committed generation equals catalog_state.generation; blob and text rows are gone for the digest. Code lines 207-250 do blob/intent delete, bump_generation, record_catalog and invalidate in the one store tx; no changeset is opened by purge_attachment. Intent-row deletion is checked by an_upload_whose_digest_was_known_at_purge_must_restart (attachment_uploads count 0). The queued invalidation is verified by code only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 207,
+                "end": 250
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:55.905042290Z",
+          "seal": {
+            "by": "server",
+            "mac": "83d1c479b9e332bd9895b15deb02637ca8f9fdbad3e4370e691cf5cfa3be355b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests assert audit details, generation equality and row removal; code shows all in one store tx. Invalidation queueing is inspected only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7098"
+          ],
+          "recorded_at": "2026-12-02T13:10:02.856978113Z",
+          "seal": {
+            "by": "server",
+            "mac": "b46e36e1bdc33145d8750bc66233b270e2cc95c3f8fdd0acda5b2274b5aa1aca"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:02.856978113Z",
+      "seal": {
+        "by": "server",
+        "mac": "6f065e42123e229e5f48efd78a45d430256bcae82300025de7d0c4e7b4965196"
+      }
+    },
+    {
+      "id": "CLM-4287",
+      "statement": "purge_attachment returns NotFound when no revision or current document of the path names the digest, and checks this only after the owner pre-check.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"NotFound when the path never held the digest\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs",
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7099",
+          "kind": "inspection",
+          "locator": "src/mcp/attachments.rs:797-836; src/attachments/purge.rs:531-552",
+          "summary": "The tool pre-checks owner (lock_owner on an accounts connection) and only then runs path_names_digest over revisions (flagged, byte search) and documents; false gives OkfError::NotFound. Test a_bad_digest_a_bad_path_and_a_mismatch_... asserts NotFound and an unchanged snapshot. Caveat: a path named only by an open changeset entry gives NotFound (tool description says current text or history, so consistent).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 795,
+                "end": 842
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:08:56.281511002Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f0648eb9b20d04c965b02f1d5c0fd72dc876552a453e9c231398281955cf97f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code returns NotFound after the owner pre-check; the mismatch test asserts NotFound with an unchanged snapshot.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7099"
+          ],
+          "recorded_at": "2026-12-02T13:10:03.219505787Z",
+          "seal": {
+            "by": "server",
+            "mac": "e93c06fc3949305bc52daf0d65f67a29fa966afa19b196dabaddf2bdff99228f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:03.219505787Z",
+      "seal": {
+        "by": "server",
+        "mac": "5e3588523f0159a438b5ea89999866e78da8aa06cd038d5c1edbd2b4dece92b7"
+      }
+    },
+    {
+      "id": "CLM-4288",
+      "statement": "purge_attachment is registered as the 52nd tool, is classified DESTRUCTIVE with destructive_hint true, has an OPENINGS entry, and docs/reference/tools.md lists it.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"destructive annotations; tool count 52; docs/reference/tools.md regenerated\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/mcp/annotations.rs",
+        "src/mcp/reference.rs",
+        "docs/reference/tools.md",
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7100",
+          "kind": "test",
+          "locator": "cargo test --lib -- every_tool_is_classified_exactly_once the_reference_lists_every_tool (2 passed)",
+          "summary": "annotations.rs asserts registered tools == classified tools and len == 52; reference.rs asserts 52 tools and a heading per tool; both pass on head. annotations.rs adds purge_attachment to DESTRUCTIVE; the tool attribute sets destructive_hint true; openings_tests OPENINGS has the entry; docs/reference/tools.md has the table row and a purge_attachment section.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 78,
+                "end": 87
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:09:22.065706992Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a7f608eab35b76d3becdb3b817ac07e9d3370388a4d0d921eb6a991278dc0c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both count tests pass with 52; classification, annotation, OPENINGS and tools.md entries are in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7100"
+          ],
+          "recorded_at": "2026-12-02T13:10:03.574082359Z",
+          "seal": {
+            "by": "server",
+            "mac": "27e81dd7c55b75e36c2092ac79a54e82f55b9e1425b1227b7ed5339a0861df94"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:03.574082359Z",
+      "seal": {
+        "by": "server",
+        "mac": "6480420aa2a95c8be1b5470a52565314521bb2234d2c9604defa7becb2ca5db5"
+      }
+    },
+    {
+      "id": "CLM-4289",
+      "statement": "The change adds no database migration.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"No migration.\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "migrations"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7101",
+          "kind": "log",
+          "locator": "git diff --stat origin/milestone/1368-attachments..HEAD -- migrations (empty); ls migrations/catalog | tail -1 = 0016_documents_path_bytes_index.sql",
+          "summary": "The 11-file diff touches no path under migrations/. The purge only runs UPDATE/DELETE on existing tables. Side finding: the changelog says Task 15 keeps catalog 0017, but the plan's Task 15 Files line still names migrations/catalog/0016_attachment_purge_receipts.sql, which collides with the existing 0016.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "migrations/",
+              "scope": [
+                "src/attachments/purge.rs",
+                "src/attachments/purge_tests.rs",
+                "src/mcp/attachments.rs"
+              ],
+              "hits": 0,
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:09:22.615963554Z",
+          "seal": {
+            "by": "server",
+            "mac": "cea99aae953fa89c1645965917677af9e162768ad9c0cba10671dc0dded48158"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff has no files under migrations/.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7101"
+          ],
+          "recorded_at": "2026-12-02T13:10:03.912818365Z",
+          "seal": {
+            "by": "server",
+            "mac": "477a15ce666a85b0fcb2836ceb15184f5d6d58ee81ef049de960d55822cc2dfb"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:03.912818365Z",
+      "seal": {
+        "by": "server",
+        "mac": "da365bf734c0237bd904ab3161075957a22e8572d641f92166f76aa8f3ece863"
+      }
+    },
+    {
+      "id": "CLM-4290",
+      "statement": "The purge boundary behaves as described: an upload whose intent already named the digest when the purge committed loses its intent and fails at finalize (and leaves no temporary or content object), while an upload still streaming has no digest yet, is not selected by the purge, and becomes a new upload of those bytes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"An intent that already named it fails at finalize ('abandoned'); an upload still streaming becomes a new upload of those bytes.\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs",
+        "src/attachments/purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7102",
+          "kind": "test",
+          "locator": "cargo test --lib attachments::purge_tests::an_upload_whose_digest_was_known_at_purge_must_restart (ok)",
+          "summary": "First half only: an intent that named the digest is deleted by the purge (report has no paths, uploads count 0), finalize returns Refused, and no blob row or object remains.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_tests.rs",
+              "lines": {
+                "start": 466,
+                "end": 514
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:09:23.032683580Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca1b790fb51b50e31ba2591d80bac826e28b04b19d066bcc75a653d75a463c92"
+          }
+        },
+        {
+          "id": "EVD-7103",
+          "kind": "analysis",
+          "locator": "src/attachments/ingest.rs:627-637 and purge.rs:207-213",
+          "summary": "An intent's sha256 is NULL until the UPDATE at ingest.rs:629; the purge selects intents WHERE sha256 = digest, so a streaming intent is not selected. No test covers this second half (the plan test an_upload_still_streaming_across_a_purge_is_kept_as_new was dropped and deferred to a follow-up), so it rests on code reading only.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 627,
+                "end": 637
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:09:23.423223159Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1debda603fe9b9a34eb55d5b14bc55ded68042827a3b43cbe46bf2c8a0ccf6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The 'intent already named it' half is tested; the 'still streaming becomes a new upload' half has only code reading (sha256 is NULL until ingest.rs:629) and no test. Fix: add a test that pauses prepare before the sha256 UPDATE, commits a purge of the same bytes, resumes, finalizes, and asserts the upload stages with a new incarnation and is absent from the purge report.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7102",
+            "EVD-7103"
+          ],
+          "recorded_at": "2026-12-02T13:10:04.274935778Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9b03943668eb923375745f3eb65cf566c822898fa771e1f3d16107f3b2b1628"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:04.274935778Z",
+      "seal": {
+        "by": "server",
+        "mac": "b34dab800b37a524ff2d9171a6f50af0e46861823cef5c066334a8d204d4194d"
+      }
+    },
+    {
+      "id": "CLM-4291",
+      "statement": "The PR body states the failed-finalize error for an intent purged mid-upload reads 'abandoned'.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"fails at finalize ('abandoned')\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7104",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:719-722",
+          "summary": "finalize refuses with Refused reason 'the upload was abandoned before it finished; attach the file again' when the intent row is gone. The PR's quoted word 'abandoned' matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 718,
+                "end": 723
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:09:23.820624505Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae7899f2e5a4d1b9bc86e250b21a1f24d522eed36506d614c7eae9ed48ab1813"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The finalize refusal text contains 'abandoned'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7104"
+          ],
+          "recorded_at": "2026-12-02T13:10:04.614874669Z",
+          "seal": {
+            "by": "server",
+            "mac": "135c8ae67cc94081e09b5028fd6f18d3bdb4c1cee4cd85614bd42d4ecccb49b6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:04.614874669Z",
+      "seal": {
+        "by": "server",
+        "mac": "1653264c57faa5cda3cbfa67631825f22df3004eeef6bd6811cc464c95574425"
+      }
+    },
+    {
+      "id": "CLM-4292",
+      "statement": "Memory stays bounded in the purge: only small manifest rows are held in memory, one table at a time, and no attachment bytes are read.",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Memory is bounded: only small manifests are held in memory; no attachment bytes are read.\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7105",
+          "kind": "analysis",
+          "locator": "src/attachments/purge.rs:366-456, 255-260",
+          "summary": "The only fetch_all queries read (path, revision, content) of rows filtered by attachment_manifest/kind='attachment' and a digest byte match, one table at a time; these are manifest JSON rows. Object handling is delete_all_versions by key, never a get. Caveat: the number of matching manifests is unbounded (one per revision of every path naming the digest), so memory is bounded per row, not by a fixed cap; this is no test-backed bound.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 378,
+                "end": 440
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:09:24.184670925Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe061efc2b61143a63d87834fe0774377df821033a0c5ad5b8847523a5ddbbad"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only manifest rows are loaded and no object read occurs; the claim is per-row bounded, as the PR says (manifests only, no attachment bytes).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7105"
+          ],
+          "recorded_at": "2026-12-02T13:10:04.989272791Z",
+          "seal": {
+            "by": "server",
+            "mac": "29fd83c4817b8682eada9e3e0af5da1308206053b9151e95fac19952ed708575"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:04.989272791Z",
+      "seal": {
+        "by": "server",
+        "mac": "2884076fd2b73ae791df0fe87938377c023b76e71984c8f5f014f58f47444156"
+      }
+    },
+    {
+      "id": "CLM-4293",
+      "statement": "The dated plan corrections (shared types and Task 14) match the shipped code: PurgeArgs{actor:&AuditActor, reason, owner}, PurgedPath/PurgeReport shapes, purge_in_catalog and commit_purge signatures, account-then-store transaction order under publish_lock, tool pre-check plus in-core re-check, objects deleted before commit.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Plan corrected (shared types and Task 14) with a dated note.\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7106",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:306-316, 1070-1082 (at HEAD) vs src/attachments/purge.rs:60-103,130,180",
+          "summary": "The shared-types note and the Task 14 note describe PurgeArgs{actor:&AuditActor,reason,owner}, PurgedPath, PurgeReport, the purge_in_catalog and commit_purge signatures, the transaction order, tool pre-check plus core re-check, and deletion before commit; all match the code. Caveats: Task 15's Files line still names catalog migration 0016 although 0016 exists (changelog says 0017); the note omits that purge_deletes_text_and_blob, an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new and the fresh-state half of a_committed_purge_never_leaves_the_old_generation_visible were not written as named. Working-tree edits (follow-up #1495 wording) are uncommitted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 1070,
+                "end": 1081
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T13:09:24.516382943Z",
+          "seal": {
+            "by": "server",
+            "mac": "c55521bfa5ddee5959610db73e1d022340d25df2b58ec584581581b1cf64e0db"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Everything the correction notes assert matches the code; the caveats (Task 15 migration number 0016 vs existing 0016, unlisted unwritten tests) are omissions, not false statements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7106"
+          ],
+          "recorded_at": "2026-12-02T13:10:05.372117878Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b580b36f5bb1713b2c69039612312893719d005bde1c634d214a6603bff87c8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:05.372117878Z",
+      "seal": {
+        "by": "server",
+        "mac": "e65a9131dd054167d87ebf1a80d774ea99dcd384edb4f7d2cf2004deca065e28"
+      }
+    },
+    {
+      "id": "CLM-4294",
+      "statement": "Doc comments in purge.rs are accurate: purge_in_catalog says the owner is refused 'before anything is read or written', and path_names_digest says it covers an open changeset entry of the path.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "src/attachments/purge.rs doc comments (lines 124-125 and 515-517)",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7107",
+          "kind": "inspection",
+          "locator": "src/attachments/purge.rs:124-125 and 515-517, 536-547",
+          "summary": "(1) The Errors doc says Forbidden is 'checked before anything is read or written', yet commit_purge first calls listed_state (purge.rs:136), BucketHandle::open and store_db (186-189): registry and bucket configuration are read, and a missing bucket yields AttachmentsUnavailable before Forbidden on the core path. (2) path_names_digest's doc says it covers 'an open entry of path', but its SQL checks only revisions and documents; it never reads changeset_entries.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 515,
+                "end": 552
+              },
+              "commit": "0d28b49a4a03b21b4c526412377479ed08f1940f"
+            }
+          },
+          "recorded_at": "2026-12-02T13:09:24.857418229Z",
+          "seal": {
+            "by": "server",
+            "mac": "97f8b5d96f8c7118bf51f2dbee0f4107b4d0ca8eeb04a65913300f0b34472d0f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Two doc comments are wrong: the purge_in_catalog Errors text says Forbidden is checked before anything is read, but state and bucket config are read first; path_names_digest's doc says it covers open changeset entries, but the SQL does not. Fix: in src/attachments/purge.rs reword the purge_in_catalog Errors line to 'before any catalog content is read or written' and delete 'or an open entry' from the path_names_digest doc (lines ~515-517).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7107"
+          ],
+          "recorded_at": "2026-12-02T13:10:05.715705525Z",
+          "seal": {
+            "by": "server",
+            "mac": "7cae5c7558c19971832c65b5edbdf5f41c787a8c913f8f438529567cec66182f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:08:14.064541023Z",
+      "updated_at": "2026-12-02T13:10:05.715705525Z",
+      "seal": {
+        "by": "server",
+        "mac": "c019ee5ea9b43ef5ab9589d97077409cf0d01526ef3c2a08310b2a298a785aad"
+      }
+    },
+    {
+      "id": "CLM-4295",
+      "statement": "PR history statements: 12 purge tests were added; every gate (fmt, lint, test 4474 passed, dylint, mcpjam, build-release) was green on the pushed head; revert-checks of the owner check and the object delete fail the named tests.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Validation section",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1382"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Statement about the PR's own history and gate results (tests added, gates green, revert-checks); not a behavioural claim about the code. I did observe that the 12 purge tests pass on head.",
+        "retired_at": "2026-12-02T13:10:10.420426303Z"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-02T13:10:06.266807011Z",
+      "updated_at": "2026-12-02T13:10:10.420426303Z",
+      "seal": {
+        "by": "server",
+        "mac": "2d0b057f4158b3725c53ab3fbbea2cff1d602115e3be5314636be9790ca8c000"
       }
     }
   ]

@@ -6,7 +6,7 @@
 //! | `default-chain`                    | the SDK's standard chain, the one SES and the stores use  |
 //! | `env:<PREFIX>`                     | `<PREFIX>_ACCESS_KEY_ID` and `<PREFIX>_SECRET_ACCESS_KEY` |
 //! | `secrets-manager:<arn>`            | a secret holding `{access_key_id, secret_access_key}`     |
-//! | `assume-role:<arn>[,<external id>]`| an STS role assumed over the default chain                |
+//! | `assume-role:<arn>[ <external id>]`| an STS role assumed over the default chain                |
 //!
 //! **Privacy.** Every [`CredentialError`] holds only text that is not secret by
 //! construction (a variable's name, an AWS error *code*, a fixed phrase), the pattern
@@ -39,7 +39,7 @@ const DEFAULT_CHAIN: &str = "default-chain";
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum CredentialError {
     /// The row's `credential` is not one of the four forms.
-    #[error("the credential reference is malformed")]
+    #[error("the credential reference is malformed (an assume-role external id follows a space)")]
     BadReference,
     /// An `env:` credential's variable is unset or empty.
     #[error("the variable {variable} is not set")]
@@ -115,7 +115,7 @@ pub enum CredentialRef {
         /// The secret's ARN.
         arn: String,
     },
-    /// `assume-role:<arn>[,<external id>]`.
+    /// `assume-role:<arn>[ <external id>]`.
     AssumeRole {
         /// The role's ARN.
         arn: String,
@@ -175,8 +175,10 @@ impl CredentialRef {
                 arn: rest.to_string(),
             }),
             "assume-role" => {
-                // An ARN has no comma, so the first one ends it.
-                let (arn, external_id) = match rest.split_once(',') {
+                // IAM allows commas in a role name, path and external id, so a comma
+                // cannot end the ARN. A space is in none of them: the ARN ends at the
+                // first one.
+                let (arn, external_id) = match rest.split_once(' ') {
                     Some((arn, id)) => (arn, Some(id)),
                     None => (rest, None),
                 };
@@ -440,7 +442,7 @@ mod tests {
     fn assume_role_reference_parses_external_id() {
         let arn = "arn:aws:iam::123456789012:role/attachments";
         assert_eq!(
-            CredentialRef::parse(&format!("assume-role:{arn},ext-123")),
+            CredentialRef::parse(&format!("assume-role:{arn} ext-123")),
             Ok(CredentialRef::AssumeRole {
                 arn: arn.to_string(),
                 external_id: Some("ext-123".to_string()),
@@ -456,11 +458,38 @@ mod tests {
         // The Debug text withholds the ARN and the external id.
         let shown = format!(
             "{:?}",
-            CredentialRef::parse(&format!("assume-role:{arn},ext-123"))
+            CredentialRef::parse(&format!("assume-role:{arn} ext-123"))
         );
         assert!(
             !shown.contains("123456789012") && !shown.contains("ext-123"),
             "{shown}"
+        );
+    }
+
+    #[test]
+    fn commas_in_the_role_arn_and_the_external_id_are_kept() {
+        let arn = "arn:aws:iam::123456789012:role/team,a/att,achments";
+        assert_eq!(
+            CredentialRef::parse(&format!("assume-role:{arn}")),
+            Ok(CredentialRef::AssumeRole {
+                arn: arn.to_string(),
+                external_id: None,
+            })
+        );
+        assert_eq!(
+            CredentialRef::parse(&format!("assume-role:{arn} ext,1=a+b@c:d/e")),
+            Ok(CredentialRef::AssumeRole {
+                arn: arn.to_string(),
+                external_id: Some("ext,1=a+b@c:d/e".to_string()),
+            })
+        );
+        // The old comma separator is no separator: it reads as part of the ARN.
+        assert_eq!(
+            CredentialRef::parse("assume-role:arn:aws:iam::123456789012:role/r,ext"),
+            Ok(CredentialRef::AssumeRole {
+                arn: "arn:aws:iam::123456789012:role/r,ext".to_string(),
+                external_id: None,
+            })
         );
     }
 
@@ -491,7 +520,7 @@ mod tests {
             "env:A B",
             "secrets-manager:not-an-arn",
             "assume-role:",
-            "assume-role:arn:aws:iam::123456789012:role/r,",
+            "assume-role:arn:aws:iam::123456789012:role/r ",
             "iam:x",
             "default-chain:x",
         ] {

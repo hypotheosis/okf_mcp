@@ -611,7 +611,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `default-chain`: the shared `aws-config` chain;
   - `env:<PREFIX>`: static credentials from `<PREFIX>_ACCESS_KEY_ID` and `<PREFIX>_SECRET_ACCESS_KEY`, read at client build. A missing variable is `AttachmentsUnavailable`, logged with the variable name only;
   - `secrets-manager:<arn>`: JSON `{access_key_id, secret_access_key}` through the existing `SecretReader` (make it `pub(crate)`, with a constructor for the real reader; see the note below);
-  - `assume-role:<arn>[,<external id>]`: `aws_config::sts::AssumeRoleProvider` over the default chain, session name `okf-mcp-attachments`.
+  - `assume-role:<arn>[ <external id>]` (separated by a space): `aws_config::sts::AssumeRoleProvider` over the default chain, session name `okf-mcp-attachments`.
 - [ ] Credential safety: no credential is ever in an error's `Display` or `Debug`. Mirror the `CredentialError` pattern.
 - [ ] `scripts/test-s3.sh`:
   - modelled on `scripts/test-redis.sh` (`up`, `down`, `run`, owner label for the sweep);
@@ -631,6 +631,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `credentials_never_appear_in_errors_or_logs`.
 
 > **Corrected (issue #1373, 2026-12-02).** Shipped in `src/attachments/store/s3.rs` and `src/attachments/credentials.rs`:
+> - `assume-role` separates the external id with a space, not a comma: IAM allows commas in a role name, path and external id, and a space in none of them (round 3 review, issue #1373).
 > - `S3Store::new(&BucketRow, &AwsAccess).await -> Result<S3Store, AttachmentError>` is async (assume-role and the default chain load the SDK configuration). Task 6's `Buckets` calls it, and maps the error with `AttachmentError::into_okf(bucket)` as for the filesystem store. `AwsAccess` (environment, `SecretReader`, lazily loaded SDK configuration) is built once with `AwsAccess::aws(environment)`; a missing `env:` variable arrives as `AttachmentError::Unavailable("credentials: the variable X is not set")`, so the variable name reaches the WARN log and no value does. `attachments::credentials::CredentialRef::parse` validates a row's `credential` (Task 6's admin API should call it to refuse a malformed reference at write time).
 > - Visibility changes in `src/stores/credentials.rs` went a little past `SecretReader`: `CredentialError` (re-exported as `stores::StoreCredentialError`), `Environment`, `LazySdk` and a new constructor `aws_secret_reader(sdk)` are `pub(crate)` too, because the trait's signature names them.
 > - The S3 client sets `request_checksum_calculation` and `response_checksum_validation` to `WhenRequired`: the SDK's default trailing CRC checksum is rejected by some S3-compatible servers.

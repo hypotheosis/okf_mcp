@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4091,
+  "next_claim_seq": 4096,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "cd9792062d7539d915afdb5462fde840dbea10dc8e08ca18d0679377af6cd95c"
+    "mac": "f32f9241c82939ab46f58a0a7ac19fbab102ada89d3d99dc251a8cc1c74c958b"
   },
-  "next_evidence_seq": 6823,
+  "next_evidence_seq": 6833,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "838ada3e55b9c45cdc3a1fd00511944c918a2351032314ab631e6e69c9ecd9cd"
+    "mac": "c9888d19b37759f3a59c19bbc360d2221128177dfd3c61aa94e9c2631b15d582"
   },
   "claims": [
     {
@@ -345466,6 +345466,28 @@
             "by": "server",
             "mac": "862fca74a33a6df7a5f204c5aeddb177c5fa86c0ec8dba36f5d683949d526af9"
           }
+        },
+        {
+          "id": "EVD-6828",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:11-13, 50-59, 297-304; changelog:7",
+          "summary": "Re-read at working tree: OPERATION_TIMEOUT = 30 s (line 59) applied via operation_timeout on the shared config (lines 299-302); docs and changelog line 7 carry the retries/throughput/get_stream caveats. Statement still true. s3.rs unchanged since anchor (only moved).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 297,
+                "end": 304
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab"
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:47.624968955Z",
+          "seal": {
+            "by": "server",
+            "mac": "c34ec012dabf44ac7c86814b3afdd95d10a753a9aaf241d0156185ab412934d9"
+          }
         }
       ],
       "verdicts": [
@@ -345494,13 +345516,26 @@
             "by": "server",
             "mac": "9e622982d2aad5ba5b31cd98ba53a0f14703d7d56ff153afe666fdf3e8ed5cc2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-checked after moved anchors: 30 s operation_timeout still on the shared config.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6828"
+          ],
+          "recorded_at": "2026-12-02T01:40:54.748999172Z",
+          "seal": {
+            "by": "server",
+            "mac": "015f7b295293e63eba0c9417e19a26c2ea14f4a1e5c9262f7055242e73fcde16"
+          }
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:21:07.132440344Z",
+      "updated_at": "2026-12-02T01:40:54.748999172Z",
       "seal": {
         "by": "server",
-        "mac": "a83136883161bb4ba219f0bc90df26f9185613d1faa9e6af1261937bae47f378"
+        "mac": "1bffa2264c4a71742b1c0d58ca08cfb01f40339f1918bdea4fd70d63433035c1"
       }
     },
     {
@@ -345676,7 +345711,9 @@
         "from-issue:1373"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Wording false since the separator became a space; replaced by CLM-4091 (and CLM-4092 for commas).",
+        "retired_at": "2026-12-02T01:40:26.438383615Z"
       },
       "evidence": [
         {
@@ -345731,10 +345768,10 @@
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:04:11.757514446Z",
+      "updated_at": "2026-12-02T01:40:26.438383615Z",
       "seal": {
         "by": "server",
-        "mac": "45025add1ce93733465a653927363ba86a0772c52ce76a513a0bff58a99e3777"
+        "mac": "31f05ff87093aa81a8791a9ab659c007dcb046c6b089ea5425c626fa62f67ac0"
       }
     },
     {
@@ -345947,6 +345984,28 @@
             "by": "server",
             "mac": "ae4c7845cbb6015a58db08edde3fb1ec5879385b03842eddcbe010e67c9fa472"
           }
+        },
+        {
+          "id": "EVD-6829",
+          "kind": "inspection",
+          "locator": "scripts/test-s3.sh:4-6, 55-57, 78-80, 90-93, 132-141; justfile:35",
+          "summary": "Anchor drift is from the committed fail-fast edit. Current script: up/down/run cases, owner_labels, prints the three TEST_S3_* variables, requires key variables when TEST_S3_ENDPOINT is set; justfile line 35 chains it; header says the tests create a versioned and an unversioned bucket. Claim holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/test-s3.sh",
+              "lines": {
+                "start": 55,
+                "end": 100
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab"
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:47.876579296Z",
+          "seal": {
+            "by": "server",
+            "mac": "c639c95af788faf4814fc68f44988bc94cc4952c0870243d830129395235e13a"
+          }
         }
       ],
       "verdicts": [
@@ -345978,13 +346037,26 @@
             "by": "server",
             "mac": "2b65cc01e71f861c9dfd602572a67e9169474c5287ce2b37d6f2b2a82a1c08e1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Drift is the later fail-fast edit; the script still has every element the claim lists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6829"
+          ],
+          "recorded_at": "2026-12-02T01:40:54.983855868Z",
+          "seal": {
+            "by": "server",
+            "mac": "75b27b8162fa75563b7d1e808d1ae1b16a711ed752c8e08b2bf30e04e7aa2674"
+          }
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:21:07.349783827Z",
+      "updated_at": "2026-12-02T01:40:54.983855868Z",
       "seal": {
         "by": "server",
-        "mac": "6c05781dab91d0999ea411048154fead82eb97f16250ebb8074302d7d9ba0e7d"
+        "mac": "9b974fd7e723ac9c34d1de35f59f713572778831d581db498505a92764c8d762"
       }
     },
     {
@@ -346020,6 +346092,29 @@
             "by": "server",
             "mac": "a93b1d8080037d77c2cd42c6c77a899daa76b11b3135688468c647381e23dd49"
           }
+        },
+        {
+          "id": "EVD-6831",
+          "kind": "inspection",
+          "locator": "src/attachments/credentials.rs:442, 560, 589, 610",
+          "summary": "The four credential tests named by the claim still exist under the same names (assume_role_reference_parses_external_id now uses a space). Not run by me; pass status relies on earlier runs.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/credentials.rs",
+              "lines": {
+                "start": 442,
+                "end": 466
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:48.412078916Z",
+          "seal": {
+            "by": "server",
+            "mac": "0cddb1c14399c6204fb2970135b118f91c92d6daee3454a2406173eff73d028e"
+          }
         }
       ],
       "verdicts": [
@@ -346038,10 +346133,10 @@
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:04:12.822903374Z",
+      "updated_at": "2026-12-02T01:40:48.412078916Z",
       "seal": {
         "by": "server",
-        "mac": "0c610a73698266cecb77b7564c14e0e2f610a32fa1d9520e3c88d95c676b1638"
+        "mac": "203f36a9c648df3b941ef61815b82277ca900788a1fe3f342f163ea91b2eaa6b"
       }
     },
     {
@@ -346152,6 +346247,29 @@
             "by": "server",
             "mac": "55b6c7dde86aafa3f91c1d1db8cf3b56c448dbf316f3b9c0809ef9051820fbd6"
           }
+        },
+        {
+          "id": "EVD-6830",
+          "kind": "inspection",
+          "locator": "changelog/20261202T005000Z-m23-task-05-s3-backend.md:3,13,19",
+          "summary": "The entry still has ## Added (line 3), ## Changed (line 13) and ## Notes (line 19). Anchor drift is the round-3 edits to lines 7 and 21. Note: the filename uses m23-task-05-s3-backend, not the literal attachments-task-05 pattern in the statement; sections are what the claim tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+              "lines": {
+                "start": 1,
+                "end": 22
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:48.174538338Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba32c736f5f2572776238b5237e9faa1b2ea65a292dcd4ad34fafea67cab0a1f"
+          }
         }
       ],
       "verdicts": [
@@ -346167,13 +346285,26 @@
             "by": "server",
             "mac": "0050e5dd3064f25a06adaef54d82e7ef83116000c4f1b7c1dba96deed6316a9e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The three required sections remain after the edits.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6830"
+          ],
+          "recorded_at": "2026-12-02T01:40:55.203820355Z",
+          "seal": {
+            "by": "server",
+            "mac": "6bb5d2ab7f541fc7cc169fa61f7dac7625c99d4f9a06f7dc4e14da3dd0cd8bc9"
+          }
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:04:13.267047008Z",
+      "updated_at": "2026-12-02T01:40:55.203820355Z",
       "seal": {
         "by": "server",
-        "mac": "fda10bddb0539aad1e286ba827c12fb934691ddbbff4b1d670ca9d932e35e336"
+        "mac": "4970e5cbd24c45247b0f4bca3ec071ee8780a5f6b20b77177110417ec282511d"
       }
     },
     {
@@ -346930,7 +347061,9 @@
         "from-issue:1373"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Names a nine-crate list that no longer exists; the cap is now every aws_ prefixed target. Replaced by CLM-4093.",
+        "retired_at": "2026-12-02T01:40:26.656025372Z"
       },
       "evidence": [
         {
@@ -346972,10 +347105,10 @@
         }
       ],
       "created_at": "2026-12-02T01:20:30.674757353Z",
-      "updated_at": "2026-12-02T01:21:08.021486672Z",
+      "updated_at": "2026-12-02T01:40:26.656025372Z",
       "seal": {
         "by": "server",
-        "mac": "ea8271e584356a4759a8b91c6ea53013855fae9dbc11bf14f8486244ec884eb6"
+        "mac": "004ade0320c02bc2c8e7178b72c338bcd76d4588009c22152e493011a402bdf8"
       }
     },
     {
@@ -347043,6 +347176,411 @@
       "seal": {
         "by": "server",
         "mac": "ed99dcf0066963ce5b3aa1a396b00267abba8b318792d779547c87e0f0f02afb"
+      }
+    },
+    {
+      "id": "CLM-4091",
+      "statement": "CredentialRef/AwsAccess support the four credential forms default-chain, env:<PREFIX> (<PREFIX>_ACCESS_KEY_ID and <PREFIX>_SECRET_ACCESS_KEY, a missing variable naming only the variable), secrets-manager:<arn> (JSON access_key_id/secret_access_key via SecretReader) and assume-role:<arn>[ <external id>] with a space before the external id (AssumeRoleProvider, session name okf-mcp-attachments).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1373 Task 5 credential forms; separator changed from comma to space in PR #1396 round 3 (supersedes CLM-4071)",
+      "source_anchor": {
+        "path": "src/attachments/credentials.rs",
+        "lines": {
+          "start": 115,
+          "end": 120
+        },
+        "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+        "dirty": true
+      },
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/credentials.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6823",
+          "kind": "inspection",
+          "locator": "src/attachments/credentials.rs:118, 163-195, 442-466",
+          "summary": "Doc line 118 and the module table (line 9) give assume-role:<arn>[ <external id>]; parse() splits with split_once(' ') (line 181); test assume_role_reference_parses_external_id uses a space and checks ARN and external id. Env, secrets-manager and default-chain arms unchanged (lines 163-176). Not run (no cargo allowed); read only. Anchor taken on a dirty tree.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/credentials.rs",
+              "lines": {
+                "start": 163,
+                "end": 195
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:26.877046875Z",
+          "seal": {
+            "by": "server",
+            "mac": "49c990886d4567ccfa3b85d3b2034b2c662410043c7adfb563a099b266680d36"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Parser, docs and test all use the space form; other forms unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6823"
+          ],
+          "recorded_at": "2026-12-02T01:40:45.997408952Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c02e914023ff1de1f6cb62bfe52adf8c705aa12cf616ff738e95ed74a0db49e"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:40:10.956750237Z",
+      "updated_at": "2026-12-02T01:40:45.997408952Z",
+      "seal": {
+        "by": "server",
+        "mac": "d5d802f3669098622675b827d06e3c22e822719a970a1d9ed4137a2aaa6dd572"
+      }
+    },
+    {
+      "id": "CLM-4092",
+      "statement": "A comma in an assume-role role ARN or in its external id parses intact: CredentialRef::parse keeps the ARN up to the first space and the external id after it, and a comma-separated reference is read as part of the ARN (test commas_in_the_role_arn_and_the_external_id_are_kept).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR #1396 round 3: IAM allows commas in role ARNs and external ids",
+      "source_anchor": {
+        "path": "src/attachments/credentials.rs",
+        "lines": {
+          "start": 176,
+          "end": 193
+        },
+        "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+        "dirty": true
+      },
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/credentials.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6824",
+          "kind": "inspection",
+          "locator": "src/attachments/credentials.rs:177-193 (parse), 470-495 (commas_in_the_role_arn_and_the_external_id_are_kept)",
+          "summary": "parse() splits on the first space only. The test asserts: ARN role/team,a/att,achments parses with no external id; the same ARN plus ' ext,1=a+b@c:d/e' keeps the comma-bearing external id intact; and 'role/r,ext' (old comma form) is read whole as the ARN. By reading, all three assertions follow from the code. Test not run by me (no cargo allowed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/credentials.rs",
+              "lines": {
+                "start": 470,
+                "end": 495
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:27.105679882Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cd8b7e461b268dd22054eff1bea39d6d0d65fc675fb3aff371305fe9d392709"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "split_once(' ') leaves commas untouched; the test's three assertions match that code by reading (test not run by this auditor).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6824"
+          ],
+          "recorded_at": "2026-12-02T01:40:46.221575989Z",
+          "seal": {
+            "by": "server",
+            "mac": "90d524237d2f3e6f5e4db415d4feb37ecc6c2c91ae05519760b0766e0f31c97a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:40:11.194245977Z",
+      "updated_at": "2026-12-02T01:40:46.221575989Z",
+      "seal": {
+        "by": "server",
+        "mac": "5c42d3de0d8b582b1c9980c370223ed37f1484fb56345cfcacdf7de8008cd31a"
+      }
+    },
+    {
+      "id": "CLM-4093",
+      "statement": "The stderr log layer caps every target whose name starts with aws_ (and rmcp) at INFO through a filter_fn (stderr_cap, over_stderr_cap), so SDK trace and debug lines never reach stderr, including from crates not named in any list, while warnings still do.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR #1396 round 3: prefix cap replaces a 9-crate list (supersedes CLM-4089)",
+      "source_anchor": {
+        "path": "src/telemetry/subscriber.rs",
+        "lines": {
+          "start": 86,
+          "end": 108
+        },
+        "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+        "dirty": true
+      },
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/telemetry/subscriber.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6825",
+          "kind": "inspection",
+          "locator": "src/telemetry/subscriber.rs:82-108, 154-170, 882-905 (aws_sdk_trace_never_reaches_stderr)",
+          "summary": "over_stderr_cap returns true for any target starting aws_ with level above INFO (and rmcp, rmcp::*); stderr_cap is a filter_fn negating it, ANDed to the stderr layers at lines 309, 319, 431. Test emits trace from aws_smithy_runtime, aws_sigv4, aws_config, aws_sdk_sts and made-up aws_future_crate::deep::module, debug from aws_sigv4::..., asserts none on stderr, and asserts warn from aws_smithy_runtime and aws_future_crate does appear. Test not run by me (no cargo allowed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 82,
+                "end": 108
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:27.332294740Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e651509873e782960b8225585ed71825910f21e7160b3c72d38fd3bbd89b10c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Prefix test in over_stderr_cap caps every aws_ target; the test samples aws_sdk_sts and a made-up crate, plus a warn passing (read, not run by this auditor).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6825"
+          ],
+          "recorded_at": "2026-12-02T01:40:46.650464884Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4cb7ecbb65c3daf3d347c903e7f6916efe5b78095094ac9579ced3fb72c2831"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:40:11.421293466Z",
+      "updated_at": "2026-12-02T01:40:46.650464884Z",
+      "seal": {
+        "by": "server",
+        "mac": "a674da5a4300f8abbf1b61802c4ca0f6133ea12834f80bab4888e31f093872fc"
+      }
+    },
+    {
+      "id": "CLM-4094",
+      "statement": "The changelog entry changelog/20261202T005000Z-m23-task-05-s3-backend.md states the 30-second timeout caveats: it includes retries, it is per call so it limits throughput (an 8 MiB part needs about 280 KB/s; a large copy or complete must also finish in 30 s), and it does not cover the get_stream body read.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR #1396 round 3 changelog edit",
+      "source_anchor": {
+        "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+        "lines": {
+          "start": 7,
+          "end": 7
+        },
+        "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+        "dirty": true
+      },
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "changelog/20261202T005000Z-m23-task-05-s3-backend.md"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6826",
+          "kind": "inspection",
+          "locator": "changelog/20261202T005000Z-m23-task-05-s3-backend.md:7",
+          "summary": "Line 7: 'Every call has a 30-second timeout, retries included. It is per call, so it limits throughput: an 8 MiB part needs about 280 KB/s, and a large copy or complete must also finish in 30 s. It does not cover the body read of a get_stream download.' All three caveats present and match s3.rs:50-59.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+              "lines": {
+                "start": 7,
+                "end": 7
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:27.556734588Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4d3159d8187d7358c0c75fef71e3a4cd7cd0ac051bd5da9c80fcba16fb0cd5b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line 7 carries all three caveats.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6826"
+          ],
+          "recorded_at": "2026-12-02T01:40:47.062466074Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a3a8d457ea1ce103aab96a6551209cbd6dff2e1a379563b11afeaf1656c39b9"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:40:11.654257013Z",
+      "updated_at": "2026-12-02T01:40:47.062466074Z",
+      "seal": {
+        "by": "server",
+        "mac": "6872fdc1139ba12bc08c0b7a2c4fb2f2a084c8563481b7637cd88c8fbab56db3"
+      }
+    },
+    {
+      "id": "CLM-4095",
+      "statement": "The changelog entry changelog/20261202T005000Z-m23-task-05-s3-backend.md describes the assume-role reference with a space before the external id everywhere it mentions the form (no comma separator remains).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR #1396 round 3: separator changed from comma to space; changelog Notes line 21",
+      "source_anchor": {
+        "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+        "lines": {
+          "start": 8,
+          "end": 8
+        },
+        "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+        "dirty": true
+      },
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "changelog/20261202T005000Z-m23-task-05-s3-backend.md"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6827",
+          "kind": "inspection",
+          "locator": "changelog/20261202T005000Z-m23-task-05-s3-backend.md:8 and :21",
+          "summary": "Line 8 still reads assume-role:<arn>[,<external id>] with a comma, while line 21 says the separator is a space. The credentials.rs code, docs table and plan/spec all use the space.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+              "lines": {
+                "start": 8,
+                "end": 8
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:27.785374206Z",
+          "seal": {
+            "by": "server",
+            "mac": "813275f3fc4072210cc41a9fb06fff9aa7fb0c9bf000369e9ece6a7d95349fbd"
+          }
+        },
+        {
+          "id": "EVD-6832",
+          "kind": "inspection",
+          "locator": "changelog/20261202T005000Z-m23-task-05-s3-backend.md:8,21",
+          "summary": "After the fix, lines 8 and 21 both write assume-role:<arn>[ <external id>] with a space; grep for the comma form in changelog, src and docs finds nothing in the working tree.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T01:41:15.475247164Z",
+          "seal": {
+            "by": "server",
+            "mac": "e04c45644ac3a10a5d04ad1a6307ba0b557428b93bde27e19807fd3d428ae476"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Changelog line 8 still shows the comma form while the code and line 21 use a space. Fix: in changelog/20261202T005000Z-m23-task-05-s3-backend.md line 8 change assume-role:<arn>[,<external id>] to assume-role:<arn>[ <external id>].",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6827"
+          ],
+          "recorded_at": "2026-12-02T01:40:47.338413705Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b48ca9ecad0a24619e6a6f2371367ced0c3fa41848942ad2f58c49edf8332e1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The comma form in changelog line 8, which refuted the claim, is fixed; EVD-6832 shows the space form everywhere.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6832"
+          ],
+          "recorded_at": "2026-12-02T01:41:19.568147391Z",
+          "seal": {
+            "by": "server",
+            "mac": "c9c96d744b51c4bfa1570248d550aa46afef6c1c31f192c5bd62bbc19818cafd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:40:11.879891274Z",
+      "updated_at": "2026-12-02T01:41:19.568147391Z",
+      "seal": {
+        "by": "server",
+        "mac": "2222abfa72cce27f3e7359da3fd4d0bc0b14368efde152916a5e1f0d07ee69b5"
       }
     }
   ]

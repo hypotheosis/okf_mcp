@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4401,
+  "next_claim_seq": 4402,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "970bd4956cf80abc00602457e197f5eaa05c2fe3402ee6ad481ebba7386e1d90"
+    "mac": "8b8ff56d62597f79230a4716c9cef3742e0d7fca6ddea42ce503af67b76bc090"
   },
-  "next_evidence_seq": 7266,
+  "next_evidence_seq": 7268,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "f2695f68638113330d5344ca9456021b4189da030e492fb21d0a45607fef7e3e"
+    "mac": "f73a84e00ebd66ec50f8d668cbbe1402e7258ff5f61bb40ca73ea6d62c5639b9"
   },
   "claims": [
     {
@@ -371685,6 +371685,92 @@
       "seal": {
         "by": "server",
         "mac": "3541daddea0e07c84e2a9e511379b343778c791748107d9912e5f7f356d623fa"
+      }
+    },
+    {
+      "id": "CLM-4401",
+      "statement": "A proxied download link answers 410 when its bytes were purged or re-uploaded under a new incarnation, but a presigned URL is signed over the content-addressed key (catalog and digest) and redeemed by the bucket, so for up to five minutes it can fetch re-uploaded bytes after a purge and after deletion gets the bucket's error, not the server's 410.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "PR #1502 review",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7266",
+          "kind": "inspection",
+          "locator": "src/mcp/attachments.rs:579-596 and 612-626",
+          "summary": "The presigned URL is built by presign_get over ObjectKey::blob(prefix, catalog.id, sha256) with DOWNLOAD_LIFETIME; the key (src/attachments/store.rs:111-116) holds catalog id and digest only, no incarnation. The incarnation is carried only in the proxy token's DownloadGrant.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 579,
+                "end": 596
+              },
+              "commit": "603a648dad3dde893759953118d53f97730526e3"
+            }
+          },
+          "recorded_at": "2026-12-02T19:02:27.558004244Z",
+          "seal": {
+            "by": "server",
+            "mac": "a65e36466147ce0ced10e1525ca48d20125b433911844b9b0ab7ec894d382b7c"
+          }
+        },
+        {
+          "id": "EVD-7267",
+          "kind": "inspection",
+          "locator": "src/http/attachments.rs:483-495; docs/operations.md:659-664",
+          "summary": "The proxy redemption answers 410 (purged()) when the blob row is gone or its incarnation differs from the token's. A presigned URL never reaches this route (bucket redeems it), so deleted objects yield the bucket's own error. The doc paragraph \"Known limit of presign\" states exactly these three points (same key refetchable after re-upload, up to five minutes, bucket error not 410, use proxy). Purge and catalog deletion remove objects through sweep::delete_objects / delete_all_versions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 483,
+                "end": 495
+              },
+              "commit": "603a648dad3dde893759953118d53f97730526e3"
+            }
+          },
+          "recorded_at": "2026-12-02T19:02:27.828524651Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b7d7a86d402ce858fd05c31e7734f82241e4c03a640915e0fb601355ffa713d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Presign key has no incarnation and is redeemed by the bucket; the proxy route alone does the incarnation check and 410; the doc text matches. The purge and catalog-deletion object removal was read via the shared delete helper, not traced end to end per path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7266",
+            "EVD-7267"
+          ],
+          "recorded_at": "2026-12-02T19:02:32.296988685Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebae1712f997270e5cfb929c45b8ad684a56b081723642d53ebcb4a75b675abe"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:02:09.033482988Z",
+      "updated_at": "2026-12-02T19:02:32.296988685Z",
+      "seal": {
+        "by": "server",
+        "mac": "cf1133589614174950e633292fe664891787f475ba60499a56829a33a889827c"
       }
     }
   ]

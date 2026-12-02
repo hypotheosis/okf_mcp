@@ -279,9 +279,15 @@ pub async fn import_with(
     // documents): run it on a blocking thread so the async runtime's threads
     // stay free. `move` hands `files` to the closure, which hands it back.
     let caller = crate::okf::caller::Caller::capture();
+    // The imported attachments' manifests are analyzed with the documents (so
+    // a link to one is not broken), but are written separately below.
+    let present: Vec<(String, StoredFile)> = manifests
+        .iter()
+        .map(|doc| (doc.path.clone(), doc.file.clone()))
+        .collect();
     let analyzed = tokio::task::spawn_blocking(move || {
         let _entered = caller.enter();
-        analyze(files, now)
+        analyze(files, present, now)
     })
     .await
     // A panic in the blocking task is re-raised here, as if it ran inline.
@@ -454,17 +460,32 @@ fn with_catalog_documents(mut incoming: Files, existing: &HashMap<String, Existi
 
 /// Refuses markdown that is not text, then builds and lints the snapshot of
 /// the incoming files (runs on a blocking thread).
+///
+/// `present` are files that exist in the catalog after the import but are not
+/// documents being written (the imported attachments' manifests): they are in
+/// the snapshot so links to them resolve, and not in the returned files.
 #[tracing::instrument(level = "trace", skip_all)]
-fn analyze(files: Files, now: DateTime<Utc>) -> Result<Analyzed, OkfError> {
+fn analyze(
+    files: Files,
+    present: Vec<(String, StoredFile)>,
+    now: DateTime<Utc>,
+) -> Result<Analyzed, OkfError> {
     refuse_markdown_that_is_not_text(&files)?;
-    let workspace = MemWorkspace::from_stored(files)?;
+    let extra: Vec<String> = present.iter().map(|(path, _)| path.clone()).collect();
+    let mut all = files;
+    all.extend(present);
+    let workspace = MemWorkspace::from_stored(all)?;
     let snapshot = Snapshot::build(&workspace)?;
     // `None`: commit times come from stored revisions, and these incoming
     // files are not stored yet, so `generated-after-commit` is skipped here.
     // Linting the loaded catalog (`crate::catalog::Loaded::lint`) runs it.
     let lint = lint(&snapshot, now, None);
+    let mut files = workspace.into_stored();
+    for path in &extra {
+        files.remove(path);
+    }
     Ok(Analyzed {
-        files: workspace.into_stored(),
+        files,
         snapshot,
         lint,
     })

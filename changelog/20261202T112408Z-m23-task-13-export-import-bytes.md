@@ -32,7 +32,7 @@
 - `archive::read_directory_spooled`: a directory import copies `.files/`
   files to temporary files as a tarball import does (issue #1494), so a
   directory carries attachment bytes; the CLI uses it.
-- Tests (counts below): `src/attachments/import_tests.rs` (25), eight in
+- Tests (counts below): `src/attachments/import_tests.rs` (26), eight in
   `src/archive.rs` (one a hegel property: spooling then collecting equals
   `read_tarball`, execute bit included), two in `src/http/archives.rs`.
 
@@ -75,6 +75,11 @@
   deterministic tests isolate the in-transaction quota and orphan re-checks
   (each fails without its check); a CLI test imports a directory holding a
   concept and its attachment and checks the export holds the bytes.
+- Review round 3: the import's lint report now sees the imported attachments'
+  manifests (they are in the analysis workspace, not written as documents), so
+  a link to an imported attachment is not a `broken-link`
+  (`a_link_to_an_imported_attachment_is_not_reported_broken`). The export
+  bounded-memory regression test of the plan is tracked in issue #1497.
 - A failure inside the transaction leaves the promoted objects to the sweep
   (P4: intents inventory them), and nothing is written to the catalog.
 - Gates on the final head: fmt, lint, dylint, mcpjam, build-release green;

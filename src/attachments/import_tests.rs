@@ -1004,6 +1004,31 @@ async fn an_import_racing_a_publish_cannot_exceed_the_quota() {
     assert_eq!(other.count("attachment_blobs").await, 1);
 }
 
+/// The import's lint report sees the attachments it commits: a concept that
+/// links its own imported attachment has no broken link.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_to_an_imported_attachment_is_not_reported_broken() {
+    let fx = fixture(|_| {}).await;
+    let linking = "---\ntype: Note\ntitle: A\ndescription: A note.\n---\n# A\n\nSee [the file](a.files/x.txt).\n";
+    let archive = gz(&[
+        ("a.md", linking.as_bytes()),
+        ("AGENTS.md", b"# Agents\n"),
+        ("a.files/x.txt", b"attached\n"),
+    ]);
+
+    let report = run(&fx, &archive).await.unwrap();
+
+    let broken: Vec<_> = report
+        .lint
+        .errors
+        .iter()
+        .chain(&report.lint.warnings)
+        .filter(|finding| format!("{finding:?}").contains("broken-link"))
+        .collect();
+    assert!(broken.is_empty(), "{broken:?}");
+    assert_eq!(report.added, ["a.files/x.txt"]);
+}
+
 /// Options for a replace import of everything, as the tests below use.
 fn replace_options(audit: &AuditActor) -> ImportOptions<'_> {
     ImportOptions {

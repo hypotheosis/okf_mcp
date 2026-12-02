@@ -75,6 +75,7 @@ use tokio::time::MissedTickBehavior;
 use tokio_util::sync::CancellationToken;
 
 use crate::app::App;
+use crate::attachments::sweep;
 use crate::closed_set;
 use crate::error::OkfError;
 use crate::mail::queue::{
@@ -181,9 +182,15 @@ pub enum Task {
     /// console sessions, where the SQL backfill could not (issue #1054), one
     /// job per store; daily.
     BackfillRevisionUsers,
+    /// Reclaims what attachment uploads leave behind (attachments plan Task
+    /// 9): per store, abandoned upload intents and unpublished blobs no open
+    /// changeset names; in the cluster job, every bucket's stale `tmp/`
+    /// objects and incomplete multipart uploads. Does nothing while
+    /// `[attachments]` is disabled; hourly.
+    PruneAttachments,
 }
 
-closed_set!(Task: PruneChangesets, PruneOauth, PruneAudit, PruneWorkers, ClusterStats, ProvisionCatalogs, CleanupStores, BackfillRevisionUsers);
+closed_set!(Task: PruneChangesets, PruneOauth, PruneAudit, PruneWorkers, ClusterStats, ProvisionCatalogs, CleanupStores, BackfillRevisionUsers, PruneAttachments);
 
 impl Task {
     /// The task's name: its idempotency-key prefix, its metric label and
@@ -201,6 +208,7 @@ impl Task {
             Self::ProvisionCatalogs => "provision_catalogs",
             Self::CleanupStores => "cleanup_stores",
             Self::BackfillRevisionUsers => "backfill_revision_users",
+            Self::PruneAttachments => "prune_attachments",
         }
     }
 
@@ -216,7 +224,8 @@ impl Task {
             | Self::PruneWorkers
             | Self::ClusterStats
             | Self::ProvisionCatalogs
-            | Self::CleanupStores => true,
+            | Self::CleanupStores
+            | Self::PruneAttachments => true,
         }
     }
 
@@ -226,14 +235,15 @@ impl Task {
     /// each store contained (issue #972).
     ///
     /// # Returns
-    /// `true` for `prune_changesets`, `prune_audit`, `cluster_stats` and
-    /// `backfill_revision_users`.
+    /// `true` for `prune_changesets`, `prune_audit`, `cluster_stats`,
+    /// `backfill_revision_users` and `prune_attachments`.
     pub const fn runs_per_store(self) -> bool {
         match self {
             Self::PruneChangesets
             | Self::PruneAudit
             | Self::ClusterStats
-            | Self::BackfillRevisionUsers => true,
+            | Self::BackfillRevisionUsers
+            | Self::PruneAttachments => true,
             Self::PruneOauth
             | Self::PruneWorkers
             | Self::ProvisionCatalogs
@@ -248,7 +258,9 @@ impl Task {
     pub const fn cadence(self) -> Duration {
         match self {
             Self::PruneChangesets => Duration::from_secs(5 * 60),
-            Self::PruneOauth | Self::PruneWorkers => Duration::from_secs(60 * 60),
+            Self::PruneOauth | Self::PruneWorkers | Self::PruneAttachments => {
+                Duration::from_secs(60 * 60)
+            }
             Self::PruneAudit | Self::BackfillRevisionUsers => Duration::from_secs(24 * 60 * 60),
             Self::ClusterStats | Self::ProvisionCatalogs | Self::CleanupStores => {
                 Duration::from_secs(60)
@@ -625,6 +637,7 @@ pub async fn run(task: Task, app: &App) -> Result<(), OkfError> {
         Task::ClusterStats => cluster_stats(app).await,
         Task::ProvisionCatalogs => provision_catalogs(app).await,
         Task::CleanupStores => cleanup_stores(app).await,
+        Task::PruneAttachments => prune_attachment_buckets(app).await,
     }
 }
 
@@ -674,6 +687,7 @@ async fn run_on_store_bounded(
         Task::PruneAudit => prune_store_audit(app, &db, limits).await,
         Task::ClusterStats => count_store_changesets(app, &db, limits).await,
         Task::BackfillRevisionUsers => backfill_store_revision_users(app, &db, limits).await,
+        Task::PruneAttachments => prune_store_attachments(app, &db, limits).await,
         // Returned above (`runs_per_store` is false for these).
         Task::PruneOauth | Task::PruneWorkers | Task::ProvisionCatalogs | Task::CleanupStores => {
             Ok(())
@@ -777,6 +791,56 @@ async fn prune_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Re
     let mut steps = Steps::default();
     steps.note("empty changesets a day old", pruned);
     steps.finish()
+}
+
+/// The store half of `prune_attachments`: one pass of
+/// [`sweep::sweep_store`], each candidate in a transaction bounded by
+/// `limits.wait`. Does nothing while attachments are disabled, so the feature
+/// being off changes nothing.
+///
+/// # Errors
+/// The first failure of the pass; every kind of leftover is tried regardless.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn prune_store_attachments(
+    app: &App,
+    db: &CatalogDb,
+    limits: Limits,
+) -> Result<(), OkfError> {
+    if !app.config().attachments.enabled {
+        return Ok(());
+    }
+    let swept = backstop(limits, Box::pin(sweep::sweep_store(app, db, limits.wait))).await?;
+    if swept != sweep::StoreSweep::default() {
+        tracing::info!(
+            finalized_intents = swept.finalized_intents,
+            stale_intents = swept.stale_intents,
+            blobs = swept.blobs,
+            "swept attachment leftovers"
+        );
+    }
+    Ok(())
+}
+
+/// The cluster half of `prune_attachments`: [`sweep::sweep_buckets`] on every
+/// bucket's `tmp/` prefix (plan P8). Does nothing while attachments are
+/// disabled.
+///
+/// # Errors
+/// The first bucket failure; every bucket is tried regardless.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn prune_attachment_buckets(app: &App) -> Result<(), OkfError> {
+    if !app.config().attachments.enabled {
+        return Ok(());
+    }
+    let (versions, uploads) = sweep::sweep_buckets(app).await?;
+    if versions + uploads > 0 {
+        tracing::info!(
+            versions,
+            uploads,
+            "swept stale temporary attachment objects"
+        );
+    }
+    Ok(())
 }
 
 /// How many times `store_connect_timeout` one recovery attempt may take in
@@ -888,7 +952,8 @@ async fn provision_catalogs_bounded(app: &App, limits: Limits) -> Result<(), Okf
 /// [`OkfError::Database`] reading the account database's list of cleanups.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn cleanup_stores(app: &App) -> Result<(), OkfError> {
-    let report = cleanups::run(app.stores(), app.clock().now()).await?;
+    let report =
+        cleanups::run_with_buckets(app.stores(), Some(app.buckets()), app.clock().now()).await?;
     if report.done > 0 {
         tracing::info!(done = report.done, "settled store cleanups");
     }
@@ -2314,3 +2379,6 @@ mod revision_users_recredit_tests;
 
 #[cfg(test)]
 mod revision_users_restore_tests;
+
+#[cfg(test)]
+mod prune_attachments_tests;

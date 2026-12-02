@@ -270,6 +270,25 @@ pub enum CatalogCommand {
         #[arg(value_enum)]
         state: catalogs::Switch,
     },
+    /// Set a catalog's attachment quota, or go back to the server's default
+    /// (`[attachments] default_catalog_quota`). Writes the same audit entry
+    /// as the admin API (`catalog.quota_changed`).
+    // Exactly one of a size and `--default`.
+    #[command(group(
+        clap::ArgGroup::new("quota")
+            .required(true)
+            .multiple(false)
+            .args(["size", "default"])
+    ))]
+    Quota {
+        /// The catalog.
+        name: String,
+        /// The most attachment bytes it may hold, such as `500MiB` or `2GiB`.
+        size: Option<bytesize::ByteSize>,
+        /// Remove the override: the server's default applies.
+        #[arg(long)]
+        default: bool,
+    },
     /// Delete a catalog with its documents, history, pending changes and grants.
     Delete {
         /// Its name.
@@ -1631,6 +1650,27 @@ async fn run_catalog(
             print!(
                 "{}",
                 people::set_maintenance(pool, &name, state, clock.now()).await?
+            );
+        }
+        CatalogCommand::Quota {
+            name,
+            size,
+            default: _,
+        } => {
+            let bytes = size.map(|size| size.as_u64());
+            let previous =
+                catalogs::set_attachment_quota(pool, &name, bytes, &AuditActor::cli(), clock.now())
+                    .await?;
+            let show = |quota: Option<u64>| {
+                quota.map_or_else(
+                    || "the default".to_string(),
+                    |bytes| format!("{bytes} bytes"),
+                )
+            };
+            println!(
+                "catalog {name}: attachment quota {} -> {}",
+                show(previous),
+                show(bytes)
             );
         }
         CatalogCommand::Delete { name, force } => {

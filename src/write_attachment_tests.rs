@@ -495,6 +495,60 @@ async fn move_concept_with_attachments_passes_write_apply() {
     assert!(find("b.md").is_some());
 }
 
+/// Whether `revisions` marks `path`'s newest revision as an attachment manifest.
+async fn revision_flag(pool: &PgPool, id: i64, path: &str) -> Option<bool> {
+    sqlx::query_scalar(
+        "SELECT attachment_manifest FROM catalog.revisions \
+         WHERE catalog_id = $1 AND path = $2 ORDER BY revision DESC LIMIT 1",
+    )
+    .bind(id)
+    .bind(path)
+    .fetch_optional(pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn publishing_a_moved_manifest_flags_its_revision() {
+    let test = catalog_with(&[
+        ("index.md", "# PG\n\n# Sections\n\n* [A](/a.md) - a note\n"),
+        ("log.md", "# Log\n"),
+    ])
+    .await;
+    let (id, pool) = ids(&test).await;
+    assert_eq!(make_ready(&test).await, Readiness::Ready);
+    fixtures::seed_manifest(&pool, id, "a.files/one.png", &live(1)).await;
+    let ctx = writer(&test, "writer-a", "pg").await;
+    let handle = open(&ctx).await;
+    apply(&ctx, &handle, None, |ws, _| {
+        crate::okf::ops::moves::move_concept(ws, "a.md", "b.md", None)
+    })
+    .await
+    .unwrap();
+
+    publish_as(&ctx, &handle, "move with attachments").await;
+
+    // The flagged entry's revision is a manifest; the concept's is not; the
+    // deletion at the old path carries no manifest bytes.
+    assert_eq!(
+        revision_flag(&pool, id, "b.files/one.png").await,
+        Some(true)
+    );
+    assert_eq!(revision_flag(&pool, id, "b.md").await, Some(false));
+    assert_eq!(
+        revision_flag(&pool, id, "a.files/one.png").await,
+        Some(false)
+    );
+    let kind: String = sqlx::query_scalar(
+        "SELECT kind FROM catalog.documents WHERE catalog_id = $1 AND path = 'b.files/one.png'",
+    )
+    .bind(id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(kind, "attachment");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn move_concept_refuses_a_target_in_a_files_directory() {
     let test = catalog_with(&[]).await;

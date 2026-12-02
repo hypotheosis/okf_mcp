@@ -1088,14 +1088,17 @@ two). What `[redis]` does not share:
   `cluster_stats` (every minute), `provision_catalogs` (every minute; see
   [Half-created catalogs](#half-created-catalogs)) and `cleanup_stores` (every
   minute; see [Store cleanup](#store-cleanup)) and `backfill_revision_users` (daily;
-  see [Backfilling revision users](#backfilling-revision-users)). Every replica's ticker pushes each
+  see [Backfilling revision users](#backfilling-revision-users)) and
+  `prune_attachments` (hourly; it does nothing while `[attachments]` is
+  disabled; see [Attachment sweep](#attachment-sweep)). Every replica's ticker pushes each
   task's current slot once a minute; a unique key per slot makes the other
   replicas' pushes no-ops, so each slot runs once, on whichever replica's
   worker takes it. The work on catalog data runs as one job per catalog
   store, keyed `<task>:<store>:<slot>` (cluster jobs are `<task>:<slot>`):
   `prune_changesets`, the store half of `prune_audit` (each store's
   catalog events, past the same `audit_retention_days`), the open
-  changeset count of `cluster_stats` and `backfill_revision_users`. The ticker reads the `stores` table on
+  changeset count of `cluster_stats`, `backfill_revision_users` and the store half of
+  `prune_attachments`. The ticker reads the `stores` table on
   every push, so a store added while the replicas run gets its jobs within a
   minute. A store that is down fails only its own jobs, which are retried.
   A store job's own prune, count and write statements run under a 20 s
@@ -1887,7 +1890,7 @@ OTLP the names are the dotted originals.
 | `okf_ratelimit_fallbacks_total` | counter | `limiter` | Decisions this replica's own bucket made because the shared (Redis) bucket failed, by the same `limiter` values. Any rate above 0 means the effective limit is the configured one times the replica count; alert on it. Only with `[redis]` |
 | `okf_mail_jobs_total` | counter | `provider`, `outcome` | Mail tries. `provider` is the configured one; `outcome` is `sent`, `retry` or `failed` |
 | `okf_mail_queue_depth` | gauge | `status` | Mail not yet sent, as of the last `cluster_stats` housekeeping job (the same on every replica): `pending`, `sending`, `retrying` or `failed` |
-| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores` or `backfill_revision_users`; `outcome` is `ok` or `error` (an error is retried) |
+| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores`, `backfill_revision_users` or `prune_attachments`; `outcome` is `ok` or `error` (an error is retried) |
 | `okf_housekeeping_duration_seconds` | histogram | `task` | Housekeeping job duration |
 | `db_client_connection_count` | gauge | `state` | Postgres pool connections: `idle` and `used` sum to the pool's size |
 | `okf_clock_checks_total` | counter | `outcome` | Clock checks against `time_server` |
@@ -2221,6 +2224,7 @@ replica that took the request.
 | `okf-mcp catalog set-owner NAME --team TEAM` | Moves a catalog to another team, or gives a legacy catalog its first owner. Prints `catalog C: owner OLD -> NEW` (`(none)` for a legacy catalog) |
 | `okf-mcp catalog set-member-access NAME --access none\|read\|write` | What members of the owner team reach through their own keys and grants (default `write`). Prints `catalog C: member access OLD -> NEW` |
 | `okf-mcp catalog set-maintenance NAME on\|off` | Lets the maintenance runner check the catalog (`on`, the default) or keeps it out (`off`); see [The maintenance runner](#unlock-before-access). Prints `catalog C: maintenance OLD -> NEW` |
+| `okf-mcp catalog quota NAME SIZE\|--default` | Sets the catalog's attachment quota (`SIZE` such as `500MiB`), or removes the override so `[attachments] default_catalog_quota` applies. A publish that would take the catalog's published attachment bytes past the quota is refused. Prints `catalog C: attachment quota OLD -> NEW`. Admin only over the API: `PUT /api/v1/catalogs/{catalog}/attachment-quota` with `{"bytes": N}` or `{"bytes": null}`, by an admin key that reaches every catalog (an owner may not raise their own limit) |
 | `okf-mcp key create NAME --user USER [--provisioner] ...` | `--user` is required; `--actor` still defaults to `NAME`. `--provisioner` takes no `--access`, `--all`, `--catalogs`, `--default` or `--maintenance-report` |
 | `okf-mcp key assign ID --user USER [--actor ACTOR]` | Gives a key or an OAuth grant a user, or changes it; access is unchanged. `ID` is an id, or an unambiguous live name (`--actor` narrows it). The only `key` subcommand that also acts on grants. Prints `key ID now belongs to USER` |
 | `okf-mcp oauth code create NAME --user USER ...` | `--user` is required; `--actor` defaults to `NAME` |
@@ -2340,6 +2344,43 @@ row; the Users link shows the count while anything is unassigned. Nothing
 forces the migration to finish: assigning is bookkeeping, and an unassigned
 credential authenticates as before (`whoami` shows `user: null`). Making the
 columns `NOT NULL` once nothing is unassigned is future work (#296).
+
+### Attachment sweep
+
+The `prune_attachments` housekeeping task (attachments plan Task 9) reclaims
+what attachment uploads leave behind. It runs hourly and does nothing while
+`[attachments]` is disabled. Each pass handles at most 500 candidates of each
+kind per store, so a backlog is taken over several runs. Nothing is ever
+deleted by listing a bucket, except the `tmp/` prefix, which is swept by age.
+
+- **Finalized upload intents**: the temporary `tmp/{id}` copy is deleted
+  (every version), then the row. The content object is never touched.
+- **Abandoned upload intents**: an unfinalized intent older than 24 hours (a
+  crashed or abandoned upload) loses its `tmp/` object, and its content object
+  too when no blob row and no younger intent names that digest.
+- **Unpublished blobs**: a blob row never published, older than 24 hours, that
+  no open changeset's manifest names, is deleted with its object. A published
+  revision's bytes are never removed by the sweep: only a purge or catalog
+  deletion does that.
+- **`tmp/` objects**: the cluster job sweeps every bucket's `tmp/` prefix for
+  object versions, delete markers and incomplete multipart uploads older than
+  24 hours.
+
+Each content deletion runs in its own transaction under the digest's advisory
+lock, so a finalize, a publish or a second replica's sweep cannot race it. A
+failed object delete rolls the transaction back and the candidate is retried
+next run.
+
+Deleting a catalog removes its attachment objects before its rows (see
+[Store cleanup](#store-cleanup)): the store transaction locks the catalog's
+`catalog_state` row and, if a finalize added inventory meanwhile, removes those
+objects first.
+
+An admin sets a catalog's attachment quota with `okf-mcp catalog quota <name>
+<size>` (or `--default` to clear the override) or `PUT
+/api/v1/catalogs/{catalog}/attachment-quota` with `{"bytes": <n>|null}`. Both
+need an admin credential that reaches every catalog, and are recorded as
+`catalog.quota_changed`. A publish refuses to take a catalog past its quota.
 
 ### Backfilling revision users
 
@@ -2911,6 +2952,7 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | `catalog.display_name_changed` | A catalog's display name changes, by an admin on the catalog or an owner of its team. The same text again, and a refused change, record nothing | `length` (in characters; never the text) |
 | `catalog.member_access_changed` | A catalog's member access changes (`catalog set-member-access`, `PUT /api/v1/catalogs/{catalog}/member-access`). The same value again records nothing | `from`, `to` (`none`, `read` or `write`) |
 | `catalog.maintenance_changed` | A catalog's maintenance flag changes (`catalog set-maintenance`, `PUT /api/v1/catalogs/{catalog}/maintenance`), by an admin that reaches every catalog or an owner of its team signed in to the console. The same value again, and a refused change, record nothing | `from`, `to` (`on` or `off`) |
+| `catalog.quota_changed` | A catalog's attachment quota override changes (`catalog quota`, `PUT /api/v1/catalogs/{catalog}/attachment-quota`). The same value again, and a refused change, record nothing | `from`, `to` (bytes, or `null` for the server default) |
 | `catalog.deleted` | A catalog is deleted (`catalog delete`, `DELETE /api/v1/catalogs/{catalog}`), recorded in the deleting transaction, which also marks the catalog deleted and owes the store cleanup ([Store cleanup](#store-cleanup)). A refused deletion records nothing | `forced` (unpublished changes were deleted with it), `generation` |
 | `catalog.repaired` | `okf-mcp catalog repair-indexes` writes at least one file (a dry run, or a catalog with nothing missing, records nothing) | `files` (the paths written), `generation` (after the repair) |
 | `catalog.imported` | An import writes or deletes at least one file (`okf-mcp import`, `POST /catalogs/{name}/import` and its `/api/v1` twin, the console). An import that changes nothing, or is refused, records nothing | `replace`, `scope` (`everything` or `machinery`), `written` (files added or changed), `deleted`, `generation` (after the import) |

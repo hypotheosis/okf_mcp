@@ -57,6 +57,12 @@ pub struct SearchParams {
     pub limit: Option<usize>,
     /// Read through this changeset's drafts (its handle); its catalog must be one this call reads.
     pub changeset: Option<String>,
+    /// Also search the text of attachments (default false). Attachment hits
+    /// come back in `attachments`, apart from the concept `hits`; the
+    /// concept filters (`type`, `tags`, `status`) do not apply to them. With
+    /// `changeset`, attachments staged in it are searched and ones it
+    /// deletes are not.
+    pub attachments: Option<bool>,
 }
 
 /// `search`'s result.
@@ -77,6 +83,27 @@ pub struct SearchResult {
     // `default` keeps the key optional in the output schema, as it is in the JSON.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unavailable: Vec<String>,
+    /// With `attachments: true`: attachments whose text matched `query`
+    /// (every term must occur; stems are not applied), best first, then by
+    /// path, at most `limit` of them. Absent when none matched or the
+    /// argument was not set.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<AttachmentHit>,
+}
+
+/// One attachment whose text matched.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct AttachmentHit {
+    /// The catalog holding the attachment (id).
+    pub catalog: String,
+    /// The catalog's label: say this to people, pass `catalog` in calls.
+    pub catalog_label: String,
+    /// The attachment's path, such as `/notes/a.files/report.txt`.
+    pub path: String,
+    /// The concept the attachment belongs to, such as `/notes/a.md`.
+    pub concept: String,
+    /// The text around the match, cut to the length of a concept snippet.
+    pub snippet: String,
 }
 
 /// One hit, with its catalog's label beside the catalog id.
@@ -160,6 +187,10 @@ pub(crate) async fn run_with(
     // A search reads every catalog before it answers: all are admitted at
     // once, or none (a refused call queues no read).
     ctx.admit_all(&states, AccessKind::Read).await?;
+    let attachment_query = params
+        .attachments
+        .unwrap_or(false)
+        .then(|| params.query.clone());
     let query = SearchQuery {
         text: params.query,
         concept_type: params.concept_type,
@@ -211,8 +242,27 @@ pub(crate) async fn run_with(
         (hits, views)
     })
     .await;
+    let mut attachment_matches = Vec::new();
+    if let Some(text) = &attachment_query {
+        let mut seen = Vec::with_capacity(views.len());
+        for (state, _) in &views {
+            seen.push(state.clone());
+        }
+        attachment_matches = attachment_hits(
+            ctx,
+            &seen,
+            pinned.as_ref(),
+            text,
+            hit_limit(params.limit),
+            &mut unavailable,
+        )
+        .await?;
+    }
     let mut wanted = Wanted::default();
     for hit in &hits {
+        wanted.catalog(&hit.catalog);
+    }
+    for hit in &attachment_matches {
         wanted.catalog(&hit.catalog);
     }
     let labels = ctx.labels_for(&wanted).await?;
@@ -239,11 +289,117 @@ pub(crate) async fn run_with(
         .collect();
     unavailable.sort();
     unavailable.dedup();
+    let attachments = attachment_matches
+        .into_iter()
+        .map(|hit| AttachmentHit {
+            catalog_label: labels
+                .catalog(&hit.catalog)
+                .unwrap_or(&hit.catalog)
+                .to_string(),
+            catalog: hit.catalog,
+            path: hit.path,
+            concept: hit.concept,
+            snippet: hit.snippet,
+        })
+        .collect();
     Ok(SearchResult {
         hits,
         skipped,
         unavailable,
+        attachments,
     })
+}
+
+/// An attachment hit before its catalog's label is known.
+#[derive(Debug)]
+struct RawAttachmentHit {
+    catalog: String,
+    path: String,
+    concept: String,
+    snippet: String,
+    rank: f32,
+}
+
+/// Searches the text of attachments in each catalog the call reads.
+///
+/// The catalogs are the ones the concept search read (access was admitted
+/// for all of them, and a catalog skipped for a broken overlay is not
+/// among them). Each is queried in its own store, concurrently; one whose
+/// store cannot be reached is added to `unavailable` and the rest answer.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `states` - the catalogs read.
+/// * `pinned` - the changeset read through, if any; it applies to its own catalog only.
+/// * `text` - the query.
+/// * `limit` - at most this many hits overall.
+/// * `unavailable` - receives the catalogs whose store cannot be reached.
+///
+/// # Returns
+/// The hits of every catalog merged: best `ts_rank` first, then catalog
+/// order, then path; at most `limit`.
+///
+/// # Errors
+/// [`OkfError::Database`] or another store error but an unreachable store.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn attachment_hits(
+    ctx: &ToolContext,
+    states: &[Arc<CatalogState>],
+    pinned: Option<&crate::mcp::context::Pinned>,
+    text: &str,
+    limit: usize,
+    unavailable: &mut Vec<String>,
+) -> Result<Vec<RawAttachmentHit>, OkfError> {
+    // One future per catalog; `join_all` runs them together and returns the
+    // results in the same order.
+    let searches = states.iter().map(|state| async move {
+        let changeset_id = pinned
+            .filter(|pinned| pinned.state.name() == state.name())
+            .map(|pinned| pinned.row.id);
+        let db = ctx.app().store_db(state.store()).await?;
+        crate::store::attachment_search::search(&db, state.id(), text, changeset_id, limit).await
+    });
+    let results = futures_util::future::join_all(searches).await;
+    let mut merged: Vec<(usize, RawAttachmentHit)> = Vec::new();
+    for (order, (state, result)) in states.iter().zip(results).enumerate() {
+        match result {
+            Ok(matches) => merged.extend(matches.into_iter().map(|found| {
+                // An attachment path is always a valid one when it was
+                // stored (plan P3), so `parse` finds its concept.
+                let concept = crate::attachments::manifest::AttachmentPath::parse(&found.path)
+                    .map(|path| format!("/{}", path.concept()))
+                    .unwrap_or_default();
+                // Whitespace runs (newlines of the original text) become
+                // single spaces: a snippet is one line.
+                let line = found
+                    .headline
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                (
+                    order,
+                    RawAttachmentHit {
+                        catalog: state.name().to_string(),
+                        path: format!("/{}", found.path),
+                        concept,
+                        snippet: crate::okf::search::cut(&line),
+                        rank: found.rank,
+                    },
+                )
+            })),
+            Err(OkfError::StoreUnavailable { .. }) => unavailable.push(state.name().to_string()),
+            Err(error) => return Err(error),
+        }
+    }
+    merged.sort_by(|(left_order, left), (right_order, right)| {
+        right
+            .rank
+            .total_cmp(&left.rank)
+            .then(left_order.cmp(right_order))
+            .then_with(|| left.path.cmp(&right.path))
+    });
+    merged.truncate(limit);
+    Ok(merged.into_iter().map(|(_, hit)| hit).collect())
 }
 
 /// Refuses a search that names more than `most` distinct catalogs (M18 spec
@@ -319,7 +475,10 @@ impl OkfServer {
                        cannot be applied; a hit whose concept has a stale frontmatter edit in it is \
                        shown as publish would write it (`replayed: true`), or as stored with a \
                        `replay_error` when publish cannot replay it. A catalog whose store cannot be reached is left \
-                       out and listed in `unavailable`; the others still answer.",
+                       out and listed in `unavailable`; the others still answer. With \
+                       `attachments: true` it also searches the text of text attachments \
+                       the call can read (every term must occur), and returns them in \
+                       `attachments`, apart from the concept `hits`.",
         annotations(
             title = "Search Concepts",
             read_only_hint = true,
@@ -361,6 +520,7 @@ mod tests {
             status: None,
             limit: None,
             changeset: None,
+            attachments: None,
         }
     }
 

@@ -379791,7 +379791,9 @@
         "from-issue:1510"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical check: a statement about the previous selector code and this PR's regression test, whose truth later product changes cannot alter. Not a property of the shipped code.",
+        "retired_at": "2026-12-02T21:21:19.492508570Z"
       },
       "evidence": [
         {
@@ -379823,10 +379825,10 @@
         }
       ],
       "created_at": "2026-12-02T20:46:32.250600222Z",
-      "updated_at": "2026-12-02T20:47:39.507773239Z",
+      "updated_at": "2026-12-02T21:21:19.492508570Z",
       "seal": {
         "by": "server",
-        "mac": "84150e8013fc876267c116f9cdbf858f86da565f0df779d3247057ab86dc0b01"
+        "mac": "4e26dfb5340f51597fef54b03a7638d30dc2e777f8aeb46058e553447ea75fa2"
       }
     },
     {

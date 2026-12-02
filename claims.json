@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4319,
+  "next_claim_seq": 4324,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "7d4f4c580b4f7c93f556a8725f3f951a4cb962f722cf44ecfdc9aaf7a0115df4"
+    "mac": "6dd4b3245c93fdc758c2165e95f934508310ae3dd3ac9ef66ab707a60cd757ed"
   },
-  "next_evidence_seq": 7133,
+  "next_evidence_seq": 7143,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "144b56570d072f9567866adba8c6c7b7d6d6778569cd69b6ab7b02a618786254"
+    "mac": "1cb3966606121de57ec386a0ffd81bddb5c09c31c62383f4cabc7b5974be7bec"
   },
   "claims": [
     {
@@ -361831,6 +361831,18 @@
             "by": "server",
             "mac": "8bbddb0a8867e1570df518416cb7f9baa3406e5dde6161b426b7fb7a58aa4d1e"
           }
+        },
+        {
+          "id": "EVD-7142",
+          "kind": "analysis",
+          "locator": "children of CLM-4278",
+          "summary": "At b800f434 all 44 active children (CLM-4279 to CLM-4323, minus retired 4312 and 4318) are supported; the code-reading gaps of CLM-4286 and CLM-4294 are now closed by tests. Remaining caveats: CLM-4301 rests on code reading, HTTP export streaming has no dedicated test, tests read not run.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T13:15:13.504966758Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b8eb222e48b13e1da8aa7975c91d5cbe6695bf5bad9a8f4893ed56400a29feb"
+          }
         }
       ],
       "verdicts": [
@@ -361846,13 +361858,26 @@
             "by": "server",
             "mac": "3ee0ca2e2aee571b7eb0e996d484070e9c7e8162dc8ba26259ad493bfa02564b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported at b800f434 (43 active: CLM-4279 to CLM-4323 less retired 4312 and 4318; the evidence text says 44 in error). No refutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7142"
+          ],
+          "recorded_at": "2026-12-02T13:15:32.047014234Z",
+          "seal": {
+            "by": "server",
+            "mac": "97abec6f0a748ffcff55ce2fdce5260146310552a19ea3b1789ad2c855af651a"
+          }
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T12:48:21.556741108Z",
+      "updated_at": "2026-12-02T13:15:32.047014234Z",
       "seal": {
         "by": "server",
-        "mac": "e9828b2d76851296b53e75aa0b92076c597835ca3e1a5ff3eb8b55f4d20fae12"
+        "mac": "6ebd295f73c3fd904b16639434fe3c70518de2c84252de0025cf54abef5e3422"
       }
     },
     {
@@ -362425,6 +362450,28 @@
             "by": "server",
             "mac": "b928327b91e39ac6f13cf107e512439c9c2162b8fd358efa53ae9504b4220d78"
           }
+        },
+        {
+          "id": "EVD-7138",
+          "kind": "test",
+          "locator": "src/attachments/import_tests.rs a_prepared_import_whose_concept_is_gone_is_refused_in_the_transaction (:1064); orphans call at src/attachments/import.rs:202",
+          "summary": "The gap is closed: the test removes a.md from the prepared document set and import_with refuses with ImportRefused, nothing written. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 1060,
+                "end": 1096
+              },
+              "commit": "b800f43449251b0cdf71e06ea5223eed0f31d0c9"
+            }
+          },
+          "recorded_at": "2026-12-02T13:15:12.555496446Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6f96c03ac9ddc494b2905bc4ead533d611c18ae06479a61fd8ed755696aec51"
+          }
         }
       ],
       "verdicts": [
@@ -362440,13 +362487,27 @@
             "by": "server",
             "mac": "6fef7b9fe16f21297e0be0621158fcd996afdba7fe7de656dc7abff15a8b5fcc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code plus the new isolating test now support the in-transaction orphan check. Read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7138",
+            "EVD-7095"
+          ],
+          "recorded_at": "2026-12-02T13:15:31.131812648Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0b327dc284e631a7532aaea0d56fb0212f208ab0b6a7422f6005e44c8e40ae5"
+          }
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T12:48:13.552659094Z",
+      "updated_at": "2026-12-02T13:15:31.131812648Z",
       "seal": {
         "by": "server",
-        "mac": "05dd8485ca0dd9c5e079b2d7bb960a20546206c77743c1a8f7ecf5dbe51ac478"
+        "mac": "3bde96710a05d30d12b840337a6ad10b138ff696b9266725cb165738099bccb8"
       }
     },
     {
@@ -363010,6 +363071,28 @@
             "by": "server",
             "mac": "693e08432ba13da6332ef9749ea617a3474ad76e1d668379f044fb9153f16fa0"
           }
+        },
+        {
+          "id": "EVD-7139",
+          "kind": "test",
+          "locator": "src/attachments/import_tests.rs a_prepared_import_is_refused_when_a_publish_took_the_quota_meanwhile (:1024); check at src/attachments/import.rs:373",
+          "summary": "The gap is closed: the import is prepared with room, a publish takes the room, and import_with is refused with AttachmentQuotaExceeded with paths, generation and blob count unchanged. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 1020,
+                "end": 1060
+              },
+              "commit": "b800f43449251b0cdf71e06ea5223eed0f31d0c9"
+            }
+          },
+          "recorded_at": "2026-12-02T13:15:12.803977564Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdfb9f80e2f6e405a942e001a1543d7f4dd1f1f5abe3d0f96103d85b421ba945"
+          }
         }
       ],
       "verdicts": [
@@ -363025,13 +363108,27 @@
             "by": "server",
             "mac": "68818f0e6d8e01ccb18bb1a6b31cba3f4578b86cc960f80b856522be5b0cafa5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code plus the new isolating test now support the in-transaction quota re-check. Read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7139",
+            "EVD-7103"
+          ],
+          "recorded_at": "2026-12-02T13:15:31.360393493Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c4bf25b12d08b717be86f4599503b1ca84aa5f9c8b8fde510c8038bd7bc2f12"
+          }
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T12:48:15.405265822Z",
+      "updated_at": "2026-12-02T13:15:31.360393493Z",
       "seal": {
         "by": "server",
-        "mac": "9172e2b3868474ad78cab41825f431219630e92b2c6525bf170a00aa5292172a"
+        "mac": "05c65b129ef440032da5dd6f78ddc4fb6ea148e5a383673a5b1588691e1e3d5e"
       }
     },
     {
@@ -363741,6 +363838,28 @@
             "by": "server",
             "mac": "4b8fae36f4e1b79ca464d3d7f9539a23487b18a90ad5178b195a8a1fec8b067a"
           }
+        },
+        {
+          "id": "EVD-7140",
+          "kind": "inspection",
+          "locator": "src/cli.rs:1489-1500 (read_source), :1339-1411",
+          "summary": "Re-checked at b800f434: import and export routing is unchanged, and a directory source now reads through read_directory_spooled, so the earlier observation about a misleading refusal of a directory's .files entries no longer applies.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 1485,
+                "end": 1500
+              },
+              "commit": "b800f43449251b0cdf71e06ea5223eed0f31d0c9"
+            }
+          },
+          "recorded_at": "2026-12-02T13:15:13.038179618Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ad7b050d30b596711b110587d44da2fce581c4a67acfabc110235ea8add57e1"
+          }
         }
       ],
       "verdicts": [
@@ -363756,13 +363875,26 @@
             "by": "server",
             "mac": "96c19489d06b878e3a1514a2549b6ac4c8fcd8205cc1b5cb9d8dd8a7e06a1ba3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "CLI routing unchanged at b800f434; the directory-source limitation is gone.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7140"
+          ],
+          "recorded_at": "2026-12-02T13:15:31.591471471Z",
+          "seal": {
+            "by": "server",
+            "mac": "692b4a90d6f1eb99a9575b7d4b640297a82523b3ed8e9a0c0ada617892db9f77"
+          }
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T12:48:17.789014470Z",
+      "updated_at": "2026-12-02T13:15:31.591471471Z",
       "seal": {
         "by": "server",
-        "mac": "2396b2333fdff11c5fd3c6160c00830b70e665c98df157957ddaba84a979e7c3"
+        "mac": "1d8377e2f8578ce2570764b34bd90aaf3d08c22bf22bb14178e2467383588a82"
       }
     },
     {
@@ -363883,6 +364015,28 @@
             "by": "server",
             "mac": "be6f560a573ccdb543d8f48fe9277e3b6124d579e8b3f055bd8c4c9a51d0b6e9"
           }
+        },
+        {
+          "id": "EVD-7141",
+          "kind": "inspection",
+          "locator": "docs/operations.md:133; README.md:429-433 at b800f434",
+          "summary": "The operations row still describes temp-file spooling in import_spool_dir and the README the JSON 413; the row's new disk-need sentence does not contradict them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 133,
+                "end": 133
+              },
+              "commit": "b800f43449251b0cdf71e06ea5223eed0f31d0c9"
+            }
+          },
+          "recorded_at": "2026-12-02T13:15:13.275759780Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5aaae9ba32114e25d0c4a516fbfc017b976d8a8aec6c67d1b64b960261c0056"
+          }
         }
       ],
       "verdicts": [
@@ -363898,13 +364052,26 @@
             "by": "server",
             "mac": "0e2ebdda4681533e65976744d64efde7823d114fb12bd525a44b5cb743b7d201"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "README and operations text still match the code after the row edit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7141"
+          ],
+          "recorded_at": "2026-12-02T13:15:31.816859920Z",
+          "seal": {
+            "by": "server",
+            "mac": "45f095d1eabac4e15c470a3e6d0fb9034a3e27028558b45af7b2c603e03d8cb5"
+          }
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T12:48:18.260388059Z",
+      "updated_at": "2026-12-02T13:15:31.816859920Z",
       "seal": {
         "by": "server",
-        "mac": "30acdeae1ad089abf2611ec61d4d81aa14691b2d8dab50111cfae9a2f5fd8717"
+        "mac": "b543ee6388154d322e472d06c1221990ffa2ea6122c7e0884b50deb390358ed5"
       }
     },
     {
@@ -364278,7 +364445,9 @@
         "from-issue:1381"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "superseded: the operations row now states the disk need (new spool-disk claim)",
+        "retired_at": "2026-12-02T13:14:46.847404980Z"
       },
       "evidence": [
         {
@@ -364320,10 +364489,10 @@
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T12:48:19.702340043Z",
+      "updated_at": "2026-12-02T13:14:46.847404980Z",
       "seal": {
         "by": "server",
-        "mac": "409dd774ea383637144bef9606b9dcac9232743bc44e029b2036944d0e3c3e9e"
+        "mac": "4937ce1821ed0d3ffc0f02e00738729c37fbfe36dc9a55cbbd7674f6f8b7d593"
       }
     },
     {
@@ -364693,7 +364862,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "superseded: counts are now 25, eight and two (new test-count claim)",
+        "retired_at": "2026-12-02T13:14:46.608890733Z"
       },
       "evidence": [
         {
@@ -364735,10 +364906,357 @@
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T12:48:21.316599932Z",
+      "updated_at": "2026-12-02T13:14:46.608890733Z",
       "seal": {
         "by": "server",
-        "mac": "5e2642f1ed87a17d7bce09d0a95c0b33c603700648dfd69cf2e70cf8f62a7ab4"
+        "mac": "74fe46594b03d491322712f322c262e18f6ddd20453635447a986ef62c71ab0a"
+      }
+    },
+    {
+      "id": "CLM-4319",
+      "statement": "The test counts the changelog gives hold: import_tests.rs holds 25 tests, archive.rs eight new tests (one a hegel property), http/archives.rs two, and the four test names the PR lists as differing from the plan exist.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md, Tests bullet",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md",
+        "src/attachments/import_tests.rs",
+        "src/archive.rs",
+        "src/http/archives.rs"
+      ],
+      "tags": [
+        "from-issue:1381",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7133",
+          "kind": "analysis",
+          "locator": "grep -cE \"#\\[(test|tokio::test|hegel::test)\" per file at b800f434 vs the milestone base (cf0c2dab^2): import_tests.rs 0 to 25; archive.rs 9 to 17; http/archives.rs 17 to 19; fn names grep",
+          "summary": "import_tests.rs has 25 test attributes, archive.rs gains eight (one hegel::test at :1140, plus read_directory_spooled_spools_attachments_and_counts_them_toward_the_cap at :1175) and http/archives.rs gains two; the four named tests exist (re-grepped at b800f434). Changelog line 35 says 25, eight, two.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn (a_catalog_past_its_quota_refuses_the_import_and_keeps_nothing|two_hundred_text_attachments_import_and_land_in_the_search_table|an_export_holds_the_bytes_and_a_round_trip_keeps_the_digests|an_attachment_whose_concept_is_missing_is_refused_before_any_byte_is_stored)",
+              "scope": [
+                "src"
+              ],
+              "hits": 4,
+              "commit": "b800f43449251b0cdf71e06ea5223eed0f31d0c9"
+            }
+          },
+          "recorded_at": "2026-12-02T13:15:11.315497080Z",
+          "seal": {
+            "by": "server",
+            "mac": "72aecc839d83c9d4dd16b3296ddba07b24a616d3b54e4097d05c0a4c07001a8c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counts re-derived: 25, eight and two; the four named tests exist.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7133"
+          ],
+          "recorded_at": "2026-12-02T13:15:29.966684226Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bf7d4ded967151c06a24d96b7da40d81e7507e4b50248300d3a9385448e4673"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:14:46.344041202Z",
+      "updated_at": "2026-12-02T13:15:29.966684226Z",
+      "seal": {
+        "by": "server",
+        "mac": "c6fe15baeb5f727cc6139dbc65721d7a18fece526cc96450dd3dcdbb7b4f3775"
+      }
+    },
+    {
+      "id": "CLM-4320",
+      "statement": "docs/operations.md and the Config::import_spool_dir comment say an import's spool needs up to about twice max_import_bytes of free disk per concurrent import (the compressed body stays open while the attachments spool), with no archive held in memory; this matches the code, where spool_body keeps the body file open while read_tarball_spooled spools attachments up to the cap.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "docs/operations.md import_spool_dir row; src/config.rs import_spool_dir comment",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 133,
+          "end": 133
+        },
+        "commit": "b800f43449251b0cdf71e06ea5223eed0f31d0c9"
+      },
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/config.rs",
+        "src/http/archives.rs",
+        "src/archive.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7134",
+          "kind": "analysis",
+          "locator": "docs/operations.md:133; src/config.rs:1132-1139; src/http/archives.rs spool_body (:659); src/archive.rs read_tarball_spooled",
+          "summary": "Both texts state about twice max_import_bytes per concurrent import. The code agrees: spool_body writes the compressed body (up to the body limit, cap plus gzip slack) to a file that stays open while read_tarball_spooled spools attachments up to the cap; documents stay in memory.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 133,
+                "end": 133
+              },
+              "commit": "b800f43449251b0cdf71e06ea5223eed0f31d0c9"
+            }
+          },
+          "recorded_at": "2026-12-02T13:15:11.565092243Z",
+          "seal": {
+            "by": "server",
+            "mac": "c66bf76d2aa10ee5622c3ef790657fd31d08fd432ef0f352a225529c216c444e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Doc and comment say about twice the cap, and the code keeps the body file open while attachments spool.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7134"
+          ],
+          "recorded_at": "2026-12-02T13:15:30.210166608Z",
+          "seal": {
+            "by": "server",
+            "mac": "46f0e36c2001ac85f4939d191fd847eba64994d9ab17a4b12055cee2b424252a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:14:46.344041202Z",
+      "updated_at": "2026-12-02T13:15:30.210166608Z",
+      "seal": {
+        "by": "server",
+        "mac": "d04010b97c762a6f7f607c7ee86f443d54a1a5d4d7a4beecbead21783b1ac1ae"
+      }
+    },
+    {
+      "id": "CLM-4321",
+      "statement": "archive::read_directory_spooled reads a catalog directory like read_directory but copies each `.files/` file that is not a tombstone to an unnamed temporary file in the spool directory (tombstones and other files stay in memory), and spooled files count toward max_bytes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1381 review round 2: \"archive::read_directory_spooled ... a directory import spools .files/ files (tombstones stay in memory) and counts them toward the cap\"",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/archive.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7135",
+          "kind": "test",
+          "locator": "src/archive.rs:477-545 (read_directory_spooled, read_directory_with); test read_directory_spooled_spools_attachments_and_counts_them_toward_the_cap (:1175)",
+          "summary": "read_directory_with spools a path when is_spooled_path (in .files/, not .purged.json) via spool_entry on a take(remaining+1) reader, refusing past the cap and decrementing remaining; others use read_capped into memory. The test has a.md in memory, a 6-byte a.files/x.bin spooled (len 6) and a cap of 8 refused. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/archive.rs",
+              "lines": {
+                "start": 477,
+                "end": 545
+              },
+              "commit": "b800f43449251b0cdf71e06ea5223eed0f31d0c9"
+            }
+          },
+          "recorded_at": "2026-12-02T13:15:11.806178373Z",
+          "seal": {
+            "by": "server",
+            "mac": "383674d66f03448b8964ef7b2cf3fb258a8d3514555e11c247e10943b80fa028"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code spools only non-tombstone .files paths and counts them against the cap; the unit test covers spooling and the cap. Read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7135"
+          ],
+          "recorded_at": "2026-12-02T13:15:30.440508323Z",
+          "seal": {
+            "by": "server",
+            "mac": "adddf099ed80f9ef4308692bb91ff806ef97cc98a796e9b583dc46ab896a9e37"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:14:46.344041202Z",
+      "updated_at": "2026-12-02T13:15:30.440508323Z",
+      "seal": {
+        "by": "server",
+        "mac": "35262565548f10765b0b1a39146d519ce71bb790a45fbacbbe359052546206dd"
+      }
+    },
+    {
+      "id": "CLM-4322",
+      "statement": "The command-line import of a directory source reads it through read_directory_spooled and, with [attachments] enabled, imports each `.files/` file as attachment bytes, so a later export holds the same bytes.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1381 review round 2: test a_directory_import_carries_attachment_bytes",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/cli.rs",
+        "src/archive.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7136",
+          "kind": "test",
+          "locator": "src/cli.rs:1489-1500 (read_source), test a_directory_import_carries_attachment_bytes (:3973)",
+          "summary": "read_source calls read_directory_spooled for a directory; the CLI test imports a directory holding a.files/notes.txt into an attachments-enabled catalog, exports it and asserts the tarball entry equals the bytes. Read, not run. The tombstone-in-directory case has no test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 3970,
+                "end": 4031
+              },
+              "commit": "b800f43449251b0cdf71e06ea5223eed0f31d0c9"
+            }
+          },
+          "recorded_at": "2026-12-02T13:15:12.057173864Z",
+          "seal": {
+            "by": "server",
+            "mac": "5fd880118aca0601891cbf97661e8861d07a41a74a73d835f3dcc950c6aeb623"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "read_source uses read_directory_spooled and the CLI test round-trips the bytes. Read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7136"
+          ],
+          "recorded_at": "2026-12-02T13:15:30.671413920Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cc4366ddebf89776d239e55248eedb3412843efda44e60392b13b1b49867b49"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:14:46.344041202Z",
+      "updated_at": "2026-12-02T13:15:30.671413920Z",
+      "seal": {
+        "by": "server",
+        "mac": "a063574b3fc5c736fb953fa1cd659f59ebfee1fc60562b243dbb2b62b726186f"
+      }
+    },
+    {
+      "id": "CLM-4323",
+      "statement": "The in-transaction orphan check and the in-transaction quota check are each isolated by a test that fails without them: a prepared import whose concept is gone from the documents is refused with ImportRefused, and a prepared import whose quota room a publish took is refused with AttachmentQuotaExceeded, each writing nothing.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1381 review round 2: tests a_prepared_import_is_refused_when_a_publish_took_the_quota_meanwhile and a_prepared_import_whose_concept_is_gone_is_refused_in_the_transaction",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/attachments/import_tests.rs",
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7137",
+          "kind": "test",
+          "locator": "src/attachments/import_tests.rs:1020-1100 (both tests); testing_prepare src/attachments/import.rs:746; checks at import.rs:202 (orphans) and :373 (AttachmentQuotaExceeded)",
+          "summary": "Each test prepares via testing_prepare (classify plus prepare, early checks passing), changes the state (a publish takes the quota room; a.md removed from the document set), then calls import_with and asserts the specific refusal (AttachmentQuotaExceeded, ImportRefused), unchanged paths and generation, and no imported content. Only the in-transaction checks can produce those refusals. The coordinator reports a revert-check; I read, not ran, the tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 1020,
+                "end": 1100
+              },
+              "commit": "b800f43449251b0cdf71e06ea5223eed0f31d0c9"
+            }
+          },
+          "recorded_at": "2026-12-02T13:15:12.304584046Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e0c8969e4f36390e7ec58f9ff3dcf0c28d036173844ee2ddb1fbc2e531ec0f4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both tests drive import_with after preparation and assert the specific refusals with nothing written; only the in-transaction checks can produce them. Read, not run; the revert-check is the coordinator's report.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7137"
+          ],
+          "recorded_at": "2026-12-02T13:15:30.901220982Z",
+          "seal": {
+            "by": "server",
+            "mac": "6536f19ca6426046f57590a42d5ddd83813458b52c209786971264efe26a0eb8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:14:46.344041202Z",
+      "updated_at": "2026-12-02T13:15:30.901220982Z",
+      "seal": {
+        "by": "server",
+        "mac": "f8f0faf3c9262a609251310703d52a3e6883c5b29661ffedb45291bfb0ca217f"
       }
     }
   ]

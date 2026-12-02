@@ -13,7 +13,7 @@ use crate::attachments::manifest::{Digest, Manifest};
 use crate::attachments::publish_tests::{publish_it, stage};
 use crate::attachments::readiness::{try_mark_ready, Readiness};
 use crate::attachments::sweep;
-use crate::attachments::testing::{fixture, Fixture};
+use crate::attachments::testing::{fixture, high_vocabulary_text, Fixture};
 use crate::error::OkfError;
 use crate::store::audit::AuditActor;
 use crate::store::catalogs;
@@ -1402,4 +1402,31 @@ async fn an_export_stalled_on_a_bucket_fails_at_the_blob_timeout() {
 
     assert!(matches!(outcome, Err(OkfError::Io { .. })), "{outcome:?}");
     assert!(stream_dropped.load(Ordering::SeqCst));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn imported_text_whose_tsvector_is_too_long_keeps_a_searchable_prefix() {
+    let fx = fixture(|_| {}).await;
+    let text = high_vocabulary_text(116_000);
+    assert!(text.len() < 1 << 20, "the text is within text_capture_max");
+    let archive = gz(&[
+        ("a.md", NOTE.as_bytes()),
+        ("AGENTS.md", b"# Agents\n"),
+        ("a.files/vocab.txt", text.as_bytes()),
+        ("a.files/small.txt", b"hello attachments\n"),
+    ]);
+
+    let report = run(&fx, &archive).await.expect("the import is not refused");
+
+    assert_eq!(report.added.len(), 2);
+    assert_eq!(fx.count("attachment_blobs").await, 2);
+    assert_eq!(fx.count("attachment_text").await, 2);
+    let kept: String = sqlx::query_scalar(
+        "SELECT text FROM attachment_text WHERE tsv @@ plainto_tsquery('simple', $1)",
+    )
+    .bind(text.split(' ').next().unwrap())
+    .fetch_one(&fx.pool())
+    .await
+    .expect("search finds a word of the prefix");
+    assert!(!kept.is_empty() && kept.len() < text.len());
 }

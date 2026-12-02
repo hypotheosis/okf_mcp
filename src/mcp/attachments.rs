@@ -542,11 +542,19 @@ async fn inline_text(
         });
     }
     let db = ctx.app().store_db(state.store()).await?;
-    captured_text(&db, state.id(), &file.sha256)
+    let text = captured_text(&db, state.id(), &file.sha256)
         .await?
         .ok_or_else(|| OkfError::Refused {
             reason: format!("the file is not text the server captured; {pointer}"),
-        })
+        })?;
+    // Captured text is the file's exact bytes, so a shorter one is the prefix
+    // kept for search when the whole text exceeded PostgreSQL's tsvector limit.
+    if text.len() as u64 != file.size {
+        return Err(OkfError::Refused {
+            reason: format!("the server kept only part of this file's text for search; {pointer}"),
+        });
+    }
+    Ok(text)
 }
 
 /// A download URL for the file: a presigned bucket URL, or a link to this

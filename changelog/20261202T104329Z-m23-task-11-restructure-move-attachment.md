@@ -43,5 +43,9 @@
   link to the deleted concept. Covered by a unit test, a property test
   (`rewrite_links_many` never leaves a link to a moved-away path) and the
   end-to-end move test.
-- Test counts for the final head: 4461 tests passed in each of
+- Test counts for the final head: 4462 tests passed in each of
   `OKF_TEST_STORE=same` and `separate` (20 skipped).
+- Review round 2: `rewrite_text_many` reports which redirects matched while it
+  rewrites, so each document is parsed once per move, not once per redirect
+  plus one. A hegel property test checks output and attribution equal the
+  per-redirect passes.

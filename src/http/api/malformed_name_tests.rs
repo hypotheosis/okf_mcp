@@ -127,6 +127,7 @@ fn catalog_routes() -> Vec<Route> {
         ("GET", "/api/v1/catalogs/{}/history/index.md", None),
         ("GET", "/api/v1/catalogs/{}/history/1/index.md", None),
         ("GET", "/api/v1/catalogs/{}/documents/index.md", None),
+        ("GET", "/api/v1/catalogs/{}/attachments/a.files/x.png", None),
         ("GET", "/api/v1/catalogs/{}/revisions/1/index.md", None),
         ("GET", "/api/v1/catalogs/main/maintenance/runs/{}", None),
         ("GET", "/api/v1/catalogs/main/maintenance/findings/{}", None),

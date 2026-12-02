@@ -11,6 +11,8 @@
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
+use axum::http::{header, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Extension, Json, Router};
 use serde::{Deserialize, Serialize};
@@ -23,6 +25,7 @@ use crate::error::OkfError;
 use crate::http::api::context;
 use crate::http::requester::Requester;
 use crate::http::AppError;
+use crate::mcp::attachments::{get_attachment, GetAttachmentParams};
 use crate::mcp::blocking;
 use crate::mcp::changesets::unified_diff;
 use crate::mcp::documents::{
@@ -57,6 +60,7 @@ pub(crate) fn routes() -> Router<Arc<App>> {
             get(revision),
         )
         .route("/catalogs/{catalog}/documents/{*path}", get(document))
+        .route("/catalogs/{catalog}/attachments/{*path}", get(attachment))
         .route("/catalogs/{catalog}/recent-changes", get(recent_changes))
 }
 
@@ -344,6 +348,69 @@ fn with_html(mut concept: Concept, loaded: &Loaded) -> ConceptView {
         concept,
         body_html: Some(body_html),
     }
+}
+
+/// `GET /catalogs/{catalog}/attachments/{*path}`: answers `303 See Other` to
+/// where the attachment's bytes can be fetched, so the reader links to one
+/// stable route and never holds a token itself (plan Task 16).
+///
+/// The target is what `get_attachment` mints for this caller: a presigned
+/// bucket URL, or a proxy link to `GET /attachments/download/{token}`. The
+/// access check (reach, level, unlock, suspension) is `get_attachment`'s, so
+/// it runs on every request; the bytes are never served from this origin, and
+/// the download route sets `Content-Disposition`, `nosniff` and its CSP.
+///
+/// # Errors
+/// 404 when `[attachments]` is off, the catalog is not reached or the
+/// attachment does not exist; 410 for a purged one; 400 for a path that is not
+/// an attachment path; 503 when the bucket cannot be reached; 409 when the
+/// server cannot mint a link (no `public_url` for a proxied download).
+#[tracing::instrument(level = "debug", skip_all)]
+async fn attachment(
+    State(app): State<Arc<App>>,
+    Extension(principal): Extension<Arc<Principal>>,
+    requester: Requester,
+    Path((catalog, path)): Path<(String, String)>,
+) -> Result<Response, AppError> {
+    // `get_attachment` is a tool function, so it does not check the switch the
+    // tool list does.
+    if !app.config().attachments.enabled {
+        return Err(OkfError::NotFound { path }.into());
+    }
+    let ctx = context(&app, principal, requester);
+    let link = get_attachment(
+        &ctx,
+        GetAttachmentParams {
+            path,
+            catalog: Some(catalog),
+            revision: None,
+            changeset: None,
+            inline: false,
+        },
+    )
+    .await?;
+    let location = link
+        .download_url
+        .as_deref()
+        .and_then(|url| HeaderValue::from_str(url).ok())
+        .ok_or_else(|| OkfError::Refused {
+            reason: "this server cannot mint a download link".to_string(),
+        })?;
+    // The link is a credential: never cached, and never sent on as a referrer.
+    // `[(..), ..]` is an array of (name, value) pairs; axum turns a tuple of
+    // status, headers and body into a response.
+    Ok((
+        StatusCode::SEE_OTHER,
+        [
+            (header::LOCATION, location),
+            (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
+            (
+                header::REFERRER_POLICY,
+                HeaderValue::from_static("no-referrer"),
+            ),
+        ],
+    )
+        .into_response())
 }
 
 /// `GET /catalogs/{catalog}/links/{*path}`.

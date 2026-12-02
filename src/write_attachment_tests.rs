@@ -173,7 +173,10 @@ async fn edit_document_cannot_write_an_attachment_path() {
     .unwrap_err();
 
     assert_eq!(by_op.kind(), "InvalidPath");
-    assert!(invalid_path(&raw).contains("attachment tools"), "{raw}");
+    assert!(
+        invalid_path(&raw).contains("only the attachment tools"),
+        "{raw}"
+    );
     assert!(staged(&test, &handle).await.is_empty());
 }
 
@@ -1037,4 +1040,46 @@ async fn a_legacy_write_after_the_readiness_transition_is_refused() {
 
     assert_eq!(refused.kind(), "InvalidPath");
     assert!(staged(&test, &handle).await.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_open_entry_that_only_deletes_a_files_path_does_not_block_readiness() {
+    let test = catalog_with(&[]).await;
+    let (_, pool) = ids(&test).await;
+    let ctx = writer(&test, "writer-a", "pg").await;
+    let handle = open(&ctx).await;
+    let row = changeset_row(&test, &handle).await;
+    sqlx::query(
+        "INSERT INTO catalog.changeset_entries (changeset_id, path, base_revision, content, \
+         executable, replay) VALUES ($1, 'q.files/gone.txt', NULL, NULL, false, NULL)",
+    )
+    .bind(row.id)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    assert_eq!(make_ready(&test).await, Readiness::Ready);
+}
+
+#[test]
+fn delete_and_move_grant_attachment_authority_only_when_there_are_attachments() {
+    use crate::okf::workspace::MemWorkspace;
+    let bare = || MemWorkspace::from_files([("a.md", NOTE)]).with_attachments_ready(true);
+    let with_files = || {
+        MemWorkspace::from_files([("a.md", NOTE), ("a.files/x.png", "{}")])
+            .with_attachments_ready(true)
+    };
+
+    let deleted_bare = crate::okf::ops::delete::delete_concept(&bare(), "a.md").unwrap();
+    let moved_bare = crate::okf::ops::moves::move_concept(&bare(), "a.md", "b.md", None).unwrap();
+    let deleted = crate::okf::ops::delete::delete_concept(&with_files(), "a.md").unwrap();
+    let moved = crate::okf::ops::moves::move_concept(&with_files(), "a.md", "b.md", None).unwrap();
+
+    assert_eq!(deleted_bare.attachment_authority, AttachmentAuthority::None);
+    assert_eq!(moved_bare.attachment_authority, AttachmentAuthority::None);
+    assert_eq!(
+        deleted.attachment_authority,
+        AttachmentAuthority::Attachment
+    );
+    assert_eq!(moved.attachment_authority, AttachmentAuthority::Attachment);
 }

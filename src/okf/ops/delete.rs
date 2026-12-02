@@ -124,8 +124,8 @@ pub fn delete_concept(workspace: &MemWorkspace, reference: &str) -> Result<OpOut
 /// # Arguments
 /// * `workspace` - the scratch copy.
 /// * `concept` - the deleted concept's path.
-/// * `outcome` - gets each removed path as touched, and the
-///   [`AttachmentAuthority::Attachment`] authority.
+/// * `outcome` - gets each removed path as touched, and, only when
+///   there were attachments, the [`AttachmentAuthority::Attachment`] authority.
 ///
 /// # Errors
 /// The workspace's write error.
@@ -138,8 +138,13 @@ fn delete_attachments(
     if !workspace.attachments_ready() {
         return Ok(());
     }
-    outcome.attachment_authority = AttachmentAuthority::Attachment;
-    for attachment in workspace.files_under(&files_directory(concept)) {
+    let attachments = workspace.files_under(&files_directory(concept));
+    // The grant covers every path the op touches, so it is given only when
+    // there are attachments to delete.
+    if !attachments.is_empty() {
+        outcome.attachment_authority = AttachmentAuthority::Attachment;
+    }
+    for attachment in attachments {
         workspace.remove(&attachment)?;
         outcome.touch(&attachment);
     }

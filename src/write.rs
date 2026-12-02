@@ -567,8 +567,7 @@ fn check_attachment_paths(
             if authority == AttachmentAuthority::None {
                 return Err(invalid(
                     "is in a .files folder, which holds a concept's attachments; only the \
-                     attachment tools (attach, attach_inline, move_attachment) write there, \
-                     so no other tool can"
+                     attachment tools write there, so no other tool can"
                         .to_string(),
                 ));
             }

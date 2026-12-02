@@ -20,7 +20,9 @@ pub enum Readiness {
     Ready,
     /// The catalog stays as it was: these paths (sorted, at most 20) hold
     /// ordinary content under a `.files/` folder, in a current document or in
-    /// an open changeset's entry. Move or delete them, then try again.
+    /// an open changeset's entry that writes content. An open entry that only
+    /// deletes a path does not block; the published document it deletes still
+    /// does, until that deletion is published. Move or delete them, then try again.
     Blocked {
         /// The blocking paths, catalog-relative, without a leading `/`.
         paths: Vec<String>,
@@ -71,6 +73,9 @@ pub async fn try_mark_ready(app: &App, catalog: &CatalogRow) -> Result<Readiness
         tx.commit().await?;
         return Ok(Readiness::Ready);
     }
+    // An open entry that deletes a path (`content IS NULL`) does not block: its
+    // publish removes the blocker, and a legacy file that is still published is
+    // caught by the `documents` branch until then.
     // A segment before the last ends in `.files`: the same rule as
     // `okf::paths::in_files_tree`, written as a regular expression.
     let blocking: Vec<String> = sqlx::query_scalar(
@@ -79,7 +84,7 @@ pub async fn try_mark_ready(app: &App, catalog: &CatalogRow) -> Result<Readiness
              UNION \
              SELECT e.path FROM changeset_entries e \
              JOIN changesets c ON c.id = e.changeset_id \
-             WHERE c.catalog_id = $1 AND c.state = 'open' \
+             WHERE c.catalog_id = $1 AND c.state = 'open' AND e.content IS NOT NULL \
          ) AS candidates \
          WHERE path ~ '(^|/)[^/]*\\.files/' ORDER BY path LIMIT $2",
     )

@@ -18,6 +18,11 @@
 - Starter files use `Derived::of_path`.
 - The plan's Task 7 section records the divergences (readiness through `Workspace`, `StoreHook` over `StoreTx`, the flag not on `EntryRow`).
 
+## Review round 1 (PR #1480)
+- `try_mark_ready` ignores open changeset entries that only delete a path; the published document still blocks.
+- `move_concept` and `delete_concept` grant `Attachment` authority only when the concept has attachments.
+- The refusal for a `.files` path no longer names tools (they ship in Task 8), so it cannot drift from them.
+
 ## Notes
 - A catalog that is not ready behaves exactly as before: every new rule is behind the readiness flag.
 - Publish (Task 9) must copy `changeset_entries.attachment_manifest` onto the revision it writes and switch to `Derived::of_path`; import (Task 13) must switch too.

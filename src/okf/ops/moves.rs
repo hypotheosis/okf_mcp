@@ -154,8 +154,8 @@ pub fn move_concept(
 /// * `workspace` - the scratch copy, the concept already renamed.
 /// * `old` - the concept's old path.
 /// * `new` - its new path.
-/// * `outcome` - gets each old and new path as touched, and the
-///   [`AttachmentAuthority::Attachment`] authority.
+/// * `outcome` - gets each old and new path as touched, and, only when
+///   there were attachments, the [`AttachmentAuthority::Attachment`] authority.
 ///
 /// # Errors
 /// As [`MemWorkspace::rename`]: [`OkfError::AlreadyExists`] when the new
@@ -170,9 +170,14 @@ fn carry_attachments(
     if !workspace.attachments_ready() {
         return Ok(());
     }
-    outcome.attachment_authority = AttachmentAuthority::Attachment;
     let (old_folder, new_folder) = (files_directory(old), files_directory(new));
-    for from in workspace.files_under(&old_folder) {
+    let attachments = workspace.files_under(&old_folder);
+    // The grant covers every path the op touches, so it is given only when
+    // there are attachments to carry.
+    if !attachments.is_empty() {
+        outcome.attachment_authority = AttachmentAuthority::Attachment;
+    }
+    for from in attachments {
         // What follows the old folder's name (`/<name>`) stays the same.
         let to = format!("{new_folder}{}", &from[old_folder.len()..]);
         workspace.rename(&from, &to)?;

@@ -724,7 +724,9 @@ and hyphens, and not `default`.
 - **Who may.** Every route needs an admin key that reaches every catalog, reads
   included (a bucket's endpoint and credential reference are server-wide
   operator detail). A provisioner key cannot, nor choose a bucket. The routes
-  work whether or not `[attachments]` is enabled.
+  work whether or not `[attachments]` is enabled. The `okf-mcp buckets` and
+  `stores set-bucket` commands take no key: like the other commands they act
+  on the database directly, for whoever can run them.
 - **Audit.** `bucket.added`, `bucket.changed` (the changed field names, never
   values), `bucket.removed` and `store.bucket_changed` (the old and new names)
   are account entries ([Audit log](#audit-log)).

@@ -271,6 +271,7 @@ where
             changeset_id: None,
             message: REPAIR_MESSAGE,
             user_id: None,
+            attachment_manifest: false,
         };
         documents::write_document(conn, &write, file, derived).await?;
         documents::record_revision(conn, &write, &record).await?;

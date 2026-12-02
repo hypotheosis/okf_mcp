@@ -23,6 +23,7 @@ use sqlx::PgConnection;
 use tracing::Instrument;
 
 use crate::app::App;
+use crate::attachments::{self, ingest, readiness};
 use crate::catalog::{CatalogState, Loaded};
 use crate::error::{ConflictFile, OkfError};
 use crate::invalidate::{invalidate, Invalidation};
@@ -116,6 +117,12 @@ struct Publication<'a> {
     /// revision beside the actor.
     user_id: Option<&'a str>,
     now: DateTime<Utc>,
+    /// Whether the catalog is ready for attachments (read under the lock):
+    /// its `.files/` paths are then classified as attachments.
+    attachments_ready: bool,
+    /// The changeset's entries written with attachment authority
+    /// (`changeset_entries.attachment_manifest`), copied onto the revisions.
+    manifest_paths: &'a BTreeSet<String>,
 }
 
 /// Publishes a changeset (design "Publish", steps 1 to 6).
@@ -252,7 +259,7 @@ async fn publish_locked(
     .await;
     // A refusal waited too, so the wait is recorded before `?` returns it.
     app.metrics().publish_lock_wait(lock_started.elapsed());
-    let (_publishing, account_tx, mut tx, locked, resolved) = locks?;
+    let (_publishing, mut account_tx, mut tx, locked, resolved) = locks?;
     let now = app.clock().now();
     // Again under the lock: a discard may have emptied it meanwhile.
     let entries = changesets::entries(&mut tx, locked.id).await?;
@@ -269,12 +276,35 @@ async fn publish_locked(
     // Step 3: base revisions against the documents as stored now.
     let paths: Vec<String> = entries.iter().map(|entry| entry.path.clone()).collect();
     let current = current_rows(&mut tx, state.id(), &paths).await?;
-    let merged = merge(entries, &current)?;
+    let mut merged = merge(entries, &current)?;
+
+    // Attachments (plan Task 9), only in a ready catalog (decision P9),
+    // read under the lock: live manifests against the blob rows, the quota,
+    // and the digests this publish makes published.
+    let ready = changesets::attachments_ready(&mut tx, state.id()).await?;
+    let manifest_paths = changesets::manifest_paths(&mut tx, locked.id).await?;
+    let mut attachment_warnings = Vec::new();
+    if ready {
+        let quota = ingest::catalog_quota(
+            &mut *account_tx,
+            state.id(),
+            app.config().attachments.default_catalog_quota.as_u64(),
+        )
+        .await?;
+        attachment_warnings =
+            attachments::publish::revalidate(&mut tx, state.id(), quota, &mut merged.entries, now)
+                .await?;
+    }
 
     // Step 4: the rules, lint and links on the result.
-    let (overlay, warnings, overridden) = check(base, &locked, merged.entries, now, lint_override)
-        .instrument(tracing::info_span!("okf.publish.lint"))
-        .await?;
+    let (overlay, mut warnings, overridden) =
+        check(base, &locked, merged.entries, now, lint_override)
+            .instrument(tracing::info_span!("okf.publish.lint"))
+            .await?;
+    if ready {
+        attachments::publish::check_owners(overlay.workspace(), &paths)?;
+    }
+    warnings.extend(attachment_warnings);
 
     // Step 5: documents, revisions, generation, state; one commit.
     let publication = Publication {
@@ -283,6 +313,8 @@ async fn publish_locked(
         message,
         user_id: audit.user_id.as_deref(),
         now,
+        attachments_ready: ready,
+        manifest_paths: &manifest_paths,
     };
     // `tx` moves into the block (it is consumed by `commit`); the rest is borrowed.
     let (revisions, changed) = async {
@@ -354,6 +386,15 @@ async fn publish_locked(
         app.announce_catalog(change);
     }
 
+    // A publish that moved legacy `.files/` content away may make the catalog
+    // ready (plan decision P9). After the commit, never inside it: the
+    // transition takes the catalog row `FOR UPDATE`, which a stager may be
+    // holding while it waits for this changeset's row. A failure does not
+    // undo the publish; the next publish or attachment call retries.
+    if !ready && app.config().attachments.enabled {
+        mark_ready_after_commit(app, state.id()).await;
+    }
+
     // Step 6, still under the in-process lock (the advisory lock ended with
     // the transaction): the next publish of this catalog checks against
     // this one's result. A failed refresh does not undo a committed publish;
@@ -376,6 +417,29 @@ async fn publish_locked(
         replayed: merged.replayed,
         lint_overridden: overridden,
     })
+}
+
+/// Runs the readiness transition after a publish committed (plan decision
+/// P9). Logs a failure and goes on: the publish is already committed.
+///
+/// # Arguments
+/// * `app` - the shared state.
+/// * `catalog_id` - the published catalog.
+#[tracing::instrument(level = "debug", skip_all, fields(catalog_id = catalog_id))]
+async fn mark_ready_after_commit(app: &App, catalog_id: i64) {
+    let outcome = async {
+        let row = ingest::catalog_row(app, catalog_id).await?;
+        readiness::try_mark_ready(app, &row).await
+    }
+    .await;
+    if let Err(error) = outcome {
+        split_event!(
+            error,
+            { kind = error.kind(), },
+            { %error, },
+            "the attachment readiness check after a publish failed; the next publish retries"
+        );
+    }
 }
 
 /// Locks, first in a changeset transaction that records a catalog entry,
@@ -806,11 +870,17 @@ where
             changeset_id: Some(changeset.id),
             message: publication.message,
             user_id: publication.user_id,
+            // A deletion carries no manifest, whatever its entry says.
+            attachment_manifest: file.is_some() && publication.manifest_paths.contains(path),
         };
         let backstop = |error| as_conflict(error, path, live.map(|row| row.revision));
         match &file {
             Some(file) => {
-                let derived = Derived::of(overlay.snapshot().get(path));
+                let derived = Derived::of_path(
+                    path,
+                    overlay.snapshot().get(path),
+                    publication.attachments_ready,
+                );
                 documents::write_document(conn, &write, file, &derived)
                     .await
                     .map_err(backstop)?;

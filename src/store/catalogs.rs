@@ -893,6 +893,7 @@ where
             changeset_id: None,
             message: STARTER_MESSAGE,
             user_id: None,
+            attachment_manifest: false,
         };
         documents::write_document(
             conn,
@@ -1370,6 +1371,96 @@ pub struct MaintenanceChange<'a> {
     /// or a catalog moved to another team meanwhile is refused. `None` when
     /// the caller is already allowed (an every-catalog admin, the CLI).
     pub owner: Option<&'a str>,
+}
+
+/// Sets or clears a catalog's attachment quota override
+/// (`catalogs.attachment_quota`, attachments plan Task 9) and records
+/// `catalog.quota_changed` in the same transaction. The value it already has
+/// changes and records nothing. The caller has already checked that the
+/// credential is an admin that reaches every catalog (or is the CLI).
+///
+/// Lock order (`tools/agentic/lessons.md`): the users the entry resolves
+/// ([`audit::lock_people`]), then the catalog row (`FOR NO KEY UPDATE`: the
+/// column is no key, so foreign-key checks on the catalog need not wait).
+///
+/// # Arguments
+/// * `pool` - the account database.
+/// * `catalog` - the catalog's name.
+/// * `bytes` - the new override, or `None` to fall back to
+///   `[attachments] default_catalog_quota`.
+/// * `actor` - who, for the audit log.
+/// * `now` - the server clock.
+///
+/// # Returns
+/// The override before (`None`: the default applied).
+///
+/// # Errors
+/// [`OkfError::CatalogNotSelected`] for an unknown or malformed catalog;
+/// [`OkfError::Refused`] for a quota past what the column holds;
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.set_attachment_quota"))]
+pub async fn set_attachment_quota(
+    pool: &PgPool,
+    catalog: &str,
+    bytes: Option<u64>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Option<u64>, OkfError> {
+    let unknown = || OkfError::CatalogNotSelected {
+        catalog: catalog.to_string(),
+    };
+    if !is_valid_name(catalog) {
+        return Err(unknown());
+    }
+    let to = bytes
+        .map(|bytes| {
+            i64::try_from(bytes).map_err(|_| OkfError::Refused {
+                reason: format!("an attachment quota is at most {} bytes", i64::MAX),
+            })
+        })
+        .transpose()?;
+    let mut tx = pool.begin().await?;
+    audit::lock_people(
+        &mut tx,
+        actor,
+        &People {
+            catalogs: &[catalog],
+            ..People::default()
+        },
+    )
+    .await?;
+    let row: Option<(i64, Option<i64>)> = sqlx::query_as(
+        "SELECT id, attachment_quota FROM catalogs \
+         WHERE name = $1 AND provisioned_at IS NOT NULL AND deleted_at IS NULL \
+         FOR NO KEY UPDATE",
+    )
+    .bind(catalog)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let (catalog_id, previous) = row.ok_or_else(unknown)?;
+    if previous == to {
+        return Ok(previous.and_then(|bytes| u64::try_from(bytes).ok()));
+    }
+    sqlx::query("UPDATE catalogs SET attachment_quota = $2 WHERE id = $1")
+        .bind(catalog_id)
+        .bind(to)
+        .execute(&mut *tx)
+        .await?;
+    audit::record(
+        &mut tx,
+        actor,
+        &Entry {
+            action: Action::CatalogQuotaChanged,
+            target: Target::Catalog(catalog),
+            person: None,
+            teams: &[],
+            details: serde_json::json!({"from": previous, "to": to}),
+        },
+        now,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(previous.and_then(|bytes| u64::try_from(bytes).ok()))
 }
 
 /// Lets the maintenance runner into a catalog, or keeps it out (spec Part

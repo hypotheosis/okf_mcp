@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4206,
+  "next_claim_seq": 4227,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6f0aeb17a2300666501e60951119e64de12e58bf4a15e4f6241efa55955f4c87"
+    "mac": "3b4107b1b80b76741f5d48eef55e26222cd4bfae64353cc35eb180917dd428a7"
   },
-  "next_evidence_seq": 6998,
+  "next_evidence_seq": 7037,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "931be2056c4359f3e8978fd1902c6eb6349ffe06871e805997d5b8603a9a259a"
+    "mac": "21f158077ed92a717a8576eaa96912c48d23b2d0fdb37eaf48c102315aff612b"
   },
   "claims": [
     {
@@ -356651,6 +356651,1770 @@
       "seal": {
         "by": "server",
         "mac": "08c7b4af47548c8bb51dd16ef21c429818b6080ada396d8eb44dc0bd03192801"
+      }
+    },
+    {
+      "id": "CLM-4206",
+      "statement": "Publish, in a ready catalog and under the catalog lock, re-reads every live manifest against attachment_blobs; a manifest whose digest has no blob row, or whose row has a different incarnation, is written as a Purged tombstone with an 'attachment-purged' warning in the publish report, and the publish still succeeds.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/publish.rs",
+        "src/store/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6998",
+          "kind": "inspection",
+          "locator": "src/attachments/publish.rs:85-175 (revalidate); src/store/publish.rs:281-300",
+          "summary": "revalidate runs only if the catalog is ready, takes the digest locks, reads attachment_blobs rows, and for a live manifest with no row or a different incarnation rewrites the entry to Manifest::Purged and pushes a Finding with rule 'attachment-purged'; it returns warnings, not an error, and publish appends them to the report.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/publish.rs",
+              "lines": {
+                "start": 85,
+                "end": 175
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:53.158082138Z",
+          "seal": {
+            "by": "server",
+            "mac": "195f9fb8c56f78ac2cfafbde325936c57c7a225f75cc2b7a2897afad26f6cdd8"
+          }
+        },
+        {
+          "id": "EVD-6999",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/audit-narrow.log: attachments::publish_tests::publish_tombstones_a_manifest_whose_bytes_were_purged, ::publish_tombstones_a_manifest_of_another_incarnation (both ok; 36 passed, 0 failed)",
+          "summary": "Local log (not CI). Read tests at src/attachments/publish_tests.rs:143-198: the first deletes the blob rows, the second changes the incarnation; each publishes successfully and asserts the document content parses as Manifest::Purged; the first also asserts an 'attachment-purged' warning on a.files/notes.txt. Publish code is unchanged since that log (later commit fbea882b touched only sweep files).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/publish_tests.rs",
+              "lines": {
+                "start": 143,
+                "end": 198
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:53.550455892Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a44b36317884724df5565248c8681cca2d38d7bd8cd26d3f2211f0d6b8e6f2d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code rewrites to Purged and adds the warning without erroring; two tests assert the tombstone content and warning for the no-row and new-incarnation cases (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6998",
+            "EVD-6999"
+          ],
+          "recorded_at": "2026-12-02T08:59:12.003945361Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab000ab6d1ece1da864b82777cf30dd4efe3e203ca53aee6926e873bf988e5fe"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T08:59:12.003945361Z",
+      "seal": {
+        "by": "server",
+        "mac": "5cb8464eb7d211f8780da3ba84905c0ec30e3e80ca0dfddb491f8a13cc901a41"
+      }
+    },
+    {
+      "id": "CLM-4207",
+      "statement": "Publish re-checks the quota as published bytes plus the digests this publish newly publishes (each digest counted once across manifests) and refuses with AttachmentQuotaExceeded, publishing nothing, when that passes the catalog's quota.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7000",
+          "kind": "inspection",
+          "locator": "src/attachments/publish.rs:112-195 (quota arithmetic)",
+          "summary": "`adding` is a BTreeMap keyed by digest (so each digest once), holding only unpublished blobs whose incarnation matches; used = SUM(size) of published rows; if used + incoming > quota it returns AttachmentQuotaExceeded before the UPDATE that sets published_at, so nothing is marked and the publish transaction aborts.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/publish.rs",
+              "lines": {
+                "start": 112,
+                "end": 205
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:53.918008521Z",
+          "seal": {
+            "by": "server",
+            "mac": "50d942ec1f303a2724daefb5f847bad852409aa5e469baa99d419375f06938d7"
+          }
+        },
+        {
+          "id": "EVD-7001",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/audit-narrow.log: publish_refuses_a_catalog_past_its_quota_and_changes_nothing, publish_counts_a_digest_once_across_manifests, two_changesets_cannot_exceed_the_quota_together (all ok)",
+          "summary": "Local log (not CI). Tests at src/attachments/publish_tests.rs:93-140 and 273-295: a quota of 5 bytes makes publish fail with kind AttachmentQuotaExceeded, with published flags [false], zero documents and the entry kept; two manifests of one 10-byte digest fit a quota of exactly 10; a second changeset is refused once the first published (11+11 > 15) with exactly one blob published.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/publish_tests.rs",
+              "lines": {
+                "start": 93,
+                "end": 140
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:54.291354262Z",
+          "seal": {
+            "by": "server",
+            "mac": "216ae4c8409d933f256d584e905a78e291176d6a8d5216c4655abf8ca64cbb7c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The arithmetic counts each unpublished digest once and errors before marking; three tests cover refusal with nothing changed, once-per-digest counting, and two changesets together (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7000",
+            "EVD-7001"
+          ],
+          "recorded_at": "2026-12-02T08:59:12.266035726Z",
+          "seal": {
+            "by": "server",
+            "mac": "be9fd340375bde93f88bf13a71c056ca456fed5fde56a5819de43df84732cbd8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T08:59:12.266035726Z",
+      "seal": {
+        "by": "server",
+        "mac": "cf8293a7ddd22fe31d9f903c3683885ee1d9d073f37acffa96629a866cce7e33"
+      }
+    },
+    {
+      "id": "CLM-4208",
+      "statement": "Publish sets published_at on the attachment_blobs rows of the digests it publishes, and not on the blob of a manifest it tombstones.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7002",
+          "kind": "inspection",
+          "locator": "src/attachments/publish.rs:152-205",
+          "summary": "The tombstone branch rewrites the entry and never inserts into `adding`; only the `adding` digests are passed to `UPDATE attachment_blobs SET published_at = $3 ... AND published_at IS NULL`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/publish.rs",
+              "lines": {
+                "start": 140,
+                "end": 205
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:54.671808910Z",
+          "seal": {
+            "by": "server",
+            "mac": "74441d726bce4e6ebc7febed539d18e40b0f638ba85c1cb94b0065f8a767e109"
+          }
+        },
+        {
+          "id": "EVD-7003",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/audit-narrow.log: publish_marks_the_digests_published_and_flags_the_revision, publish_tombstones_a_manifest_of_another_incarnation (ok)",
+          "summary": "Local log (not CI). publish_tests.rs:69-90 asserts published_flags goes [false] -> [true] after publish; publish_tests.rs:176-198 asserts that after a tombstoning publish the newer blob's flag stays [false].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/publish_tests.rs",
+              "lines": {
+                "start": 69,
+                "end": 90
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:55.043484335Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c4daac99771a1f06d01f651c363028c8030d8037989d108b6da58d468aeaea4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only non-tombstoned digests are updated; tests show the flag set on publish and left false for a tombstoned manifest (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7002",
+            "EVD-7003"
+          ],
+          "recorded_at": "2026-12-02T08:59:12.528891034Z",
+          "seal": {
+            "by": "server",
+            "mac": "b85a78960439a92619f0edc76fef5f4e8e43dfa8e5fce5af55b465aa272aaa5f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T08:59:12.528891034Z",
+      "seal": {
+        "by": "server",
+        "mac": "985ff603e9162a9dff5f3a72d08d815fff345a1eab464aa365096166e6cb5f6e"
+      }
+    },
+    {
+      "id": "CLM-4209",
+      "statement": "Publish refuses with OkfError::Refused, writing nothing, an attachment whose owning concept is absent from the merged workspace, both when another changeset deleted the concept and when another changeset moved it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7004",
+          "kind": "inspection",
+          "locator": "src/attachments/publish.rs:222-262 (check_owners); src/store/publish.rs:303-306",
+          "summary": "check_owners runs on the merged workspace (overlay.workspace()) in a ready catalog; for each changed attachment path, and for each attachment under a changed concept path, it requires workspace.stored(concept) and otherwise returns OkfError::Refused naming each orphan. The error aborts the publish before documents are written.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/publish.rs",
+              "lines": {
+                "start": 222,
+                "end": 261
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:55.424539565Z",
+          "seal": {
+            "by": "server",
+            "mac": "131a421a051439ea8ca2dded99b8f003fee1429a6af60e9c03298363534f2d38"
+          }
+        },
+        {
+          "id": "EVD-7005",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/audit-narrow.log: publish_refuses_an_attachment_whose_concept_is_deleted_by_another_changeset, publish_refuses_an_attachment_whose_concept_another_changeset_moved (ok)",
+          "summary": "Local log (not CI). publish_tests.rs:201-230 and 297-320: after a second changeset deletes (resp. moves) a.md and publishes, publishing the staged attachment fails with kind 'Refused', the message contains '/a.md', and the blob's published flag stays [false].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/publish_tests.rs",
+              "lines": {
+                "start": 201,
+                "end": 230
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:55.793785560Z",
+          "seal": {
+            "by": "server",
+            "mac": "03aaccdaeb8c5d7e1a02d6c4e4994928bc3efce437532c06b8ef947a11bc96ac"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "check_owners refuses on the merged workspace; both the delete and move cases are asserted as Refused with nothing published (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7004",
+            "EVD-7005"
+          ],
+          "recorded_at": "2026-12-02T08:59:12.771085071Z",
+          "seal": {
+            "by": "server",
+            "mac": "77cca542919627940d474bb69e8e456f191e663ae05d26b6f42e2e7706614f2b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T08:59:12.771085071Z",
+      "seal": {
+        "by": "server",
+        "mac": "e9cd9c4857b97ef9adc3e0a847e0f77ca8d4e47a3ec43e8f678a5a51ca495454"
+      }
+    },
+    {
+      "id": "CLM-4210",
+      "statement": "Publish copies changeset_entries.attachment_manifest onto revisions.attachment_manifest (false for a deletion), so a published move_concept'd manifest has a flagged revision.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/publish.rs",
+        "src/store/documents.rs",
+        "src/store/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7006",
+          "kind": "inspection",
+          "locator": "src/store/publish.rs:862-876 (RevisionRecord), src/store/changesets.rs:657-665 (manifest_paths)",
+          "summary": "manifest_paths selects paths of the changeset's entries with attachment_manifest true; the record sets attachment_manifest: file.is_some() && manifest_paths.contains(path), so a deletion is never flagged; record_revision binds it into revisions.attachment_manifest (documents.rs:371-385).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/publish.rs",
+              "lines": {
+                "start": 862,
+                "end": 876
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:56.060437590Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe687b79c9c3f7beeb8fa5faf4043b3ea97e7e8a1bc9fb7cdb410a0217c070a6"
+          }
+        },
+        {
+          "id": "EVD-7007",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/audit-narrow.log: write_attachment_tests::publishing_a_moved_manifest_flags_its_revision (ok)",
+          "summary": "Local log (not CI). src/write_attachment_tests.rs:511-545 moves a.md to b.md with an attachment, publishes, then asserts the revision of b.files/one.png is flagged true, b.md false, and the deletion at a.files/one.png false.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write_attachment_tests.rs",
+              "lines": {
+                "start": 511,
+                "end": 545
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:56.309327140Z",
+          "seal": {
+            "by": "server",
+            "mac": "732be17ae9491d9e6451ce69474f48d5b100abdc39a56dfba89c319228570104"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The revision record copies the entry flag and masks it for deletions; the move test asserts the flagged and unflagged revisions (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7006",
+            "EVD-7007"
+          ],
+          "recorded_at": "2026-12-02T08:59:13.033696848Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5e40f6ad7d677f913b93cda0556304fa67e5938de6a04932579b680b10e29e8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T08:59:13.033696848Z",
+      "seal": {
+        "by": "server",
+        "mac": "fb969204dfc2d775791431f371b67cf58d9114af84dc8c3d9b0fe456251d2bc5"
+      }
+    },
+    {
+      "id": "CLM-4211",
+      "statement": "Publish derives documents with Derived::of_path(path, doc, ready) using the readiness read under its lock, and runs readiness::try_mark_ready after its commit when the catalog was not ready and attachments are enabled.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7008",
+          "kind": "inspection",
+          "locator": "src/store/publish.rs:284, 878-884, 390-396",
+          "summary": "`ready` is read under the lock via changesets::attachments_ready (line 284) and carried in Publication.attachments_ready, passed as the third argument of Derived::of_path(path, overlay.snapshot().get(path), ready); after the commit, `if !ready && app.config().attachments.enabled` calls mark_ready_after_commit, which calls readiness::try_mark_ready and only logs a failure.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/publish.rs",
+              "lines": {
+                "start": 876,
+                "end": 886
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:56.554922498Z",
+          "seal": {
+            "by": "server",
+            "mac": "f73189f35388fd82ab4592516a81c45e173171b58383b4f4e7042f30f9927a30"
+          }
+        },
+        {
+          "id": "EVD-7009",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/audit-narrow.log: publish_tests::moving_the_legacy_content_out_makes_the_catalog_ready_at_publish, publish_marks_the_digests_published_and_flags_the_revision (ok)",
+          "summary": "Local log (not CI). publish_tests.rs:351-381 asserts attachments_ready_at is NULL before and set after a publish that removes the legacy file (try_mark_ready after commit); publish_tests.rs:69-90 asserts the published manifest document has kind 'attachment' (Derived::of_path with ready).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/publish_tests.rs",
+              "lines": {
+                "start": 351,
+                "end": 381
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:56.805700726Z",
+          "seal": {
+            "by": "server",
+            "mac": "d59ed1e15b45223b3f6095f67ae518f50a3c48219fbc56b76467e6ae27fb49f7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code passes the locked readiness read to Derived::of_path and calls try_mark_ready after commit only when not ready and enabled; a test shows readiness flips at publish and the document kind is attachment (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7008",
+            "EVD-7009"
+          ],
+          "recorded_at": "2026-12-02T08:59:13.286729658Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e322323c7d52449c1bc2290773ef74bd5894f553775340a3f30aedabe85aaa1"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T08:59:13.286729658Z",
+      "seal": {
+        "by": "server",
+        "mac": "34d987f335fc725950d31bcb7b0ebe438b994c5f384ccadeb245b9f7ce1f6fda"
+      }
+    },
+    {
+      "id": "CLM-4212",
+      "statement": "The attachment checks run only in a ready catalog: a publish in a ready catalog with no attachment entries is unchanged, and a catalog that is not ready skips revalidate and check_owners.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/publish.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7010",
+          "kind": "inspection",
+          "locator": "src/store/publish.rs:284-306",
+          "summary": "Both `attachments::publish::revalidate` and `check_owners` sit inside `if ready { ... }` blocks; a not-ready catalog skips both.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/publish.rs",
+              "lines": {
+                "start": 284,
+                "end": 306
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:57.076071840Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f3e348e8723dff699aeb88142c0640034a211e0c4f2fe221cee6cd98e3f6ff2"
+          }
+        },
+        {
+          "id": "EVD-7011",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/audit-narrow.log: publish_tests::publish_without_attachments_is_unchanged_in_a_ready_catalog, moving_the_legacy_content_out_makes_the_catalog_ready_at_publish (ok)",
+          "summary": "Local log (not CI). publish_tests.rs:233-255: a ready-catalog publish with only a concept edit has no 'attachment-purged' warning and zero flagged revisions; publish_tests.rs:351-381: a publish into a not-ready catalog (legacy .files content) succeeds. The skip itself is shown by the code, not asserted separately.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/publish_tests.rs",
+              "lines": {
+                "start": 233,
+                "end": 255
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:58:57.336551165Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c36de1469fb6326cc44e268afd66e9e783ddacb8be8490ae11b010fca1d9b66"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both checks are inside `if ready`; a ready no-attachment publish is unchanged and a not-ready publish succeeds (local log). The not-ready skip is shown by code reading, not an assertion that the checks did not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7010",
+            "EVD-7011"
+          ],
+          "recorded_at": "2026-12-02T08:59:13.530603992Z",
+          "seal": {
+            "by": "server",
+            "mac": "bffd0c9598346c55d3f8390afd52a4d7373643b8b58fb65f567d9351ab7d891b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T08:59:13.530603992Z",
+      "seal": {
+        "by": "server",
+        "mac": "e01cf8cb6866a00f0b0f16b5bef4cecba1c655d5e14674d17d4ef49b7e5bae5a"
+      }
+    },
+    {
+      "id": "CLM-4213",
+      "statement": "Task::PruneAttachments is named prune_attachments, runs hourly, runs per store and in the cluster job, and is in the closed set.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7012",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:185-266 (Task::PruneAttachments, closed_set!, as_str, runs_on_cluster, runs_per_store, cadence)",
+          "summary": "PruneAttachments is in the closed_set! list (line 193), as_str gives \"prune_attachments\", runs_on_cluster and runs_per_store return true for it, and cadence is 60*60 seconds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 185,
+                "end": 266
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:44.359790116Z",
+          "seal": {
+            "by": "server",
+            "mac": "570a36a7dfa41dd4fc4e7280dbfe51db6c906d29bbbfff85bd89db7d7dc2257b"
+          }
+        },
+        {
+          "id": "EVD-7013",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/narrow6.log: housekeeping::prune_attachments_tests::the_task_runs_per_store_and_in_the_cluster_job_hourly (ok; 3 passed, 0 failed)",
+          "summary": "Local log (not CI). src/housekeeping/prune_attachments_tests.rs:9-17 asserts as_str == \"prune_attachments\", runs_per_store, runs_on_cluster and cadence == 3600 s. The housekeeping file was not changed by the later sweep-only commit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/prune_attachments_tests.rs",
+              "lines": {
+                "start": 8,
+                "end": 18
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:44.601087930Z",
+          "seal": {
+            "by": "server",
+            "mac": "858f0834b3ad33c780f07735822325179743603a530dfc6160c9ca450f130a91"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and a passing test (local log) agree on name, hourly cadence, per-store, cluster and closed-set membership.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7012",
+            "EVD-7013"
+          ],
+          "recorded_at": "2026-12-02T09:01:02.564229435Z",
+          "seal": {
+            "by": "server",
+            "mac": "becdcee38169e69e001f27d63b55845960c70246245dadae8c5dc6927ca22957"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:02.564229435Z",
+      "seal": {
+        "by": "server",
+        "mac": "5ea77bc346e708bcf00eb00fcd1adcd3b4428f3a741ed0d9d0f9d7903279e310"
+      }
+    },
+    {
+      "id": "CLM-4214",
+      "statement": "The prune_attachments task does nothing (store half and cluster half) while [attachments] is disabled.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7014",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:796-845 (prune_store_attachments, prune_attachment_buckets)",
+          "summary": "Both halves begin with `if !app.config().attachments.enabled { return Ok(()); }` before any sweep call.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 796,
+                "end": 845
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:44.833976031Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6891260eec222eeff68fc7a5d1be4958449029c70ff643f02894b2c6ef3088f"
+          }
+        },
+        {
+          "id": "EVD-7015",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/narrow6.log: housekeeping::prune_attachments_tests::the_task_does_nothing_while_attachments_are_disabled and ::the_store_job_removes_stale_leftovers_when_attachments_are_enabled (ok)",
+          "summary": "Local log (not CI). prune_attachments_tests.rs:41-59 seeds a finalized intent with attachments disabled, runs both halves, and asserts the intent row is still there (count 1); the enabled twin (lines 20-38) asserts it is removed (count 0), showing the disabled result comes from the flag.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/prune_attachments_tests.rs",
+              "lines": {
+                "start": 19,
+                "end": 59
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:45.083055035Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd80e6407c729892c0b6b42b80eba18555e466340a2efb678b912bfe62864195"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both halves return early when disabled; the disabled test leaves the seeded intent in place while the enabled twin removes it (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7014",
+            "EVD-7015"
+          ],
+          "recorded_at": "2026-12-02T09:01:02.926611757Z",
+          "seal": {
+            "by": "server",
+            "mac": "b958e2f977f26b67b8beb7543c14f94c2b5486c8a2075aec7be56ad0329c55a5"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:02.926611757Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1bcce2aefb3f464e979ccd0e9ecc278e0ac0010e1c7454dca0e16f36cd8971b"
+      }
+    },
+    {
+      "id": "CLM-4215",
+      "statement": "The sweep removes a finalized upload intent's tmp/{id} copy and row only, never the content object: when deleting the tmp copy fails (its directory refuses deletes) the pass reports the failure and keeps the intent, a retry removes the copy and the row, and the content object is preserved both times.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7016",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep.rs:266-306 (finalized_intents)",
+          "summary": "For each finalized intent it deletes only ObjectKey::tmp(prefix, intent) via delete_objects, and only on success deletes the attachment_uploads row (WHERE finalized_at IS NOT NULL); an error is kept as `failure` and the row stays. No content key is touched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 266,
+                "end": 306
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:45.345329780Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b0cff6a7170e1a29f1f0ceb35dae880f957d2d90440759758ec6ee4c83280f4"
+          }
+        },
+        {
+          "id": "EVD-7017",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/r1-narrow5.log: attachments::sweep_tests::a_finalized_intent_loses_only_its_temporary_copy (ok; 20 passed, 0 failed)",
+          "summary": "Local log (not CI). sweep_tests.rs:94-137 writes a real tmp/{id} file, makes its directory read-only (0555), asserts the first sweep errors, the intent row stays, the tmp copy and the content object still exist; after restoring permissions the retry reports finalized_intents == 1, the row is gone, the tmp copy is gone, the content object exists and the blob count is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 93,
+                "end": 137
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:45.588882583Z",
+          "seal": {
+            "by": "server",
+            "mac": "2cd030c30cec71e43cb0772d7b4bd934609d630f9a7654f64038982d3ba182ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code touches only the tmp key and deletes the row only after the object delete succeeds; the test seeds a real tmp file, shows a failed delete keeps intent, copy and content, and the retry removes copy and row while the content stays (local log, latest run passed).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7016",
+            "EVD-7017"
+          ],
+          "recorded_at": "2026-12-02T09:01:03.247126305Z",
+          "seal": {
+            "by": "server",
+            "mac": "0db839c3723f35b0cc2b3c5a1be8938fbe67e1491f0290f0d9a73d4fff6bff13"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:03.247126305Z",
+      "seal": {
+        "by": "server",
+        "mac": "b4a7e2c4feb9526bd24a68c0ce0a678dd1a97eef4184f64cc32f71689cdb149d"
+      }
+    },
+    {
+      "id": "CLM-4216",
+      "statement": "The sweep removes the objects and row of an unfinalized intent older than 24 hours (its tmp/ copy, and its content object only when no blob row and no other unfinalized intent names the digest); a younger intent is left alone and protects its digest.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7018",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep.rs:314-345 (stale_intents), 378-430 (remove_stale_intent)",
+          "summary": "Candidates are unfinalized intents with created_at < cutoff (24 h). remove_stale_intent locks the digest, re-selects the intent FOR UPDATE with the same staleness, deletes tmp/{id}, and deletes the content object only when no attachment_blobs row and no other unfinalized intent of the catalog names the digest; a younger intent therefore protects it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 378,
+                "end": 432
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:45.824015073Z",
+          "seal": {
+            "by": "server",
+            "mac": "024606a0e46ef76568ed3fda300797dc4a45b9e8d0bce5ad58775ddd064bc942"
+          }
+        },
+        {
+          "id": "EVD-7019",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/r1-narrow5.log: sweep_tests::a_stale_unfinalized_intent_loses_its_objects_and_row, a_young_intent_is_left_alone, a_younger_intent_protects_its_digest (ok)",
+          "summary": "Local log (not CI). The stale test (sweep_tests.rs:66-78) asserts stale_intents == 1, zero intent rows and zero objects; the young test (81-91) asserts a default StoreSweep and unchanged rows and objects; the third (360-385) covers a younger intent protecting its digest.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 65,
+                "end": 91
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:46.085910177Z",
+          "seal": {
+            "by": "server",
+            "mac": "857b35eb5fb3072f173ade79dfdf14b598d443ad8ce2478d9af2dc1858eb0c82"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code gates content deletion on no blob row and no other unfinalized intent, and tests show stale removal, young intents left alone and protection of the digest (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7018",
+            "EVD-7019"
+          ],
+          "recorded_at": "2026-12-02T09:01:03.559912603Z",
+          "seal": {
+            "by": "server",
+            "mac": "d1085f7e9c0b379fa00df215177f796b30c37aade7987ec7757ab494633ca738"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:03.559912603Z",
+      "seal": {
+        "by": "server",
+        "mac": "25e46de9885a6d78b6135ec0500a8fcdf59cc3700715e1193b9423dc2cf0abdb"
+      }
+    },
+    {
+      "id": "CLM-4217",
+      "statement": "The sweep deletes an unpublished blob (row and every object version) older than 24 hours that no open changeset manifest names, keeps a blob named by an open manifest, a young blob and a published blob, and its reference scan does not fail on a not-ready catalog's legacy non-JSON .files/ entry.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7020",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep.rs:55-80 (refs_cte), 440-540 (unpublished_blobs, remove_unpublished_blob)",
+          "summary": "Candidates are attachment_blobs with published_at IS NULL, created_at < cutoff and no matching row in refs (open changesets' flagged manifests). The CTE casts to jsonb only inside a CASE guarded by attachments_ready_at, the manifest flag and a direct-child .files path regexp, so a legacy non-JSON entry is never cast. Removal deletes every object version, then the row (text cascades), in the digest-locked transaction.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 55,
+                "end": 80
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:46.365818092Z",
+          "seal": {
+            "by": "server",
+            "mac": "81b6831346df222eb44df731304b444ec58b8cd1fffb7bd0e5df3d5087c95b3e"
+          }
+        },
+        {
+          "id": "EVD-7021",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/r1-narrow5.log: sweep_tests::an_unpublished_unreferenced_blob_is_removed_with_its_object, an_unpublished_blob_named_by_an_open_manifest_is_kept, a_young_unpublished_blob_is_kept, a_published_blob_is_never_swept, the_sweep_ignores_legacy_non_json_files_entries (all ok)",
+          "summary": "Local log (not CI). Tests at sweep_tests.rs:140-171, 213-241 and 405-447: aged blobs: unreferenced is removed with its row, text rows and object (swept.blobs == 1); one named by an open manifest, a young one and a published one remain; a sweep over a legacy non-JSON .files entry returns without error.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 140,
+                "end": 171
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:46.679063317Z",
+          "seal": {
+            "by": "server",
+            "mac": "165bb1e46c5301ed2c654c77c37ac7e24977ccc675479838a4ccf75174167d6f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The candidate query and CTE guard match the claim, and the five tests cover removal, open-manifest, young, published and legacy non-JSON cases (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7020",
+            "EVD-7021"
+          ],
+          "recorded_at": "2026-12-02T09:01:03.898020840Z",
+          "seal": {
+            "by": "server",
+            "mac": "64bc24a7ba0781aecf24c57efdbfaf2143f8b1cd8051663489a2012f70a7d2bd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:03.898020840Z",
+      "seal": {
+        "by": "server",
+        "mac": "b15dfc44e1402a9bc4a89eb918b2172614a83b9b6da90aa33f2314ea7ea22d66"
+      }
+    },
+    {
+      "id": "CLM-4218",
+      "statement": "The sweep's per-candidate re-check of an unpublished blob scans only its own catalog's open manifests that mention its digest (the refs_cte scope), and still keeps a blob an open manifest names and removes one no manifest names.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7022",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep.rs:55-80 (refs_cte scope), 498-540 (remove_unpublished_blob call: refs_cte(\"AND c.catalog_id = $1 AND position(convert_to($4, 'UTF8') IN e.content) > 0\"))",
+          "summary": "refs_cte takes a `{scope}` predicate list applied inside the materialized scan. The whole-store candidate query passes an empty scope; the per-candidate re-check passes `AND c.catalog_id = $1 AND position(convert_to($4,'UTF8') IN e.content) > 0`, binding the catalog id and the digest's hex string, so the scan reads only that catalog's open flagged entries whose bytes mention the digest (a byte search, no decoding).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 498,
+                "end": 540
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:47.061402892Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5849e9c2bf67e67e73cf0cced1d1e36043de7ce166c6ba613ece28b0b303577"
+          }
+        },
+        {
+          "id": "EVD-7023",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/r1-narrow5.log: attachments::sweep_tests::the_recheck_keeps_a_blob_an_open_manifest_names_and_removes_one_none_does (ok; 20 passed, 0 failed)",
+          "summary": "Local log (not CI). sweep_tests.rs:174-210 calls remove_unpublished_blob directly on an aged blob: with the open manifest present it returns false and blob row and object remain; after the changeset entries are deleted it returns true and both are gone. The test shows the scoped query still finds a naming manifest and lets an unnamed blob go; it does not assert that other catalogs' manifests are unread (that is shown by the scope text in the code).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 172,
+                "end": 210
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T08:59:47.375773542Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed3d584519420efd64148622ed942add966c824c749ab82db302c2b0f7074f49"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The re-check's scope clause restricts the scan to the candidate's catalog and entries mentioning its digest; the test shows the scoped re-check keeps a blob a manifest names and removes it once none does (local log). The test does not directly assert that other catalogs are unread; the code does.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7022",
+            "EVD-7023"
+          ],
+          "recorded_at": "2026-12-02T09:01:04.247562242Z",
+          "seal": {
+            "by": "server",
+            "mac": "138d71c8aa3107dd9c4605a4eb5e5d1a4c7f9ed7837c777c98ad2a1efd745286"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:04.247562242Z",
+      "seal": {
+        "by": "server",
+        "mac": "5487479646c089e4b563028bd3fad53a26e9a0be2a828e527bc454f81aa3eadd"
+      }
+    },
+    {
+      "id": "CLM-4219",
+      "statement": "The cluster half of prune_attachments calls sweep_tmp(now - 24h) on every bucket row.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7024",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep.rs:559-595 (sweep_buckets); src/housekeeping.rs:640",
+          "summary": "sweep_buckets computes cutoff(now) (now minus 24 h), selects every name from the `buckets` table, and for each opens the store and calls sweep_tmp(stale); it attempts all buckets and returns the first failure afterwards. The cluster job runs prune_attachment_buckets, which calls it (housekeeping.rs:640, 824-845).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 559,
+                "end": 595
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:25.718593679Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c2551f0f4a3a9c7546d794fbd476e67f9a1fea2e14b686c53bf4485b4c672ca"
+          }
+        },
+        {
+          "id": "EVD-7025",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/r1-narrow5.log: attachments::sweep_tests::old_tmp_objects_are_swept_by_age_in_every_bucket (ok)",
+          "summary": "Local log (not CI). sweep_tests.rs:254-278 backdates one tmp file by two days and keeps one young; sweep_buckets returns versions == 1, the old file is gone and the young one stays. It exercises one bucket (the default), so 'every bucket row' rests on the registry loop in the code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 254,
+                "end": 278
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:26.086774471Z",
+          "seal": {
+            "by": "server",
+            "mac": "829788edabaa7d3d6b134fcb4226e91de3a489c1102d3b6405a7f4121068ee10"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "sweep_buckets loops the whole registry with a 24 h cutoff and the cluster job calls it; a test shows old tmp files removed and young kept in the default bucket (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7024",
+            "EVD-7025"
+          ],
+          "recorded_at": "2026-12-02T09:01:04.614265081Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a2e2faf88e5a13d2523c0933f306cc103219ee13a54b047a15d1825685217fd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:04.614265081Z",
+      "seal": {
+        "by": "server",
+        "mac": "b63c674fb3c9ed445eb9ad0b2525835bfb35666f8df9d9397840cf7433cada8d"
+      }
+    },
+    {
+      "id": "CLM-4220",
+      "statement": "The sweep handles at most 500 candidates per kind per pass.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7026",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep.rs:48 (BATCH = 500), :272, :322, :451 (LIMIT bound to BATCH)",
+          "summary": "`pub const BATCH: i64 = 500`; the finalized-intent, stale-intent and unpublished-blob candidate queries each end `LIMIT $n` bound to BATCH, so each kind handles at most 500 per pass. No test creates more than 500 rows; this is code inspection only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 46,
+                "end": 49
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:26.477268222Z",
+          "seal": {
+            "by": "server",
+            "mac": "e45182604d4cae96a303750a6904ecbc169bb293f221fe10a08d80b470269871"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "BATCH is 500 and all three candidate queries are limited by it; inspection is the stated method and the claim is a plain bound.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7026"
+          ],
+          "recorded_at": "2026-12-02T09:01:05.025543695Z",
+          "seal": {
+            "by": "server",
+            "mac": "82bef130dc48a9e9ad8b40c02478274da47db766428fc9576e2dca2072fd3291"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:05.025543695Z",
+      "seal": {
+        "by": "server",
+        "mac": "aade2d71a50dfd53d291cf057046157169270d3299ab27f611398ea671d38783"
+      }
+    },
+    {
+      "id": "CLM-4221",
+      "statement": "Deleting a catalog removes its objects (every version of each blob's content object, each intent's tmp/ object and content key), each digest under its lock, before catalog_state is dropped, after a FOR UPDATE re-check on catalog_state that no inventory row came back (looping when one did), and a cleanup with no inventory opens no bucket; a finalize holding the catalog_state row FOR KEY SHARE makes the cleanup wait, and what the finalize commits is removed before the catalog is dropped.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/cleanups.rs",
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7027",
+          "kind": "inspection",
+          "locator": "src/store/cleanups.rs:557-600 (clean_catalog), 611-640 (remove_objects); src/attachments/sweep.rs:613-720 (remove_catalog_objects, remove_digest)",
+          "summary": "clean_catalog loops up to OBJECT_ROUNDS: remove_objects first, then a store transaction that locks catalog_state FOR UPDATE, continues (rolling back) if has_inventory, else deletes catalog_state and commits; Busy if rounds run out. remove_objects returns early with no bucket opened when there is no inventory. remove_digest runs per digest under lock_digest, deleting every version of each intent's tmp/ key and the content key before deleting the upload and blob rows; digest-less intents get tmp/ deletion then row delete.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/cleanups.rs",
+              "lines": {
+                "start": 557,
+                "end": 640
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:27.020380392Z",
+          "seal": {
+            "by": "server",
+            "mac": "34d56935be4faf0f5aadc409dd613c104676277aa29e96b57014dbd6d8d30644"
+          }
+        },
+        {
+          "id": "EVD-7028",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/r1-narrow5.log: sweep_tests::catalog_cleanup_waits_for_a_finalize_then_removes_what_it_committed, deleting_a_catalog_removes_its_objects_before_its_rows, deleting_a_catalog_right_after_a_crash_after_promote_removes_the_promoted_object, removing_a_catalogs_objects_empties_its_inventory (all ok)",
+          "summary": "Local log (not CI). sweep_tests.rs:609-703 holds catalog_state FOR KEY SHARE in a finalize transaction, waits (by pg_stat_activity) until the cleanup blocks on the FOR UPDATE statement, then the finalize commits a new blob and its object; the cleanup finishes with failed == 0, zero blob rows, zero objects and the catalog_state row gone. Also 304-333 (objects and registry row gone) and 529-553 (promoted object after a crash removed, intents zero). An earlier run of this test failed (r1-narrow4.log, a fixture panic at testing.rs:194) before the fix; the latest run passed. 'No inventory opens no bucket' rests on the code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 609,
+                "end": 703
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:27.419808651Z",
+          "seal": {
+            "by": "server",
+            "mac": "79f74ca08a881b29184da63515548dc778e9003650dde1c49d42f8231dd96902"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows objects removed per digest under lock before a FOR UPDATE re-check and the drop; the deterministic test shows a finalize committed during the cleanup's wait is removed before the catalog is dropped, and the other tests show objects and rows gone (local log, latest run). No-bucket-for-no-inventory rests on the early return in the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7027",
+            "EVD-7028"
+          ],
+          "recorded_at": "2026-12-02T09:01:05.475191580Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0c1d6564438c8cfa15f86f598f83364563ee099a4b6760c84284953ff28bb1d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:05.475191580Z",
+      "seal": {
+        "by": "server",
+        "mac": "6de108722e0287d616a841b542e59230f6fec8553c18c08377cad6d20fa8604c"
+      }
+    },
+    {
+      "id": "CLM-4222",
+      "statement": "When the bucket fails during a catalog cleanup, the catalog's rows and inventory are kept, the cleanup is counted as failed and retried, and the next run finishes it and leaves no object.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/cleanups.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7029",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/r1-narrow5.log: sweep_tests::catalog_cleanup_survives_a_bucket_outage_and_resumes (ok)",
+          "summary": "Local log (not CI). sweep_tests.rs:706-753 makes the object's directory read-only, runs the cleanup (failed == 1, blob row still 1, object still 1), restores permissions, runs again (failed == 0, zero objects, zero blob rows).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 704,
+                "end": 753
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:28.302476138Z",
+          "seal": {
+            "by": "server",
+            "mac": "9814f4bd815d611c6ba02addab2868c721b80d8a7093a3d42aa6c65f1159d35f"
+          }
+        },
+        {
+          "id": "EVD-7036",
+          "kind": "inspection",
+          "locator": "src/store/cleanups.rs:557-600, src/attachments/sweep.rs:660-703",
+          "summary": "A bucket failure inside remove_digest returns AttachmentsUnavailable before the row deletes and the transaction is dropped (rolled back), so rows stay; clean_catalog propagates it with `?` before dropping catalog_state or the registry row, so the store_cleanups row is kept and the runner counts it as failed (cleanups.rs:374, 405-451).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 660,
+                "end": 703
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:35.964325084Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc600efa54c1a1c7e52b567ae9758b98a2315bcc9931325e6760b7949323990d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The error propagates before any row drop, and the outage test shows failed == 1 with inventory kept and a resumed run that leaves nothing (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7036",
+            "EVD-7029"
+          ],
+          "recorded_at": "2026-12-02T09:01:05.864285747Z",
+          "seal": {
+            "by": "server",
+            "mac": "dafb281f722836854d3766cece7e01d06279434ea8d8360a9f4efa0c49972bc9"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:05.864285747Z",
+      "seal": {
+        "by": "server",
+        "mac": "ad756edbc511fd8801128f94e8de1245ea9785a1f4ce9501005e0b3d6011272f"
+      }
+    },
+    {
+      "id": "CLM-4223",
+      "statement": "PUT /api/v1/catalogs/{catalog}/attachment-quota takes {bytes: N|null}, sets or clears the override, is refused (403) for every credential except an admin key that reaches every catalog, and a malformed body or unknown catalog is refused.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7030",
+          "kind": "inspection",
+          "locator": "src/http/api/catalogs.rs:836-905; src/http/api/mod.rs:236-245 (require_every_catalog)",
+          "summary": "The handler calls require_every_catalog (admin and Reach::All, else Forbidden) before touching the database; the body struct is deny_unknown_fields with a required `bytes: Option<u64>`; set_attachment_quota maps an unknown name to CatalogNotSelected and a value over i64::MAX to Refused.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/catalogs.rs",
+              "lines": {
+                "start": 836,
+                "end": 905
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:29.121573917Z",
+          "seal": {
+            "by": "server",
+            "mac": "f549d83511049f0471977dbfc087941cf8bde403de520d37c7292ecc97d49a3d"
+          }
+        },
+        {
+          "id": "EVD-7031",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/audit-narrow.log: http::api::attachment_quota_tests::only_an_every_catalog_admin_may_set_a_quota, an_admin_sets_and_clears_a_quota_and_each_change_is_audited, a_quota_request_must_be_well_formed_and_name_a_catalog (ok)",
+          "summary": "Local log (not CI). src/http/api/attachment_quota_tests.rs: the matrix gives 403 for read, write, admin (reaching the catalog) and stranger keys with the override unchanged; an every-catalog admin sets 5000000 (200, previous null) and clears it (200, previous 5000000, stored null); missing body 422, -1 422, unknown catalog 404, u64::MAX 409 with nothing stored. The API code is unchanged since that log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachment_quota_tests.rs",
+              "lines": {
+                "start": 20,
+                "end": 126
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:29.662413036Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b1ed9020b3365e2831076270181accf8e41c8f7106840336f5930f62bac4e16"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The handler enforces admin plus Reach::All and typed body; tests assert 403 for all other credentials, set and clear round-trips, and 422/404/409 for malformed, unknown and over-large input (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7030",
+            "EVD-7031"
+          ],
+          "recorded_at": "2026-12-02T09:01:06.266854567Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5ed165500ad598a364447e7f23ae8c1486a6ea9684006da4647704fa519d192"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:06.266854567Z",
+      "seal": {
+        "by": "server",
+        "mac": "78188f3bcef3677f1795cd1c4bad919c73f88de24ad56293933027dba145343e"
+      }
+    },
+    {
+      "id": "CLM-4224",
+      "statement": "The quota change is audited as catalog.quota_changed with from and to in the same transaction as the update, and a same-value or refused change records nothing.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7032",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:1402-1470 (set_attachment_quota)",
+          "summary": "One transaction: lock people, select the catalog FOR NO KEY UPDATE, return early without update or audit when previous == to, else UPDATE catalogs and audit::record(Action::CatalogQuotaChanged, details {\"from\",\"to\"}) before the commit; validation errors return before the transaction begins or write nothing.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 1402,
+                "end": 1462
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:30.040551133Z",
+          "seal": {
+            "by": "server",
+            "mac": "827ebb4a8bc0510e56fce723991032625abb07d2e0d52cf6860866883a0e0af8"
+          }
+        },
+        {
+          "id": "EVD-7033",
+          "kind": "log",
+          "locator": "local log target/i1377-logs/audit-narrow.log: attachment_quota_tests::an_admin_sets_and_clears_a_quota_and_each_change_is_audited, only_an_every_catalog_admin_may_set_a_quota (ok)",
+          "summary": "Local log (not CI). After set 5000000, the same value again, and clear, exactly two catalog.quota_changed rows exist with details {from:null,to:5000000} and {from:5000000,to:null} (the repeat recorded nothing); after the refused matrix requests the count of catalog.quota_changed rows is 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachment_quota_tests.rs",
+              "lines": {
+                "start": 55,
+                "end": 100
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:30.401767095Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dcd3ed8595b5e7e415045fc086cfc0322d3dec49517b08aa1caa673c8d70574"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The update and audit record share one transaction with a no-op early return, and the API test shows exactly the two expected entries with from/to and none for the repeat or the refusals (local log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7032",
+            "EVD-7033"
+          ],
+          "recorded_at": "2026-12-02T09:01:06.646224966Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a6ca36f511e93c131f331696b37b2aa94ea5e7ff4ba730b07ec9f73547fb822"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:06.646224966Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1d184e59c02d366a09fe9a0a5d25f6439b77895964fa51dee6124f0ad9be0ff"
+      }
+    },
+    {
+      "id": "CLM-4225",
+      "statement": "The CLI has okf-mcp catalog quota NAME SIZE|--default, with exactly one of a size and --default required, calling the same set_attachment_quota (and so the same audit) as the API.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1377 https://github.com/hypotheosis/okf_mcp/issues/1377",
+      "derived_from": [],
+      "artifacts": [
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7034",
+          "kind": "inspection",
+          "locator": "src/cli.rs:273-290 (CatalogCommand::Quota), 1655-1676 (dispatch)",
+          "summary": "Quota has an ArgGroup named quota (required, not multiple) over `size` (ByteSize) and `default`, so exactly one is required; dispatch calls catalogs::set_attachment_quota(pool, &name, bytes, &AuditActor::cli(), now) with bytes = size, which is the function the API handler calls, and prints 'catalog NAME: attachment quota OLD -> NEW'. No CLI test exists for it (inspection only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 273,
+                "end": 290
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:30.802912423Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ddf07b99a173234cb5fe6df3897a1665b2ef23f010608835907fd473cb8ea4f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The clap group requires exactly one of size and --default and the dispatch calls the shared set_attachment_quota with the CLI actor; no test covers the CLI, which matches the claim's inspection method.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7034"
+          ],
+          "recorded_at": "2026-12-02T09:01:07.003667729Z",
+          "seal": {
+            "by": "server",
+            "mac": "8676b45aa38a116c3b129b059a8845453a3ea4e5cd2b9f3cb6ddb08685000766"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:07.003667729Z",
+      "seal": {
+        "by": "server",
+        "mac": "800da5c5fc79473c499206e1877432bd250c59dd6cf60904be4340132e415671"
+      }
+    },
+    {
+      "id": "CLM-4226",
+      "statement": "docs/operations.md's Attachment sweep quota paragraph says the API needs an admin key that reaches every catalog and the CLI command needs access to the account database, and this matches the code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md Attachment sweep section",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md",
+        "src/cli.rs",
+        "src/http/api/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1377"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7035",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2379-2383 vs src/http/api/catalogs.rs:876, src/cli.rs:1655-1676",
+          "summary": "The paragraph says the API needs an admin key that reaches every catalog (handler calls require_every_catalog) and the command needs access to the account database (the CLI passes the account `pool` to set_attachment_quota with AuditActor::cli(), with no key check); both are recorded as catalog.quota_changed (same function, audit in the update transaction).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2379,
+                "end": 2383
+              },
+              "commit": "fbea882bb56fb5fd594c75ca37735f4cabe10c82"
+            }
+          },
+          "recorded_at": "2026-12-02T09:00:31.237676377Z",
+          "seal": {
+            "by": "server",
+            "mac": "68f51e292393d9147da7f246ea0fdef1dd0008c5061d938183176862ff389c1a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The paragraph's access statements match the handler's require_every_catalog and the CLI's account-pool access, and both audit through the same function.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7035"
+          ],
+          "recorded_at": "2026-12-02T09:01:07.381515222Z",
+          "seal": {
+            "by": "server",
+            "mac": "44cbe60b678c1cc1ef88d5ab649566b987894fbf3bcd510f89aac5a94c98f3b3"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T08:58:15.900690296Z",
+      "updated_at": "2026-12-02T09:01:07.381515222Z",
+      "seal": {
+        "by": "server",
+        "mac": "bb06269dad166f7a6974f7c30bf20bb07b923b8d60f77d9fe1ec497204d61542"
       }
     }
   ]

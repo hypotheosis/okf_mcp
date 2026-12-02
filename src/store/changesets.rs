@@ -641,6 +641,34 @@ where
     Ok(())
 }
 
+/// The paths of a changeset's entries flagged as manifests written with
+/// attachment authority (plan decision P9), which publish copies onto the
+/// revisions it writes.
+///
+/// # Arguments
+/// * `executor` - a pool, connection or transaction on the catalog's store.
+/// * `changeset_id` - the changeset.
+///
+/// # Returns
+/// The flagged paths, catalog-relative, in path order.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.manifest_paths", changeset_id = changeset_id))]
+pub async fn manifest_paths<'e>(
+    executor: impl PgExecutor<'e>,
+    changeset_id: i64,
+) -> Result<std::collections::BTreeSet<String>, OkfError> {
+    let paths: Vec<String> = sqlx::query_scalar(
+        "SELECT path FROM changeset_entries \
+         WHERE changeset_id = $1 AND attachment_manifest ORDER BY path",
+    )
+    .bind(changeset_id)
+    .fetch_all(executor)
+    .await?;
+    Ok(paths.into_iter().collect())
+}
+
 /// Drops entries and bumps the changeset's `version`.
 ///
 /// # Arguments

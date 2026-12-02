@@ -217,6 +217,7 @@ async fn a_tombstone_and_a_live_name_round_trip_without_colliding() {
             audit: &audit,
             now: chrono::Utc::now(),
             expect_catalog_id: None,
+            blob_timeout: std::time::Duration::from_secs(300),
         },
         Some(fx.test.app.buckets()),
     )
@@ -620,6 +621,7 @@ async fn export_pg(fx: &Fixture) -> Vec<u8> {
             audit: &audit,
             now: chrono::Utc::now(),
             expect_catalog_id: None,
+            blob_timeout: std::time::Duration::from_secs(300),
         },
         Some(fx.test.app.buckets()),
     )
@@ -1142,6 +1144,7 @@ async fn the_command_line_export_spools_to_a_file_not_to_memory() {
         audit: &audit,
         now: chrono::Utc::now(),
         expect_catalog_id: None,
+        blob_timeout: std::time::Duration::from_secs(300),
     };
     let buckets = Some(fx.test.app.buckets());
     let missing = fx.dir.path().join("no-such-dir");
@@ -1161,4 +1164,223 @@ async fn the_command_line_export_spools_to_a_file_not_to_memory() {
         .into_files()
         .unwrap();
     assert_eq!(files["a.files/x.txt"].content, b"bytes\n");
+}
+
+/// Sets its flag when dropped, so a test can see a resource was released.
+struct DropFlag(Arc<std::sync::atomic::AtomicBool>);
+
+impl Drop for DropFlag {
+    fn drop(&mut self) {
+        self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// The export's output: takes bytes, and reports when it is dropped.
+struct WatchedSpool(#[allow(dead_code, reason = "held only for its drop")] DropFlag);
+
+impl std::io::Write for WatchedSpool {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// A bucket whose objects stream one chunk and then stall for good, holding a
+/// flag that is set when the stream is dropped.
+#[derive(Debug)]
+struct StalledBucket {
+    opened: Arc<std::sync::atomic::AtomicBool>,
+    stream_dropped: Arc<std::sync::atomic::AtomicBool>,
+}
+
+#[async_trait::async_trait]
+impl crate::attachments::store::AttachmentStore for StalledBucket {
+    async fn put_stream(
+        &self,
+        _key: &crate::attachments::store::ObjectKey,
+        _body: crate::attachments::store::BodyStream,
+        _max: u64,
+    ) -> Result<(Digest, u64), crate::attachments::store::AttachmentError> {
+        unreachable!("an export never writes")
+    }
+
+    async fn promote(
+        &self,
+        _from: &crate::attachments::store::ObjectKey,
+        _to: &crate::attachments::store::ObjectKey,
+    ) -> Result<(), crate::attachments::store::AttachmentError> {
+        unreachable!("an export never writes")
+    }
+
+    async fn head(
+        &self,
+        _key: &crate::attachments::store::ObjectKey,
+    ) -> Result<Option<u64>, crate::attachments::store::AttachmentError> {
+        unreachable!("an export reads no head")
+    }
+
+    async fn get_stream(
+        &self,
+        _key: &crate::attachments::store::ObjectKey,
+    ) -> Result<
+        crate::attachments::store::BodyStream,
+        crate::attachments::store::AttachmentError,
+    > {
+        self.opened.store(true, std::sync::atomic::Ordering::SeqCst);
+        let guard = DropFlag(Arc::clone(&self.stream_dropped));
+        // One chunk, then a future that never completes: a bucket paused
+        // mid-body. The state carries the flag, so dropping the stream sets it.
+        Ok(Box::pin(futures_util::stream::unfold(
+            (guard, false),
+            |(guard, sent)| async move {
+                if sent {
+                    std::future::pending::<()>().await;
+                }
+                Some((Ok(bytes::Bytes::from_static(b"by")), (guard, true)))
+            },
+        )))
+    }
+
+    async fn delete_all_versions(
+        &self,
+        _key: &crate::attachments::store::ObjectKey,
+    ) -> Result<(), crate::attachments::store::AttachmentError> {
+        unreachable!("an export never deletes")
+    }
+
+    async fn presign_get(
+        &self,
+        _key: &crate::attachments::store::ObjectKey,
+        _ttl: std::time::Duration,
+        _disposition: &str,
+    ) -> Result<Option<url::Url>, crate::attachments::store::AttachmentError> {
+        unreachable!("an export never presigns")
+    }
+
+    async fn sweep_tmp(
+        &self,
+        _older_than: chrono::DateTime<chrono::Utc>,
+    ) -> Result<
+        crate::attachments::store::TmpSweep,
+        crate::attachments::store::AttachmentError,
+    > {
+        unreachable!("an export never sweeps")
+    }
+}
+
+/// Dropping an export that waits on a bucket stalled mid-body (the route's
+/// timeout, a client that left) releases the bucket's stream and the spool
+/// writer within a bounded time, instead of leaving the blocking writer
+/// parked on the bucket (issue #1510).
+#[tokio::test(flavor = "multi_thread")]
+async fn dropping_an_export_stalled_on_a_bucket_releases_the_stream_and_the_spool() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let fx = fixture(|_| {}).await;
+    run(
+        &fx,
+        &gz(&[
+            ("a.md", NOTE.as_bytes()),
+            ("AGENTS.md", b"# Agents\n"),
+            ("a.files/x.txt", b"bytes\n"),
+        ]),
+    )
+    .await
+    .unwrap();
+    let row = fx.test.app.catalog_row("pg").await.unwrap().unwrap();
+    let db = fx.test.app.catalog_db(&row).await.unwrap();
+    let audit = AuditActor::cli();
+    let options = ExportOptions {
+        audit: &audit,
+        now: chrono::Utc::now(),
+        expect_catalog_id: None,
+        // Far past the test: only the cancellation can end the read.
+        blob_timeout: std::time::Duration::from_secs(3600),
+    };
+    let opened = Arc::new(AtomicBool::new(false));
+    let stream_dropped = Arc::new(AtomicBool::new(false));
+    let spool_dropped = Arc::new(AtomicBool::new(false));
+    let store = Arc::new(StalledBucket {
+        opened: Arc::clone(&opened),
+        stream_dropped: Arc::clone(&stream_dropped),
+    });
+    let exporting = crate::store::export::export_through(
+        &db,
+        "pg",
+        WatchedSpool(DropFlag(Arc::clone(&spool_dropped))),
+        &options,
+        |_row| async move {
+            Ok(crate::attachments::ingest::BucketHandle {
+                store,
+                prefix: String::new(),
+                name: crate::attachments::buckets::BucketName::default_bucket(),
+            })
+        },
+    );
+
+    // The caller gives up while the stream is stalled mid-body.
+    let waited = tokio::time::timeout(std::time::Duration::from_millis(1500), exporting).await;
+
+    assert!(waited.is_err(), "the export was waiting on the bucket");
+    assert!(opened.load(Ordering::SeqCst), "the blob was being read");
+    let limit = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !(stream_dropped.load(Ordering::SeqCst) && spool_dropped.load(Ordering::SeqCst)) {
+        assert!(
+            std::time::Instant::now() < limit,
+            "stream dropped: {}, spool dropped: {}",
+            stream_dropped.load(Ordering::SeqCst),
+            spool_dropped.load(Ordering::SeqCst)
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+}
+
+/// A bucket that stalls mid-body cannot hold an export past `blob_timeout`:
+/// the export fails with an I/O error and releases the stream.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_export_stalled_on_a_bucket_fails_at_the_blob_timeout() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let fx = fixture(|_| {}).await;
+    run(
+        &fx,
+        &gz(&[
+            ("a.md", NOTE.as_bytes()),
+            ("AGENTS.md", b"# Agents\n"),
+            ("a.files/x.txt", b"bytes\n"),
+        ]),
+    )
+    .await
+    .unwrap();
+    let row = fx.test.app.catalog_row("pg").await.unwrap().unwrap();
+    let db = fx.test.app.catalog_db(&row).await.unwrap();
+    let audit = AuditActor::cli();
+    let options = ExportOptions {
+        audit: &audit,
+        now: chrono::Utc::now(),
+        expect_catalog_id: None,
+        blob_timeout: std::time::Duration::from_millis(300),
+    };
+    let stream_dropped = Arc::new(AtomicBool::new(false));
+    let store = Arc::new(StalledBucket {
+        opened: Arc::new(AtomicBool::new(false)),
+        stream_dropped: Arc::clone(&stream_dropped),
+    });
+
+    let outcome = tokio::time::timeout(
+        std::time::Duration::from_secs(20),
+        crate::store::export::export_through(&db, "pg", Vec::new(), &options, |_row| async move {
+            Ok(crate::attachments::ingest::BucketHandle {
+                store,
+                prefix: String::new(),
+                name: crate::attachments::buckets::BucketName::default_bucket(),
+            })
+        }),
+    )
+    .await
+    .expect("the export ended at the blob timeout");
+
+    assert!(matches!(outcome, Err(OkfError::Io { .. })), "{outcome:?}");
+    assert!(stream_dropped.load(Ordering::SeqCst));
 }

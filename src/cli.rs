@@ -1454,6 +1454,7 @@ async fn dispatch(
                     audit: &AuditActor::cli(),
                     now: clock.now(),
                     expect_catalog_id: None,
+                    blob_timeout: config.attachments.transfer_timeout,
                 },
                 buckets.as_ref(),
             ))

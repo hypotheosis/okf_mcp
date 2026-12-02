@@ -107,9 +107,9 @@ class Releases(unittest.TestCase):
         current = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
         guide = self.repo / "docs/operations.md"
         guide.write_text(re.sub(rf"(?<=[:v]){re.escape(current)}\b", "0.9.0", guide.read_text()))
-        # `just test` runs through scripts/test-pg.sh and scripts/test-redis.sh, which start real
+        # `just test` runs through scripts/test-pg.sh, scripts/test-redis.sh and scripts/test-s3.sh, which start real
         # servers; the stubs run their command directly so the fake cargo answers.
-        for name in ("test-pg.sh", "test-redis.sh"):
+        for name in ("test-pg.sh", "test-redis.sh", "test-s3.sh"):
             stub = self.repo / "scripts" / name
             stub.write_text('#!/bin/sh\n[ "$1" = run ] && shift\nexec "$@"\n')
             stub.chmod(0o755)

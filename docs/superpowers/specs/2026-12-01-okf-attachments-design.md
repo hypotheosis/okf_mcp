@@ -137,7 +137,7 @@ This epic is done when:
      `<PREFIX>_SECRET_ACCESS_KEY` from the environment, for self-hosters
      with several S3-compatible tenants;
    - `secrets-manager:<arn>`: through the store credential code;
-   - `assume-role:<role arn>[,<external id>]`: for a customer's bucket in
+   - `assume-role:<role arn>[ <external id>]`: for a customer's bucket in
      the customer's own AWS account.
 
    A `filesystem` bucket has a root directory in place of the S3 fields,

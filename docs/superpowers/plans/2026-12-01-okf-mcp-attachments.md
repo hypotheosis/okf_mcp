@@ -602,7 +602,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - a second client for presigning when `public_endpoint` is set, so presigned URLs carry the public host.
 - [ ] Operations:
   - `put_stream`: multipart upload with 8 MiB parts (one `PutObject` when the body ends inside the first part), aborting on any error, overflow or cancellation (a drop guard spawns the abort when the request future is dropped). A process crash cannot abort, so `sweep_tmp` (P8) reclaims what is left;
-  - `sweep_tmp`: `ListObjectVersions` and `ListMultipartUploads` under `{prefix}/tmp/`, paged; deletes versions and markers and aborts uploads initiated before the cutoff. MinIO, Garage and SeaweedFS all implement both calls; the conformance suite checks each one CI runs (MinIO), and the docs (Task 17) name the calls a backend must support;
+  - `sweep_tmp`: `ListObjectVersions` under `{prefix}/tmp/` and `ListMultipartUploads` (filtered to that prefix client-side, see the note below), paged; deletes versions and markers and aborts uploads initiated before the cutoff. MinIO, Garage and SeaweedFS all implement both calls; the conformance suite checks each one CI runs (MinIO), and the docs (Task 17) name the calls a backend must support;
   - `promote`: `HeadObject` on the target, then `CopyObject` if absent; the source is left for the caller (P4);
   - every S3 operation has a 30-second operation timeout (P6 relies on it);
   - `delete_all_versions`: `ListObjectVersions` with the key as prefix, filtered to the exact key, then `DeleteObjects` for every version and delete marker, paged.
@@ -610,8 +610,8 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 - [ ] Credentials, from `BucketRow::credential`:
   - `default-chain`: the shared `aws-config` chain;
   - `env:<PREFIX>`: static credentials from `<PREFIX>_ACCESS_KEY_ID` and `<PREFIX>_SECRET_ACCESS_KEY`, read at client build. A missing variable is `AttachmentsUnavailable`, logged with the variable name only;
-  - `secrets-manager:<arn>`: JSON `{access_key_id, secret_access_key}` through the existing `SecretReader` (make it and its real implementation `pub(crate)`);
-  - `assume-role:<arn>[,<external id>]`: `aws_config::sts::AssumeRoleProvider` over the default chain, session name `okf-mcp-attachments`.
+  - `secrets-manager:<arn>`: JSON `{access_key_id, secret_access_key}` through the existing `SecretReader` (make it `pub(crate)`, with a constructor for the real reader; see the note below);
+  - `assume-role:<arn>[ <external id>]` (separated by a space): `aws_config::sts::AssumeRoleProvider` over the default chain, session name `okf-mcp-attachments`.
 - [ ] Credential safety: no credential is ever in an error's `Display` or `Debug`. Mirror the `CredentialError` pattern.
 - [ ] `scripts/test-s3.sh`:
   - modelled on `scripts/test-redis.sh` (`up`, `down`, `run`, owner label for the sweep);
@@ -629,6 +629,20 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `secrets_manager_credential_is_read_from_json` (mocked `SecretReader`);
   - `assume_role_reference_parses_external_id`;
   - `credentials_never_appear_in_errors_or_logs`.
+
+> **Corrected (issue #1373, 2026-12-02).** Shipped in `src/attachments/store/s3.rs` and `src/attachments/credentials.rs`:
+> - `assume-role` separates the external id with a space, not a comma: IAM allows commas in a role name, path and external id, and a space in none of them (round 3 review, issue #1373).
+> - `S3Store::new(&BucketRow, &AwsAccess).await -> Result<S3Store, AttachmentError>` is async (assume-role and the default chain load the SDK configuration). Task 6's `Buckets` calls it, and maps the error with `AttachmentError::into_okf(bucket)` as for the filesystem store. `AwsAccess` (environment, `SecretReader`, lazily loaded SDK configuration) is built once with `AwsAccess::aws(environment)`; a missing `env:` variable arrives as `AttachmentError::Unavailable("credentials: the variable X is not set")`, so the variable name reaches the WARN log and no value does. `attachments::credentials::CredentialRef::parse` validates a row's `credential` (Task 6's admin API should call it to refuse a malformed reference at write time).
+> - Visibility changes in `src/stores/credentials.rs` went a little past `SecretReader`: `CredentialError` (re-exported as `stores::StoreCredentialError`), `Environment`, `LazySdk` and a new constructor `aws_secret_reader(sdk)` are `pub(crate)` too, because the trait's signature names them.
+> - The S3 client sets `request_checksum_calculation` and `response_checksum_validation` to `WhenRequired`: the SDK's default trailing CRC checksum is rejected by some S3-compatible servers.
+> - **Test server.** `scripts/test-s3.sh` only starts MinIO and exports the three variables; the tests create the two buckets themselves (`test-bucket`, versioning off; `test-bucket-versioned`, on), so any S3-compatible server works. The wrapper chain of `just test` includes it, and `scripts/test_release.py` stubs it as it does the others. Each test uses a key prefix of its own.
+> - **Skipping.** The conformance macro's expression may yield `Option<Fixture>` (trait `conformance::MaybeFixture`); `None` skips the test. The S3 tests print why and skip only when a `TEST_S3_*` variable is unset, which `just test` never leaves.
+> - The suite is instantiated twice, as `unversioned` and `versioned` modules of `s3.rs`'s tests. Tests that need no server (`public_endpoint_is_the_presigned_host`, the credential and error-text tests) always run. `assume_role_reference_parses_external_id` tests parsing only; the STS call itself is not exercised (it needs AWS).
+> - Beyond the plan's list: `a_multipart_upload_round_trips_across_parts`, `a_body_over_max_after_the_first_part_aborts_the_multipart_upload` and `a_cancelled_upload_aborts_its_multipart_upload` (the drop guard).
+> - `sweep_tmp` lists multipart uploads without a server-side prefix and filters the keys itself: MinIO's `ListMultipartUploads` answers a prefix only for an exact object key (checked against the pinned image), so `{prefix}/tmp/` found nothing. The docs (Task 17) say a backend must implement `ListMultipartUploads` and may ignore its prefix.
+> - The 30-second operation timeout counts retries and the whole call, so an 8 MiB part, `CompleteMultipartUpload` and a near-cap `CopyObject` must each finish within it (an uplink under about 280 KB/s fails with `Unavailable("timeout")`); it ends when a call returns, so a `get_stream` body read is not covered (Task 10 bounds downloads by `transfer_timeout`). P6 needs the bound, so it stays; **Task 17's docs must state both.**
+> - stderr logging caps the AWS SDK crates at `info` (`telemetry::subscriber::AWS_SDK_CAP`): their TRACE output names the access key id while signing.
+> - A failed `CompleteMultipartUpload` is aborted, but an abort cannot undo a completion the service finished after our timeout; callers put to `tmp/` keys, which `sweep_tmp` reclaims.
 
 ### Task 6: buckets registry, placement and admin surface
 
@@ -1044,6 +1058,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - configuring the default bucket for AWS S3, MinIO, Garage, SeaweedFS and a filesystem directory (placeholder endpoints);
   - `presign` vs `proxy` and when each fits (bucket reachable by agents or not);
   - credential kinds;
+  - the S3 backend's 30-second per-call timeout (retries included; a slow uplink fails large parts, `CompleteMultipartUpload` and big copies) and that it does not cover a download's body read (issue #1373);
   - buckets and store placement for segregated customers;
   - quotas and caps;
   - raising `max_import_bytes`;

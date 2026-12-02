@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4064,
+  "next_claim_seq": 4096,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b05b2417fe1118a28ae521cb1117f572a0e80e2be93b800a7279df2d989db8fa"
+    "mac": "f32f9241c82939ab46f58a0a7ac19fbab102ada89d3d99dc251a8cc1c74c958b"
   },
-  "next_evidence_seq": 6787,
+  "next_evidence_seq": 6833,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "47186b988c7503eafcbaefd3ea660a968300bf2d48e3197b6be9f8e467f8f50b"
+    "mac": "c9888d19b37759f3a59c19bbc360d2221128177dfd3c61aa94e9c2631b15d582"
   },
   "claims": [
     {
@@ -345101,6 +345101,2486 @@
       "seal": {
         "by": "server",
         "mac": "6dca002dcc9032a97bca97dce3686ab9e551feebdccafed6b4223b5110d33d8a"
+      }
+    },
+    {
+      "id": "CLM-4064",
+      "statement": "Issue #1373 (Task 5) is delivered: an S3 AttachmentStore backend and the four bucket credential forms, with the tests and test server the issue names.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1373 (M23.05: The S3 backend and credentials)",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/store/s3.rs",
+        "src/attachments/credentials.rs",
+        "scripts/test-s3.sh"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6816",
+          "kind": "analysis",
+          "locator": "children of CLM-4064",
+          "summary": "Every functional, test and documentation requirement of the issue is supported by its child claim. Two PR-description statements (gate results at the final head; MinIO's multipart prefix behavior) are not_enough_info, so the roll-up cannot be fully supported yet.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T01:04:20.669065310Z",
+          "seal": {
+            "by": "server",
+            "mac": "83e2d6e42e71bef5368fcb66701f12a61be81cc50bcfceb89342dfd5279d925e"
+          }
+        }
+      ],
+      "verdicts": [],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:20.669065310Z",
+      "seal": {
+        "by": "server",
+        "mac": "320bba1a09edb56fdf67f99ccd38f8370d8fea8db4a1d8dadb102f3d4ed68665"
+      }
+    },
+    {
+      "id": "CLM-4065",
+      "statement": "S3Store::put_stream does one PutObject when the body ends inside the first 8 MiB part, otherwise a multipart upload with 8 MiB parts, and aborts the multipart upload on any error, on a body over the cap, and when the request future is dropped.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1373 Task 5: \"put_stream: multipart upload with 8 MiB parts (one PutObject when the body ends inside the first part), aborting on any error, overflow or cancellation (a drop guard spawns the abort ...)\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6787",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:399-470, 636-658",
+          "summary": "put_parts splits at PART_SIZE (8 MiB) with `>` so a body of <= one part is a single put_object; larger bodies use a UploadGuard, uploading parts and completing. hasher.push enforces max (TooLarge), put_stream aborts the guard on any Err; UploadGuard::drop spawns abort_upload on the runtime for cancellation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 399,
+                "end": 470
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:41.888680868Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f024d6aa5717602e238130b94673d18f0128e4375ff68ceb280449d1ccabb8f"
+          }
+        },
+        {
+          "id": "EVD-6788",
+          "kind": "test",
+          "locator": "scripts/test-s3.sh run cargo test --lib --jobs 4 attachments:: (target/i1373-logs/audit-attach.log)",
+          "summary": "101 passed, 0 failed against live MinIO, including a_multipart_upload_round_trips_across_parts, a_body_over_max_after_the_first_part_aborts_the_multipart_upload and a_cancelled_upload_aborts_its_multipart_upload (each checks open_uploads afterwards).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 946,
+                "end": 1020
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:42.143967852Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f11c3dac5080f6959bf1c8af560142769472ed40a986ff549549c15d8d7ca0b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows the 8 MiB single/multipart split and abort paths; MinIO tests for multipart round trip, over-cap abort and cancellation abort passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6787",
+            "EVD-6788"
+          ],
+          "recorded_at": "2026-12-02T01:04:10.214221833Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7550dd2964a8d9fd50dc4575adc723fa4cab6f4de3d082f671d28cb1c6582e8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:10.214221833Z",
+      "seal": {
+        "by": "server",
+        "mac": "c3ca34022612a4312e26e3364ae4b2a5b25f6c054afc07afe0c4b07a664230aa"
+      }
+    },
+    {
+      "id": "CLM-4066",
+      "statement": "S3Store::sweep_tmp pages ListObjectVersions and ListMultipartUploads for the {prefix}/tmp/ keys, deletes versions and delete markers older than the cutoff, and aborts multipart uploads initiated before the cutoff.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1373 Task 5: \"sweep_tmp: ListObjectVersions and ListMultipartUploads under {prefix}/tmp/, paged; deletes versions and markers and aborts uploads initiated before the cutoff.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6789",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:517-634, 772-790",
+          "summary": "sweep_tmp calls delete_versions_where(tmp_prefix, older_than) which pages list_object_versions (versions and delete_markers) and deletes by version id, then abort_uploads_before pages list_multipart_uploads, filters keys client-side by prefix and initiated < cutoff, and aborts. Server-side prefix is dropped on ListMultipartUploads (documented in the plan note).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 517,
+                "end": 634
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:42.506824700Z",
+          "seal": {
+            "by": "server",
+            "mac": "78833e54da3143248d77a9661221808ec027f6692921f3458935b767f4d5678a"
+          }
+        },
+        {
+          "id": "EVD-6790",
+          "kind": "test",
+          "locator": "cargo test (audit-attach.log): an_upload_interrupted_before_complete_is_reclaimed_by_sweep_tmp, versioned/unversioned conformance::sweep_tmp_reclaims_only_old_tmp_objects",
+          "summary": "Passed on live MinIO. The interrupted test creates a real multipart upload with two parts, asserts 1 open upload, sweeps with cutoff +1h, asserts uploads_aborted == 1 and 0 open uploads afterwards.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 1024,
+                "end": 1061
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:42.769921517Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a3790b56d45e152053f6e8934150a1f3c57de4f318bcb5f163128b55993eaa1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code pages both listings and filters by cutoff; the interrupted-upload and sweep conformance tests pass on MinIO. The multipart prefix filter is client-side (documented plan correction), still the issue's observable behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6789",
+            "EVD-6790"
+          ],
+          "recorded_at": "2026-12-02T01:04:10.456008379Z",
+          "seal": {
+            "by": "server",
+            "mac": "dcdc077f1036c5a8062e8116c1e95e6a50b9426ef0094dbc8df131e3fea295ae"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:10.456008379Z",
+      "seal": {
+        "by": "server",
+        "mac": "15448e2ec5c9e9ba0ff778b91f188e095efe6c547ef335d816cb5dd3ad909786"
+      }
+    },
+    {
+      "id": "CLM-4067",
+      "statement": "S3Store::promote does HeadObject on the target, then CopyObject only if the target is absent, and leaves the source object.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1373 Task 5: \"promote: HeadObject on the target, then CopyObject if absent; the source is left for the caller (P4)\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6791",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:660-687",
+          "summary": "promote returns Ok early if head(to) is Some, else copy_object with a percent-encoded copy_source; missing source maps to NotFound; nothing deletes the source.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 659,
+                "end": 687
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:43.021464361Z",
+          "seal": {
+            "by": "server",
+            "mac": "e296ba3e79e58c0fc0bb518e91c2ca341a75ae192af429ec3ad3482a291b07ab"
+          }
+        },
+        {
+          "id": "EVD-6792",
+          "kind": "test",
+          "locator": "cargo test (audit-attach.log): s3::tests::{versioned,unversioned}::conformance::promote_leaves_the_source, promote_keeps_an_existing_target, promote_is_idempotent, promote_of_a_missing_source_is_not_found",
+          "summary": "All eight promote conformance tests passed against MinIO on both buckets.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T01:02:43.265982797Z",
+          "seal": {
+            "by": "server",
+            "mac": "342a461c9ac46bec0eb9c699e40526aec8008a25f270890efb721cb9145ed8f0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code does Head then Copy and never deletes the source; promote conformance tests pass on both buckets.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6791",
+            "EVD-6792"
+          ],
+          "recorded_at": "2026-12-02T01:04:10.772539118Z",
+          "seal": {
+            "by": "server",
+            "mac": "0fe5f30ce368771c5fcf824bf4da6d63c76684ecd986b7cf30a44623c64d9c2d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:10.772539118Z",
+      "seal": {
+        "by": "server",
+        "mac": "cf586241e6477ec28ff91215f024df8c6bdb447f3ecbde4838ec68752963699a"
+      }
+    },
+    {
+      "id": "CLM-4068",
+      "statement": "Every S3 operation of S3Store runs under a 30-second operation timeout.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1373 Task 5: \"every S3 operation has a 30-second operation timeout (P6 relies on it)\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6793",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:48, 288-292",
+          "summary": "OPERATION_TIMEOUT = 30 s is set via TimeoutConfig.operation_timeout on the shared config from which both the main and the presign client are built; every SDK call goes through those clients. No test exercises the timeout firing (only the error mapping of a timeout kind in sdk_failures_name_a_kind_or_a_code_and_nothing_else). Note: the timeout bounds the call up to response headers; get_stream's body read after return is not under it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 286,
+                "end": 293
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:43.530651712Z",
+          "seal": {
+            "by": "server",
+            "mac": "e882ccfb2e619f7aeccd3f37942291838f2c6ba0e2735fc6dd00de2f4190ed65"
+          }
+        },
+        {
+          "id": "EVD-6817",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:11-13, 50-59, 301",
+          "summary": "Round 2 at 9a429982: `operation_timeout(OPERATION_TIMEOUT)` (30 s) at line 301 on the shared config; the AWS SDK's operation timeout spans retries, and the docs now say \"retries included\", say it ends when a call returns (so no cover for the get_stream body read), and state the throughput consequence. Code unchanged; the docs now match what the code does.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 50,
+                "end": 59
+              },
+              "commit": "9a429982a6b5f886e28bed2dd8c33c47db164db1"
+            }
+          },
+          "recorded_at": "2026-12-02T01:20:53.667760920Z",
+          "seal": {
+            "by": "server",
+            "mac": "862fca74a33a6df7a5f204c5aeddb177c5fa86c0ec8dba36f5d683949d526af9"
+          }
+        },
+        {
+          "id": "EVD-6828",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:11-13, 50-59, 297-304; changelog:7",
+          "summary": "Re-read at working tree: OPERATION_TIMEOUT = 30 s (line 59) applied via operation_timeout on the shared config (lines 299-302); docs and changelog line 7 carry the retries/throughput/get_stream caveats. Statement still true. s3.rs unchanged since anchor (only moved).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 297,
+                "end": 304
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab"
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:47.624968955Z",
+          "seal": {
+            "by": "server",
+            "mac": "c34ec012dabf44ac7c86814b3afdd95d10a753a9aaf241d0156185ab412934d9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "operation_timeout(30 s) is on the config both clients derive from. Analysis only; no test fires the timeout.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6793"
+          ],
+          "recorded_at": "2026-12-02T01:04:11.023677378Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2380a1855d9de6f190008da10b1facded9f2035112ed0ee5f12a8ca6cc4c25d"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code sets the 30 s operation timeout on both clients' shared config; docs now state its true reach (retries included, ends at response, not the get_stream body). Analysis only; no test fires the timeout.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6817"
+          ],
+          "recorded_at": "2026-12-02T01:21:07.132440344Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e622982d2aad5ba5b31cd98ba53a0f14703d7d56ff153afe666fdf3e8ed5cc2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-checked after moved anchors: 30 s operation_timeout still on the shared config.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6828"
+          ],
+          "recorded_at": "2026-12-02T01:40:54.748999172Z",
+          "seal": {
+            "by": "server",
+            "mac": "015f7b295293e63eba0c9417e19a26c2ea14f4a1e5c9262f7055242e73fcde16"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:40:54.748999172Z",
+      "seal": {
+        "by": "server",
+        "mac": "1bffa2264c4a71742b1c0d58ca08cfb01f40339f1918bdea4fd70d63433035c1"
+      }
+    },
+    {
+      "id": "CLM-4069",
+      "statement": "S3Store::delete_all_versions lists versions with the key as prefix, filters to the exact key, and deletes every version and delete marker with DeleteObjects, paged.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1373 Task 5: \"delete_all_versions: ListObjectVersions with the key as prefix, filtered to the exact key, then DeleteObjects for every version and delete marker, paged.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6794",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:517-582, 738-746",
+          "summary": "delete_all_versions uses the key as the listing prefix with the filter listed == exact, over versions and delete markers, paging via key/version markers, deleting through delete_objects in DELETE_BATCH chunks and surfacing per-object errors.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 517,
+                "end": 582
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:43.773286338Z",
+          "seal": {
+            "by": "server",
+            "mac": "494eca85b71d10982ee9926a9f10a12730cf98787f0e04791dea3ebb9e232869"
+          }
+        },
+        {
+          "id": "EVD-6795",
+          "kind": "test",
+          "locator": "cargo test (audit-attach.log): versioned_bucket_delete_all_versions_leaves_no_version",
+          "summary": "Passed on MinIO: writes three versions plus a delete marker, asserts 3 versions and 1 marker before, and empty versions and markers after delete_all_versions. Paging beyond one page and the exact-key filter against a sibling key are not exercised.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 1146,
+                "end": 1188
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:44.021026662Z",
+          "seal": {
+            "by": "server",
+            "mac": "f187a4ea906e5fed07c9e474c1c53ad10f5a889457617213cce6474368c2fc08"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code implements prefix listing, exact-key filter, batched DeleteObjects; versioned-bucket test shows 3 versions + marker removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6794",
+            "EVD-6795"
+          ],
+          "recorded_at": "2026-12-02T01:04:11.275316671Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e7cc560a3d209353bd1ab6d90636695ac803e5454ed64bfb4cb5d1116779055"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:11.275316671Z",
+      "seal": {
+        "by": "server",
+        "mac": "04e7f41aa35e7aa5ae7ac9be99c86c84d4ba286fa6a3ac87521c40a6a2729b44"
+      }
+    },
+    {
+      "id": "CLM-4070",
+      "statement": "S3Store::presign_get presigns GetObject for the given TTL with response_content_disposition, and signs with a second client when the row has a public_endpoint so the URL carries the public host.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1373 Task 5: \"presign_get: GetObject presigned for the given TTL with response_content_disposition\" and \"a second client for presigning when public_endpoint is set\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6796",
+          "kind": "test",
+          "locator": "cargo test (audit-attach.log): presigned_get_downloads_with_attachment_disposition, public_endpoint_is_the_presigned_host",
+          "summary": "Both passed. The first fetches the presigned URL from MinIO and asserts 200, the exact Content-Disposition header and body. The second asserts https scheme, host files.example.com, path /test-bucket/files/tmp/, a signature and response-content-disposition query, and that without public_endpoint the host is the service's own.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 1063,
+                "end": 1143
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:44.273411630Z",
+          "seal": {
+            "by": "server",
+            "mac": "405b3135bb59f6b8a1009a4547dabdfda61906c35cb3fb43e424490c1306786a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Presign test downloads from MinIO with the exact disposition header; offline test shows the public host in the URL.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6796"
+          ],
+          "recorded_at": "2026-12-02T01:04:11.528070418Z",
+          "seal": {
+            "by": "server",
+            "mac": "56a486150592cbbc36adac02648f7ef4a39e6fa78c18a44ef15fe628ef05388d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:11.528070418Z",
+      "seal": {
+        "by": "server",
+        "mac": "aec9cf023fc19f6bbbe6f16da945c2ddd622109a6e8e0f60547491a262d2ff5f"
+      }
+    },
+    {
+      "id": "CLM-4071",
+      "statement": "CredentialRef/AwsAccess support the four credential forms default-chain, env:<PREFIX> (<PREFIX>_ACCESS_KEY_ID and <PREFIX>_SECRET_ACCESS_KEY, a missing variable naming only the variable), secrets-manager:<arn> (JSON access_key_id/secret_access_key via SecretReader) and assume-role:<arn>[,<external id>] (AssumeRoleProvider, session name okf-mcp-attachments).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1373 Task 5: \"Credentials, from BucketRow::credential: default-chain / env:<PREFIX> / secrets-manager:<arn> / assume-role:<arn>[,<external id>]\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/credentials.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Wording false since the separator became a space; replaced by CLM-4091 (and CLM-4092 for commas).",
+        "retired_at": "2026-12-02T01:40:26.438383615Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6797",
+          "kind": "inspection",
+          "locator": "src/attachments/credentials.rs:146-196, 289-345",
+          "summary": "CredentialRef::parse accepts exactly the four forms (assume-role splits the first comma into an external id); provider() returns None for default-chain, static creds from <PREFIX>_ACCESS_KEY_ID/_SECRET_ACCESS_KEY (EnvUnset names only the variable), JSON via SecretReader for secrets-manager, and AssumeRoleProvider with SESSION_NAME and optional external_id over the SDK default chain.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/credentials.rs",
+              "lines": {
+                "start": 146,
+                "end": 345
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:44.532378215Z",
+          "seal": {
+            "by": "server",
+            "mac": "510eb62d0feede030ff034ff1b8e0b09c2982587dbd9cef7ff332a017aa6f04c"
+          }
+        },
+        {
+          "id": "EVD-6798",
+          "kind": "test",
+          "locator": "cargo test (audit-attach.log): attachments::credentials::tests (6 passed)",
+          "summary": "Parsing of all forms, env credentials read from both variables, missing variable error, and secrets-manager JSON via a mocked SecretReader pass. The STS AssumeRole call itself is not exercised (parse only).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T01:02:44.759594497Z",
+          "seal": {
+            "by": "server",
+            "mac": "2221c5a4c4c93296d38237a1bf5fca0db946c424357830ea4870095b7a9fc107"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Parser and provider code cover all four forms; unit tests cover parse for all, env, and secrets-manager. The assume-role STS path is untested by design (disclosed) but the construction code matches the issue (session name, external id, default chain).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6797",
+            "EVD-6798"
+          ],
+          "recorded_at": "2026-12-02T01:04:11.757514446Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ea4d8f5873ec8aaaa0de15c562b253fc40bcf7a262a8fca582c4f85fefb2073"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:40:26.438383615Z",
+      "seal": {
+        "by": "server",
+        "mac": "31f05ff87093aa81a8791a9ab659c007dcb046c6b089ea5425c626fa62f67ac0"
+      }
+    },
+    {
+      "id": "CLM-4072",
+      "statement": "No credential, key id, ARN or presigned URL appears in the Display or Debug of credential and S3 errors or in captured logs.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1373 Task 5: \"Credential safety: no credential is ever in an error's Display or Debug. Mirror the CredentialError pattern.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/credentials.rs",
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6799",
+          "kind": "test",
+          "locator": "cargo test (audit-attach.log): credentials_never_appear_in_errors_or_logs, errors_and_debug_output_carry_no_credential_or_endpoint, sdk_failures_name_a_kind_or_a_code_and_nothing_else",
+          "summary": "Passed. The credentials test provokes four error kinds with sentinel key id, secret and account number, captures trace-level logs and Debug of AwsAccess/CredentialRef, and asserts none of the sentinels appear. The S3 tests assert error text omits the credential and endpoint; a timeout error whose source names a host yields only 'timeout'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/credentials.rs",
+              "lines": {
+                "start": 580,
+                "end": 648
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:44.998418253Z",
+          "seal": {
+            "by": "server",
+            "mac": "beeceb207a7085bb913b6a339fc78c12cdd3a1b3eb029d8ce0c6b6f69b2a64b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Sentinel-based tests over four error kinds, Debug output and trace logs pass; SDK errors are reduced to kind or code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6799"
+          ],
+          "recorded_at": "2026-12-02T01:04:11.995387623Z",
+          "seal": {
+            "by": "server",
+            "mac": "b945d53b482947deb60d427a3ea4cc5a47477032f3c38a14787ff8c74a3b9638"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:11.995387623Z",
+      "seal": {
+        "by": "server",
+        "mac": "d2382877f079e8bd16b64cac657498cb1db9abf909bc5783235fa384768df694"
+      }
+    },
+    {
+      "id": "CLM-4073",
+      "statement": "SecretReader and its real implementation are made pub(crate) in src/stores/credentials.rs (visibility changes only).",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1373 Task 5: \"through the existing SecretReader (make it and its real implementation pub(crate))\"; \"modify src/stores/credentials.rs (visibility only)\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/stores/credentials.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6800",
+          "kind": "inspection",
+          "locator": "src/stores/credentials.rs:226-229, 750-766; git diff origin/milestone/1368-attachments..HEAD",
+          "summary": "SecretReader is now pub(crate). The real implementation AwsSecretReader (line 690) stays private; instead a new pub(crate) constructor aws_secret_reader exposes it, and CredentialError, Environment, LazySdk (and LazySdk::get) were widened too. The plan's Task 5 text asked for the implementation itself to be pub(crate); the deviation is recorded in the plan's Corrected note and the functional need (building the real reader) is met. Not purely visibility: one new function was added.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/credentials.rs",
+              "lines": {
+                "start": 750,
+                "end": 766
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:02:45.246853480Z",
+          "seal": {
+            "by": "server",
+            "mac": "e51da2bccdfaa5958476f67056e3669f974fde46ab2dd37693d4f67fae5f5534"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SecretReader is pub(crate) and the real reader is reachable through a pub(crate) constructor. Literally, AwsSecretReader stays private and one function was added, a deviation the plan's Corrected note records; the need is met.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6800"
+          ],
+          "recorded_at": "2026-12-02T01:04:12.251155625Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e5e13cb326eeca7406dddb87c699b34dc24ed85cf37e47f24c382919c581104"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:12.251155625Z",
+      "seal": {
+        "by": "server",
+        "mac": "763d97200ad26ca26c1eb504b4341f5413d3c04e2b0a00631aa3704298ac5969"
+      }
+    },
+    {
+      "id": "CLM-4074",
+      "statement": "scripts/test-s3.sh offers up, down and run modelled on test-redis.sh with an owner label, starts one MinIO per run, exports TEST_S3_ENDPOINT, TEST_S3_ACCESS_KEY_ID and TEST_S3_SECRET_ACCESS_KEY, is in the just test wrapper chain, and the tests use a versioned and an unversioned bucket.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "demonstration",
+      "source": "Issue #1373 Task 5: \"scripts/test-s3.sh: modelled on scripts/test-redis.sh (up, down, run, owner label for the sweep); one MinIO container per run with versioning enabled on one test bucket and off on another; exports ...; Add it to the test recipe's wrapper chain.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "scripts/test-s3.sh",
+        "justfile"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6801",
+          "kind": "inspection",
+          "locator": "scripts/test-s3.sh:1-142; justfile:35",
+          "summary": "Script has up/down/run, labels via owner_labels (as test-redis.sh:71), starts one pinned MinIO container, prints the three TEST_S3_* variables, and justfile line 35 chains it. Deviation: the script does NOT create the versioned/unversioned buckets; the Rust tests create test-bucket and test-bucket-versioned themselves (documented in the plan note). The two-bucket outcome holds, its location differs from the issue text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/test-s3.sh",
+              "lines": {
+                "start": 30,
+                "end": 100
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:25.713717109Z",
+          "seal": {
+            "by": "server",
+            "mac": "5500f0c2ac3e233e869b37923f4a78f14391724587b870a9ef3c5298f1f67ea9"
+          }
+        },
+        {
+          "id": "EVD-6802",
+          "kind": "demonstration",
+          "locator": "scripts/test-s3.sh run cargo test --lib --jobs 4 attachments::; (cd scripts && python3 -m unittest test_test_servers)",
+          "summary": "`run` started MinIO, exported the variables, ran the suite (101 passed) and removed the container. The stubbed-docker regression tests passed (3 tests OK).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T01:03:25.943787436Z",
+          "seal": {
+            "by": "server",
+            "mac": "6803bdfb3c0af97798f07144056dd4388dc9b50778ee19921de7b125409a3a8f"
+          }
+        },
+        {
+          "id": "EVD-6818",
+          "kind": "test",
+          "locator": "cd scripts && python3 -m unittest test_test_servers (4 tests)",
+          "summary": "Round 2 at 9a429982: 4 tests OK, including test_a_reused_s3_server_needs_both_keys, which asserts nonzero exit, TEST_S3_ACCESS_KEY_ID in stderr and the command not run, then success with all three variables set. The script's usage comment and the justfile comment (lines 19-21) now say the reused server needs the key variables. Earlier up/down/run, owner label, wrapper chain evidence unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/test-s3.sh",
+              "lines": {
+                "start": 88,
+                "end": 96
+              },
+              "commit": "9a429982a6b5f886e28bed2dd8c33c47db164db1"
+            }
+          },
+          "recorded_at": "2026-12-02T01:20:53.967908309Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae4c7845cbb6015a58db08edde3fb1ec5879385b03842eddcbe010e67c9fa472"
+          }
+        },
+        {
+          "id": "EVD-6829",
+          "kind": "inspection",
+          "locator": "scripts/test-s3.sh:4-6, 55-57, 78-80, 90-93, 132-141; justfile:35",
+          "summary": "Anchor drift is from the committed fail-fast edit. Current script: up/down/run cases, owner_labels, prints the three TEST_S3_* variables, requires key variables when TEST_S3_ENDPOINT is set; justfile line 35 chains it; header says the tests create a versioned and an unversioned bucket. Claim holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/test-s3.sh",
+              "lines": {
+                "start": 55,
+                "end": 100
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab"
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:47.876579296Z",
+          "seal": {
+            "by": "server",
+            "mac": "c639c95af788faf4814fc68f44988bc94cc4952c0870243d830129395235e13a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The script, its run lifecycle and the wrapper chain are present and work; the bucket creation lives in the tests rather than the script, a documented deviation with the same outcome.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6801",
+            "EVD-6802"
+          ],
+          "recorded_at": "2026-12-02T01:04:12.492258377Z",
+          "seal": {
+            "by": "server",
+            "mac": "b58389fb447593078ddbbf2e085d87276072d04603137c1ae255ed44a3b3cbba"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Earlier evidence still holds and the new fail-fast is tested; the bucket-creation-in-tests deviation remains documented.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6801",
+            "EVD-6802",
+            "EVD-6818"
+          ],
+          "recorded_at": "2026-12-02T01:21:07.349783827Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b65cc01e71f861c9dfd602572a67e9169474c5287ce2b37d6f2b2a82a1c08e1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Drift is the later fail-fast edit; the script still has every element the claim lists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6829"
+          ],
+          "recorded_at": "2026-12-02T01:40:54.983855868Z",
+          "seal": {
+            "by": "server",
+            "mac": "75b27b8162fa75563b7d1e808d1ae1b16a711ed752c8e08b2bf30e04e7aa2674"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:40:54.983855868Z",
+      "seal": {
+        "by": "server",
+        "mac": "9b974fd7e723ac9c34d1de35f59f713572778831d581db498505a92764c8d762"
+      }
+    },
+    {
+      "id": "CLM-4075",
+      "statement": "Every test the issue names exists and passes: the conformance suite against MinIO, presigned_get_downloads_with_attachment_disposition, public_endpoint_is_the_presigned_host, versioned_bucket_delete_all_versions_leaves_no_version, an_upload_interrupted_before_complete_is_reclaimed_by_sweep_tmp, env_credential_missing_variable_is_unavailable_without_values, secrets_manager_credential_is_read_from_json, assume_role_reference_parses_external_id, credentials_never_appear_in_errors_or_logs.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1373 Task 5 Tests list",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs",
+        "src/attachments/credentials.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6803",
+          "kind": "test",
+          "locator": "scripts/test-s3.sh run cargo test --lib --jobs 4 attachments::  (target/i1373-logs/audit-attach.log)",
+          "summary": "test result: ok. 101 passed; 0 failed. The log lists every named test as ok: presigned_get_downloads_with_attachment_disposition, public_endpoint_is_the_presigned_host, versioned_bucket_delete_all_versions_leaves_no_version, an_upload_interrupted_before_complete_is_reclaimed_by_sweep_tmp, env_credential_missing_variable_is_unavailable_without_values, secrets_manager_credential_is_read_from_json, assume_role_reference_parses_external_id, credentials_never_appear_in_errors_or_logs, plus 9 conformance tests x2 (versioned, unversioned). Run once in the 'same'-agnostic lib mode; the issue's OKF_TEST_STORE same/separate runs are not exercised by these lib tests.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T01:03:26.162396062Z",
+          "seal": {
+            "by": "server",
+            "mac": "a93b1d8080037d77c2cd42c6c77a899daa76b11b3135688468c647381e23dd49"
+          }
+        },
+        {
+          "id": "EVD-6831",
+          "kind": "inspection",
+          "locator": "src/attachments/credentials.rs:442, 560, 589, 610",
+          "summary": "The four credential tests named by the claim still exist under the same names (assume_role_reference_parses_external_id now uses a space). Not run by me; pass status relies on earlier runs.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/credentials.rs",
+              "lines": {
+                "start": 442,
+                "end": 466
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:48.412078916Z",
+          "seal": {
+            "by": "server",
+            "mac": "0cddb1c14399c6204fb2970135b118f91c92d6daee3454a2406173eff73d028e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All named tests exist and passed in a rerun against MinIO. The both-store-modes run of just test was not repeated by the auditor (see the gates claim).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6803"
+          ],
+          "recorded_at": "2026-12-02T01:04:12.822903374Z",
+          "seal": {
+            "by": "server",
+            "mac": "eaea0010ca1161373f682895007f6658fb0da07f14af468522d248a359614c84"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:40:48.412078916Z",
+      "seal": {
+        "by": "server",
+        "mac": "203f36a9c648df3b941ef61815b82277ca900788a1fe3f342f163ea91b2eaa6b"
+      }
+    },
+    {
+      "id": "CLM-4076",
+      "statement": "Cargo.toml adds aws-sdk-s3 with default-features = false and features rt-tokio and default-https-client, with a comment like the other AWS crates.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1373 Task 5: \"Add aws-sdk-s3 with default-features = false, features = [rt-tokio, default-https-client], matching SES. Comment it in Cargo.toml\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "Cargo.toml"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6804",
+          "kind": "inspection",
+          "locator": "Cargo.toml:85-90",
+          "summary": "aws-sdk-s3 = { version = \"1.159.0\", default-features = false, features = [\"rt-tokio\", \"default-https-client\"] } with a four-line comment above.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "Cargo.toml",
+              "lines": {
+                "start": 85,
+                "end": 90
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:26.395275585Z",
+          "seal": {
+            "by": "server",
+            "mac": "0419f6c9036ae993e48cb87a3e6c8693711350a66d30080d7b6524fe655b3fed"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Cargo.toml line 90 matches the required features and is commented.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6804"
+          ],
+          "recorded_at": "2026-12-02T01:04:13.041778101Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef54719fb181723df6ab9573eb5f2776d6ff38402b3ac89341d824a5d8bb0dc3"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:13.041778101Z",
+      "seal": {
+        "by": "server",
+        "mac": "d6800d2988bf9aaff9b5b6f7698fa744ff4459338b76942cedf2b115aa3db06c"
+      }
+    },
+    {
+      "id": "CLM-4077",
+      "statement": "A changelog entry changelog/<UTC ts>-attachments-task-05-<slug>.md exists with ## Added, ## Changed and ## Notes sections.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1373 Validation: \"A changelog entry changelog/<UTC ts>-attachments-task-05-<slug>.md with ## Added, ## Changed and ## Notes.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "changelog/20261202T005000Z-m23-task-05-s3-backend.md"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6805",
+          "kind": "inspection",
+          "locator": "changelog/20261202T005000Z-m23-task-05-s3-backend.md:3,13,19",
+          "summary": "File name matches the pattern (m23-task-05 rather than the literal attachments-task-05, same as Task 4's m23-task-04-attachment-store.md) and has ## Added, ## Changed, ## Notes headings.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+              "lines": {
+                "start": 1,
+                "end": 22
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:26.639921432Z",
+          "seal": {
+            "by": "server",
+            "mac": "55b6c7dde86aafa3f91c1d1db8cf3b56c448dbf316f3b9c0809ef9051820fbd6"
+          }
+        },
+        {
+          "id": "EVD-6830",
+          "kind": "inspection",
+          "locator": "changelog/20261202T005000Z-m23-task-05-s3-backend.md:3,13,19",
+          "summary": "The entry still has ## Added (line 3), ## Changed (line 13) and ## Notes (line 19). Anchor drift is the round-3 edits to lines 7 and 21. Note: the filename uses m23-task-05-s3-backend, not the literal attachments-task-05 pattern in the statement; sections are what the claim tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+              "lines": {
+                "start": 1,
+                "end": 22
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:48.174538338Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba32c736f5f2572776238b5237e9faa1b2ea65a292dcd4ad34fafea67cab0a1f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Entry exists with the three required headings.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6805"
+          ],
+          "recorded_at": "2026-12-02T01:04:13.267047008Z",
+          "seal": {
+            "by": "server",
+            "mac": "0050e5dd3064f25a06adaef54d82e7ef83116000c4f1b7c1dba96deed6316a9e"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The three required sections remain after the edits.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6830"
+          ],
+          "recorded_at": "2026-12-02T01:40:55.203820355Z",
+          "seal": {
+            "by": "server",
+            "mac": "6bb5d2ab7f541fc7cc169fa61f7dac7625c99d4f9a06f7dc4e14da3dd0cd8bc9"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:40:55.203820355Z",
+      "seal": {
+        "by": "server",
+        "mac": "4970e5cbd24c45247b0f4bca3ec071ee8780a5f6b20b77177110417ec282511d"
+      }
+    },
+    {
+      "id": "CLM-4078",
+      "statement": "The implementation's differences from the plan are recorded in the plan with a dated Corrected (issue #1373) note, and no later task's symbols changed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1373 Validation: \"If the implementation has to differ from the plan, fix the plan in the same PR ... then grep later tasks for the changed symbol.\"; PR body: \"No later task's symbols changed\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6806",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:633-641; grep S3Store|AwsAccess|CredentialRef later tasks",
+          "summary": "The dated Corrected (issue #1373, 2026-12-02) note covers async S3Store::new, AwsAccess, visibility widening, checksum config, test-server design, skipping, extra tests, client-side multipart filtering. Grep of the plan finds no use of S3Store::new/AwsAccess/CredentialRef outside Task 5 and the Task 4/17 trait text. One inconsistency left: line 605 still says ListMultipartUploads 'under {prefix}/tmp/' (the note below it corrects this). Plan line 613 still says 'real implementation pub(crate)' while the note describes the constructor instead.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 633,
+                "end": 641
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:26.869592697Z",
+          "seal": {
+            "by": "server",
+            "mac": "6198e375c194692d0e982e5390213a070965a22d2a59cae7de8828b6426fdcf4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The dated correction note exists and the plan has no later-task use of the changed symbols. Two stale lines (605, 613) remain above the note, which it supersedes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6806"
+          ],
+          "recorded_at": "2026-12-02T01:04:13.486278257Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd6c406929e1dd00bffe179b03566c82edb4943cb27c3cdd5c2b9984f1c2c70d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:13.486278257Z",
+      "seal": {
+        "by": "server",
+        "mac": "724fb037b8c2be0f51ed73f5d6acb90fcc5834785ef408284f097f7688bd0b92"
+      }
+    },
+    {
+      "id": "CLM-4079",
+      "statement": "PR statement: S3Store passes the shared attachment_store_conformance! suite against a MinIO container, on a versioned and an unversioned bucket.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"S3Store passes the shared attachment_store_conformance! suite against a MinIO container started by just test.\" and \"on a versioned and an unversioned bucket\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs",
+        "src/attachments/store/conformance.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6807",
+          "kind": "test",
+          "locator": "scripts/test-s3.sh run cargo test --lib --jobs 4 attachments:: (audit-attach.log)",
+          "summary": "Nine conformance tests ran and passed in each of s3::tests::unversioned::conformance and s3::tests::versioned::conformance (18 ok lines) against a MinIO started by the script. Gate-level `just test` was not rerun.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T01:03:27.109286227Z",
+          "seal": {
+            "by": "server",
+            "mac": "9eaf6122fd824317682fc9ef211ef317ae1f710608cc7d923f19d2b13834c7cb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Conformance tests ran and passed on both bucket kinds against script-started MinIO.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6807"
+          ],
+          "recorded_at": "2026-12-02T01:04:13.704438420Z",
+          "seal": {
+            "by": "server",
+            "mac": "b99075bd318b3a4ced60b0997e8226f64ff7de96caf15bbcc7cf5121c27add54"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:13.704438420Z",
+      "seal": {
+        "by": "server",
+        "mac": "0b80d4629c56396b7f67104fc4498a5abcd8c2da9beb4ffff9953834e392655e"
+      }
+    },
+    {
+      "id": "CLM-4080",
+      "statement": "PR statement: put_stream buffers at most one part.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"a multipart upload with 8 MiB parts (at most one part buffered)\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded by CLM-4088: \"at most one part buffered\" was imprecise (the true peak is one part plus the chunk in hand plus the part being uploaded); the PR wording changed.",
+        "retired_at": "2026-12-02T01:21:08.455412063Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6808",
+          "kind": "analysis",
+          "locator": "src/attachments/store/s3.rs:399-425",
+          "summary": "The buffer is drained to PART_SIZE after each incoming chunk, so it holds at most PART_SIZE plus one chunk (the first loop iteration's `while buffer.len() > PART_SIZE`), plus the split-off part being uploaded: strictly about one part plus one chunk, and a part in flight. Memory is bounded and independent of the object size; the statement is accurate as an order-of-magnitude bound, not byte-exact.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 399,
+                "end": 425
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:27.350359124Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e41aa4899f03f557b7e45f0454efae51b0bbc81c2ac5e1dced3930652ff76a8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Buffering is bounded by about one part plus one incoming chunk, independent of object size.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6808"
+          ],
+          "recorded_at": "2026-12-02T01:04:13.920666265Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf31587a27bad0d036a986922026364d7da5758ae2deb97ff938fdea4cb8477b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:21:08.455412063Z",
+      "seal": {
+        "by": "server",
+        "mac": "dc2c4e8ad63e613ee65a44b094c3122a0a6bb8ad3ea655963964edb826b125aa"
+      }
+    },
+    {
+      "id": "CLM-4081",
+      "statement": "PR statement: percent-encoding moved from dev-dependencies to dependencies in Cargo.toml.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"percent-encoding moved from dev-dependencies to dependencies.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "Cargo.toml"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6809",
+          "kind": "inspection",
+          "locator": "Cargo.toml:90-93 and git diff Cargo.toml",
+          "summary": "The diff adds percent-encoding = \"2.3.2\" under [dependencies] and removes the same line (and its comment) from [dev-dependencies].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "Cargo.toml",
+              "lines": {
+                "start": 91,
+                "end": 93
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:27.587326110Z",
+          "seal": {
+            "by": "server",
+            "mac": "9da17d7e754938f5ffe020083a3c8761ce438ad6a457f0b2735de2048502c205"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff moves the line.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6809"
+          ],
+          "recorded_at": "2026-12-02T01:04:14.143130279Z",
+          "seal": {
+            "by": "server",
+            "mac": "daaa5b8d2f5f81e76e53edfb63fecfd90aea02637ba4868d328623c716bcdedb"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:14.143130279Z",
+      "seal": {
+        "by": "server",
+        "mac": "8048a877587a9981eb3a194ad23ee76848d18d34ced12dc82324d719cb88d0bf"
+      }
+    },
+    {
+      "id": "CLM-4082",
+      "statement": "PR statement: SecretReader, CredentialError, Environment and LazySdk are pub(crate) in src/stores/credentials.rs, plus an aws_secret_reader constructor.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`SecretReader`, `CredentialError`, `Environment` and `LazySdk` are `pub(crate)`, plus the `aws_secret_reader` constructor.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/stores/credentials.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6810",
+          "kind": "inspection",
+          "locator": "src/stores/credentials.rs:126, 184, 229, 666, 672, 764-766",
+          "summary": "CredentialError, Environment, SecretReader and LazySdk are pub(crate); aws_secret_reader is a pub(crate) fn; re-exported in src/stores/mod.rs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/credentials.rs",
+              "lines": {
+                "start": 752,
+                "end": 766
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:27.825467711Z",
+          "seal": {
+            "by": "server",
+            "mac": "7846af02e5c114f5dfbe81a0256411c0b5160865c57e8f2266d40deb8b3c1fe7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four types are pub(crate) and the constructor exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6810"
+          ],
+          "recorded_at": "2026-12-02T01:04:14.363788805Z",
+          "seal": {
+            "by": "server",
+            "mac": "75b9f314eaeca7acaf31195f618e0503e30c877683a5d3ded61d3e83e6e92b61"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:14.363788805Z",
+      "seal": {
+        "by": "server",
+        "mac": "2b339117039e24754ad5c963a1288863d8a3245cc65524ffde2ae1d7dbe3f6cc"
+      }
+    },
+    {
+      "id": "CLM-4083",
+      "statement": "PR statement: the conformance macro's expression may yield Option<Fixture>, and None skips the test; the S3 tests skip with a printed reason when a TEST_S3_* variable is unset.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body: \"The conformance macro's expression may yield Option<Fixture>; None skips the test.\" and \"cargo test --lib attachments::store::s3 without the variables prints 'skipping an S3 test' and passes.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/conformance.rs",
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6811",
+          "kind": "demonstration",
+          "locator": "env -u TEST_S3_ENDPOINT cargo test --lib --jobs 4 attachments::store::s3 -- --nocapture",
+          "summary": "Without the variables: test result ok, 33 passed, and the S3 tests print 'skipping an S3 test: TEST_S3_ENDPOINT, TEST_S3_ACCESS_KEY_ID and TEST_S3_SECRET_ACCESS_KEY are not all set'. MaybeFixture is implemented for Fixture and Option<Fixture> (conformance.rs:100-125).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/conformance.rs",
+              "lines": {
+                "start": 100,
+                "end": 125
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:28.060791587Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a74394107200e0f17c6a0269d7e63770290e86be2bab07eca8efada0834bac9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Rerun without the variables passes and prints the skip reason; MaybeFixture handles Option.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6811"
+          ],
+          "recorded_at": "2026-12-02T01:04:14.584830902Z",
+          "seal": {
+            "by": "server",
+            "mac": "d70e3a4048ad725f611834386ebe96c7c20efec7ff34ad8418aa5dab1177215f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:14.584830902Z",
+      "seal": {
+        "by": "server",
+        "mac": "443013b0512ba24e5046f5fceb230064eb93d089edc7efdcd7ae541ec6c32c8c"
+      }
+    },
+    {
+      "id": "CLM-4084",
+      "statement": "PR statement: a regression test in scripts/test_test_servers.py covers test-s3.sh, and scripts/test_release.py stubs test-s3.sh.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: \"a regression test in scripts/test_test_servers.py; stubbed in scripts/test_release.py.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "scripts/test_test_servers.py",
+        "scripts/test_release.py"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6812",
+          "kind": "test",
+          "locator": "cd scripts && python3 -m unittest test_test_servers",
+          "summary": "Ran 3 tests, OK, including test_an_s3_server_that_never_answers_stops_the_run (scripts/test_test_servers.py:95-98). scripts/test_release.py:112 stubs test-s3.sh. test_release.py itself not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/test_test_servers.py",
+              "lines": {
+                "start": 95,
+                "end": 98
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:28.281871846Z",
+          "seal": {
+            "by": "server",
+            "mac": "1940028021227aa80c40a3216f152f332a65791f3b9d418985a3f2ba71fc2696"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Regression test exists and passes; stub present in test_release.py.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6812"
+          ],
+          "recorded_at": "2026-12-02T01:04:14.805998120Z",
+          "seal": {
+            "by": "server",
+            "mac": "45bf9dd9b2b49fa875cdae6ad63691f25a6975f3d91c29fbc59e345736c8477b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:14.805998120Z",
+      "seal": {
+        "by": "server",
+        "mac": "426ebb197dd40d010a7e2bef7fb5343a7766e2a58b635ed9d3c664fbed2755c6"
+      }
+    },
+    {
+      "id": "CLM-4085",
+      "statement": "PR statement: assume-role is tested for parsing only (the STS call is not exercised).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"assume-role is tested for parsing only; the STS call needs AWS.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/credentials.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6813",
+          "kind": "inspection",
+          "locator": "src/attachments/credentials.rs:439-465 and grep AssumeRole in tests",
+          "summary": "assume_role_reference_parses_external_id only calls CredentialRef::parse; no test calls provider() with an AssumeRole reference.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/credentials.rs",
+              "lines": {
+                "start": 439,
+                "end": 465
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:28.522915214Z",
+          "seal": {
+            "by": "server",
+            "mac": "3918e22efaea66a6cfddd688516576b37e087bd4eecfa0fe302dcdae63415352"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The only assume-role test parses; none builds the provider.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6813"
+          ],
+          "recorded_at": "2026-12-02T01:04:15.026816346Z",
+          "seal": {
+            "by": "server",
+            "mac": "abdc8ea5002782d0475b50efc7ba383d6fbb2e57fd2f9ac41e13fc9ab4c468e6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:15.026816346Z",
+      "seal": {
+        "by": "server",
+        "mac": "52c47e9f67dd1c0d506aefd688986fd0a8226cddb9bcfe2ed57ce160a2a60676"
+      }
+    },
+    {
+      "id": "CLM-4086",
+      "statement": "PR statement: fmt, lint, dylint, test (4258 tests, both store modes, 1 flaky ui_e2e::signin retried to a pass), build-release and mcpjam pass through tools/agentic/gate.sh.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Validation: \"fmt, lint, dylint, test (4258 tests, both store modes, 1 flaky ui_e2e::signin retried to a pass), build-release and mcpjam through tools/agentic/gate.sh.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "target/i1373-logs/test.log"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6814",
+          "kind": "log",
+          "locator": "target/i1373-logs/test.log:4439, 8744; lint.log, dylint.log, build-release.log",
+          "summary": "The author's gate logs show nextest 'Summary 4258 tests run: 4258 passed (1 flaky), 20 skipped' for one mode and '4258 passed, 20 skipped' for the other, with a retried ui_e2e::signin test; lint and dylint end exit 0. These are the producer's logs, not a rerun by the auditor (gates and full suite were out of scope); no mcpjam or fmt log exists in the directory.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T01:03:28.748939199Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8e06a3e0f98517669f5b34d3e171968c3133e151cd57ab7a7246de0eac67e60"
+          }
+        },
+        {
+          "id": "EVD-6819",
+          "kind": "log",
+          "locator": "target/i1373-logs/r1-{fmt,lint,dylint,test,br,mcp}.log on 9a429982",
+          "summary": "Logs are timestamped after the commit (20:09:28) and the tree is clean. fmt, lint, dylint, build-release, mcpjam end `gate.sh: ... (exit 0)`; r1-test.log has nextest 'Summary 4259 tests run: 4259 passed, 20 skipped' twice (lines 4418, 8724), no flaky, and the release suite and doc tests pass. The count is 4259, not the 4258 in the old description. I did not rerun the gates; I reran the new telemetry test and the python server-script tests (see their claims).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T01:20:54.369974001Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2358fed97caea91cb24442f18f2b70342deb3193755b3b045c40ede2e4cdbf0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The author's logs agree with the quoted counts, but gates and the full suite were out of scope for the auditor and not rerun; no fmt or mcpjam log was found. Fix: rerun `tools/agentic/gate.sh` for fmt, lint, dylint, test, build-release and mcpjam on the final head (after the ledger commit) and confirm the counts in the description.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6814"
+          ],
+          "recorded_at": "2026-12-02T01:04:15.248180125Z",
+          "seal": {
+            "by": "server",
+            "mac": "d934d1d855f1bb5c84512a4407045fd0b0eddceef4315b815461cd179638314c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 9a429982 the gate.sh logs, written after the commit on a clean tree, show exit 0 for fmt, lint, dylint, build-release and mcpjam and 4259 passed in both store modes with no flaky. The statement as originally worded (4258, 1 flaky) is superseded; the claim is judged on the gates passing at the current head. I did not rerun the gates.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6819"
+          ],
+          "recorded_at": "2026-12-02T01:21:07.566812338Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ab1e238988ff0826b53fd02168fbad7816c3ead818f9e947e91f724f592e4af"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:21:07.566812338Z",
+      "seal": {
+        "by": "server",
+        "mac": "20500802eda102719155698b2aac9cc976364dd89f609b88970f52b28102b113"
+      }
+    },
+    {
+      "id": "CLM-4087",
+      "statement": "PR statement: MinIO's ListMultipartUploads ignores a partial prefix, so sweep_tmp lists uploads without a server-side prefix and filters keys client-side.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body: \"MinIO's ListMultipartUploads ignores a partial prefix, so sweep_tmp filters keys client-side.\"",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6815",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:571-584 (doc comment) and the plan note line 641",
+          "summary": "The code lists uploads without a prefix and filters client-side, and the doc comment states the MinIO behavior. The auditor did not run a direct ListMultipartUploads prefix probe against MinIO, so the MinIO behavior itself is the author's observation; the passing interrupted-upload test only shows the client-side filter works.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 571,
+                "end": 590
+              },
+              "commit": "18fd9c2b14fb3b4e265cb7b7d81a563b76144723"
+            }
+          },
+          "recorded_at": "2026-12-02T01:03:28.988245807Z",
+          "seal": {
+            "by": "server",
+            "mac": "06a9599b77a17835f17c2fea5b37994a3d32e511f5dc50c8c149de8967d9f87d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The code filters client-side and works on MinIO, but the claim about MinIO's own prefix handling was not independently demonstrated. Fix: add a test (or a recorded command) that calls list_multipart_uploads with prefix `files/tmp/` against the pinned MinIO image while an upload under that prefix is open and asserts the answer is empty.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6815"
+          ],
+          "recorded_at": "2026-12-02T01:04:15.468529559Z",
+          "seal": {
+            "by": "server",
+            "mac": "1dfaab3442ca320defd5014ca91f287c83720097640c30845d887414f894abcc"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:02:08.509435002Z",
+      "updated_at": "2026-12-02T01:04:15.468529559Z",
+      "seal": {
+        "by": "server",
+        "mac": "66964cb2307a76abd3705ae1c556afd261183d7be1d32b62e7ef2cb07a0b224e"
+      }
+    },
+    {
+      "id": "CLM-4088",
+      "statement": "put_stream's peak buffering is one part plus the chunk in hand plus the part while it uploads (about PART_SIZE + chunk + PART_SIZE), independent of object size, and the s3.rs docs and PR description say so.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Re-audit round 2 of PR #1396: PR body \"one part plus the chunk in hand plus the part while it uploads\"; s3.rs module doc lines 3-8",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6820",
+          "kind": "analysis",
+          "locator": "src/attachments/store/s3.rs:1-9, 410-440",
+          "summary": "put_parts appends each incoming chunk whole to the BytesMut, then splits off PART_SIZE parts while len > PART_SIZE, so the buffer peaks at PART_SIZE + one chunk; the split-off part is awaited in upload_part (it is retained for retries until the call returns), so another PART_SIZE is live. Peak is about 2 x 8 MiB + chunk, independent of object size. The module doc states exactly this. The PR body file at target/i1373-logs/pr-1373-body.md (modified 20:05, before the commit) still says 'at most one part buffered'; the new wording is in the changelog. Check the PR body actually posted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 1,
+                "end": 9
+              },
+              "commit": "9a429982a6b5f886e28bed2dd8c33c47db164db1"
+            }
+          },
+          "recorded_at": "2026-12-02T01:20:54.669448457Z",
+          "seal": {
+            "by": "server",
+            "mac": "9acb8d3e543d68a71076beaa061c83bc1453c2a90953541fa4c9ffdcdf800ea0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code analysis gives a peak of about two parts plus a chunk, independent of object size, which is what the module doc and changelog now say.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6820"
+          ],
+          "recorded_at": "2026-12-02T01:21:07.791753796Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb9548b05c8680f1d800b067c1806d3b1b52a48d9b9e3dd19b8a6b50dab99332"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:20:30.674757353Z",
+      "updated_at": "2026-12-02T01:21:07.791753796Z",
+      "seal": {
+        "by": "server",
+        "mac": "65080ef6686b1f714b89b92a916847264dac872c40b4ffc3773ad19f42224c33"
+      }
+    },
+    {
+      "id": "CLM-4089",
+      "statement": "The stderr log layer caps the AWS SDK crates (aws_sigv4, aws_runtime, aws_config, aws_credential_types, aws_smithy_runtime, aws_smithy_runtime_api, aws_smithy_http, aws_smithy_http_client, aws_sdk_s3) at INFO, so SDK trace and debug lines never reach stderr while warnings still do.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Re-audit round 2 of PR #1396: telemetry/subscriber.rs caps AWS SDK crates at INFO on stderr (+ test aws_sdk_trace_never_reaches_stderr)",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/telemetry/subscriber.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Names a nine-crate list that no longer exists; the cap is now every aws_ prefixed target. Replaced by CLM-4093.",
+        "retired_at": "2026-12-02T01:40:26.656025372Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6821",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 aws_sdk_trace_never_reaches_stderr",
+          "summary": "1 passed. The test emits trace lines from aws_smithy_runtime, aws_sigv4 and aws_config and a debug line from aws_sigv4::http_request::sign with all layers at trace, asserts none reach stderr, and asserts a warn from aws_smithy_runtime::client::http does. The other six listed crates (aws_runtime, aws_credential_types, aws_smithy_runtime_api, aws_smithy_http, aws_smithy_http_client, aws_sdk_s3) are capped by the same fold (subscriber.rs:157-163) but not sampled by the test. Targets lists are a denylist: aws_sdk_sts, aws_sdk_secretsmanager, aws_sdk_sesv2, aws_types and aws_smithy_types in Cargo.lock are not capped.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 86,
+                "end": 105
+              },
+              "commit": "9a429982a6b5f886e28bed2dd8c33c47db164db1"
+            }
+          },
+          "recorded_at": "2026-12-02T01:20:54.952511017Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad037781e744dbc0b8c1a480917f7c0d5b341788bafd7e4c0fbb29841833463f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test passes: SDK trace/debug lines are suppressed on stderr and a warning is not. Six of the nine capped crates are covered by the same fold but not sampled by the test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6821"
+          ],
+          "recorded_at": "2026-12-02T01:21:08.021486672Z",
+          "seal": {
+            "by": "server",
+            "mac": "413b660bebe745532f235f16cf58e6cfc040c79f069c9d675513e0b603140ab4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:20:30.674757353Z",
+      "updated_at": "2026-12-02T01:40:26.656025372Z",
+      "seal": {
+        "by": "server",
+        "mac": "004ade0320c02bc2c8e7178b72c338bcd76d4588009c22152e493011a402bdf8"
+      }
+    },
+    {
+      "id": "CLM-4090",
+      "statement": "scripts/test-s3.sh run, when TEST_S3_ENDPOINT is set, refuses to run the command (nonzero exit, error naming the variable) unless TEST_S3_ACCESS_KEY_ID and TEST_S3_SECRET_ACCESS_KEY are also set, and runs it when all three are set.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Re-audit round 2 of PR #1396: scripts/test-s3.sh fail-fast on missing key vars (+ test in test_test_servers.py)",
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "scripts/test-s3.sh",
+        "scripts/test_test_servers.py"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6822",
+          "kind": "test",
+          "locator": "cd scripts && python3 -m unittest test_test_servers",
+          "summary": "Ran 4 tests, OK. test_a_reused_s3_server_needs_both_keys (test_test_servers.py:101-113) sets only TEST_S3_ENDPOINT and asserts nonzero exit, 'TEST_S3_ACCESS_KEY_ID' in stderr and the marker file absent; with all three set it asserts exit 0 and the marker present. Code: test-s3.sh:90-95 `: \"${VAR:?...}\"` for both key variables before exec. Only the access key id error is asserted by name; the secret-only case is not tested separately.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "scripts/test_test_servers.py",
+              "lines": {
+                "start": 101,
+                "end": 113
+              },
+              "commit": "9a429982a6b5f886e28bed2dd8c33c47db164db1"
+            }
+          },
+          "recorded_at": "2026-12-02T01:20:55.240039262Z",
+          "seal": {
+            "by": "server",
+            "mac": "86a71b879addced44005861423b62b5801cac002892020bc81639c156d70b3d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Script code and a passing test show the refusal with the command not run, and the success path with all three variables.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6822"
+          ],
+          "recorded_at": "2026-12-02T01:21:08.240368319Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8144543b93800d9a7e3b529c88a99d961d44b5478698440742925557cbb3b8e"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:20:30.674757353Z",
+      "updated_at": "2026-12-02T01:21:08.240368319Z",
+      "seal": {
+        "by": "server",
+        "mac": "ed99dcf0066963ce5b3aa1a396b00267abba8b318792d779547c87e0f0f02afb"
+      }
+    },
+    {
+      "id": "CLM-4091",
+      "statement": "CredentialRef/AwsAccess support the four credential forms default-chain, env:<PREFIX> (<PREFIX>_ACCESS_KEY_ID and <PREFIX>_SECRET_ACCESS_KEY, a missing variable naming only the variable), secrets-manager:<arn> (JSON access_key_id/secret_access_key via SecretReader) and assume-role:<arn>[ <external id>] with a space before the external id (AssumeRoleProvider, session name okf-mcp-attachments).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1373 Task 5 credential forms; separator changed from comma to space in PR #1396 round 3 (supersedes CLM-4071)",
+      "source_anchor": {
+        "path": "src/attachments/credentials.rs",
+        "lines": {
+          "start": 115,
+          "end": 120
+        },
+        "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+        "dirty": true
+      },
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/credentials.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6823",
+          "kind": "inspection",
+          "locator": "src/attachments/credentials.rs:118, 163-195, 442-466",
+          "summary": "Doc line 118 and the module table (line 9) give assume-role:<arn>[ <external id>]; parse() splits with split_once(' ') (line 181); test assume_role_reference_parses_external_id uses a space and checks ARN and external id. Env, secrets-manager and default-chain arms unchanged (lines 163-176). Not run (no cargo allowed); read only. Anchor taken on a dirty tree.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/credentials.rs",
+              "lines": {
+                "start": 163,
+                "end": 195
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:26.877046875Z",
+          "seal": {
+            "by": "server",
+            "mac": "49c990886d4567ccfa3b85d3b2034b2c662410043c7adfb563a099b266680d36"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Parser, docs and test all use the space form; other forms unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6823"
+          ],
+          "recorded_at": "2026-12-02T01:40:45.997408952Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c02e914023ff1de1f6cb62bfe52adf8c705aa12cf616ff738e95ed74a0db49e"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:40:10.956750237Z",
+      "updated_at": "2026-12-02T01:40:45.997408952Z",
+      "seal": {
+        "by": "server",
+        "mac": "d5d802f3669098622675b827d06e3c22e822719a970a1d9ed4137a2aaa6dd572"
+      }
+    },
+    {
+      "id": "CLM-4092",
+      "statement": "A comma in an assume-role role ARN or in its external id parses intact: CredentialRef::parse keeps the ARN up to the first space and the external id after it, and a comma-separated reference is read as part of the ARN (test commas_in_the_role_arn_and_the_external_id_are_kept).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR #1396 round 3: IAM allows commas in role ARNs and external ids",
+      "source_anchor": {
+        "path": "src/attachments/credentials.rs",
+        "lines": {
+          "start": 176,
+          "end": 193
+        },
+        "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+        "dirty": true
+      },
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/attachments/credentials.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6824",
+          "kind": "inspection",
+          "locator": "src/attachments/credentials.rs:177-193 (parse), 470-495 (commas_in_the_role_arn_and_the_external_id_are_kept)",
+          "summary": "parse() splits on the first space only. The test asserts: ARN role/team,a/att,achments parses with no external id; the same ARN plus ' ext,1=a+b@c:d/e' keeps the comma-bearing external id intact; and 'role/r,ext' (old comma form) is read whole as the ARN. By reading, all three assertions follow from the code. Test not run by me (no cargo allowed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/credentials.rs",
+              "lines": {
+                "start": 470,
+                "end": 495
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:27.105679882Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cd8b7e461b268dd22054eff1bea39d6d0d65fc675fb3aff371305fe9d392709"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "split_once(' ') leaves commas untouched; the test's three assertions match that code by reading (test not run by this auditor).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6824"
+          ],
+          "recorded_at": "2026-12-02T01:40:46.221575989Z",
+          "seal": {
+            "by": "server",
+            "mac": "90d524237d2f3e6f5e4db415d4feb37ecc6c2c91ae05519760b0766e0f31c97a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:40:11.194245977Z",
+      "updated_at": "2026-12-02T01:40:46.221575989Z",
+      "seal": {
+        "by": "server",
+        "mac": "5c42d3de0d8b582b1c9980c370223ed37f1484fb56345cfcacdf7de8008cd31a"
+      }
+    },
+    {
+      "id": "CLM-4093",
+      "statement": "The stderr log layer caps every target whose name starts with aws_ (and rmcp) at INFO through a filter_fn (stderr_cap, over_stderr_cap), so SDK trace and debug lines never reach stderr, including from crates not named in any list, while warnings still do.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR #1396 round 3: prefix cap replaces a 9-crate list (supersedes CLM-4089)",
+      "source_anchor": {
+        "path": "src/telemetry/subscriber.rs",
+        "lines": {
+          "start": 86,
+          "end": 108
+        },
+        "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+        "dirty": true
+      },
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "src/telemetry/subscriber.rs"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6825",
+          "kind": "inspection",
+          "locator": "src/telemetry/subscriber.rs:82-108, 154-170, 882-905 (aws_sdk_trace_never_reaches_stderr)",
+          "summary": "over_stderr_cap returns true for any target starting aws_ with level above INFO (and rmcp, rmcp::*); stderr_cap is a filter_fn negating it, ANDed to the stderr layers at lines 309, 319, 431. Test emits trace from aws_smithy_runtime, aws_sigv4, aws_config, aws_sdk_sts and made-up aws_future_crate::deep::module, debug from aws_sigv4::..., asserts none on stderr, and asserts warn from aws_smithy_runtime and aws_future_crate does appear. Test not run by me (no cargo allowed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 82,
+                "end": 108
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:27.332294740Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e651509873e782960b8225585ed71825910f21e7160b3c72d38fd3bbd89b10c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Prefix test in over_stderr_cap caps every aws_ target; the test samples aws_sdk_sts and a made-up crate, plus a warn passing (read, not run by this auditor).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6825"
+          ],
+          "recorded_at": "2026-12-02T01:40:46.650464884Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4cb7ecbb65c3daf3d347c903e7f6916efe5b78095094ac9579ced3fb72c2831"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:40:11.421293466Z",
+      "updated_at": "2026-12-02T01:40:46.650464884Z",
+      "seal": {
+        "by": "server",
+        "mac": "a674da5a4300f8abbf1b61802c4ca0f6133ea12834f80bab4888e31f093872fc"
+      }
+    },
+    {
+      "id": "CLM-4094",
+      "statement": "The changelog entry changelog/20261202T005000Z-m23-task-05-s3-backend.md states the 30-second timeout caveats: it includes retries, it is per call so it limits throughput (an 8 MiB part needs about 280 KB/s; a large copy or complete must also finish in 30 s), and it does not cover the get_stream body read.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR #1396 round 3 changelog edit",
+      "source_anchor": {
+        "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+        "lines": {
+          "start": 7,
+          "end": 7
+        },
+        "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+        "dirty": true
+      },
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "changelog/20261202T005000Z-m23-task-05-s3-backend.md"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6826",
+          "kind": "inspection",
+          "locator": "changelog/20261202T005000Z-m23-task-05-s3-backend.md:7",
+          "summary": "Line 7: 'Every call has a 30-second timeout, retries included. It is per call, so it limits throughput: an 8 MiB part needs about 280 KB/s, and a large copy or complete must also finish in 30 s. It does not cover the body read of a get_stream download.' All three caveats present and match s3.rs:50-59.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+              "lines": {
+                "start": 7,
+                "end": 7
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:27.556734588Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4d3159d8187d7358c0c75fef71e3a4cd7cd0ac051bd5da9c80fcba16fb0cd5b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Line 7 carries all three caveats.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6826"
+          ],
+          "recorded_at": "2026-12-02T01:40:47.062466074Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a3a8d457ea1ce103aab96a6551209cbd6dff2e1a379563b11afeaf1656c39b9"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:40:11.654257013Z",
+      "updated_at": "2026-12-02T01:40:47.062466074Z",
+      "seal": {
+        "by": "server",
+        "mac": "6872fdc1139ba12bc08c0b7a2c4fb2f2a084c8563481b7637cd88c8fbab56db3"
+      }
+    },
+    {
+      "id": "CLM-4095",
+      "statement": "The changelog entry changelog/20261202T005000Z-m23-task-05-s3-backend.md describes the assume-role reference with a space before the external id everywhere it mentions the form (no comma separator remains).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR #1396 round 3: separator changed from comma to space; changelog Notes line 21",
+      "source_anchor": {
+        "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+        "lines": {
+          "start": 8,
+          "end": 8
+        },
+        "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+        "dirty": true
+      },
+      "derived_from": [
+        "CLM-4064"
+      ],
+      "artifacts": [
+        "changelog/20261202T005000Z-m23-task-05-s3-backend.md"
+      ],
+      "tags": [
+        "from-issue:1373"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6827",
+          "kind": "inspection",
+          "locator": "changelog/20261202T005000Z-m23-task-05-s3-backend.md:8 and :21",
+          "summary": "Line 8 still reads assume-role:<arn>[,<external id>] with a comma, while line 21 says the separator is a space. The credentials.rs code, docs table and plan/spec all use the space.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T005000Z-m23-task-05-s3-backend.md",
+              "lines": {
+                "start": 8,
+                "end": 8
+              },
+              "commit": "3562d7886d16bc2fd75c3b601c784766dcf3efab",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T01:40:27.785374206Z",
+          "seal": {
+            "by": "server",
+            "mac": "813275f3fc4072210cc41a9fb06fff9aa7fb0c9bf000369e9ece6a7d95349fbd"
+          }
+        },
+        {
+          "id": "EVD-6832",
+          "kind": "inspection",
+          "locator": "changelog/20261202T005000Z-m23-task-05-s3-backend.md:8,21",
+          "summary": "After the fix, lines 8 and 21 both write assume-role:<arn>[ <external id>] with a space; grep for the comma form in changelog, src and docs finds nothing in the working tree.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T01:41:15.475247164Z",
+          "seal": {
+            "by": "server",
+            "mac": "e04c45644ac3a10a5d04ad1a6307ba0b557428b93bde27e19807fd3d428ae476"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Changelog line 8 still shows the comma form while the code and line 21 use a space. Fix: in changelog/20261202T005000Z-m23-task-05-s3-backend.md line 8 change assume-role:<arn>[,<external id>] to assume-role:<arn>[ <external id>].",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6827"
+          ],
+          "recorded_at": "2026-12-02T01:40:47.338413705Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b48ca9ecad0a24619e6a6f2371367ced0c3fa41848942ad2f58c49edf8332e1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The comma form in changelog line 8, which refuted the claim, is fixed; EVD-6832 shows the space form everywhere.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6832"
+          ],
+          "recorded_at": "2026-12-02T01:41:19.568147391Z",
+          "seal": {
+            "by": "server",
+            "mac": "c9c96d744b51c4bfa1570248d550aa46afef6c1c31f192c5bd62bbc19818cafd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T01:40:11.879891274Z",
+      "updated_at": "2026-12-02T01:41:19.568147391Z",
+      "seal": {
+        "by": "server",
+        "mac": "2222abfa72cce27f3e7359da3fd4d0bc0b14368efde152916a5e1f0d07ee69b5"
       }
     }
   ]

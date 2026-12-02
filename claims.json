@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4096,
+  "next_claim_seq": 4119,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "f32f9241c82939ab46f58a0a7ac19fbab102ada89d3d99dc251a8cc1c74c958b"
+    "mac": "b32e8abb3fe6c6ecae778db072002a776eb8dd00f089bd39541e2f0e6b609f4d"
   },
-  "next_evidence_seq": 6833,
+  "next_evidence_seq": 6868,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c9888d19b37759f3a59c19bbc360d2221128177dfd3c61aa94e9c2631b15d582"
+    "mac": "351ae2c2b8383a577c12704f97f28fe6c5b5eadff86687942e22b4ff1789b3ec"
   },
   "claims": [
     {
@@ -16632,6 +16632,28 @@
             "by": "server",
             "mac": "a86ed0e9bf340a897337fb0c9143dee206a2fedb75ddb16b8b6db8ab07527fe9"
           }
+        },
+        {
+          "id": "EVD-6855",
+          "kind": "inspection",
+          "locator": "src/cli.rs at 55eb8da5: UnlockCommand (778), Audit (130), CatalogCommand::SetMaintenance (266), KeyCreateArgs (287)",
+          "summary": "The diff to src/cli.rs only adds the Buckets command, BucketsCommand, BucketArgs and StoresCommand::SetBucket; the user, key, audit, unlock and set-maintenance commands are all still present.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 120,
+                "end": 132
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:32:21.656364752Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cfb7afef82c40920034c8e27d044f76c10711bcd1465ea17a54155f516fb419"
+          }
         }
       ],
       "verdicts": [
@@ -16699,13 +16721,26 @@
             "by": "server",
             "mac": "009d3a76c2e0097039b3e90116b886f996f9449586681299e9747d19a90271b0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the diff only adds commands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6855"
+          ],
+          "recorded_at": "2026-12-02T02:32:39.604477195Z",
+          "seal": {
+            "by": "server",
+            "mac": "77be03a13760877a24de9ac1f10fcc2bb4aa265e0899b33874756a72c09e28a4"
+          }
         }
       ],
       "created_at": "2026-11-21T19:07:06.412184286Z",
-      "updated_at": "2026-11-26T13:03:37.567201186Z",
+      "updated_at": "2026-12-02T02:32:39.604477195Z",
       "seal": {
         "by": "server",
-        "mac": "55697ba4db571532383261b078ecde313037835fcf3cd58a4d00cee78b5518b6"
+        "mac": "de36c02abfc3cd22e3219d22d2b6ab3b3445e98ec323c83b86a179e678fcf27e"
       }
     },
     {
@@ -89240,6 +89275,28 @@
             "by": "server",
             "mac": "62a280ee21e3493236587647c5e8efe1f008d9193702c7ccd1ef8e9e4df7718c"
           }
+        },
+        {
+          "id": "EVD-6856",
+          "kind": "inspection",
+          "locator": "src/app.rs:1535-1541",
+          "summary": "The reconnect catch-up still calls self.stores.forget_all(); this PR only adds self.buckets.forget_all() beside it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 1535,
+                "end": 1541
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:32:21.896498712Z",
+          "seal": {
+            "by": "server",
+            "mac": "d97dfca90984797d4c1cf6f7812ef9a0406cbdaaf03611566fe73bd207b541d9"
+          }
         }
       ],
       "verdicts": [
@@ -89255,13 +89312,26 @@
             "by": "server",
             "mac": "e9711cdf3dc9a6d9db2bc3c3357ca09f5becca47a59825380e664ac6e647d0a6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: stores.forget_all still called on reconnect.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6856"
+          ],
+          "recorded_at": "2026-12-02T02:32:39.821083825Z",
+          "seal": {
+            "by": "server",
+            "mac": "bfa9e1005a97d3faa5bde68de4cb8d96e4c2a0a651fcead2fb922de7537e3338"
+          }
         }
       ],
       "created_at": "2026-11-23T17:38:45.641740074Z",
-      "updated_at": "2026-11-23T17:40:13.557320659Z",
+      "updated_at": "2026-12-02T02:32:39.821083825Z",
       "seal": {
         "by": "server",
-        "mac": "d7873d806514f1543dba990d78db8570ac5edfa94d3b05251f48ed791407e9c7"
+        "mac": "e1767b76f4de3ac2599b5d58288b36a1505fdcde31b904ff43d2391fca031983"
       }
     },
     {
@@ -122860,6 +122930,28 @@
             "by": "server",
             "mac": "ca500eab3d87d4ef33f70c8f91a66ff7c71428444b8eef50d3f8b42146caf623"
           }
+        },
+        {
+          "id": "EVD-6857",
+          "kind": "inspection",
+          "locator": "src/stores/placement.rs at 55eb8da5 (git diff shows only an import and bucket_for added)",
+          "summary": "choose and the pin lookup are unchanged; the diff to placement.rs adds only bucket_for (lines 41-71) and a BucketName import. The store placement, audited store commands and the stores set-default/pin/unpin paths are unchanged (src/cli/stores.rs gains only SetBucket).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/placement.rs",
+              "lines": {
+                "start": 15,
+                "end": 40
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:32:22.127274995Z",
+          "seal": {
+            "by": "server",
+            "mac": "dfae5eb6a47aa430faf0a48b2e11a72a999ee609757c4299da114309617441f2"
+          }
         }
       ],
       "verdicts": [
@@ -122902,13 +122994,26 @@
             "by": "server",
             "mac": "0872f67f94a44072d0633548b710f7fff58411354b72b9ad586fb7a83963ad80"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: store placement code unchanged; the diff only adds bucket placement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6857"
+          ],
+          "recorded_at": "2026-12-02T02:32:40.045139103Z",
+          "seal": {
+            "by": "server",
+            "mac": "3aead135978fa8a082895544eaaaaa738c09323afca6cd9fb1dd0a49cb3ce1d5"
+          }
         }
       ],
       "created_at": "2026-11-24T16:23:19.118447111Z",
-      "updated_at": "2026-11-28T22:17:56.055715196Z",
+      "updated_at": "2026-12-02T02:32:40.045139103Z",
       "seal": {
         "by": "server",
-        "mac": "337dd7e33a721c6ada19ea3e018d8966f74b6b8142bfb87b5d7a0e1f93740ca9"
+        "mac": "ebdfe946c2f61efd5413f28da4719a776d9999e39ef1ca7d892b22c5bd81b72b"
       }
     },
     {
@@ -159046,6 +159151,28 @@
             "by": "server",
             "mac": "bfc7053255bbcb9cc943077c6d24313ee318e5672a84548f17ef028c29236364"
           }
+        },
+        {
+          "id": "EVD-6859",
+          "kind": "inspection",
+          "locator": "src/cache/credentials.rs:327-337 at 55eb8da5; git diff",
+          "summary": "The only change in src/cache/credentials.rs is that Invalidation::Bucket joins the arm that does nothing; TeamCatalogs handling is untouched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cache/credentials.rs",
+              "lines": {
+                "start": 320,
+                "end": 340
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:32:22.590715530Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8f73d355db590e28e18fd6aa602fe0e7891184129633fe389006c46f7293f5c"
+          }
         }
       ],
       "verdicts": [
@@ -159061,13 +159188,26 @@
             "by": "server",
             "mac": "4135c33db88ca7d875e8a4ee1f34e5f392d939fd2d60b3aa42fd91d65a713b9d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: only a no-op match arm was added for the new variant.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6859"
+          ],
+          "recorded_at": "2026-12-02T02:32:40.503070436Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e51db674dfd7169e05b771e4eaa64204cbeb06b874aeb7a558c20efc07e7828"
+          }
         }
       ],
       "created_at": "2026-11-26T09:26:25.241306206Z",
-      "updated_at": "2026-11-26T09:27:54.230332836Z",
+      "updated_at": "2026-12-02T02:32:40.503070436Z",
       "seal": {
         "by": "server",
-        "mac": "7a77f661eaa13921222a3fce02a092271acf9b3bd716044dc76a81d9cc73622d"
+        "mac": "07b10ba7bb8813fca1abf09cbe4fa643ebd804ec3cf740588fa93a93856c6206"
       }
     },
     {
@@ -244762,6 +244902,28 @@
             "by": "server",
             "mac": "487aafcacc971771a70c3f79566b1fd2cad9f344b800de098dddd9ba6479690d"
           }
+        },
+        {
+          "id": "EVD-6858",
+          "kind": "inspection",
+          "locator": "src/stores/placement.rs:15-40 at 55eb8da5",
+          "summary": "choose and pinned are unchanged by the diff, which only adds bucket_for after them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/stores/placement.rs",
+              "lines": {
+                "start": 15,
+                "end": 40
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:32:22.359701325Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2b19033bc7e835564918dc9ee4d82cbec9fee770bfba4f845abd5ed3006028e"
+          }
         }
       ],
       "verdicts": [
@@ -244777,13 +244939,26 @@
             "by": "server",
             "mac": "1444cbf491b936481198e773d8974492bc7d42b1f9d6d814476a3f0501933abb"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: choose and pinned unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6858"
+          ],
+          "recorded_at": "2026-12-02T02:32:40.272491204Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b09de79658bed7f311caa5579ecbeae05fc2b86b480f0839a35035c3191f065"
+          }
         }
       ],
       "created_at": "2026-11-28T22:15:12.010477527Z",
-      "updated_at": "2026-11-28T22:17:54.583105909Z",
+      "updated_at": "2026-12-02T02:32:40.272491204Z",
       "seal": {
         "by": "server",
-        "mac": "9232d569d876002e361a1fa99e3a47eeb64c9a83b7b6df731b57e36eb945b856"
+        "mac": "3fef189f86653192b41c0e7ceca058a0dd847c555a5fae18f39bfb8d6cd8feaf"
       }
     },
     {
@@ -262405,7 +262580,9 @@
         "issue-1153"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: issue #1374 adds the bucket invalidation kind, so the series total is 173; replaced by a new claim.",
+        "retired_at": "2026-12-02T02:33:24.798947273Z"
       },
       "evidence": [
         {
@@ -262429,6 +262606,28 @@
             "by": "server",
             "mac": "b90f2500b72ef3af0d9aa4e51962746793613249359d935e706c4f3434e5a806"
           }
+        },
+        {
+          "id": "EVD-6860",
+          "kind": "inspection",
+          "locator": "src/telemetry/metrics.rs:1744-1750 at 55eb8da5",
+          "summary": "The test now asserts total == 173 (the bucket kind adds 2 series to the two kind-keyed counters), so the claim's '171 series in all' no longer matches the code; the test itself passes.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 1744,
+                "end": 1750
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:32:22.819505826Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c2f8c3e96ba7c01f8d519ef164c17e7b8638918e4515dcd37fe1cdeec57f0de"
+          }
         }
       ],
       "verdicts": [
@@ -262444,13 +262643,26 @@
             "by": "server",
             "mac": "2aaf91ec680dc4aa00932fd057f06b83efcd3846d39b6507674ba357bd13913f"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "This PR changed the expected total from 171 to 173 (new bucket kind in two counters), so the claim's count is now wrong. Classified ours: the diff broke an existing claim. Fix: retire this claim and add a replacement saying 173 series (the 167 new plus 4 of okf_oauth_refreshes_total plus 2 for the bucket kind), then audit it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6860"
+          ],
+          "recorded_at": "2026-12-02T02:32:40.720660460Z",
+          "seal": {
+            "by": "server",
+            "mac": "f87efe8e470a82b558ea7a2df33b1b016a6226df8e638717ebf4f2f82e87990c"
+          }
         }
       ],
       "created_at": "2026-11-29T12:06:06.293415970Z",
-      "updated_at": "2026-11-29T12:11:59.653089263Z",
+      "updated_at": "2026-12-02T02:33:24.798947273Z",
       "seal": {
         "by": "server",
-        "mac": "061197adfb44473ebd557ef0c1e930c003d9010842d93c1829e0849a178148cf"
+        "mac": "2fff92ecd5639c21ce7c4cf847629fcc0a7ddedbc20152877aa671221c6af2bf"
       }
     },
     {
@@ -262551,7 +262763,9 @@
         "issue-1153"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: issue #1374 adds the Bucket variant, so KINDS lists 9 variants; replaced by a new claim.",
+        "retired_at": "2026-12-02T02:33:25.045191188Z"
       },
       "evidence": [
         {
@@ -262575,6 +262789,28 @@
             "by": "server",
             "mac": "e4a6dcd01db601f26d98e4b3893a877ff9d5e2b8907fd80045c2e2937b4f200a"
           }
+        },
+        {
+          "id": "EVD-6861",
+          "kind": "inspection",
+          "locator": "src/invalidate.rs:310-312 (KINDS: [&str; 9]), src/invalidate.rs:1061-1074",
+          "summary": "KINDS now has 9 entries and Invalidation has 9 variants (Bucket added), so 'all 8 Invalidation variants' is out of date; the compile-time slot test still works.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/invalidate.rs",
+              "lines": {
+                "start": 1061,
+                "end": 1074
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:32:23.048866494Z",
+          "seal": {
+            "by": "server",
+            "mac": "4eeb3f0c07905d683675ca219b0939ed41ed22f43721c97d6d6b5bd1f5cd18f2"
+          }
         }
       ],
       "verdicts": [
@@ -262590,13 +262826,26 @@
             "by": "server",
             "mac": "46c249a6759cbffee165206926e5444916761d50a93a65359112ff903ca0969f"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Invalidation now has 9 variants and KINDS lists 9, so 'all 8' is out of date. Classified ours: the diff added the variant. Fix: retire this claim and add a replacement saying Invalidation::KINDS lists the kind() of all 9 variants (including bucket), then audit it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6861"
+          ],
+          "recorded_at": "2026-12-02T02:32:41.000042718Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e514110f4afc8a3d0be5a45f2a075f8b4f0ba0e0bd75e5c7ec06e8f53a19d84"
+          }
         }
       ],
       "created_at": "2026-11-29T12:06:06.293415970Z",
-      "updated_at": "2026-11-29T12:11:59.973171383Z",
+      "updated_at": "2026-12-02T02:33:25.045191188Z",
       "seal": {
         "by": "server",
-        "mac": "a70c46d61e92fc7a5e775ed2f570279a25a063650868b7a8c6fc144d84ac7c1f"
+        "mac": "4d6afe7eaa715f33a2a4fb1beb4c73a209d6aacae39a319570c7841e466cb5ab"
       }
     },
     {
@@ -283462,6 +283711,28 @@
             "by": "server",
             "mac": "297c29ea5809d0e352d756a3fe700925af298cb455280a478ca76996a2995ae1"
           }
+        },
+        {
+          "id": "EVD-6862",
+          "kind": "inspection",
+          "locator": "src/app.rs:1520-1545 at 55eb8da5",
+          "summary": "apply_reconnect still marks the credential and label caches stale, catches up catalogs and store pools and reloads settings; this PR adds only buckets.forget_all().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 1520,
+                "end": 1545
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:32:23.269662440Z",
+          "seal": {
+            "by": "server",
+            "mac": "35c992cc55a4ef1aee5a16c7f092c47ce74d665e9f45c50ac3f322e4427fbaaa"
+          }
         }
       ],
       "verdicts": [
@@ -283477,13 +283748,26 @@
             "by": "server",
             "mac": "d3c78168ea6f956298d12c1da526a17f56d9def0fe56432df3056f85e9c8651d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: apply_reconnect behaviour unchanged apart from the added bucket forget.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6862"
+          ],
+          "recorded_at": "2026-12-02T02:32:41.219056557Z",
+          "seal": {
+            "by": "server",
+            "mac": "c14518bbd954a24ba35096468cbbb4e716f954fe1850b3dfae7dc037ff720e50"
+          }
         }
       ],
       "created_at": "2026-11-29T22:52:28.216581131Z",
-      "updated_at": "2026-11-29T22:54:50.706810821Z",
+      "updated_at": "2026-12-02T02:32:41.219056557Z",
       "seal": {
         "by": "server",
-        "mac": "60e0ac8b54772e3c08233e776ceadf155740d83029dba8c661800fe38628d320"
+        "mac": "2f2ce00b627932afb3050c4e6ffa021b5d3af0d19096df8b6527863685f44a83"
       }
     },
     {
@@ -335939,6 +336223,28 @@
             "by": "server",
             "mac": "1742d1f9eb72b4d9d8bc9340a265e347fcf51ab046262a6765260edbfb8ae9b9"
           }
+        },
+        {
+          "id": "EVD-6863",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:395-430 at 55eb8da5; store tests passed in test2.log",
+          "summary": "member_access is still bound in the INSERT and recorded in details only when not the default (line 398 sits beside the new bucket detail); the diff only adds the bucket column and detail. Full suite passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 395,
+                "end": 430
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:32:23.500513833Z",
+          "seal": {
+            "by": "server",
+            "mac": "0503bd41df4b2f28f2e3266883ac2b365845c8eea01abeaca1122db41e63117e"
+          }
         }
       ],
       "verdicts": [
@@ -335954,13 +336260,26 @@
             "by": "server",
             "mac": "5c4818707e401730d09377539dd633cb498cea9ece88a03f8e7a139f65922f84"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: member_access handling intact.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6863"
+          ],
+          "recorded_at": "2026-12-02T02:32:41.449058607Z",
+          "seal": {
+            "by": "server",
+            "mac": "922149472012c165c36ea3bdaa1f9b7f7417eedf6bbfff1c4b97ddf19c5c6b5f"
+          }
         }
       ],
       "created_at": "2026-12-01T12:13:55.254890673Z",
-      "updated_at": "2026-12-01T12:15:58.391114119Z",
+      "updated_at": "2026-12-02T02:32:41.449058607Z",
       "seal": {
         "by": "server",
-        "mac": "7574181b6f924dc3126f04d1f2d653a026b7919e312b36c784ef5f2ec8309a84"
+        "mac": "578bf18668e09e43626c6377d6aa2c523266edb65b39ec6e203cf437e735a116"
       }
     },
     {
@@ -338586,6 +338905,28 @@
             "by": "server",
             "mac": "4241104638c184ef27dcf472ce21d1e395a07123cc0fbbfebf664e544ca228b5"
           }
+        },
+        {
+          "id": "EVD-6864",
+          "kind": "test",
+          "locator": "src/attachments/buckets.rs:205-235; narrow run attachments::buckets::tests::filesystem_default_bucket_must_proxy, backend_shape_rejects_mixed_rows (passed)",
+          "summary": "validate keeps the S3 and filesystem shape rules and download=proxy for filesystem; this PR adds an endpoint user/password check after them. The shape tests pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/buckets.rs",
+              "lines": {
+                "start": 205,
+                "end": 235
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:32:23.730932856Z",
+          "seal": {
+            "by": "server",
+            "mac": "98d21b2c2f92c2579da4860fe64ff8b8a4001981a5f56546c0a5b9c98441a84b"
+          }
         }
       ],
       "verdicts": [
@@ -338601,13 +338942,26 @@
             "by": "server",
             "mac": "2e23ed5ea572eafd997aaff1710c6e488be370b9bc588d00d2cf05c7f411c8c0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: shape rules intact, tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6864"
+          ],
+          "recorded_at": "2026-12-02T02:32:41.699803296Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8926cb72d6d65694fca31543cdece226c920ef585523b4c07df56d0ee2efc05"
+          }
         }
       ],
       "created_at": "2026-12-01T21:57:52.803769741Z",
-      "updated_at": "2026-12-01T22:00:54.237945813Z",
+      "updated_at": "2026-12-02T02:32:41.699803296Z",
       "seal": {
         "by": "server",
-        "mac": "562467753e029acf2e303600f73b1a6a367f8af88b64689173271e82f756f996"
+        "mac": "296bc346cefbb5ce4ca01dd66765e953e3e9643ab378e948f1836683b8ffb18e"
       }
     },
     {
@@ -347581,6 +347935,1661 @@
       "seal": {
         "by": "server",
         "mac": "2222abfa72cce27f3e7359da3fd4d0bc0b14368efde152916a5e1f0d07ee69b5"
+      }
+    },
+    {
+      "id": "CLM-4096",
+      "statement": "Issue #1374 (Task 6) is delivered: the Buckets registry, store-based bucket placement and the admin API and CLI for buckets, with the tests the issue names.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1374",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/buckets.rs",
+        "src/attachments/buckets.rs",
+        "src/http/api/buckets.rs",
+        "src/cli/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6854",
+          "kind": "analysis",
+          "locator": "children of CLM-4096",
+          "summary": "Each Task 6 requirement child (startup, registry, invalidation, placement, API, rules, CLI, audit, tests) is supported by code and tests I ran; the plan-note child is supported too.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T02:30:37.585081346Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7e6403a0f423d380210db7e5efa319ab04b8cde3729be044d1c9ea2a50afe0c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6854"
+          ],
+          "recorded_at": "2026-12-02T02:31:19.586994444Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8cba02a88562f1341a2eb658b0a79b17960354c9d07f22823070a08d367cf9f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:19.586994444Z",
+      "seal": {
+        "by": "server",
+        "mac": "02c70512a308c533c1805f734a72ff17c3069cdc1e340beb088c6803921726c3"
+      }
+    },
+    {
+      "id": "CLM-4097",
+      "statement": "With attachments enabled, App::load makes the default bucket row equal to [attachments.default_bucket] (inserting it or updating the fields P7 allows to change) and refuses a location change to a default that a catalog or store names; with attachments disabled nothing is read.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Plan Task 6: 'Startup: when attachments are enabled, upsert the default row ... (refusing to start on a location change to a referenced default, P7) ... With attachments disabled, nothing is read.'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 653,
+          "end": 653
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/app.rs",
+        "src/store/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6833",
+          "kind": "inspection",
+          "locator": "src/app.rs:332-345,473-492; src/store/buckets.rs:860-950",
+          "summary": "App::load calls prepare_buckets only when config.attachments.enabled; it calls seed_default, which inserts the row or, for an existing row, rejects a location change (backend, bucket, prefix, root) when a catalog or store references it, and otherwise updates the row. Runs under an advisory xact lock.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 860,
+                "end": 950
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:46.306858449Z",
+          "seal": {
+            "by": "server",
+            "mac": "75f881a31cdfb970ef00c2f1cbf316cb6cad0621edd8cf0e54f0538e793c064c"
+          }
+        },
+        {
+          "id": "EVD-6834",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib buckets --jobs 4 (29 passed): store::buckets::tests::startup_refuses_a_location_change_to_a_referenced_default, the_default_row_is_seeded_and_then_left_alone",
+          "summary": "Test seeds default, creates a catalog on it, then asserts a root change is refused (reason names root, stored root unchanged) while a credential change is allowed and stored. Seeding twice writes one bucket.added and no bucket.changed. The disabled-attachments load succeeds in startup_refuses_a_catalog_naming_a_missing_bucket.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 1430,
+                "end": 1480
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:46.563060149Z",
+          "seal": {
+            "by": "server",
+            "mac": "928351686e70191f77ffa07ba1851920454b8f914d6be33148e49c649e079786"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and passing tests show seeding, the P7 refusal and the disabled path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6833",
+            "EVD-6834"
+          ],
+          "recorded_at": "2026-12-02T02:31:15.208618661Z",
+          "seal": {
+            "by": "server",
+            "mac": "b688aca3a80814a2898b62be641882da31ad5867b246416506e48eeb808eda33"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:15.208618661Z",
+      "seal": {
+        "by": "server",
+        "mac": "e3cd401f355048b5d87599c6c3a6faed1bb8c0cace5c5ca59de46d3144095b32"
+      }
+    },
+    {
+      "id": "CLM-4098",
+      "statement": "With attachments enabled, App::load refuses to start while any catalogs.bucket names a bucket with no row, and the error names the buckets.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Plan Task 6: 'then refuse to start if any catalogs.bucket names no row, naming the buckets'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 653,
+          "end": 653
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/app.rs",
+        "src/store/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6844",
+          "kind": "test",
+          "locator": "store::buckets::tests::startup_refuses_a_catalog_naming_a_missing_bucket (narrow run, passed); src/app.rs:473-492",
+          "summary": "Test points a catalog at bucket 'gone', calls App::load with attachments enabled, expects OkfError::Refused whose reason contains 'gone'; with default Config load succeeds. prepare_buckets formats the missing names into the refusal.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 1481,
+                "end": 1524
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:30:35.260844615Z",
+          "seal": {
+            "by": "server",
+            "mac": "03cd2548d2288b5a51e41027f91c1bf4deb5108e25d211e06392826d19c676f4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test loads App with a catalog naming a missing bucket and asserts a refusal naming it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6844"
+          ],
+          "recorded_at": "2026-12-02T02:31:15.423572574Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d4f6fe9d64eac272fb69c09bdbe405cfe4ac823828f012a9c0465c7dd090508"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:15.423572574Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0b35a5167b7982afa3cb462ed19d9b4f3ffc0ec877c0c2e2bf99786fcae9282"
+      }
+    },
+    {
+      "id": "CLM-4099",
+      "statement": "Buckets keeps a moka cache of rows and one of clients with a single build per bucket at a time, answers OkfError::AttachmentsUnavailable when a client cannot be built, and forgets a bucket's row and client when Invalidation::Bucket arrives.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Plan Task 6 `Buckets` bullets",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 654,
+          "end": 657
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/attachments/buckets.rs",
+        "src/app.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6835",
+          "kind": "inspection",
+          "locator": "src/attachments/buckets.rs:272-560; src/app.rs:1458,1492,1539",
+          "summary": "Buckets holds two moka caches (rows, clients) filled with try_get_with (single flight), maps LoadFailure::Missing and Build to attachments_unavailable / AttachmentError::into_okf (AttachmentsUnavailable), and forget/forget_all invalidate both caches; App calls forget on Invalidation::Bucket in both receive paths and forget_all on a lost message. A registry read failure maps to Busy instead (not the issue's wording but outside it).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/buckets.rs",
+              "lines": {
+                "start": 272,
+                "end": 560
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:46.983991315Z",
+          "seal": {
+            "by": "server",
+            "mac": "59cadaecba91a31c204098b2a5ae9491ecbf7b2c490b8c366e77aae96272c03f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The registry code has the two caches with single-flight loads, the unavailable mapping and forget wiring; the forget path is also exercised end to end by the two-replica test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6835"
+          ],
+          "recorded_at": "2026-12-02T02:31:15.641201187Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5d4b0529359f6d4c5f759a2a8989ca08141680005da89a7d7eefcb5573d3d0f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:15.641201187Z",
+      "seal": {
+        "by": "server",
+        "mac": "f026d8dc5b1bd4b5be300e4e617010850804f34ecd83eb29f365a9911de20c16"
+      }
+    },
+    {
+      "id": "CLM-4100",
+      "statement": "Every bucket row change (add, replace, remove, default seeding) sends Invalidation::Bucket { name } in the change's transaction, and a change made on one replica reaches the cached row on another.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Plan Task 6: 'Invalidation::Bucket { name } sent by every row change, and each replica forgets that bucket'; test a_bucket_change_reaches_every_replica",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 657,
+          "end": 657
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/store/buckets.rs",
+        "src/invalidate.rs",
+        "tests/multi_replica.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6836",
+          "kind": "test",
+          "locator": "store::buckets::tests::every_bucket_change_sends_an_invalidation (passed); tests/multi_replica.rs:124-165 a_bucket_change_reaches_every_replica (PASS x2 in target/i1374-logs/test2.log)",
+          "summary": "Unit test asserts a replace and a remove each send exactly one Invalidation::bucket(name). Two-replica test: B caches the row, A PUTs a changed credential, B eventually reads the new credential. Code: add, replace, remove and seed_default each call invalidate in the tx before commit. set_store_bucket sends none (it changes a stores row, not a buckets row).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/multi_replica.rs",
+              "lines": {
+                "start": 124,
+                "end": 165
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:47.300075226Z",
+          "seal": {
+            "by": "server",
+            "mac": "88b4ee2a3c8b4f67df9aa3332a77c18192b69ef403b25939df79f19fd2796354"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unit test checks the messages sent; the two-replica test shows the other replica sees the change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6836"
+          ],
+          "recorded_at": "2026-12-02T02:31:15.855756418Z",
+          "seal": {
+            "by": "server",
+            "mac": "162a3421cf6c5e1d51a63fd5bf2df9fb8ffeb80661ae12619f478a6fe775f3ec"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:15.855756418Z",
+      "seal": {
+        "by": "server",
+        "mac": "23d2c8a395606cc16a9bcb13cbe12c42134b97aae1c8b3142d50ad49512d8308"
+      }
+    },
+    {
+      "id": "CLM-4101",
+      "statement": "placement::bucket_for returns the store row's bucket, else default; catalogs creation writes catalogs.bucket in the transaction that records the store (including the two-step create); CatalogRow carries bucket: BucketName; changing a store's bucket affects only catalogs created afterwards.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Plan Task 6 Placement bullets",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 658,
+          "end": 661
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/stores/placement.rs",
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6837",
+          "kind": "test",
+          "locator": "src/stores/placement.rs:58-71; src/store/catalogs.rs:408-428; store::buckets::tests::a_store_without_a_bucket_uses_default, a_new_catalog_gets_its_stores_bucket, changing_a_stores_bucket_affects_only_new_catalogs (passed)",
+          "summary": "bucket_for reads stores.bucket else default; register_with calls it on the creating tx and binds catalogs.bucket in the INSERT that records the store; CatalogRow gains bucket decoded from catalogs.bucket. The three tests assert default, store bucket, and that an earlier catalog keeps its bucket after the store changes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 400,
+                "end": 430
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:47.541273038Z",
+          "seal": {
+            "by": "server",
+            "mac": "38e1234720ae46e79cb3f2ad351e69ed316c59bf1410749846e5f9035c065189"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and three tests cover placement, recording on the catalog and the new-catalogs-only rule.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6837"
+          ],
+          "recorded_at": "2026-12-02T02:31:16.069269715Z",
+          "seal": {
+            "by": "server",
+            "mac": "d42fa960acda8082b90cd3a72ed18fbdf8d61903b624a660b283c11be82e8cf7"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:16.069269715Z",
+      "seal": {
+        "by": "server",
+        "mac": "1c562a86c344ec2ee5cf0bf857ff0a92f398fb371f63feb737a32a31e2954d62"
+      }
+    },
+    {
+      "id": "CLM-4102",
+      "statement": "The admin API serves GET and POST /api/v1/buckets, GET, PUT and DELETE /api/v1/buckets/{name}, and PUT /api/v1/stores/{store}/bucket (body {bucket} or null), each only to admin keys reaching every catalog, and none is in PROVISIONER_ROUTES.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Plan Task 6 Admin API bullets; test bucket_endpoints_refuse_non_admins_and_provisioners",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 662,
+          "end": 665
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/http/api/buckets.rs",
+        "src/http/api/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6838",
+          "kind": "test",
+          "locator": "http::api::buckets::tests::bucket_endpoints_refuse_non_admins_and_provisioners, an_admin_adds_lists_changes_and_removes_a_bucket (passed); src/http/api/buckets.rs:219-232",
+          "summary": "routes() mounts all six routes; each handler calls require_every_catalog. The matrix test expects 403 for read, write, single-catalog admin and stranger keys on all six routes, and a provisioner key gets 403 on all six; the admin test exercises 201/200/204/404 paths. No bucket route is in PROVISIONER_ROUTES (grep in mod.rs shows none).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/buckets.rs",
+              "lines": {
+                "start": 219,
+                "end": 232
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:47.768078505Z",
+          "seal": {
+            "by": "server",
+            "mac": "093e446415cfb7046831342effd7acbc84d8e1ddabac262ccd95fa5a63d37881"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The access matrix test and the admin lifecycle test cover all six routes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6838"
+          ],
+          "recorded_at": "2026-12-02T02:31:16.287176840Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3839ce6f17b7fc3a84dc05fb09896418ea8d8e4141a3258a82c1a0972497c3b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:16.287176840Z",
+      "seal": {
+        "by": "server",
+        "mac": "24ec55b9d56ce615fc387a5399eaac831d532abee211a6b6dc9ac465859c5128"
+      }
+    },
+    {
+      "id": "CLM-4103",
+      "statement": "Adding or changing a bucket first builds its client and heads a probe key, and refuses with a reply that names no host, directory or credential when it cannot be reached.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Plan Task 6: 'adding or changing a bucket first builds its client and runs head on a probe key, refusing when unreachable'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 667,
+          "end": 667
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/attachments/buckets.rs",
+        "src/store/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6839",
+          "kind": "test",
+          "locator": "src/attachments/buckets.rs:472-500; store::buckets::tests::adding_an_unreachable_bucket_is_refused; http::api::buckets::tests::adding_an_unreachable_bucket_through_the_api_leaks_nothing (passed)",
+          "summary": "probe builds the client and heads ObjectKey::tmp(prefix, random uuid); add and replace call it before the transaction; failure maps to a fixed Refused text. The API test sends a missing directory, gets 409, the reply lacks the temp dir path and no bucket is listed afterwards.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/buckets.rs",
+              "lines": {
+                "start": 472,
+                "end": 500
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:48.012768772Z",
+          "seal": {
+            "by": "server",
+            "mac": "747860e74a9c8faa418c94356f98683943524810a9d6bb7788a35166cec971ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "probe precedes the transaction in add and replace, and the API test shows a fixed refusal without the path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6839"
+          ],
+          "recorded_at": "2026-12-02T02:31:16.505723247Z",
+          "seal": {
+            "by": "server",
+            "mac": "97b71fad84439f6de09820453e467ea44cddf79afdd3b7bb3079473a4b57ae13"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:16.505723247Z",
+      "seal": {
+        "by": "server",
+        "mac": "c14494278e406b302f9e43fba95ebb03ae222f1b1c269d160e965f02d75171e4"
+      }
+    },
+    {
+      "id": "CLM-4104",
+      "statement": "PUT on a bucket refuses a change to backend, bucket, prefix or root while a catalog or store names it, naming the fields, and allows the other fields (credential, download mode and so on) to change.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Plan Task 6: 'PUT refuses a change to backend, bucket, prefix or root while a catalog or store names the bucket (P7), naming the fields; the other fields may change'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 668,
+          "end": 668
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/store/buckets.rs",
+        "src/http/api/buckets.rs",
+        "src/cli/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6840",
+          "kind": "test",
+          "locator": "src/store/buckets.rs:505-520,613-675; store::buckets::tests::a_referenced_buckets_location_cannot_change, a_referenced_buckets_credential_and_download_mode_can_change; http::...::a_referenced_buckets_location_cannot_change_through_the_api; cli::buckets::tests::a_referenced_buckets_location_cannot_change_from_the_command_line (all passed)",
+          "summary": "location_changes lists backend, bucket, prefix, root; replace refuses with a message naming those fields when references() counts catalogs+stores > 0 (row locked FOR UPDATE); other fields update. API test asserts 409 with 'root' named and the new path not echoed; the credential test changes a referenced bucket's credential successfully.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 613,
+                "end": 675
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:48.310119618Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5aae62970bb7c685ab9442ce17562b60061f218481d5a2e7c0c3f50419e6223"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Store, API and CLI tests assert the refusal naming fields and the allowed credential change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6840"
+          ],
+          "recorded_at": "2026-12-02T02:31:16.718636561Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd223d80bf3a1bd8694e7f1ba83309008b6a3166bb0753e9600cbd78809bea46"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:16.718636561Z",
+      "seal": {
+        "by": "server",
+        "mac": "78da40fbd4b86d4fc032642769c820fef996683b134c7be6e52e15b62bab8476"
+      }
+    },
+    {
+      "id": "CLM-4105",
+      "statement": "DELETE of a bucket is refused while a catalog or store names it, and for default.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Plan Task 6: 'DELETE is refused while a catalog or store names the bucket, or for default'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 669,
+          "end": 669
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/store/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6841",
+          "kind": "test",
+          "locator": "src/store/buckets.rs:700-755; store::buckets::tests::a_referenced_bucket_cannot_be_removed; http::...::the_configured_default_and_unknown_settings_are_refused (DELETE default -> 409) (passed)",
+          "summary": "remove refuses default up front and, under the row lock, refuses when references() > 0 with the in-use message; the API test asserts 409 for DELETE default and the admin test asserts 409 for a referenced bucket then 204 after the store is cleared.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 700,
+                "end": 755
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:48.598502914Z",
+          "seal": {
+            "by": "server",
+            "mac": "850edbf766591d3a20d270a97d781aa27b38cf830ea7f53130d2d6929c7dfb58"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code refuses default and referenced buckets; tests assert both.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6841"
+          ],
+          "recorded_at": "2026-12-02T02:31:16.933261193Z",
+          "seal": {
+            "by": "server",
+            "mac": "9639cece5fd45cfa8090d9630e655a491eb575b2ff16372350088b9bf1ec35b4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:16.933261193Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a130ee6669e1e4c9ee768805f844f41ff9b0e7d47d6bc565ae40a81643fdc0f"
+      }
+    },
+    {
+      "id": "CLM-4106",
+      "statement": "okf-mcp has buckets list|show|add|set|remove and stores set-bucket <store> <bucket|--none> subcommands that work against the account database.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Plan Task 6: 'CLI: okf-mcp buckets list|show|add|set|remove, and okf-mcp stores set-bucket <store> <bucket|--none>'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 670,
+          "end": 670
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/cli.rs",
+        "src/cli/buckets.rs",
+        "src/cli/stores.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6842",
+          "kind": "test",
+          "locator": "src/cli.rs Command::Buckets (line 1261) and StoresCommand::SetBucket; cli::buckets::tests::the_command_line_adds_lists_changes_and_removes_a_bucket, set_bucket_names_and_clears_a_stores_bucket (passed)",
+          "summary": "BucketsCommand has List, Show, Add, Set, Remove; StoresCommand::SetBucket takes a store and either a bucket or --none (clap required_unless_present/conflicts_with). CLI tests run add/list/set/remove and set/clear of a store's bucket against the test database.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli/stores.rs",
+              "lines": {
+                "start": 85,
+                "end": 95
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:48.845758473Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c9585bff3f2cba45b860ae48badb549855b3495e938d92d9ec359f89c0f425c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Subcommands exist and CLI tests run them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6842"
+          ],
+          "recorded_at": "2026-12-02T02:31:17.149133699Z",
+          "seal": {
+            "by": "server",
+            "mac": "acaa22798c979ea1da060933a9c029c639e4283c004035636f99dde8d4f2cacd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:17.149133699Z",
+      "seal": {
+        "by": "server",
+        "mac": "fd154b848f85f204fec94b447cd8aa5aeba7bcb48f05e67977605052ac9f85b6"
+      }
+    },
+    {
+      "id": "CLM-4107",
+      "statement": "Each new action (bucket.added, bucket.changed, bucket.removed, store.bucket_changed) is recorded in the audit log in the same transaction as the change, with details that never carry values.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Plan Task 6: 'Audit: the new actions from Task 3, each in the change's transaction'; Corrected note: 'Audit details never carry values'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 672,
+          "end": 672
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/store/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6843",
+          "kind": "test",
+          "locator": "src/store/buckets.rs:363-395,613-675,700-755,757-825; store::buckets::tests::every_bucket_change_is_audited (passed)",
+          "summary": "add, replace, remove record() and set_store_bucket calls audit::record inside the open transaction before commit. Test asserts one entry each of bucket.added/changed/removed and two store.bucket_changed with from/to names; bucket.changed details are {fields:[credential]} and do not contain the credential value 'ARCHIVE'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 1363,
+                "end": 1408
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:29:49.105384129Z",
+          "seal": {
+            "by": "server",
+            "mac": "582cfd51c54744cacd0d49f0b821a12bcfa8c10fe8d8930e06e6d87a05cd5441"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Audit writes are in the open transactions and the test asserts entries and absence of values.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6843"
+          ],
+          "recorded_at": "2026-12-02T02:31:17.370955110Z",
+          "seal": {
+            "by": "server",
+            "mac": "df6b345b22860215317ecfe3abdaa527f6bbb9b851fc0e2d066d7b239e432442"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:17.370955110Z",
+      "seal": {
+        "by": "server",
+        "mac": "3c4c192b1485ec3bb8aa1d60f29667675860db99fffffd982cd273bcfc5795a5"
+      }
+    },
+    {
+      "id": "CLM-4108",
+      "statement": "All twelve tests named in Task 6 exist and pass (a_new_catalog_gets_its_stores_bucket, a_store_without_a_bucket_uses_default, changing_a_stores_bucket_affects_only_new_catalogs, adding_an_unreachable_bucket_is_refused, a_referenced_bucket_cannot_be_removed, bucket_endpoints_refuse_non_admins_and_provisioners, every_bucket_change_is_audited, a_bucket_change_reaches_every_replica, startup_refuses_a_catalog_naming_a_missing_bucket, a_referenced_buckets_location_cannot_change (API and CLI), a_referenced_buckets_credential_and_download_mode_can_change, startup_refuses_a_location_change_to_a_referenced_default).",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Plan Task 6 Tests bullets",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 673,
+          "end": 686
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "src/store/buckets.rs",
+        "src/http/api/buckets.rs",
+        "src/cli/buckets.rs",
+        "tests/multi_replica.rs"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6845",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib buckets --jobs 4 (29 passed); target/i1374-logs/test2.log (tests/multi_replica.rs a_bucket_change_reaches_every_replica PASS in both store modes)",
+          "summary": "All twelve names exist (grep fn at src/store/buckets.rs, src/http/api/buckets.rs:461, src/cli/buckets.rs:274, tests/multi_replica.rs:125) and passed; I read the assertions of the audit, invalidation, location, credential, default and missing-bucket tests and the 403 matrix. The first-listed placement tests assert the catalog's recorded bucket value.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn (a_new_catalog_gets_its_stores_bucket|a_store_without_a_bucket_uses_default|changing_a_stores_bucket_affects_only_new_catalogs|adding_an_unreachable_bucket_is_refused|a_referenced_bucket_cannot_be_removed|bucket_endpoints_refuse_non_admins_and_provisioners|every_bucket_change_is_audited|a_bucket_change_reaches_every_replica|startup_refuses_a_catalog_naming_a_missing_bucket|a_referenced_buckets_location_cannot_change|a_referenced_buckets_credential_and_download_mode_can_change|startup_refuses_a_location_change_to_a_referenced_default)",
+              "scope": [
+                "src",
+                "tests"
+              ],
+              "hits": 14,
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:30:35.521851290Z",
+          "seal": {
+            "by": "server",
+            "mac": "5841f6a929e70db2e55854830794c2030cf06c38623f6e834be8dd48e303f3bf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All twelve exist (the location test in store, API and CLI forms) and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6845"
+          ],
+          "recorded_at": "2026-12-02T02:31:17.597183048Z",
+          "seal": {
+            "by": "server",
+            "mac": "513b4faaeefbe7d8a112d689f2fbcb4518a81dd8fcfedaae79b0bd005bd68409"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:17.597183048Z",
+      "seal": {
+        "by": "server",
+        "mac": "c3826f8c8061f8d3914c779714859cb1e351d2706af95b00cb31b13cf4c28eda"
+      }
+    },
+    {
+      "id": "CLM-4109",
+      "statement": "The plan's Corrected (issue #1374) note describes the shipped code accurately: POST /buckets and PUT /buckets/default are refused (409) as is DELETE; seed_default runs under an advisory lock; src/store/stores.rs is unchanged; PUT replaces every setting and an unchanged row is no change; unknown body keys are refused; tests/admin_parity.rs is unchanged because buckets is not in SCANNED_GROUPS.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md 'Corrected (issue #1374, 2026-12-02)'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 686,
+          "end": 693
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [
+        "CLM-4096"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6846",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:686-693 vs src/store/buckets.rs:315-320,860-885, src/http/api/buckets.rs:194-197,293-300, tests/admin_parity.rs:86",
+          "summary": "default refused through check_admin_row (add and replace) and remove; advisory lock 'okf.bucket-seed'; git diff stat shows src/store/stores.rs and tests/admin_parity.rs untouched; SCANNED_GROUPS is user, team, settings, mail, audit, unlock; replace returns changed=false for no field difference; BucketSettings and settings_of deny unknown keys; probe/refusal text fixed; root and endpoint credential checks present. The note's 'PUT /buckets/default refused (409)' has no dedicated test but check_admin_row runs first in replace.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 315,
+                "end": 345
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:30:35.738183471Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ab5695305d7635cbbaf4e31d9ea9c80f2230ab2b1a3737407d76ba7defbfb41"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each statement in the note matches the code and the diff stat.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6846"
+          ],
+          "recorded_at": "2026-12-02T02:31:17.819660330Z",
+          "seal": {
+            "by": "server",
+            "mac": "777a3bdefb958d332ae05a492646fad35e05d69459fec120fb8afad917054ad9"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:17.819660330Z",
+      "seal": {
+        "by": "server",
+        "mac": "1c8f807e7c519f45a9f4fd9b427a83aab9bb077657946301f83d47384a8bae0a"
+      }
+    },
+    {
+      "id": "CLM-4110",
+      "statement": "PR statement: \"Behaviour is unchanged when [attachments] is absent or disabled.\" (the registry is built empty and start-up reads nothing).",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Summary",
+      "derived_from": [],
+      "artifacts": [
+        "src/app.rs"
+      ],
+      "tags": [
+        "from-issue:1374",
+        "pr-statement"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6847",
+          "kind": "inspection",
+          "locator": "src/app.rs:332-345; store::buckets::tests::startup_refuses_a_catalog_naming_a_missing_bucket (disabled load is Ok); full suite target/i1374-logs/test2.log 4285 passed",
+          "summary": "prepare_buckets is only called under config.attachments.enabled; Buckets::new only builds empty caches; catalog creation writes bucket='default' (lock_for_catalog tolerates no default row). Existing tests, run with attachments off by default, all pass in both store modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 330,
+                "end": 345
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:30:35.964262075Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b8121aa6459190b02084c4f753c0bdd0cce4d01eb9cc8bdd89037fa1582535d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Start-up work is gated on attachments.enabled and the existing suite passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6847"
+          ],
+          "recorded_at": "2026-12-02T02:31:18.032445105Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ebb891c9f58cd0cd391be3713206113dac9b690127c383ac6af3427e78195e5"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:18.032445105Z",
+      "seal": {
+        "by": "server",
+        "mac": "3e2306a0cb8deaf5b4c85db0b46f299a81389519bb45bc1f0030333f9811d7f6"
+      }
+    },
+    {
+      "id": "CLM-4111",
+      "statement": "PR statement: \"replies and audit details never carry a secret or host\".",
+      "kind": "security",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "inspection",
+      "source": "PR body Changes, Rules bullet: 'replies and audit details never carry a secret or host'",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/buckets.rs",
+        "src/store/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1374",
+        "pr-statement"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6848",
+          "kind": "inspection",
+          "locator": "src/http/api/buckets.rs:30-70 (BucketView: endpoint, public_endpoint, root, credential)",
+          "summary": "GET/POST/PUT replies (BucketView) return the bucket's endpoint, public_endpoint, filesystem root and credential reference verbatim, so a reply does carry a host and a directory. Only the unreachable-bucket refusal and audit details are free of them. The module doc itself says 'A reply never carries a secret ... a refused reachability check names no host, directory or credential', narrower than the PR text.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/buckets.rs",
+              "lines": {
+                "start": 30,
+                "end": 70
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:30:36.200912355Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e205a934086cb57088441f8d5ccedb7ee24dc8f367b151164a4df4800581fe9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "As written the statement is false: successful replies (BucketView) carry endpoint, public_endpoint, root and the credential reference. It holds only for the unreachable-bucket refusal and for audit details. Classified ours (PR description wording). Fix: reword the PR bullet to 'refusal replies and audit details name no secret, host, directory or credential; GET replies show the stored settings'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6848"
+          ],
+          "recorded_at": "2026-12-02T02:31:18.248260631Z",
+          "seal": {
+            "by": "server",
+            "mac": "332c5650de5e671647ec9cce9b4d5fcaf7854b8e9d17f845fa35fae70d38c043"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:18.248260631Z",
+      "seal": {
+        "by": "server",
+        "mac": "f4e400e2383e194dcb2f68a9fa0e96ecdec50d8e2b76d375e840a947db2ae17e"
+      }
+    },
+    {
+      "id": "CLM-4112",
+      "statement": "PR statement: raising recursion_limit in src/main.rs was needed because the larger CLI future overflowed the default query depth in dylint and release builds.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body Changes: 'Raised recursion_limit in src/main.rs (the larger CLI future overflowed the default query depth in dylint and release builds)'",
+      "derived_from": [],
+      "artifacts": [
+        "src/main.rs"
+      ],
+      "tags": [
+        "from-issue:1374",
+        "pr-statement"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6849",
+          "kind": "analysis",
+          "locator": "src/main.rs:6; src/lib.rs:19-22; git show 55eb8da5",
+          "summary": "main.rs now has #![recursion_limit = \"256\"] matching lib.rs, whose comment cites the same layout overflow for the library's future. I did not revert the attribute and rebuild with dylint and release, so the overflow in the binary is not reproduced; the commit message gives no detail.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/main.rs",
+              "lines": {
+                "start": 4,
+                "end": 7
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:30:36.434728832Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b710227a8315a0ca98e4c74acc3dc8bb266b14ad42a6ce86499470270d83ec5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The attribute is present and matches the library's, but the overflow in dylint and release builds was not reproduced. Fix: remove the attribute in a scratch checkout and run gate.sh dylint and build-release to see the overflow, or drop the 'overflowed' causal wording from the PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6849"
+          ],
+          "recorded_at": "2026-12-02T02:31:18.471014975Z",
+          "seal": {
+            "by": "server",
+            "mac": "757b7668276e4bcd91f2511ad73beee363df558493588d29f29edc11834e54db"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:18.471014975Z",
+      "seal": {
+        "by": "server",
+        "mac": "01973fd014eae0f0cf77156065c8d8ab63d260c13899021f04a6e7876ba990e0"
+      }
+    },
+    {
+      "id": "CLM-4113",
+      "statement": "PR statement: the metrics series count test was updated for the new invalidation kind (171 to 173: the bucket kind in the two counters keyed by kind).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Changes: 'updated the metrics series count for the new invalidation kind'",
+      "derived_from": [],
+      "artifacts": [
+        "src/telemetry/metrics.rs",
+        "src/invalidate.rs"
+      ],
+      "tags": [
+        "from-issue:1374",
+        "pr-statement"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6850",
+          "kind": "test",
+          "locator": "src/telemetry/metrics.rs:352-367,1744-1750; target/i1374-logs/test2.log: PASS telemetry::metrics::tests::every_closed_set_counter_series_exists_at_zero_before_any_record (both modes); test.log shows it failing before the fix",
+          "summary": "Invalidation::KINDS grew from 8 to 9; kinds axis is used by okf_invalidations_queued and okf_invalidations_received counters (2 series added); expected total changed 171 to 173; the test failed before this commit and passes after.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 1744,
+                "end": 1750
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:30:36.666803601Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a1d68585be15d936a74910aafdec20fa6096a2a8f02c9b76f3ae32a559f4c28"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Count changed 171 to 173 for two kind-keyed counters; the test passes at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6850"
+          ],
+          "recorded_at": "2026-12-02T02:31:18.692678924Z",
+          "seal": {
+            "by": "server",
+            "mac": "4498985b68a6286b08f9d190aedec21b618918a8c34be23891f547934abe5a34"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:18.692678924Z",
+      "seal": {
+        "by": "server",
+        "mac": "0d5931771c270cc6ffeabb71d762620cba87ae624ec228b910095657e2388af5"
+      }
+    },
+    {
+      "id": "CLM-4114",
+      "statement": "PR statement: fmt, lint, dylint, mcpjam and build-release pass on the head commit.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1374",
+        "pr-statement"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6851",
+          "kind": "log",
+          "locator": "target/i1374-logs/{fmt,lint,dylint,build-release,mcpjam}.log (all exit 0); file times vs git log",
+          "summary": "fmt (21:26:11), dylint (21:26:26) and build-release (21:26:49) finished after head 55eb8da5 (committed 21:26:09), mcpjam (21:23, 48 tests passed) after 0f4a3dad; lint.log finished 21:06:24, before commits 0f4a3dad (test-count edit) and 55eb8da5 (crate attribute), so lint was not run on head. I may not run gates, so I could not rerun it.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T02:30:36.898263468Z",
+          "seal": {
+            "by": "server",
+            "mac": "8bf32dde403ec152b4f257876bec10df318653473979cb10537480c8d502acfd"
+          }
+        },
+        {
+          "id": "EVD-6867",
+          "kind": "log",
+          "locator": "target/i1374-logs/lint2.log, rest.exit (fmt, dylint, build-release), mcpjam.log",
+          "summary": "gate.sh lint was rerun on head 55eb8da5 (exit 0); fmt, dylint and build-release also exit 0 on it; mcpjam exit 0 on the prior commit (the head commit changes only the binary's recursion_limit attribute).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T02:33:45.609079049Z",
+          "seal": {
+            "by": "server",
+            "mac": "589bbd37730d9b2df9562fc72692764ff9d2a97610bca4878e92355ce8092641"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "fmt, dylint, build-release and mcpjam passed on or after the last code commits, but lint.log predates the last two commits (test-count edit, crate attribute), so lint at head is unverified. Fix: rerun gate.sh lint on head 55eb8da5 and confirm exit 0 before the PR opens.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6851"
+          ],
+          "recorded_at": "2026-12-02T02:31:18.915342688Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0abc9c3b97f11204fbccc20ce433e46921df687419743bec214a2f09646d1a3"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Lint rerun on head exit 0; other gates exit 0 as stated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6867"
+          ],
+          "recorded_at": "2026-12-02T02:33:49.478794913Z",
+          "seal": {
+            "by": "server",
+            "mac": "eceec886c844b38b32df6895595ada095b12411e4e041ebd3a9898f76c103198"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:33:49.478794913Z",
+      "seal": {
+        "by": "server",
+        "mac": "3b323c6e00e97e5f881f50fd344b102badabe206914b3be45cfe118118a81149"
+      }
+    },
+    {
+      "id": "CLM-4115",
+      "statement": "PR statement: test (nextest and doctests, same then separate store modes) gives 4285 passed, 20 skipped, with one flaky retry, app::tests::a_change_no_message_described_is_read_after_the_ttls.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1374",
+        "pr-statement"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6852",
+          "kind": "log",
+          "locator": "target/i1374-logs/test2.log lines 375, 4463, 8795, 8837",
+          "summary": "Two nextest Summary lines (same, then separate modes via the just wrapper with doc tests): 4285 run, 4285 passed (1 flaky), 20 skipped, and 4285 passed, 20 skipped; TRY 2 PASS for app::tests::a_change_no_message_described_is_read_after_the_ttls; gate exit 0. Run on 0f4a3dad, one commit before head (head only adds a crate attribute to main.rs).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T02:30:37.126925643Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba117b788856458d1eeb8ca36abdb71f4b73ba0c795c602f09bd74b557175bd8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The log shows both store modes with the stated counts and the one flaky retry; run one commit before head, with only a crate attribute added since.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6852"
+          ],
+          "recorded_at": "2026-12-02T02:31:19.139887019Z",
+          "seal": {
+            "by": "server",
+            "mac": "8816d4ab61851ee22f322418194fb02fdbb0a2f0dfce07fcd8fe3af6dc28baf7"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:19.139887019Z",
+      "seal": {
+        "by": "server",
+        "mac": "899404a1c7a8ade81aa9eac8734682c0c395de2cd8f68bb51ebe752d9e49f00c"
+      }
+    },
+    {
+      "id": "CLM-4116",
+      "statement": "PR statement: Later tasks use only app.buckets(), get, row and forget, which match the plan; and the probe on S3 cannot tell a missing bucket from a missing key (a HEAD gives NotFound for both), so a mistyped S3 bucket name is found at first upload.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body Plan reconciliation; plan Corrected note 'The reachability check is Buckets::probe'",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/store/s3.rs",
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1374",
+        "pr-statement"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6853",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:700-716; plan lines after Task 6 (grep for Buckets API uses)",
+          "summary": "S3Store::head maps NotFound and NoSuchKey to Ok(None), so a missing bucket and a missing key look alike and probe passes. In the plan after Task 6 the Buckets registry is mentioned only in a list of types and the Task 6 comment; no later task uses probe, forget_all or new.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 700,
+                "end": 716
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:30:37.358414870Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb722c076c155cca1ad50ba440362763371c864045f7cd83febf66d80adf119e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "S3 head returns None for NotFound, and the plan's later tasks use no other Buckets API.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6853"
+          ],
+          "recorded_at": "2026-12-02T02:31:19.363167866Z",
+          "seal": {
+            "by": "server",
+            "mac": "693b37f52a8004eeb55a2cf2e574252f0b7722eaab0cefeab7965698271fad18"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:29:11.388405885Z",
+      "updated_at": "2026-12-02T02:31:19.363167866Z",
+      "seal": {
+        "by": "server",
+        "mac": "d62d923e6663265a5e7dd6aadebacc3d1d061353a9454fcefb4a1973fd33f973"
+      }
+    },
+    {
+      "id": "CLM-4117",
+      "statement": "The test every_closed_set_counter_series_exists_at_zero_before_any_record checks that the 18 counters have exactly the expected label combinations, all at value 0, 173 series in all (167 from issue #1153, the 4 of okf_oauth_refreshes_total and 2 for the bucket invalidation kind), on freshly built Metrics with no record; and every_counter_has_its_series_before_any_record fails for a _total family in Metrics::ALL_FAMILIES with no series.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1374 (replaces CLM-2983)",
+      "source_anchor": {
+        "path": "src/telemetry/metrics.rs",
+        "lines": {
+          "start": 1744,
+          "end": 1750
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6865",
+          "kind": "test",
+          "locator": "target/i1374-logs/test2.log:3808; src/telemetry/metrics.rs:1744-1750",
+          "summary": "The test asserts total == 173 and passes in the full test gate (both store modes).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 1744,
+                "end": 1750
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:33:32.695120290Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ab6c0c69e0456a616d460797ba764af6ff7b06b91e6d0da697006ee58993f04"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts 173 and passed in the full gate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6865"
+          ],
+          "recorded_at": "2026-12-02T02:33:37.596205091Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6899a8266fef44a1bb4d3a5b460c94c0f7501b91c5bdd8544a7ca27af5498a6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:33:25.273682736Z",
+      "updated_at": "2026-12-02T02:33:37.596205091Z",
+      "seal": {
+        "by": "server",
+        "mac": "5374241890729e129ce0e233f50b01365f39d1e94679eb552e1ec3dda0e19088"
+      }
+    },
+    {
+      "id": "CLM-4118",
+      "statement": "Invalidation::KINDS lists the kind() of all 9 Invalidation variants (including bucket), and the test kinds_lists_the_kind_of_every_variant fails to compile if a variant is added without a slot.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1374 (replaces CLM-2985)",
+      "source_anchor": {
+        "path": "src/invalidate.rs",
+        "lines": {
+          "start": 1061,
+          "end": 1074
+        },
+        "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1374"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6866",
+          "kind": "test",
+          "locator": "target/i1374-logs/test2.log:1387; src/invalidate.rs:1061-1074",
+          "summary": "KINDS has 9 entries, the slot match is exhaustive over 9 variants, and the test passes in the full test gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/invalidate.rs",
+              "lines": {
+                "start": 1061,
+                "end": 1074
+              },
+              "commit": "55eb8da55c62c328e6878ee2e9fd3a8233ebc7d6"
+            }
+          },
+          "recorded_at": "2026-12-02T02:33:32.916015714Z",
+          "seal": {
+            "by": "server",
+            "mac": "059f3db5f1d8862ea87f7d8286a86b4c13fb1217d95308913f3d88a0b5fecb81"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "9 variants, 9 KINDS, test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6866"
+          ],
+          "recorded_at": "2026-12-02T02:33:37.820702146Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6f2687d5899f7c4722678cebe79ff7d61dd5eadf21fbe7a3fd3a773dda184fb"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T02:33:25.497826530Z",
+      "updated_at": "2026-12-02T02:33:37.820702146Z",
+      "seal": {
+        "by": "server",
+        "mac": "92619e302c928b72dd6f284fa31b6605266b52f42fef04b137cb5733565db698"
       }
     }
   ]

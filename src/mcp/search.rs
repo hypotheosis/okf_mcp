@@ -61,7 +61,10 @@ pub struct SearchParams {
     /// come back in `attachments`, apart from the concept `hits`; the
     /// concept filters (`type`, `tags`, `status`) do not apply to them. With
     /// `changeset`, attachments staged in it are searched and ones it
-    /// deletes are not.
+    /// deletes are not. `query` is read with web-search syntax here, unlike
+    /// concept search: whole words only (case-insensitive, no stemming and no
+    /// substrings), all of them required unless joined with `or`; `-word`
+    /// excludes a word; `"two words"` needs the words together, in order.
     pub attachments: Option<bool>,
 }
 
@@ -84,9 +87,10 @@ pub struct SearchResult {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unavailable: Vec<String>,
     /// With `attachments: true`: attachments whose text matched `query`
-    /// (every term must occur; stems are not applied), best first, then by
-    /// path, at most `limit` of them. Absent when none matched or the
-    /// argument was not set.
+    /// read as web-search syntax (whole words, all required unless joined
+    /// with `or`, `-word` excludes, `"a phrase"` needs the words in order;
+    /// no stemming), best first, then by path, at most `limit` of them.
+    /// Absent when none matched or the argument was not set.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub attachments: Vec<AttachmentHit>,
 }
@@ -477,8 +481,12 @@ impl OkfServer {
                        `replay_error` when publish cannot replay it. A catalog whose store cannot be reached is left \
                        out and listed in `unavailable`; the others still answer. With \
                        `attachments: true` it also searches the text of text attachments \
-                       the call can read (every term must occur), and returns them in \
-                       `attachments`, apart from the concept `hits`.",
+                       the call can read, and returns them in `attachments`, apart from \
+                       the concept `hits`. Unlike the concept match, `query` is then read \
+                       as web-search syntax over whole words (case-insensitive, no \
+                       stemming, no substrings): every word is required unless joined \
+                       with `or`, `-word` excludes a word, and `\"two words\"` needs them \
+                       together in order.",
         annotations(
             title = "Search Concepts",
             read_only_hint = true,

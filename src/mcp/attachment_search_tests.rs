@@ -385,3 +385,127 @@ async fn the_query_reads_the_text_through_its_gin_index() {
     let plan = plan.join("\n");
     assert!(plan.contains("attachment_text_tsv"), "{plan}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_query_is_read_as_web_search_syntax() {
+    let fx = fixture(|_| {}).await;
+    let (pool, id) = (fx.pool(), fx.catalog_id().await);
+    publish_text(
+        &pool,
+        id,
+        "a.files/ledger.txt",
+        1,
+        "the ledger was balanced",
+    )
+    .await;
+    publish_text(
+        &pool,
+        id,
+        "a.files/both.txt",
+        2,
+        "the ledger of a zebrafish colony",
+    )
+    .await;
+    publish_text(&pool, id, "a.files/fish.txt", 3, "zebrafish colony only").await;
+    let found = |query: &'static str| {
+        let ctx = &fx.ctx;
+        async move {
+            let result = run(ctx, params(query, true)).await.unwrap();
+            let mut names: Vec<String> = result
+                .attachments
+                .iter()
+                .map(|hit| hit.path.trim_start_matches("/a.files/").to_string())
+                .collect();
+            names.sort();
+            names
+        }
+    };
+
+    // Every word is required by default.
+    assert_eq!(found("ledger zebrafish").await, ["both.txt"]);
+    // `or` makes either enough.
+    assert_eq!(
+        found("balanced or zebrafish").await,
+        ["both.txt", "fish.txt", "ledger.txt"]
+    );
+    assert_eq!(
+        found("ledger or zebrafish").await,
+        ["both.txt", "fish.txt", "ledger.txt"]
+    );
+    // `-word` excludes.
+    assert_eq!(found("ledger -zebrafish").await, ["ledger.txt"]);
+    // A quoted phrase needs the words together, in order.
+    assert_eq!(found("\"ledger of a\"").await, ["both.txt"]);
+    assert!(found("\"zebrafish ledger\"").await.is_empty());
+    // Whole words, not substrings or stems.
+    assert!(found("ledg").await.is_empty());
+    assert!(found("zebrafishes").await.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_catalog_the_caller_cannot_read_yields_no_attachment_hits() {
+    let fx = fixture(|_| {}).await;
+    let (pool, id) = (fx.pool(), fx.catalog_id().await);
+    publish_text(&pool, id, "a.files/notes.txt", 1, WORDS).await;
+    let readable = run(&fx.ctx, params("zebrafish", true)).await.unwrap();
+
+    // A key that does not reach `pg` is refused as for concepts, and the
+    // default selection of a key reaching another catalog never includes it.
+    let stranger = context(&fx.test, principal(&["elsewhere"], Some("elsewhere")), None);
+    let named = run(&stranger, params("zebrafish", true)).await;
+    // A closed catalog (its team suspended) is refused for the key that
+    // reaches it, with no attachment hits in the answer.
+    crate::mcp::testing::suspend_catalogs(&fx.test, &["pg"]).await;
+    let suspended = run(&fx.ctx, params("zebrafish", true)).await;
+
+    assert_eq!(paths(&readable), ["/a.files/notes.txt"]);
+    assert!(
+        matches!(named, Err(OkfError::CatalogNotSelected { .. })),
+        "{named:?}"
+    );
+    assert!(
+        matches!(suspended, Err(OkfError::Suspended { .. })),
+        "{suspended:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_api_search_route_takes_the_attachments_flag() {
+    use crate::http::api::testing::send;
+
+    let fx = fixture(|_| {}).await;
+    let (pool, id) = (fx.pool(), fx.catalog_id().await);
+    publish_text(&pool, id, "a.files/notes.txt", 1, WORDS).await;
+    let secret = crate::mcp::testing::stored_secret_of(
+        &fx.test,
+        crate::db::TEST_USER,
+        "reader",
+        Access::Read,
+        &["pg"],
+        false,
+    )
+    .await;
+
+    let (status, with) = send(
+        &fx.test,
+        "GET",
+        "/api/v1/search?q=zebrafish&catalogs=pg&attachments=true",
+        Some(&secret),
+        None,
+    )
+    .await;
+    let (_, without) = send(
+        &fx.test,
+        "GET",
+        "/api/v1/search?q=zebrafish&catalogs=pg",
+        Some(&secret),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, axum::http::StatusCode::OK);
+    assert_eq!(with["attachments"][0]["path"], "/a.files/notes.txt");
+    assert_eq!(with["attachments"][0]["concept"], "/a.md");
+    assert_eq!(with["attachments"][0]["catalog"], "pg");
+    assert!(without.get("attachments").is_none(), "{without}");
+}

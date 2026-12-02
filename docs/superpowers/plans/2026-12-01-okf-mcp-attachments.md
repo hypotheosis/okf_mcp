@@ -25,6 +25,8 @@
 
 `tempfile` (import's spool files, Task 13) is already a dependency.
 
+> **Corrected (issue #1372, 2026-12-01).** Task 4 also adds `bytes` as a direct dependency (`BodyStream`'s chunk type); it was already in the tree. `futures-util` (feature `alloc`) already provides `Stream`, and the filesystem backend streams with `futures_util::stream::unfold`, so `tokio-util`'s `io` feature is not needed for it.
+
 **Spec:** `docs/superpowers/specs/2026-12-01-okf-attachments-design.md` (Decisions 1-27). Planning refined Decisions 5, 14 and 20, and the component table (P1-P9 below). The spec is corrected in the same commit as this plan.
 
 ---
@@ -152,7 +154,7 @@ The spec is corrected for each in the commit that adds this plan (P6 and P7 in t
 
 - **P7 (new, review of PR #1365 round 2): a referenced bucket's location is immutable.** `backend`, `bucket`, `prefix` and `root` cannot change while any catalog or store names the row: that would silently move every catalog's bytes out from under its inventory, the move v1 does not support. `endpoint`, `public_endpoint`, `region`, `force_path_style`, `download` and `credential` can change: they reach the same bytes differently. The same rule applies to startup's upsert of `default` from config: a location change to a referenced `default` refuses startup, naming the fields.
 
-- **P8 (new, review of PR #1365 round 4): crashed uploads are reclaimed per bucket by prefix.** A crashed process cannot abort its multipart upload, and incomplete parts are neither object versions nor visible to an object listing. Rather than recording upload ids durably, every bucket's `tmp/` prefix is swept by age (`AttachmentStore::sweep_tmp`): object versions, delete markers and incomplete multipart uploads started more than 24 hours ago. Uploads last at most `transfer_timeout` (5 minutes), so nothing live is that old. An operator may also add an `AbortIncompleteMultipartUpload` lifecycle rule; the docs recommend it but nothing relies on it.
+- **P8 (new, review of PR #1365 round 4): crashed uploads are reclaimed per bucket by prefix.** A crashed process cannot abort its multipart upload, and incomplete parts are neither object versions nor visible to an object listing. Rather than recording upload ids durably, every bucket's `tmp/` prefix is swept by age (`AttachmentStore::sweep_tmp`): object versions, delete markers and incomplete multipart uploads started more than 24 hours ago. Uploads last at most `transfer_timeout` (5 minutes), so nothing live is that old. The filesystem backend ages a file by its modification time, so the sweep age bounds how long an upload may stall (an older `put-*` staging file is removed under its upload, which then fails at `rename`): Task 9 passes 24 hours, and any other caller must choose an age well above `transfer_timeout`. An operator may also add an `AbortIncompleteMultipartUpload` lifecycle rule; the docs recommend it but nothing relies on it.
 
 - **P9 (new, review of PR #1365 rounds 11 and 12): catalogs that already hold `.files/` paths are never reinterpreted.** Today nothing reserves the namespace (`src/okf/paths.rs`), so a catalog may already hold an ordinary file such as `example.files/notes.txt`, or even a concept inside such a folder.
   - Catalog migration 0009 adds `catalog_state.attachments_ready_at timestamptz NULL`. NULL means not ready. Every existing catalog starts NULL, so the migration reads no paths.
@@ -579,6 +581,14 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `filesystem_store_refuses_a_root_spanning_two_devices` (unit test over the device check, with the devices supplied by a test seam);
   - `delete_all_versions_removes_every_version`;
   - `head_of_missing_is_none`.
+
+> **Corrected (issue #1372, 2026-12-01).** Shipped in `src/attachments/store.rs` and `src/attachments/store/`:
+> - `ObjectKey` also has `tmp_prefix(prefix)` (`{prefix}/tmp/`), and an empty or slash-wrapped prefix is allowed. `BodyHasher` (count, hash and cap one body) and `body_from_bytes` / `body_from_chunks` are shared by the backends; Task 5's `put_stream` reuses `BodyHasher`. `AttachmentError::from_io` builds `Unavailable` from an I/O error's kind only.
+> - `MemoryStore::new(prefix)` (not a unit struct): `sweep_tmp` needs the prefix. Versions are `Vec<Version { bytes, created }>`, not `Vec<Bytes>`, because `sweep_tmp` needs their age. `fail_next(n)` fails the next `n` calls of any method.
+> - `FilesystemStore::new(root, prefix)` is synchronous (a few syscalls at bucket-client build; Task 6 calls it from `spawn_blocking`). The staging directory is `root/tmp/`, always, beside the content tree; upload objects are `root/{prefix}/tmp/<uuid>`, and `sweep_tmp` reclaims both directories (once, when the prefix is empty). Construction also refuses a prefix that is not a plain relative path.
+> - Review rounds 1 and 2: construction probes writability of `root`, `root/tmp` and `root/{prefix}` (not just `tmp/`) and refuses when any of the three is on another device than the root; an install `fsync`s every directory it created, up to and including the first that already existed, not only the parent. The module is Unix-only (`compile_error!` elsewhere).
+> - Final review round: a `put_stream` whose install fails after the rename (a directory sync) removes the object it just installed, best effort, so a failed put leaves nothing; a failed `promote` never removes its target (it may be shared content) and may leave it, which a retry accepts as `Ok`.
+> - The suite is `attachment_store_conformance!(<expr>)` (`#[macro_export]`, so `crate::attachment_store_conformance!` from any module). The expression is an `async` block (or any future) that yields a `conformance::Fixture` (`Fixture::new(store, prefix)`, `.keeping(guard)` to hold a temp dir or container). The tests land in a `conformance` module of the caller, whose `use super::*` scope the expression sees. Task 5 instantiates it for S3 the same way. It adds `a_failing_body_leaves_nothing`, `promote_of_a_missing_source_is_not_found`, `get_of_missing_is_not_found` and `sweep_tmp_reclaims_only_old_tmp_objects`. The backend-specific tests (`an_interrupted_promote_copy_never_leaves_a_partial_target`, `filesystem_store_refuses_a_root_spanning_two_devices`) live in `filesystem.rs`: the macro covers only what every backend does.
 
 ### Task 5: the S3 backend and credentials
 

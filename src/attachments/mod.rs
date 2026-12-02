@@ -4,8 +4,10 @@
 //! `<concept stem>.files/<filename>` whose content is a JSON manifest
 //! ([`manifest`]); its bytes live in a bucket ([`buckets`]). This module tree
 //! grows one task at a time (plan `docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md`);
-//! Task 1 holds the types every later task shares.
+//! Task 1 holds the types every later task shares; Task 4 adds the
+//! [`store::AttachmentStore`] trait, its in-memory and filesystem backends.
 
 pub mod buckets;
 pub mod manifest;
+pub mod store;
 pub mod token;

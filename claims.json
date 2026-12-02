@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4185,
+  "next_claim_seq": 4188,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "51e95c524c63221dac4fb251a65c846b3feaf969df942c2530f256b08176f0ea"
+    "mac": "aeb64177d120b7c094b9143f302e0666d8daab24bea76f886f2e38e3cc71f06b"
   },
-  "next_evidence_seq": 6961,
+  "next_evidence_seq": 6970,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "5a3055a803658892f49177ddc7d55280b059850bc742e93d02dffb0efac96d30"
+    "mac": "40801dcc4615b5e37b83c94a7461d7846b91135fd906ccef5020816c0202fedf"
   },
   "claims": [
     {
@@ -146920,7 +146920,9 @@
         "from-issue:1062"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: Task 8 adds attach and attach_inline, so STAGED_DESTRUCTIVE holds 14 tools; the replacement claim states the current list.",
+        "retired_at": "2026-12-02T05:47:36.742130847Z"
       },
       "evidence": [
         {
@@ -147010,10 +147012,10 @@
         }
       ],
       "created_at": "2026-11-25T23:37:48.941679546Z",
-      "updated_at": "2026-12-02T05:41:14.329290233Z",
+      "updated_at": "2026-12-02T05:47:36.742130847Z",
       "seal": {
         "by": "server",
-        "mac": "2b82d13625427db1aac6d83a689d86d13b689cb9f95b124e66c9870b6af04658"
+        "mac": "fb3fd446edd26efadc78992691c18832bb0f7b6cb88d030bb49af63806fdd833"
       }
     },
     {
@@ -165720,7 +165722,9 @@
         "area:readme-b"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: attach and attach_inline are destructive, so the 12-tool staged list no longer holds; the replacement claim states the current set.",
+        "retired_at": "2026-12-02T05:47:37.041909919Z"
       },
       "evidence": [
         {
@@ -165820,10 +165824,10 @@
         }
       ],
       "created_at": "2026-11-26T13:05:32.693442418Z",
-      "updated_at": "2026-12-02T05:41:14.558373908Z",
+      "updated_at": "2026-12-02T05:47:37.041909919Z",
       "seal": {
         "by": "server",
-        "mac": "92bc7598027e0304c97e485dc5b58f5b765fbdbc5fa9b886f64481dde6a6b9ed"
+        "mac": "f7538b34a7e045245d0cbf9d4ba3f4c2d75996548eaf3eacfda53e70acfa9d16"
       }
     },
     {
@@ -341338,7 +341342,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: it described Task 2 state; Task 8 now calls the token module from App::load, the upload route and attach. The replacement states the current truth.",
+        "retired_at": "2026-12-02T05:47:37.338264778Z"
       },
       "evidence": [
         {
@@ -341455,10 +341461,10 @@
         }
       ],
       "created_at": "2026-12-01T23:04:38.664722359Z",
-      "updated_at": "2026-12-02T05:41:14.825550161Z",
+      "updated_at": "2026-12-02T05:47:37.338264778Z",
       "seal": {
         "by": "server",
-        "mac": "2541dcd0e2c22e759e12b68b21a3608dbbe11df2dddbd08a6bd7627dabe7a3de"
+        "mac": "88f85ddbdf5ddd7d2f0d24ee803b0d44d7bb4f5454449a36f1348144e5f49222"
       }
     },
     {
@@ -351787,6 +351793,18 @@
             "by": "server",
             "mac": "c67d49616722aacf97a9588a2be110db5f85a6803c0f1d5d5d21fdc5ebd003c7"
           }
+        },
+        {
+          "id": "EVD-6966",
+          "kind": "analysis",
+          "locator": "children of CLM-4141",
+          "summary": "All active children are now supported: the re-check outage mapping (CLM-4179, CLM-4183) is fixed and tested, the two-changeset incarnation test exists (CLM-4184), the S3 test ran (CLM-4170) and the test-name claim holds (CLM-4172).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T05:47:06.863433511Z",
+          "seal": {
+            "by": "server",
+            "mac": "54f8fb35ba632c7a460610a4dbd5af37662c45482d447ab2648e552684be01e6"
+          }
         }
       ],
       "verdicts": [
@@ -351802,13 +351820,26 @@
             "by": "server",
             "mac": "9f6de984ca1129e97b92eee71067526e0a4015b0fd1aa544d01d683aaf14e79d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported at head 83e7d81a.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6966"
+          ],
+          "recorded_at": "2026-12-02T05:47:22.911613531Z",
+          "seal": {
+            "by": "server",
+            "mac": "94e5a5fa6cc0142903a54417e2e9ecb9a558e8b04115a9df43ede1fa6356d959"
+          }
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T05:41:15.944108200Z",
+      "updated_at": "2026-12-02T05:47:22.911613531Z",
       "seal": {
         "by": "server",
-        "mac": "490861189a69d1c850fc00bfb718e75497ddb32c03d093eb70810b793a534052"
+        "mac": "b9b96d6a7ff873a8b308dae3023b9a45794d1d83d89ad91de4fafdf6d37cc7f2"
       }
     },
     {
@@ -353880,6 +353911,28 @@
             "by": "server",
             "mac": "9f9d491eba8de43e868990bd30d1298b2abf516ba149527ccdaf97db5dc2f508"
           }
+        },
+        {
+          "id": "EVD-6963",
+          "kind": "test",
+          "locator": "flock -o ~/.cache/autobots-gates.lock nice -n 19 ionice -c3 scripts/test-s3.sh run cargo test --lib --jobs 4 -- versioned_bucket_ingest (log target/i1376-logs/a-s3.log)",
+          "summary": "Re-run by me through scripts/test-s3.sh: 1 passed in 2.54s (a skipped run takes 0.00s), matching the author's t7.log (2.74s). The test ran against the S3 server the script provides; the script's server is the repo's test MinIO setup per its name, which I did not inspect further.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 546,
+                "end": 588
+              },
+              "commit": "83e7d81a72d3d05998b2272dfe7ab27b85d813ee"
+            }
+          },
+          "recorded_at": "2026-12-02T05:47:05.472090688Z",
+          "seal": {
+            "by": "server",
+            "mac": "908d8975b4e446d75b434f4229ce66f502538f6c0cf7436da1e72ed1df2e5cda"
+          }
         }
       ],
       "verdicts": [
@@ -353895,13 +353948,26 @@
             "by": "server",
             "mac": "fee0b5624915c7ae699b2fd32dda13c43805c61aae623efe054725099400465a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "I re-ran the test through scripts/test-s3.sh and it passed in 2.54s, a real run rather than a skip.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6963"
+          ],
+          "recorded_at": "2026-12-02T05:47:21.862504367Z",
+          "seal": {
+            "by": "server",
+            "mac": "e707d143eee9634a657a49994e19bec21cf2c32ace5bcaa1da2e5460cbae4281"
+          }
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T05:40:55.729294509Z",
+      "updated_at": "2026-12-02T05:47:21.862504367Z",
       "seal": {
         "by": "server",
-        "mac": "3ba6181034294ffff59b64c1de273a6991242e4290b1d9159aaf0b8807abd825"
+        "mac": "ce1411a8dc9324d5fe4e3dbcabc7fe494da4ebc1f77b5c291439fbaee8d23e6e"
       }
     },
     {
@@ -353923,7 +353989,9 @@
         "from-issue:1376"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Restates a test run count (a PR-self gate result), not a property of the code; the individual behaviour claims carry their own test evidence.",
+        "retired_at": "2026-12-02T05:47:37.609526941Z"
       },
       "evidence": [
         {
@@ -353955,10 +354023,10 @@
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T05:40:55.951687293Z",
+      "updated_at": "2026-12-02T05:47:37.609526941Z",
       "seal": {
         "by": "server",
-        "mac": "4d858fe20344a9d185b8d150b6e251cf85b8e985e38e8ee007f7324b38344385"
+        "mac": "fa2ab2a5b5429c9380f4ad33eb50424982a8f4c9bd6092ce51d1ede7f56e2022"
       }
     },
     {
@@ -354007,6 +354075,28 @@
             "by": "server",
             "mac": "6d632176f16e3b5ece0305281eac040c5bd67354cdcdade1942ec4b467a69a0f"
           }
+        },
+        {
+          "id": "EVD-6965",
+          "kind": "test",
+          "locator": "ingest_tests.rs:107-145,262-327,546-588 at 83e7d81a; S3 run target/i1376-logs/a-s3.log",
+          "summary": "The three weak tests are fixed: duplicate_uploads_share_the_incarnation covers a second changeset; prepare_streams_a_file_source calls ingest::prepare with a 20 MiB Source::File and compares digest and size (plus the open_source chunk check); the S3 test ran and passed (2.54s). All 21 names still exist; 29 tests pass per store mode in the three attachment modules.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 262,
+                "end": 327
+              },
+              "commit": "83e7d81a72d3d05998b2272dfe7ab27b85d813ee"
+            }
+          },
+          "recorded_at": "2026-12-02T05:47:06.385335871Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3ad3d2b78138e8a9ce7adca2b2d6eb817abf903bc65f834e3e1d040547e7325"
+          }
         }
       ],
       "verdicts": [
@@ -354022,13 +354112,26 @@
             "by": "server",
             "mac": "cab03893cbb3f69223e84aa04f54b2f5195aba7cdbb9de2f863da4f058cba975"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The three tests that were weaker than their names now assert what they claim, and all pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6965"
+          ],
+          "recorded_at": "2026-12-02T05:47:22.577146439Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb7985b27f8e87fb82898ca9078eb4199f879dbcfdf15f43d148c315a16e531d"
+          }
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T05:40:56.172868173Z",
+      "updated_at": "2026-12-02T05:47:22.577146439Z",
       "seal": {
         "by": "server",
-        "mac": "8ae66ef6bcfd83716d8931014c18a3436f3fb0ccd050aad79415ab995f75b4e7"
+        "mac": "f022a9f30195b5e04a9a5c139d1896f0095565dbed84287d98b0f2f3cef669f0"
       }
     },
     {
@@ -354471,6 +354574,28 @@
             "by": "server",
             "mac": "f9522c02437b8f7e704b84bbd76205347028262ccd19acb0167de52c2cb5b6fb"
           }
+        },
+        {
+          "id": "EVD-6961",
+          "kind": "inspection",
+          "locator": "src/http/attachments.rs:105-117,148-151 at 83e7d81a",
+          "summary": "recheck() now maps a catalog_row error through catalog_refusal: OkfError::Refused (catalog gone) gives rejected() (the one 401); any other error goes through refusal(), keeping its 503/500. All other failures still end in rejected() as before.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 105,
+                "end": 151
+              },
+              "commit": "83e7d81a72d3d05998b2272dfe7ab27b85d813ee"
+            }
+          },
+          "recorded_at": "2026-12-02T05:47:04.257900660Z",
+          "seal": {
+            "by": "server",
+            "mac": "1dbf1d55ff91dba127f2c2102466c9702a9d98754275928204cfd322a43418dd"
+          }
         }
       ],
       "verdicts": [
@@ -354486,13 +354611,26 @@
             "by": "server",
             "mac": "699c08f69b79e79705010a3e23c37586c2c59ac1e5f7ed1851f95496c12b8d89"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "catalog_refusal now keeps non-Refused errors on refusal(), so the outage exemption holds; the earlier refutation is fixed at head 83e7d81a.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6961"
+          ],
+          "recorded_at": "2026-12-02T05:47:36.167201500Z",
+          "seal": {
+            "by": "server",
+            "mac": "a474bb1d6b6a284f1c469dd49fde478dd20a3f70a27c3dbf6465a5250fb9e561"
+          }
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T05:40:57.743884713Z",
+      "updated_at": "2026-12-02T05:47:36.167201500Z",
       "seal": {
         "by": "server",
-        "mac": "a2379a9af1a35ce3d958a1ba7c03d0cff21903bf43ec7d65450d2a2ea8663275"
+        "mac": "5b9957173c0ddb84a0e5001d4ca86fc2adec7c11d55bd3d8d1f9b924a2377739"
       }
     },
     {
@@ -354732,6 +354870,28 @@
             "by": "server",
             "mac": "e13f87e6b95ce63fc46fcb972c0da6d472b81a71e3525ad782065dc7eeedca8d"
           }
+        },
+        {
+          "id": "EVD-6962",
+          "kind": "test",
+          "locator": "OKF_TEST_STORE=same and =separate cargo test --lib -- http::attachments_tests (29 passed per mode in the three attachment modules) incl. a_database_outage_keeps_its_status_and_a_vanished_catalog_is_the_one_401",
+          "summary": "The test feeds catalog_refusal a sqlx PoolTimedOut error and asserts 503 or 500, and a Refused error and asserts 401. It tests the mapping function directly, not a live database outage through the whole route; recheck() line 148-150 calls exactly that function.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments_tests.rs",
+              "lines": {
+                "start": 204,
+                "end": 224
+              },
+              "commit": "83e7d81a72d3d05998b2272dfe7ab27b85d813ee"
+            }
+          },
+          "recorded_at": "2026-12-02T05:47:04.699916636Z",
+          "seal": {
+            "by": "server",
+            "mac": "300c40c0f9b37c4eb2ba740d8d77bfc3d027108240d624567b9a54f73196010f"
+          }
         }
       ],
       "verdicts": [
@@ -354747,13 +354907,26 @@
             "by": "server",
             "mac": "f10ec99a708df8ee0de204300334fded34f2237ae62c35906fcb40ee4a0ac2d6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "A database error now answers 503/500 through refusal(), asserted by a test of the mapping function that recheck() calls. The test does not drive a live outage through the route.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6962"
+          ],
+          "recorded_at": "2026-12-02T05:47:36.447439174Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5f975aa85c1108a2c3cdcff452f12c94a92fbedd68ff4ccaaee7abaff886128"
+          }
         }
       ],
       "created_at": "2026-12-02T05:36:33.952536996Z",
-      "updated_at": "2026-12-02T05:40:58.693641535Z",
+      "updated_at": "2026-12-02T05:47:36.447439174Z",
       "seal": {
         "by": "server",
-        "mac": "a34048d1ee87228be44000cf70c53b7585fd6d98fe6be60907b2d37137f3f6e6"
+        "mac": "38a55e4a8bce2b0b677c72c7d97088174f119f80a72f0268cd70fc2a0291f70c"
       }
     },
     {
@@ -354799,6 +354972,28 @@
             "by": "server",
             "mac": "acc2ddcda61140d111c7b912f33224381731483372b5545c98955a2260e458a4"
           }
+        },
+        {
+          "id": "EVD-6964",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::duplicate_uploads_share_the_incarnation (ok, both store modes)",
+          "summary": "The test now opens a second changeset of the same user, stages the same bytes as three.txt, and compares the staged incarnation with the first two (ingest_tests.rs:107-145). Passes in same and separate modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 106,
+                "end": 145
+              },
+              "commit": "83e7d81a72d3d05998b2272dfe7ab27b85d813ee"
+            }
+          },
+          "recorded_at": "2026-12-02T05:47:05.940646906Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9e0b96ccc542ba84c77e78ec0f3bbd8f2d169c5f33eb55edebaad1cd5ffe64a"
+          }
         }
       ],
       "verdicts": [
@@ -354814,13 +355009,221 @@
             "by": "server",
             "mac": "00c737bc546bec8d0a456e9e2eb4f26ddf41b2ac2bb83aee136b816617235085"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The test now stages the same bytes from a second changeset and asserts the same incarnation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6964"
+          ],
+          "recorded_at": "2026-12-02T05:47:22.211812390Z",
+          "seal": {
+            "by": "server",
+            "mac": "55c95c4d1b09b3416a685c381a50e3c46a7174720e196ed2173aa02deb4eebc7"
+          }
         }
       ],
       "created_at": "2026-12-02T05:36:33.952536996Z",
-      "updated_at": "2026-12-02T05:40:58.925516729Z",
+      "updated_at": "2026-12-02T05:47:22.211812390Z",
       "seal": {
         "by": "server",
-        "mac": "e9a3f89938826e4e30f236cefed9e98a61ef03f6e276baca40032529177bdb8a"
+        "mac": "b9a9e732da9a74f6ffba2d102dc4659e4325089e89bea3c7fa64810cdd93afa9"
+      }
+    },
+    {
+      "id": "CLM-4185",
+      "statement": "annotations.rs classes attach and attach_inline as STAGED_DESTRUCTIVE (14 tools in all: attach, attach_inline, edit_document, index, move_concept, remove_source, repair_indexes, replace_body, review, revert, set_frontmatter, split_concept, stamp, unquestion), and expected() gives STAGED_DESTRUCTIVE destructive=true and ADDITIVE destructive=false.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Replaces CLM-1523 after issue #1376 added attach and attach_inline; PR: 'classed as staged destructive tools'",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/annotations.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6967",
+          "kind": "test",
+          "locator": "cargo test --lib -- mcp::annotations (7 passed at 83e7d81a incl. every_tool_is_classified_exactly_once); src/mcp/annotations.rs:59-74,115-121",
+          "summary": "STAGED_DESTRUCTIVE lists exactly the 14 named tools (attach, attach_inline first); expected() gives the class destructive: true. every_tool_is_classified_exactly_once and every_tool_has_a_title_and_all_four_hints pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 57,
+                "end": 74
+              },
+              "commit": "83e7d81a72d3d05998b2272dfe7ab27b85d813ee"
+            }
+          },
+          "recorded_at": "2026-12-02T05:47:50.283367994Z",
+          "seal": {
+            "by": "server",
+            "mac": "2fc64a753ab2edd36360dbdf89ded90f11267bf28616173ca5cf1b970185b8e9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The 14-tool list and the class mapping are in code and the classification tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6967"
+          ],
+          "recorded_at": "2026-12-02T05:47:56.728511611Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3279e516f272152711714dd7b33acd585ef4a55e25a4d546f851caa61ea1d08"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:47:37.877100370Z",
+      "updated_at": "2026-12-02T05:47:56.728511611Z",
+      "seal": {
+        "by": "server",
+        "mac": "3a3a5ff505efac96889eba29c80ad9b0b2520222f9c3bb5add095ad0fae62379"
+      }
+    },
+    {
+      "id": "CLM-4186",
+      "statement": "The tools registered with destructiveHint true are the 14 STAGED_DESTRUCTIVE tools, publish, discard, delete_concept, maintenance_close and send_feedback; every other registered tool has it false.",
+      "kind": "interface",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Replaces CLM-1751 after issue #1376 added attach and attach_inline",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/annotations.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6968",
+          "kind": "test",
+          "locator": "cargo test --lib -- mcp::annotations::every_tool_has_a_title_and_all_four_hints (ok); src/mcp/annotations.rs:78-84,115-121",
+          "summary": "DESTRUCTIVE is delete_concept, discard, maintenance_close, publish; EXTERNAL is send_feedback; with the 14 staged tools these are the destructive set. The test compares each registered tool's destructive_hint with its class, so no other tool is true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 76,
+                "end": 121
+              },
+              "commit": "83e7d81a72d3d05998b2272dfe7ab27b85d813ee"
+            }
+          },
+          "recorded_at": "2026-12-02T05:47:50.588856813Z",
+          "seal": {
+            "by": "server",
+            "mac": "183b4b8beb0ba86c4f2b22a53ddd1e26ebe4d712e8adbf1fcc4415013d1400ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The class lists plus the per-tool hint test pin the destructive set exactly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6968"
+          ],
+          "recorded_at": "2026-12-02T05:47:57.094784606Z",
+          "seal": {
+            "by": "server",
+            "mac": "d45de94b3824444c76ecf237a742912f606b3ab68bf592a41196bc8f4f45961f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:47:37.877100370Z",
+      "updated_at": "2026-12-02T05:47:57.094784606Z",
+      "seal": {
+        "by": "server",
+        "mac": "52cf2312575afc4027469041eaf61a3f9b143056653b879d2ff4523a94367031"
+      }
+    },
+    {
+      "id": "CLM-4187",
+      "statement": "With [attachments] absent or disabled nothing loads token_signing_key_file or mounts the upload route; the token module is called by App::load (SigningKey::load, only when enabled with a key file), by the upload route (verify_upload) and by the attach tool (minting).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Replaces CLM-4015 (Task 2 state) after issue #1376 (Task 8) wired the token module in",
+      "derived_from": [],
+      "artifacts": [
+        "src/app.rs",
+        "src/http/attachments.rs",
+        "src/mcp/attachments.rs",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6969",
+          "kind": "analysis",
+          "locator": "src/app.rs:353-358; src/http/mod.rs:462-469; src/http/attachments.rs:191-195; src/mcp/attachments.rs:202,240 at 83e7d81a",
+          "summary": "App::load calls SigningKey::load only for (Some(file), enabled=true); the router merges attachments::routes() only if attachment_key().is_some(); the upload handler calls key.verify_upload; attach needs attachment_key and public_url and calls key.mint; the open-routes guard and tools_are_hidden_when_disabled pass. So with attachments absent or disabled none of these run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 350,
+                "end": 364
+              },
+              "commit": "83e7d81a72d3d05998b2272dfe7ab27b85d813ee"
+            }
+          },
+          "recorded_at": "2026-12-02T05:47:50.897934762Z",
+          "seal": {
+            "by": "server",
+            "mac": "17caaa648293ef9430e97440ffb42a714a418d8e408bd0045cc16596acd4fc6b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each call site is gated on the key, which loads only when attachments are enabled with a key file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6969"
+          ],
+          "recorded_at": "2026-12-02T05:47:57.436537655Z",
+          "seal": {
+            "by": "server",
+            "mac": "d63ceed29dd1a64709b623d1df7532d69b00e12ffc7e07d4e5402f30da77a7bd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:47:37.877100370Z",
+      "updated_at": "2026-12-02T05:47:57.436537655Z",
+      "seal": {
+        "by": "server",
+        "mac": "5efc44d55e5c48d40b58a9e52ab054292eb0a7d25e5f5fdbdb39dbaea8aa2b22"
       }
     }
   ]

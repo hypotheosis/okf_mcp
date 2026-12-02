@@ -24,6 +24,10 @@ CREATE TABLE attachment_admin_purges (
     path         text,
     created_at   timestamptz NOT NULL,
     completed_at timestamptz,
+    -- When housekeeping last picked the request up. The resumption pass takes
+    -- a bounded batch, least recently attempted first, so requests that stay
+    -- open (a store that is down) cannot starve the later ones.
+    last_attempt_at timestamptz,
     CONSTRAINT attachment_admin_purges_path_shape CHECK ((catalog_id IS NULL) = (path IS NULL))
 );
 -- The resumption task reads the open requests.

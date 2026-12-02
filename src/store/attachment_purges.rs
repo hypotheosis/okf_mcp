@@ -413,8 +413,10 @@ pub async fn pending_stores(pool: &PgPool, id: Uuid) -> Result<Vec<StoreName>, O
         .collect())
 }
 
-/// Records one store's discovery: a target per catalog that holds the digest
-/// and the store's `discovered_at`, in one transaction.
+/// Records one store's discovery: the store's `discovered_at` and a target
+/// per catalog that holds the digest, in one transaction. Only the run that
+/// wins the store's transition records targets; a later run with another
+/// result changes nothing.
 ///
 /// # Arguments
 /// * `pool` - the account database.
@@ -435,16 +437,11 @@ pub async fn record_discovery(
     now: DateTime<Utc>,
 ) -> Result<(), OkfError> {
     let mut tx = pool.begin().await?;
-    sqlx::query(
-        "INSERT INTO attachment_admin_purge_targets (purge_id, catalog_id, store) \
-         SELECT $1, unnest($2::bigint[]), $3 ON CONFLICT DO NOTHING",
-    )
-    .bind(id)
-    .bind(catalogs)
-    .bind(store.as_str())
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query(
+    // Claim the store's undiscovered-to-discovered transition first. A run
+    // that read the store as pending while another committed its result
+    // waits here on that row, then finds it discovered and records nothing:
+    // targets are never added to a store (or a request) already finished.
+    let won = sqlx::query(
         "UPDATE attachment_admin_purge_stores SET discovered_at = $3 \
          WHERE purge_id = $1 AND store = $2 AND discovered_at IS NULL",
     )
@@ -452,7 +449,20 @@ pub async fn record_discovery(
     .bind(store.as_str())
     .bind(now)
     .execute(&mut *tx)
-    .await?;
+    .await?
+    .rows_affected()
+        == 1;
+    if won {
+        sqlx::query(
+            "INSERT INTO attachment_admin_purge_targets (purge_id, catalog_id, store) \
+             SELECT $1, unnest($2::bigint[]), $3 ON CONFLICT DO NOTHING",
+        )
+        .bind(id)
+        .bind(catalogs)
+        .bind(store.as_str())
+        .execute(&mut *tx)
+        .await?;
+    }
     tx.commit().await?;
     Ok(())
 }
@@ -603,12 +613,17 @@ pub async fn finish_if_done(
     Ok(done.unwrap_or(false))
 }
 
-/// The open requests made before `before`, oldest first: what the
-/// resumption task picks up.
+/// Claims the open requests made before `before` that were attempted least
+/// recently, up to `limit`, and stamps them as attempted at `now`: what the
+/// resumption task picks up. Fair across passes: a request that stays open
+/// goes behind the others, so a batch's worth of stuck requests cannot starve
+/// a later one. Rows another pass has locked are skipped, so two replicas
+/// never take the same request.
 ///
 /// # Arguments
 /// * `pool` - the account database.
 /// * `before` - only requests created before this.
+/// * `now` - the server clock, stored as the attempt time.
 /// * `limit` - at most this many.
 ///
 /// # Returns
@@ -616,17 +631,22 @@ pub async fn finish_if_done(
 ///
 /// # Errors
 /// [`OkfError::Database`].
-#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "attachment_purges.open_before"))]
-pub async fn open_before(
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "attachment_purges.claim_open"))]
+pub async fn claim_open(
     pool: &PgPool,
     before: DateTime<Utc>,
+    now: DateTime<Utc>,
     limit: i64,
 ) -> Result<Vec<Uuid>, OkfError> {
     Ok(sqlx::query_scalar(
-        "SELECT id FROM attachment_admin_purges \
-         WHERE completed_at IS NULL AND created_at < $1 ORDER BY created_at, id LIMIT $2",
+        "UPDATE attachment_admin_purges SET last_attempt_at = $2 WHERE id IN ( \
+             SELECT id FROM attachment_admin_purges \
+             WHERE completed_at IS NULL AND created_at < $1 \
+             ORDER BY last_attempt_at NULLS FIRST, created_at, id \
+             LIMIT $3 FOR UPDATE SKIP LOCKED) RETURNING id",
     )
     .bind(before)
+    .bind(now)
     .bind(limit)
     .fetch_all(pool)
     .await?)

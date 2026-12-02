@@ -6,7 +6,7 @@
 
 use std::time::Duration;
 
-use crate::attachments::admin_purge::{drive, resume_open, start, Aim, Ask, Outcome};
+use crate::attachments::admin_purge::{drive, resume_open, start, Aim, Ask, Outcome, RESUME_BATCH};
 use crate::attachments::manifest::{Digest, Manifest};
 use crate::attachments::purge::{purge_in_catalog, PurgeArgs};
 use crate::attachments::testing::{fixture, Fixture, NOTE};
@@ -617,6 +617,129 @@ async fn a_store_that_fails_at_purge_time_is_reported_pending_and_a_resume_finis
         manifest_in(&w, "far").await,
         Manifest::Purged { .. }
     ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_late_discovery_with_another_result_adds_no_targets_to_a_finished_request() {
+    let w = world().await;
+    let app = &w.fx.test.app;
+    let id = uuid::Uuid::new_v4();
+    let (pg_id, _) = where_is(&w, "pg").await;
+    let (pg2_id, _) = where_is(&w, "pg2").await;
+    attachment_purges::create(
+        app.accounts().executor(),
+        &attachment_purges::NewRequest {
+            id,
+            actor: &w.admin,
+            reason: "court order 7",
+            digest: digest_of(PIC),
+            scope: attachment_purges::Scope::Digest {
+                stores: vec![StoreName::main()],
+            },
+        },
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("record the request");
+    // Two runs read the store as pending and searched different snapshots.
+    // The first records its result, and the request is driven to completion.
+    attachment_purges::record_discovery(
+        app.accounts().executor(),
+        id,
+        &StoreName::main(),
+        &[pg_id],
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("the first discovery");
+    let done = Box::pin(drive(app, id)).await.expect("complete it");
+    assert!(done.progress.completed);
+    assert_eq!(done.progress.targets, 1);
+
+    // The second run records its different result late.
+    attachment_purges::record_discovery(
+        app.accounts().executor(),
+        id,
+        &StoreName::main(),
+        &[pg2_id],
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("the late discovery");
+
+    // Nothing was added, and a restart changes nothing.
+    let again = Box::pin(drive(app, id)).await.expect("restart");
+    assert!(again.progress.completed);
+    assert_eq!(again.progress.targets, 1);
+    assert!(is_live(&manifest_in(&w, "pg2").await));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stuck_requests_cannot_starve_a_later_recoverable_one() {
+    let w = world().await;
+    let app = &w.fx.test.app;
+    // One more than a batch of requests wait on a store that never answers (a
+    // name no registry row has: searching it fails at once, every pass), then
+    // one waits only on a healthy store (as if its first process crashed).
+    let missing = StoreName::parse("never-registered").expect("a store name");
+    let mut ids = Vec::new();
+    for index in 0..=RESUME_BATCH {
+        let id = uuid::Uuid::new_v4();
+        let stores = if index < RESUME_BATCH {
+            vec![missing.clone()]
+        } else {
+            vec![StoreName::main()]
+        };
+        attachment_purges::create(
+            app.accounts().executor(),
+            &attachment_purges::NewRequest {
+                id,
+                actor: &w.admin,
+                reason: "court order 7",
+                digest: digest_of(PIC),
+                scope: attachment_purges::Scope::Digest { stores },
+            },
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("record the request");
+        ids.push(id);
+    }
+    let recoverable = *ids.last().expect("the last");
+    // Oldest first, in creation order, all past the grace.
+    for (index, id) in ids.iter().enumerate() {
+        sqlx::query(
+            "UPDATE attachment_admin_purges \
+             SET created_at = now() - interval '2 hours' + make_interval(secs => $2) WHERE id = $1",
+        )
+        .bind(id)
+        .bind(index as f64)
+        .execute(app.accounts().executor())
+        .await
+        .expect("age the request");
+    }
+    let completed = || async {
+        attachment_purges::progress(app.accounts().executor(), recoverable)
+            .await
+            .expect("progress")
+            .expect("known")
+            .completed
+    };
+
+    // The first pass takes the batch of stuck requests, oldest first.
+    let batch = tokio::time::timeout(Duration::from_secs(300), Box::pin(resume_open(app)))
+        .await
+        .expect("in time")
+        .expect("resume");
+    assert_eq!(batch, RESUME_BATCH as usize);
+    assert!(!completed().await);
+
+    // The next one reaches the request nobody has attempted.
+    tokio::time::timeout(Duration::from_secs(300), Box::pin(resume_open(app)))
+        .await
+        .expect("in time")
+        .expect("resume");
+    assert!(completed().await);
 }
 
 /// [`manifest_in`] for a catalog known to be on `main` (no store lookup that

@@ -47,7 +47,7 @@ pub const MAX_REPORTS: usize = 100;
 pub const RESUME_AFTER: chrono::TimeDelta = chrono::TimeDelta::minutes(5);
 
 /// How many open requests one resumption pass takes.
-const RESUME_BATCH: i64 = 20;
+pub(crate) const RESUME_BATCH: i64 = 20;
 
 /// What to purge.
 #[derive(Debug, Clone, Copy)]
@@ -387,8 +387,9 @@ fn note_pending(request: &Request, catalog_id: i64, error: &OkfError) {
     );
 }
 
-/// Resumes every open request older than [`RESUME_AFTER`]: what
-/// `Task::ResumeAdminPurges` runs.
+/// Resumes open requests older than [`RESUME_AFTER`], [`RESUME_BATCH`] a pass,
+/// the least recently attempted first (so stuck requests take turns with the
+/// rest): what `Task::ResumeAdminPurges` runs.
 ///
 /// # Arguments
 /// * `app` - the server.
@@ -402,8 +403,13 @@ fn note_pending(request: &Request, catalog_id: i64, error: &OkfError) {
 #[tracing::instrument(level = "debug", skip_all)]
 pub async fn resume_open(app: &App) -> Result<usize, OkfError> {
     let before = app.clock().now() - RESUME_AFTER;
-    let ids =
-        attachment_purges::open_before(app.accounts().executor(), before, RESUME_BATCH).await?;
+    let ids = attachment_purges::claim_open(
+        app.accounts().executor(),
+        before,
+        app.clock().now(),
+        RESUME_BATCH,
+    )
+    .await?;
     for id in &ids {
         if let Err(error) = Box::pin(drive(app, *id)).await {
             split_event!(

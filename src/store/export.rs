@@ -372,6 +372,9 @@ struct BlobSource {
 /// it is bridged to the blocking writer, so a stream that never completes
 /// cannot hold that thread.
 ///
+/// A cancelled read fails with `ErrorKind::Other`, never `Interrupted`, which
+/// `std::io::copy` retries (the writer would spin on the cancelled token).
+///
 /// # Arguments
 /// * `stream` - the bucket's body.
 /// * `deadline` - when the whole blob must have been read.
@@ -395,12 +398,7 @@ fn bounded_blob(stream: BodyStream, deadline: Instant, cancel: CancellationToken
             let mut stream = state?;
             let next = tokio::select! {
                 biased;
-                () = cancel.cancelled() => Some(Err(std::io::Error::new(
-                    // Not `Interrupted`: `std::io::copy` retries that, so a cancelled
-                        // read would spin on the tripped token forever.
-                        std::io::ErrorKind::Other,
-                    "the export was cancelled",
-                ))),
+                () = cancel.cancelled() => Some(Err(std::io::Error::other("the export was cancelled"))),
                 timed = tokio::time::timeout_at(deadline, stream.next()) => match timed {
                     Ok(item) => item,
                     Err(_elapsed) => Some(Err(std::io::Error::new(
@@ -467,12 +465,7 @@ impl Read for BlobReader {
             let opened = source.runtime.block_on(async {
                 tokio::select! {
                     biased;
-                    () = source.cancel.cancelled() => Err(std::io::Error::new(
-                        // Not `Interrupted`: `std::io::copy` retries that, so a cancelled
-                        // read would spin on the tripped token forever.
-                        std::io::ErrorKind::Other,
-                        "the export was cancelled",
-                    )),
+                    () = source.cancel.cancelled() => Err(std::io::Error::other("the export was cancelled")),
                     timed = tokio::time::timeout_at(deadline, source.store.get_stream(&source.key)) => {
                         match timed {
                             Ok(Ok(stream)) => Ok(stream),

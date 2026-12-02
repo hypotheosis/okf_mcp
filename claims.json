@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4349,
+  "next_claim_seq": 4382,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ccab6990e4ffe912da3fdab6fa41cb9765e11f7eebf1105f1720533394b11503"
+    "mac": "a321035cb8be198932b3870655c5ea9e42e4c1b0264ae2123ca2032787d5f7d9"
   },
-  "next_evidence_seq": 7188,
+  "next_evidence_seq": 7227,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6fb238be4f37460efc0eb5822329f0405f1178337d08f8c8a186d978f61224ec"
+    "mac": "91a1f84d80aac497daecaf20480593902470a2903b96cd7373a4d47777657d0a"
   },
   "claims": [
     {
@@ -367429,6 +367429,2368 @@
       "seal": {
         "by": "server",
         "mac": "04fd3a320d66968bdd7d15aa3f503a8fba7767ec45ba99bc47af24e6b56bc413"
+      }
+    },
+    {
+      "id": "CLM-4349",
+      "statement": "The change implements issue #1383 (M23.15, attachments plan Task 15: admin purge for legal requests) as the issue and the draft PR description say.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1383",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/admin_purge.rs",
+        "src/store/attachment_purges.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7221",
+          "kind": "analysis",
+          "locator": "children of CLM-4349",
+          "summary": "Most children are supported, but three requirement children are refuted: CLM-4367 (the new HTTP routes are not gated on [attachments] enabled, so behaviour is not preserved while disabled), CLM-4368 (no test for a store that fails at purge time after discovery) and CLM-4369 (the intent-only test does not assert that no content or tmp version remains). The parent is therefore not fully met.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-02T16:07:20.996791421Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1bcdc11c66f83a2d80479e447416a8aa3dadbf864c64dd8d254f11150c0b01a"
+          }
+        },
+        {
+          "id": "EVD-7225",
+          "kind": "analysis",
+          "locator": "children of CLM-4349",
+          "summary": "After the fix commit every requirement child is supported (CLM-4367, 4368 and 4369 re-audited from code, not run). The two children still not_enough_info are PR-process statements (CLM-4379 full gate run, CLM-4381 revert-checks), not requirements of the issue.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T16:12:18.039338468Z",
+          "seal": {
+            "by": "server",
+            "mac": "08b445b7c97710156862b46a3d6cb63bb38ae8b533a91128089d137352a316ab"
+          }
+        },
+        {
+          "id": "EVD-7226",
+          "kind": "analysis",
+          "locator": "children of CLM-4349 (roll-up at b1f07fae)",
+          "summary": "Roll-up after the fix commit: the three previously refuted children CLM-4367, CLM-4368 and CLM-4369 are now supported from code (EVD-7222, 7223, 7224). No requirement child remains refuted. CLM-4379 and CLM-4381 are process claims left not_enough_info.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 64,
+                "end": 82
+              },
+              "commit": "b1f07fae673b30d212d49010eb58ca16c5de7bbf"
+            }
+          },
+          "recorded_at": "2026-12-02T16:12:29.156251609Z",
+          "seal": {
+            "by": "server",
+            "mac": "01a8a847a28ebf8b2542c0ee3b1407fd1fd836bf18f8680230c608b601e91947"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Three children are refuted (CLM-4367, CLM-4368, CLM-4369). Fix: gate the two HTTP routes on [attachments] enabled with a test, add the purge-time store-outage test, and add the content-key and tmp/{id} assertions to the intent-only test, then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7221"
+          ],
+          "recorded_at": "2026-12-02T16:07:32.780136820Z",
+          "seal": {
+            "by": "server",
+            "mac": "c791c5f85bf2ef10ce62fe74087b9de3a70b276fd28988d15a2d7996ff74cfdb"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All requirement children are supported at b1f07fae; only the process claims CLM-4379 and CLM-4381 remain not_enough_info.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7226"
+          ],
+          "recorded_at": "2026-12-02T16:12:32.502960360Z",
+          "seal": {
+            "by": "server",
+            "mac": "c82dea0ba18edbab9c69a0f46007d4a74ce5767a30477383b9f5017555b62b3c"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:12:32.502960360Z",
+      "seal": {
+        "by": "server",
+        "mac": "cb2dea9a6be3f68a2d5150ac4fa775b2832a6757882e41a527a958fe9ac7330f"
+      }
+    },
+    {
+      "id": "CLM-4350",
+      "statement": "An admin purge requires a reason of 1 to 500 characters with no control characters, and a bad reason is refused (LimitExceeded) before anything is written.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383: test admin_purge_requires_a_reason",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/store/attachment_purges.rs",
+        "src/attachments/admin_purge.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7188",
+          "kind": "test",
+          "locator": "src/store/attachment_purges.rs:205 check_reason; src/attachments/admin_purge_tests.rs:706 (every_refusal_writes_nothing)",
+          "summary": "check_reason trims, counts chars, refuses empty, over 500 or control chars with LimitExceeded; start() and create() both call it first. every_refusal_writes_nothing feeds \"\", \"   \", 501 chars and \"line\\nbreak\", asserts LimitExceeded and that the whole account/store state is unchanged. The narrow run of 21 admin_purge tests passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge_tests.rs",
+              "lines": {
+                "start": 704,
+                "end": 735
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:37.521193274Z",
+          "seal": {
+            "by": "server",
+            "mac": "b476f056ce36d29c77594148486a18ce56ac324ce5cc21fd7feb5a28122cf0e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "check_reason is the first call in start() and create(); the test covers four bad reasons and asserts no writes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7188"
+          ],
+          "recorded_at": "2026-12-02T16:07:21.231890404Z",
+          "seal": {
+            "by": "server",
+            "mac": "7138a3351ebd1c4dbfab7d7b18011553c96646e404d7f2b8a5953ee75c8742b9"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:21.231890404Z",
+      "seal": {
+        "by": "server",
+        "mac": "03a620537155d52bf7b2f52e03107c7ca4162dc046f8da819ddc20a118ce28c0"
+      }
+    },
+    {
+      "id": "CLM-4351",
+      "statement": "A digest purge examines every catalog on every store (Stores::all) through both inventories, attachment_blobs and attachment_uploads, and purges each catalog holding the digest in either.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1383: Digest across the server",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge.rs",
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7189",
+          "kind": "test",
+          "locator": "src/attachments/purge.rs:973 catalogs_holding; src/attachments/admin_purge.rs:120; a_digest_purge_tombstones_every_catalog_on_every_store_and_finishes; a_catalog_known_only_through_an_intent_becomes_a_target",
+          "summary": "catalogs_holding is SELECT catalog_id FROM attachment_blobs WHERE sha256 UNION SELECT catalog_id FROM attachment_uploads WHERE sha256; start() builds Scope::Digest with app.stores().all(); discover() searches each pending store. Tests: the digest test purges pg, pg2 and far (3 catalogs, 2 stores) and the intent test makes an intent-only catalog a target. Both passed in my narrow run (21 passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 960,
+                "end": 984
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:37.757958333Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7e86739206ba73fb36f5ca8082d65b0bc24120d67403ecbc53f829722bf7140"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The query unions both inventories, discovery iterates every store, and tests purge three catalogs on two stores plus an intent-only catalog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7189"
+          ],
+          "recorded_at": "2026-12-02T16:07:21.463059507Z",
+          "seal": {
+            "by": "server",
+            "mac": "6af75005d166f76b81f01d68e34a90c1b67dcc288390c203066027f71628ddd7"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:21.463059507Z",
+      "seal": {
+        "by": "server",
+        "mac": "da8d7b472d55bf5ea4c0b5aa48a1f6b3da8e2f74c70174b52dd9808ce9967b80"
+      }
+    },
+    {
+      "id": "CLM-4352",
+      "statement": "The admin purge is for staff only: it is refused for a provisioner, a key scoped to named catalogs, a read or write key, an admin key of a non-admin user, a credential with no user and the system, and the recording re-checks the user under the user's lock.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1383: admin users only, refused for provisioners and team-scoped credentials",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs",
+        "src/store/attachment_purges.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7190",
+          "kind": "test",
+          "locator": "src/http/api/attachment_admin_purge_tests.rs:117 (every_caller_who_may_not_purge...), :194 (demoted); src/attachments/admin_purge_tests.rs:600 (every_refusal_writes_nothing)",
+          "summary": "The HTTP test sends POST and GET with no credential (401), a read key, a write key, an admin key of a non-admin user, an admin key scoped to [\"pg\"] and a provisioner (all 403) and asserts nothing was written. every_refusal_writes_nothing covers non-admin, provisioner, no user, system, demoted admin, and calls attachment_purges::create directly for the four non-staff actors (recording re-check under lock). Route: require_every_catalog (admin and Reach::All) plus user.is_admin (attachments.rs:71). All passed in my narrow run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachment_admin_purge_tests.rs",
+              "lines": {
+                "start": 117,
+                "end": 190
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:37.995960717Z",
+          "seal": {
+            "by": "server",
+            "mac": "58814f995519a38ea549dfa91e8da799279c024ba184aa51f30432fea1ab39ff"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Route and recording both refuse every non-staff caller class, with tests that assert 403/Forbidden and no writes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7190"
+          ],
+          "recorded_at": "2026-12-02T16:07:21.696324376Z",
+          "seal": {
+            "by": "server",
+            "mac": "e765812fa4c9e485a4864c3418dee21ead1362df497cd32b6f618735ec863083"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:21.696324376Z",
+      "seal": {
+        "by": "server",
+        "mac": "d4865a1ee2cb17eba6a374268c8a26a17ad76d555ddab3e3a4593f9095e219fc"
+      }
+    },
+    {
+      "id": "CLM-4353",
+      "statement": "The admin purge needs no unlock, even while unlocks are required.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383: Unlock: no unlock is required (spec Decision 23)",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7191",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge_tests.rs:874 an_admin_purge_needs_no_unlock_while_unlocks_are_required",
+          "summary": "The test turns unlocks on (require_unlock), runs a digest purge and asserts it completed, 3 catalogs and pg's manifest is Purged. Neither start() nor the route consults unlocks. Passed in my narrow run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge_tests.rs",
+              "lines": {
+                "start": 874,
+                "end": 889
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:38.233960231Z",
+          "seal": {
+            "by": "server",
+            "mac": "725f7cc02f15159d7b55073cd3c098b410a97b8bedaee1a40620cbc684507d5a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test runs a purge with unlocks required and it completes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7191"
+          ],
+          "recorded_at": "2026-12-02T16:07:21.929961295Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5179e13fa203478a40d6d993302b2227de797819ca2efb8b6f622cc4e1e70ea"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:21.929961295Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f8d623b7d423a6bc882b0017eeaff08806fbc89a8db112e20be27f030851ba7"
+      }
+    },
+    {
+      "id": "CLM-4354",
+      "statement": "A durable request record (attachment_admin_purges, one attachment_admin_purge_stores row per store to search) is written in one account transaction before any catalog is purged.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1383: A durable request record bridges the two databases, step 1",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/store/attachment_purges.rs",
+        "migrations/accounts/0058_attachment_admin_purges.sql"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7192",
+          "kind": "inspection",
+          "locator": "src/store/attachment_purges.rs:264 create; src/attachments/admin_purge.rs:110-142 start",
+          "summary": "start() calls attachment_purges::create (one pool.begin() transaction: lock_people, require_operator, INSERT request, INSERT stores via unnest or the path store+target, commit) and only then drive(), which is the sole caller of purge_in_catalog. Test a_path_purge_resumed_after_a_crash_uses_the_recorded_digest and a_crash_after_the_catalog_committed... resume from the stored rows.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_purges.rs",
+              "lines": {
+                "start": 264,
+                "end": 335
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:38.474284755Z",
+          "seal": {
+            "by": "server",
+            "mac": "2089f4f6fc45001a4af4f4b6baca88b1f6f78c00795095d8445f8bb2e7377287"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "create() commits request and store rows in one transaction before drive() can reach purge_in_catalog; resume tests rely on those rows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7192"
+          ],
+          "recorded_at": "2026-12-02T16:07:22.163736925Z",
+          "seal": {
+            "by": "server",
+            "mac": "44dcafd786862870d9c4daad1caea9dff14c5c1abad6a8f59f2dc17480460edb"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:22.163736925Z",
+      "seal": {
+        "by": "server",
+        "mac": "ce4516ac79be4622cccf03f4adff6cbc20bd44ed99ddf709147c0fe31e222dd8"
+      }
+    },
+    {
+      "id": "CLM-4355",
+      "statement": "A path request resolves its digest once, before the request row is written, and records it (with catalog_id, the catalog's store row already discovered and its target inserted); resumption never reads the path again, so a later replace of the path cannot change which bytes are purged.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1383: A path request is resolved before the request row is written",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge.rs",
+        "src/store/attachment_purges.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7193",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge.rs:154 resolve_path, :120-135 start; src/attachments/admin_purge_tests.rs:934 a_path_purge_resumed_after_a_crash_uses_the_recorded_digest",
+          "summary": "resolve_path reads the current digest once (purge::current_digest: live attachment document, live or purged manifest, else NotFound) before create(); the row stores sha256, catalog_id and path, the store row with discovered_at set and the target. drive() never reads the path (the Request only keeps it for status). The test crashes after the request is written, re-attaches the path with different bytes, resumes, and checks the original digest is purged and the new attachment stays live; it passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge_tests.rs",
+              "lines": {
+                "start": 934,
+                "end": 971
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:38.709994099Z",
+          "seal": {
+            "by": "server",
+            "mac": "64141c61d39b1933495a9445fad278842e93eda4b671344f98f634195d2e28a8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The digest is resolved once in resolve_path, stored, and a crash-then-reattach test shows the original digest is purged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7193"
+          ],
+          "recorded_at": "2026-12-02T16:07:22.393977056Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd56f40c0739f90bfa93eed1f40f6bce243bc50c3477fdcd427200b512c6649c"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:22.393977056Z",
+      "seal": {
+        "by": "server",
+        "mac": "a84ae75db3c5a3a38f6c02aaefb1387eb528184c53fd7ae590b93c09868f6fb3"
+      }
+    },
+    {
+      "id": "CLM-4356",
+      "statement": "The catalog side is idempotent by request id: purge_in_catalog looks up the receipt after the catalog lock and, if one exists, returns the stored PurgeReport and purges nothing; otherwise it inserts the receipt in the same store transaction as the tombstone rewrites.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1383: step 2, idempotent by request id, not by digest",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs",
+        "migrations/catalog/0017_attachment_purge_receipts.sql"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7194",
+          "kind": "test",
+          "locator": "src/attachments/purge.rs:324-377 commit_purge_with; src/attachments/admin_purge_tests.rs:446 a_repeat_core_purge_under_one_request_id_returns_the_receipt_and_writes_nothing",
+          "summary": "After catalogs::lock the code calls stored_receipt and returns the stored report with change None before changesets::lock_catalog; otherwise write_receipt inserts in the same tx as the rewrites (before the audit/commit), even if nothing named the digest. The test purges, attaches the same bytes again, repeats the same request id and asserts equal report, unchanged state and the new manifest still live. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 324,
+                "end": 378
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:38.946584398Z",
+          "seal": {
+            "by": "server",
+            "mac": "33c8a6b63140a6226940e5af1dfe6861aec12636faca0e21b0eda319b5f6379d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Receipt lookup follows the catalog lock; the receipt insert is inside the same transaction; the repeat test shows no write and live re-attached bytes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7194"
+          ],
+          "recorded_at": "2026-12-02T16:07:22.638312882Z",
+          "seal": {
+            "by": "server",
+            "mac": "d345a82aa4996592ad1e5695c905159c6080b52204662a19786ec71d5f9f5e11"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:22.638312882Z",
+      "seal": {
+        "by": "server",
+        "mac": "1def19ffba9715609fe506fa1d3e3e879a50c789ccd8a7f491c2de16619d3540"
+      }
+    },
+    {
+      "id": "CLM-4357",
+      "statement": "In one account transaction the notice locks the target row FOR UPDATE, skips a target whose notified_at is set, writes the account audit entry attachment.admin_purged, queues the owner mail and sets notified_at.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1383: step 3",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/store/attachment_purges.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7195",
+          "kind": "test",
+          "locator": "src/store/attachment_purges.rs:660-760 notify_once; admin_purge_tests.rs:736 two_runs_of_one_request_at_once_notify_once, :352 a_repeated_run..., :301 each_catalog_gets_an_account_audit_entry...",
+          "summary": "notify_once: pool.begin, lock_people, SELECT notified_at ... FOR UPDATE on the target, return if notified != Some(false), audit::record Action::AttachmentAdminPurged, owner_notices::notify_owners, UPDATE notified_at, finish_if_done, commit, all one transaction. Tests assert one audit entry and one mail per catalog on repeat and under two concurrent runs, with the reason in the entry. All passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_purges.rs",
+              "lines": {
+                "start": 672,
+                "end": 760
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:39.188708799Z",
+          "seal": {
+            "by": "server",
+            "mac": "b484ae9b7e014dd52db297529ee6346170d5d479456aa10634ada89f4bd5adfe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One transaction with FOR UPDATE and the notified check, audit, mail and notified_at; tests assert exactly-once.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7195"
+          ],
+          "recorded_at": "2026-12-02T16:07:22.868079102Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a0790d22f25cf839cd4fe76d0802c4a85e7cdcde4521f93c8e1d75b0aaa6b00"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:22.868079102Z",
+      "seal": {
+        "by": "server",
+        "mac": "1bb8092c8450b3b9782509fc1eb169dec59c2cb472b2489a043b2a0a6dddef5d"
+      }
+    },
+    {
+      "id": "CLM-4358",
+      "statement": "completed_at is set only when every store row is discovered and every target is notified, so a store that was down during discovery keeps the request open.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383: step 4",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/store/attachment_purges.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7196",
+          "kind": "test",
+          "locator": "src/store/attachment_purges.rs:580-615 finish_if_done; admin_purge_tests.rs:479 an_unreachable_store_leaves_the_request_open_and_a_resume_finishes_it",
+          "summary": "The UPDATE sets completed_at only when no purge_stores row has discovered_at NULL and no targets row has notified_at NULL. The test makes one store unreachable at discovery: completed false, pending_stores == [far], notified 2; after the store returns and resume_open runs, completed true and notified 3. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_purges.rs",
+              "lines": {
+                "start": 580,
+                "end": 612
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:39.426815783Z",
+          "seal": {
+            "by": "server",
+            "mac": "59fdf7ceea5da2b2c145345b1cd64b11b498a0468c2d7a922386c6be9f749a8e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The SQL guards on both NOT EXISTS conditions and the outage test shows the request staying open then completing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7196"
+          ],
+          "recorded_at": "2026-12-02T16:07:23.101794821Z",
+          "seal": {
+            "by": "server",
+            "mac": "a675913c5c1a93a8375dc522f359b610f0b0b2c6321645596e29fda2ccb6bacc"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:23.101794821Z",
+      "seal": {
+        "by": "server",
+        "mac": "d5da6b46b5bfda32fb594a4de9e49f3577ac70adbf563731faf30af1ce4031c2"
+      }
+    },
+    {
+      "id": "CLM-4359",
+      "statement": "Task::ResumeAdminPurges is a cluster housekeeping job every 5 minutes that resumes requests with completed_at NULL older than 5 minutes, running discovery for pending stores and each target from the step it stopped at.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383: Task::ResumeAdminPurges (housekeeping, every 5 minutes)",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/attachments/admin_purge.rs",
+        "src/store/attachment_purges.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7197",
+          "kind": "test",
+          "locator": "src/housekeeping.rs:195-268,649,865; src/attachments/admin_purge.rs:390-420 resume_open; admin_purge_tests.rs:818 the_resume_task_finishes_old_open_requests_and_leaves_young_ones, :866 the_resume_task_is_a_cluster_job_every_five_minutes",
+          "summary": "Task::ResumeAdminPurges: runs_on_cluster true, runs_per_store false, cadence 300 s (test asserts). resume_open lists completed_at IS NULL AND created_at < now - 5 min (limit 20) and calls drive, which runs discovery for pending stores and each unfinished target. The resume test finishes old requests and leaves young ones. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 390,
+                "end": 418
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:39.662623358Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ef53b827cd778841f370dc0cbc10045f4184488fe604b46e34df0705468ed6a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Cadence, cluster flag, the 5-minute age filter and drive() resumption are all in code, with tests for cadence and old/young requests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7197"
+          ],
+          "recorded_at": "2026-12-02T16:07:23.331053949Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bd274b55e5b00922c996c55cb9758d3b40ac98c000ab4192e9948525999d13d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:23.331053949Z",
+      "seal": {
+        "by": "server",
+        "mac": "a346da1ef0b5b0c367fd0b9cf503bdc87c1be80d2a40ae1d7852e42645bb9c16"
+      }
+    },
+    {
+      "id": "CLM-4360",
+      "statement": "A resumed notice uses the receipt's stored report, so it lists the paths purged by the original run and never what a repeat finds.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383: A resumed notice uses the receipt's stored report",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7198",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge.rs:300-345 finish_target/receipt_of; admin_purge_tests.rs:369 a_crash_after_the_catalog_committed_is_finished_from_its_receipt_with_one_notice",
+          "summary": "finish_target always reads the report through receipt_of (purge::stored_receipt) and passes it to notify_target, whose audit details and mail paths come from that report. The crash test (purge committed, purged_at not set) resumes and expects one notice from the receipt. Passed. Note: the mail's time field is the notice time (now), not the purge time.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 296,
+                "end": 345
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:39.905226481Z",
+          "seal": {
+            "by": "server",
+            "mac": "220fb72990131fe688076d92ee7882072950b90d4e894684718b4e9b62881c94"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "finish_target always notifies from the stored receipt; the crash-resume test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7198"
+          ],
+          "recorded_at": "2026-12-02T16:07:23.568452588Z",
+          "seal": {
+            "by": "server",
+            "mac": "9750a208fbd632b0e2a62c19262b9fbfe148d4a7f9c6d332a188154f00b99045"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:23.568452588Z",
+      "seal": {
+        "by": "server",
+        "mac": "86ee2a13576896e5ca44774eb93961432657700900eda764f3f1bb1f40ac2fe7"
+      }
+    },
+    {
+      "id": "CLM-4361",
+      "statement": "The CLI has `okf-mcp attachments purge --reason <text> (--sha256 <hex> | --catalog <name> --path <path>)` and `okf-mcp attachments purge-status <id>`, with clap refusing a missing reason and a mixed or partial target.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1383: CLI",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/cli.rs",
+        "src/cli/attachments_cmd.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7199",
+          "kind": "test",
+          "locator": "src/cli.rs:846-875; src/cli/attachments_cmd.rs test purge_takes_a_digest_or_a_catalog_with_a_path_and_always_a_reason",
+          "summary": "AttachmentsCommand::Purge has required --reason, --sha256 (conflicts_with catalog/path), --catalog (requires path), --path (requires catalog); PurgeStatus takes an id. The parse test accepts both valid shapes and rejects missing reason, sha256+catalog, catalog alone, path alone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 844,
+                "end": 880
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:40.148240286Z",
+          "seal": {
+            "by": "server",
+            "mac": "a5eb5c643fb9318f09c46739b29d9591de5a97cad44307cf071e188821a550a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "clap attributes and the parse test match the required CLI shape.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7199"
+          ],
+          "recorded_at": "2026-12-02T16:07:23.798828040Z",
+          "seal": {
+            "by": "server",
+            "mac": "2276118eb3d1e1b7dc20ec9caeb0944de4855dd2e501185b0efbc50187599cde"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:23.798828040Z",
+      "seal": {
+        "by": "server",
+        "mac": "5e8da5116785405c48f5e8e8fb3216d153ece707019a187ad44f242b2a64f0cb"
+      }
+    },
+    {
+      "id": "CLM-4362",
+      "statement": "The migrations are accounts 0058_attachment_admin_purges.sql and catalog 0017_attachment_purge_receipts.sql, each taking at most one exclusive lock on an existing table (accounts: none, only new tables; catalog: the foreign key to catalog_state).",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1383 comments: migration numbers and one exclusive lock per file",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "migrations/accounts/0058_attachment_admin_purges.sql",
+        "migrations/catalog/0017_attachment_purge_receipts.sql"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7200",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0058_attachment_admin_purges.sql; migrations/catalog/0017_attachment_purge_receipts.sql",
+          "summary": "Accounts 0058 creates three new tables whose only foreign keys point at each other (no lock on an existing table). Catalog 0017 creates one table with one FK to catalog.catalog_state (one lock on an existing table). The files are the highest numbers on the branch (accounts 0057 and catalog 0016 precede them). db.rs table-list tests include the new tables.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0017_attachment_purge_receipts.sql",
+              "lines": {
+                "start": 1,
+                "end": 15
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:40.388356509Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0392276968e54fb4c5a0f624a878a25afd3d412d044686ba147054c4263488f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Numbers and lock footprint match the issue comments.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7200"
+          ],
+          "recorded_at": "2026-12-02T16:07:24.030005582Z",
+          "seal": {
+            "by": "server",
+            "mac": "81db4ed1fd80c6273bde2da7ed36cbfc73595d84af43e2a0e3471ae65c0f8887"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:24.030005582Z",
+      "seal": {
+        "by": "server",
+        "mac": "02bfd5861329a00803df8c7237386de1a7a86c5388d8601342e7b85296ddfb3f"
+      }
+    },
+    {
+      "id": "CLM-4363",
+      "statement": "The response and the CLI print the request id, the PurgeReport of each catalog and the stores still pending (pending_stores) and the unfinished targets.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1383: The response and the CLI print the request id, the PurgeReport per catalog, and the stores still pending",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge.rs",
+        "src/http/api/attachments.rs",
+        "src/cli/attachments_cmd.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7201",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge.rs:62-90 Outcome; src/cli/attachments_cmd.rs render; http test an_admin_users_every_catalog_key_purges_and_reads_the_progress",
+          "summary": "Outcome flattens Progress (id, completed, pending_stores, targets, purged, notified, unfinished) and adds catalogs (PurgeReport each, max 100) and catalog_count. The route returns it as JSON (200 or 202) and the CLI pretty-prints it; purge-status prints Progress. The CLI test asserts completed true and catalog_count 3. (The 202 branch is not asserted by any test.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 62,
+                "end": 92
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:40.626690644Z",
+          "seal": {
+            "by": "server",
+            "mac": "4d26ae757381960f955dd2367557b16f6054d11048415aad0f1bac6b371b6e47"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Outcome carries id, per-catalog reports and pending stores in both the route and the CLI output; the CLI test reads them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7201"
+          ],
+          "recorded_at": "2026-12-02T16:07:24.260274393Z",
+          "seal": {
+            "by": "server",
+            "mac": "a31646fcf269f7bbb927803fea20539c8d0329b22fcfe7045ef91be9295159f7"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:24.260274393Z",
+      "seal": {
+        "by": "server",
+        "mac": "80fe1a2f12ac50f2e053a0db4382fccc22b73a7bbe1e55242ce9e4a13981de0b"
+      }
+    },
+    {
+      "id": "CLM-4364",
+      "statement": "The owner mail is built through the extracted owner_notices::notify_owners helper (shared with the unlock mail) and the AttachmentsPurged template carries the catalog's label, the paths, the time and the reason.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383: mailed through the extracted owner-notice helper with the catalog's label, paths, time and reason",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/store/owner_notices.rs",
+        "src/mail/templates.rs",
+        "src/store/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7202",
+          "kind": "test",
+          "locator": "src/store/owner_notices.rs notify_owners; src/store/unlocks.rs:528-545; src/mail/templates.rs test the_purge_mail_names_the_catalog_paths_time_and_reason_on_one_line_each",
+          "summary": "notify_owners (moved from unlocks, same SQL, label via catalog_label) takes a closure from the label to a Template; unlocks::create_once and attachment_purges::notify_once both call it. The template test asserts subject with the label, count, time, listed paths with 'and 3 more' and the reason on one line, HTML-escaped. each_catalog_gets_an_account_audit_entry... asserts one mail per owner.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/owner_notices.rs",
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:40.875319772Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4bd978a36722ae4cce48f9100b90171bec12e8cad735a08b124792561964b36"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both mails go through owner_notices::notify_owners and tests check label, paths, time and reason in the rendered mail. The time shown is the notice time, which differs from the purge time on a resumed notice (minor).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7202"
+          ],
+          "recorded_at": "2026-12-02T16:07:24.491283256Z",
+          "seal": {
+            "by": "server",
+            "mac": "66c7dea0b1f80d3fe14a9ea817837cd1f52ddc2acc793fc76469cf8d692ddfc8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:24.491283256Z",
+      "seal": {
+        "by": "server",
+        "mac": "f814befaf6ab6e7329592c525774d1d506f5d3126464ce7f4e7654d98472c718"
+      }
+    },
+    {
+      "id": "CLM-4365",
+      "statement": "The PurgeReport is bounded (at most 1000 paths with at most 100 revisions each, exact counts and a truncated flag), and the jsonb receipt stores that bounded report.",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "issue #1383: PurgeReport stored as the receipt's jsonb report (bounded memory convention)",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7203",
+          "kind": "analysis",
+          "locator": "src/attachments/purge.rs:55-126 (MAX_PATHS_LISTED 1000, MAX_REVISIONS_LISTED 100, PurgeReport), :370-377 write_receipt",
+          "summary": "PurgeReport carries at most 1000 PurgedPath entries each with at most 100 revisions, exact path_count and rewritten, and a truncated flag; write_receipt serializes exactly the collected report (into_report) into the jsonb column, so the receipt is bounded.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 55,
+                "end": 126
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:41.114557461Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1763dec24f8a934f506c8eec2bca9bf61acffb90e81e51579c812064085cb4b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The receipt serializes the already bounded report.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7203"
+          ],
+          "recorded_at": "2026-12-02T16:07:24.719728482Z",
+          "seal": {
+            "by": "server",
+            "mac": "aec33dcd66d16d7dbde25f162c7acd8448719bd7f0cb3808e0040d278eb4b0ab"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:24.719728482Z",
+      "seal": {
+        "by": "server",
+        "mac": "acfae91d0a30755fa60e21e203eecc5167358312f0f1ff55147d3d4efaa55374"
+      }
+    },
+    {
+      "id": "CLM-4366",
+      "statement": "With [attachments] disabled, Task::ResumeAdminPurges does nothing and the okf-mcp attachments command refuses (every subcommand) and writes nothing.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383: Conventions, behaviour preserved when [attachments] is absent or disabled",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/cli/attachments_cmd.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7204",
+          "kind": "test",
+          "locator": "src/housekeeping.rs:865-874; src/cli/attachments_cmd.rs:47-50 and test the_command_refuses_while_attachments_are_disabled_and_writes_nothing",
+          "summary": "resume_admin_purges returns Ok(()) when !attachments.enabled. The CLI bails before App::load for every subcommand (including purge-status and purge-resume); its test passes Config::default and asserts the 'not enabled' error, zero attachment_admin_purges rows and a live manifest. Passed. No test drives the housekeeping task while disabled (code reading only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 855,
+                "end": 874
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:41.354042661Z",
+          "seal": {
+            "by": "server",
+            "mac": "901c2af6de601e0bc0cc8f5b1ae48a8eb2964465c3a33d30049fd23f55a03f2b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The task returns early and the CLI refuses while disabled, the latter with a test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7204"
+          ],
+          "recorded_at": "2026-12-02T16:07:24.951664157Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccf959d0b5d100e5b778b5012c6acc6ee920a521bb3c3db28cfd194213d1f3fa"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:07:24.951664157Z",
+      "seal": {
+        "by": "server",
+        "mac": "b8e5b112c12be95e655475bdc85b3a3383842637a49c40750b0aee078494a149"
+      }
+    },
+    {
+      "id": "CLM-4367",
+      "statement": "With [attachments] disabled, the new HTTP routes POST /api/v1/attachments/purge and GET /api/v1/attachments/purge/{id} do nothing (answer 404 as the other attachment route does) and write no account rows.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383: Conventions, behaviour preserved when [attachments] is absent or disabled",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7205",
+          "kind": "inspection",
+          "locator": "src/http/api/attachments.rs:45-135; src/http/api/mod.rs:117; contrast src/http/api/browse.rs:377",
+          "summary": "routes() is merged unconditionally and neither purge() nor status() nor admin_purge::start() checks config.attachments.enabled, whereas the existing attachment route (browse.rs:377) returns NotFound while disabled. The only tests with attachments disabled cover the CLI. On a server with attachments disabled an admin key can POST a purge: it writes attachment_admin_purges rows and runs purge_in_catalog. A new write path, so behaviour is not preserved while disabled.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 45,
+                "end": 140
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:41.590847850Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f1a22fbf730a97ad22879dcf4fd68c358a31e7c0ba4e57457351d16564b6066"
+          }
+        },
+        {
+          "id": "EVD-7206",
+          "kind": "analysis",
+          "locator": "git grep -nE 'attachments\\.enabled' src/http src/attachments/admin_purge.rs",
+          "summary": "The only gate under src/http is browse.rs:377; none in the new route file or admin_purge.rs, and no test in attachment_admin_purge_tests.rs mentions a disabled config.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "attachments\\.enabled",
+              "case_insensitive": true,
+              "scope": [
+                "src/attachments/admin_purge.rs",
+                "src/http/api/attachment_admin_purge_tests.rs",
+                "src/http/api/attachments.rs",
+                "src/store/attachment_purges.rs"
+              ],
+              "hits": 0,
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:41.832096058Z",
+          "seal": {
+            "by": "server",
+            "mac": "51c3aec478da8f9d759a7583cb68759e7f358fc2f683969636a9d9923cd4c543"
+          }
+        },
+        {
+          "id": "EVD-7222",
+          "kind": "test",
+          "locator": "src/http/api/attachments.rs:65-80 require_staff_key; src/http/api/attachment_admin_purge_tests.rs a_disabled_server_answers_404_and_writes_nothing (read, not run)",
+          "summary": "require_staff_key now takes the app and returns OkfError::NotFound first when !attachments.enabled, before any access check; both purge() and status() call it. The new test builds a fixture with enabled=false, makes staff an admin user, asserts POST and GET both answer 404 and attachment_admin_purges has 0 rows. Tests not run per instruction.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 64,
+                "end": 82
+              },
+              "commit": "b1f07fae673b30d212d49010eb58ca16c5de7bbf"
+            }
+          },
+          "recorded_at": "2026-12-02T16:12:07.554203983Z",
+          "seal": {
+            "by": "server",
+            "mac": "460fe1872ac7a9384fb9e0183ece99b93bd8ba77de29a87fd2c434b02da742dc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The two new routes are merged unconditionally and never check attachments.enabled (the existing attachment route does), so a disabled server gains a purge endpoint that writes account rows. Ours. Fix: in src/http/api/attachments.rs make both handlers return OkfError::NotFound when !app.config().attachments.enabled (as browse.rs:377 does), and add a test with a default config asserting 404 and zero attachment_admin_purges rows for POST and GET.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7205",
+            "EVD-7206"
+          ],
+          "recorded_at": "2026-12-02T16:07:25.184796315Z",
+          "seal": {
+            "by": "server",
+            "mac": "01ffb7cc0a892c77a0732e3990b1c895a248bfb281011b0f30932e14eaa1221b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Both handlers call a gate that 404s first while disabled, and a new test asserts 404 for POST and GET and zero rows. Read only, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7222"
+          ],
+          "recorded_at": "2026-12-02T16:12:17.315174401Z",
+          "seal": {
+            "by": "server",
+            "mac": "040cf1efa72214f84ba93cbceb24d1a54625d6b363e09330187343c9479d6f0e"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:12:17.315174401Z",
+      "seal": {
+        "by": "server",
+        "mac": "7363d25735007210ee858a239763040e8add58d9a078de62b2ace4d64e52ef39"
+      }
+    },
+    {
+      "id": "CLM-4368",
+      "statement": "A test covers the plan's an_unavailable_store_is_reported_and_its_catalogs_untouched: a store that is reachable at discovery but unreachable at purge time leaves its target pending with its catalog untouched, and a resumption purges it once the store returns.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383: Tests list",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7207",
+          "kind": "analysis",
+          "locator": "git grep make_unreachable src/attachments/admin_purge_tests.rs (1 hit, line 488)",
+          "summary": "The only store-outage test makes the store unreachable before the request runs, so the store fails at discovery (no target). No test discovers a store while reachable, then fails it at purge time to check the target stays purge-pending, the catalog is untouched and a resume purges it. finish_target's error path (note_pending) is therefore unexercised. The plan note's mapping says one test covers both store-down items.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "make_unreachable",
+              "scope": [
+                "src/attachments/admin_purge_tests.rs",
+                "src/cli/attachments_cmd.rs",
+                "src/http/api/attachment_admin_purge_tests.rs"
+              ],
+              "hits": 1,
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:42.073776897Z",
+          "seal": {
+            "by": "server",
+            "mac": "3190f3aa1934634942ecdd73eb51689cc4231ae22547fe0ffc8fead09fd10779"
+          }
+        },
+        {
+          "id": "EVD-7223",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge_tests.rs a_store_that_fails_at_purge_time_is_reported_pending_and_a_resume_finishes_it (read, not run)",
+          "summary": "The test records the request, records discovery for every store while reachable (3 targets), then makes the far store unreachable, runs drive and asserts: no error, not completed, no pending stores, notified 2, pg purged, far manifest still live. It restores the store, ages the request, runs resume_open and asserts completed, notified 3 and far purged. This is the missing purge-time outage case.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "a_store_that_fails_at_purge_time_is_reported_pending_and_a_resume_finishes_it",
+              "scope": [
+                "src/attachments/admin_purge_tests.rs"
+              ],
+              "hits": 1,
+              "commit": "b1f07fae673b30d212d49010eb58ca16c5de7bbf"
+            }
+          },
+          "recorded_at": "2026-12-02T16:12:07.799553895Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff5ae6ece500fe26e40cc8ab39a6b85e82fa023be825381199dc9b302cda9215"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Only discovery-time outage is tested; the purge-time failure path (target pending, catalog untouched, later resume) has no test, although the plan lists it and the plan note maps it to the discovery test. Ours (a test gap, not a code defect). Fix: add a test that discovers all stores while reachable, makes one store unreachable before finish_target runs (or injects a purge failure), and asserts the target stays purge_pending with its manifest live, then restores the store and asserts resume_open purges and notifies it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7207"
+          ],
+          "recorded_at": "2026-12-02T16:07:25.420304029Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5402a725049876c035776a9fa18a0b4ce5159d15feda92a1542a1b37a95e141"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The new test covers a store failing after discovery: target left pending, catalog untouched, resume finishes it. Read only, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7223"
+          ],
+          "recorded_at": "2026-12-02T16:12:17.557048052Z",
+          "seal": {
+            "by": "server",
+            "mac": "40075dcee74317e1fa650e091c781e5044e831014d29f1663a646606cced4a69"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:12:17.557048052Z",
+      "seal": {
+        "by": "server",
+        "mac": "26484d755d873f485164584711dce3c6d39d303f4cd8fd558352bd493be8de57"
+      }
+    },
+    {
+      "id": "CLM-4369",
+      "statement": "A test asserts that after a digest-wide admin purge of a catalog known only through an intent, no version remains under the content key or tmp/{id}.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383: test admin_purge_finds_a_catalog_known_only_through_an_intent",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7208",
+          "kind": "inspection",
+          "locator": "src/attachments/admin_purge_tests.rs:892-932; plan Task 15 correction (Tests bullet)",
+          "summary": "The test seeds a finalized intent and asserts the catalog becomes a target and the intent row is gone; it does not assert that no version remains under the content key or tmp/{id}. The plan correction states this itself ('Not asserted in the admin tests'), delegating to purge_tests.rs intent tests for the object deletes.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge_tests.rs",
+              "lines": {
+                "start": 892,
+                "end": 932
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:05:42.315917808Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3c4954c6f1dddab740978924242217cc4f87d3dc0d14eaf0552acd2c00fb37f"
+          }
+        },
+        {
+          "id": "EVD-7224",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge_tests.rs a_catalog_known_only_through_an_intent_becomes_a_target (read, not run)",
+          "summary": "The test now puts two objects each under ObjectKey::blob (content key) and ObjectKey::tmp(upload id) in the fixture's memory bucket before the purge, and after it asserts head(key) is None for both keys. Caveat: the check is head (current object absent), not an enumeration of versions, and it assumes the memory bucket is the one BucketHandle::open resolves for pg2.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "no version of .* remains",
+              "scope": [
+                "src/attachments/admin_purge_tests.rs"
+              ],
+              "hits": 1,
+              "commit": "b1f07fae673b30d212d49010eb58ca16c5de7bbf"
+            }
+          },
+          "recorded_at": "2026-12-02T16:12:08.038913387Z",
+          "seal": {
+            "by": "server",
+            "mac": "652032de6afa5a487c3dfac35ec1d8efd0d84a786b0e649584c88838fcf6c9ef"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The test does not assert that no version remains under the content key or tmp/{id}; the plan note admits it and points to purge_tests.rs, so the plan's required assertion is not made through the admin path. Ours, disclosed in the plan note. Fix: extend a_catalog_known_only_through_an_intent_becomes_a_target to put objects under the content key and tmp/{id} before the purge and assert the bucket holds no version of either afterwards.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7208"
+          ],
+          "recorded_at": "2026-12-02T16:07:25.658139079Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8a854a0718cdc4c82b21743fd36fa33f2878882c58559e653b0ce3385a2f2f1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The test seeds objects under the content key and tmp/{id} and asserts both are absent afterwards (head is None). The check is head-based rather than a version listing; accepted. Read only, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7224"
+          ],
+          "recorded_at": "2026-12-02T16:12:17.799937036Z",
+          "seal": {
+            "by": "server",
+            "mac": "f63fefe1887ae64422c3980c3c233e8c427ac5fe5b70ee11ab0eb8c28a4dc936"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:23.428803400Z",
+      "updated_at": "2026-12-02T16:12:17.799937036Z",
+      "seal": {
+        "by": "server",
+        "mac": "8a96b6989856a09aba97719d4bb350a9c8523dd6717f52dd9491867103106d73"
+      }
+    },
+    {
+      "id": "CLM-4370",
+      "statement": "The change adds POST /api/v1/attachments/purge and GET /api/v1/attachments/purge/{id}, and the okf-mcp attachments subcommands purge, purge-status and purge-resume.",
+      "kind": "interface",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: `POST /api/v1/attachments/purge` ... and `GET /api/v1/attachments/purge/{id}`; `okf-mcp attachments purge`, `purge-status` and `purge-resume`.",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs",
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7209",
+          "kind": "inspection",
+          "locator": "src/http/api/attachments.rs:45-49; src/cli.rs:846-875",
+          "summary": "routes() registers POST /attachments/purge and GET /attachments/purge/{id}, merged under the /api/v1 router (mod.rs:117); AttachmentsCommand has Purge, PurgeStatus and PurgeResume; the HTTP tests hit URI for both verbs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 44,
+                "end": 50
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:06:22.169927781Z",
+          "seal": {
+            "by": "server",
+            "mac": "faf8cf6a32a82f40beb3014fb16b2418491aa0c07f9e5dbd31754b34823d2508"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both routes and all three subcommands exist.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7209"
+          ],
+          "recorded_at": "2026-12-02T16:07:25.891774819Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9abd3d721f32e5cbf474968af731deb220f0589e44f8ca750ebb6536731b8d6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:07:25.891774819Z",
+      "seal": {
+        "by": "server",
+        "mac": "d6c3d888046d10dac705fb92b44d574ce9a75fce5deb574002fb4db6cbcd1ed3"
+      }
+    },
+    {
+      "id": "CLM-4371",
+      "statement": "The route needs an admin key that reaches every catalog whose own user is an admin user; the command line acts as the operator.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: The route needs an admin key that reaches every catalog whose own user is an admin user; the command line acts as the operator.",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs",
+        "src/store/attachment_purges.rs"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7210",
+          "kind": "test",
+          "locator": "src/http/api/attachments.rs:71-86 require_staff_key; src/store/attachment_purges.rs:235 require_operator; tests every_caller_who_may_not_purge..., a_demoted_admin_users_key...",
+          "summary": "require_staff_key = require_every_catalog (admin level and Reach::All) plus principal user is_admin; require_operator admits Source::Cli with no user (the command line) and otherwise requires require_staff under lock. Scoped, read, write, non-admin-user and provisioner keys all get 403 in the HTTP test; a demoted admin gets 403; the CLI test purges as source cli. All passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 68,
+                "end": 86
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:06:22.408010659Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd519564253860300b25e587bbf156b7c580ee6e372ad40acb18e9e34ecc0632"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and tests match the sentence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7210"
+          ],
+          "recorded_at": "2026-12-02T16:07:26.135251033Z",
+          "seal": {
+            "by": "server",
+            "mac": "2831e9ab4d4f690df172afba4ad46fd6d0219e69ff35d10eee389f6c03337f3e"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:07:26.135251033Z",
+      "seal": {
+        "by": "server",
+        "mac": "4c03bf39020c2f2e2081f179eccb7faaec9cbcd3b2fe92ab0601a2149fb53b9b"
+      }
+    },
+    {
+      "id": "CLM-4372",
+      "statement": "Each target's purge reuses purge_in_catalog with owner None and PurgeArgs.receipt = Some(request id).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: Each target's purge reuses `purge_in_catalog` with `owner: None` and `PurgeArgs.receipt = Some(request id)`",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge.rs"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7211",
+          "kind": "inspection",
+          "locator": "src/attachments/admin_purge.rs:322-330 finish_target",
+          "summary": "finish_target builds PurgeArgs { actor: &request.actor, reason: Some(&request.reason), owner: None, receipt: Some(request.id) } and calls purge::purge_in_catalog; the owner tool (mcp/attachments.rs:838) passes receipt: None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 296,
+                "end": 332
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:06:22.651647907Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4a36d8e3b4beed66a34a442843a882ad921240575ce42c507c798f168d31285"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "PurgeArgs built exactly so.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7211"
+          ],
+          "recorded_at": "2026-12-02T16:07:26.383291560Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa33ca264820cf89aeb033376147b460c86bd12d90b532d1fe8fae15e7341c74"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:07:26.383291560Z",
+      "seal": {
+        "by": "server",
+        "mac": "95d3fd80fb947c151160352d13c4669e05e1b5f61cf2d1f51b98a69d98188ef2"
+      }
+    },
+    {
+      "id": "CLM-4373",
+      "statement": "An unreachable store stays pending during discovery and keeps the request open.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: An unreachable store stays pending and keeps the request open.",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge.rs"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7212",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge.rs:257-285 discover; admin_purge_tests.rs:479",
+          "summary": "discover logs a warn and leaves discovered_at NULL when search_store fails; the unreachable-store test asserts completed false and pending_stores == [far]. Passed in my narrow run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 254,
+                "end": 290
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:06:22.891169457Z",
+          "seal": {
+            "by": "server",
+            "mac": "b54c4fbdb67240df02fc7944cce1dda446400dc6bdf21479812c9da45b6d5b3e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test and code agree for discovery-time outages (the claim is limited to discovery).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7212"
+          ],
+          "recorded_at": "2026-12-02T16:07:26.618839714Z",
+          "seal": {
+            "by": "server",
+            "mac": "509d5fb4c7fcd8bb1e5c3416c0c00baf27245af5eb15da74844f35a374be850a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:07:26.618839714Z",
+      "seal": {
+        "by": "server",
+        "mac": "35969dff108359a648736219022582d506ddafbd9f4d80b16ea34e292be7fccb"
+      }
+    },
+    {
+      "id": "CLM-4374",
+      "statement": "Task::ResumeAdminPurges is a cluster job every 5 minutes, off (does nothing) while [attachments] is disabled, and finishes requests older than 5 minutes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: `Task::ResumeAdminPurges` (cluster job every 5 minutes, off while `[attachments]` is disabled) finishes requests older than 5 minutes.",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7213",
+          "kind": "test",
+          "locator": "src/housekeeping.rs:865-874; admin_purge_tests.rs:818, :866",
+          "summary": "Cluster job (runs_on_cluster true, per_store false) with cadence 300 s asserted by test; the body returns early when attachments are disabled; resume_open selects created_at older than 5 minutes (the resume test leaves young requests alone). The disabled early return itself has no test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 855,
+                "end": 874
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:06:23.129033424Z",
+          "seal": {
+            "by": "server",
+            "mac": "b50138af46854470006cb809a3538296d5a4f61c357b596b90b33a6d760eef95"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Cadence, cluster flag, age filter and the disabled early return all in code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7213"
+          ],
+          "recorded_at": "2026-12-02T16:07:26.855364600Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebd119a461d525e4d5b9fbaf77657c3cfa8c318f19629d05f01f9a37d7c7aff2"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:07:26.855364600Z",
+      "seal": {
+        "by": "server",
+        "mac": "32d952d382fa7acd9a2d63752bebaef4195847371bb3cd786e2fed353daf7822"
+      }
+    },
+    {
+      "id": "CLM-4375",
+      "statement": "Template::AttachmentsPurged lists at most 20 paths in a mail, and notify_owners is extracted from store::unlocks into store::owner_notices and used by both the unlock mail and the purge mail.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: `Template::AttachmentsPurged` (at most 20 paths in a mail); `notify_owners` is extracted from `store::unlocks` into `store::owner_notices` and shared.",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/mail/templates.rs",
+        "src/store/owner_notices.rs",
+        "src/store/unlocks.rs"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7214",
+          "kind": "inspection",
+          "locator": "src/mail/templates.rs:69 MAIL_PATHS=20; src/store/attachment_purges.rs:722-728; src/store/unlocks.rs:528-545; src/store/owner_notices.rs",
+          "summary": "notify_once lists report.paths.iter().take(MAIL_PATHS) with MAIL_PATHS = 20, and passes the exact path_count for 'and N more'; unlocks::create_once calls owner_notices::notify_owners and its private notify_owners is deleted. No test feeds more than 20 paths through the notice (the template test uses 2 of 5), so the cap is covered by reading only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_purges.rs",
+              "lines": {
+                "start": 718,
+                "end": 740
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:06:23.361644721Z",
+          "seal": {
+            "by": "server",
+            "mac": "3eb046343bf254c16ee2fbf485895933061a325e33b421ffa14b69dc779bb465"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "take(MAIL_PATHS=20) and the shared helper are in code; the 20-path cap itself has no test beyond reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7214"
+          ],
+          "recorded_at": "2026-12-02T16:07:27.090315783Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0bbe5b4d003eddb5365ee7fa36cc16ed63dc74648cd7a3c461583cd4d6e158d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:07:27.090315783Z",
+      "seal": {
+        "by": "server",
+        "mac": "4320390a296720d545a6808b96f464a4612e372793f8cc4e87fd5e9350e05077"
+      }
+    },
+    {
+      "id": "CLM-4376",
+      "statement": "The plan's Task 15 has a dated correction (route name, file names, catalog migration 0017 instead of 0011, test mapping), and Task 17's admin API reference item names the new routes.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: The plan's Task 15 has a dated correction (route name, file names, catalog migration 0017 instead of 0011, test mapping); Task 17's admin API reference item names the new routes.",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7215",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md Task 15 '> **Corrected (issue #1383, 2026-12-02).**' and Task 17 'Admin API reference'",
+          "summary": "The dated correction lists route, files, catalog migration 0017 and the test mapping; the Task 17 admin API item now names POST/GET /api/v1/attachments/purge, the CLI commands and resume_admin_purges. The plan's Files line and step 2 also say 0017.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Corrected \\(issue #1383",
+              "scope": [
+                "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+              ],
+              "hits": 1,
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:06:23.607487053Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6b88871c333ff8bbe42437bde4163349d2c447f787efb22973255c346632190"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The plan carries both edits.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7215"
+          ],
+          "recorded_at": "2026-12-02T16:07:27.326107388Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc174a07bb8cac38201e12e77377857b9474f87a83a205d441cae040063d229b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:07:27.326107388Z",
+      "seal": {
+        "by": "server",
+        "mac": "e227b8f38cf607a1007e92f6e57481b89f870d64704727576d699d27fea1f2f5"
+      }
+    },
+    {
+      "id": "CLM-4377",
+      "statement": "No other API route has an /admin/ prefix, the CLI module src/cli/attachments.rs would clash with crate::attachments in cli.rs, and the plan's test names differ from the shipped ones with a mapping in the plan note (Plan divergences).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: Route is `/api/v1/attachments/purge`, not `/api/v1/admin/attachments/purge` (no other route has an `/admin/` prefix). CLI module is `src/cli/attachments_cmd.rs` (a `src/cli/attachments.rs` clashes with `crate::attachments` in `cli.rs`); `purge-resume` is an addition. ... Test names differ from the plan's list; the mapping is in the plan's note.",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7216",
+          "kind": "inspection",
+          "locator": "git grep -nE '\"/admin' src (no hit); src/cli.rs:52-53; plan correction bullets 'Route', 'Files', 'Tests'",
+          "summary": "No route in src registers an /admin prefix; cli.rs already imports crate::attachments (an `attachments` module in cli.rs would clash) and the module is attachments_cmd; the plan's correction carries the route/file/test mapping with the 13 shipped test names (each exists in admin_purge_tests.rs or the HTTP tests).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "\"/admin",
+              "scope": [
+                "src"
+              ],
+              "hits": 0,
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:06:23.852257303Z",
+          "seal": {
+            "by": "server",
+            "mac": "d327a453695994fc4a5a382da14f02284c4ab81542e42facaa0bb4da97b40ab9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero /admin routes in src; module name and note present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7216"
+          ],
+          "recorded_at": "2026-12-02T16:07:27.558953575Z",
+          "seal": {
+            "by": "server",
+            "mac": "a253a17446952b1014465218f33da62def34cba27a24828bc451987b934661bc"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:07:27.558953575Z",
+      "seal": {
+        "by": "server",
+        "mac": "87298bd8058926807b38dc73c6bb115a355ad5daf71f8238647597fe7f9a5e82"
+      }
+    },
+    {
+      "id": "CLM-4378",
+      "statement": "The changelog file changelog/20261202T152807Z-m23-task-15-admin-purge.md exists, and its statements (200 when every step finished and 202 otherwise; metrics series count 177; undo_adoption also drops attachment_purge_receipts) match the code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: Changelog: `changelog/20261202T152807Z-m23-task-15-admin-purge.md`.",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "changelog/20261202T152807Z-m23-task-15-admin-purge.md"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7217",
+          "kind": "inspection",
+          "locator": "changelog/20261202T152807Z-m23-task-15-admin-purge.md; src/telemetry/metrics.rs (assert_eq!(total, 177)); src/http/api/attachments.rs:133-136; src/db.rs undo_adoption",
+          "summary": "The file exists with Added, Changed and Notes sections; 177 matches the metrics test, 200/202 matches the handler (200 when progress.completed else 202), undo_adoption drops catalog.attachment_purge_receipts. The docs/operations.md list names resume_admin_purges. The statement 'every refusal writes nothing; the guards were revert-checked' repeats the unverifiable revert claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T152807Z-m23-task-15-admin-purge.md",
+              "lines": {
+                "start": 1,
+                "end": 21
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:06:24.093775027Z",
+          "seal": {
+            "by": "server",
+            "mac": "cea7baa4ff1776cc300009f7369e3db712b5b57c1a4c376634e08b0933bb6e03"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File exists and its checkable statements match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7217"
+          ],
+          "recorded_at": "2026-12-02T16:07:27.799019431Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0f5cdc5160465fc55b1b740a61f57010195d55626edeb45bffc05a191376807"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:07:27.799019431Z",
+      "seal": {
+        "by": "server",
+        "mac": "8f8a4e135f6d1f668a5cf0e17d40c539370f08f73007b5ddb4e259856cf0a627"
+      }
+    },
+    {
+      "id": "CLM-4379",
+      "statement": "just fmt, just lint, just dylint, just test-mcpjam, cargo build --release --locked --bin okf-mcp and just test (nextest and doctests in both OKF_TEST_STORE modes) passed through tools/agentic/gate.sh on the head.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body: `just fmt`, `just lint`, `just dylint`, `just test-mcpjam`, `cargo build --release --locked --bin okf-mcp` and `just test` ... passed through `tools/agentic/gate.sh` on the head.",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "About the PR's own process (gate results on its head), not about the product; the run logs are the record and a ledger claim about them goes stale with every push.",
+        "retired_at": "2026-12-02T16:22:55.104203009Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7218",
+          "kind": "log",
+          "locator": "SQLX_OFFLINE=true tools/agentic/gate.sh narrow --lib admin_purge",
+          "summary": "I re-ran only a narrow filter: 21 passed, 0 failed (admin_purge tests in attachments and http::api). The full gate set (fmt, lint, dylint, mcpjam, release build, full test in both OKF_TEST_STORE modes) was not re-run, so the PR's statement is undecided here.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T16:06:24.328508719Z",
+          "seal": {
+            "by": "server",
+            "mac": "72d82c722ded3efb8bfc3092295c11892e5d6793af0a01c63e4e908ed1506af6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "I re-ran only the 21 admin_purge tests (all passed), not the full gate set. Fix: the author attaches the gate.sh run records (or reruns just fmt, lint, dylint, test-mcpjam, the release build and just test in both OKF_TEST_STORE modes on the head commit) and quotes the counts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7218"
+          ],
+          "recorded_at": "2026-12-02T16:07:28.033437823Z",
+          "seal": {
+            "by": "server",
+            "mac": "1227b23f1b68466bc23c1cdf458c5c694ce94a9028953369ff8bf5f82928ff76"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:22:55.104203009Z",
+      "seal": {
+        "by": "server",
+        "mac": "0b245c136a945d67f270a4fa6e1293da0b163ea974a24d5815bc67a8896de478"
+      }
+    },
+    {
+      "id": "CLM-4380",
+      "statement": "A test exists for each security-sensitive guard the PR body names (the recording's operator check, the start's early operator check, the provisioner flag, the route's every-catalog check, the notified-once guard, the receipt early return, the reason check, the audit entry and the owner mail).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: Security-sensitive guards were each revert-checked: removing the check made a named test fail (the recording's operator check, the start's early operator check, the provisioner flag, the route's every-catalog check, the notified-once guard, the receipt early return, the reason check, the audit entry and the owner mail).",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge_tests.rs",
+        "src/http/api/attachment_admin_purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7219",
+          "kind": "test",
+          "locator": "admin_purge_tests.rs:600-735 (recording check via direct create(), start's early check via Forbidden-before-CatalogNotSelected, reason loop, provisioner), :736 two_runs_of_one_request_at_once_notify_once, :446 a_repeat_core_purge..., :301 each_catalog_gets_an_account_audit_entry...; http tests :117",
+          "summary": "Each named guard has a test that would fail without it: the recording check (direct create() with non-staff actors must be Forbidden), the start's early check (non-staff asking about an unknown catalog gets Forbidden, not CatalogNotSelected), the provisioner flag (provisioner actor and HTTP provisioner key), the route's every-catalog check (scoped admin key 403), notified-once (two concurrent runs, one entry and one mail), receipt early return (repeat leaves the re-attached bytes live), reason check, audit entry (3 entries asserted) and owner mail (3 mails with reason and path). All 21 passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge_tests.rs",
+              "lines": {
+                "start": 600,
+                "end": 735
+              },
+              "commit": "68b217530576886b787fd19351c1e8cdc6e29242"
+            }
+          },
+          "recorded_at": "2026-12-02T16:06:24.565322284Z",
+          "seal": {
+            "by": "server",
+            "mac": "c396b03f62235bedb66e78685b38ebe33e211a7acbbb1ad4f91600d29c4c987d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each of the nine named guards has a test asserting its effect.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7219"
+          ],
+          "recorded_at": "2026-12-02T16:07:28.266859351Z",
+          "seal": {
+            "by": "server",
+            "mac": "080aa069ad6cb9ce33b68e298166263f9aaa644d7228234cd092be12d1d5e896"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:07:28.266859351Z",
+      "seal": {
+        "by": "server",
+        "mac": "fda9b809997539f12be83eda127168522e265e8b56875d53f14acbf693efc5b8"
+      }
+    },
+    {
+      "id": "CLM-4381",
+      "statement": "Each of those guards was revert-checked: removing the check made a named test fail.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body: Security-sensitive guards were each revert-checked: removing the check made a named test fail",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1383",
+        "pr-body",
+        "process"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "About the PR's own history (mutation revert-checks done while developing), which leaves no repository artifact; the guards' tests are recorded in CLM-4380.",
+        "retired_at": "2026-12-02T16:22:55.345570406Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7220",
+          "kind": "analysis",
+          "locator": "PR body Validation section; changelog Notes",
+          "summary": "The revert-check was a manual mutation by the author; it leaves no artifact in the repository (no mutation log, script or CI step), and I did not re-run it. Code reading shows each guard has a test that asserts its effect, which makes the claim plausible but does not show the tests failed on removal.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T16:06:24.799194774Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8b6bb3f44af4af74abea693ea35098afcedb15db4fc0a1422a32df553d69121"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The mutation runs left no repository artifact and cannot be re-run here; the tests exist and assert each guard's effect, but whether they fail on removal is undecided. Fix: re-run each mutation (remove one guard, run the named test, expect failure) and record the test names, or reword the PR to say each guard has a test that asserts its effect.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7220"
+          ],
+          "recorded_at": "2026-12-02T16:07:28.497489483Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6ecfbb0dc5363a46cc4224d2fd59b58d3dcd610b127d5a6e52b2bc3f20a37e2"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T16:04:39.213544596Z",
+      "updated_at": "2026-12-02T16:22:55.345570406Z",
+      "seal": {
+        "by": "server",
+        "mac": "7b47378135021a901884a8a502c48c18fc4d4d41d6cfd112dce1d652b25e5a50"
       }
     }
   ]

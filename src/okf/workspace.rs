@@ -110,6 +110,20 @@ pub trait Workspace: Send + Sync {
     /// # Errors
     /// [`OkfError::Io`] if a directory can't be listed.
     fn list_files(&self) -> Result<Vec<String>, OkfError>;
+
+    /// Is this catalog ready for attachments (plan decision P9)? In a ready
+    /// catalog the `.files` trees belong to the attachment operations, so the
+    /// ops that create or move concepts refuse them and `delete_concept` and
+    /// `move_concept` carry a concept's attachments. The default is `false`,
+    /// today's behaviour; only the write path's scratch copy, built under the
+    /// catalog's lock, says otherwise ([`MemWorkspace::with_attachments_ready`]).
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line accessor")
+    )]
+    fn attachments_ready(&self) -> bool {
+        false
+    }
 }
 
 /// The mode requested for a newly created file: 0o666, which the kernel
@@ -650,6 +664,8 @@ pub struct MemWorkspace {
     // `RwLock` gives interior mutability: `write_atomic` takes `&self` (like the
     // disk version) yet can still change the map, safely across threads.
     files: RwLock<BTreeMap<String, StoredFile>>,
+    // Set by the write path on its scratch copy (P9); `false` everywhere else.
+    attachments_ready: bool,
 }
 
 impl MemWorkspace {
@@ -679,6 +695,7 @@ impl MemWorkspace {
             .collect();
         Self {
             files: RwLock::new(map),
+            attachments_ready: false,
         }
     }
 
@@ -722,7 +739,55 @@ impl MemWorkspace {
         }
         Ok(Self {
             files: RwLock::new(map),
+            attachments_ready: false,
         })
+    }
+
+    /// This workspace marked ready (or not) for attachments (plan decision
+    /// P9): the write path sets it on the scratch copy it hands an op, from
+    /// the readiness it read under the catalog's lock.
+    ///
+    /// # Arguments
+    /// * `ready` - whether the catalog's `attachments_ready_at` is set.
+    ///
+    /// # Returns
+    /// The workspace, answering [`Workspace::attachments_ready`] with `ready`.
+    #[tracing::instrument(level = "debug", skip_all)]
+    #[must_use]
+    pub fn with_attachments_ready(mut self, ready: bool) -> Self {
+        self.attachments_ready = ready;
+        self
+    }
+
+    /// Is any file stored below the directory `directory` (a path without a
+    /// trailing slash)? One range lookup in the sorted map, not a scan.
+    ///
+    /// # Arguments
+    /// * `directory` - a catalog-relative directory, such as `a.files`.
+    ///
+    /// # Returns
+    /// `true` when some stored path starts with `directory/`.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn has_files_under(&self, directory: &str) -> bool {
+        has_key_with_prefix(&self.files(), &format!("{directory}/"))
+    }
+
+    /// Every stored path below the directory `directory` (a path without a
+    /// trailing slash), in path order: one range lookup, not a scan.
+    ///
+    /// # Arguments
+    /// * `directory` - a catalog-relative directory, such as `a.files`.
+    ///
+    /// # Returns
+    /// The paths that start with `directory/`.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn files_under(&self, directory: &str) -> Vec<String> {
+        let prefix = format!("{directory}/");
+        self.files()
+            .range::<str, _>((Bound::Included(prefix.as_str()), Bound::Unbounded))
+            .take_while(|(path, _)| path.starts_with(&prefix))
+            .map(|(path, _)| path.clone())
+            .collect()
     }
 
     /// How many files the workspace holds and the total size of their
@@ -902,6 +967,7 @@ impl MemWorkspace {
         }
         Ok(Self {
             files: RwLock::new(map),
+            attachments_ready: self.attachments_ready,
         })
     }
 
@@ -927,6 +993,14 @@ impl MemWorkspace {
 }
 
 impl Workspace for MemWorkspace {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line accessor")
+    )]
+    fn attachments_ready(&self) -> bool {
+        self.attachments_ready
+    }
+
     #[tracing::instrument(level = "debug", skip_all)]
     fn read_to_string(&self, path: &str) -> Result<String, OkfError> {
         let rel = checked(path)?;

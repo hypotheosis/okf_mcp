@@ -26,8 +26,10 @@ use crate::error::{LinkSource, OkfError};
 use crate::okf::markdown::link_lines;
 use crate::okf::ops::relink::{into_links_to, unlink_text};
 use crate::okf::ops::replay::{listing_line, unlist_text, ReplayOp};
-use crate::okf::ops::OpOutcome;
-use crate::okf::paths::{basename, dirname, join, outside_link_graph, resolve_concept};
+use crate::okf::ops::{AttachmentAuthority, OpOutcome};
+use crate::okf::paths::{
+    basename, dirname, files_directory, join, outside_link_graph, resolve_concept,
+};
 use crate::okf::rules::check_path;
 use crate::okf::workspace::{MemWorkspace, Workspace};
 
@@ -93,6 +95,7 @@ pub fn delete_concept(workspace: &MemWorkspace, reference: &str) -> Result<OpOut
     workspace.remove(&path)?;
     let mut outcome = OpOutcome::default();
     outcome.touch(&path);
+    delete_attachments(workspace, &path, &mut outcome)?;
     if let Some((rest, _)) = unlisted {
         workspace.write_atomic(&index, &rest)?;
         let op = ReplayOp::Unlist {
@@ -110,6 +113,37 @@ pub fn delete_concept(workspace: &MemWorkspace, reference: &str) -> Result<OpOut
     }
     outcome.message = format!("deleted /{path}");
     Ok(outcome)
+}
+
+/// In a ready catalog (plan decision P9), deletes every path under the
+/// concept's `<stem>.files/` folder with it, so no attachment is left without
+/// its owning concept (plan Task 7). Relinking the links that point at the
+/// attachments, and the warning about them, are Task 11's. In a catalog that
+/// is not ready it does nothing, as before.
+///
+/// # Arguments
+/// * `workspace` - the scratch copy.
+/// * `concept` - the deleted concept's path.
+/// * `outcome` - gets each removed path as touched, and the
+///   [`AttachmentAuthority::Attachment`] authority.
+///
+/// # Errors
+/// The workspace's write error.
+#[tracing::instrument(level = "trace", skip_all)]
+fn delete_attachments(
+    workspace: &MemWorkspace,
+    concept: &str,
+    outcome: &mut OpOutcome,
+) -> Result<(), OkfError> {
+    if !workspace.attachments_ready() {
+        return Ok(());
+    }
+    outcome.attachment_authority = AttachmentAuthority::Attachment;
+    for attachment in workspace.files_under(&files_directory(concept)) {
+        workspace.remove(&attachment)?;
+        outcome.touch(&attachment);
+    }
+    Ok(())
 }
 
 /// Every link into `path` from another document, except the folder

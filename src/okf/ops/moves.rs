@@ -28,8 +28,10 @@ use crate::okf::markdown::{encode_link_path, resolve_link};
 use crate::okf::ops::log_index::{check_new_folder, collapse_whitespace};
 use crate::okf::ops::relink::{rewrite_links, Moved, Redirect};
 use crate::okf::ops::replay::{insert_index_bullet_text, unlist_listing, ReplayOp, Unlisted};
-use crate::okf::ops::{ensure_folder_index, OpOutcome};
-use crate::okf::paths::{basename, dirname, join, new_concept_path, resolve_concept};
+use crate::okf::ops::{ensure_folder_index, AttachmentAuthority, OpOutcome};
+use crate::okf::paths::{
+    basename, dirname, files_directory, join, new_concept_path, resolve_concept,
+};
 use crate::okf::pystr::py_truthy_str;
 use crate::okf::workspace::{MemWorkspace, Workspace};
 
@@ -103,6 +105,7 @@ pub fn move_concept(
     }
 
     workspace.rename(&old, &new)?;
+    carry_attachments(workspace, &old, &new, &mut outcome)?;
 
     if old_dir != new_dir {
         let name = basename(&new);
@@ -139,6 +142,44 @@ pub fn move_concept(
     outcome.record_rewrites(&changed, &redirect);
     outcome.message = format!("moved /{old} -> /{new}");
     Ok(outcome)
+}
+
+/// In a ready catalog (plan decision P9), renames every path under the old
+/// concept's `<stem>.files/` folder to the new concept's, rewriting no
+/// content, so no attachment is left without its owning concept (plan Task 7).
+/// Relinking inbound links to the moved attachments is Task 11's. In a
+/// catalog that is not ready it does nothing, as before.
+///
+/// # Arguments
+/// * `workspace` - the scratch copy, the concept already renamed.
+/// * `old` - the concept's old path.
+/// * `new` - its new path.
+/// * `outcome` - gets each old and new path as touched, and the
+///   [`AttachmentAuthority::Attachment`] authority.
+///
+/// # Errors
+/// As [`MemWorkspace::rename`]: [`OkfError::AlreadyExists`] when the new
+/// folder already holds a file of that name.
+#[tracing::instrument(level = "trace", skip_all)]
+fn carry_attachments(
+    workspace: &MemWorkspace,
+    old: &str,
+    new: &str,
+    outcome: &mut OpOutcome,
+) -> Result<(), OkfError> {
+    if !workspace.attachments_ready() {
+        return Ok(());
+    }
+    outcome.attachment_authority = AttachmentAuthority::Attachment;
+    let (old_folder, new_folder) = (files_directory(old), files_directory(new));
+    for from in workspace.files_under(&old_folder) {
+        // What follows the old folder's name (`/<name>`) stays the same.
+        let to = format!("{new_folder}{}", &from[old_folder.len()..]);
+        workspace.rename(&from, &to)?;
+        outcome.touch(&from);
+        outcome.touch(&to);
+    }
+    Ok(())
 }
 
 /// The old listing with its link into `old` pointing at `name` instead, the

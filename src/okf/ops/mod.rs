@@ -71,6 +71,24 @@ pub struct OpContext<'a> {
     pub by: &'a str,
 }
 
+/// Who may touch attachment paths (the `.files` trees of a ready catalog,
+/// plan decision P3): the write path refuses an op's touched attachment path
+/// unless the op's outcome says it may write one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum AttachmentAuthority {
+    /// An ordinary op (`edit_document`, `create_concept`, ...): it may touch no
+    /// attachment path. The default.
+    #[default]
+    None,
+    /// The attachment operations, and `move_concept` and `delete_concept`
+    /// carrying a concept's attachments with it.
+    Attachment,
+    /// `revert`: every touched attachment path must end with the exact bytes of
+    /// a stored revision of the same path written by the attachment tools, or
+    /// be deleted. The write path checks that against the history.
+    HistoryRevert,
+}
+
 /// What an op did. A plain record, so its fields are public.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OpOutcome {
@@ -100,6 +118,9 @@ pub struct OpOutcome {
     /// its `expected_revision` (issues #795, #1127); every other op leaves
     /// it empty.
     pub expected: BTreeMap<String, i32>,
+    /// What the op may do to attachment paths in a ready catalog (P3).
+    /// [`AttachmentAuthority::None`] unless the op sets it.
+    pub attachment_authority: AttachmentAuthority,
 }
 
 impl OpOutcome {

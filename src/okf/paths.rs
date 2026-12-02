@@ -244,6 +244,65 @@ pub fn is_concept(path: &str) -> bool {
     !NON_CONCEPTS.contains(&basename(path))
 }
 
+/// The directory suffix that marks a concept's attachment folder (`<stem>.files`).
+const FILES_DIRECTORY_SUFFIX: &str = ".files";
+
+/// The attachment folder of a concept: `infra/x.md` owns `infra/x.files`.
+///
+/// # Arguments
+/// * `concept` - a concept path ending in `.md`.
+///
+/// # Returns
+/// The folder's path, without a trailing slash.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "one-line path arithmetic")
+)]
+pub fn files_directory(concept: &str) -> String {
+    format!(
+        "{}{FILES_DIRECTORY_SUFFIX}",
+        concept.strip_suffix(".md").unwrap_or(concept)
+    )
+}
+
+/// Does any directory component of `path` end in `.files`? The whole subtree
+/// below such a directory is reserved to the attachment operations in a ready
+/// catalog (plan decision P3), whether or not the path is a valid attachment
+/// path: `a.files/b.files/c.txt` and `a.files/sub/c.txt` are in the tree too.
+///
+/// The last component is the file itself, so `x.files` as a file name does not
+/// count.
+///
+/// # Arguments
+/// * `path` - a catalog-relative path.
+///
+/// # Returns
+/// `true` when some ancestor segment (not the final one) ends in `.files`.
+///
+/// # Examples
+/// ```
+/// use okf_mcp::okf::paths::in_files_tree;
+/// assert!(in_files_tree("a.files/notes.txt"));
+/// assert!(in_files_tree("x/a.files/sub/notes.txt"));
+/// assert!(!in_files_tree("a.files"));
+/// assert!(!in_files_tree("a/notes.files.md"));
+/// ```
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "per-element predicate or scanner called in a hot loop (parser or analysis)"
+    )
+)]
+pub fn in_files_tree(path: &str) -> bool {
+    // `rsplit_once` drops the final component, leaving the directories.
+    path.rsplit_once('/').is_some_and(|(directories, _)| {
+        directories
+            .split('/')
+            .any(|segment| segment.ends_with(FILES_DIRECTORY_SUFFIX))
+    })
+}
+
 /// Orders paths the way `os.walk` with sorted names visits them: in each
 /// directory, its files (sorted) come before its subdirectories (sorted).
 ///
@@ -327,7 +386,10 @@ pub fn resolve_concept(workspace: &dyn Workspace, reference: &str) -> Result<Str
 ///
 /// # Errors
 /// [`OkfError::InvalidPath`] when the path leaves the catalog, uses a
-/// reserved name, or sits in machinery or a dot-directory;
+/// reserved name, or sits in machinery or a dot-directory, or, in a catalog
+/// that is ready for attachments ([`Workspace::attachments_ready`]), sits in a
+/// `.files` tree ([`in_files_tree`], plan decision P3); a catalog that is
+/// not ready keeps accepting such a path;
 /// [`OkfError::AlreadyExists`] when a concept is already there.
 #[tracing::instrument(level = "debug", skip_all)]
 pub fn new_concept_path(
@@ -358,6 +420,13 @@ pub fn new_concept_path(
             "that's repository machinery, not a place for concepts",
         ));
     }
+    // A ready catalog keeps the whole `.files` tree for attachments.
+    if workspace.attachments_ready() && in_files_tree(&path) {
+        return Err(invalid(
+            "a .files directory holds a concept's attachments, not concepts; \
+             choose a path outside it",
+        ));
+    }
     // Only a file is a taken concept. `exists` is also true for a directory
     // (`target.md/child.md` makes `target.md` one), where "edit it" would be
     // wrong advice, so that stays an `InvalidPath`, worded as `check_placement` does.
@@ -381,6 +450,60 @@ pub fn new_concept_path(
 mod tests {
     use super::*;
     use crate::okf::workspace::MemWorkspace;
+
+    #[test]
+    fn files_directory_names_the_concepts_attachment_folder() {
+        assert_eq!(files_directory("infra/x.md"), "infra/x.files");
+        assert_eq!(files_directory("x.md"), "x.files");
+    }
+
+    #[test]
+    fn new_concept_path_refuses_a_files_directory_only_in_a_ready_catalog() {
+        let not_ready = MemWorkspace::from_files([("a.md", "# A\n")]);
+        let ready = MemWorkspace::from_files([("a.md", "# A\n")]).with_attachments_ready(true);
+
+        assert!(new_concept_path(&not_ready, "a.files/b.md").is_ok());
+        let refused = new_concept_path(&ready, "a.files/b.md").unwrap_err();
+        assert_eq!(refused.kind(), "InvalidPath");
+        assert!(new_concept_path(&ready, "b.md").is_ok());
+    }
+
+    #[test]
+    fn in_files_tree_matches_any_ancestor() {
+        assert!(in_files_tree("a.files/x.png"));
+        assert!(in_files_tree("d/a.files/sub/x.png"));
+        assert!(in_files_tree("a.files/b.files/c.txt"));
+        // The last segment is the file, not a folder.
+        assert!(!in_files_tree("a.files"));
+        assert!(!in_files_tree("d/a.md"));
+        assert!(!in_files_tree("a.filesx/b"));
+    }
+
+    /// Any path with a `.files` ancestor segment, at any depth, is in the
+    /// tree; any other is not.
+    #[hegel::test]
+    fn in_files_tree_agrees_with_its_definition(tc: hegel::TestCase) {
+        use hegel::generators;
+        let count: usize = tc.draw(generators::integers::<usize>().min_value(1).max_value(5));
+        let segments: Vec<String> = (0..count)
+            .map(|_| {
+                let name: String = tc.draw(generators::text().max_size(6));
+                let name = name.replace('/', "_");
+                if tc.draw(generators::booleans()) {
+                    format!("{name}.files")
+                } else {
+                    name
+                }
+            })
+            .collect();
+        let path = segments.join("/");
+
+        let expected = segments[..segments.len() - 1]
+            .iter()
+            .any(|segment| segment.ends_with(".files"));
+
+        assert_eq!(in_files_tree(&path), expected, "{path}");
+    }
 
     #[test]
     fn relpath_matches_os_path_relpath_for_catalog_paths() {

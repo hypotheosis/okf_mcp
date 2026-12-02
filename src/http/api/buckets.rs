@@ -353,8 +353,10 @@ async fn replace_bucket(
     Json(settings): Json<serde_json::Map<String, serde_json::Value>>,
 ) -> Result<Json<BucketView>, AppError> {
     require_every_catalog(&principal)?;
-    // The same reading as `POST`, so an unknown key gets the same status.
-    let row = settings_of(settings)?.into_row(bucket_name(&name)?);
+    // The name first, so a malformed one is 404 whatever the body holds; the
+    // body is read as `POST` reads it, so an unknown key gets the same status.
+    let name = bucket_name(&name)?;
+    let row = settings_of(settings)?.into_row(name);
     let (summary, changed) = buckets::replace(
         app.accounts().executor(),
         app.buckets(),
@@ -721,6 +723,20 @@ mod tests {
         )
         .await;
 
+        let (malformed_name, _) = send(
+            &test,
+            "PUT",
+            "/api/v1/buckets/Not_A_Name",
+            Some(&root),
+            Some(json!({"forcepathstyle": true})),
+        )
+        .await;
+
+        assert_eq!(
+            malformed_name.as_u16(),
+            404,
+            "the name is read before the body"
+        );
         assert_eq!(default.as_u16(), 409);
         assert_eq!(unknown.as_u16(), 409);
         assert_eq!(unknown_put.as_u16(), 409, "the same status as POST");

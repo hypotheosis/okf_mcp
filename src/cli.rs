@@ -640,7 +640,10 @@ pub enum BucketsCommand {
         #[arg(value_parser = parse_bucket_name)]
         name: BucketName,
     },
-    /// Add a bucket, after checking that it can be reached.
+    /// Add a bucket, after checking that it can be reached. The check runs in
+    /// this command's own environment (its network, credentials and
+    /// directories), so run it where the server runs, for example inside the
+    /// server's container; a bucket reachable from here may not be from there.
     Add {
         /// Its name (`[a-z0-9-]+`, at most 63 characters; not `default`).
         #[arg(value_parser = parse_bucket_name)]
@@ -649,7 +652,8 @@ pub enum BucketsCommand {
         #[command(flatten)]
         settings: BucketArgs,
     },
-    /// Replace a bucket's settings (all of them, as `add` takes them).
+    /// Replace a bucket's settings (all of them, as `add` takes them). The
+    /// reachability check runs in this command's own environment, as for `add`.
     Set {
         /// Its name.
         #[arg(value_parser = parse_bucket_name)]

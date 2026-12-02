@@ -20,3 +20,4 @@
 - Admin-supplied `endpoint` and `root` are server-side request and file-system surfaces; the checks (absolute root with no `..`, no user info in a URL) are the only ones, so the admin credential is trusted with where a bucket points.
 - The plan's Task 6 section carries a dated correction note (issue #1374). The documentation of the routes and the parity table is Task 17's.
 - `PUT /buckets/{name}` checks, without locks, that something changed and that a location change is allowed, then probes, then checks again under the row lock; an unchanged `PUT` never probes and a refused one never touches the new location. An unknown body key gets 409 on both `POST` and `PUT`.
+- `okf-mcp buckets add` and `set` run the reachability check in the command's own environment (network, credentials, directories). Run them where the server runs, for example inside its container: a bucket reachable from the operator's host may not be from the server, and the reverse.

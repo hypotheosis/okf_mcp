@@ -15,7 +15,9 @@ use crate::http::api::context;
 use crate::http::requester::Requester;
 use crate::http::AppError;
 use crate::mcp::context::ToolContext;
-use crate::mcp::search::{run_with, LabeledHit, SearchParams, SearchResult, SkippedCatalog};
+use crate::mcp::search::{
+    run_with, AttachmentHit, LabeledHit, SearchParams, SearchResult, SkippedCatalog,
+};
 use crate::store::keys::Access;
 
 /// This area's routes.
@@ -41,6 +43,8 @@ struct SearchArgs {
     catalogs: Option<String>,
     /// At most this many hits (as the tool: default 20, at most 200).
     limit: Option<usize>,
+    /// `true` also searches attachment text (as the tool's `attachments`).
+    attachments: Option<bool>,
 }
 
 /// One hit as `GET /search` answers it: the `search` tool's hit, plus its
@@ -66,6 +70,9 @@ pub(crate) struct WebSearch {
     /// As [`SearchResult::unavailable`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unavailable: Vec<String>,
+    /// As [`SearchResult::attachments`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<AttachmentHit>,
 }
 
 /// The tool's result with each hit's plain snippet moved beside it.
@@ -91,6 +98,7 @@ fn with_plain_snippets(result: SearchResult) -> WebSearch {
         hits,
         skipped: result.skipped,
         unavailable: result.unavailable,
+        attachments: result.attachments,
     }
 }
 
@@ -235,6 +243,7 @@ async fn search(
             status: None,
             limit: args.limit,
             changeset: None,
+            attachments: args.attachments,
         },
         true,
     )
@@ -283,6 +292,20 @@ mod tests {
 
         assert_eq!(status, axum::http::StatusCode::OK);
         assert_eq!(loads() - before, 1.0, "one build of `main` for one search");
+    }
+
+    #[test]
+    fn the_attachments_flag_is_read_from_the_query_string() {
+        let read = |uri: &str| {
+            Query::<SearchArgs>::try_from_uri(&uri.parse().unwrap())
+                .unwrap()
+                .0
+                .attachments
+        };
+
+        assert_eq!(read("/search?q=x&attachments=true"), Some(true));
+        assert_eq!(read("/search?q=x&attachments=false"), Some(false));
+        assert_eq!(read("/search?q=x"), None);
     }
 
     #[test]

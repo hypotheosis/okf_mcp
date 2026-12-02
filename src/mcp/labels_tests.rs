@@ -178,6 +178,7 @@ async fn reads_searches_and_changesets_carry_the_catalog_label() {
             status: None,
             limit: None,
             changeset: None,
+            attachments: None,
         },
     )
     .await

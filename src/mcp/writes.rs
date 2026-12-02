@@ -3114,6 +3114,7 @@ mod frontmatter_replay_tests {
             status: None,
             limit: None,
             changeset: handle.map(str::to_string),
+            attachments: None,
         };
         crate::mcp::search::run(ctx, params).await.unwrap()
     }

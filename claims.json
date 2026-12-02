@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4216,
+  "next_claim_seq": 4218,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4d15ec1dbdfa99bfcd4cec29e2b02b2bed2ef3e64cc57a1f6113109c5b8d9e67"
+    "mac": "8f45f07b957769ef8c7483355086c4664bc3bf0f65a02bd8f94642554d3ff90c"
   },
-  "next_evidence_seq": 7008,
+  "next_evidence_seq": 7010,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "75ca29996a4c594b325991210569273ba389fd6dbe01676345d1b91f3dd0201b"
+    "mac": "2a70b36a91596374559fdfe92776402e94494ea34a29ab301ee6fc01be667a1e"
   },
   "claims": [
     {
@@ -356975,7 +356975,9 @@
         "from-issue:1378"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by review round 1: the permit is now owned by a spawned task that releases it at the deadline even if the body is never read (see the replacement claims).",
+        "retired_at": "2026-12-02T09:25:36.320656581Z"
       },
       "evidence": [
         {
@@ -357013,10 +357015,10 @@
         }
       ],
       "created_at": "2026-12-02T08:47:55.164245377Z",
-      "updated_at": "2026-12-02T08:48:30.762600424Z",
+      "updated_at": "2026-12-02T09:25:36.320656581Z",
       "seal": {
         "by": "server",
-        "mac": "04135a2a1d64b6d6318d41de104d466429eacaa960e4d0c07254e05ac802e0b7"
+        "mac": "532fde42ea66c568a2d9d71544f4dc245fb5dbd986b97a58150273f39aaf87c1"
       }
     },
     {
@@ -357273,6 +357275,135 @@
       "seal": {
         "by": "server",
         "mac": "5877e2e6228b6a5b508049cc0c2da3d723b4668366ee5ef73d3e92cf6eb6d604"
+      }
+    },
+    {
+      "id": "CLM-4216",
+      "statement": "A download whose client stops reading its response frees its transfer permit at transfer_timeout, so with max_concurrent_transfers = 1 a second download succeeds afterwards; the deadline runs in a spawned task, not in the body's poller.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Brooke review round 1 on PR #1487, comment 4766926264",
+      "derived_from": [
+        "CLM-4206"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7008",
+          "kind": "test",
+          "locator": "download_tests::a_client_that_stops_reading_loses_its_slot_at_the_deadline",
+          "summary": "With one permit and a 300 ms transfer_timeout, an unread 250,000-byte response keeps the permit at 0, then the spawned task frees it at the deadline and a second download returns 200 with the full body. The test fails (revert-checked) when the send is not bounded by the deadline.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 383,
+                "end": 425
+              },
+              "commit": "5f0ad7562fe77a74d790870b036e804b26bbfc29"
+            }
+          },
+          "recorded_at": "2026-12-02T09:25:42.391811463Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3b0df4b58c5efb1b18e6e390045a5b12788a8f7dd9a6195d20e6630a8950cde"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7008"
+          ],
+          "recorded_at": "2026-12-02T09:25:50.653864576Z",
+          "seal": {
+            "by": "server",
+            "mac": "03a41499b08e06ef96ec61860c657097a6dbaa67f6577176fcff2a0827cb483a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T09:25:36.689850358Z",
+      "updated_at": "2026-12-02T09:25:50.653864576Z",
+      "seal": {
+        "by": "server",
+        "mac": "213ed9608b0191de92005cc55cc9a4d2b3ff0d71b106a49630eb06689fec2da9"
+      }
+    },
+    {
+      "id": "CLM-4217",
+      "statement": "attachments_under reads a byte-order range (path COLLATE \"C\" from the prefix to its computed upper bound) that the partial index documents_live_path_bytes serves, treats % and _ literally, and the single-manifest read uses exact path equality.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Brooke review round 1 on PR #1487, comment 4766926275",
+      "derived_from": [
+        "CLM-4206"
+      ],
+      "artifacts": [
+        "src/store/documents.rs",
+        "migrations/catalog/0016_documents_path_bytes_index.sql"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7009",
+          "kind": "test",
+          "locator": "download_tests::the_folder_read_uses_the_byte_order_index; a_folder_read_is_a_literal_byte_range",
+          "summary": "EXPLAIN of the query with enable_seqscan off names documents_live_path_bytes and has no Sort (fails, revert-checked, without COLLATE \"C\"); the literal-range test finds only a%.files/x among a_.files, a.files-x and a.filesx siblings; live_content_at reads by path = $2.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/documents.rs",
+              "lines": {
+                "start": 100,
+                "end": 160
+              },
+              "commit": "5f0ad7562fe77a74d790870b036e804b26bbfc29"
+            }
+          },
+          "recorded_at": "2026-12-02T09:25:42.775439464Z",
+          "seal": {
+            "by": "server",
+            "mac": "e59af774706b787bc9cbdec31ae666765b805c3cf6a533c12d324088a59d4ac5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7009"
+          ],
+          "recorded_at": "2026-12-02T09:25:50.974677342Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2fcfc11fcc4fb170d1a405148f5d91bbbbef958bf9d0f0dbd1efa0d1174cab3"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T09:25:37.063186261Z",
+      "updated_at": "2026-12-02T09:25:50.974677342Z",
+      "seal": {
+        "by": "server",
+        "mac": "ab967a45e36e9a3ac6c55b61610c27087783deea42f9ffefa76d27c61c632ce4"
       }
     }
   ]

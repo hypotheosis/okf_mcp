@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4385,
+  "next_claim_seq": 4386,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "3a8b2796ab4022de67d775f779c66e5ae97135fb8225ab9749c6c2d4d5dcdb96"
+    "mac": "8c0df3b1df8cc4ca41f4463030109ccd4f919a883333ab6421e5e2d6fa6d0a2c"
   },
-  "next_evidence_seq": 7240,
+  "next_evidence_seq": 7247,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "aae8185dfefdd63d6f37bb1f11ffc8c4f491295c0f6622f931775a69c34c9d11"
+    "mac": "582c0f956f8785b22f746aa4b9393f9c8d6d83b976bfbd1ac716338be04fa790"
   },
   "claims": [
     {
@@ -367518,6 +367518,28 @@
             "by": "server",
             "mac": "3568d4f9fa06b53341e38cfaae1608d668a65b432f64da7de86a970cde9775ec"
           }
+        },
+        {
+          "id": "EVD-7246",
+          "kind": "analysis",
+          "locator": "children of CLM-4349 (roll-up at 00c0972f)",
+          "summary": "At 00c0972f the resumption children CLM-4358, 4359, 4374, 4383 and the new CLM-4385 are supported from code. No child is refuted. The lease wording is now in the plan, the housekeeping comment and operations.md. Lease renewal during a long drive and bounded transactions in the resume path are known gaps filed as #1500 and are not claimed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 420,
+                "end": 476
+              },
+              "commit": "00c0972f1150db9d4de9808ef84533b85d5728ce"
+            }
+          },
+          "recorded_at": "2026-12-02T18:18:01.609356748Z",
+          "seal": {
+            "by": "server",
+            "mac": "48937ec295d680e43101b182e2191718af6e18ddb44dbdf23d63768f6498f988"
+          }
         }
       ],
       "verdicts": [
@@ -367559,13 +367581,26 @@
             "by": "server",
             "mac": "72eabbbc71685ae88cbd355ec9e8b5cc1f6db8abb93a75570c51576a3f5052e3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "No child is refuted at 00c0972f; known gaps are filed as #1500 and not claimed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7246"
+          ],
+          "recorded_at": "2026-12-02T18:18:12.588256571Z",
+          "seal": {
+            "by": "server",
+            "mac": "559810ab2fd4db3eb7f9f0ccfe43c87eb5c00a40a82c7313e85ae552f11fafcd"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:23.428803400Z",
-      "updated_at": "2026-12-02T17:23:59.169210899Z",
+      "updated_at": "2026-12-02T18:18:12.588256571Z",
       "seal": {
         "by": "server",
-        "mac": "56c72c6f8649b526a30a3ee5ecc2de087b7b9e59db3ccd988f2d34029517251c"
+        "mac": "83b6cad08fff78fcaad9363aa709a415c575f084175316910f161e9c52aa86cc"
       }
     },
     {
@@ -368201,6 +368236,28 @@
             "by": "server",
             "mac": "1a301890a2c5d953274339348208c2d766f2b34ceabf0dba9e5bf33cacea1fda"
           }
+        },
+        {
+          "id": "EVD-7244",
+          "kind": "inspection",
+          "locator": "src/store/attachment_purges.rs finish_if_done; git diff 163ee6c9..HEAD (read)",
+          "summary": "finish_if_done and every writer of completed_at are untouched since the last audit. A budget timeout only drops a drive, so its transactions roll back and no completion is written for work not done. The stall test asserts the stalled request is not completed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_purges.rs",
+              "lines": {
+                "start": 590,
+                "end": 615
+              },
+              "commit": "00c0972f1150db9d4de9808ef84533b85d5728ce"
+            }
+          },
+          "recorded_at": "2026-12-02T18:17:55.013726717Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2909c1a8675b56127274efd12419c62d3ed0dc135274e9599e1b99a46ae0b14"
+          }
         }
       ],
       "verdicts": [
@@ -368229,18 +368286,31 @@
             "by": "server",
             "mac": "ff13ede9a480a73b86892c7b4e9fcb07978487475771187331e1276ca4ce5052"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Completion logic is untouched, and a dropped drive writes nothing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7244"
+          ],
+          "recorded_at": "2026-12-02T18:18:12.315471484Z",
+          "seal": {
+            "by": "server",
+            "mac": "a759efd36c3af6a2a2bd166b9723c8055a0b477fc447cdad384f09fc51050d8e"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:23.428803400Z",
-      "updated_at": "2026-12-02T17:23:56.931091758Z",
+      "updated_at": "2026-12-02T18:18:12.315471484Z",
       "seal": {
         "by": "server",
-        "mac": "3b082b4e591811c7e4ba0852ca4fd03aa91a6ed43f36b7ec7627a75e420502de"
+        "mac": "300f37753695a02932c42c47e49fb0fefbaab4be77b94258b2e5bd0d03b6c467"
       }
     },
     {
       "id": "CLM-4359",
-      "statement": "Task::ResumeAdminPurges is a cluster housekeeping job every 5 minutes that resumes requests with completed_at NULL older than 5 minutes and not attempted within the 15-minute lease, twenty a pass, least recently attempted first, running discovery for pending stores and each target from the step it stopped at.",
+      "statement": "Task::ResumeAdminPurges is a cluster housekeeping job every 5 minutes that resumes requests with completed_at NULL older than 5 minutes and not attempted within the 15-minute lease, up to twenty a pass, claimed one at a time, least recently attempted first, running discovery for pending stores and each target from the step it stopped at.",
       "kind": "functional",
       "level": "component",
       "integrity_level": 3,
@@ -368304,6 +368374,28 @@
             "by": "server",
             "mac": "d79701983011f659d47f3b177256d8cbbe03d1501bde6c45c0c67d2d4439e851"
           }
+        },
+        {
+          "id": "EVD-7245",
+          "kind": "inspection",
+          "locator": "src/attachments/admin_purge.rs resume_open_within; src/housekeeping.rs resume_admin_purges; plan line 1109 (HEAD 00c0972f, read)",
+          "summary": "resume_open_within claims one request at a time, up to 20 a pass, least recently attempted first with the 5-minute age filter, and drives each. The plan line, the housekeeping doc comment and operations.md now state the lease. The plan does not name the budget, but nothing in it is false.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 420,
+                "end": 476
+              },
+              "commit": "00c0972f1150db9d4de9808ef84533b85d5728ce"
+            }
+          },
+          "recorded_at": "2026-12-02T18:17:58.287709822Z",
+          "seal": {
+            "by": "server",
+            "mac": "995da103a199c636878775a5a5a8384e64fe38d0265c6ced80100e8637e23115"
+          }
         }
       ],
       "verdicts": [
@@ -368332,13 +368424,26 @@
             "by": "server",
             "mac": "e6dd4470e8c8ded99e91365698d4ae633f4c0b5c359e13acec74b7389278c1ac"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Matches the amended statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7245"
+          ],
+          "recorded_at": "2026-12-02T18:18:11.530017608Z",
+          "seal": {
+            "by": "server",
+            "mac": "063701f6c062eefe649cef40090043e115c54caaaff88115c45e1a8ca60ac389"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:23.428803400Z",
-      "updated_at": "2026-12-02T17:23:57.624114056Z",
+      "updated_at": "2026-12-02T18:18:11.530017608Z",
       "seal": {
         "by": "server",
-        "mac": "f989d211192600cf337350790963d064a9a7941ffdb33df4db6593b2aed5c0b1"
+        "mac": "e656a7158d669556c374a412c469989c0303cb312e881326b7eaed4a4106ab5f"
       }
     },
     {
@@ -369543,6 +369648,28 @@
             "by": "server",
             "mac": "cdceafd6c15bd30db0f0cb95f936774452bffe78e4d1f14609400d9e14d72ca4"
           }
+        },
+        {
+          "id": "EVD-7242",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs resume_admin_purges (HEAD 00c0972f, read)",
+          "summary": "The job still returns early when attachments are disabled, runs every 300 s as a cluster job and calls resume_open, which now claims one request at a time within a budget. The statement says requests older than 5 minutes not attempted within 15 minutes, which holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 857,
+                "end": 880
+              },
+              "commit": "00c0972f1150db9d4de9808ef84533b85d5728ce"
+            }
+          },
+          "recorded_at": "2026-12-02T18:17:54.461011536Z",
+          "seal": {
+            "by": "server",
+            "mac": "a31520d06331b00d7147ba26149460fa7bbf4c257a2d3e8698107706925c09a2"
+          }
         }
       ],
       "verdicts": [
@@ -369571,13 +369698,26 @@
             "by": "server",
             "mac": "a1bd54abaaeb30296727d21d80a8a93f9bd0fef8801fc13437c5a22ef18012af"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The job is unchanged in the respects the claim states.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7242"
+          ],
+          "recorded_at": "2026-12-02T18:18:11.789365164Z",
+          "seal": {
+            "by": "server",
+            "mac": "29aa0e5ef9f80478e8b980698cb2efe1eaa118696df2368730fd3bb9e8bff54d"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:39.213544596Z",
-      "updated_at": "2026-12-02T17:23:57.976671716Z",
+      "updated_at": "2026-12-02T18:18:11.789365164Z",
       "seal": {
         "by": "server",
-        "mac": "ca40780f3fece3bd207e19fcf6a39fa71703aef111d0d3f98f50450d88452114"
+        "mac": "5706b41e44212425b23408b5f0d8d18880ea711c23c7e6db9f5c431123880a15"
       }
     },
     {
@@ -370193,6 +370333,28 @@
             "by": "server",
             "mac": "bcbdc8995a07109ae8aa2d3dafee71687910eae07eae3f375a1b5cf0471e6eb7"
           }
+        },
+        {
+          "id": "EVD-7243",
+          "kind": "inspection",
+          "locator": "src/store/attachment_purges.rs claim_open and its doc comment (HEAD 00c0972f, read)",
+          "summary": "The SQL is unchanged, and the claim statement says nothing about the batch size, so it holds with limit 1. The doc comment no longer promises that a claimed request is never taken twice. It says one worker drives it within the budget, and work past that is dropped and idempotent. The earlier lease tests still apply, and the new stall test adds that a stalled request stays leased.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_purges.rs",
+              "lines": {
+                "start": 616,
+                "end": 664
+              },
+              "commit": "00c0972f1150db9d4de9808ef84533b85d5728ce"
+            }
+          },
+          "recorded_at": "2026-12-02T18:17:54.734493236Z",
+          "seal": {
+            "by": "server",
+            "mac": "52119aea221f3f32b368570b05ba7d3ec908c4e9e9f9a95a4271d432abfd4662"
+          }
         }
       ],
       "verdicts": [
@@ -370209,13 +370371,26 @@
             "by": "server",
             "mac": "2638af5042484c62b4e63afd31bd3d47cdac5d1206b196c8a086ed34f3f21763"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The lease SQL is unchanged and the claim is independent of batch size.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7243"
+          ],
+          "recorded_at": "2026-12-02T18:18:12.052668935Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b13d58bc54fc499da5cf92a1e0399267c9170b8c58cc6bd153d817b9923edf4"
+          }
         }
       ],
       "created_at": "2026-12-02T17:22:38.562238647Z",
-      "updated_at": "2026-12-02T17:23:56.182700674Z",
+      "updated_at": "2026-12-02T18:18:12.052668935Z",
       "seal": {
         "by": "server",
-        "mac": "2c88b2033d258cd4e5f0e01c0a56d7052bf91c0e85735a1e0b12a2b41869e4c7"
+        "mac": "a5d8d9bbabde701a8618f3b6ec814336e6ea4fcbdaca66669c862b92140ab184"
       }
     },
     {
@@ -370305,6 +370480,95 @@
       "seal": {
         "by": "server",
         "mac": "e8aedf90b818e0fad4fc4e1af01157e867edcfb29e91059d875dbe5ae109eca1"
+      }
+    },
+    {
+      "id": "CLM-4385",
+      "statement": "In a resumption pass each request is driven under a time budget (RESUME_BUDGET, 5 minutes, shorter than the 15-minute lease); a request that exceeds it is dropped, logged, left pending and still leased, and the pass goes on to claim and drive the later requests.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383, review round 3; commit e2a2136e",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7240",
+          "kind": "inspection",
+          "locator": "src/attachments/admin_purge.rs RESUME_BUDGET, resume_open, resume_open_within (HEAD 00c0972f, read)",
+          "summary": "RESUME_BUDGET is 5 minutes and RESUME_LEASE is 15. resume_open_within loops up to RESUME_BATCH times, each time claiming one request (claim_open, limit 1, which stamps the lease) and driving it under tokio::time::timeout(budget). On timeout it logs a warn and the loop continues. A dropped drive rolls back its open transactions, and the request stays leased until the lease runs out. The budget starts right after the claim, so it ends before the lease.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 44,
+                "end": 62
+              },
+              "commit": "00c0972f1150db9d4de9808ef84533b85d5728ce"
+            }
+          },
+          "recorded_at": "2026-12-02T18:17:53.761679998Z",
+          "seal": {
+            "by": "server",
+            "mac": "efb91ed82b7541afdf0eac2593eb490f88f752a8c273f30a4d152e3f6b133889"
+          }
+        },
+        {
+          "id": "EVD-7241",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge_tests.rs a_stalled_request_runs_out_of_its_budget_and_does_not_hold_up_a_later_one (read, not run)",
+          "summary": "The test ages two requests, the first older, and holds the first's store row FOR UPDATE so its discovery write waits. It runs resume_open_within with a 2 s budget and asserts: 2 requests run, under 30 s elapsed, the first not completed, the second completed. It then shows a claim does not return the stalled request, and after the hold is released a drive completes it. The test covers the budget, the continuation and the lease, but a sub-second race between the budget and the lease is not exercised.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "a_stalled_request_runs_out_of_its_budget_and_does_not_hold_up_a_later_one",
+              "scope": [
+                "src/attachments/admin_purge_tests.rs"
+              ],
+              "hits": 1,
+              "commit": "00c0972f1150db9d4de9808ef84533b85d5728ce"
+            }
+          },
+          "recorded_at": "2026-12-02T18:17:54.039404624Z",
+          "seal": {
+            "by": "server",
+            "mac": "1847bb89a8706affc72d58102abbed423da457e906d0644d9c47316146e2f7ce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and test agree: a budgeted, one-at-a-time drive, a stalled request dropped and still leased, the later request completing. Read only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7240",
+            "EVD-7241"
+          ],
+          "recorded_at": "2026-12-02T18:18:11.256815640Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e5f76d2d35d58769415cb9a3ccf524b9fc360cd34f2ad1e154387906d64c529"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:17:37.778051431Z",
+      "updated_at": "2026-12-02T18:18:11.256815640Z",
+      "seal": {
+        "by": "server",
+        "mac": "b4a3bbbc51e430c8389218e97a9aceb45d5c180eda1dfeebd550ddb70bb8daaa"
       }
     }
   ]

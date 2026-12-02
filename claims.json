@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4382,
+  "next_claim_seq": 4385,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "a321035cb8be198932b3870655c5ea9e42e4c1b0264ae2123ca2032787d5f7d9"
+    "mac": "3a8b2796ab4022de67d775f779c66e5ae97135fb8225ab9749c6c2d4d5dcdb96"
   },
-  "next_evidence_seq": 7227,
+  "next_evidence_seq": 7240,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "91a1f84d80aac497daecaf20480593902470a2903b96cd7373a4d47777657d0a"
+    "mac": "aae8185dfefdd63d6f37bb1f11ffc8c4f491295c0f6622f931775a69c34c9d11"
   },
   "claims": [
     {
@@ -367496,6 +367496,28 @@
             "by": "server",
             "mac": "01a8a847a28ebf8b2542c0ee3b1407fd1fd836bf18f8680230c608b601e91947"
           }
+        },
+        {
+          "id": "EVD-7239",
+          "kind": "analysis",
+          "locator": "children of CLM-4349 (roll-up at 163ee6c9)",
+          "summary": "At 163ee6c9 the resumption and completion children CLM-4357, 4358, 4359, 4360, 4373 and 4374 and the new CLM-4382, 4383 and 4384 are supported from code. No child is refuted. CLM-4379 and CLM-4381 remain not_enough_info because they are process claims. A documentation point remains: the plan's Task 15 line for ResumeAdminPurges and the housekeeping doc comment omit the 15-minute lease.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 317,
+                "end": 345
+              },
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:23:39.143702073Z",
+          "seal": {
+            "by": "server",
+            "mac": "3568d4f9fa06b53341e38cfaae1608d668a65b432f64da7de86a970cde9775ec"
+          }
         }
       ],
       "verdicts": [
@@ -367524,13 +367546,26 @@
             "by": "server",
             "mac": "c82dea0ba18edbab9c69a0f46007d4a74ce5767a30477383b9f5017555b62b3c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "No child is refuted at 163ee6c9; only the two process claims stay not_enough_info and a minor doc omission remains.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7239"
+          ],
+          "recorded_at": "2026-12-02T17:23:59.169210899Z",
+          "seal": {
+            "by": "server",
+            "mac": "72eabbbc71685ae88cbd355ec9e8b5cc1f6db8abb93a75570c51576a3f5052e3"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:23.428803400Z",
-      "updated_at": "2026-12-02T16:12:32.502960360Z",
+      "updated_at": "2026-12-02T17:23:59.169210899Z",
       "seal": {
         "by": "server",
-        "mac": "cb2dea9a6be3f68a2d5150ac4fa775b2832a6757882e41a527a958fe9ac7330f"
+        "mac": "56c72c6f8649b526a30a3ee5ecc2de087b7b9e59db3ccd988f2d34029517251c"
       }
     },
     {
@@ -368043,6 +368078,28 @@
             "by": "server",
             "mac": "b484ae9b7e014dd52db297529ee6346170d5d479456aa10634ada89f4bd5adfe"
           }
+        },
+        {
+          "id": "EVD-7238",
+          "kind": "inspection",
+          "locator": "src/store/attachment_purges.rs notify_target (HEAD 163ee6c9, read); git diff b1f07fae..HEAD",
+          "summary": "The diff since the last audit leaves notify_target untouched (target row FOR UPDATE at line 747, skip when notified_at is set, one transaction). finish_target still sends a live target through it, and only the deleted-catalog branch, which sends no notice, changed. The earlier evidence stands.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_purges.rs",
+              "lines": {
+                "start": 698,
+                "end": 760
+              },
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:23:34.350428642Z",
+          "seal": {
+            "by": "server",
+            "mac": "b66bf8238d15cb87bef9a2a99418a7f0cdf5e7faa710624255ae08bd02676ac4"
+          }
         }
       ],
       "verdicts": [
@@ -368058,13 +368115,26 @@
             "by": "server",
             "mac": "4a0790d22f25cf839cd4fe76d0802c4a85e7cdcde4521f93c8e1d75b0aaa6b00"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The notice transaction is untouched by the new commits.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7238"
+          ],
+          "recorded_at": "2026-12-02T17:23:57.273407733Z",
+          "seal": {
+            "by": "server",
+            "mac": "a06a15c34672e9c4b8f7b40fed9b843419791d9ceb2e5dba26de803424041b24"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:23.428803400Z",
-      "updated_at": "2026-12-02T16:07:22.868079102Z",
+      "updated_at": "2026-12-02T17:23:57.273407733Z",
       "seal": {
         "by": "server",
-        "mac": "1bb8092c8450b3b9782509fc1eb169dec59c2cb472b2489a043b2a0a6dddef5d"
+        "mac": "fd4b2e8e58acb62a4700cbd31eeae30fa593a13bc9f5d0ab65d591ae9c6bab09"
       }
     },
     {
@@ -368109,6 +368179,28 @@
             "by": "server",
             "mac": "59fdf7ceea5da2b2c145345b1cd64b11b498a0468c2d7a922386c6be9f749a8e"
           }
+        },
+        {
+          "id": "EVD-7233",
+          "kind": "inspection",
+          "locator": "src/store/attachment_purges.rs finish_if_done, mark_gone, record_discovery (HEAD 163ee6c9, read)",
+          "summary": "finish_if_done UPDATE sets completed_at only when no store row has discovered_at NULL and no target row has notified_at NULL; it is the only writer of completed_at and is called from drive, notify and mark_gone. Both new changes narrow, not widen, that: a deleted target with cleanup owed gets no mark_gone, so notified_at stays NULL; record_discovery adds targets only inside the winning transaction, before the store row can read as discovered to a finisher. The SQL is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_purges.rs",
+              "lines": {
+                "start": 590,
+                "end": 615
+              },
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:23:26.848621169Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a301890a2c5d953274339348208c2d766f2b34ceabf0dba9e5bf33cacea1fda"
+          }
         }
       ],
       "verdicts": [
@@ -368124,18 +368216,31 @@
             "by": "server",
             "mac": "a675913c5c1a93a8375dc522f359b610f0b0b2c6321645596e29fda2ccb6bacc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "completed_at is written only by finish_if_done with both NOT EXISTS conditions, and the new changes can only keep it open longer.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7233"
+          ],
+          "recorded_at": "2026-12-02T17:23:56.931091758Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff13ede9a480a73b86892c7b4e9fcb07978487475771187331e1276ca4ce5052"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:23.428803400Z",
-      "updated_at": "2026-12-02T16:07:23.101794821Z",
+      "updated_at": "2026-12-02T17:23:56.931091758Z",
       "seal": {
         "by": "server",
-        "mac": "d5da6b46b5bfda32fb594a4de9e49f3577ac70adbf563731faf30af1ce4031c2"
+        "mac": "3b082b4e591811c7e4ba0852ca4fd03aa91a6ed43f36b7ec7627a75e420502de"
       }
     },
     {
       "id": "CLM-4359",
-      "statement": "Task::ResumeAdminPurges is a cluster housekeeping job every 5 minutes that resumes requests with completed_at NULL older than 5 minutes, running discovery for pending stores and each target from the step it stopped at.",
+      "statement": "Task::ResumeAdminPurges is a cluster housekeeping job every 5 minutes that resumes requests with completed_at NULL older than 5 minutes and not attempted within the 15-minute lease, twenty a pass, least recently attempted first, running discovery for pending stores and each target from the step it stopped at.",
       "kind": "functional",
       "level": "component",
       "integrity_level": 3,
@@ -368177,6 +368282,28 @@
             "by": "server",
             "mac": "4ef53b827cd778841f370dc0cbc10045f4184488fe604b46e34df0705468ed6a"
           }
+        },
+        {
+          "id": "EVD-7234",
+          "kind": "inspection",
+          "locator": "src/attachments/admin_purge.rs resume_open (HEAD 163ee6c9); src/store/attachment_purges.rs claim_open; src/housekeeping.rs Task::ResumeAdminPurges (read, not run)",
+          "summary": "resume_open claims open requests created before now - 5 min with claim_open (20 a pass, least recently attempted first, lease 15 min) and runs drive on each; drive runs discover for pending stores and finish_target for unfinished targets. Cadence 300 s and the cluster flag are unchanged. The stale part of the old wording, that every request older than 5 minutes is resumed, is now bounded by the lease, and the claim statement has been amended. docs/superpowers plan line 1109 and the Task doc comment still omit the lease.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 402,
+                "end": 435
+              },
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:23:27.503094836Z",
+          "seal": {
+            "by": "server",
+            "mac": "d79701983011f659d47f3b177256d8cbbe03d1501bde6c45c0c67d2d4439e851"
+          }
         }
       ],
       "verdicts": [
@@ -368192,13 +368319,26 @@
             "by": "server",
             "mac": "3bd274b55e5b00922c996c55cb9758d3b40ac98c000ab4192e9948525999d13d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "With the statement amended to include the lease, batch and order, the code matches. The plan line 1109 and the Task doc comment still omit the lease.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7234"
+          ],
+          "recorded_at": "2026-12-02T17:23:57.624114056Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6dd4470e8c8ded99e91365698d4ae633f4c0b5c359e13acec74b7389278c1ac"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:23.428803400Z",
-      "updated_at": "2026-12-02T16:07:23.331053949Z",
+      "updated_at": "2026-12-02T17:23:57.624114056Z",
       "seal": {
         "by": "server",
-        "mac": "a346da1ef0b5b0c367fd0b9cf503bdc87c1be80d2a40ae1d7852e42645bb9c16"
+        "mac": "f989d211192600cf337350790963d064a9a7941ffdb33df4db6593b2aed5c0b1"
       }
     },
     {
@@ -368243,6 +368383,28 @@
             "by": "server",
             "mac": "220fb72990131fe688076d92ee7882072950b90d4e894684718b4e9b62881c94"
           }
+        },
+        {
+          "id": "EVD-7236",
+          "kind": "inspection",
+          "locator": "src/attachments/admin_purge.rs finish_target, receipt_of (HEAD 163ee6c9, read)",
+          "summary": "finish_target still reads the stored receipt through receipt_of for the notice, whether or not the purge ran this time. The change adds only an early return for a deleted catalog, which sends no notice. No path builds a notice from a fresh scan.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 346,
+                "end": 395
+              },
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:23:28.288437241Z",
+          "seal": {
+            "by": "server",
+            "mac": "79abfed3396736065ffe0312fa7681adcfd0d4f603ad6d56886f1e68b25b0634"
+          }
         }
       ],
       "verdicts": [
@@ -368258,13 +368420,26 @@
             "by": "server",
             "mac": "9750a208fbd632b0e2a62c19262b9fbfe148d4a7f9c6d332a188154f00b99045"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The notice still reads the stored receipt only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7236"
+          ],
+          "recorded_at": "2026-12-02T17:23:58.359964649Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bd9236214a2fe988295c558cdfc14b78d310730a77fb4f8f23608b07ebb57dc"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:23.428803400Z",
-      "updated_at": "2026-12-02T16:07:23.568452588Z",
+      "updated_at": "2026-12-02T17:23:58.359964649Z",
       "seal": {
         "by": "server",
-        "mac": "86ee2a13576896e5ca44774eb93961432657700900eda764f3f1bb1f40ac2fe7"
+        "mac": "69d7ab90928d1f7d130e6d957dcfda66bd58917588e0599289e9d2794e103155"
       }
     },
     {
@@ -369244,6 +369419,28 @@
             "by": "server",
             "mac": "b54c4fbdb67240df02fc7944cce1dda446400dc6bdf21479812c9da45b6d5b3e"
           }
+        },
+        {
+          "id": "EVD-7237",
+          "kind": "inspection",
+          "locator": "src/attachments/admin_purge.rs discover; src/store/attachment_purges.rs record_discovery (HEAD 163ee6c9, read)",
+          "summary": "discover logs a failed store search and records nothing for it, so its store row keeps discovered_at NULL and finish_if_done refuses to complete the request. The record_discovery change affects only a store that was searched successfully.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 267,
+                "end": 300
+              },
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:23:28.667518091Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2507cb5e1f3f8db3c16da05f1bdff18889b628056665ef04bb40cd783889ad1"
+          }
         }
       ],
       "verdicts": [
@@ -369259,18 +369456,31 @@
             "by": "server",
             "mac": "509d5fb4c7fcd8bb1e5c3416c0c00baf27245af5eb15da74844f35a374be850a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "An unsearched store keeps discovered_at NULL, which keeps the request open.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7237"
+          ],
+          "recorded_at": "2026-12-02T17:23:58.744437146Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e4d3e5afacdd91f92ff47b64affa6ec780c76b772cb676eef4a4f1d6b41b48c"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:39.213544596Z",
-      "updated_at": "2026-12-02T16:07:26.618839714Z",
+      "updated_at": "2026-12-02T17:23:58.744437146Z",
       "seal": {
         "by": "server",
-        "mac": "35969dff108359a648736219022582d506ddafbd9f4d80b16ea34e292be7fccb"
+        "mac": "1ca96751130e5b2ca0beffd7153a2c25ef684438ad9825e5705f64d71fd0016e"
       }
     },
     {
       "id": "CLM-4374",
-      "statement": "Task::ResumeAdminPurges is a cluster job every 5 minutes, off (does nothing) while [attachments] is disabled, and finishes requests older than 5 minutes.",
+      "statement": "Task::ResumeAdminPurges is a cluster job every 5 minutes, off (does nothing) while [attachments] is disabled, and finishes requests older than 5 minutes that no resumption attempted within the last 15 minutes.",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 2,
@@ -369311,6 +369521,28 @@
             "by": "server",
             "mac": "b50138af46854470006cb809a3538296d5a4f61c357b596b90b33a6d760eef95"
           }
+        },
+        {
+          "id": "EVD-7235",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs resume_admin_purges; admin_purge::resume_open (HEAD 163ee6c9, read)",
+          "summary": "The job still returns early when attachments are disabled and runs every 300 s as a cluster job. resume_open now only reaches requests not attempted within 15 minutes, which the amended statement says.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 855,
+                "end": 875
+              },
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:23:27.899141769Z",
+          "seal": {
+            "by": "server",
+            "mac": "cdceafd6c15bd30db0f0cb95f936774452bffe78e4d1f14609400d9e14d72ca4"
+          }
         }
       ],
       "verdicts": [
@@ -369326,13 +369558,26 @@
             "by": "server",
             "mac": "ebd119a461d525e4d5b9fbaf77657c3cfa8c318f19629d05f01f9a37d7c7aff2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Matches the amended statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7235"
+          ],
+          "recorded_at": "2026-12-02T17:23:57.976671716Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1bd54abaaeb30296727d21d80a8a93f9bd0fef8801fc13437c5a22ef18012af"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:39.213544596Z",
-      "updated_at": "2026-12-02T16:07:26.855364600Z",
+      "updated_at": "2026-12-02T17:23:57.976671716Z",
       "seal": {
         "by": "server",
-        "mac": "32d952d382fa7acd9a2d63752bebaef4195847371bb3cd786e2fed353daf7822"
+        "mac": "ca40780f3fece3bd207e19fcf6a39fa71703aef111d0d3f98f50450d88452114"
       }
     },
     {
@@ -369791,6 +370036,275 @@
       "seal": {
         "by": "server",
         "mac": "7b47378135021a901884a8a502c48c18fc4d4d41d6cfd112dce1d652b25e5a50"
+      }
+    },
+    {
+      "id": "CLM-4382",
+      "statement": "A target whose catalog was deleted since discovery is not closed (purged_at and notified_at stay NULL, so the request stays open) while that catalog's cleanup is owed, meaning its registry row or its store_cleanups row of kind catalog still exists; it is closed through mark_gone, with no audit entry and no mail, only after both are gone.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383, review round 2; commit 163ee6c9",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/attachments/admin_purge.rs",
+        "src/store/attachment_purges.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7227",
+          "kind": "inspection",
+          "locator": "src/attachments/admin_purge.rs finish_target; src/store/attachment_purges.rs cleanup_owed; src/store/cleanups.rs Attempt::settle (read, not run)",
+          "summary": "finish_target, when row_by_id is None (it filters deleted_at IS NULL), returns Ok(None) without mark_gone while cleanup_owed is true. cleanup_owed is EXISTS(catalogs row) OR EXISTS(store_cleanups kind catalog, subject id). The cleanup removes objects, store data, then the registry row, and only afterwards deletes the store_cleanups row, so the OR leaves no gap where bytes remain but neither row exists. mark_gone runs only after both are gone. The None return counts nothing, and finish_if_done sees notified_at NULL, so the request stays open.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 317,
+                "end": 345
+              },
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:22:57.902055221Z",
+          "seal": {
+            "by": "server",
+            "mac": "8bfafb0aa8f351677132e0f4599639661ba7c5bb95ed7a1190a6f8ccbd599bde"
+          }
+        },
+        {
+          "id": "EVD-7228",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge_tests.rs a_deleted_target_stays_pending_until_its_object_cleanup_has_run (read, not run)",
+          "summary": "The test deletes the catalog after discovery, then asserts: not completed after drive; still not completed after a cleanup run with no bucket (objects unchanged); after run_with_buckets the object count drops by one and the next drive completes, with no attachment.admin_purged audit entry. This matches the claim end to end.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "a_deleted_target_stays_pending_until_its_object_cleanup_has_run",
+              "scope": [
+                "src/attachments/admin_purge_tests.rs"
+              ],
+              "hits": 1,
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:22:58.291402460Z",
+          "seal": {
+            "by": "server",
+            "mac": "215ae39a253f3fce57ee2cca9955e02d0d79b7baa323abf2a16856d459caf7ce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate and the OR in cleanup_owed leave no gap, and the test walks pending, blocked, then closed. Read only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7227",
+            "EVD-7228"
+          ],
+          "recorded_at": "2026-12-02T17:23:55.797889305Z",
+          "seal": {
+            "by": "server",
+            "mac": "981b189e528878dea946f11b9788fc453eb05aedcaf0539a467a999b1b2d4fd0"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T17:22:38.302771250Z",
+      "updated_at": "2026-12-02T17:23:55.797889305Z",
+      "seal": {
+        "by": "server",
+        "mac": "3fb2f790b99358ea1447b173191d70b49184de693f52cfb1f62afa52eb3c2f96"
+      }
+    },
+    {
+      "id": "CLM-4383",
+      "statement": "attachment_purges::claim_open stamps the requests it returns with last_attempt_at = now in the same statement that selects them (FOR UPDATE SKIP LOCKED), and does not return a request whose last_attempt_at is within the lease (RESUME_LEASE, 15 minutes) of now, so a second claimant right after, or just inside the lease, gets nothing and one after the lease runs out gets it again.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383, review round 1; commit c0153062 and 163ee6c9",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/store/attachment_purges.rs",
+        "migrations/accounts/0058_attachment_admin_purges.sql"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7229",
+          "kind": "inspection",
+          "locator": "src/store/attachment_purges.rs claim_open; migrations/accounts/0058 last_attempt_at (read)",
+          "summary": "claim_open is one UPDATE ... WHERE id IN (SELECT ... AND (last_attempt_at IS NULL OR last_attempt_at <= now - lease) ORDER BY last_attempt_at NULLS FIRST, created_at, id LIMIT n FOR UPDATE SKIP LOCKED) RETURNING id, setting last_attempt_at = now. resume_open passes RESUME_LEASE (15 min) and the clock. The column exists in migration 0058, which the changelog says has not shipped, so editing it is safe.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_purges.rs",
+              "lines": {
+                "start": 619,
+                "end": 666
+              },
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:22:58.631091787Z",
+          "seal": {
+            "by": "server",
+            "mac": "00ba03234f660433ca55b78376286fceb7974e57016f2c692887189c06764370"
+          }
+        },
+        {
+          "id": "EVD-7230",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge_tests.rs a_resumption_claim_is_a_lease_a_second_claimant_cannot_take; stuck_requests_cannot_starve_a_later_recoverable_one (read, not run)",
+          "summary": "The lease test claims once (returns the id), then a second claim at the same time and at lease minus 1 s return empty, and a claim at lease plus 1 s returns it again. The starvation test shows a stuck batch of RESUME_BATCH requests lets a later recoverable request complete on the next pass. A caveat is that no test exercises two truly concurrent claimants against SKIP LOCKED.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "a_resumption_claim_is_a_lease_a_second_claimant_cannot_take",
+              "scope": [
+                "src/attachments/admin_purge_tests.rs"
+              ],
+              "hits": 1,
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:22:58.886659369Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcbdc8995a07109ae8aa2d3dafee71687910eae07eae3f375a1b5cf0471e6eb7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One-statement claim with stamp, lease filter and SKIP LOCKED; the test covers inside and outside the lease. Concurrent claimants are not tested, a minor gap. Read only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7229",
+            "EVD-7230"
+          ],
+          "recorded_at": "2026-12-02T17:23:56.182700674Z",
+          "seal": {
+            "by": "server",
+            "mac": "2638af5042484c62b4e63afd31bd3d47cdac5d1206b196c8a086ed34f3f21763"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T17:22:38.562238647Z",
+      "updated_at": "2026-12-02T17:23:56.182700674Z",
+      "seal": {
+        "by": "server",
+        "mac": "2c88b2033d258cd4e5f0e01c0a56d7052bf91c0e85735a1e0b12a2b41869e4c7"
+      }
+    },
+    {
+      "id": "CLM-4384",
+      "statement": "attachment_purges::record_discovery inserts a store's targets only when its own UPDATE wins the store's undiscovered-to-discovered transition (rows_affected is 1), in the same transaction, so a late run with a different search result adds no target to a store or request already finished.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1383, review round 1; commit c0153062",
+      "derived_from": [
+        "CLM-4349"
+      ],
+      "artifacts": [
+        "src/store/attachment_purges.rs"
+      ],
+      "tags": [
+        "from-issue:1383"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7231",
+          "kind": "inspection",
+          "locator": "src/store/attachment_purges.rs record_discovery (read)",
+          "summary": "In one transaction the function runs UPDATE stores SET discovered_at WHERE discovered_at IS NULL and takes the target INSERT only if rows_affected == 1. A loser blocks on the row lock until the winner commits, then matches no row and inserts nothing.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_purges.rs",
+              "lines": {
+                "start": 416,
+                "end": 468
+              },
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:22:59.129494290Z",
+          "seal": {
+            "by": "server",
+            "mac": "71c0ce1d6f5ea7d8c0abe0729336ba77ac0d796271d2e6d2417f35d7927b4bc9"
+          }
+        },
+        {
+          "id": "EVD-7232",
+          "kind": "test",
+          "locator": "src/attachments/admin_purge_tests.rs a_late_discovery_with_another_result_adds_no_targets_to_a_finished_request (read, not run)",
+          "summary": "The test records discovery [pg], drives to completion (1 target), then records discovery [pg2] for the same store. It asserts targets stays 1, the request stays completed, and pg2 is still live. The test runs the two calls sequentially, not racing, which equals the post-commit case.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "a_late_discovery_with_another_result_adds_no_targets_to_a_finished_request",
+              "scope": [
+                "src/attachments/admin_purge_tests.rs"
+              ],
+              "hits": 1,
+              "commit": "163ee6c9899ccf463f13ddfe31b42a72e31a6ded"
+            }
+          },
+          "recorded_at": "2026-12-02T17:22:59.393471810Z",
+          "seal": {
+            "by": "server",
+            "mac": "924adcc2caca4fef405e804c7607716bb32946780d19983a4255e268c844458e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Targets are inserted only when this transaction wins the store transition; the test shows a late different result adds nothing. Read only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7231",
+            "EVD-7232"
+          ],
+          "recorded_at": "2026-12-02T17:23:56.567030380Z",
+          "seal": {
+            "by": "server",
+            "mac": "62edc0e2e5a7f285f0fa316963f004c2781428d5b37987b7f5733d51e471c91c"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T17:22:38.808442953Z",
+      "updated_at": "2026-12-02T17:23:56.567030380Z",
+      "seal": {
+        "by": "server",
+        "mac": "e8aedf90b818e0fad4fc4e1af01157e867edcfb29e91059d875dbe5ae109eca1"
       }
     }
   ]

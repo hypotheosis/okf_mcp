@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4252,
+  "next_claim_seq": 4254,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "e1c37fea229358ac5899ac7d68c6204d92f520a22642f0a3f8188ae6d99b83d5"
+    "mac": "8503f2b16ee5b90df2d456b9cfb3462beadbb2daea87105854fe00fbd30eb5db"
   },
-  "next_evidence_seq": 7062,
+  "next_evidence_seq": 7064,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a49fa071ce84e83aa6741e665f3adc17b63b57b1b8bfb7bdc6485c57daadfd86"
+    "mac": "3c6db295ef452a329d17a85ba3b0902b5e60b291364652a5a4b52739d6a56c77"
   },
   "claims": [
     {
@@ -360002,7 +360002,9 @@
         "from-issue:1384"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Its caveat that no test exercises the browser fallback is no longer true: a real-browser journey now covers it. Restated as CLM-4253.",
+        "retired_at": "2026-12-02T11:54:03.614244831Z"
       },
       "evidence": [
         {
@@ -360044,10 +360046,132 @@
         }
       ],
       "created_at": "2026-12-02T11:06:07.775149723Z",
-      "updated_at": "2026-12-02T11:06:18.081044413Z",
+      "updated_at": "2026-12-02T11:54:03.614244831Z",
       "seal": {
         "by": "server",
-        "mac": "4e7780f3d791dcfb5e22159fe7e5e4e0685f2278179bd8200ec8dd34cf9f11da"
+        "mac": "78f7dbe86b8b00d55470c57b4657fb20dfa2d909ef2ca4a87272feef0e6f63fe"
+      }
+    },
+    {
+      "id": "CLM-4252",
+      "statement": "In the reader in a real browser with the service worker active and downloads proxied from this origin, an attached PNG is drawn inline and decodes (complete, naturalWidth > 0) through the 303 redirect, the download route's Content-Disposition and nosniff headers, and the reader's CSP.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "tests/ui_e2e/read.rs",
+        "commit": "dd8dea1403d3336863a18c0608037ab946c2f57c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7062",
+          "kind": "test",
+          "locator": "tests/ui_e2e/read.rs an_attachment_image_decodes_through_the_redirect_and_a_blocked_one_falls_back",
+          "summary": "The journey publishes a valid 1x1 PNG over a filesystem proxy bucket, opens the concept with the worker controlling the page, and polls img.complete && img.naturalWidth > 0, then checks the src. It passed under gate test-ui (378 passed, 1 ignored). With the fallback assertion text altered it failed, so the journey does detect regressions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/read.rs",
+              "commit": "dd8dea1403d3336863a18c0608037ab946c2f57c"
+            }
+          },
+          "recorded_at": "2026-12-02T11:54:16.659298470Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff23e4170d45c56004e8f99d331abb159bd662248759070bba1b99260b61bcdf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The browser journey passed with the decode assertion. The sensitivity check in the evidence applied to the fallback text only; the decode assertion itself was not reverted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7062"
+          ],
+          "recorded_at": "2026-12-02T11:54:23.752031539Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3c4c831e383f5a5af66bbfdea25da88b862bfa539f14aeba9dadccc5272eb9c"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:54:07.609084150Z",
+      "updated_at": "2026-12-02T11:54:23.752031539Z",
+      "seal": {
+        "by": "server",
+        "mac": "e104ce564dcc4fa6d942f72a889c336c6612034f164b77cb5bc75be28fb06b67"
+      }
+    },
+    {
+      "id": "CLM-4253",
+      "statement": "In the reader in a real browser, an attachment image whose target the page's Content-Security-Policy blocks (another origin, as a presigned bucket URL is) is replaced by an unavailable note, and the attachment's download link remains.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "tests/ui_e2e/read.rs",
+        "commit": "dd8dea1403d3336863a18c0608037ab946c2f57c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7063",
+          "kind": "test",
+          "locator": "tests/ui_e2e/read.rs an_attachment_image_decodes_through_the_redirect_and_a_blocked_one_falls_back; src/http/read/js/screens/attachments.js:20-30",
+          "summary": "After the decode check, the journey points the img at https://blocked.example.com/pixel.png; it waits for the note text, asserts no img remains in #attachment-images, and asserts the download link href is unchanged. It passed under gate test-ui; changing the expected note text made it time out.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/read.rs",
+              "commit": "dd8dea1403d3336863a18c0608037ab946c2f57c"
+            }
+          },
+          "recorded_at": "2026-12-02T11:54:16.898336090Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca00eb8a2a6c498ecbd2e5fac1ebf722bdd13c5c9f10e793f34413e3ce5d78c0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Journey passes and fails when the expected note text changes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7063"
+          ],
+          "recorded_at": "2026-12-02T11:54:23.979500886Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a327a6698f4afd325cf96fa3a9cb7ad107867399cfa94cb32fa5b268cc67a1f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:54:10.610542586Z",
+      "updated_at": "2026-12-02T11:54:23.979500886Z",
+      "seal": {
+        "by": "server",
+        "mac": "a9bedd39bc8a9682b2213ba9cf690e81ed65b80ccefd5f09cde33a33ce83e0a6"
       }
     }
   ]

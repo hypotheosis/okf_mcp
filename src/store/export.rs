@@ -2,10 +2,14 @@
 
 use std::io::{Read, Write};
 use std::sync::Arc;
+use std::time::Duration;
 
 use bytes::Bytes;
 use chrono::{DateTime, Utc};
+use futures_util::StreamExt;
+use tokio::time::Instant;
 use tokio_util::io::{StreamReader, SyncIoBridge};
+use tokio_util::sync::CancellationToken;
 
 use crate::archive::{self, ExportContent, ExportFile};
 use crate::attachments::buckets::Buckets;
@@ -70,7 +74,11 @@ pub async fn export_spooled(
 /// `REPEATABLE READ` transaction, so they see one snapshot (taken by the
 /// first query): a catalog deleted concurrently is either unknown (deleted
 /// first) or exported whole as it was, never exported empty or half-deleted.
-/// Compressing is CPU work and runs on a blocking thread.
+/// Compressing is CPU work and runs on a blocking thread. Each attachment's
+/// open and read is bounded by `options.blob_timeout`, and dropping the
+/// returned future (the route timed out, the client left) cancels the read:
+/// the bucket's stream and `out` are released promptly, not when the bucket
+/// next answers.
 ///
 /// Every export is recorded (`catalog.exported`, spec Part 5), whoever asks,
 /// scoped to the owner team the read's snapshot saw, in a short transaction
@@ -175,6 +183,7 @@ where
         audit,
         now,
         expect_catalog_id,
+        blob_timeout,
     } = *options;
     // The registry facts first, on the account database: the catalog's id
     // and its owner team's audit id (the entry belongs to the team that
@@ -220,6 +229,11 @@ where
     };
     record_export(db, &exported, audit, now).await?;
     let plans = plan_files(&rows, ready)?;
+    // Cancelled when this future is dropped (the HTTP route timed out, the
+    // client went away): the blocking writer below cannot be aborted, so every
+    // blob read watches this token and fails instead of waiting on the bucket.
+    let cancel = CancellationToken::new();
+    let _cancel_on_drop = cancel.clone().drop_guard();
     let blobs = if plans.iter().any(|plan| matches!(plan, Plan::Blob { .. })) {
         let row = catalogs::row_by_id(db.accounts().executor(), found.id)
             .await?
@@ -230,6 +244,8 @@ where
             bucket: open_bucket(row).await?,
             catalog_id: found.id,
             runtime: tokio::runtime::Handle::current(),
+            blob_timeout,
+            cancel: cancel.clone(),
         })
     } else {
         None
@@ -336,6 +352,67 @@ struct Blobs {
     catalog_id: i64,
     /// The server's runtime, to drive the async reads from the blocking thread.
     runtime: tokio::runtime::Handle,
+    /// How long one blob may take to open and read.
+    blob_timeout: Duration,
+    /// Fires when the export is dropped.
+    cancel: CancellationToken,
+}
+
+/// Where a blob is read from, and the limits on reading it.
+struct BlobSource {
+    store: Arc<dyn AttachmentStore>,
+    key: ObjectKey,
+    runtime: tokio::runtime::Handle,
+    blob_timeout: Duration,
+    cancel: CancellationToken,
+}
+
+/// Ends `stream` with an error once `deadline` passes or `cancel` fires, and
+/// drops the bucket's stream at once when it does. The read is bounded before
+/// it is bridged to the blocking writer, so a stream that never completes
+/// cannot hold that thread.
+///
+/// A cancelled read fails with `ErrorKind::Other`, never `Interrupted`, which
+/// `std::io::copy` retries (the writer would spin on the cancelled token).
+///
+/// # Arguments
+/// * `stream` - the bucket's body.
+/// * `deadline` - when the whole blob must have been read.
+/// * `cancel` - fired when the export is dropped.
+///
+/// # Returns
+/// The stream, which yields the body's items, then ends (or fails once).
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "builds a stream; a span per chunk is hot-loop cost"
+    )
+)]
+fn bounded_blob(stream: BodyStream, deadline: Instant, cancel: CancellationToken) -> BodyStream {
+    // `unfold` builds a stream from a state and an async step; the state is
+    // `None` once the stream has failed, which drops the bucket's stream.
+    Box::pin(futures_util::stream::unfold(Some(stream), move |state| {
+        let cancel = cancel.clone();
+        async move {
+            let mut stream = state?;
+            let next = tokio::select! {
+                biased;
+                () = cancel.cancelled() => Some(Err(std::io::Error::other("the export was cancelled"))),
+                timed = tokio::time::timeout_at(deadline, stream.next()) => match timed {
+                    Ok(item) => item,
+                    Err(_elapsed) => Some(Err(std::io::Error::new(
+                        std::io::ErrorKind::TimedOut,
+                        "the attachment took too long to read",
+                    ))),
+                },
+            };
+            match next? {
+                Ok(chunk) => Some((Ok(chunk), Some(stream))),
+                Err(error) => Some((Err(error), None)),
+            }
+        }
+    }))
 }
 
 /// A blob read as a plain [`Read`] on the archive's blocking thread, opened
@@ -343,7 +420,7 @@ struct Blobs {
 /// connection) and dropped with its file.
 struct BlobReader {
     /// The store, key and runtime; `None` is a plan with no bucket (a bug).
-    source: Option<(Arc<dyn AttachmentStore>, ObjectKey, tokio::runtime::Handle)>,
+    source: Option<BlobSource>,
     /// The open stream, once the first read has made it.
     open: Option<SyncIoBridge<StreamReader<BodyStream, Bytes>>>,
 }
@@ -356,12 +433,12 @@ impl BlobReader {
     )]
     fn new(blobs: Option<&Blobs>, digest: crate::attachments::manifest::Digest) -> Self {
         Self {
-            source: blobs.map(|blobs| {
-                (
-                    Arc::clone(&blobs.bucket.store),
-                    ObjectKey::blob(&blobs.bucket.prefix, blobs.catalog_id, &digest),
-                    blobs.runtime.clone(),
-                )
+            source: blobs.map(|blobs| BlobSource {
+                store: Arc::clone(&blobs.bucket.store),
+                key: ObjectKey::blob(&blobs.bucket.prefix, blobs.catalog_id, &digest),
+                runtime: blobs.runtime.clone(),
+                blob_timeout: blobs.blob_timeout,
+                cancel: blobs.cancel.clone(),
             }),
             open: None,
         }
@@ -378,23 +455,37 @@ impl Read for BlobReader {
     )]
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         if self.open.is_none() {
-            let (store, key, runtime) = self
+            let source = self
                 .source
                 .as_ref()
                 .ok_or_else(|| std::io::Error::other("no bucket to read the attachment from"))?;
-            // On the blocking pool, so `block_on` does not stall a runtime worker.
-            let stream = runtime
-                .block_on(store.get_stream(key))
-                .map_err(|error| match error {
-                    AttachmentError::NotFound => std::io::Error::new(
-                        std::io::ErrorKind::NotFound,
-                        "the attachment's bytes are not in the bucket",
-                    ),
-                    other => std::io::Error::other(other.to_string()),
-                })?;
+            let deadline = Instant::now() + source.blob_timeout;
+            // On the blocking pool, so `block_on` does not stall a runtime
+            // worker. Opening is bounded by the same deadline and token.
+            let opened = source.runtime.block_on(async {
+                tokio::select! {
+                    biased;
+                    () = source.cancel.cancelled() => Err(std::io::Error::other("the export was cancelled")),
+                    timed = tokio::time::timeout_at(deadline, source.store.get_stream(&source.key)) => {
+                        match timed {
+                            Ok(Ok(stream)) => Ok(stream),
+                            Ok(Err(AttachmentError::NotFound)) => Err(std::io::Error::new(
+                                std::io::ErrorKind::NotFound,
+                                "the attachment's bytes are not in the bucket",
+                            )),
+                            Ok(Err(other)) => Err(std::io::Error::other(other.to_string())),
+                            Err(_elapsed) => Err(std::io::Error::new(
+                                std::io::ErrorKind::TimedOut,
+                                "the attachment took too long to open",
+                            )),
+                        }
+                    }
+                }
+            })?;
+            let stream = bounded_blob(opened, deadline, source.cancel.clone());
             self.open = Some(SyncIoBridge::new_with_handle(
                 StreamReader::new(stream),
-                runtime.clone(),
+                source.runtime.clone(),
             ));
         }
         match self.open.as_mut() {
@@ -416,6 +507,9 @@ pub struct ExportOptions<'a> {
     /// incarnation the caller was admitted to; `None` checks nothing (the
     /// command line).
     pub expect_catalog_id: Option<i64>,
+    /// How long one attachment's bytes may take to open and read
+    /// (`[attachments].transfer_timeout`, the bound a proxied download has).
+    pub blob_timeout: Duration,
 }
 
 /// What one export read, as its entry records it: all from the read's
@@ -558,6 +652,7 @@ mod tests {
                 audit: &AuditActor::cli(),
                 now: Utc::now(),
                 expect_catalog_id: None,
+                blob_timeout: std::time::Duration::from_secs(300),
             },
         )
         .await
@@ -618,6 +713,7 @@ mod tests {
                 audit: &AuditActor::cli(),
                 now,
                 expect_catalog_id: None,
+                blob_timeout: std::time::Duration::from_secs(300),
             },
         )
         .await
@@ -713,6 +809,7 @@ mod tests {
                         audit: &actor,
                         now: Utc::now(),
                         expect_catalog_id: None,
+                        blob_timeout: std::time::Duration::from_secs(300),
                     },
                 )
                 .await
@@ -791,6 +888,7 @@ mod tests {
                 audit: &AuditActor::cli(),
                 now: Utc::now(),
                 expect_catalog_id: None,
+                blob_timeout: std::time::Duration::from_secs(300),
             },
         )
         .await;
@@ -832,6 +930,7 @@ mod tests {
                 audit: &AuditActor::cli(),
                 now: Utc::now(),
                 expect_catalog_id: None,
+                blob_timeout: std::time::Duration::from_secs(300),
             },
         )
         .await
@@ -844,6 +943,7 @@ mod tests {
                 audit: &AuditActor::cli(),
                 now: Utc::now(),
                 expect_catalog_id: None,
+                blob_timeout: std::time::Duration::from_secs(300),
             },
         )
         .await;

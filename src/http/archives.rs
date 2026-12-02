@@ -362,6 +362,7 @@ async fn export_catalog(
         // The incarnation the admission was decided for: the store refuses
         // a catalog created again under this name since its row was read.
         expect_catalog_id: Some(row.id),
+        blob_timeout: app.config().attachments.transfer_timeout,
     };
     // Only now is the name admitted: the span and the metrics take the
     // loaded catalog's own name, never the path segment.

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4450,
+  "next_claim_seq": 4464,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "45e8043a2261c9cc50b51204da68d29ea0d4317538d1daf2334d60cefe907079"
+    "mac": "b31e88d827a5649ce761b8b3c4e1ea3418e2564420d0b1b605969cc806fe7685"
   },
-  "next_evidence_seq": 7516,
+  "next_evidence_seq": 7536,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "e276d8fab645b5a2e0e6b3f4fde89dd04e41a57a710916a571e40428b7cc9b5a"
+    "mac": "9f81d5d357e14a49fc0c1d5c36c8871808a11dfc7e875f8b24b96da9dfdd205e"
   },
   "claims": [
     {
@@ -358479,6 +358479,28 @@
             "by": "server",
             "mac": "2cd030c30cec71e43cb0772d7b4bd934609d630f9a7654f64038982d3ba182ea"
           }
+        },
+        {
+          "id": "EVD-7531",
+          "kind": "analysis",
+          "locator": "src/attachments/sweep.rs:356-408 at 77404bec; git diff origin/milestone/1368-attachments..HEAD -- src/attachments/sweep.rs",
+          "summary": "The finalized-intent per-candidate body (delete_objects on ObjectKey::tmp only, then DELETE ... finalized_at IS NOT NULL in its own tx) is moved unchanged into the paging loop; only candidate selection changed, so tmp-only removal and keep-the-intent-on-failure still hold. The existing tests in sweep_tests.rs are untouched by the diff (additions only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 356,
+                "end": 408
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:57.986017770Z",
+          "seal": {
+            "by": "server",
+            "mac": "722871349223d4de991700c4c8e381f004cb311c84e53bf1ea9411049e2673d5"
+          }
         }
       ],
       "verdicts": [
@@ -358495,13 +358517,26 @@
             "by": "server",
             "mac": "0db839c3723f35b0cc2b3c5a1be8938fbe67e1491f0290f0d9a73d4fff6bff13"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: only selection changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7531"
+          ],
+          "recorded_at": "2026-12-02T20:48:10.238333553Z",
+          "seal": {
+            "by": "server",
+            "mac": "c09e8f88d66f20642aa1c7884c88038b4fdce86f1f26fbb1dc56299cc4f111e3"
+          }
         }
       ],
       "created_at": "2026-12-02T08:58:15.900690296Z",
-      "updated_at": "2026-12-02T09:01:03.247126305Z",
+      "updated_at": "2026-12-02T20:48:10.238333553Z",
       "seal": {
         "by": "server",
-        "mac": "b4a7e2c4feb9526bd24a68c0ce0a678dd1a97eef4184f64cc32f71689cdb149d"
+        "mac": "22530dd4d44c20208a89405de6a3e1d291c12e438437cf7479197db2b8f9bbf6"
       }
     },
     {
@@ -358653,6 +358688,28 @@
             "by": "server",
             "mac": "165bb1e46c5301ed2c654c77c37ac7e24977ccc675479838a4ccf75174167d6f"
           }
+        },
+        {
+          "id": "EVD-7532",
+          "kind": "analysis",
+          "locator": "src/attachments/sweep.rs:564-619 at 77404bec",
+          "summary": "The unpublished-blob selector keeps its refs_cte NOT EXISTS filter and published_at IS NULL and age filters, adding only the catalog exclusion, keyset cursor and created_at in the select list; remove_unpublished_blob is unchanged, so open-manifest, young and published blobs are still kept. The refs_cte lines moved (55-80 anchor), not their content.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 564,
+                "end": 619
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:58.424625324Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b9e633d2164afddd2a2fc9ba0b66ae51d61ef567ae333e5d8898bdfce884b6a"
+          }
         }
       ],
       "verdicts": [
@@ -358669,13 +358726,26 @@
             "by": "server",
             "mac": "64bc24a7ba0781aecf24c57efdbfaf2143f8b1cd8051663489a2012f70a7d2bd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: filters and removal logic unchanged, anchor lines merely shifted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7532"
+          ],
+          "recorded_at": "2026-12-02T20:48:10.634985096Z",
+          "seal": {
+            "by": "server",
+            "mac": "835dff960dc5cb71c907b6a98ad7ad0cb40fbc5d407860de2855e2c04d47b428"
+          }
         }
       ],
       "created_at": "2026-12-02T08:58:15.900690296Z",
-      "updated_at": "2026-12-02T09:01:03.898020840Z",
+      "updated_at": "2026-12-02T20:48:10.634985096Z",
       "seal": {
         "by": "server",
-        "mac": "b15dfc44e1402a9bc4a89eb918b2172614a83b9b6da90aa33f2314ea7ea22d66"
+        "mac": "a2831bbed888eb36fb227391fa5f46914be1a273ee6da461dfa2e042c042b69e"
       }
     },
     {
@@ -358892,6 +358962,28 @@
             "by": "server",
             "mac": "e45182604d4cae96a303750a6904ecbc169bb293f221fe10a08d80b470269871"
           }
+        },
+        {
+          "id": "EVD-7530",
+          "kind": "analysis",
+          "locator": "src/attachments/sweep.rs:276-345, :356-408 at 77404bec",
+          "summary": "After the PR the cap is enforced by Turn (attempts of removed or failed candidates, page LIMIT = BATCH - attempts) rather than one LIMIT BATCH query. Removed-or-failed per kind per pass stays at most 500; rows with nothing to do (Ok(false)) are not counted and so more than 500 rows can be read in a pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 276,
+                "end": 345
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:57.532410787Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a4b0fda52f4c35109928271debd4dac8f817fd31a3ff7524d4e1e4511afd9c3"
+          }
         }
       ],
       "verdicts": [
@@ -358907,13 +358999,26 @@
             "by": "server",
             "mac": "82bef130dc48a9e9ad8b40c02478274da47db766428fc9576e2dca2072fd3291"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the cap still holds as removed-or-failed candidates.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7530"
+          ],
+          "recorded_at": "2026-12-02T20:48:09.840511916Z",
+          "seal": {
+            "by": "server",
+            "mac": "e070a71494f8ab9366c221f6da02b0c750f11ad1e2aa5f50972dcc1fb4753e0e"
+          }
         }
       ],
       "created_at": "2026-12-02T08:58:15.900690296Z",
-      "updated_at": "2026-12-02T09:01:05.025543695Z",
+      "updated_at": "2026-12-02T20:48:09.840511916Z",
       "seal": {
         "by": "server",
-        "mac": "aade2d71a50dfd53d291cf057046157169270d3299ab27f611398ea671d38783"
+        "mac": "1fdfd2085e2c39223bdae7602ee8986b415eda39057562d1f99bba524e599cf4"
       }
     },
     {
@@ -362865,6 +362970,28 @@
             "by": "server",
             "mac": "c012f08e362bc8b37ae4d5639d52f89cf0a9b2cae9a92bc3442d9c95a37b9cfd"
           }
+        },
+        {
+          "id": "EVD-7533",
+          "kind": "analysis",
+          "locator": "src/store/export.rs:382-490 at 77404bec",
+          "summary": "BlobReader still opens its stream on its first read on the blocking writer and wraps it in SyncIoBridge; the new bounded_blob forwards chunks without collecting, so at most one blob stream is open and none is collected into memory.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 382,
+                "end": 490
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:58.845674111Z",
+          "seal": {
+            "by": "server",
+            "mac": "11435804053b8c4dead5210f68656212451cf2d29c07a7f696a3f82384f396d9"
+          }
         }
       ],
       "verdicts": [
@@ -362880,13 +363007,26 @@
             "by": "server",
             "mac": "6f740aa2a18ef883b20d62d35d72c80935d24564253c8697aea2335d856d7605"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the lazy single-stream read is preserved.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7533"
+          ],
+          "recorded_at": "2026-12-02T20:48:11.012874746Z",
+          "seal": {
+            "by": "server",
+            "mac": "03a188a4e083ab4d85df0884673847f30faf0f8e07a1429fae45e55480e3a305"
+          }
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T12:48:12.126168390Z",
+      "updated_at": "2026-12-02T20:48:11.012874746Z",
       "seal": {
         "by": "server",
-        "mac": "2cb9eb1b66f9362eafc334ab21e761c0598d7b00c08d46dba514d04cb29e5137"
+        "mac": "48e0fa3d36b8267095bd77789d2a4f74f318b6787377a03faff5b430ada21b24"
       }
     },
     {
@@ -365178,6 +365318,28 @@
             "by": "server",
             "mac": "3974b7249bc8219e08eaae1cf4441c73ba6f361e1ec36f064e934b8a5f1dc9cd"
           }
+        },
+        {
+          "id": "EVD-7534",
+          "kind": "analysis",
+          "locator": "src/store/export.rs:382-490, src/http/archives.rs:359-380 at 77404bec",
+          "summary": "The route and command line still call export_spooled to an anonymous temp file; the added bound and cancellation add no buffering of a blob.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/archives.rs",
+              "lines": {
+                "start": 359,
+                "end": 380
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:59.311754282Z",
+          "seal": {
+            "by": "server",
+            "mac": "0eedf46c74efd21fffe773ae580b4f5f2c5190a50875014b812fb9d0c46f4b10"
+          }
         }
       ],
       "verdicts": [
@@ -365206,13 +365368,26 @@
             "by": "server",
             "mac": "cf1bf49ef918d80049959e4c38d33fb9119a50dfa3f7979f3bf4625bcae05c4d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: spooling path unchanged, nothing buffers a blob.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7534"
+          ],
+          "recorded_at": "2026-12-02T20:48:11.415387701Z",
+          "seal": {
+            "by": "server",
+            "mac": "bce8d05f80e6c8d50685c563bcc003cf04db0470982eeb6e58471029db31e820"
+          }
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T13:31:29.572506268Z",
+      "updated_at": "2026-12-02T20:48:11.415387701Z",
       "seal": {
         "by": "server",
-        "mac": "3ec53182506e9864d6d866ac6121248ad188e90d17281e310008b5ada50b305a"
+        "mac": "c5d4be91685feeb8a00ba0b433493a08d8aaa114d9c477b3ad52f8c65985ed5b"
       }
     },
     {
@@ -379385,6 +379560,940 @@
       "seal": {
         "by": "server",
         "mac": "106a9e3f68c98b835060edda295b3c5d8ed5ffe388888c2386a741b183f28399"
+      }
+    },
+    {
+      "id": "CLM-4450",
+      "statement": "Issue #1510 is resolved: the attachment sweep's fixed batch no longer lets a failing bucket starve other buckets, and the export's blob read is bounded by transfer_timeout and cancelled when the export future is dropped, with behaviour unchanged while attachments are disabled and memory still bounded.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1510 (Attachments: fair sweep batches across buckets; cancellable, bounded export blob reads)",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep.rs",
+        "src/store/export.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7535",
+          "kind": "analysis",
+          "locator": "children of CLM-4450",
+          "summary": "Requirement 1 is covered by the selector and test claims, requirement 2 by the options, bound, cancellation and two test claims, requirement 3 by the disabled and bounded-memory claims; all children are supported. Caveat: no test was run in this audit (a gate was running), so the tests' outcomes rest on reading their assertions.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T20:48:11.817176704Z",
+          "seal": {
+            "by": "server",
+            "mac": "33db479ec7142087b843edd433b01b6e2d23219aa36aebaac66ad5367d6333cc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every child is supported; together they cover the issue's three requirements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7535"
+          ],
+          "recorded_at": "2026-12-02T20:48:14.709483140Z",
+          "seal": {
+            "by": "server",
+            "mac": "57703b08ecd9721f9a0ff7f606f3eb30a88c7879e58dafe253312d7fa8ae4672"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:48:14.709483140Z",
+      "seal": {
+        "by": "server",
+        "mac": "733582870b52143d60930b1d4b56d5b3774786ab9c2f41cfb509a1cf03437928"
+      }
+    },
+    {
+      "id": "CLM-4451",
+      "statement": "Each of the three sweep selectors (finalized intents, stale intents, unpublished blobs) pages by keyset ordered by created_at and a row key, and once a candidate of a catalog fails it excludes that catalog from the rest of the pass (catalog_id <> ALL(failed)), so the next page reaches other catalogs' candidates.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1510 requirement 1; PR body: \"each of the three selectors ... pages by keyset and, once a candidate of a catalog fails, skips that catalog for the rest of the pass (`catalog_id <> ALL(...)`)\"",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7516",
+          "kind": "analysis",
+          "locator": "src/attachments/sweep.rs:356-408 (finalized_intents), :421-473 (stale_intents), :564-619 (unpublished_blobs)",
+          "summary": "Each selector loops: SELECT ... WHERE ... AND catalog_id <> ALL(turn.failed) AND (keyset > cursor) ORDER BY created_at, id (blobs: created_at, catalog_id, sha256) LIMIT turn.left(); each row advances the cursor, rows of a failed catalog are skipped, outcomes go to Turn::settle which pushes a failing catalog id into failed; the loop ends when a page is short or the batch is used.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 356,
+                "end": 408
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:11.098540320Z",
+          "seal": {
+            "by": "server",
+            "mac": "c20136f8d5224da8d64923963a03a84ddd1bdcbe467a2af165db969e5cbe31cb"
+          }
+        },
+        {
+          "id": "EVD-7517",
+          "kind": "analysis",
+          "locator": "src/attachments/sweep.rs:564-619 (unpublished_blobs) and :421-473 (stale_intents)",
+          "summary": "The stale-intent and unpublished-blob selectors have the same shape: catalog_id <> ALL bound to turn.failed, a row-tuple keyset cursor, a short page ends the loop, turn.settle after each candidate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 564,
+                "end": 619
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:11.481956601Z",
+          "seal": {
+            "by": "server",
+            "mac": "8bb02d80c2cc05e646f493001d5a56232c7e5d1465b819a69fafe0f096aa68ba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three selectors show the failed-catalog exclusion and a keyset cursor in code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7516",
+            "EVD-7517"
+          ],
+          "recorded_at": "2026-12-02T20:47:38.738992658Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a36cb4bc39c8952582321615b7fd03146599814510ca301ef99bb6c659293dc"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:38.738992658Z",
+      "seal": {
+        "by": "server",
+        "mac": "2c5b627920553406c32438a65ec58811f8ec4fa24949b887afc2066e9f4513b4"
+      }
+    },
+    {
+      "id": "CLM-4452",
+      "statement": "The regression test a_failing_bucket_with_a_full_batch_of_older_candidates_does_not_starve_a_healthy_one inserts BATCH (500) older candidates of each of the three kinds for a catalog whose bucket is unregistered plus one younger candidate of each kind for a healthy catalog, runs two passes that both report the outage, and asserts the healthy catalog has no rows left in attachment_uploads or attachment_blobs while the failing catalog's rows remain.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1510 requirement 1 (regression test); PR body: \"500 older failing candidates of each kind (their catalog's bucket is unregistered) plus one healthy candidate of each kind; two passes reclaim the healthy ones while the outage persists\"",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/attachments/sweep_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7518",
+          "kind": "analysis",
+          "locator": "src/attachments/sweep_tests.rs:847-907",
+          "summary": "Read the test: six INSERTs (bad catalog: generate_series(1, BATCH) older rows for finalized, stale and blob kinds; healthy: one 2-day-old row each); bad catalog's bucket is set to 'gone' (unregistered, so Buckets::get fails with Missing); two sweeps asserted is_err; asserts rows_of(healthy) == 0 in both tables and bad keeps 2*batch uploads and batch blobs. Not run (a gate is running); read only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 847,
+                "end": 907
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:11.878805223Z",
+          "seal": {
+            "by": "server",
+            "mac": "d0f86600c469d0d613282ca819a23e37f7681e8f8ef4f29bb726605b7dc8c398"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test body matches the statement line by line, including the unregistered bucket (load_row returns Missing) and the final assertions. It was read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7518"
+          ],
+          "recorded_at": "2026-12-02T20:47:39.133414193Z",
+          "seal": {
+            "by": "server",
+            "mac": "b04b0c94fb6118d048c13ecd8f2f024c6b5e7fa4c197d3be7533e7e9622c8ee8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:39.133414193Z",
+      "seal": {
+        "by": "server",
+        "mac": "475ec89c99744f5de42d25cb5567bb0c235737188b89a51b8812c1aade7ba234"
+      }
+    },
+    {
+      "id": "CLM-4453",
+      "statement": "On the previous selector code (oldest 500 by created_at, LIMIT BATCH, no catalog exclusion) the starvation regression test would fail, because all 500 oldest candidates of each kind belong to the failing catalog, so the healthy candidate is never selected.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Fails on the old sweep code.\"",
+      "derived_from": [
+        "CLM-4452"
+      ],
+      "artifacts": [
+        "src/attachments/sweep.rs",
+        "src/attachments/sweep_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Historical check: a statement about the previous selector code and this PR's regression test, whose truth later product changes cannot alter. Not a property of the shipped code.",
+        "retired_at": "2026-12-02T21:21:19.492508570Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7519",
+          "kind": "analysis",
+          "locator": "git diff origin/milestone/1368-attachments..HEAD -- src/attachments/sweep.rs (removed lines: ORDER BY created_at LIMIT $1)",
+          "summary": "The removed selectors read the oldest BATCH rows once; the test makes exactly BATCH older bad-catalog rows of each kind with strictly older created_at than the healthy row, so the old page holds only bad candidates and the healthy row stays, failing the rows_of(healthy)==0 assertion. Derived by reasoning, not by running the old code.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T20:47:12.283394566Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ea2b6a4435aba720013d06da9eca630417be08b23799f39c3b976651a11be96"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By reasoning on the removed selector code and the test data, the old page contains only failing-catalog rows. The old code was not executed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7519"
+          ],
+          "recorded_at": "2026-12-02T20:47:39.507773239Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6a2ef22d965d48e285b3b48929e4b6ea27e0e0f22ea61f8c5409f9536b3a2fe"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T21:21:19.492508570Z",
+      "seal": {
+        "by": "server",
+        "mac": "4e26dfb5340f51597fef54b03a7638d30dc2e777f8aeb46058e553447ea75fa2"
+      }
+    },
+    {
+      "id": "CLM-4454",
+      "statement": "A sweep pass attempts at most BATCH (500) candidates per kind: a candidate counts against the batch when it is removed or fails, and a page is requested with LIMIT equal to the attempts left, until 500 were removed or failed or none are left.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"until 500 candidates were removed or failed or none are left\"; docs/operations.md: \"Each pass handles at most 500 candidates of each kind per store\"",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/attachments/sweep.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7520",
+          "kind": "analysis",
+          "locator": "src/attachments/sweep.rs:276-345 (Turn), :356-408",
+          "summary": "Turn::settle adds 1 to attempts on Ok(true) and on Err, nothing on Ok(false); left() = BATCH - attempts; each page LIMIT is left(); loops while left() > 0. So removed-or-failed candidates never exceed 500. Note (neutral for the claim): candidates with nothing to do (Ok(false): no registry row, malformed digest) are not counted, so more than 500 rows may be examined in a pass; the changelog says so, docs/operations.md's wording 'handles at most 500' is about removed-or-failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 276,
+                "end": 345
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:12.692596966Z",
+          "seal": {
+            "by": "server",
+            "mac": "26b8f5bd35024ba8107e2d2af35df124760d54eb77e08cb394ca596fc1fc04a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Removed or failed attempts are capped by left(); the not-counted Ok(false) case is documented and does not breach the claim as worded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7520"
+          ],
+          "recorded_at": "2026-12-02T20:47:39.902548564Z",
+          "seal": {
+            "by": "server",
+            "mac": "27706f64dcdd3846a5b0b846c668ba01fd0b3721625f9fa58be30ae35861ed85"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:39.902548564Z",
+      "seal": {
+        "by": "server",
+        "mac": "f4e0a4b1941a679108f3e6290dcea1899f039aa835a9dbc4c9b1737231b52575"
+      }
+    },
+    {
+      "id": "CLM-4455",
+      "statement": "The skip lasts one pass: the failed-catalog list is local to each selector's Turn, so the next run tries the catalog again, and the PR adds no schema change and no migration.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"No schema change and no migration; the skip lasts one pass.\"",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7521",
+          "kind": "analysis",
+          "locator": "src/attachments/sweep.rs:282 (Turn::default() in each selector, :359 :424 :585); git diff --name-only (no migrations/ path)",
+          "summary": "failed is a Vec on a Turn created inside each selector call, so nothing persists across passes; the diff's 12 files include no migrations/ path and no SQL schema text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 276,
+                "end": 296
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:13.119809395Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c6e6eded066fafda78d6edcfd55d1cad3169565695288b5328631c92750250e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The failed list has per-call scope and the diff has no migration or schema file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7521"
+          ],
+          "recorded_at": "2026-12-02T20:47:40.288390275Z",
+          "seal": {
+            "by": "server",
+            "mac": "befa1506f17b4cebc467f9d17f36b08b07996fe85891d7c78634aa7d66a34ae1"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:40.288390275Z",
+      "seal": {
+        "by": "server",
+        "mac": "93ca89934fa91b511a63d9cf4dd86a8d60dfefc2c8817c922aeedc83e83ffbf1"
+      }
+    },
+    {
+      "id": "CLM-4456",
+      "statement": "ExportOptions has a blob_timeout field that the HTTP export route and the command-line export both set from [attachments].transfer_timeout.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "inspection",
+      "source": "Issue #1510 requirement 2; PR body: \"`ExportOptions` gains `blob_timeout` (the route and the command line pass `[attachments].transfer_timeout`)\"",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/store/export.rs",
+        "src/http/archives.rs",
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7522",
+          "kind": "inspection",
+          "locator": "src/store/export.rs:508; src/http/archives.rs:365; src/cli.rs:1457",
+          "summary": "pub blob_timeout: Duration on ExportOptions; the route sets app.config().attachments.transfer_timeout; the command line sets config.attachments.transfer_timeout. All other ExportOptions literals in src and tests (grep) set it to 300 s.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/archives.rs",
+              "lines": {
+                "start": 359,
+                "end": 366
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:13.554763174Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6afd237c05a14d4931d2918f131ccdcfd1dca6ae0f171e53995864221b0eddf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Field exists and both entry points set it from transfer_timeout.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7522"
+          ],
+          "recorded_at": "2026-12-02T20:47:40.696714833Z",
+          "seal": {
+            "by": "server",
+            "mac": "b55dcaf6650a4b4fefe8160a073e8dd8ed05ef55bdf23dd203bbf08dc1d48a8c"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:40.696714833Z",
+      "seal": {
+        "by": "server",
+        "mac": "306359e20a8546ed3df87a29033bc9734e3c960850c259e765a09ce5e264aaeb"
+      }
+    },
+    {
+      "id": "CLM-4457",
+      "statement": "Each attachment's open and read in an export is bounded by one deadline of blob_timeout: opening is wrapped in timeout_at, and the bucket's body stream is wrapped by bounded_blob (which yields a TimedOut error at the deadline and drops the bucket stream) before it is handed to SyncIoBridge.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1510 requirement 2; PR body: \"Each attachment's open and read is bounded by it ... The bound wraps the bucket's stream before `SyncIoBridge`\"",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/store/export.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7523",
+          "kind": "analysis",
+          "locator": "src/store/export.rs:382-413 (bounded_blob), :449-490 (BlobReader::read)",
+          "summary": "read() takes deadline = now + blob_timeout, runs get_stream under timeout_at(deadline) inside block_on, wraps the opened stream with bounded_blob(opened, deadline, cancel) and only then builds SyncIoBridge::new_with_handle(StreamReader::new(stream)). bounded_blob selects on timeout_at(deadline, stream.next()), returns TimedOut error and sets state None so the bucket stream is dropped.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 382,
+                "end": 490
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:13.931137758Z",
+          "seal": {
+            "by": "server",
+            "mac": "016aae2176a3a1439d2385865c1570c73faf170ce2a884b3b5fb1a6fe548a521"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Open and read share one deadline and the bound sits before SyncIoBridge.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7523"
+          ],
+          "recorded_at": "2026-12-02T20:47:41.085945357Z",
+          "seal": {
+            "by": "server",
+            "mac": "d1ebdacf55cd5983ae45ddca083d8d1810b0747ae942cbdf3249e1c87138c091"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:41.085945357Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a234a58f2bb4b742ef9396ea844c39d91daf27561efe8dc24c9ac8cfca4ad92"
+      }
+    },
+    {
+      "id": "CLM-4458",
+      "statement": "Dropping the export future cancels the blob read: a CancellationToken drop guard held for the rest of export_through fires on drop, and both the open and the stream wrapper select on it first, so the blocking writer's read fails with an error, releasing the bucket stream and the spool writer without waiting for the bucket.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1510 requirement 2; PR body: \"watches a `CancellationToken` that a drop guard fires when the export future is dropped ... a stalled bucket fails the blocking writer's read, which releases the stream and the spool writer\"",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/store/export.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7524",
+          "kind": "analysis",
+          "locator": "src/store/export.rs:232-250, :382-413, :455-480",
+          "summary": "cancel = CancellationToken::new(); _cancel_on_drop = cancel.clone().drop_guard() is a local of the async fn, alive across the awaited spawn_blocking, so dropping the future cancels it. The open select and bounded_blob's select both have the cancel arm first (biased) and return an Interrupted error; the blocking writer's read then errors, write_tarball returns and drops out and the BlobReader. Relies on tokio drop-guard semantics and on write_tarball propagating a reader error (read, not run).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 232,
+                "end": 250
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:14.396933725Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5d881beeaaf68cdc2ebf93c2297e51f2119959e49d9dff188bbd44aeb087c46"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The guard's lifetime and the biased cancel arms in both waits give prompt failure of the blocking read on drop; the dynamic behavior is covered by the stalled-stream test, which I read but did not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7524"
+          ],
+          "recorded_at": "2026-12-02T20:47:41.466991139Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b38cbc4c0d6cf9100366b25efea989331bc91b10013c09b7a886d6e6a4e50a8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:41.466991139Z",
+      "seal": {
+        "by": "server",
+        "mac": "e5d5c9e68e5e9e45f6aa85aece85313bd583e86dded87dad8b3f2f8c0ce06b07"
+      }
+    },
+    {
+      "id": "CLM-4459",
+      "statement": "The test dropping_an_export_stalled_on_a_bucket_releases_the_stream_and_the_spool uses a bucket stream that yields one chunk then never completes, a blob_timeout of 3600 s, drops the export future after 1.5 s, and asserts that both the bucket stream and the spool writer are dropped within 10 s.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1510 requirement 2 (regression test with a bucket stream paused mid-body); PR body: \"the export future is dropped; the stream and the spool writer are dropped within 10 s\"",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/attachments/import_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7525",
+          "kind": "analysis",
+          "locator": "src/attachments/import_tests.rs:1170-1336",
+          "summary": "StalledBucket::get_stream yields one 2-byte chunk then pending() with a DropFlag in the stream state; WatchedSpool carries a DropFlag; options use 3600 s; tokio::time::timeout(1500 ms, exporting) must be Err; assert opened; poll up to 10 s for both stream_dropped and spool_dropped. Fails without cancellation because the 3600 s timeout and the pending stream would keep both alive (reasoned, not run).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 1170,
+                "end": 1336
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:14.852679034Z",
+          "seal": {
+            "by": "server",
+            "mac": "576c5ac20c1596fd9f8c243a38bbecbc4e05b582150344d51c227abffed8fd82"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test content matches the statement and asserts both releases within 10 s.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7525"
+          ],
+          "recorded_at": "2026-12-02T20:47:41.846357785Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e2cd10b15d010d70c6403d3d18a004d18b096fd7a71777217a53638ff21aa49"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:41.846357785Z",
+      "seal": {
+        "by": "server",
+        "mac": "5356586c91dcdb1b32ab3f2df569092a338268b7b84e646968a0b163706a206f"
+      }
+    },
+    {
+      "id": "CLM-4460",
+      "statement": "The test an_export_stalled_on_a_bucket_fails_at_the_blob_timeout uses the same stalled stream with a 300 ms blob_timeout and asserts the export ends with OkfError::Io and the stream was dropped.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"the same stream with a 300 ms `blob_timeout` ends the export with an I/O error\"",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/attachments/import_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7526",
+          "kind": "analysis",
+          "locator": "src/attachments/import_tests.rs:1337-1382",
+          "summary": "options blob_timeout 300 ms; export_through with a Vec output wrapped in a 20 s test timeout; asserts matches!(outcome, Err(OkfError::Io { .. })) and stream_dropped is true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 1337,
+                "end": 1382
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:15.312470218Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4366bb2fc453381d6b67dccf6beee19ef37956e41fab2d0a2a60066fab01aae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test content matches the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7526"
+          ],
+          "recorded_at": "2026-12-02T20:47:42.212126589Z",
+          "seal": {
+            "by": "server",
+            "mac": "66f5d00482d95f3cd5e400b55f62400a06b257648e14d6fd03bea122593118a0"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:42.212126589Z",
+      "seal": {
+        "by": "server",
+        "mac": "77b9ff2b7890643733272959cc9bceab6102f8a4b3a58ce0a7f033d017e4eb4d"
+      }
+    },
+    {
+      "id": "CLM-4461",
+      "statement": "Behaviour is unchanged while attachments are disabled: prune_store_attachments returns before sweeping when [attachments].enabled is false, and an export of a catalog with no attachment plans builds no Blobs (so blob_timeout and the cancel token are never used).",
+      "kind": "constraint",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1510 requirement 3",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/store/export.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7527",
+          "kind": "analysis",
+          "locator": "src/housekeeping.rs:820-822; src/store/export.rs:236-253",
+          "summary": "prune_store_attachments returns Ok(()) before sweep_store when attachments are disabled, and the only callers of the three selectors are under sweep_store. In export, Blobs is Some only when some plan is Plan::Blob (a ready catalog with live attachments); the new CancellationToken is created always but costs nothing and affects no output.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 819,
+                "end": 822
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:15.725258632Z",
+          "seal": {
+            "by": "server",
+            "mac": "33a5475b054b64c3f0efa06276d1fece7b0cea1c60c944c2b56d4a5895cb7c0c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The disabled early return is intact and the export paths without attachments never touch the new bound.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7527"
+          ],
+          "recorded_at": "2026-12-02T20:47:42.570266103Z",
+          "seal": {
+            "by": "server",
+            "mac": "a49c0d27e9ca1b592c75b208ef8d98c037080f0c2ed7066ce10902ee272fe1a7"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:42.570266103Z",
+      "seal": {
+        "by": "server",
+        "mac": "2f9421638268f39452241fdfd238b9467e27dd9ec7ff179862316dd4a88df4ba"
+      }
+    },
+    {
+      "id": "CLM-4462",
+      "statement": "Memory stays bounded: the export still reads one blob at a time as a stream through SyncIoBridge on the blocking writer (bounded_blob forwards chunks one at a time without collecting them), and the sweep pages hold at most BATCH rows.",
+      "kind": "non_functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1510 requirement 3 (bounded memory; stream, never buffer a whole attachment)",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "src/store/export.rs",
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7528",
+          "kind": "analysis",
+          "locator": "src/store/export.rs:382-413, :449-490; src/attachments/sweep.rs:356-380",
+          "summary": "bounded_blob maps chunks one at a time through unfold and holds no buffer; BlobReader opens its stream on first read and the writer drops it with its file (one open at a time, unchanged). Sweep pages request LIMIT turn.left() <= 500 rows of ids and timestamps.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 382,
+                "end": 413
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:16.205414334Z",
+          "seal": {
+            "by": "server",
+            "mac": "20120e3286eea68429d7a6295f40187e12cdddf86e69e15a1aea08301974ba25"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No buffering was added; streaming shape is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7528"
+          ],
+          "recorded_at": "2026-12-02T20:47:42.939356889Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1259a9f342f7777c912aee61f2e3ea77ab2453f26b646be28a365ab17c6bdab"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:42.939356889Z",
+      "seal": {
+        "by": "server",
+        "mac": "c409a691cf3b24fade93db4c1f4c191edcff1029e40c9e6c516fb1d7ff98aa05"
+      }
+    },
+    {
+      "id": "CLM-4463",
+      "statement": "docs/operations.md's Attachment sweep paragraph says a catalog whose candidate fails is skipped for the rest of that pass and the next run tries it again, which matches the sweep code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the sweep paragraph in `docs/operations.md`\"",
+      "derived_from": [
+        "CLM-4450"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1510"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7529",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2847-2855 vs src/attachments/sweep.rs:276-345",
+          "summary": "The paragraph says a failing catalog is skipped for the rest of the pass and the next run tries it again; the code excludes it via Turn.failed for one selector call only. Wording nit: 'other buckets'' lacks its noun ('keep other buckets' from being reclaimed'), and the module doc line in sweep.rs:21-22 is over 100 characters; neither affects the claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2847,
+                "end": 2855
+              },
+              "commit": "77404bec78020094fe6aff00745353923b621a8d"
+            }
+          },
+          "recorded_at": "2026-12-02T20:47:16.599948058Z",
+          "seal": {
+            "by": "server",
+            "mac": "a09d2d18a2974c687e194a942abbf84a53a282175e9a7d2d969d98dcb7c03e6f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Doc text matches the code behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7529"
+          ],
+          "recorded_at": "2026-12-02T20:47:43.326119993Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b264fa516ce473d5fbab2ca0f2cf1ff080008a25456941388e51db8223d1b36"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T20:46:32.250600222Z",
+      "updated_at": "2026-12-02T20:47:43.326119993Z",
+      "seal": {
+        "by": "server",
+        "mac": "b0f1ac4ba8781ec38bb06a9a5f54a6bdd0683985be9f5b9ebe60c8234463df21"
       }
     }
   ]

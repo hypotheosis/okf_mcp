@@ -803,3 +803,105 @@ async fn catalog_cleanup_survives_a_bucket_outage_and_resumes() {
     assert_eq!(fx.objects(), 0);
     assert_eq!(fx.count("attachment_blobs").await, 0);
 }
+
+/// Creates a catalog `bad` whose bucket is not registered, so every cleanup
+/// of its candidates fails while the outage lasts. Returns its registry id.
+async fn catalog_on_a_missing_bucket(fx: &Fixture) -> i64 {
+    let new = crate::store::catalogs::NewCatalog {
+        name: "bad",
+        display_name: &crate::labels::DisplayName::default(),
+        description: "",
+        owner_team: crate::db::TEST_TEAM,
+    };
+    let made = crate::store::catalogs::create_in(
+        fx.test.app.stores(),
+        &new,
+        &crate::store::audit::AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .unwrap();
+    sqlx::query("UPDATE catalogs SET bucket = 'gone' WHERE id = $1")
+        .bind(made.id)
+        .execute(fx.test.app.accounts().executor())
+        .await
+        .unwrap();
+    made.id
+}
+
+/// How many rows of `table` belong to `catalog`.
+async fn rows_of(fx: &Fixture, table: &'static str, catalog: i64) -> i64 {
+    let sql = format!("SELECT count(*) FROM {table} WHERE catalog_id = $1");
+    sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(catalog)
+        .fetch_one(&fx.pool())
+        .await
+        .unwrap()
+}
+
+/// A bucket outage must not starve the other buckets (issue #1510): a full
+/// batch of the oldest candidates of every kind belongs to a catalog whose
+/// bucket fails, and a younger candidate of a healthy catalog is still
+/// reclaimed in the same pass, every pass, while the outage lasts.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failing_bucket_with_a_full_batch_of_older_candidates_does_not_starve_a_healthy_one() {
+    let fx = fixture(|_| {}).await;
+    let healthy = fx.catalog_id().await;
+    let bad = catalog_on_a_missing_bucket(&fx).await;
+    let batch = sweep::BATCH;
+    let pool = fx.pool();
+    // The ids are the test's own integers, so they go into the text.
+    let statements = [
+        // Finalized intents, the failing catalog's older than the healthy one's.
+        format!(
+            "INSERT INTO attachment_uploads (id, catalog_id, finalized_at, created_at) \
+             SELECT gen_random_uuid(), {bad}, now(), \
+                    now() - interval '5 days' - n * interval '1 second' \
+             FROM generate_series(1, {batch}) n"
+        ),
+        format!(
+            "INSERT INTO attachment_uploads (id, catalog_id, finalized_at, created_at) \
+             VALUES (gen_random_uuid(), {healthy}, now(), now() - interval '2 days')"
+        ),
+        // Stale unfinalized intents.
+        format!(
+            "INSERT INTO attachment_uploads (id, catalog_id, created_at) \
+             SELECT gen_random_uuid(), {bad}, now() - interval '5 days' - n * interval '1 second' \
+             FROM generate_series(1, {batch}) n"
+        ),
+        format!(
+            "INSERT INTO attachment_uploads (id, catalog_id, created_at) \
+             VALUES (gen_random_uuid(), {healthy}, now() - interval '2 days')"
+        ),
+        // Unpublished blobs.
+        format!(
+            "INSERT INTO attachment_blobs (catalog_id, sha256, size, created_at, incarnation) \
+             SELECT {bad}, decode(lpad(to_hex(n), 64, '0'), 'hex'), 1, \
+                    now() - interval '5 days' - n * interval '1 second', gen_random_uuid() \
+             FROM generate_series(1, {batch}) n"
+        ),
+        format!(
+            "INSERT INTO attachment_blobs (catalog_id, sha256, size, created_at, incarnation) \
+             VALUES ({healthy}, decode(repeat('ab', 32), 'hex'), 1, now() - interval '2 days', \
+                     gen_random_uuid())"
+        ),
+    ];
+    for sql in statements {
+        sqlx::query(sqlx::AssertSqlSafe(sql))
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+
+    // Two passes: the outage persists, and each reclaims the healthy
+    // catalog's candidates (the second finds nothing left of them).
+    let first = sweep(&fx).await;
+    let second = sweep(&fx).await;
+
+    assert!(first.is_err() && second.is_err(), "the outage is reported");
+    for table in ["attachment_uploads", "attachment_blobs"] {
+        assert_eq!(rows_of(&fx, table, healthy).await, 0, "{table}");
+    }
+    assert_eq!(rows_of(&fx, "attachment_uploads", bad).await, 2 * batch);
+    assert_eq!(rows_of(&fx, "attachment_blobs", bad).await, batch);
+}

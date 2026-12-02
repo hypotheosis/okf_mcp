@@ -43,5 +43,5 @@
   link to the deleted concept. Covered by a unit test, a property test
   (`rewrite_links_many` never leaves a link to a moved-away path) and the
   end-to-end move test.
-- Test counts for the final head: 4456 tests passed in each of
+- Test counts for the final head: 4461 tests passed in each of
   `OKF_TEST_STORE=same` and `separate` (20 skipped).

@@ -32,6 +32,8 @@ use crate::store::keys::Access;
 mod access_tests;
 #[cfg(test)]
 mod attachment_quota_tests;
+#[cfg(test)]
+mod attachment_reader_tests;
 mod audit;
 mod browse;
 mod buckets;

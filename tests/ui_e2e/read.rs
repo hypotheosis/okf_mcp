@@ -2981,3 +2981,142 @@ async fn the_meta_separator_trails_a_fact_and_never_leads_one() {
     })
     .await;
 }
+
+/// A valid 1x1 PNG, so a browser can decode it (`naturalWidth` is 1).
+const TINY_PNG_BASE64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+/// A server whose `main` has attachments on, over a filesystem bucket in
+/// `dir` (so downloads are proxied from this origin), the reader entitled,
+/// and one published PNG attached to `systems/alpha.md`.
+///
+/// # Arguments
+/// * `dir` - a directory the test owns, for the bucket and the signing key.
+///
+/// # Returns
+/// The running server.
+///
+/// # Panics
+/// If setup fails: a broken test.
+async fn server_with_a_published_png(dir: &std::path::Path) -> TestServer {
+    use crate::support::server::{call, open_changeset};
+
+    let key_file = dir.join("token.key");
+    std::fs::write(&key_file, [7u8; 32]).expect("write the signing key");
+    let bucket = dir.join("bucket");
+    std::fs::create_dir_all(&bucket).expect("create the bucket directory");
+    let default_bucket = serde_json::from_value(
+        json!({"backend": "filesystem", "root": bucket, "download": "proxy"}),
+    )
+    .expect("a bucket row");
+    let server = TestServer::start_with(vec![("main", main_files())], move |base| Config {
+        public_url: Some(base.to_string()),
+        attachments: okf_mcp::config::AttachmentsConfig {
+            enabled: true,
+            token_signing_key_file: Some(key_file),
+            default_bucket: Some(default_bucket),
+            ..okf_mcp::config::AttachmentsConfig::default()
+        },
+        ..Config::default()
+    })
+    .await;
+    server.user_with_password("reader", EMAIL, PASSWORD).await;
+    crate::support::server::applied(&server.app, async {
+        ceiling::entitle(
+            &server.db.pool,
+            &NewEntitlement {
+                user: "reader",
+                catalog: "main",
+                access: Access::Read,
+            },
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("entitle");
+    })
+    .await;
+    let key = server
+        .key("writer", Access::Write, &["main"], Some("main"))
+        .await;
+    let client = server.client(&key, None).await.expect("a client");
+    let handle = open_changeset(&client, Some("main")).await;
+    let staged = call(
+        &client,
+        "attach_inline",
+        json!({
+            "changeset": handle, "concept": "systems/alpha.md", "filename": "pixel.png",
+            "base64": TINY_PNG_BASE64, "media_type": "image/png",
+        }),
+    )
+    .await;
+    assert_ne!(
+        staged.is_error,
+        Some(true),
+        "attach_inline failed: {staged:?}"
+    );
+    let published = call(
+        &client,
+        "publish",
+        json!({"message": "attach a pixel", "changeset": handle}),
+    )
+    .await;
+    assert_ne!(
+        published.is_error,
+        Some(true),
+        "publish failed: {published:?}"
+    );
+    server
+}
+
+/// What the reader shows of the attachment's image: whether it decoded.
+const PIXEL_DECODED: &str =
+    "() => { const img = document.querySelector('#attachment-images img'); \
+    return !!img && img.complete && img.naturalWidth > 0; }";
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_attachment_image_decodes_through_the_redirect_and_a_blocked_one_falls_back() {
+    let dir = tempfile::tempdir().expect("a temporary directory");
+    let server = server_with_a_published_png(dir.path()).await;
+    drive(server.base.clone(), move |ui| {
+        ui.sign_in_reader("/me", EMAIL, PASSWORD);
+        ui.wait_visible("#account-user");
+        // The worker controls the page, so the image request passes through
+        // its fetch handler as well as the redirect, the download route's
+        // `Content-Disposition: attachment` and `nosniff`, and the reader's CSP.
+        ui.wait_worker();
+        ui.open_reader("/v/main/systems/alpha.md");
+        ui.wait_visible("#attachments");
+        ui.wait_text("#attachments", "pixel.png");
+        ui.poll_eval(PIXEL_DECODED);
+        let src = ui.eval(
+            "() => document.querySelector('#attachment-images img').getAttribute('src')",
+            json!(null),
+        );
+        assert_eq!(
+            src,
+            json!("/api/v1/catalogs/main/attachments/systems/alpha.files/pixel.png")
+        );
+
+        // An image whose target the page may not load (as a presigned link on
+        // a bucket's origin is not) is replaced by a note, and the download
+        // link stays.
+        ui.eval(
+            "() => { document.querySelector('#attachment-images img').src = \
+             'https://blocked.example.com/pixel.png'; return true; }",
+            json!(null),
+        );
+        ui.wait_text("#attachment-images", "cannot be shown here");
+        assert_eq!(
+            ui.eval(
+                "() => document.querySelectorAll('#attachment-images img').length",
+                json!(null)
+            ),
+            json!(0)
+        );
+        assert_eq!(
+            ui.attribute("#attachments a.row", "href"),
+            "/api/v1/catalogs/main/attachments/systems/alpha.files/pixel.png"
+        );
+    })
+    .await;
+}
